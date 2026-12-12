@@ -56,8 +56,8 @@ async function pullAll(kind: string, creds: Creds, routes: [RegExp, unknown[]][]
 const key = (values: Record<string, string>): Creds => ({ type: "key", values });
 const oauth = (extra: Record<string, string> = {}): Creds => ({ type: "oauth", access: "tok", refresh: "r", expiresAt: Date.now() + 3_600_000, extra });
 
-test("every catalog entry has a connector", () => {
-  for (const e of CATALOG) assert.ok(connectorFor(e.kind), e.kind);
+test("every catalog entry has a connector, except the site builders that only show steps", () => {
+  for (const e of CATALOG.filter((x) => !x.guide)) assert.ok(connectorFor(e.kind), e.kind);
 });
 
 test("HubSpot: search pages, the window moves on, deletes and consent", async () => {

@@ -1,0 +1,1 @@
+{"data":{"id":"user_29w83sxmDNGwOuEthce5gg56FcC","first_name":"Example","last_name":"Example","primary_email_address_id":"idn_29w83yL7CwVlJXylYLxcslromF1","email_addresses":[{"email_address":"example@example.org","id":"idn_29w83yL7CwVlJXylYLxcslromF1","object":"email_address"}],"object":"user"},"object":"event","type":"user.created"}

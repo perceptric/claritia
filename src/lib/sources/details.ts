@@ -13,6 +13,56 @@ export type ToolDetail = {
 };
 
 const DETAILS: Record<string, ToolDetail> = {
+  shopify: {
+    about: "Shopify is the store builder most online shops run on. It holds your products, orders and customers, and takes the payments.",
+    permissions: ["Read your customers and whether each agreed to marketing email.", "Get a message when a customer signs up, places an order or starts a checkout.", "Claritia never changes your store, products or orders."],
+    useCases: ["Every new customer joins the list you pick, with their consent from Shopify.", "Start a thank-you workflow when someone places an order.", "Send a reminder when someone starts a checkout and doesn't finish within an hour."],
+  },
+  stripe: {
+    about: "Stripe takes payments online. Businesses use it for one-time payments, subscriptions and invoices.",
+    permissions: ["Read your Stripe customers.", "Get a message when a customer is added or a checkout is paid.", "Claritia never charges, refunds or changes anything in Stripe."],
+    useCases: ["New Stripe customers join the list you pick.", "Start an onboarding workflow when a payment comes in.", "Keep paying customers apart from everyone else in your lists."],
+  },
+  clerk: {
+    about: "Clerk handles sign-up and sign-in for web apps, with ready-made screens and user accounts.",
+    permissions: ["Claritia only receives the new users Clerk sends to it.", "Claritia can't see or change anything else in your Clerk account."],
+    useCases: ["Every new user of your app joins the list you pick.", "Start a welcome series the moment someone signs up.", "See how many people sign up each week next to your email results."],
+  },
+  auth0: {
+    about: "Auth0 handles sign-up and sign-in for apps, from small products to large companies.",
+    permissions: ["Claritia only receives the signups Auth0 sends to it, from a log stream or an Action.", "Claritia can't see or change anything else in your Auth0 account."],
+    useCases: ["Every new user of your app joins the list you pick.", "Start a welcome series the moment someone signs up.", "See how many people sign up each week next to your email results."],
+  },
+  supabase_auth: {
+    about: "Supabase is a database and backend for apps, with its own sign-up and sign-in.",
+    permissions: ["Claritia only receives the new users your Supabase project sends to it.", "Claritia can't see or change anything else in your Supabase project."],
+    useCases: ["Every new user of your app joins the list you pick.", "Start a welcome series the moment someone signs up.", "See how many people sign up each week next to your email results."],
+  },
+  framer: {
+    about: "Framer is a website builder for designers, with its own forms.",
+    permissions: ["Claritia only receives the form fills Framer sends to it.", "Claritia can't see or change anything else on your Framer site."],
+    useCases: ["Every fill of a Framer form joins the list you pick.", "Start a workflow when someone fills a form on your site.", "Keep using your Framer forms and still email the people who fill them."],
+  },
+  wix: {
+    about: "Wix is a website builder with forms, stores and bookings built in.",
+    permissions: ["Claritia only receives what a Wix Automation sends to it.", "Claritia can't see or change anything else on your Wix site."],
+    useCases: ["Every fill of a Wix form joins the list you pick.", "Start a workflow when someone fills a form on your site.", "Keep using your Wix forms and still email the people who fill them."],
+  },
+  ghost: {
+    about: "Ghost is a publishing platform for blogs and paid newsletters.",
+    permissions: ["Claritia only receives the new members Ghost sends to it.", "Claritia can't see or change anything else on your Ghost site."],
+    useCases: ["New Ghost members join the list you pick, subscribed if they signed up for a newsletter.", "Start a welcome series when someone joins your site.", "Keep writing on Ghost and send your other emails from Claritia."],
+  },
+  wordpress: {
+    about: "WordPress runs a large share of the world's websites, from blogs to company sites.",
+    permissions: ["Nothing to connect: you add your Claritia form to a page, with the plugin or a Custom HTML block."],
+    useCases: ["Put a signup or lead form on any WordPress page.", "Every fill lands in Claritia like any other form fill.", "Book meetings right from the form on your WordPress site."],
+  },
+  squarespace: {
+    about: "Squarespace is a website builder with ready-made designs for small businesses.",
+    permissions: ["Nothing to connect: you add your Claritia form to a page with an Embed block."],
+    useCases: ["Put a signup or lead form on any Squarespace page.", "Every fill lands in Claritia like any other form fill.", "Book meetings right from the form on your Squarespace site."],
+  },
   hubspot: {
     about: "HubSpot is a CRM, a place where a business keeps track of every customer and lead. Teams use it to store contacts and companies, send marketing emails, and follow deals until they close. It has a free plan, so many small teams start there.",
     permissions: ["Create new contacts in HubSpot.", "Update contacts that are already in HubSpot, found by their email.", "See the people on your HubSpot team, so a new lead can get the right owner.", "See your HubSpot lists and add contacts to them.", "Add a few contact fields that Claritia fills in."],
@@ -268,7 +318,7 @@ const DETAILS: Record<string, ToolDetail> = {
     permissions: ["Create Whereby rooms for the calls people book with you."],
     useCases: ["Every booked meeting gets its own Whereby link.", "Guests join from their browser.", "The link is in the confirmation email."],
   },
-  stripe: {
+  stripe_pay: {
     about: "Stripe is the payments platform millions of businesses use to take card payments online. Money from each payment goes into your Stripe account and then to your bank.",
     permissions: ["Take payments for your paid meetings, paid straight into your Stripe account.", "Show you whether your account is ready to take payments."],
     useCases: ["Charge for consultations, coaching or paid demos when people book.", "Money goes straight to your Stripe account.", "Guests pay by card before the meeting is confirmed."],
@@ -333,7 +383,13 @@ export function detailsOf(kind: string): ToolDetail | null {
  * come in, then ads, texts, analytics, meeting places and payments. Zapier, Make and Stripe have cards of their own. */
 export const PAGE_TOOLS: Entry[] = [
   ...new Map(
-    [...CATALOG.filter((e) => e.twoWay || e.pushes), ...CATALOG.filter((e) => e.hook && (e.group === "form" || e.group === "event") && !(e.twoWay || e.pushes)), ...CATALOG.filter((e) => e.ads || e.texts || e.analytics || e.meetPay)].map((e) => [e.kind, e]),
+    [
+      ...CATALOG.filter((e) => e.twoWay || e.pushes),
+      ...CATALOG.filter((e) => e.hook && (e.group === "form" || e.group === "event") && !(e.twoWay || e.pushes)),
+      ...CATALOG.filter((e) => e.ads || e.texts || e.analytics || e.meetPay),
+      // Ecommerce, sign-in and website tools (docs/audienceful-gaps-plan.md G3 to G5).
+      ...CATALOG.filter((e) => e.shop || e.auth || e.site),
+    ].map((e) => [e.kind, e]),
   ).values(),
 ];
 

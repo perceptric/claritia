@@ -100,6 +100,15 @@ export async function runActivity(o: RunOpts, sourceId: string): Promise<{ more:
   return { more: a.more };
 }
 
+/** Existing customers of an ecommerce tool, one page a round (app_backfill job). Returns the next page's cursor. */
+export async function runBackfill(o: RunOpts, sourceId: string, cursor: string | null): Promise<string | null> {
+  const d = await deps(o, sourceId);
+  if (!d?.connector.backfill || d.ctx.source.status === "paused") return null;
+  const page = await d.connector.backfill(d.ctx, cursor);
+  if (page.rows.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: page.rows });
+  return page.cursor;
+}
+
 /** Staged webhook events, applied in order. */
 export async function runHooks(o: RunOpts, sourceId: string): Promise<number> {
   const d = await deps(o, sourceId);
@@ -108,7 +117,11 @@ export async function runHooks(o: RunOpts, sourceId: string): Promise<number> {
   for (;;) {
     const batch = await call<{ id: number; body: HookEvent }[]>(o.rpc, "hook_events_take", { p_source: sourceId, p_limit: 500 });
     if (!batch.length) break;
-    await applyHooks(d, batch.map((b) => b.body));
+    // Ecommerce, sign-in and website tools save people through app_intake (186); the rest through the CRM-style path.
+    const intake = batch.flatMap((b) => (b.body.intake ? [b.body.intake] : []));
+    const rest = batch.filter((b) => !b.body.intake).map((b) => b.body);
+    if (intake.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: intake });
+    if (rest.length) await applyHooks(d, rest);
     await call(o.rpc, "hook_events_done", { p_ids: batch.map((b) => b.id) });
     n += batch.length;
     if (o.signal?.aborted) throw new Error("Stopped");

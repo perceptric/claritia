@@ -8,7 +8,7 @@ import { emailText } from "../design/email/compile.ts";
 import { readEmailDoc, type EmailDoc } from "../design/email/doc.ts";
 import { countSteps, maxDepth, pathsOf, walk } from "./tree.ts";
 import type { Cond } from "../router/types.ts";
-import { LIMITS, emptyBody, type Body, type Step } from "./types.ts";
+import { APP_EVENTS, LIMITS, emptyBody, type AppEvent, type Body, type Step } from "./types.ts";
 
 export type Problem = { step: string | null; text: string };
 
@@ -28,6 +28,7 @@ export function problems(body: Body): Problem[] {
     if (!ok) out.push({ step: null, text });
   };
   if (t.kind === "meeting") need(t.events.length > 0, "Pick the meeting events that start it");
+  if (t.kind === "product") need(t.events.length > 0, "Pick the app events that start it");
   if (!body.steps.length) out.push({ step: null, text: "Add a step" });
   if (countSteps(body.steps) > LIMITS.steps) out.push({ step: null, text: `Up to ${LIMITS.steps} steps` });
   if (maxDepth(body.steps) > LIMITS.depth) out.push({ step: null, text: `Paths can go ${LIMITS.depth} levels deep` });
@@ -170,6 +171,10 @@ function cleanTrigger(t: Record<string, unknown>): Body["trigger"] | null {
       return { kind: "clicked", emails: ids(t.emails) };
     case "list":
       return { kind: "list", lists: ids(t.lists).slice(0, 20) };
+    case "product": {
+      const known = new Set<string>(APP_EVENTS.map((e) => e.id));
+      return { kind: "product", events: ids(t.events).filter((e) => known.has(e)) as AppEvent[] };
+    }
     default:
       return null;
   }

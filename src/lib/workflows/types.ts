@@ -6,8 +6,23 @@ import type { Cond } from "../router/types.ts";
 import type { EmailDoc } from "../design/email/doc.ts";
 import type { SystemKey } from "../meetings/systemEmails.ts";
 
-/** What starts a workflow: a form, a meeting, a form with no booking after it, routing, a click on its email, or joining a list. */
-export type TriggerKind = "form" | "meeting" | "not_booked" | "routed" | "clicked" | "list";
+/**
+ * What starts a workflow: a form, a meeting, a form with no booking after it, routing, a click on its email, joining a
+ * list, or an App event from a connected store, payment, sign-in or website tool (186, src/lib/sources/apps.ts).
+ */
+export type TriggerKind = "form" | "meeting" | "not_booked" | "routed" | "clicked" | "list" | "product";
+
+/** The App events a connected tool sends (app_intake, 186). workflow_scan matches them by data.name. */
+export const APP_EVENTS = [
+  { id: "shopify.customer", label: "New Shopify customer" },
+  { id: "shopify.order", label: "Shopify order" },
+  { id: "shopify.checkout_abandoned", label: "Abandoned checkout" },
+  { id: "stripe.customer", label: "New Stripe customer" },
+  { id: "stripe.payment", label: "Stripe payment" },
+  { id: "signup", label: "New signup" },
+  { id: "website.form", label: "Website form filled" },
+] as const;
+export type AppEvent = (typeof APP_EVENTS)[number]["id"];
 
 export type Trigger =
   | { kind: "form"; forms: string[] }
@@ -16,7 +31,9 @@ export type Trigger =
   | { kind: "routed"; result: "routed" | "unassigned" | "any" }
   | { kind: "clicked"; emails: string[] }
   /** Someone joins one of these lists, or any list when empty (153). */
-  | { kind: "list"; lists: string[] };
+  | { kind: "list"; lists: string[] }
+  /** One of these App events; at least one. */
+  | { kind: "product"; events: AppEvent[] };
 
 /**
  * One email in a workflow: the step form's words (src/lib/nurture/email.ts), approved before it can go. With `doc`
@@ -80,6 +97,7 @@ export const TRIGGERS: { kind: TriggerKind; label: string }[] = [
   { kind: "routed", label: "Lead routed" },
   { kind: "clicked", label: "Link clicked" },
   { kind: "list", label: "Added to list" },
+  { kind: "product", label: "App event" },
 ];
 
 export const LIMITS = { steps: 50, depth: 3, workflows: 100, runsPerContact: 20 };

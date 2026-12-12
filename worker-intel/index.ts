@@ -26,7 +26,7 @@ import { trackSend } from "./jobs/track.ts";
 import { textSend } from "./jobs/texts.ts";
 import { inviteSend, welcomeSend } from "./jobs/team.ts";
 import { ctxFor } from "./jobs/ctx.ts";
-import { sourceHook } from "./jobs/sources.ts";
+import { appBackfill, appCheckout, sourceHook } from "./jobs/sources.ts";
 import { recheckDomains } from "./jobs/linkDomains.ts";
 import { domainMoves } from "./jobs/domainMoves.ts";
 import { pgRpc } from "./rpc.ts";
@@ -58,6 +58,9 @@ const meetings = { mailer: routedMailer({ smtp: mailerFromEnv(), ses, onSes }), 
 const handlers = {
   workflow_run: workflowRun(rpc, { secret: process.env.SECRETS_KEY, base: linkBase() }),
   source_hook: sourceHook(pool, rpc),
+  // Ecommerce tools: the first pull of existing customers, and the abandoned checkout check (G3).
+  app_backfill: appBackfill(pool, rpc),
+  app_checkout: appCheckout(rpc),
   deliver: deliver(pool, rpc),
   deliver_held: deliverHeld(pool, rpc),
   send: send(rpc, { sender, base: linkBase() }),

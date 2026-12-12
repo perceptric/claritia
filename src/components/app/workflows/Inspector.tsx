@@ -12,8 +12,8 @@ import { OPS, type Cond } from "@/lib/router/types";
 import { stepProblems } from "@/lib/workflows/check";
 import { MERGE_KEYS } from "@/lib/workflows/merge";
 import { segments, STOP_LINE } from "@/lib/texts/words";
-import { STEP_KINDS, STEP_LINE, TRIGGERS, type Body, type EmailBody, type Goal, type Step, type Trigger, type TriggerKind } from "@/lib/workflows/types";
-import { CalendarIcon, Clock, Copy, Fit, FormIcon, ListIcon, Mail, Plus, Signpost, Trash, Warn, X } from "../../Icons";
+import { APP_EVENTS, STEP_KINDS, STEP_LINE, TRIGGERS, type AppEvent, type Body, type EmailBody, type Goal, type Step, type Trigger, type TriggerKind } from "@/lib/workflows/types";
+import { CalendarIcon, Clock, Copy, Fit, FormIcon, ListIcon, Mail, Plug, Plus, Signpost, Trash, Warn, X } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { AiMark } from "../Ai";
 import { askLines } from "../Dialogs";
@@ -125,7 +125,7 @@ function Pills({ options, value, onChange, disabled }: { options: { value: strin
 
 // Trigger ----------------------------------------------------------------------------------------------------------
 
-const TRIGGER_ICON: Partial<Record<TriggerKind, (p: { size?: number }) => React.ReactNode>> = { form: FormIcon, meeting: CalendarIcon, not_booked: Clock, routed: Signpost, clicked: Mail, list: ListIcon };
+const TRIGGER_ICON: Partial<Record<TriggerKind, (p: { size?: number }) => React.ReactNode>> = { form: FormIcon, meeting: CalendarIcon, not_booked: Clock, routed: Signpost, clicked: Mail, list: ListIcon, product: Plug };
 
 function blankTrigger(kind: TriggerKind): Trigger {
   switch (kind) {
@@ -138,6 +138,8 @@ function blankTrigger(kind: TriggerKind): Trigger {
       return { kind, result: "routed" };
     case "list":
       return { kind, lists: [] };
+    case "product":
+      return { kind, events: ["shopify.order"] };
     default:
       return { kind: "clicked", emails: [] };
   }
@@ -247,6 +249,11 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
             disabled={readOnly}
           />
         </Row>
+      ) : null}
+      {t.kind === "product" ? (
+        <Group name="Events">
+          <Pills options={APP_EVENTS.map((e) => ({ value: e.id, label: e.label }))} value={t.events} onChange={(events) => set({ events: events as AppEvent[] })} disabled={readOnly} />
+        </Group>
       ) : null}
       {t.kind === "routed" ? (
         <Group name="Result">

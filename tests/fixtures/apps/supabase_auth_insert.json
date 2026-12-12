@@ -1,0 +1,1 @@
+{"type":"INSERT","table":"users","schema":"auth","record":{"id":"8c1f0c3e-1b2a-4c5d-9e6f-7a8b9c0d1e2f","email":"grace@hopper.dev","raw_user_meta_data":{"full_name":"Grace Hopper"}},"old_record":null}

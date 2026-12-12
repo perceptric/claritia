@@ -56,6 +56,8 @@ export type Entry = {
   site?: boolean;
   /** Nothing to connect: the card opens the steps for adding a Claritia form to that site builder. */
   guide?: boolean;
+  /** The name the tool gives its signing secret, for the connect form. */
+  secretLabel?: string;
 };
 
 const key = (label = "API key"): KeyField[] => [{ key: "api_key", label, secret: true }];
@@ -107,7 +109,7 @@ export const CATALOG: Entry[] = [
   { kind: "brevo", label: "Brevo", group: "email", domain: "brevo.com", keys: key(), objects: ["contacts"], pushes: true, lists: true },
   { kind: "kit", label: "Kit", group: "email", domain: "kit.com", keys: key("API secret"), objects: ["contacts", "suppressions"], pushes: true, lists: true, tags: true },
   { kind: "mailerlite", label: "MailerLite", group: "email", domain: "mailerlite.com", keys: key("API token"), objects: ["contacts"], pushes: true, lists: true },
-  { kind: "stripe", label: "Stripe", group: "product", domain: "stripe.com", keys: key("Restricted key"), objects: ["contacts"] },
+  { kind: "stripe", label: "Stripe customers", group: "product", domain: "stripe.com", keys: key("Restricted key"), objects: ["contacts"], shop: true },
   { kind: "intercom", label: "Intercom", group: "product", domain: "intercom.com", keys: key("Access token"), objects: ["contacts"], pushes: true, rows: true, work: true },
   { kind: "typeform", label: "Typeform", group: "form", domain: "typeform.com", hook: true, hookSecret: true, objects: ["contacts"] },
   { kind: "tally", label: "Tally", group: "form", domain: "tally.so", hook: true, hookSecret: true, objects: ["contacts"] },
@@ -314,6 +316,29 @@ export const CATALOG: Entry[] = [
   { kind: "excel", label: "Excel Online", group: "sheets", domain: "excel.cloud.microsoft", oauth: true, objects: [], pushes: true, rows: true },
   { kind: "notion", label: "Notion", group: "sheets", domain: "notion.so", oauth: true, keys: key("Integration secret"), objects: [], pushes: true, rows: true },
   { kind: "api", label: "Webhook", group: "api", domain: "", hook: true, objects: ["contacts"] },
+  // Ecommerce, sign-in and website tools (docs/audienceful-gaps-plan.md G3 to G5): people join the list picked.
+  {
+    kind: "shopify",
+    label: "Shopify",
+    group: "product",
+    domain: "shopify.com",
+    keys: [
+      { key: "shop", label: "Store address", placeholder: "acme.myshopify.com" },
+      { key: "token", label: "Admin API access token", secret: true },
+    ],
+    hookSecret: true,
+    secretLabel: "API secret key",
+    objects: [],
+    shop: true,
+  },
+  { kind: "clerk", label: "Clerk", group: "product", domain: "clerk.com", hook: true, hookSecret: true, objects: [], auth: true },
+  { kind: "auth0", label: "Auth0", group: "product", domain: "auth0.com", hook: true, objects: [], auth: true },
+  { kind: "supabase_auth", label: "Supabase Auth", group: "product", domain: "supabase.com", hook: true, objects: [], auth: true },
+  { kind: "framer", label: "Framer", group: "form", domain: "framer.com", hook: true, objects: [], site: true },
+  { kind: "wix", label: "Wix", group: "form", domain: "wix.com", hook: true, objects: [], site: true },
+  { kind: "ghost", label: "Ghost", group: "product", domain: "ghost.org", hook: true, hookSecret: true, secretLabel: "Secret", objects: [], site: true },
+  { kind: "wordpress", label: "WordPress", group: "form", domain: "wordpress.org", objects: [], site: true, guide: true },
+  { kind: "squarespace", label: "Squarespace", group: "form", domain: "squarespace.com", objects: [], site: true, guide: true },
 ];
 
 export const GROUPS: { id: Group; label: string }[] = [

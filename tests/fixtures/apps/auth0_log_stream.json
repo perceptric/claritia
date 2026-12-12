@@ -1,0 +1,1 @@
+[{"log_id":"90020250101000000000000000000000000000000000000000","data":{"date":"2026-11-30T10:00:00.000Z","type":"ss","description":"","connection":"Username-Password-Authentication","client_id":"abc","user_id":"auth0|65f0","user_name":"ada@lovelace.dev"}},{"log_id":"90020250101000000000000000000000000000000000000001","data":{"type":"s","user_name":"ada@lovelace.dev"}}]

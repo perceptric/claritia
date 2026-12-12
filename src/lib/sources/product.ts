@@ -4,6 +4,7 @@
 import { INTERCOM_INBOX, intercomAppend } from "./work.ts";
 import { qs, readCursor } from "./ctx.ts";
 import type { Connector, Page } from "./types.ts";
+import { stripeParse, stripeSetup, stripeVerify } from "./apps.ts";
 
 type StripeCustomer = { id: string; email: string | null; name: string | null; phone: string | null; address?: { country?: string | null } | null; created: number; deleted?: boolean };
 
@@ -24,6 +25,10 @@ export const stripe: Connector = {
     return { records, cursor: d.has_more && last ? JSON.stringify({ after: last }) : null, more: !!d.has_more };
   },
   defaults: { contact: { email: "email", name: "name", phone: "phone", country: "country", lifecycle: "lifecycle" } },
+  // New customers and payments by webhook, into the list picked (docs/audienceful-gaps-plan.md G3).
+  setup: stripeSetup,
+  verify: stripeVerify,
+  parse: stripeParse,
 };
 
 type IcContact = { id: string; email: string | null; name: string | null; phone: string | null; role: string; location?: { country?: string | null }; unsubscribed_from_emails?: boolean; updated_at: number };

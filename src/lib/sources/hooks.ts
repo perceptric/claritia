@@ -3,8 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { rpcOr } from "../rpcCompat.ts";
 import { unseal } from "../seal.ts";
 import { same } from "../sign.ts";
-import { entryOf } from "./catalog.ts";
 import { connectorFor } from "./registry.ts";
+import { takesHooks } from "./hookKinds.ts";
 import type { HookEvent, HookRequest } from "./types.ts";
 import { isUuid } from "../uuid.ts";
 import { dbError } from "../errors.ts";
@@ -13,11 +13,9 @@ import { dbError } from "../errors.ts";
 // bookings from Calendly and Cal.com, which link to the fill they followed. Each delivery is checked (the URL's token,
 // and the tool's signature when it signs), turned into events, and staged; the source_hook job applies them. Staging
 // is all a hook does, so it answers fast and a delivery sent twice is kept once. CRMs and other tools aren't taken:
-// Claritia has no CRM to sync into.
+// Claritia has no CRM to sync into. Ecommerce, sign-in and website tools send people for the list picked (G3 to G5).
 
-/** The tool groups whose webhooks come in. */
-const HOOK_GROUPS = new Set(["form", "event", "api"]);
-export const takesHooks = (kind: string) => HOOK_GROUPS.has(entryOf(kind)?.group ?? "");
+export { takesHooks } from "./hookKinds.ts";
 
 const MAX_BODY = 1_000_000;
 

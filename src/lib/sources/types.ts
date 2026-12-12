@@ -26,7 +26,28 @@ export type ListPage = { lists: { id: string; name: string; contactIds?: string[
 
 /** A meeting booked in a scheduling tool; `tracking` is a form fill's id when the booking link carried one. */
 export type Booking = { tool: string; id: string; start: string | null; tracking: string | null; email: string | null };
-export type HookEvent = { dedupe: string; object: "contacts" | "companies"; id: string; deleted?: boolean; record?: RawRecord; booking?: Booking };
+/**
+ * One person from an ecommerce, sign-in or website tool (docs/audienceful-gaps-plan.md G3 to G5), for app_intake (186).
+ * marketing: true when the tool says they agreed to marketing email; null or missing when it doesn't say (an order
+ * alone never says). unsubscribed: the tool says they opted out. event: the App event a workflow can start on
+ * ("shopify.order"); missing for an update that starts nothing. checkout: a checkout's token, checked an hour later for
+ * an order. backfill: from the first pull of existing customers, which joins the list but starts no workflow.
+ */
+export type Intake = {
+  email: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  phone?: string | null;
+  country?: string | null;
+  marketing?: boolean | null;
+  unsubscribed?: boolean;
+  event?: string;
+  data?: Record<string, unknown>;
+  checkout?: string;
+  backfill?: boolean;
+};
+
+export type HookEvent = { dedupe: string; object: "contacts" | "companies"; id: string; deleted?: boolean; record?: RawRecord; booking?: Booking; intake?: Intake };
 
 export type PushChange = { localId: string; externalId: string | null; values: Record<string, unknown> };
 /**
@@ -202,6 +223,8 @@ export type Connector = {
   link?(source: SourceRow, externalId: string, secret: (k: string) => string): string | undefined;
   /** Done once after connect: custom properties, webhook subscriptions. */
   setup?(ctx: Ctx, hookUrl: string): Promise<Record<string, string> | void>;
+  /** Ecommerce tools: existing customers, a page at a time, for the first pull after connecting (app_backfill job). */
+  backfill?(ctx: Ctx, cursor: string | null): Promise<{ rows: Intake[]; cursor: string | null }>;
   /** The consent cell for a record: a basis, "unsubscribed" or "bounced", or null when the record doesn't say. */
   consent?(r: RawRecord): string | null;
   defaults: { contact: ContactMap; company?: Record<string, CompanyTarget>; valueMaps?: Record<string, Record<string, string>> };

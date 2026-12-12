@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { AUTOMATION_APPS } from "../src/lib/oauth/apps.ts";
 import { DETAIL_KINDS, detailsOf, PAGE_TOOLS } from "../src/lib/sources/details.ts";
 
-const PAGE = [...PAGE_TOOLS.map((e) => e.kind), ...AUTOMATION_APPS.map((a) => a.id), "stripe"];
+const PAGE = [...PAGE_TOOLS.map((e) => e.kind), ...AUTOMATION_APPS.map((a) => a.id), "stripe_pay"];
 
 test("every tool on the page has what it is, permissions and use cases, and nothing extra", () => {
   assert.deepEqual(PAGE.filter((k) => !DETAIL_KINDS.includes(k)), []);

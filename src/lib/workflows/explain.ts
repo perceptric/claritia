@@ -5,7 +5,7 @@ import { clockLabel } from "./times.ts";
 import { SYSTEM_META, type SystemKey } from "../meetings/systemEmails.ts";
 import { BASE_FIELDS, ruleWords } from "../router/conditions.ts";
 import { find, walk } from "./tree.ts";
-import type { Body, Goal, Step, Trigger } from "./types.ts";
+import { APP_EVENTS, type Body, type Goal, type Step, type Trigger } from "./types.ts";
 
 export type Names = { lists?: Record<string, string>; forms?: Record<string, string>; segments?: Record<string, string>; types?: Record<string, string>; people?: Record<string, string>; emails?: Record<string, string>; chats?: Record<string, string>; events?: Record<string, string> };
 
@@ -37,7 +37,15 @@ export function triggerWords(t: Trigger, n: Names = {}): string {
       return `When someone clicks ${named(t.emails, n.emails, "an email", "a deleted email")}`;
     case "list":
       return `When someone joins ${named(t.lists, n.lists, "any list", "a deleted list")}`;
+    case "product":
+      return `When ${appEvents(t.events).toLowerCase() || "an app event"} comes in`;
   }
+}
+
+/** App events by name: "Shopify order or Abandoned checkout". */
+function appEvents(events: string[]): string {
+  const labels = events.map((e) => APP_EVENTS.find((x) => x.id === e)?.label ?? e);
+  return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} or ${labels[labels.length - 1]}` : (labels[0] ?? "");
 }
 
 /** The trigger card's name, a noun: "Meeting booked", "Form submitted". */
@@ -57,6 +65,8 @@ export function triggerTitle(t: Trigger): string {
       return "Link clicked";
     case "list":
       return "Added to list";
+    case "product":
+      return "App event";
   }
 }
 
@@ -74,6 +84,8 @@ export function triggerDetail(t: Trigger, n: Names = {}): string {
       return named(t.emails, n.emails, "Any email", "A deleted email");
     case "list":
       return named(t.lists, n.lists, "Any list", "A deleted list");
+    case "product":
+      return appEvents(t.events) || "No events picked";
   }
 }
 

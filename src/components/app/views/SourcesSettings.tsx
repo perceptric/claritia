@@ -19,6 +19,7 @@
 import { useEffect, useState } from "react";
 import { entryOf, type Entry } from "@/lib/sources/catalog";
 import { CATS, catOf, type Cat } from "@/lib/sources/appGroups";
+import { AppListPick, SiteGuide } from "./AppPieces";
 export { CATS };
 import { detailsOf, PAGE_TOOLS } from "@/lib/sources/details";
 import { AUTOMATION_APPS } from "@/lib/oauth/apps";
@@ -52,6 +53,16 @@ async function hookUrlOf(session: ViewProps["session"], id: string): Promise<str
 
 /** What each tool is, in one line, as an app store shows it. */
 const ABOUT: Record<string, string> = {
+  shopify: "Shopify customers join your lists, and orders and checkouts start workflows.",
+  stripe: "Stripe customers join your lists, and payments start workflows.",
+  clerk: "Clerk sign-ups join your lists and start your welcome series.",
+  auth0: "Auth0 sign-ups join your lists and start your welcome series.",
+  supabase_auth: "Supabase Auth sign-ups join your lists and start your welcome series.",
+  framer: "Framer form fills join your lists.",
+  wix: "Wix form fills join your lists.",
+  ghost: "Ghost members join your lists.",
+  wordpress: "Add your Claritia forms to WordPress pages.",
+  squarespace: "Add your Claritia forms to Squarespace pages.",
   hubspot: "HubSpot is an all-in-one platform for marketing, sales and customer service.",
   salesforce: "Salesforce is the CRM big sales teams use to track leads, deals and accounts.",
   omniscient: "Omniscient is a CRM with deal rooms for closing deals with your buyers.",
@@ -71,7 +82,6 @@ const ABOUT: Record<string, string> = {
   brevo: "Brevo is an email, SMS and chat marketing platform.",
   kit: "Kit is an email marketing platform for creators and newsletters.",
   mailerlite: "MailerLite is an email marketing tool for newsletters and automations.",
-  stripe: "Stripe is the payments platform for taking cards online.",
   intercom: "Intercom is a customer messaging platform for support and sales chats.",
   typeform: "Typeform is a form builder for conversational, one-question-at-a-time forms.",
   tally: "Tally is a simple form builder that works like a doc.",
@@ -301,9 +311,17 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
           ) : null}
         </>
       );
-    if (!owner) return on && hooks[on.id] ? <HookUrl url={hooks[on.id]!} /> : null;
+    const intake = !!(e.shop || e.auth || e.site);
+    if (e.guide)
+      return (
+        <Button variant="ghost" size="sm" onClick={() => setOpen({ kind: e.kind, form: false })}>
+          Add a form
+        </Button>
+      );
+    if (!owner) return on && hooks[on.id] ? <HookUrl url={hooks[on.id]!} /> : on && intake ? <AppListPick sb={sb} wsId={ws.id} sourceId={on.id} owner={false} /> : null;
     return (
       <>
+        {on && intake ? <AppListPick sb={sb} wsId={ws.id} sourceId={on.id} owner /> : null}
         {!on ? (
           <Button variant="ghost" size="sm" disabled={!viaKnown || !!busy} busy={busy === e.kind} onClick={() => void connectNow(e)}>
             {busy === e.kind ? (e.hook ? "Connecting…" : "Opening…") : "Connect"}
@@ -369,7 +387,7 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
         { id: "api", name: "API", line: "Build your own integration", logo: <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper text-ink shadow-chip"><Code size={16} /></span>, on: !!appKeys.data?.some((k) => !AUTOMATION_APPS.some((a) => a.name === k.name)), open: apps.onApi },
         { id: "claude", name: "Claude", line: "Draft emails, build lists and check results from Claude or Claude Code", logo: <BrandLogo domain="claude.ai" name="Claude" size={36} />, on: false, open: () => apps.onAssistant("claude") },
         { id: "chatgpt", name: "ChatGPT", line: "Work on your emails and lists from ChatGPT", logo: <BrandLogo domain="chatgpt.com" name="ChatGPT" size={36} />, on: false, open: () => apps.onAssistant("chatgpt") },
-        { id: "stripe", name: "Stripe", line: "Take payments for meetings and add customers to a list", logo: <BrandLogo domain="stripe.com" name="Stripe" size={36} />, on: !!pay.a, open: () => setOpen({ kind: "stripe", form: false }) },
+        { id: "stripe", name: "Stripe", line: "Take payments for meetings", logo: <BrandLogo domain="stripe.com" name="Stripe" size={36} />, on: !!pay.a, open: () => setOpen({ kind: "stripe", form: false }) },
         ...(entryOf("shopify") ? [{ id: "shopify", name: "Shopify", line: "Add customers to a list and start workflows from orders", logo: <BrandLogo domain="shopify.com" name="Shopify" size={36} />, on: connected.has("shopify"), open: () => setOpen({ kind: "shopify", form: false }) }] : []),
         ...AUTOMATION_APPS.map((a) => ({ id: a.id, name: a.name, line: ABOUT[a.id]!, logo: <BrandLogo domain={a.domain} name={a.name} size={36} />, on: appOn(a.name), open: () => setOpen({ kind: a.id, form: false }) })),
       ]
@@ -397,12 +415,13 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
           account={pay.a?.stripe_account ?? null}
           buttons={<StripeButtons pay={pay} />}
           error={pay.error}
-          detail={detailsOf("stripe")!}
+          detail={detailsOf("stripe_pay")!}
           onClose={close}
         />
       );
     }
     const e = entryOf(open.kind);
+    if (e?.guide && (e.kind === "wordpress" || e.kind === "squarespace")) return <SiteGuide sb={sb} wsId={ws.id} kind={e.kind} label={e.label} onClose={close} />;
     const d = e && detailsOf(e.kind);
     if (!e || !d) return null;
     const on = connected.get(e.kind);
@@ -599,7 +618,7 @@ function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { session: 
       >
         <ErrorNote message={error} />
         {entry.hookSecret ? (
-          <Field label="Signing secret">
+          <Field label={entry.secretLabel ?? "Signing secret"}>
             <Input value={secret} onChange={(e) => setSecret(e.target.value)} type="password" autoComplete="off" autoFocus />
           </Field>
         ) : null}
@@ -615,7 +634,7 @@ function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { session: 
       className="flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4"
       onSubmit={(e) => {
         e.preventDefault();
-        void run({ keys });
+        void run(entry.hookSecret ? { keys, hookSecret: secret } : { keys });
       }}
     >
       <ErrorNote message={error} />
@@ -636,6 +655,11 @@ function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { session: 
           )}
         </Field>
       ))}
+      {entry.hookSecret ? (
+        <Field label={entry.secretLabel ?? "Signing secret"}>
+          <Input value={secret} onChange={(e) => setSecret(e.target.value)} type="password" autoComplete="off" />
+        </Field>
+      ) : null}
       {entry.grant ? (
         <Field label="Read-only user">
           <pre className="overflow-x-auto rounded-sm border border-line bg-card px-3 py-2 font-mono text-[11.5px] leading-relaxed whitespace-pre text-body">{entry.grant}</pre>

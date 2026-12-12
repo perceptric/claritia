@@ -68,5 +68,10 @@ export async function connectSource(db: SupabaseClient, o: { ws: string; user: s
       if (hookError) throw dbError(hookError);
     }
   }
+  // An ecommerce tool's existing customers come in once, a page at a time (app_backfill job).
+  if (c.backfill && o.creds.type !== "hook") {
+    const { error: jobError } = await db.rpc("enqueue_job", { p_workspace: o.ws, p_kind: "app_backfill", p_key: id as string, p_payload: { source_id: id }, p_delay_s: 0, p_max_attempts: 5 });
+    if (jobError) throw dbError(jobError);
+  }
   return { id: id as string, token, label: account.label };
 }
