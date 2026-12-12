@@ -5,9 +5,9 @@
 
 import { Resolver as DnsResolver } from "node:dns/promises";
 
-import type { Check, CheckReason, DomainAnswer, DomainStatus } from "./checkWords";
+import type { Check, CheckReason, DomainAnswer, DomainStatus } from "./checkWords.ts";
 
-export { CHECK_LABEL, REASON_TEXT, type Check, type CheckReason, type DomainAnswer, type DomainStatus } from "./checkWords";
+export { CHECK_LABEL, REASON_TEXT, type Check, type CheckReason, type DomainAnswer, type DomainStatus } from "./checkWords.ts";
 export type Verdict = { check: Check; reason: CheckReason };
 
 export type MxRecord = { exchange: string; priority: number };
