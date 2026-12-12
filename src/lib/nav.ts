@@ -42,6 +42,7 @@ export const NAV: NavItem[] = [
   pageItem("meetings", "scheduling", "booking", "Booking page"),
   pageItem("meetings", "scheduling", "links", "Links and polls"),
   pageItem("emails", "emails", "automations", "Workflows"),
+  pageItem("emails", "emails", "newsletters", "Newsletters"),
   pageItem("emails", "emails", "audiences", "Audiences"),
   pageItem("emails", "emails", "brand", "Brand"),
   item("settings", "settings", "Settings"),
@@ -143,10 +144,11 @@ export const SCHEDULING_TABS: (Tab<SchedulingPageKey> & { icon: SchedulingTabIco
   { value: "links", label: "Links and polls", icon: "link" },
 ];
 
-export type EmailsPageKey = "campaigns" | "automations" | "audiences" | "brand";
+export type EmailsPageKey = "campaigns" | "automations" | "newsletters" | "audiences" | "brand";
 /** Emails' tabs (docs/email-studio-plan.md Part 1). Campaigns is the route's first page (""). */
 export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
   { value: "automations", label: "Workflows" },
+  { value: "newsletters", label: "Newsletters" },
   { value: "audiences", label: "Audiences" },
   { value: "brand", label: "Brand" },
 ];
@@ -156,8 +158,10 @@ export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
  * "campaigns/group/<id>" a group, "automations/<id>" one workflow open beside its folders, "automations/new" the
  * templates, the rest by name. The old tabs forward: Journeys to Automations. Templates and Library are gone (Tia writes each new email): they open Workflows, as does anything else.
  */
-export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string } {
+export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; pub?: string } {
   const [raw = "", b = "", c = ""] = id.split("/");
+  // One newsletter (docs/newsletter-plan.md): newsletters/<topic id>.
+  if (raw === "newsletters" && isUuid(b)) return { page: "newsletters", id: `newsletters/${b}`, pub: b };
   if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.
   if (raw === "automations" && b === "folder" && (isUuid(c) || c === "none")) return { page: "automations", id: `automations/folder/${c}`, wf: `folder/${c}` };
@@ -166,7 +170,7 @@ export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?
   if (raw === "campaigns" && b === "group" && (isUuid(c) || c === "ungrouped" || c === "system" || (c.startsWith("wf:") && isUuid(c.slice(3))))) return { page: "campaigns", id: `campaigns/group/${c}`, group: c };
   if (raw === "campaigns" && isUuid(b)) return { page: "campaigns", id: `campaigns/${b}`, open: b };
   const a = ({ journeys: "automations" } as Record<string, string>)[raw] ?? raw;
-  if (a === "automations" || a === "audiences" || a === "brand") return { page: a, id: a };
+  if (a === "automations" || a === "newsletters" || a === "audiences" || a === "brand") return { page: a, id: a };
   // There's no Emails page: every email is edited in its workflow. Its old address opens Workflows.
   return { page: "automations", id: "automations" };
 }

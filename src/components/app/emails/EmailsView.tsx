@@ -25,6 +25,7 @@ import { ColumnsMenu, EditCell, PersonSheet, useColumns, type EditField, type Pe
 import { EmailCanvasPage, UNGROUPED } from "./canvas/EmailCanvasPage";
 import { GroupCards, type GroupShow } from "./canvas/GroupCards";
 import { WorkflowsView } from "../workflows/WorkflowsView";
+import { Newsletters } from "./Newsletters";
 import { isRoleAddress } from "@/lib/emails/role";
 import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Section, Segmented, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
@@ -39,6 +40,8 @@ export function EmailsView(props: ViewProps) {
     <Section nav={nav}>
       {p.page === "automations" ? (
         <Automations {...props} wf={p.wf && p.wf !== "" ? p.wf : ""} />
+      ) : p.page === "newsletters" ? (
+        <Newsletters {...props} pub={p.pub} />
       ) : p.page === "audiences" ? (
         <Audiences {...props} />
       ) : p.page === "brand" ? (

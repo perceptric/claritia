@@ -17,16 +17,16 @@ import {
   teamsPage,
 } from "../src/lib/nav.ts";
 
-test("the sidebar is Forms, Meetings and Email (Workflows, Audiences, Brand), with Settings at the bottom", () => {
+test("the sidebar is Forms, Meetings and Email (Workflows, Newsletters, Audiences, Brand), with Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Workflows", "Audiences", "Brand", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Workflows", "Newsletters", "Audiences", "Brand", "Settings"]);
   assert.deepEqual(NAV.filter((n) => n.section === "meetings").map((n) => n.page), SCHEDULING_TABS.map((t) => t.value), "every Meetings page is an item");
   assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.page || "campaigns"), EMAILS_TABS.map((t) => t.value), "every Emails page is an item");
-  assert.deepEqual(EMAILS_TABS.map((t) => t.label), ["Workflows", "Audiences", "Brand"]);
+  assert.deepEqual(EMAILS_TABS.map((t) => t.label), ["Workflows", "Newsletters", "Audiences", "Brand"]);
   assert.deepEqual(by("settings"), ["Settings"]);
   // The CRM, Enrichment, Scoring, Segments and Visitors are gone: their addresses open Forms.
   for (const gone of ["contacts", "companies", "opportunities", "objects", "enrichment", "scoring", "segments", "visitors", "signals", "leads", "people", "accounts"])
@@ -201,6 +201,11 @@ test("every page lights its one sidebar item", () => {
   assert.equal(activeItem("emails", "automations/11111111-1111-4111-8111-111111111111")?.label, "Workflows");
   assert.equal(activeItem("emails", "automations/folder/11111111-1111-4111-8111-111111111111")?.label, "Workflows");
   assert.equal(activeItem("emails", "audiences")?.label, "Audiences");
+  // A newsletter, or the list of them, lights Newsletters (docs/newsletter-plan.md).
+  assert.equal(activeItem("emails", "newsletters")?.label, "Newsletters");
+  assert.equal(activeItem("emails", "newsletters/00000000-0000-4000-8000-000000000001")?.label, "Newsletters");
+  assert.deepEqual(emailsPage("newsletters/00000000-0000-4000-8000-000000000001"), { page: "newsletters", id: "newsletters/00000000-0000-4000-8000-000000000001", pub: "00000000-0000-4000-8000-000000000001" });
+  assert.deepEqual(emailsPage("newsletters/nope"), { page: "newsletters", id: "newsletters" });
   assert.equal(activeItem("workflows")?.label, "Workflows", "a workflow lights Workflows");
   assert.deepEqual(resolveRoute("workflows", "folder/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "automations/folder/11111111-1111-4111-8111-111111111111" }, "a folder's address");
   assert.equal(activeItem("settings", "team")?.label, "Settings");

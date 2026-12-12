@@ -11,6 +11,7 @@ import { warmDays } from "./warm.ts";
 import { buildForSend, emailChatParts, emailChatTurn } from "./server.ts";
 import { isUuid } from "../uuid.ts";
 import { dbError } from "../errors.ts";
+import { addWebLink, issueUrl } from "../newsletters/archive.ts";
 
 // Emails on the MCP server (docs/email-studio-plan.md Part 9), so ChatGPT, Claude and other agents can write a
 // campaign with Tia, test it, schedule it and read what it led to. The same rules as the app: drafts change, sent
@@ -185,8 +186,11 @@ export const emailTools: Tool<ApiCaller>[] = [
       if (stop) throw new ToolError(stop === "confirm" ? `This goes to ${ready.toLocaleString("en-US")} people, so a person confirms it in the app: ${studio(d.id)}` : stop);
       const why = readyProblem(await sendReady(ctx.sb, ctx.workspaceId));
       if (why) throw new ToolError(why);
-      const built = await buildForSend(ctx.sb, ctx.workspaceId, readEmailDoc(d.doc ?? {}, { allowHtml: true }), { subject: d.subject });
-      if ("error" in built) throw new ToolError(built.error);
+      const made = await buildForSend(ctx.sb, ctx.workspaceId, readEmailDoc(d.doc ?? {}, { allowHtml: true }), { subject: d.subject });
+      if ("error" in made) throw new ToolError(made.error);
+      // A newsletter issue carries its "View in browser" link (docs/newsletter-plan.md N2).
+      const slug = topic ? ((await ctx.sb.rpc("newsletter_slug_for", { p_ws: ctx.workspaceId, p_topic: topic })).data as string | null) : null;
+      const built = slug ? { ...made, html: addWebLink(made.html, issueUrl(APP_URL, slug, d.subject ?? "", d.id)) } : made;
       const ab = abOf(args.ab, built);
       const { data, error } = await ctx.sb.rpc("email_campaign_send", {
         p_ws: ctx.workspaceId,

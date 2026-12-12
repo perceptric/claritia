@@ -77,8 +77,8 @@ export function SendPanel({
   const lists = useQuery(`lists:${ws}`, async () => (must(await sb.rpc("lists_overview", { p_ws: ws })) ?? []) as List[]);
   const topics = useQuery(`topics:${ws}`, async () => (must(await sb.from("topics").select("id, name").eq("workspace_id", ws).order("name")) ?? []) as Topic[]);
   const sender = useQuery(`email_sender:${ws}`, async () => must(await sb.rpc("email_sender_options", { p_ws: ws })) as Sender, { staleMs: 0 });
-  const [who, setWho] = useState<string>("everyone");
-  const [topic, setTopic] = useState<string>("");
+  const [whoPick, setWho] = useState<string | null>(null);
+  const [topicPick, setTopic] = useState<string | null>(null);
   const [when, setWhen] = useState<When>("now");
   const [day, setDay] = useState(() => isoDay(new Date(new Date().getTime() + 86_400_000)));
   const [time, setTime] = useState("09:00");
@@ -88,6 +88,16 @@ export function SendPanel({
   const [picked, setPicked] = useState<{ domain?: string; local?: string; name?: string; reply?: string }>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // A newsletter issue (docs/newsletter-plan.md N1) starts on its newsletter: the topic, and its subscribers' list.
+  const home = useQuery(`email_newsletter:${emailId}`, async () => {
+    const e = must(await sb.from("emails").select("topic_id").eq("id", emailId).maybeSingle()) as { topic_id: string | null } | null;
+    if (!e?.topic_id) return null;
+    const pub = must(await sb.from("publications").select("list_id").eq("topic_id", e.topic_id).maybeSingle()) as { list_id: string | null } | null;
+    return { topic: e.topic_id, list: pub?.list_id ?? null };
+  });
+  // Until a person picks, who and the topic follow the newsletter.
+  const who = whoPick ?? home.data?.list ?? "everyone";
+  const topic = topicPick ?? home.data?.topic ?? "";
   const subjectRef = useRef<HTMLInputElement>(null);
   const previewRef = useRef<HTMLInputElement>(null);
   const check = useMemo(() => sendCheck(doc, subject), [doc, subject]);
