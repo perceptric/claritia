@@ -11,7 +11,7 @@ import { Logo } from "../Logo";
 import { AuthScreen, isAuthPath, takeNext } from "./AuthScreen";
 import { OAuthApprove } from "./OAuthApprove";
 import { ClaimForm } from "./ClaimForm";
-import { Dots } from "./Ai";
+import { AiMark, Dots } from "./Ai";
 import { CommandBar, type Command } from "./CommandBar";
 import { DialogHost, tell } from "./Dialogs";
 import { bookingOrigin, bookingUrl } from "@/lib/meetings/handles";
@@ -19,6 +19,7 @@ import { cache, ErrorBoundary, ErrorNote, errorText, Loading, mayLeave, must, po
 import { ToastHost } from "./Toaster";
 import { NAV_ICONS, Sidebar, type CreateItem, type WorkspaceChoice } from "./Sidebar";
 import { GetStarted } from "./GetStarted";
+import { AgentBar, ASK_TIA_EVENT } from "./AgentBar";
 import { readSetup, Welcome } from "./Welcome";
 import { setupStep, type SetupStep } from "@/lib/setup";
 import { isMissingFn } from "@/lib/forms/newer";
@@ -302,6 +303,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
     ...NAV.map((n) => ({ id: n.key, label: n.label, group: GROUP_LABEL[n.group], icon: NAV_ICONS[n.key] ?? NAV_ICONS[n.route], run: () => navigate(n.route, n.page) })),
     ...create.map((c) => ({ id: `create-${c.label}`, label: `New ${c.label.toLowerCase()}`, group: "Create", icon: NAV_ICONS.objects, run: c.run })),
     ...routingCommands,
+    { id: "ask-tia", label: "Ask Tia", group: "Tia", icon: <AiMark size={15} />, run: () => window.dispatchEvent(new Event(ASK_TIA_EVENT)) },
     { id: "booking-link", label: "Copy my booking link", group: "Meetings", icon: NAV_ICONS.scheduling, run: () => void copyBookingLink() },
     { id: "theme", label: theme === "dark" ? "Light mode" : "Dark mode", group: "Look", icon: theme === "dark" ? <Sun size={15} /> : <Moon size={15} />, run: flip },
     { id: "out", label: "Sign out", group: "Account", icon: <LogOut size={15} />, run: () => void sb.auth.signOut() },
@@ -331,7 +333,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
         onPreload={preloadView}
         create={create}
       />
-      <main className="min-h-0 min-w-0 flex-1 overflow-hidden bg-paper md:my-2 md:mr-2 md:rounded-xl md:shadow-rest">
+      <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-paper md:my-2 md:mr-2 md:rounded-xl md:shadow-rest">
         {error ? (
           <div className="border-b border-line p-3">
             <ErrorNote message={error} />
@@ -341,6 +343,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
         <ErrorBoundary key={route}>
           <OpenView route={route} {...props} />
         </ErrorBoundary>
+        <AgentBar session={session} ws={ws} route={route} id={loc.id ?? ""} title={NAV.find((n) => n.route === route && (n.page || "") === (loc.id ?? "").split("/")[0])?.label ?? ""} />
       </main>
       <ToastHost />
     </div>

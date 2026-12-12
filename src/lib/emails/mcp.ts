@@ -22,8 +22,8 @@ import { sendTransactional, TxError } from "./transactional.ts";
 type Draft = { id: string; name: string; subject: string; status: string; doc: unknown };
 
 /** The key's maker and their role: who the agent acts for. */
-async function keyPerson(ctx: ApiCaller): Promise<{ user: string; role: string | null }> {
-  const { data: key } = await ctx.sb.from("api_keys").select("created_by").eq("id", ctx.keyId).maybeSingle();
+export async function keyPerson(ctx: ApiCaller): Promise<{ user: string; role: string | null }> {
+  const { data: key } = ctx.userId ? { data: { created_by: ctx.userId } } : await ctx.sb.from("api_keys").select("created_by").eq("id", ctx.keyId).maybeSingle();
   const user = (key as { created_by?: string | null } | null)?.created_by ?? null;
   if (!user) throw new ToolError("This key has no person behind it. Make a new key in Settings.");
   const { data: m } = await ctx.sb.from("workspace_members").select("role").eq("workspace_id", ctx.workspaceId).eq("user_id", user).maybeSingle();

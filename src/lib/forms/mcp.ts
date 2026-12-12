@@ -150,9 +150,9 @@ export const formTools: Tool<ApiCaller>[] = [
     inputSchema: { type: "object", properties: { form: { type: "string" } }, required: ["form"] },
     async run(ctx, args) {
       const f = await findForm(ctx, args.form);
-      const { data: key } = await ctx.sb.from("api_keys").select("created_by").eq("id", ctx.keyId).maybeSingle();
+      const { data: key } = ctx.userId ? { data: { created_by: ctx.userId } } : await ctx.sb.from("api_keys").select("created_by").eq("id", ctx.keyId).maybeSingle();
       const { data: m } = key?.created_by ? await ctx.sb.from("workspace_members").select("role").eq("workspace_id", ctx.workspaceId).eq("user_id", key.created_by).maybeSingle() : { data: null };
-      if (m?.role !== "owner") throw new ToolError("Publishing needs a key made by a workspace owner. Publish it in the app instead.");
+      if (m?.role !== "owner") throw new ToolError(ctx.userId ? "Only a workspace owner can publish a form." : "Publishing needs a key made by a workspace owner. Publish it in the app instead.");
       const check = checkForm(f.draft, { custom: await customOf(ctx) });
       if ("errors" in check) throw new ToolError(`Fix these first: ${check.errors.join(" ")}`);
       const unset = unsetConstants(check.form);

@@ -4,7 +4,12 @@ import { hashKey, keyFromHeader } from "./apiKeys.ts";
 import { serviceClient } from "./serviceClient.ts";
 import { publicMessage } from "./http.ts";
 
-export type ApiCaller = { sb: SupabaseClient; keyId: string; workspaceId: string };
+/**
+ * Who calls: a key's server client and workspace. `userId` is set when a signed-in person calls through Ask Tia (the
+ * agent bar, docs/audienceful-gaps-plan.md G10): tools then act for that person, with their role, in place of the
+ * key's maker.
+ */
+export type ApiCaller = { sb: SupabaseClient; keyId: string; workspaceId: string; userId?: string };
 
 /**
  * Check a request carries a working API key. Returns a server client and the key's workspace; every query a route
