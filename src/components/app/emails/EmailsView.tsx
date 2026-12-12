@@ -27,6 +27,7 @@ import { GroupCards, type GroupShow } from "./canvas/GroupCards";
 import { WorkflowsView } from "../workflows/WorkflowsView";
 import { Newsletters } from "./Newsletters";
 import { Transactional } from "./Transactional";
+import { AnalyticsPage } from "./Analytics";
 import { isRoleAddress } from "@/lib/emails/role";
 import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Section, Segmented, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
@@ -49,6 +50,8 @@ export function EmailsView(props: ViewProps) {
         <Brand {...props} />
       ) : p.page === "transactional" ? (
         <Transactional {...props} tx={p.tx} />
+      ) : p.page === "analytics" ? (
+        <AnalyticsPage {...props} />
       ) : p.group ? (
         <EmailCanvasPage key={p.group} {...props} groupId={p.group} pick={typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("pick")} />
       ) : p.open ? (
