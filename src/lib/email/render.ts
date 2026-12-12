@@ -3,7 +3,7 @@
 // headers Gmail and Yahoo require of bulk senders (RFC 8058).
 
 import { fromHeader, type Outgoing } from "./provider.ts";
-import { fillMerge } from "../workflows/merge.ts";
+import { fillData, fillMerge } from "../workflows/merge.ts";
 import { makeToken, rewriteLinks } from "./track.ts";
 import { applyConditions } from "../design/email/compile.ts";
 
@@ -13,7 +13,7 @@ export type Claimed = {
   to: string;
   contact_id: string | null;
   email_id: string;
-  kind: "broadcast" | "journey" | "one_to_one" | "test";
+  kind: "broadcast" | "journey" | "one_to_one" | "test" | "transactional";
   marketing: boolean;
   subject: string;
   preheader: string | null;
@@ -60,9 +60,11 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
   // A newsletter issue's "Manage what you get" line (184): the same signed token opens the reader's preference page.
   html = html.replace(/\{\{preferences_url\}\}/g, `${o.base}/p/${unsubToken}`);
   text = text.replace(/\{\{unsubscribe_url\}\}/g, unsub).replace(/\{\{company_address\}\}/g, address);
-  html = fillMerge(html, htmlVars);
-  text = fillMerge(text, vars);
-  m = { ...m, subject: fillMerge(m.subject, vars), preheader: m.preheader ? fillMerge(m.preheader, vars) : m.preheader };
+  // A transactional email's {{fields}} are the API call's data; every other email's are the contact's merge fields.
+  const fill = m.kind === "transactional" ? fillData : fillMerge;
+  html = fill(html, htmlVars);
+  text = fill(text, vars);
+  m = { ...m, subject: fill(m.subject, vars), preheader: m.preheader ? fill(m.preheader, vars) : m.preheader };
 
   if (m.preheader?.trim()) {
     const pre = `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(oneLine(m.preheader))}</div>`;

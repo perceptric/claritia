@@ -225,9 +225,10 @@ test("Apps holds Integrations, and its old addresses open it (docs/audienceful-g
 
 test("Transactional and Analytics are Email pages (G6, G8)", () => {
   assert.deepEqual(emailsPage("transactional"), { page: "transactional", id: "transactional" });
-  assert.deepEqual(emailsPage("transactional/logs"), { page: "transactional", id: "transactional/logs", open: "logs" });
+  assert.deepEqual(emailsPage("transactional/logs"), { page: "transactional", id: "transactional/logs", tx: "logs" });
   const id = "11111111-1111-4111-8111-111111111111";
-  assert.deepEqual(emailsPage(`transactional/${id}`), { page: "transactional", id: `transactional/${id}`, open: id });
+  assert.deepEqual(emailsPage(`transactional/${id}`), { page: "transactional", id: `transactional/${id}`, tx: id });
+  assert.deepEqual(emailsPage("campaigns/group/transactional"), { page: "campaigns", id: "campaigns/group/transactional", group: "transactional" });
   assert.deepEqual(emailsPage("analytics"), { page: "analytics", id: "analytics" });
   assert.deepEqual(resolveRoute("analytics", ""), { route: "emails", id: "analytics" });
   assert.equal(activeItem("emails", "analytics")?.label, "Analytics");

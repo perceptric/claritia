@@ -164,20 +164,20 @@ export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
  * "campaigns/group/<id>" a group, "automations/<id>" one workflow open beside its folders, "automations/new" the
  * templates, the rest by name. The old tabs forward: Journeys to Automations. Templates and Library are gone (Tia writes each new email): they open Workflows, as does anything else.
  */
-export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; pub?: string; issue?: string } {
+export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; pub?: string; issue?: string; tx?: string } {
   const [raw = "", b = "", c = "", d = ""] = id.split("/");
   // One newsletter (docs/newsletter-plan.md): newsletters/<topic id>, and one issue's report (docs/newsletter-v2-plan.md
   // W2.4): newsletters/<topic id>/issues/<email id>.
   if (raw === "newsletters" && isUuid(b) && c === "issues" && isUuid(d)) return { page: "newsletters", id: `newsletters/${b}/issues/${d}`, pub: b, issue: d };
   if (raw === "newsletters" && isUuid(b)) return { page: "newsletters", id: `newsletters/${b}`, pub: b };
   // One transactional email (docs/audienceful-gaps-plan.md G6): transactional/<email id>, and its sends: transactional/logs.
-  if (raw === "transactional" && (isUuid(b) || b === "logs")) return { page: "transactional", id: `transactional/${b}`, open: b };
+  if (raw === "transactional" && (isUuid(b) || b === "logs")) return { page: "transactional", id: `transactional/${b}`, tx: b };
   if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.
   if (raw === "automations" && b === "folder" && (isUuid(c) || c === "none")) return { page: "automations", id: `automations/folder/${c}`, wf: `folder/${c}` };
   // An automation's emails open as their own group: campaigns/group/wf:<workflow id> (docs/email-unify-plan.md, E3);
   // the System emails as campaigns/group/system (docs/system-emails.md).
-  if (raw === "campaigns" && b === "group" && (isUuid(c) || c === "ungrouped" || c === "system" || (c.startsWith("wf:") && isUuid(c.slice(3))))) return { page: "campaigns", id: `campaigns/group/${c}`, group: c };
+  if (raw === "campaigns" && b === "group" && (isUuid(c) || c === "ungrouped" || c === "system" || c === "transactional" || (c.startsWith("wf:") && isUuid(c.slice(3))))) return { page: "campaigns", id: `campaigns/group/${c}`, group: c };
   if (raw === "campaigns" && isUuid(b)) return { page: "campaigns", id: `campaigns/${b}`, open: b };
   const a = ({ journeys: "automations" } as Record<string, string>)[raw] ?? raw;
   if (a === "automations" || a === "newsletters" || a === "transactional" || a === "audiences" || a === "analytics" || a === "brand") return { page: a, id: a };

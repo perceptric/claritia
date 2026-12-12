@@ -12,6 +12,7 @@ import { buildForSend, emailChatParts, emailChatTurn } from "./server.ts";
 import { isUuid } from "../uuid.ts";
 import { dbError } from "../errors.ts";
 import { addWebLink, issueUrl } from "../newsletters/archive.ts";
+import { sendTransactional, TxError } from "./transactional.ts";
 
 // Emails on the MCP server (docs/email-studio-plan.md Part 9), so ChatGPT, Claude and other agents can write a
 // campaign with Tia, test it, schedule it and read what it led to. The same rules as the app: drafts change, sent
@@ -204,6 +205,27 @@ export const emailTools: Tool<ApiCaller>[] = [
       const warm = warmDays(ready, warmInfo, when.at ? Date.parse(when.at) : Date.now());
       const spread = warm.days > 1 && warmInfo ? ` It goes out over ${warm.days} days, until ${warm.last.toISOString().slice(0, 10)}, while ${warmInfo.domain} warms up.` : "";
       return { text: `${d.name}: ${r.status === "scheduled" ? `scheduled for ${when.at}` : "sending now"} to ${r.queued.toLocaleString("en-US")} people (${ready.toLocaleString("en-US")} ready; the rest are held back by consent or unsubscribes when it goes).${spread}${r.test ? ` ${r.test.toLocaleString("en-US")} get the A/B test first; the winner goes to the rest after the wait.` : ""}\n${APP_URL}/emails`, data: r };
+    },
+  },
+  {
+    name: "send_email",
+    title: "Send a transactional email",
+    description:
+      "Send one transactional email (a receipt, a reset link, a welcome) to one address, now. email is the ID shown on Email › Transactional; data fills its {{fields}}; idempotency_key makes a repeat send nothing. Not for campaigns or newsletters: use schedule_campaign.",
+    inputSchema: {
+      type: "object",
+      properties: { email: { type: "string" }, to: { type: "string" }, data: { type: "object" }, idempotency_key: { type: "string" } },
+      required: ["email", "to"],
+    },
+    async run(ctx, args) {
+      try {
+        const r = await sendTransactional(ctx.sb, ctx.workspaceId, { email: args.email, to: args.to, data: args.data, key: args.idempotency_key });
+        const line = r.status === "skipped" ? "Not sent: this address bounced, complained or was blocked." : r.repeat ? "Already sent with this key; nothing new went out." : "Queued.";
+        return { text: `${line} Send ${r.id}.\n${APP_URL}/emails/transactional/logs`, data: r };
+      } catch (e) {
+        if (e instanceof TxError) throw new ToolError(e.message);
+        throw e;
+      }
     },
   },
   {
