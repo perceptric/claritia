@@ -7,7 +7,8 @@
 // Right: who gets it (everyone or a list, and a topic they can leave), the count by the same rules every message
 // passes when it goes (email_audience_preview, 151), and the send check (Part 10). While the picked domain warms up
 // (155), a big campaign shows the days it takes. Send saves the draft, then runs /api/emails/send, which freezes the
-// audience and queues it in one step.
+// audience and queues it in one step. An A/B test (176, AbTest.tsx) sits under the inbox preview; with it on, only Send
+// now and Schedule are offered.
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useMemo, useRef, useState } from "react";
@@ -20,6 +21,7 @@ import { X } from "../../Icons";
 import { DatePick, isoDay } from "../DatePick";
 import { useNow } from "../meetings/parts";
 import { Select } from "../Select";
+import { AbTest, abBody, abProblem, abStart, type AbState } from "./AbTest";
 import { Button, ErrorNote, errorText, IconButton, must, postJson, useQuery } from "../ui";
 
 type List = { id: string; name: string; members: number };
@@ -81,6 +83,7 @@ export function SendPanel({
   const [day, setDay] = useState(() => isoDay(new Date(new Date().getTime() + 86_400_000)));
   const [time, setTime] = useState("09:00");
   const [hours, setHours] = useState(6);
+  const [ab, setAb] = useState<AbState>(abStart);
   // The sender starts from Settings › Sending; each field is this email's own once changed.
   const [picked, setPicked] = useState<{ domain?: string; local?: string; name?: string; reply?: string }>({});
   const [busy, setBusy] = useState(false);
@@ -109,7 +112,7 @@ export function SendPanel({
   const problem = !subject.trim()
     ? "Add a subject first."
     : (check.stops[0] ??
-      (s && !domains.length ? "Add a verified domain in Settings › Sending first." : !EMAIL.test(fromEmail) && s ? "Check the From address." : reply && !EMAIL.test(reply) ? "Check the reply-to address." : past ? "Pick a time in the future." : ""));
+      (s && !domains.length ? "Add a verified domain in Settings › Sending first." : !EMAIL.test(fromEmail) && s ? "Check the From address." : reply && !EMAIL.test(reply) ? "Check the reply-to address." : past ? "Pick a time in the future." : p ? abProblem(ab, p.ready) : ""));
 
   const insert = (ref: React.RefObject<HTMLInputElement | null>, value: string, set: (v: string) => void, tag: string) => {
     const el = ref.current;
@@ -138,6 +141,7 @@ export function SendPanel({
         replyTo: reply.trim(),
         spreadHours: when === "gradual" ? hours : null,
         smart: when === "smart",
+        ab: abBody(ab),
       });
       onSent(r.status);
     } catch (e) {
@@ -251,6 +255,18 @@ export function SendPanel({
                 <span className="break-words text-muted">{fillMerge(preheader, {})}</span>
               </span>
             </div>
+            <AbTest
+              sb={sb}
+              ws={ws}
+              emailId={emailId}
+              ab={ab}
+              onChange={(x) => {
+                setAb(x);
+                if (x.on && (when === "smart" || when === "gradual")) setWhen("now");
+              }}
+              ready={p?.ready ?? null}
+              startAt={sendAt?.getTime() ?? now}
+            />
             <div role="radiogroup" aria-label="When" className="flex flex-col gap-1">
               <span className={`${label} mb-1`}>When</span>
               {option("now", "Send now", warm && warm.days > 1 && dom ? <span className="text-[12.5px] break-words text-muted">Goes out over {warm.days} days, until {dayWords(warm.last)}, while {dom.domain} warms up</span> : null)}
@@ -262,7 +278,7 @@ export function SendPanel({
                   <Select<string> ariaLabel="Time" value={time} onChange={setTime} options={TIMES.map((t) => ({ value: t, label: timeWords(t) }))} menuWidth={140} className="h-9 rounded-full bg-card px-3.5 text-[13px] text-ink shadow-input" />
                 </span>,
               )}
-              {option(
+              {ab.on ? null : option(
                 "smart",
                 "Intelligent Send",
                 <span className="flex flex-col gap-0.5 text-[12.5px] break-words text-muted">
@@ -274,7 +290,7 @@ export function SendPanel({
                   ))}
                 </span>,
               )}
-              {option(
+              {ab.on ? null : option(
                 "gradual",
                 "Gradual Send",
                 <span className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">

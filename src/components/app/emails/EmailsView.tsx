@@ -59,9 +59,9 @@ const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whol
 
 // Campaigns ---------------------------------------------------------------------------------------------------------
 
-type Campaign = { id: string; name: string; subject: string; status: string; updated_at: string; first_sent: string | null; recipients: number; sent: number; delivered: number; clicked: number; unsubscribed: number; bounced: number; complained: number; send_at: string | null; waiting: number; opened: number; meetings: number; forms: number };
-const CAMPAIGN_TONE: Record<string, Tone> = { sent: "green", sending: "amber", scheduled: "sky", paused: "amber", draft: "gray" };
-const CAMPAIGN_LABEL: Record<string, string> = { sent: "Sent", sending: "Sending", scheduled: "Scheduled", paused: "Paused", draft: "Draft" };
+type Campaign = { id: string; name: string; subject: string; status: string; updated_at: string; first_sent: string | null; recipients: number; sent: number; delivered: number; clicked: number; unsubscribed: number; bounced: number; complained: number; send_at: string | null; waiting: number; opened: number; meetings: number; forms: number; ab?: { pick_at?: string; winner?: string; by?: string } | null };
+const CAMPAIGN_TONE: Record<string, Tone> = { sent: "green", sending: "amber", testing: "amber", scheduled: "sky", paused: "amber", draft: "gray" };
+const CAMPAIGN_LABEL: Record<string, string> = { sent: "Sent", sending: "Sending", testing: "Testing", scheduled: "Scheduled", paused: "Paused", draft: "Draft" };
 const whenWords = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** A new email: only the footer, so Tia can start it from any template without asking first. */
@@ -236,7 +236,7 @@ function Campaigns({ sb, session, ws, navigate }: ViewProps) {
                     <Badge tone={CAMPAIGN_TONE[c.status] ?? "gray"} dot>
                       {CAMPAIGN_LABEL[c.status] ?? c.status}
                     </Badge>
-                    <span className="text-[12px] text-muted">{c.status === "scheduled" && c.send_at ? whenWords(c.send_at) : c.status === "sending" || c.status === "paused" ? `${n(c.waiting)} to go` : timeAgo(c.first_sent ?? c.updated_at)}</span>
+                    <span className="text-[12px] text-muted">{c.status === "scheduled" && c.send_at ? whenWords(c.send_at) : c.status === "testing" && c.ab?.pick_at ? `Winner ${whenWords(c.ab.pick_at)}` : c.status === "sending" || c.status === "paused" ? `${n(c.waiting)} to go` : timeAgo(c.first_sent ?? c.updated_at)}</span>
                   </span>
                 </Td>
                 <Td className="tabular-nums">{c.sent ? n(c.sent) : "—"}</Td>
@@ -252,7 +252,7 @@ function Campaigns({ sb, session, ws, navigate }: ViewProps) {
                         <Trash size={13} />
                       </IconButton>
                     </span>
-                  ) : c.status === "scheduled" || c.status === "sending" || c.status === "paused" ? (
+                  ) : c.status === "scheduled" || c.status === "sending" || c.status === "testing" || c.status === "paused" ? (
                     <span className="flex flex-wrap justify-end gap-1">
                       <Button size="sm" variant="ghost" onClick={() => void act(c.status === "paused" ? "resume" : "pause", c)}>
                         {c.status === "paused" ? "Resume" : "Pause"}
@@ -297,10 +297,53 @@ function CampaignStudio(props: ViewProps & { emailId: string }) {
   return null;
 }
 
-// Results (Part 7): the counts, who booked or filled a form after clicking, and people per link.
+// Results (Part 7): the counts, who booked or filled a form after clicking, and people per link. An A/B test (176)
+// shows each version in the test, its rates and the winner.
+
+function Versions({ versions, by }: { versions: ResultVersion[]; by: "clicks" | "opens" }) {
+  return (
+    <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
+      <div className="border-b border-line px-4 py-3">
+        <span className="text-[14px] font-medium text-ink">A/B test</span>
+      </div>
+      <table className="w-full min-w-[520px] text-[13px]">
+        <thead>
+          <tr>
+            <Th className="pl-4">Version</Th>
+            <Th>Subject</Th>
+            <Th>Sent</Th>
+            <Th>Opened</Th>
+            <Th>Clicked</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {versions.map((v) => (
+            <tr key={v.key} className="border-t border-line">
+              <Td className="pl-4">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-ink">{v.key}</span>
+                  {v.winner ? (
+                    <Badge tone="green" dot>
+                      Winner
+                    </Badge>
+                  ) : null}
+                </span>
+              </Td>
+              <Td className="break-words text-ink">{v.subject}</Td>
+              <Td className="tabular-nums">{n(v.sent)}</Td>
+              <Td className={`tabular-nums ${by === "opens" ? "font-medium text-ink" : ""}`}>{pct(v.opened, v.sent)}</Td>
+              <Td className={`tabular-nums ${by === "clicks" ? "font-medium text-ink" : ""}`}>{pct(v.clicked, v.sent)}</Td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 type ResultPerson = { contact: string; name: string; email: string; what: string; at: string };
-type ResultData = { counts: Campaign | null; booked: ResultPerson[]; filled: ResultPerson[]; links: { url: string; people: number; clicks?: number }[] } | null;
+type ResultVersion = { key: string; subject: string; people: number; sent: number; opened: number; clicked: number; winner: boolean };
+type ResultData = { counts: Campaign | null; booked: ResultPerson[]; filled: ResultPerson[]; links: { url: string; people: number; clicks?: number }[]; versions?: ResultVersion[] | null } | null;
 
 function Results({ sb, ws, navigate, emailId }: ViewProps & { emailId: string }) {
   const r = useQuery(`email_results:${emailId}`, async () => must(await sb.rpc("email_campaign_results", { p_ws: ws.id, p_email: emailId })) as ResultData, { staleMs: 30_000 });
@@ -361,6 +404,7 @@ function Results({ sb, ws, navigate, emailId }: ViewProps & { emailId: string })
             ...(c.waiting ? [{ label: "Still to send", value: c.waiting }] : []),
           ]}
         />
+        {d.versions?.length ? <Versions versions={d.versions} by={c.ab?.by === "opens" ? "opens" : "clicks"} /> : null}
         <div className="flex flex-wrap gap-4">
           {people("Booked a meeting", d.booked)}
           {people("Filled a form", d.filled)}

@@ -145,10 +145,22 @@ export const emailTools: Tool<ApiCaller>[] = [
   {
     name: "schedule_campaign",
     title: "Send or schedule a campaign",
-    description: "Send a draft now or at a time, to everyone or one list, optionally on a topic. Needs a key made by a workspace owner. Over 500 people, a person confirms it in the app.",
+    description: "Send a draft now or at a time, to everyone or one list, optionally on a topic, optionally as an A/B test of subjects. Needs a key made by a workspace owner. Over 500 people, a person confirms it in the app.",
     inputSchema: {
       type: "object",
-      properties: { email: { type: "string" }, list: { type: "string", description: "List name or id; leave out to send to everyone." }, topic: { type: "string", description: "Topic name or id." }, send_at: { type: "string", description: "When, as an ISO date and time; leave out to send now." } },
+      properties: { email: { type: "string" }, list: { type: "string", description: "List name or id; leave out to send to everyone." }, topic: { type: "string", description: "Topic name or id." }, send_at: { type: "string", description: "When, as an ISO date and time; leave out to send now." },
+        ab: {
+          type: "object",
+          description: "An A/B test: the draft's subject is version A; each subject here is another version (up to 3). A share of the audience gets the test, split evenly; after the wait the version with the best rate goes to everyone else (a tie or no signal sends A). Each version needs at least 25 people in the test.",
+          properties: {
+            subjects: { type: "array", items: { type: "string" }, description: "Subjects for versions B to D." },
+            share: { type: "integer", description: "Percent of the audience in the test, 10 to 50 (default 20)." },
+            wait_hours: { type: "integer", description: "1, 2, 4, 8, 12, 24 or 48 (default 4)." },
+            by: { type: "string", enum: ["clicks", "opens"], description: "How the winner is picked (default clicks)." },
+          },
+          required: ["subjects"],
+        },
+      },
       required: ["email"],
     },
     async run(ctx, args) {
@@ -175,24 +187,25 @@ export const emailTools: Tool<ApiCaller>[] = [
       if (why) throw new ToolError(why);
       const built = await buildForSend(ctx.sb, ctx.workspaceId, readEmailDoc(d.doc ?? {}, { allowHtml: true }), { subject: d.subject });
       if ("error" in built) throw new ToolError(built.error);
+      const ab = abOf(args.ab, built);
       const { data, error } = await ctx.sb.rpc("email_campaign_send", {
         p_ws: ctx.workspaceId,
         p_user: person.user,
         p_email: d.id,
-        p_values: { subject: d.subject, preheader: built.preheader, html: built.html, text: built.text, links: built.links, lists: list ? [list] : [], everyone: !list, topic_id: topic, send_at: when.at },
+        p_values: { subject: d.subject, preheader: built.preheader, html: built.html, text: built.text, links: built.links, lists: list ? [list] : [], everyone: !list, topic_id: topic, send_at: when.at, ab },
       });
       if (error) throw new ToolError(error.message.replace(/^.*?: /, ""));
-      const r = data as { queued: number; status: string };
+      const r = data as { queued: number; status: string; test?: number };
       const warmInfo = (counts as { warm?: { domain: string; since: string; left_today: number } | null } | null)?.warm ?? null;
       const warm = warmDays(ready, warmInfo, when.at ? Date.parse(when.at) : Date.now());
       const spread = warm.days > 1 && warmInfo ? ` It goes out over ${warm.days} days, until ${warm.last.toISOString().slice(0, 10)}, while ${warmInfo.domain} warms up.` : "";
-      return { text: `${d.name}: ${r.status === "scheduled" ? `scheduled for ${when.at}` : "sending now"} to ${r.queued.toLocaleString("en-US")} people (${ready.toLocaleString("en-US")} ready; the rest are held back by consent or unsubscribes when it goes).${spread}\n${APP_URL}/emails`, data: r };
+      return { text: `${d.name}: ${r.status === "scheduled" ? `scheduled for ${when.at}` : "sending now"} to ${r.queued.toLocaleString("en-US")} people (${ready.toLocaleString("en-US")} ready; the rest are held back by consent or unsubscribes when it goes).${spread}${r.test ? ` ${r.test.toLocaleString("en-US")} get the A/B test first; the winner goes to the rest after the wait.` : ""}\n${APP_URL}/emails`, data: r };
     },
   },
   {
     name: "email_results",
     title: "Email results",
-    description: "What one campaign led to: delivered, opened, clicked, meetings booked and forms filled within 7 days of a click, unsubscribes and bounces.",
+    description: "What one campaign led to: delivered, opened, clicked, meetings booked and forms filled within 7 days of a click, unsubscribes and bounces, and for an A/B test each version and the winner.",
     inputSchema: { type: "object", properties: { email: { type: "string" } }, required: ["email"] },
     readOnly: true,
     async run(ctx, args) {
@@ -208,3 +221,20 @@ export const emailTools: Tool<ApiCaller>[] = [
     },
   },
 ];
+
+const AB_MAX_SUBJECTS = 3;
+const AB_SUBJECT_MAX = 300;
+/** schedule_campaign's ab argument as email_campaign_send takes it: each subject a version with the draft's content. */
+function abOf(raw: unknown, built: { html: string; text: string; links: string[]; preheader: string }): object | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as { subjects?: unknown; share?: unknown; wait_hours?: unknown; by?: unknown };
+  const subjects = (Array.isArray(r.subjects) ? r.subjects : []).filter((x): x is string => typeof x === "string" && x.trim() !== "").map((x) => x.trim().slice(0, AB_SUBJECT_MAX));
+  if (!subjects.length) throw new ToolError("Give at least one subject for version B.");
+  if (subjects.length > AB_MAX_SUBJECTS) throw new ToolError("Test up to 4 versions: the draft's subject and 3 more.");
+  return {
+    share: typeof r.share === "number" ? r.share : null,
+    wait_hours: typeof r.wait_hours === "number" ? r.wait_hours : null,
+    by: r.by === "opens" ? "opens" : "clicks",
+    versions: subjects.map((subject) => ({ subject, preheader: built.preheader, html: built.html, text: built.text, links: built.links })),
+  };
+}
