@@ -1,7 +1,8 @@
 // Settings pages, grouped the way the Settings sidebar shows them (same layout as Arrowsterr). Calendar and Calendars
-// live in Meetings › Availability (src/lib/nav.ts forwards them); Stripe is a card in Integrations, and meeting
+// live in Meetings › Availability (src/lib/nav.ts forwards them); Integrations is the Apps page (docs/audienceful-gaps-plan.md
+// G2), and its old addresses open there; and meeting
 // webhooks are Settings › Webhooks (Meeting settings is gone). The CRM's pages (imports, sync log, data model), Visitors'
-// (sites, identity, account alerts) and Scoring's are gone; their old addresses open Integrations.
+// (sites, identity, account alerts) and Scoring's are gone; their old addresses open Webhooks.
 
 export type SettingsTab = "sources" | "webhooks" | "sending" | "sender" | "team" | "calendars" | "workspace" | "payments" | "keys" | "profile" | "calendar" | "brand" | "link_domain" | "billing";
 /** `line` sits under the page title: one short line, like Twenty. */
@@ -11,7 +12,6 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: "Connections",
     tabs: [
-      { id: "sources", label: "Integrations", line: "The tools your forms and meetings connect to" },
       { id: "webhooks", label: "Webhooks", line: "Send each meeting to your own address" },
     ],
   },
@@ -38,7 +38,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
 
 /** The page for an address: old names land on their new pages, unknown ones on the first. */
 export function settingsTab(id: string): SettingsTab {
-  const moved: Record<string, SettingsTab> = { suite: "sources", tools: "sources", domains: "sending", payments: "sources" };
+  const moved: Record<string, SettingsTab> = { domains: "sending" };
   const all = SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.id));
-  return (all as string[]).includes(id) ? (id as SettingsTab) : (moved[id] ?? "sources");
+  return (all as string[]).includes(id) ? (id as SettingsTab) : (moved[id] ?? "webhooks");
 }

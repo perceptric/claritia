@@ -2,14 +2,20 @@
 
 // The guided setup after sign-up (docs/signup.md), shown to a new workspace's owner in place of the app, like
 // Omniscient's welcome flow and Arrowsterr's onboarding: name the team and give the website (its brand is read for the
-// forms), connect a calendar, pick a first form that books a meeting, and invite the team. Every step but the first
+// forms), connect a calendar, pick the tools customers come through and the domain to send from
+// (docs/audienceful-gaps-plan.md G1), pick a first form that books a meeting, and invite the team. Every step but the first
 // can be skipped. The step is kept on this computer, so it comes back after the calendar's sign-in page; "done" ends
 // it. The rules are in src/lib/setup.ts.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PAGE_TOOLS } from "@/lib/sources/details";
+import { AUTOMATION_APPS } from "@/lib/oauth/apps";
+import { catOf } from "@/lib/sources/appGroups";
 import { templateSettings, templateById as meetingTemplate } from "@/lib/meetings/templates";
-import { FIRST_FORMS, guessTeam, nextStep, parseInvites, SETUP_STEPS, type SetupStep } from "@/lib/setup";
-import { Check } from "../Icons";
+import { cleanDomain, FIRST_FORMS, guessTeam, nextStep, parseInvites, SETUP_STEPS, toolsShown, type SetupStep } from "@/lib/setup";
+import { Check, Search } from "../Icons";
+import { RequestApp } from "./views/RequestApp";
+import { Records } from "./views/DnsRecords";
 import { Logo } from "../Logo";
 import { BrandLogo } from "./BrandLogo";
 import { meetingsApi } from "./meetings/parts";
@@ -107,7 +113,7 @@ export function Welcome(props: Props) {
           </button>
         </p>
       </div>
-      <div className="anim-rise my-auto w-full max-w-md space-y-6 self-center py-10">
+      <div className={`anim-rise my-auto w-full space-y-6 self-center py-10 ${step === "tools" ? "max-w-2xl" : "max-w-md"}`}>
         <div className="flex gap-1.5" role="progressbar" aria-label="Setup" aria-valuemin={1} aria-valuemax={SETUP_STEPS.length} aria-valuenow={at + 1}>
           {SETUP_STEPS.map((s, i) => (
             <span key={s} className={`h-1 flex-1 rounded-full ${i <= at ? "bg-brand" : "bg-line"}`} />
@@ -115,6 +121,8 @@ export function Welcome(props: Props) {
         </div>
         {step === "team" ? <TeamStep {...props} next={next} /> : null}
         {step === "calendar" ? <CalendarStep {...props} next={next} /> : null}
+        {step === "tools" ? <ToolsStep {...props} next={next} /> : null}
+        {step === "domain" ? <DomainStep {...props} next={next} /> : null}
         {step === "form" ? <FormStep {...props} next={next} finish={finish} /> : null}
         {step === "invite" ? <InviteStep {...props} next={next} /> : null}
       </div>
@@ -242,6 +250,210 @@ function CalendarStep({ sb, session, ws, next }: StepProps) {
       {connected.length ? null : (
         <button type="button" className={quiet} onClick={() => next(true)}>
           Skip for now
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** The tools the setup offers: every tool a form sends to or hears from, then Zapier and Make, each in its group. */
+const SETUP_TOOLS = [...PAGE_TOOLS.map((e) => ({ kind: e.kind, label: e.label, domain: e.domain, group: catOf(e) as string })), ...AUTOMATION_APPS.map((a) => ({ kind: a.id, label: a.name, domain: a.domain, group: "automation" }))];
+const SETUP_GROUPS = [
+  { id: "all", label: "All" },
+  { id: "crm", label: "CRM" },
+  { id: "email", label: "Email lists" },
+  { id: "pay", label: "Payments" },
+  { id: "shop", label: "Ecommerce" },
+  { id: "auth", label: "Sign-in" },
+  { id: "site", label: "Website" },
+  { id: "form", label: "Forms" },
+  { id: "automation", label: "Automation" },
+].filter((g) => g.id === "all" || SETUP_TOOLS.some((t) => t.group === g.id));
+const GROUP_LABEL: Record<string, string> = { crm: "CRM", email: "Email lists", pay: "Payments", shop: "Ecommerce", auth: "Sign-in", site: "Website", form: "Forms", event: "Meetings", automation: "Automation", sheets: "Sheets", work: "Tasks", docs: "Documents", chat: "Messages", growth: "Analytics and ads", warehouse: "Data warehouses", other: "Other" };
+
+/** Connect your tools: pick every one the team uses; they're connected later on the Apps page. */
+function ToolsStep({ sb, session, ws, next }: StepProps) {
+  const [group, setGroup] = useState("all");
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [asking, setAsking] = useState(false);
+  const shown = toolsShown(SETUP_TOOLS, group, q);
+  const flip = (kind: string) => setPicked((p) => (p.includes(kind) ? p.filter((k) => k !== kind) : [...p, kind]));
+
+  async function save() {
+    setBusy(true);
+    setError("");
+    try {
+      await retry(async () => must(await sb.rpc("picked_tools_save", { p_ws: ws.id, p_kinds: picked })));
+      next();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className={big}>Connect the tools your customers come through</h1>
+        <p className="mt-1 text-sm text-muted">Pick every one you use. You connect them after setup.</p>
+      </div>
+      <div className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+        <div className="flex min-w-0 flex-col gap-3 border-b border-line p-3">
+          <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="Tool groups">
+            {SETUP_GROUPS.map((g) => (
+              <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className={`press rounded-full px-3 py-1 text-[12.5px] focus-visible:shadow-focus ${group === g.id ? "bg-brand text-on-brand" : "bg-card text-body shadow-chip hover:bg-hover"}`}>
+                {g.label}
+              </button>
+            ))}
+          </div>
+          <label className="relative flex min-w-0 items-center">
+            <Search size={14} className="pointer-events-none absolute left-3 text-faint" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${SETUP_TOOLS.length} tools`} aria-label="Search tools" className="h-10 pl-8" />
+          </label>
+        </div>
+        <ul className="max-h-80 min-w-0 overflow-y-auto" aria-label="Tools">
+          {shown.map((t) => {
+            const on = picked.includes(t.kind);
+            return (
+              <li key={t.kind}>
+                <button type="button" aria-pressed={on} onClick={() => flip(t.kind)} className="press flex w-full min-w-0 items-center gap-3 px-4 py-2.5 text-left hover:bg-paper focus-visible:shadow-focus">
+                  <BrandLogo domain={t.domain} name={t.label} size={32} />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-[14px] font-medium text-ink">{t.label}</span>
+                    <span className="text-[12.5px] text-muted">{GROUP_LABEL[t.group] ?? ""}</span>
+                  </span>
+                  <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center rounded-full ${on ? "bg-brand text-on-brand" : "shadow-chip"}`}>
+                    {on ? <Check size={12} /> : null}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+          {shown.length ? null : <li className="px-4 py-6 text-center text-[13px] text-muted">No tools match.</li>}
+        </ul>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[12.5px] text-muted">
+          <span>{picked.length ? `${picked.length} picked` : "Pick as many as you use."}</span>
+          <button type="button" className="font-medium text-ink underline-offset-2 hover:underline" onClick={() => setAsking(true)}>
+            Don&apos;t see yours?
+          </button>
+        </div>
+      </div>
+      <ErrorNote message={error} />
+      <Button className="h-11 w-full" disabled={busy || !picked.length} busy={busy} onClick={() => void save()}>
+        {busy ? "Saving…" : "Continue"}
+      </Button>
+      <button type="button" className={quiet} disabled={busy} onClick={() => next(true)}>
+        Skip for now
+      </button>
+      {asking ? <RequestApp session={session} wsId={ws.id} initial={q.trim()} onClose={() => setAsking(false)} /> : null}
+    </div>
+  );
+}
+
+type SetupDomain = { id: string; domain: string; status: string; records: Parameters<typeof Records>[0]["records"] };
+
+/** Send from your own domain: the domain, then its DNS records once they're made. Checking happens in Settings › Sending too. */
+function DomainStep({ sb, ws, next }: StepProps) {
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [d, setD] = useState<SetupDomain | null>(null);
+  const [checking, setChecking] = useState(false);
+  const POLL_MS = 3000;
+  // The records are made by the domain_check job a moment after the domain is added.
+  useEffect(() => {
+    if (!d || (d.records.length && d.status !== "pending")) return;
+    const t = setInterval(() => {
+      void (async () => {
+        const { data } = await sb.from("sending_domains").select("id, domain, status, records").eq("id", d.id).maybeSingle();
+        if (data) setD(data as SetupDomain);
+      })();
+    }, POLL_MS);
+    return () => clearInterval(t);
+  }, [sb, d]);
+
+  async function add() {
+    const domain = cleanDomain(typed);
+    if (!domain) return setError("Enter a domain like yourdomain.com or mail.yourdomain.com.");
+    setBusy(true);
+    setError("");
+    try {
+      const id = must(await sb.rpc("sending_domain_add", { p_ws: ws.id, p_domain: domain })) as unknown as string;
+      const row = must(await sb.from("sending_domains").select("id, domain, status, records").eq("workspace_id", ws.id).eq("domain", domain).maybeSingle()) as SetupDomain | null;
+      setD(row ?? { id, domain, status: "pending", records: [] });
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function check() {
+    if (!d) return;
+    setChecking(true);
+    setError("");
+    try {
+      must(await sb.rpc("sending_domain_check_now", { p_id: d.id }));
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className={big}>Send from your own domain</h1>
+        <p className="mt-1 text-sm text-muted">Email from your own domain reaches more inboxes.</p>
+      </div>
+      {d ? (
+        <div className="space-y-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="font-mono text-[13px] font-medium wrap-anywhere text-ink">{d.domain}</span>
+            <Badge tone={d.status === "verified" ? "green" : "gray"}>{d.status === "verified" ? "Verified" : "Waiting for records"}</Badge>
+          </div>
+          {d.records.length ? (
+            <>
+              <p className="text-sm text-muted">Add these records where your domain&apos;s DNS is kept.</p>
+              <Records records={d.records} />
+              <Button variant="ghost" disabled={checking} busy={checking} onClick={() => void check()}>
+                {checking ? "Checking…" : "Check records"}
+              </Button>
+            </>
+          ) : (
+            <p className="flex items-center gap-2 text-sm text-muted">
+              <Spinner /> Making your records…
+            </p>
+          )}
+          <ErrorNote message={error} />
+          <Button className="h-11 w-full" onClick={() => next()}>
+            Continue
+          </Button>
+        </div>
+      ) : (
+        <form
+          className="space-y-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void add();
+          }}
+        >
+          <Field label="Domain">
+            <Input className="h-11" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="yourdomain.com" autoFocus autoCapitalize="none" spellCheck={false} inputMode="url" />
+          </Field>
+          <ErrorNote message={error} />
+          <Button type="submit" className="h-11 w-full" disabled={busy || !typed.trim()} busy={busy}>
+            {busy ? "Connecting…" : "Connect domain"}
+          </Button>
+        </form>
+      )}
+      {d ? null : (
+        <button type="button" className={quiet} disabled={busy} onClick={() => next(true)}>
+          I&apos;ll do this later
         </button>
       )}
     </div>

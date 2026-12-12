@@ -9,10 +9,8 @@ import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
 import { SampleTags, ToolIntro } from "../ToolIntro";
 import { Badge, Button, CardHead, ErrorNote, errorText, Field, IconButton, Input, Loading, must, Panel, postJson, Segmented, Spinner, Td, Th, timeAgo, Toggle, type Tone, useLoad, usePoll, type ViewProps } from "../ui";
-import { CopyButton } from "../CopyButton";
 import { toast } from "../Toaster";
-
-type DnsRecord = { key: string; type: string; name: string; value: string; status: "verified" | "waiting" | "wrong"; seen?: string };
+import { Records, type DnsRecord } from "./DnsRecords";
 type Domain = {
   id: string;
   domain: string;
@@ -53,7 +51,6 @@ const UTM_SCOPES: { value: UtmScope; label: string }[] = [
 type Topic = { id: string; name: string; default_on: boolean };
 type Sent = { id: string; to_email: string; status: string; skip_reason: string | null; error: string | null; created_at: string; sent_at: string | null; emails: { subject: string; kind: string } | null };
 
-const RECORD: Record<DnsRecord["status"], [string, Tone]> = { verified: ["Verified", "green"], waiting: ["Waiting", "amber"], wrong: ["Wrong", "red"] };
 const DOMAIN: Record<Domain["status"], [string, Tone]> = { verified: ["Verified", "green"], pending: ["Waiting", "amber"], failed: ["Failed", "red"] };
 const MESSAGE: Record<string, [string, Tone]> = {
   queued: ["Queued", "gray"],
@@ -312,49 +309,8 @@ function DomainCard({ d, owner, canMove, sb, onChange, onError }: { d: Domain; o
 }
 
 /** A domain's DNS records with their state, each name and value ready to copy. */
-function Records({ records }: { records: DnsRecord[] }) {
-  return (
-        <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
-          <table className="w-full text-[12.5px] [&_tbody_tr:last-child_td]:border-b-0">
-            <thead>
-              <tr>
-                <Th>Type</Th>
-                <Th>Name</Th>
-                <Th>Value</Th>
-                <Th className="w-24">State</Th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {records.map((r) => (
-                <tr key={r.key} className="align-top">
-                  <Td className="font-mono">{r.type}</Td>
-                  <Td>
-                    <CopyText text={r.name} />
-                  </Td>
-                  <Td>
-                    <CopyText text={r.value} />
-                    {r.status === "wrong" && r.seen ? <p className="mt-1 font-mono text-[11px] text-rose">{r.seen}</p> : null}
-                  </Td>
-                  <Td>
-                    <Badge tone={RECORD[r.status][1]} dot>{RECORD[r.status][0]}</Badge>
-                  </Td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-  );
-}
 
 /** A DNS value to copy: the value, and the shared copy button. */
-function CopyText({ text }: { text: string }) {
-  return (
-    <span className="flex max-w-full items-center gap-1">
-      <span className="min-w-0 font-mono break-all">{text}</span>
-      <CopyButton text={text} label="Copy" size={13} />
-    </span>
-  );
-}
 
 function SenderForm({ sb, ws, owner, saved, onSaved }: Pick<ViewProps, "sb" | "ws"> & { owner: boolean; saved: Settings | null; onSaved: () => void }) {
   const [v, setV] = useState({

@@ -5,7 +5,7 @@
 import { isFreeTop } from "./email/freeTop.ts";
 import { cleanEmail } from "./authLimits.ts";
 
-export const SETUP_STEPS = ["team", "calendar", "form", "invite"] as const;
+export const SETUP_STEPS = ["team", "calendar", "tools", "domain", "form", "invite"] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 export const isSetupStep = (v: unknown): v is SetupStep => typeof v === "string" && (SETUP_STEPS as readonly string[]).includes(v);
 
@@ -57,4 +57,26 @@ export function parseInvites(text: string, own: string): string[] {
     if (e && e !== me && !out.includes(e)) out.push(e);
   }
   return out.slice(0, 10);
+}
+
+/**
+ * Setup's Connect your tools step (docs/audienceful-gaps-plan.md G1): the tools that match the search and the group
+ * picked ("all" for every group). `tools` is in the catalog's order; a search matches any word in the name.
+ */
+export function toolsShown<T extends { label: string; group: string }>(tools: T[], group: string, q: string): T[] {
+  const words = q.trim().toLowerCase();
+  return tools.filter((t) => (group === "all" || t.group === group) && (!words || t.label.toLowerCase().includes(words)));
+}
+
+/** A typed sending domain, cleaned: no scheme, no www., no path, lower case. Empty when it isn't a domain. */
+export function cleanDomain(typed: string): string {
+  const d = typed
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "") // a pasted address: https://
+    .replace(/^www\./, "")
+    .replace(/[/?#].*$/, "") // anything after the host
+    .replace(/\.$/, "");
+  // At least one dot, labels of letters, digits and hyphens.
+  return /^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d) ? d : "";
 }

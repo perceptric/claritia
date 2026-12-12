@@ -1,10 +1,10 @@
 import { isUuid } from "./uuid.ts";
 // The sidebar (docs/email-canvas-plan.md Part A): Forms, then each page of Meetings and of Emails as its own item under
 // a small label, and Settings at the very bottom. Each item is a route and a page, with its own address; the pages
-// have no tab rows. The app opens on Forms. Old addresses keep working: they forward to
+// have no tab rows. The app opens on Home (docs/audienceful-gaps-plan.md G9). Old addresses keep working: they forward to
 // their new page, and the removed CRM, Enrichment, Scoring and Visitors open Forms.
 
-export type Route = "meetings" | "workflows" | "routing" | "forms" | "scheduling" | "emails" | "settings";
+export type Route = "home" | "meetings" | "workflows" | "routing" | "forms" | "scheduling" | "emails" | "apps" | "settings";
 
 /** "main": the four sections, at the top. "settings": Settings, at the bottom of the sidebar. */
 export type GroupKey = "main" | "settings";
@@ -35,6 +35,7 @@ const pageItem = (section: NavSection, route: Route, page: string, label: string
  * there. Routing has no item of its own: its old addresses open where its parts went (resolveRoute).
  */
 export const NAV: NavItem[] = [
+  item("main", "home", "Home"),
   item("main", "forms", "Forms"),
   pageItem("meetings", "scheduling", "types", "Meeting types"),
   pageItem("meetings", "scheduling", "upcoming", "Upcoming"),
@@ -43,14 +44,17 @@ export const NAV: NavItem[] = [
   pageItem("meetings", "scheduling", "links", "Links and polls"),
   pageItem("emails", "emails", "automations", "Workflows"),
   pageItem("emails", "emails", "newsletters", "Newsletters"),
+  pageItem("emails", "emails", "transactional", "Transactional"),
   pageItem("emails", "emails", "audiences", "Audiences"),
+  pageItem("emails", "emails", "analytics", "Analytics"),
   pageItem("emails", "emails", "brand", "Brand"),
+  item("settings", "apps", "Apps"),
   item("settings", "settings", "Settings"),
 ];
 
 const ROUTES = new Set<string>([...NAV.map((n) => n.route), "meetings", "routing"]);
 
-export const defaultRoute: Route = "forms";
+export const defaultRoute: Route = "home";
 
 /**
  * The sidebar item an address belongs to: the route and its page. One meeting lights Upcoming, a routing page lights
@@ -144,12 +148,14 @@ export const SCHEDULING_TABS: (Tab<SchedulingPageKey> & { icon: SchedulingTabIco
   { value: "links", label: "Links and polls", icon: "link" },
 ];
 
-export type EmailsPageKey = "campaigns" | "automations" | "newsletters" | "audiences" | "brand";
+export type EmailsPageKey = "campaigns" | "automations" | "newsletters" | "transactional" | "audiences" | "analytics" | "brand";
 /** Emails' tabs (docs/email-studio-plan.md Part 1). Campaigns is the route's first page (""). */
 export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
   { value: "automations", label: "Workflows" },
   { value: "newsletters", label: "Newsletters" },
+  { value: "transactional", label: "Transactional" },
   { value: "audiences", label: "Audiences" },
+  { value: "analytics", label: "Analytics" },
   { value: "brand", label: "Brand" },
 ];
 
@@ -164,6 +170,8 @@ export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?
   // W2.4): newsletters/<topic id>/issues/<email id>.
   if (raw === "newsletters" && isUuid(b) && c === "issues" && isUuid(d)) return { page: "newsletters", id: `newsletters/${b}/issues/${d}`, pub: b, issue: d };
   if (raw === "newsletters" && isUuid(b)) return { page: "newsletters", id: `newsletters/${b}`, pub: b };
+  // One transactional email (docs/audienceful-gaps-plan.md G6): transactional/<email id>, and its sends: transactional/logs.
+  if (raw === "transactional" && (isUuid(b) || b === "logs")) return { page: "transactional", id: `transactional/${b}`, open: b };
   if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.
   if (raw === "automations" && b === "folder" && (isUuid(c) || c === "none")) return { page: "automations", id: `automations/folder/${c}`, wf: `folder/${c}` };
@@ -172,7 +180,7 @@ export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?
   if (raw === "campaigns" && b === "group" && (isUuid(c) || c === "ungrouped" || c === "system" || (c.startsWith("wf:") && isUuid(c.slice(3))))) return { page: "campaigns", id: `campaigns/group/${c}`, group: c };
   if (raw === "campaigns" && isUuid(b)) return { page: "campaigns", id: `campaigns/${b}`, open: b };
   const a = ({ journeys: "automations" } as Record<string, string>)[raw] ?? raw;
-  if (a === "automations" || a === "newsletters" || a === "audiences" || a === "brand") return { page: a, id: a };
+  if (a === "automations" || a === "newsletters" || a === "transactional" || a === "audiences" || a === "analytics" || a === "brand") return { page: a, id: a };
   // There's no Emails page: every email is edited in its workflow. Its old address opens Workflows.
   return { page: "automations", id: "automations" };
 }
@@ -211,7 +219,8 @@ const MOVED: Record<string, { route: Route; id?: string; keepId?: boolean }> = {
   journeys: { route: "emails", id: "automations" },
   nurture: { route: "emails", id: "automations" },
   templates: { route: "emails", id: "automations" },
-  analytics: { route: "emails" },
+  analytics: { route: "emails", id: "analytics" },
+  integrations: { route: "apps" },
 };
 
 
@@ -228,7 +237,10 @@ const REPORTS: Record<string, { route: Route; id: string }> = {
 const SETTINGS_MOVED: Record<string, { route: Route; id: string }> = {
   calendar: { route: "scheduling", id: "availability/calendars" },
   calendars: { route: "scheduling", id: "availability/team" },
-  payments: { route: "settings", id: "sources" },
+  payments: { route: "apps", id: "" },
+  sources: { route: "apps", id: "" },
+  integrations: { route: "apps", id: "" },
+  suite: { route: "apps", id: "" },
 };
 
 /**
@@ -256,7 +268,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   if (first === "scheduling" && (a === "reminders" || (a === "settings" && rest[0] === "reminders"))) return { route: "emails", id: "automations" };
   // Meeting settings is gone: Stripe is a card in Settings › Integrations, webhooks are Settings › Webhooks.
   if (first === "scheduling" && (a === "webhooks" || (a === "settings" && rest[0] === "webhooks"))) return { route: "settings", id: "webhooks" };
-  if (first === "scheduling" && (a === "settings" || a === "payments")) return { route: "settings", id: "sources" };
+  if (first === "scheduling" && (a === "settings" || a === "payments")) return { route: "apps", id: "" };
   if (first === "reports") return REPORTS[a] ?? REPORTS[""]!;
   // Workflows live in Emails › Automations: folders of workflows, one open beside them (/emails/automations/<id>);
   // /emails/automations/new picks a template. Old /workflows addresses, and links made with the "workflows" route,

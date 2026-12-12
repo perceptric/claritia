@@ -17,21 +17,21 @@ import {
   teamsPage,
 } from "../src/lib/nav.ts";
 
-test("the sidebar is Forms, Meetings and Email (Workflows, Newsletters, Audiences, Brand), with Settings at the bottom", () => {
+test("the sidebar is Home, Forms, Meetings and Email (Workflows, Newsletters, Transactional, Audiences, Analytics, Brand), with Apps and Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Workflows", "Newsletters", "Audiences", "Brand", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Home", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Workflows", "Newsletters", "Transactional", "Audiences", "Analytics", "Brand", "Apps", "Settings"]);
   assert.deepEqual(NAV.filter((n) => n.section === "meetings").map((n) => n.page), SCHEDULING_TABS.map((t) => t.value), "every Meetings page is an item");
   assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.page || "campaigns"), EMAILS_TABS.map((t) => t.value), "every Emails page is an item");
-  assert.deepEqual(EMAILS_TABS.map((t) => t.label), ["Workflows", "Newsletters", "Audiences", "Brand"]);
-  assert.deepEqual(by("settings"), ["Settings"]);
-  // The CRM, Enrichment, Scoring, Segments and Visitors are gone: their addresses open Forms.
+  assert.deepEqual(EMAILS_TABS.map((t) => t.label), ["Workflows", "Newsletters", "Transactional", "Audiences", "Analytics", "Brand"]);
+  assert.deepEqual(by("settings"), ["Apps", "Settings"]);
+  // The CRM, Enrichment, Scoring, Segments and Visitors are gone: their addresses open Home.
   for (const gone of ["contacts", "companies", "opportunities", "objects", "enrichment", "scoring", "segments", "visitors", "signals", "leads", "people", "accounts"])
-    assert.deepEqual(resolveRoute(gone, "11111111-1111-4111-8111-111111111111"), { route: "forms", id: "" }, gone);
-  assert.equal(defaultRoute, "forms");
+    assert.deepEqual(resolveRoute(gone, "11111111-1111-4111-8111-111111111111"), { route: "home", id: "" }, gone);
+  assert.equal(defaultRoute, "home");
   assert.equal(new Set(NAV.map((n) => `${n.route}/${n.page}`)).size, NAV.length, "one item per page");
   assert.equal(new Set(NAV.map((n) => n.key)).size, NAV.length, "keys are unique");
   assert.deepEqual(ROUTING_TABS.map((t) => t.label), ["Policies", "Teams", "Activity"]);
@@ -67,12 +67,12 @@ test("old addresses open their new home", () => {
   assert.deepEqual(resolveRoute("reports", "forms"), { route: "forms", id: "" });
   // These open Email's first page, which is Workflows (emailsPage("") is Workflows).
   assert.deepEqual(resolveRoute("reports", "email"), { route: "emails", id: "" });
-  assert.deepEqual(resolveRoute("analytics", ""), { route: "emails", id: "" });
+  assert.deepEqual(resolveRoute("analytics", ""), { route: "emails", id: "analytics" });
   assert.equal(emailsPage("").page, "automations");
   assert.deepEqual(resolveRoute("templates", ""), { route: "emails", id: "automations" });
   // Pages and Ads are gone.
-  assert.deepEqual(resolveRoute("pages", ""), { route: "forms", id: "" });
-  assert.deepEqual(resolveRoute("ads", "x"), { route: "forms", id: "" });
+  assert.deepEqual(resolveRoute("pages", ""), { route: "home", id: "" });
+  assert.deepEqual(resolveRoute("ads", "x"), { route: "home", id: "" });
   // Booking forms are forms.
   assert.deepEqual(resolveRoute("scheduling", "forms"), { route: "forms", id: "" });
   const id = "0b7c6a8e-1f2d-4c3b-9a8e-7d6c5b4a3f21";
@@ -80,7 +80,7 @@ test("old addresses open their new home", () => {
   assert.deepEqual(resolveRoute("meetings", `types/${id}`), { route: "scheduling", id: `types/${id}` });
   assert.deepEqual(resolveRoute("settings", "calendar"), { route: "scheduling", id: "availability/calendars" });
   assert.deepEqual(resolveRoute("settings", "calendars"), { route: "scheduling", id: "availability/team" });
-  assert.deepEqual(resolveRoute("settings", "payments"), { route: "settings", id: "sources" }, "Stripe is a card in Integrations");
+  assert.deepEqual(resolveRoute("settings", "payments"), { route: "apps", id: "" }, "Stripe is a card in Apps");
   assert.deepEqual(resolveRoute("settings", "lead_scoring"), { route: "settings", id: "lead_scoring" }, "Settings opens Integrations for it");
   assert.deepEqual(resolveRoute("settings", "team"), { route: "settings", id: "team" });
 });
@@ -133,7 +133,7 @@ test("Inbound's old addresses open their new home", () => {
 });
 
 test("the testing screens and unknown addresses open Forms, where the app starts", () => {
-  for (const old of ["tests", "blocks", "map", "runs", "environments", "schedules", "approvals", "insights", "nope", ""]) assert.deepEqual(resolveRoute(old, "x"), { route: "forms", id: "" });
+  for (const old of ["tests", "blocks", "map", "runs", "environments", "schedules", "approvals", "insights", "nope", ""]) assert.deepEqual(resolveRoute(old, "x"), { route: "home", id: "" });
 });
 
 test("current addresses keep their record", () => {
@@ -185,7 +185,7 @@ test("scheduling tabs", () => {
   assert.equal(schedulingPage("settings").page, "types");
   assert.deepEqual(resolveRoute("scheduling", "settings/reminders"), { route: "emails", id: "automations" });
   assert.deepEqual(resolveRoute("scheduling", "reminders"), { route: "emails", id: "automations" });
-  for (const old of ["settings", "settings/payments", "payments"]) assert.deepEqual(resolveRoute("scheduling", old), { route: "settings", id: "sources" }, old);
+  for (const old of ["settings", "settings/payments", "payments"]) assert.deepEqual(resolveRoute("scheduling", old), { route: "apps", id: "" }, old);
   for (const old of ["settings/webhooks", "webhooks"]) assert.deepEqual(resolveRoute("scheduling", old), { route: "settings", id: "webhooks" }, old);
   for (const gone of ["forms", "ai", "notetaker"]) assert.equal(schedulingPage(gone).page, "types");
 });
@@ -213,4 +213,23 @@ test("every page lights its one sidebar item", () => {
   assert.deepEqual(resolveRoute("workflows", "folder/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "automations/folder/11111111-1111-4111-8111-111111111111" }, "a folder's address");
   assert.equal(activeItem("settings", "team")?.label, "Settings");
   assert.equal(activeItem("forms")?.label, "Forms");
+});
+
+test("Apps holds Integrations, and its old addresses open it (docs/audienceful-gaps-plan.md G2)", () => {
+  for (const old of ["sources", "integrations", "suite", "payments"]) assert.deepEqual(resolveRoute("settings", old), { route: "apps", id: "" }, old);
+  assert.deepEqual(resolveRoute("integrations", ""), { route: "apps", id: "" });
+  assert.deepEqual(resolveRoute("scheduling", "payments"), { route: "apps", id: "" });
+  assert.equal(activeItem("apps")?.label, "Apps");
+  assert.equal(activeItem("home")?.label, "Home");
+});
+
+test("Transactional and Analytics are Email pages (G6, G8)", () => {
+  assert.deepEqual(emailsPage("transactional"), { page: "transactional", id: "transactional" });
+  assert.deepEqual(emailsPage("transactional/logs"), { page: "transactional", id: "transactional/logs", open: "logs" });
+  const id = "11111111-1111-4111-8111-111111111111";
+  assert.deepEqual(emailsPage(`transactional/${id}`), { page: "transactional", id: `transactional/${id}`, open: id });
+  assert.deepEqual(emailsPage("analytics"), { page: "analytics", id: "analytics" });
+  assert.deepEqual(resolveRoute("analytics", ""), { route: "emails", id: "analytics" });
+  assert.equal(activeItem("emails", "analytics")?.label, "Analytics");
+  assert.equal(activeItem("emails", `transactional/${id}`)?.label, "Transactional");
 });

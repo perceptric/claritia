@@ -21,7 +21,7 @@ export function startTasks(c: { calendars: number; types: number; liveForms: num
     { key: "form", label: "Put a form live", done: c.liveForms > 0, go: ["forms", ""] },
     { key: "routing", label: "Book meetings from a form", done: c.routing, go: ["forms", ""] },
     { key: "team", label: "Invite a teammate", done: c.members > 1 || c.invites > 0, go: ["settings", "team"] },
-    { key: "crm", label: "Connect your CRM", done: c.sources > 0, go: ["settings", "sources"] },
+    { key: "apps", label: "Connect your tools", done: c.sources > 0, go: ["apps", ""] },
   ];
 }
 

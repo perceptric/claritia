@@ -3,7 +3,9 @@
 // first forms point at real templates; invites are clean.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FIRST_FORMS, guessTeam, nextStep, parseInvites, setupStep } from "../src/lib/setup.ts";
+import { cleanDomain, FIRST_FORMS, guessTeam, nextStep, parseInvites, SETUP_STEPS, setupStep, toolsShown } from "../src/lib/setup.ts";
+import { PAGE_TOOLS } from "../src/lib/sources/details.ts";
+import { catOf } from "../src/lib/sources/appGroups.ts";
 import { templateById as formTemplate } from "../src/lib/forms/gallery/catalog.ts";
 import { templateById as meetingTemplate } from "../src/lib/meetings/templates.ts";
 
@@ -17,6 +19,12 @@ test("only a new workspace's owner starts it, a step in progress comes back, and
   assert.equal(setupStep({ named: false, role: "owner", stored: "done" }), null);
   assert.equal(setupStep({ named: false, role: "owner", stored: "junk" }), "team");
   assert.equal(nextStep("team"), "calendar");
+  assert.deepEqual(SETUP_STEPS, ["team", "calendar", "tools", "domain", "form", "invite"], "tools and domain come after the calendar (G1)");
+  assert.equal(nextStep("calendar"), "tools");
+  assert.equal(nextStep("tools"), "domain");
+  assert.equal(nextStep("domain"), "form");
+  // A step in progress comes back after a reload.
+  assert.equal(setupStep({ named: true, role: "owner", stored: "domain" }), "domain");
   assert.equal(nextStep("invite"), null);
 });
 
@@ -43,4 +51,20 @@ test("invites are clean, once each, never your own", () => {
   assert.deepEqual(parseInvites(" Sam@Acme.com, ana@acme.com\nlee@acme.com; sam@acme.com bad", "ana@acme.com"), ["sam@acme.com", "lee@acme.com"]);
   assert.deepEqual(parseInvites("", "a@b.co"), []);
   assert.equal(parseInvites(Array.from({ length: 20 }, (_, i) => `p${i}@acme.com`).join(","), "").length, 10);
+});
+
+test("Connect your tools: a group and a search narrow the list; every tool has a group (G1)", () => {
+  const tools = PAGE_TOOLS.map((e) => ({ kind: e.kind, label: e.label, group: catOf(e) as string }));
+  assert.equal(toolsShown(tools, "all", "").length, tools.length);
+  const crm = toolsShown(tools, "crm", "");
+  assert.ok(crm.some((t) => t.kind === "hubspot") && crm.every((t) => t.group === "crm"));
+  assert.deepEqual(toolsShown(tools, "all", "  HUBS ").map((t) => t.kind), ["hubspot"]);
+  assert.deepEqual(toolsShown(tools, "email", "hubspot"), [], "a search inside another group finds nothing");
+});
+
+test("a typed sending domain is cleaned, and anything else is refused (G1)", () => {
+  assert.equal(cleanDomain("Acme.com"), "acme.com");
+  assert.equal(cleanDomain(" https://www.acme.com/about "), "acme.com");
+  assert.equal(cleanDomain("mail.acme.co.uk."), "mail.acme.co.uk");
+  for (const bad of ["", "acme", "ana@acme.com", "-acme.com", "acme..com", "acme.c"]) assert.equal(cleanDomain(bad), "", bad);
 });

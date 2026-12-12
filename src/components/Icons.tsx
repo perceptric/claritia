@@ -711,3 +711,11 @@ export const LogoIcon = (p: P) => (
     <path d="M8 12h8M12 8v8" />
   </Svg>
 );
+
+export const HomeIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 10.5 12 4l8 6.5" />
+    <path d="M6 9v10h12V9" />
+    <path d="M10 19v-5h4v5" />
+  </Svg>
+);

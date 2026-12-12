@@ -47,6 +47,15 @@ export type Entry = {
   link?: boolean;
   /** Product analytics: each fill and a workflow's event step go to it as an event (Next step 8). */
   analytics?: boolean;
+  /**
+   * Ecommerce, sign-in and website tools (docs/audienceful-gaps-plan.md G3 to G5): their customers, signups and form
+   * fills come in by webhook and join the list picked on the connection (app_intake, 186).
+   */
+  shop?: boolean;
+  auth?: boolean;
+  site?: boolean;
+  /** Nothing to connect: the card opens the steps for adding a Claritia form to that site builder. */
+  guide?: boolean;
 };
 
 const key = (label = "API key"): KeyField[] => [{ key: "api_key", label, secret: true }];
