@@ -1,0 +1,5 @@
+{ "total_items": 1002, "members": [
+  { "email_address": "Ana@Juniper.io", "status": "subscribed", "merge_fields": { "FNAME": "Ana", "LNAME": "Ruiz" }, "timestamp_signup": "", "timestamp_opt": "2021-03-04T10:00:00+00:00", "tags": [{ "id": 1, "name": "VIP" }, { "id": 2, "name": "Paid" }] },
+  { "email_address": "ben@juniper.io", "status": "unsubscribed", "merge_fields": { "FNAME": "Ben" }, "timestamp_opt": "2020-01-01T00:00:00+00:00", "tags": [] },
+  { "email_address": "cleo@juniper.io", "status": "cleaned", "merge_fields": {}, "timestamp_opt": "", "tags": [] }
+] }

@@ -4,7 +4,7 @@
 
 import type pg from "pg";
 import { call, enqueueJob, JobError, type Handler, type Job, type Rpc } from "../../src/lib/jobs.ts";
-import { runBackfill, runHooks, type RunOpts } from "../../src/lib/sources/run.ts";
+import { runBackfill, runHooks, runMove, type RunOpts } from "../../src/lib/sources/run.ts";
 import { AuthError, RateLimited } from "../../src/lib/sources/types.ts";
 import { ctxFor } from "./ctx.ts";
 import { lockFor } from "../../src/lib/planGate.ts";
@@ -56,6 +56,28 @@ export const appBackfill =
     }
   };
 
+/**
+ * A move from another tool (G7): one page a job; move_apply queues the next. A failed read is tried again from the
+ * same cursor; a tool that refuses the key, or the last try, ends the move as failed with the reason on its card.
+ */
+export const movePage =
+  (pool: pg.Pool, rpc: Rpc, extra: Partial<RunOpts> = {}): Handler =>
+  async (job, signal) => {
+    const id = String(job.payload.move_id ?? "");
+    if (!isUuid(id)) throw new JobError("move_page needs a move", { retry: false });
+    try {
+      await runMove({ rpc, clean: (ws) => ctxFor(pool, ws), signal, budgetMs: SOURCE_ROUND_MS, ...extra }, id);
+    } catch (e) {
+      const msg = String((e as Error).message ?? e).slice(0, 300);
+      const final = e instanceof AuthError || job.attempts >= job.max_attempts;
+      if (final) {
+        await call(rpc, "move_fail", { p_move: id, p_error: msg });
+        throw new JobError(msg, { retry: false });
+      }
+      if (e instanceof RateLimited) throw new JobError(e.message, { retryAfterS: e.retryAfterS });
+      throw e;
+    }
+  };
 
 /** An hour after a checkout: Abandoned checkout, unless that person ordered (app_checkout_due, 186). */
 export const appCheckout =

@@ -1,0 +1,4 @@
+{ "total_subscribers": 3, "page": 1, "total_pages": 1, "subscribers": [
+  { "id": 11, "first_name": "Fay", "email_address": "fay@juniper.io", "state": "active", "created_at": "2022-01-02T03:04:05.000Z", "fields": { "last_name": "Lo" } },
+  { "id": 12, "first_name": null, "email_address": "gus@juniper.io", "state": "active", "created_at": "2022-02-02T03:04:05.000Z", "fields": {} }
+] }

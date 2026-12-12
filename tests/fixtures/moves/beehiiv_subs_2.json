@@ -1,0 +1,4 @@
+{ "data": [
+  { "id": "sub_3", "email": "kai@juniper.io", "status": "validating", "created": 1660000000 },
+  { "id": "sub_4", "email": "lea@juniper.io", "status": "active", "created": 1670000000 }
+], "has_more": false, "next_cursor": null }

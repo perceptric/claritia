@@ -56,6 +56,8 @@ export type Entry = {
   site?: boolean;
   /** Nothing to connect: the card opens the steps for adding a Claritia form to that site builder. */
   guide?: boolean;
+  /** Only connects for Move from another tool (G7): nothing is sent to it or pulled on a schedule. */
+  move?: boolean;
   /** The name the tool gives its signing secret, for the connect form. */
   secretLabel?: string;
 };
@@ -108,6 +110,7 @@ export const CATALOG: Entry[] = [
   },
   { kind: "brevo", label: "Brevo", group: "email", domain: "brevo.com", keys: key(), objects: ["contacts"], pushes: true, lists: true },
   { kind: "kit", label: "Kit", group: "email", domain: "kit.com", keys: key("API secret"), objects: ["contacts", "suppressions"], pushes: true, lists: true, tags: true },
+  { kind: "beehiiv", label: "beehiiv", group: "email", domain: "beehiiv.com", keys: key("API key"), objects: ["contacts"], move: true },
   { kind: "mailerlite", label: "MailerLite", group: "email", domain: "mailerlite.com", keys: key("API token"), objects: ["contacts"], pushes: true, lists: true },
   { kind: "stripe", label: "Stripe customers", group: "product", domain: "stripe.com", keys: key("Restricted key"), objects: ["contacts"], shop: true },
   { kind: "intercom", label: "Intercom", group: "product", domain: "intercom.com", keys: key("Access token"), objects: ["contacts"], pushes: true, rows: true, work: true },

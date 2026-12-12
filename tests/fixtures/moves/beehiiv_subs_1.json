@@ -1,0 +1,4 @@
+{ "data": [
+  { "id": "sub_1", "email": "ivy@juniper.io", "status": "active", "created": 1650000000, "custom_fields": [{ "name": "Job Title", "value": "Editor" }], "tags": ["Founding"] },
+  { "id": "sub_2", "email": "jon@juniper.io", "status": "inactive", "created": 1640000000, "custom_fields": [] }
+], "has_more": true, "next_cursor": "c2" }

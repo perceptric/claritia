@@ -26,7 +26,7 @@ import { trackSend } from "./jobs/track.ts";
 import { textSend } from "./jobs/texts.ts";
 import { inviteSend, welcomeSend } from "./jobs/team.ts";
 import { ctxFor } from "./jobs/ctx.ts";
-import { appBackfill, appCheckout, sourceHook } from "./jobs/sources.ts";
+import { appBackfill, appCheckout, movePage, sourceHook } from "./jobs/sources.ts";
 import { recheckDomains } from "./jobs/linkDomains.ts";
 import { domainMoves } from "./jobs/domainMoves.ts";
 import { pgRpc } from "./rpc.ts";
@@ -61,6 +61,8 @@ const handlers = {
   // Ecommerce tools: the first pull of existing customers, and the abandoned checkout check (G3).
   app_backfill: appBackfill(pool, rpc),
   app_checkout: appCheckout(rpc),
+  // Move from another tool: Mailchimp, Kit and beehiiv, a page a job (G7).
+  move_page: movePage(pool, rpc),
   deliver: deliver(pool, rpc),
   deliver_held: deliverHeld(pool, rpc),
   send: send(rpc, { sender, base: linkBase() }),

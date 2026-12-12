@@ -5,6 +5,7 @@ import type { Ctx as CleanCtx } from "../contacts/import.ts";
 import { call, type Rpc } from "../jobs.ts";
 import { seal, unseal } from "../seal.ts";
 import { makeCtx } from "./ctx.ts";
+import { isMoveKind, MOVERS, type Found } from "./moves.ts";
 import type { SavedMapping } from "./map.ts";
 import { connectorFor } from "./registry.ts";
 import { applyHooks, pull, push, pushActivity, type Counts, type Deps } from "./sync.ts";
@@ -107,6 +108,23 @@ export async function runBackfill(o: RunOpts, sourceId: string, cursor: string |
   const page = await d.connector.backfill(d.ctx, cursor);
   if (page.rows.length) await call(o.rpc, "app_intake", { p_source: sourceId, p_rows: page.rows });
   return page.cursor;
+}
+
+type MoveLoad = { id: string; source_id: string; tool: string; status: string; pick: (Found & { cursor: string | null }) | null };
+
+/**
+ * One page of a move from another tool (move_page job, docs/audienceful-gaps-plan.md G7). The page is read, then saved
+ * by move_apply, which moves the cursor on and queues the next page in the same transaction: a read that fails
+ * leaves the cursor where it was, and the retry reads the same page again.
+ */
+export async function runMove(o: RunOpts, moveId: string): Promise<{ more: boolean }> {
+  const m = await call<MoveLoad | null>(o.rpc, "move_load", { p_move: moveId });
+  if (!m || m.status !== "running" || !m.pick) return { more: false };
+  if (!isMoveKind(m.tool)) throw new Error(`No mover for ${m.tool}`);
+  const d = await deps(o, m.source_id);
+  if (!d) throw new AuthError("Connect the tool again to finish the move.");
+  const page = await MOVERS[m.tool].page(d.ctx, m.pick, m.pick.cursor);
+  return call<{ more: boolean }>(o.rpc, "move_apply", { p_move: moveId, p_rows: page.rows.length ? page.rows : null, p_issues: page.issues?.length ? page.issues : null, p_cursor: page.cursor });
 }
 
 /** Staged webhook events, applied in order. */

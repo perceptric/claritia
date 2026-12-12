@@ -1,0 +1,4 @@
+{ "total_items": 2, "members": [
+  { "email_address": "ben@juniper.io", "status": "subscribed", "merge_fields": { "FNAME": "Ben" }, "timestamp_opt": "2024-02-02T00:00:00+00:00", "tags": [{ "id": 4, "name": "Webinar" }] },
+  { "email_address": "ana@juniper.io", "status": "subscribed", "merge_fields": {}, "timestamp_opt": "2024-02-02T00:00:00+00:00", "tags": [{ "id": 4, "name": "Webinar" }] }
+] }

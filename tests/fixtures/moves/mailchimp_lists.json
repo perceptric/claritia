@@ -1,0 +1,4 @@
+{ "lists": [
+  { "id": "a1", "name": "Customers", "stats": { "member_count": 2, "unsubscribe_count": 1, "cleaned_count": 1 } },
+  { "id": "b2", "name": "Webinar", "stats": { "member_count": 2, "unsubscribe_count": 0, "cleaned_count": 0 } }
+] }

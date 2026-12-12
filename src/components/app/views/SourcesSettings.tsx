@@ -589,7 +589,7 @@ function HookUrl({ url }: { url: string }) {
  * The connect form for a tool that needs something typed: a webhook tool's signing secret, a pasted key, or a
  * database's details (with the read-only user to make). `signIn`: the tool also signs in (Sign in instead).
  */
-function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { session: ViewProps["session"]; wsId: string; entry: Entry; note: string; signIn: (() => void) | null; onDone: (id: string) => void }) {
+export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { session: ViewProps["session"]; wsId: string; entry: Entry; note: string; signIn: (() => void) | null; onDone: (id: string) => void }) {
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);

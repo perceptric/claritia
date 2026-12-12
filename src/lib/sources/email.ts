@@ -14,7 +14,7 @@ const newest = (rs: { updatedAt?: string | null }[], m: string) => rs.reduce((x,
 // Mailchimp ---------------------------------------------------------------------------------------------------
 
 const endpoints = new Map<string, string>();
-async function mcBase(ctx: Ctx) {
+export async function mcBase(ctx: Ctx) {
   if (ctx.creds.type === "key") {
     const dc = ctx.secret("api_key").split("-").pop() ?? "";
     if (!/^[a-z]{2}\d{1,3}$/.test(dc)) throw new UserError("That doesn't look like a Mailchimp API key (it ends in -us21 or similar).");
@@ -34,7 +34,7 @@ async function mcBase(ctx: Ctx) {
   }
   return `${endpoints.get(tok)}/3.0`;
 }
-const mcAuth = (ctx: Ctx) => (ctx.creds.type === "key" ? { headers: { authorization: `Basic ${Buffer.from(`any:${ctx.secret("api_key")}`).toString("base64")}` }, auth: false } : {});
+export const mcAuth = (ctx: Ctx) => (ctx.creds.type === "key" ? { headers: { authorization: `Basic ${Buffer.from(`any:${ctx.secret("api_key")}`).toString("base64")}` }, auth: false } : {});
 
 type McMember = { id: string; email_address: string; status: string; merge_fields: Record<string, unknown>; location?: { country_code?: string }; last_changed: string };
 

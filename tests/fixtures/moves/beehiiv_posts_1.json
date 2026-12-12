@@ -1,0 +1,4 @@
+{ "total_pages": 1, "data": [
+  { "id": "post_1", "title": "Issue one", "subtitle": "Where it starts", "publish_date": 1680000000, "content": { "free": { "web": "<p>Hello from the first issue.</p>" } } },
+  { "id": "post_2", "title": "", "publish_date": 1690000000, "content": { "free": { "web": "<p>No title</p>" } } }
+] }
