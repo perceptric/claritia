@@ -4,6 +4,7 @@ import { readEmailDoc } from "../design/email/doc.ts";
 import { neededData } from "../workflows/merge.ts";
 import { isUuid } from "../uuid.ts";
 import { buildForSend } from "./server.ts";
+import { UserError } from "../errors.ts";
 
 // Transactional sends (docs/audienceful-gaps-plan.md G6), shared by POST /api/v1/emails/send and the send_email MCP
 // tool. The email is found by its ID (slug) or id; built from its saved draft when it changed since the last build;
@@ -11,7 +12,7 @@ import { buildForSend } from "./server.ts";
 // message per idempotency key. Each workspace sends up to 10 a second.
 
 export type TxResult = { id: string; status: string; repeat: boolean };
-export class TxError extends Error {
+export class TxError extends UserError {
   readonly status: number;
   readonly retryAfterS?: number;
   constructor(message: string, status = 400, retryAfterS?: number) {

@@ -127,7 +127,7 @@ tool, `send_email`, so Claude can send one.
 once send one email), a missing `{{data}}` field (refused before sending), a suppressed address (refused, logged),
 and a provider error (retried, then logged as failed once).
 
-**Data.** Migration 186: `emails.kind` gains `transactional`; `transactional_sends (id, workspace_id, email_id,
+**Data.** Migration 187: `emails.kind` gains `transactional`; `transactional_sends (id, workspace_id, email_id,
 message_id, idempotency_key unique per workspace, data jsonb, created_at)`.
 
 ## G7. 1-click move from Mailchimp, Kit and beehiiv
@@ -155,7 +155,7 @@ A new sidebar item under Email. One page answers "is my email working?":
   Shopify, imports), and forms by fills and bookings.
 
 All numbers come from tables Claritia already keeps (`email_messages`, `email_events`, `subscription_events`,
-form fills, meetings) through one SQL function, `workspace_analytics(period)`, in migration 186. Opens use
+form fills, meetings) through one SQL function, `workspace_analytics(period)`, in migration 189. Opens use
 `bot_open` (183), so Apple Mail and scanners don't count. A pg test checks each number against hand-made rows.
 
 ## G9. Home page
@@ -184,6 +184,20 @@ Chats are kept for each user. Claude Sonnet 5.5 answers, with prompt caching on 
 Confirm is refused, and that a member can't do what their role can't.
 
 ---
+
+## Built
+
+All ten are built on `claude/newsletters`, with migrations 185 to 190:
+
+- 185 `apps`: setup steps and the Apps page (G1, G2).
+- 186 `app_intake`: Shopify, Stripe customers, sign-in and website tools (G3 to G5).
+- 187 `transactional`: the send API at `POST /api/v1/emails/send` (G6).
+- 188 `moves`: Move from another tool, `src/lib/sources/moves.ts`, job `move_page` (G7). The beehiiv posts API
+  is read from saved pages only (check against a live account).
+- 189 `analytics`: `workspace_analytics(ws, days)` for Analytics and Home (G8, G9).
+- 190 `agent`: `agent_chats`, `src/lib/agent/agent.ts`, the Ask Tia pill and panel (G10).
+
+Browser check: `scripts/growth-check.ts`.
 
 ## Running cost
 
