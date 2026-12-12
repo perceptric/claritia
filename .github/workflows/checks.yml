@@ -1,4 +1,4 @@
-# Lint, typecheck, tests and the embed build on every push. The apps run on the OVH server; build-images.yml builds
+# Lint, typecheck, tests, the app's full build and the embed build on every push. The apps run on the OVH server; build-images.yml builds
 # their images, deploys them and checks the new commit is live.
 name: Checks
 
@@ -21,4 +21,6 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # The full Next.js build: it catches what typecheck can't, such as server-only code in a browser bundle.
+      - run: npm run build
       - run: npm run build:embed
