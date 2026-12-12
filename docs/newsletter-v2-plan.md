@@ -259,6 +259,26 @@ same check Publish runs in Workflows.
 | W2.5 to W2.6 | Link checker, test addresses, preview, welcome on the page | 1 day |
 | W3 | When asked | |
 
+### Built (W1 and W2)
+
+W1 and W2 are built, in 182 to 184:
+
+- **182** (`182_newsletter_settings.sql`): archive settings (noindex, RSS), after signup (message or an https
+  redirect), the owner's confirm words, List on the preference page, and Resend to people who haven't confirmed
+  (once, after a day, up to 7 days).
+- **183** (`183_issue_report.sql`): bot opens counted apart (`email_messages.bot_open`, `looksLikeBotOpen` in
+  `src/lib/email/track.ts`), the issue report, Activity with export, one "Didn't open" resend per issue after 3 days
+  (`emails.resend_of`, its own list), the Welcome card, and tests to up to 5 addresses (100 an hour).
+- **184** (`184_preferences.sql`): the preference page at `/p/<token>` and its settings; every email gets a
+  "Manage what you get" line beside View in browser.
+- Screens: `Newsletters.tsx` (list, page, Get started, Settings, Preference page), `NewsletterChart.tsx`,
+  `NewsletterReport.tsx` (`/emails/newsletters/<id>/issues/<email>`), `IssueChecks.tsx` (links and tests in the Send
+  panel). Public pages: `src/lib/newsletters/archive.ts`, `confirm.ts`, `preferences.ts`, `links.ts`; RSS and sitemap
+  at `/n/<slug>/rss.xml` and `/n/<slug>/sitemap.xml`.
+- Left out: top countries in the report (no country data is kept) and a separate preview in the Send panel (the
+  canvas has phone and dark views).
+- Checks: `tests/pg/newsletters.pg.ts`, `tests/newsletters.test.ts`, `scripts/newsletters-check.ts`.
+
 ## 9. Running cost
 
 | | Beta (50 teams) | Growth (500 teams) |

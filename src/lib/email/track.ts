@@ -73,3 +73,10 @@ export function looksLikeScanner(method: string, userAgent: string | null): bool
   const ua = (userAgent ?? "").trim();
   return !ua || SCANNER.test(ua);
 }
+
+/** Whether an open came from a machine: a mail scanner, or Apple Mail's privacy proxy, which loads every picture
+ * with the bare user agent "Mozilla/5.0" whether or not the person reads the email (183). */
+export function looksLikeBotOpen(userAgent: string | null): boolean {
+  const ua = (userAgent ?? "").trim();
+  return !ua || ua === "Mozilla/5.0" || SCANNER.test(ua);
+}

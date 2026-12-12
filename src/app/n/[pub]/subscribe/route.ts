@@ -1,21 +1,26 @@
 import { serviceClient } from "@/lib/serviceClient";
 import { linkBase } from "@/lib/email/render";
 import { cleanEmail } from "@/lib/email/address";
-import { checkDomain, systemLookup } from "@/lib/email/check";
+import { checkDomain, systemLookup, typoFix } from "@/lib/email/check";
 import { allowed, clientIp, cors, json } from "@/lib/forms/server";
-import { confirmEmail, notePage, PAGE_HEADERS, esc } from "@/lib/newsletters/archive";
-import { confirmPath, homePath } from "@/lib/newsletters/paths";
+import { notePage, PAGE_HEADERS, esc } from "@/lib/newsletters/archive";
+import { confirmEmail } from "@/lib/newsletters/confirm";
+import { confirmPath, homePath, subscribePath } from "@/lib/newsletters/paths";
 
-// Signing up to a newsletter (docs/newsletter-plan.md N3), from the archive's box, the embed on any site, or as an
-// API (POST JSON { email, first_name? }). A plain form gets a page back; JSON gets JSON.
+// Signing up to a newsletter (docs/newsletter-plan.md N3, docs/newsletter-v2-plan.md W2.2), from the archive's box,
+// the embed on any site, or as an API (POST JSON { email, first_name? }). A plain form gets a page back (or goes to
+// the owner's page, when "After signup" says so); JSON gets JSON.
 //   Spam: 5 signups a minute from one address and 300 to one newsletter, a hidden field only bots fill (they're told
 //   it worked and nothing happens), throwaway addresses refused, and a domain that can't take mail refused.
-//   Double opt-in: the confirm email goes once a day per address at most (180).
+//   Typos: "ana@gmial.com" subscribes nobody; the answer asks "Did you mean ana@gmail.com?" with a button that sends
+//   the fixed address.
+//   Double opt-in: the confirm email goes once a day per address at most (180), in the owner's words (182).
 
 const PER_IP = 5;
 const PER_NEWSLETTER = 300;
 const MAX_NAME = 100;
 type Answer = { status: "subscribed" | "already" | "pending"; token?: string; send?: boolean; name: string; slug: string };
+type Info = { slug: string; name: string; logo_url: string | null; archive_on: boolean; after_signup: { kind: "message"; text?: string } | { kind: "redirect"; url: string }; confirm_subject: string | null; confirm_text: string | null };
 
 async function readBody(request: Request): Promise<{ fields: Record<string, string>; asJson: boolean }> {
   const type = request.headers.get("content-type") ?? "";
@@ -35,23 +40,35 @@ export async function POST(request: Request, { params }: { params: Promise<{ pub
   const { pub } = await params;
   const { fields, asJson } = await readBody(request);
   const base = linkBase();
+  const db = serviceClient();
+  const info = db ? ((await db.rpc("newsletter_signup_info", { p_slug: pub })).data as Info | null) : null;
   const home = `${base}${homePath(pub)}`;
-  const back = `<p><a href="${esc(home)}">Back</a></p>`;
-  const reply = (status: number, title: string, words: string, ok: boolean) =>
-    asJson ? json(ok ? { ok: true, status: title } : { error: words }, status) : new Response(notePage(title, words, ok ? "" : back), { status, headers: { ...PAGE_HEADERS, "Cache-Control": "no-store" } });
+  const who = info ? { name: info.name, logo_url: info.logo_url, home: info.archive_on ? home : null } : null;
+  const back = info?.archive_on ? `<a class="btn" href="${esc(home)}">Back</a>` : "";
+  const page = (status: number, title: string, words: string, extra = "") => new Response(notePage(title, words, extra, who), { status, headers: { ...PAGE_HEADERS, "Cache-Control": "no-store" } });
+  const reply = (status: number, title: string, words: string, ok: boolean) => (asJson ? json(ok ? { ok: true, status: title } : { error: words }, status) : page(status, title, words, ok ? "" : back));
 
   const ip = clientIp(request);
   if (!allowed(`nl:${ip}`, PER_IP) || !allowed(`nl-pub:${pub}`, PER_NEWSLETTER)) return reply(429, "Try again in a minute", "Too many signups at once. Try again in a minute.", false);
   // Bots fill the hidden field: they're told it worked.
   if (fields.website) return reply(200, "Check your inbox", "Thanks for signing up.", true);
+  if (!db) return reply(500, "Something went wrong", "Try again in a minute.", false);
+  if (!info) return reply(404, "Not found", "This newsletter isn't here.", false);
 
-  const email = cleanEmail(fields.email ?? "");
+  // A misspelled big provider is caught first: some misspellings (gmial.com) are also on the throwaway list.
+  const typed = (fields.email ?? "").trim().toLowerCase();
+  const fixed = typoFix(typed);
+  if (fixed) {
+    if (asJson) return json({ error: `Did you mean ${fixed}?`, suggestion: fixed }, 400);
+    const source = fields.source === "archive" ? "archive" : "embed";
+    const form = `<form method="post" action="${esc(`${base}${subscribePath(pub)}`)}" class="row"><input type="hidden" name="email" value="${esc(fixed)}"><input type="hidden" name="source" value="${source}"><input type="hidden" name="first_name" value="${esc((fields.first_name ?? "").slice(0, MAX_NAME))}"><button type="submit">Use ${esc(fixed)}</button>${back}</form>`;
+    return page(400, `Did you mean ${fixed}?`, `${typed} looks like a typo.`, form);
+  }
+  const email = cleanEmail(typed);
   if ("rejected" in email) return reply(400, "Check the address", email.rejected === "disposable" ? "Use an address you keep." : "Enter a valid email address.", false);
   const domain = email.domain ? await checkDomain(email.domain, systemLookup()) : "unknown";
   if (domain !== "ok" && domain !== "unknown") return reply(400, "Check the address", "That address can't get email.", false);
 
-  const db = serviceClient();
-  if (!db) return reply(500, "Something went wrong", "Try again in a minute.", false);
   const source = asJson ? "api" : fields.source === "archive" ? "archive" : "embed";
   const { data, error } = await db.rpc("newsletter_subscribe", {
     p_slug: pub,
@@ -60,13 +77,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ pub
   });
   if (error) return error.message.includes("not found") ? reply(404, "Not found", "This newsletter isn't here.", false) : reply(500, "Something went wrong", "Try again in a minute.", false);
   const r = data as Answer;
-  if (r.status === "pending") {
-    if (r.send && r.token) {
-      const mail = confirmEmail(r.name, `${base}${confirmPath(r.token)}`);
-      const sent = await db.rpc("newsletter_confirm_send", { p_token: r.token, p_subject: mail.subject, p_html: mail.html, p_text: mail.text });
-      if (sent.error) return reply(500, "Something went wrong", "Try again in a minute.", false);
-    }
-    return reply(200, "Check your inbox", `Click the link we sent to confirm your subscription to ${r.name}.`, true);
+  if (r.status === "pending" && r.send && r.token) {
+    const mail = confirmEmail(r.name, `${base}${confirmPath(r.token)}`, { subject: info.confirm_subject, text: info.confirm_text, logo_url: info.logo_url });
+    const sent = await db.rpc("newsletter_confirm_send", { p_token: r.token, p_subject: mail.subject, p_html: mail.html, p_text: mail.text });
+    if (sent.error) return reply(500, "Something went wrong", "Try again in a minute.", false);
   }
-  return reply(200, r.status === "already" ? "You're already subscribed" : "You're subscribed", `You'll get ${r.name} by email.`, true);
+  // After signup: the owner's page, for a form on a site (the JSON answer names it for scripts).
+  const after = info.after_signup;
+  if (after.kind === "redirect") {
+    if (asJson) return json({ ok: true, status: r.status, redirect: after.url });
+    return new Response(null, { status: 303, headers: { Location: after.url, "Cache-Control": "no-store" } });
+  }
+  if (r.status === "pending") return reply(200, "Check your inbox", after.text || `Click the link we sent to confirm your subscription to ${r.name}.`, true);
+  return reply(200, r.status === "already" ? "You're already subscribed" : "You're subscribed", after.text || `You'll get ${r.name} by email.`, true);
 }

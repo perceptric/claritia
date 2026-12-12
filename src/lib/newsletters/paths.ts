@@ -20,6 +20,9 @@ export function wordsOf(text: string): string {
 
 export const homePath = (slug: string) => `/n/${slug}`;
 export const subscribePath = (slug: string) => `/n/${slug}/subscribe`;
+export const rssPath = (slug: string) => `/n/${slug}/rss.xml`;
+export const sitemapPath = (slug: string) => `/n/${slug}/sitemap.xml`;
+export const preferencesPath = (token: string) => `/p/${token}`;
 export const confirmPath = (token: string) => `/n/confirm/${token}`;
 
 export function issuePath(slug: string, subject: string, id: string): string {

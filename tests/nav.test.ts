@@ -206,6 +206,9 @@ test("every page lights its one sidebar item", () => {
   assert.equal(activeItem("emails", "newsletters/00000000-0000-4000-8000-000000000001")?.label, "Newsletters");
   assert.deepEqual(emailsPage("newsletters/00000000-0000-4000-8000-000000000001"), { page: "newsletters", id: "newsletters/00000000-0000-4000-8000-000000000001", pub: "00000000-0000-4000-8000-000000000001" });
   assert.deepEqual(emailsPage("newsletters/nope"), { page: "newsletters", id: "newsletters" });
+  const issue = "00000000-0000-4000-8000-000000000002";
+  assert.deepEqual(emailsPage(`newsletters/00000000-0000-4000-8000-000000000001/issues/${issue}`), { page: "newsletters", id: `newsletters/00000000-0000-4000-8000-000000000001/issues/${issue}`, pub: "00000000-0000-4000-8000-000000000001", issue });
+  assert.equal(activeItem("emails", `newsletters/00000000-0000-4000-8000-000000000001/issues/${issue}`)?.label, "Newsletters");
   assert.equal(activeItem("workflows")?.label, "Workflows", "a workflow lights Workflows");
   assert.deepEqual(resolveRoute("workflows", "folder/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "automations/folder/11111111-1111-4111-8111-111111111111" }, "a folder's address");
   assert.equal(activeItem("settings", "team")?.label, "Settings");

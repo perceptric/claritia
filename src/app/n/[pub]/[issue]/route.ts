@@ -20,5 +20,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
   const base = linkBase();
   const url = issueUrl(base, found.publication.slug, found.issue.subject, found.issue.id);
   if (new URL(url).pathname !== new URL(request.url).pathname) return Response.redirect(url, 301);
-  return new Response(issuePage(base, found.publication, found.issue), { headers: { ...PAGE_HEADERS, "Cache-Control": CACHE } });
+  const robots: Record<string, string> = found.publication.noindex ? { "X-Robots-Tag": "noindex" } : {};
+  return new Response(issuePage(base, found.publication, found.issue), { headers: { ...PAGE_HEADERS, ...robots, "Cache-Control": CACHE } });
 }

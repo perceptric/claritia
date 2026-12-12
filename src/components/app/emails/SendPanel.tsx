@@ -22,6 +22,7 @@ import { DatePick, isoDay } from "../DatePick";
 import { useNow } from "../meetings/parts";
 import { Select } from "../Select";
 import { AbTest, abBody, abProblem, abStart, type AbState } from "./AbTest";
+import { IssueChecks } from "./IssueChecks";
 import { Button, ErrorNote, errorText, IconButton, must, postJson, useQuery } from "../ui";
 
 type List = { id: string; name: string; members: number };
@@ -90,10 +91,11 @@ export function SendPanel({
   const [error, setError] = useState("");
   // A newsletter issue (docs/newsletter-plan.md N1) starts on its newsletter: the topic, and its subscribers' list.
   const home = useQuery(`email_newsletter:${emailId}`, async () => {
-    const e = must(await sb.from("emails").select("topic_id").eq("id", emailId).maybeSingle()) as { topic_id: string | null } | null;
+    const e = must(await sb.from("emails").select("topic_id, resend_list").eq("id", emailId).maybeSingle()) as { topic_id: string | null; resend_list: string | null } | null;
     if (!e?.topic_id) return null;
     const pub = must(await sb.from("publications").select("list_id").eq("topic_id", e.topic_id).maybeSingle()) as { list_id: string | null } | null;
-    return { topic: e.topic_id, list: pub?.list_id ?? null };
+    // A resend to people who didn't open (183) goes to its own list of them.
+    return { topic: e.topic_id, list: e.resend_list ?? pub?.list_id ?? null, issue: !!pub };
   });
   // Until a person picks, who and the topic follow the newsletter.
   const who = whoPick ?? home.data?.list ?? "everyone";
@@ -369,6 +371,7 @@ export function SendPanel({
                 ))}
               </ul>
             ) : null}
+            {home.data?.issue ? <IssueChecks session={session} ws={ws} subject={subject} doc={doc} /> : null}
             <ErrorNote message={error || problem} />
           </div>
         </div>

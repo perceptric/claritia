@@ -32,6 +32,7 @@ import { WelcomeEditor } from "./WelcomeEditor";
 import { welcomeText } from "@/lib/meetings/welcome";
 import { svgDataUri } from "@/lib/brand/svgData";
 import { UserError } from "@/lib/errors";
+import { squareJpeg } from "../squareJpeg";
 
 type Info = {
   team: string | null;
@@ -555,20 +556,6 @@ function Photo({ session, ws, name, value, onChange, onError }: { session: ViewP
       <input ref={input} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => void upload(e.target.files?.[0])} />
     </div>
   );
-}
-
-/** An image cropped to its middle square and drawn at `size` px, as a JPEG (a photo stays well under 100 KB). */
-async function squareJpeg(file: File, size: number): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new UserError("This browser can't read the image.");
-  ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, size, size);
-  bitmap.close();
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new UserError("This browser can't read the image."))), "image/jpeg", 0.85));
 }
 
 /**

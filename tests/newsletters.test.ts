@@ -3,9 +3,11 @@
 // pages escape what owners type; the Welcome workflow starts on the newsletter's list.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { extractLinks } from "../src/lib/email/track.ts";
+import { extractLinks, looksLikeBotOpen } from "../src/lib/email/track.ts";
 import { renderMessage, type Claimed } from "../src/lib/email/render.ts";
-import { addWebLink, homePage, issuePage, publicIssueHtml, stripWebLink } from "../src/lib/newsletters/archive.ts";
+import { addWebLink, homePage, issuePage, notePage, publicIssueHtml, rssFeed, sitemap, stripWebLink } from "../src/lib/newsletters/archive.ts";
+import { confirmEmail } from "../src/lib/newsletters/confirm.ts";
+import { preferencesPage } from "../src/lib/newsletters/preferences.ts";
 import { embedSnippet, issueKey, issuePath, wordsOf } from "../src/lib/newsletters/paths.ts";
 import { welcomeBody } from "../src/lib/newsletters/welcome.ts";
 
@@ -38,6 +40,9 @@ test("the web link goes in once, first in the body, and the tracked links keep t
   const out = renderMessage(m, { base: BASE, secret: "s".repeat(40) });
   assert.ok(out.html.includes(`href="${url}"`), "the web link points at the issue");
   assert.ok(out.html.includes(`${BASE}/c/`), "the shop link is still tracked");
+  assert.ok(once.indexOf("Manage what you get") > once.indexOf("Unsubscribe"), "Manage what you get comes last");
+  assert.match(out.html, /href="https:\/\/app\.test\/p\/[^"]+"[^>]*>Manage what you get/, "it opens the reader's preference page, untracked");
+  assert.ok(!out.html.includes("{{preferences_url}}"));
 });
 
 test("the public copy is the issue as written: no reader's values, no web link, unsubscribe goes home", () => {
@@ -73,4 +78,70 @@ test("the Welcome workflow starts when someone joins the newsletter's list, once
   const step = body.steps[0]!;
   assert.equal(step.kind, "email");
   assert.ok(step.kind === "email" && !step.approved && step.email.subject === "Welcome to Field Notes");
+});
+
+const PUB = { slug: "field-notes", name: "Field Notes", description: "Weekly", logo_url: null };
+const ISSUES = [{ id: ID, subject: `Spring & "more"`, preheader: "This week <b>", at: "2026-12-01T10:00:00Z" }];
+
+test("hidden from search engines: every page says noindex and the sitemap is empty; RSS escapes and holds no reader", () => {
+  const off = { ...PUB, noindex: true };
+  assert.ok(homePage(BASE, off, ISSUES).includes(`<meta name="robots" content="noindex">`));
+  assert.ok(issuePage(BASE, off, { ...ISSUES[0]!, html: HTML, address: null }).includes(`<meta name="robots" content="noindex">`));
+  assert.ok(!homePage(BASE, PUB, ISSUES).includes(`content="noindex"`), "shown by default");
+  assert.ok(!sitemap(BASE, off, ISSUES).includes("<url>"));
+  assert.ok(sitemap(BASE, PUB, ISSUES).includes(`<loc>${BASE}/n/field-notes/spring-more-3f2a9c1d</loc>`));
+  const rss = rssFeed(BASE, PUB, ISSUES);
+  assert.ok(rss.includes("<title>Spring &amp; &quot;more&quot;</title>"));
+  assert.ok(rss.includes("<description>This week &lt;b&gt;</description>"));
+  assert.ok(!rss.includes("{{"));
+  assert.ok(homePage(BASE, PUB, ISSUES).includes(`type="application/rss+xml"`));
+  assert.ok(!homePage(BASE, { ...PUB, rss_on: false }, ISSUES).includes("rss+xml"));
+});
+
+test("message pages name the newsletter; the confirm email uses the owner's words, escaped", () => {
+  const page = notePage("You're subscribed", "Thanks.", "", { name: "Field <Notes>", logo_url: null, home: `${BASE}/n/field-notes` });
+  assert.ok(page.includes("Field &lt;Notes&gt;"));
+  assert.ok(page.includes(`href="${BASE}/n/field-notes"`));
+  const plain = confirmEmail("Field Notes", `${BASE}/n/confirm/abc`);
+  assert.equal(plain.subject, "Confirm your subscription to Field Notes");
+  const own = confirmEmail("Field Notes", `${BASE}/n/confirm/abc`, { subject: "Say yes to {{name}}", text: "Hi there <b>\n\nOne click." });
+  assert.equal(own.subject, "Say yes to Field Notes");
+  assert.ok(own.html.includes("Hi there &lt;b&gt;"));
+  assert.equal((own.html.match(/<p style="margin:0 0 16px/g) ?? []).length, 2, "a blank line starts a paragraph");
+  assert.ok(own.html.includes(`href="${BASE}/n/confirm/abc"`));
+  assert.ok(own.text.endsWith(`Confirm: ${BASE}/n/confirm/abc`));
+});
+
+test("the preference page shows each newsletter's state, escapes names and posts back to itself", () => {
+  const base = { workspace: "Juniper", headline: null, intro: null, logo_url: null, email: "an•••@x.io", all_off: false };
+  const page = preferencesPage({ ...base, newsletters: [{ id: "a", name: "Notes <x>", description: "", on: true }, { id: "b", name: "Deals", description: "Monthly", on: false }] }, "/p/tok");
+  assert.ok(page.includes(`action="/p/tok"`));
+  assert.ok(page.includes("Notes &lt;x&gt;"));
+  assert.match(page, /value="a" checked/);
+  assert.doesNotMatch(page, /value="b" checked/);
+  assert.ok(page.includes("Unsubscribe from everything"));
+  const off = preferencesPage({ ...base, all_off: true, newsletters: [{ id: "a", name: "Notes", description: "", on: true }] }, "/p/tok");
+  assert.doesNotMatch(off, /" checked/, "after unsubscribing from everything, nothing shows as on");
+  assert.ok(!page.includes("<script"));
+});
+
+test("an open by Apple's privacy proxy or a scanner is a bot open; a mail app's is a person's", () => {
+  assert.equal(looksLikeBotOpen("Mozilla/5.0"), true);
+  assert.equal(looksLikeBotOpen(null), true);
+  assert.equal(looksLikeBotOpen("Mozilla/5.0 (compatible; Barracuda)"), true);
+  assert.equal(looksLikeBotOpen("Mozilla/5.0 (Windows NT 5.1; rv:11.0) Gecko Firefox/11.0 (via ggpht.com GoogleImageProxy)"), false);
+  assert.equal(looksLikeBotOpen("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"), false);
+});
+
+test("the link checker flags no address, http, placeholders and broken links; merge fields pass", async () => {
+  const { checkLink, testAddresses } = await import("../src/lib/newsletters/links.ts");
+  assert.equal(checkLink("https://shop.acme.com/a").ok, true);
+  assert.equal(checkLink("{{web_url|https://x.io}}").ok, true);
+  assert.deepEqual(checkLink("http://shop.acme.com"), { url: "http://shop.acme.com", ok: false, why: "Not https" });
+  assert.equal(checkLink("https://www.example.com/x").why, "A placeholder address");
+  assert.equal(checkLink("#").why, "No address");
+  assert.equal(checkLink("https://nohost").ok, false);
+  assert.deepEqual(testAddresses("a@x.io, B@x.io\nc@x.io a@x.io"), { ok: ["a@x.io", "b@x.io", "c@x.io"] });
+  assert.deepEqual(testAddresses("a@x.io nope"), { bad: "Check nope" });
+  assert.deepEqual(testAddresses("a@x.io b@x.io c@x.io d@x.io e@x.io f@x.io"), { bad: "Up to 5 addresses" });
 });

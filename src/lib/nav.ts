@@ -158,9 +158,11 @@ export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
  * "campaigns/group/<id>" a group, "automations/<id>" one workflow open beside its folders, "automations/new" the
  * templates, the rest by name. The old tabs forward: Journeys to Automations. Templates and Library are gone (Tia writes each new email): they open Workflows, as does anything else.
  */
-export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; pub?: string } {
-  const [raw = "", b = "", c = ""] = id.split("/");
-  // One newsletter (docs/newsletter-plan.md): newsletters/<topic id>.
+export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; pub?: string; issue?: string } {
+  const [raw = "", b = "", c = "", d = ""] = id.split("/");
+  // One newsletter (docs/newsletter-plan.md): newsletters/<topic id>, and one issue's report (docs/newsletter-v2-plan.md
+  // W2.4): newsletters/<topic id>/issues/<email id>.
+  if (raw === "newsletters" && isUuid(b) && c === "issues" && isUuid(d)) return { page: "newsletters", id: `newsletters/${b}/issues/${d}`, pub: b, issue: d };
   if (raw === "newsletters" && isUuid(b)) return { page: "newsletters", id: `newsletters/${b}`, pub: b };
   if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.

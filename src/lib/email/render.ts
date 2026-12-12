@@ -41,7 +41,8 @@ const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
 export const linkBase = (env: NodeJS.ProcessEnv = process.env) => env.APP_URL?.trim().replace(/\/+$/, "") || "https://app.tryclaritia.com";
 
 export function renderMessage(m: Claimed, o: { base: string; secret?: string }): Outgoing {
-  const unsub = `${o.base}/u/${makeToken({ kind: "unsub", message: m.id, link: 0 }, o.secret)}`;
+  const unsubToken = makeToken({ kind: "unsub", message: m.id, link: 0 }, o.secret);
+  const unsub = `${o.base}/u/${unsubToken}`;
   // Merge values: as typed in the subject and text, escaped in the html.
   const vars = m.vars ?? {};
   const htmlVars = Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, v ? esc(v) : v]));
@@ -56,6 +57,8 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
   const ownFooter = html.includes("{{unsubscribe_url}}");
   const address = oneLine(m.address ?? "");
   html = html.replace(/\{\{unsubscribe_url\}\}/g, unsub).replace(/\{\{company_address\}\}/g, esc(address));
+  // A newsletter issue's "Manage what you get" line (184): the same signed token opens the reader's preference page.
+  html = html.replace(/\{\{preferences_url\}\}/g, `${o.base}/p/${unsubToken}`);
   text = text.replace(/\{\{unsubscribe_url\}\}/g, unsub).replace(/\{\{company_address\}\}/g, address);
   html = fillMerge(html, htmlVars);
   text = fillMerge(text, vars);

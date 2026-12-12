@@ -9,7 +9,7 @@ import { Button } from "./ui";
 type Request =
   | { kind: "text"; title: string; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
   | { kind: "lines"; title: string; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
-  | { kind: "confirm"; title: string; body?: string; ok: string; danger: boolean; resolve: (v: boolean) => void }
+  | { kind: "confirm"; title: string; body?: string; ok: string; cancel?: string; danger: boolean; resolve: (v: boolean) => void }
   | { kind: "tell"; title: string; body?: string; resolve: () => void };
 
 let show: ((r: Request) => void) | null = null;
@@ -23,8 +23,8 @@ export const askText = (title: string, opts: { initial?: string; placeholder?: s
 export const askLines = (title: string, opts: { initial?: string; placeholder?: string; ok?: string } = {}) =>
   new Promise<string | null>((resolve) => send({ kind: "lines", title, initial: opts.initial ?? "", placeholder: opts.placeholder, ok: opts.ok ?? "Save", resolve }));
 
-export const askConfirm = (title: string, opts: { body?: string; ok?: string; danger?: boolean } = {}) =>
-  new Promise<boolean>((resolve) => send({ kind: "confirm", title, body: opts.body, ok: opts.ok ?? "Continue", danger: opts.danger ?? false, resolve }));
+export const askConfirm = (title: string, opts: { body?: string; ok?: string; cancel?: string; danger?: boolean } = {}) =>
+  new Promise<boolean>((resolve) => send({ kind: "confirm", title, body: opts.body, ok: opts.ok ?? "Continue", cancel: opts.cancel, danger: opts.danger ?? false, resolve }));
 
 export const tell = (title: string, body?: string) => new Promise<void>((resolve) => send({ kind: "tell", title, body, resolve }));
 
@@ -98,7 +98,7 @@ export function DialogHost() {
         <div className="flex justify-end gap-2 px-6 pb-5">
           {req.kind !== "tell" ? (
             <Button type="button" variant="plain" onClick={() => finish(false)}>
-              Cancel
+              {req.kind === "confirm" && req.cancel ? req.cancel : "Cancel"}
             </Button>
           ) : null}
           <Button

@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const spread = typeof b.spreadHours === "number" && Number.isInteger(b.spreadHours) && b.spreadHours >= 1 && b.spreadHours <= 72 ? b.spreadHours : null;
   const sender = { from_name: text(b.fromName, 80), from_email: text(b.fromEmail, 254), reply_to: text(b.replyTo, 254), spread_hours: spread, smart: b.smart === true };
 
-  const [row, ready] = await Promise.all([db.from("emails").select("id, subject, doc, status, group_id").eq("id", id).eq("workspace_id", ws).eq("kind", "broadcast").maybeSingle(), sendReady(db, ws)]);
+  const [row, ready] = await Promise.all([db.from("emails").select("id, subject, doc, status, group_id, resend_of").eq("id", id).eq("workspace_id", ws).eq("kind", "broadcast").maybeSingle(), sendReady(db, ws)]);
   if (row.error) return fail(row.error, 500);
   if (!row.data) return bad("Email not found.", 404);
   const no = notReady(ready);
@@ -46,7 +46,8 @@ export async function POST(request: Request) {
   if ("error" in built) return bad(built.error);
   // A newsletter issue (docs/newsletter-plan.md N2) carries its "View in browser" link while the archive is on.
   const slug = topic ? ((await db.rpc("newsletter_slug_for", { p_ws: ws, p_topic: topic })).data as string | null) : null;
-  const webUrl = slug ? issueUrl(linkBase(), slug, row.data.subject ?? "", id) : null;
+  // A resend to people who didn't open (183) is off the archive: its link opens the issue it repeats.
+  const webUrl = slug ? issueUrl(linkBase(), slug, row.data.subject ?? "", (row.data.resend_of as string | null) ?? id) : null;
   const web = (x: Built): Built => (webUrl ? { ...x, html: addWebLink(x.html, webUrl) } : x);
   const mail = web(built);
   const test = await abVersions(db, ws, row.data.group_id ?? null, b.ab, mail, web);
