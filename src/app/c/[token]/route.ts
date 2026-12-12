@@ -3,12 +3,13 @@ import { serviceClient } from "@/lib/serviceClient";
 import { appBase } from "@/lib/billing";
 import { linkBase } from "@/lib/domains/server";
 import { isFormLink, personalLink, personalToken } from "@/lib/share/personal";
+import { readLinkTags, tagLink } from "@/lib/email/utm";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // A tracked link in an email: log the click, then send the reader on. A bad token or a missing link goes to the
 // marketing site rather than an error page. A link to one of the workspace's forms opens as the reader's personal link
-// (docs/sharing-plan.md): the form fills in what's known about them, and the fill counts as Email. Anything that goes
-// wrong there sends them to the plain link.
+// (docs/sharing-plan.md): the form fills in what's known about them, and the fill counts as Email. UTM tags go on first
+// (docs/optimize-plan.md O1). Anything that goes wrong with tags or the personal link sends them to the plain link.
 async function go(request: Request, { params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const home = `https://${process.env.SITE_HOST?.trim() || "tryclaritia.com"}`;
@@ -23,8 +24,19 @@ async function go(request: Request, { params }: { params: Promise<{ token: strin
   const ua = request.headers.get("user-agent");
   const { data } = await db.rpc("email_click", { p_message: t.message, p_link: t.link, p_human: !looksLikeScanner(request.method, ua), p_data: { ua: (ua ?? "").slice(0, 200) } });
   const plain = typeof data === "string" && /^https?:\/\//i.test(data) ? data : home;
-  const url = plain === home ? home : await personal(db, t.message, plain).catch(() => plain);
+  const tagged = plain === home ? home : await tags(db, t.message, plain);
+  const url = tagged === home ? home : await personal(db, t.message, tagged).catch(() => tagged);
   return new Response(null, { status: 302, headers: { Location: url, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
+}
+
+/** The link with the workspace's UTM tags, or as it was when tags are off or can't be read. */
+async function tags(db: SupabaseClient, message: string, url: string): Promise<string> {
+  try {
+    const { data, error } = await db.rpc("email_link_tags", { p_message: message });
+    return error ? url : tagLink(url, readLinkTags(data));
+  } catch {
+    return url;
+  }
 }
 
 /** The link made personal for the message's reader when it goes to one of their workspace's forms. */

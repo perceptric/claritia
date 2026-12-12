@@ -299,7 +299,7 @@ function CampaignStudio(props: ViewProps & { emailId: string }) {
 // Results (Part 7): the counts, who booked or filled a form after clicking, and people per link.
 
 type ResultPerson = { contact: string; name: string; email: string; what: string; at: string };
-type ResultData = { counts: Campaign | null; booked: ResultPerson[]; filled: ResultPerson[]; links: { url: string; people: number }[] } | null;
+type ResultData = { counts: Campaign | null; booked: ResultPerson[]; filled: ResultPerson[]; links: { url: string; people: number; clicks?: number }[] } | null;
 
 function Results({ sb, ws, navigate, emailId }: ViewProps & { emailId: string }) {
   const r = useQuery(`email_results:${emailId}`, async () => must(await sb.rpc("email_campaign_results", { p_ws: ws.id, p_email: emailId })) as ResultData, { staleMs: 30_000 });
@@ -374,7 +374,10 @@ function Results({ sb, ws, navigate, emailId }: ViewProps & { emailId: string })
                     <span className="min-w-0 truncate text-text" title={l.url}>
                       {l.url.replace(/^https?:\/\//, "")}
                     </span>
-                    <span className="shrink-0 text-muted tabular-nums">{n(l.people)}</span>
+                    <span className="shrink-0 text-muted tabular-nums">
+                      {n(l.people)} {l.people === 1 ? "person" : "people"}
+                      {l.clicks !== undefined ? ` · ${n(l.clicks)} ${l.clicks === 1 ? "click" : "clicks"}` : ""}
+                    </span>
                   </div>
                   <div className="h-1.5 rounded-full bg-signal-pale">
                     <div className="h-1.5 rounded-full bg-signal" style={{ width: `${Math.round((l.people / top) * 100)}%` }} />

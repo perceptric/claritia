@@ -78,7 +78,8 @@ test("people per link, with mail filters left out", async () => {
   await click(a, 0, true);
   await click(b, 0, true);
   await click(b, 1, false);
-  const r = (await one<{ r: { links: { url: string; people: number }[] } }>(`select set_config('request.jwt.claim.sub', $3, true), email_campaign_results($1, $2) r`, [s.ws, s.email, s.user])).r;
-  assert.deepEqual(r.links, [{ url: "https://a.io/one", people: 2 }, { url: "https://a.io/two", people: 0 }]);
+  const r = (await one<{ r: { links: { url: string; people: number; clicks: number }[] } }>(`select set_config('request.jwt.claim.sub', $3, true), email_campaign_results($1, $2) r`, [s.ws, s.email, s.user])).r;
+  // Clicks count every human click (Ana twice), people each reader once (174_link_tracking.sql).
+  assert.deepEqual(r.links, [{ url: "https://a.io/one", people: 2, clicks: 3 }, { url: "https://a.io/two", people: 0, clicks: 0 }]);
   await assert.rejects(q(`select set_config('request.jwt.claim.sub', $3, true), email_campaign_results($1, $2) r`, [s.ws, s.email, randomUUID()]), /Workspace not found/);
 });
