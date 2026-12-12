@@ -1,5 +1,6 @@
 "use client";
 
+import { setCollabUrl } from "@/lib/collab/client";
 import type { Session } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
@@ -128,6 +129,7 @@ function useTheme() {
 
 export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaConfig; turnstileSiteKey?: string | null }) {
   const sb = useMemo(() => getSupabase(config), [config]);
+  setCollabUrl(config.collab ?? null);
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [ws, setWs] = useState<(Workspace & { named?: boolean }) | null>(null);
   const [workspaces, setWorkspaces] = useState<WorkspaceChoice[]>([]);

@@ -11,7 +11,7 @@ import { sampleFill } from "@/lib/meetings/systemEmails";
 import { emailTokens } from "@/lib/design/email/look";
 
 export type CanvasKit = { id: string; tokens: Partial<Tokens> | null; logo_url: string | null; design: unknown };
-export type CanvasRow = { id: string; name: string; subject: string; preheader: string | null; status: string; doc: unknown; html: string; group_id: string | null; group_position: number; updated_at: string; /** An automation's email (163): its step. */ step_id?: string | null; /** A System email (164): its key, and when it was turned off. */ system_key?: string | null; paused_at?: string | null };
+export type CanvasRow = { id: string; name: string; subject: string; preheader: string | null; status: string; doc: unknown; html: string; group_id: string | null; group_position: number; updated_at: string; /** An automation's email (163): its step. */ step_id?: string | null; /** A System email (164): its key, and when it was turned off. */ system_key?: string | null; paused_at?: string | null; /** The draft's revision (177). */ draft_rev?: number };
 
 /** Merge tags as a reader sees them: the fallback, a sample address, a dead unsubscribe link. */
 export const filled = (html: string) => html.replace(/\{\{\s*([a-z_]+)\s*(?:\|([^}]*))?\}\}/g, (_m, k: string, f?: string) => (k === "company_address" ? "" : k === "unsubscribe_url" ? "#" : (f ?? "")));

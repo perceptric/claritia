@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-export type SupaConfig = { url: string; key: string };
+/** The sign-in service, and the relay's live-editing address (COLLAB_URL, docs/optimize-plan.md O4) when set. */
+export type SupaConfig = { url: string; key: string; collab?: string | null };
 
 let client: SupabaseClient | null = null;
 

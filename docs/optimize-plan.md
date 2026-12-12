@@ -120,8 +120,9 @@ the bulk lane, unknown counts, Leave out invalid, marketing skips invalid addres
 
 **Data (176)**: `emails.ab` (jsonb: share, wait_hours, by, winner, picked_at, reason), `email_variants`,
 `email_messages.variant`, `email_messages.ab_hold`; new `email_campaign_send` (takes `p_values.ab`), `send_claim`,
-`email_click`, `email_campaign_pause`, `email_ab_pick`, `email_campaigns` (testing state), `email_campaign_results`
-(versions).
+`email_click`, `email_campaign_pause`, `email_ab_rates`, `email_ab_pick`, `email_campaigns` (testing state and `ab`),
+`email_campaign_results` (versions, and links counted across versions). Job `ab_pick` in `claritia-intel`
+(`worker-intel/jobs/abPick.ts`); the send panel's test is `src/components/app/emails/AbTest.tsx`.
 
 **Tests**: `tests/pg/abTest.pg.ts` through the real send worker: the split is even and frozen; each version's
 messages carry its subject and links; clicks map to the right version's links; the rest never go before the pick;
@@ -146,16 +147,20 @@ by warm-up waits; too few people refuses and leaves the draft as it was.
 
 - `next start` can't hold sockets. `claritia-relay` already runs a WebSocket server on OVH; it gets a third path,
   `/collab`, with its own module (`relay/collab.mjs`). No new image, server or DNS name.
-- Sign-in: the browser sends its Supabase access token on connect; the relay checks it (JWKS or
-  `SUPABASE_JWT_SECRET`, the same as `src/lib/verifyJwt.ts`) and checks membership with `is_member` as that user. The
-  name and avatar come from the token's `user_metadata`.
+- Sign-in: the browser sends its Supabase access token in its first message; the relay asks `/auth/v1/user` with it
+  once per connection and checks membership with `is_member` as that user. The name comes from the user's
+  `user_metadata`. The socket closes when the token runs out, and the browser reconnects with a fresh one.
 - Rooms are `<workspace>:<group>`. The relay keeps who's in each room in memory and forwards: presence, cursors
   (sent at most 20 times a second), edit claims, live docs (at most 5 times a second) and "comments changed".
+- Live docs go out only for an email the sender holds a claim on. A claim is first come; the relay refuses a second
+  person's claim and tells them who has it.
 - Saves still go through `email_draft_save`, which now takes the revision the editor last saw (`p_rev`); a stale save
-  is refused ("Changed elsewhere") and the editor takes the newer copy, as brand kits already do. The live layer is
-  a speed-up; the database stays the judge.
-- `NEXT_PUBLIC_COLLAB_URL` (for example `wss://relay.tryclaritia.com/collab`) turns it on; without it the canvas
-  works alone, as today.
+  from another person is refused ("Changed elsewhere") and the editor takes the newer copy. The same person's saves
+  never conflict, so Tia, paste and a second tab keep working. The live layer is a speed-up; the database stays the
+  judge.
+- `COLLAB_URL` on `claritia-web` (for example `wss://relay.tryclaritia.com/collab`) turns it on. It's read when the
+  page loads, so no rebuild. Without it the canvas works alone, as today. The canvas reads `draft_rev` on its own,
+  so it keeps working before 177 runs.
 - At Growth, more than one relay needs the rooms shared through Postgres `LISTEN` (as `claritia-intel` does for
   jobs). One relay holds Beta and early Growth.
 
@@ -187,7 +192,6 @@ workspace as checks.
 ## Setup on the server
 
 1. Run migrations 174 to 177 in order.
-2. Give `claritia-relay` `SUPABASE_JWT_SECRET` (or nothing, if the sign-in service publishes JWKS at
-   `${SUPABASE_URL}/auth/v1/.well-known/jwks.json`) and `SUPABASE_PUBLISHABLE_KEY`.
-3. Set `NEXT_PUBLIC_COLLAB_URL` on `claritia-web` to the relay's public `wss://` address with `/collab`, then rebuild
-   (it's read at build time).
+2. `claritia-relay` needs nothing new: it uses `SUPABASE_URL` and its key. `SUPABASE_PUBLISHABLE_KEY` is used first if
+   it's set.
+3. Set `COLLAB_URL` on `claritia-web` to the relay's public `wss://` address with `/collab` and restart it.

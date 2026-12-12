@@ -13,6 +13,7 @@
 // ↑ and ↓ follow reading order, Tab goes to siblings, Alt+Shift+↑ and ↓ move, ⌘D duplicates, Delete removes, ⌘Z and
 // ⇧⌘Z undo and redo in that email. Changes show in the frame at once and save 800 ms after the last one.
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { boundsOf, dropSlot, firstView, nearView, rowLayout, snapWidth, toolbarSpot, toScreen, toWorld, type Box, type Camera, type Size } from "@/lib/canvas/view";
 import { literal } from "@/lib/design/cascade";
@@ -49,6 +50,8 @@ import { LeftPanel, type LeftTab } from "./LeftPanel";
 import { CanvasChat, type PlanItem } from "./CanvasChat";
 import { addChip, type Chip } from "@/lib/design/email/turn";
 import { AiAvatar, AiMark } from "../../Ai";
+import { Avatars, Cursors, HeldMark } from "./Presence";
+import { useCollab } from "./useCollab";
 import { VersionPill, versionTime, type Version } from "./VersionPill";
 import { Composer, Pin, ThreadCard, type CommentRow } from "./Comments";
 import { Check, Message, Moon, Sun, Warn } from "../../../Icons";
@@ -74,7 +77,7 @@ export const UNGROUPED = "ungrouped";
 export const SYSTEM_GROUP = "system";
 const PHONE = 390;
 const TONE: Record<string, Tone> = { sent: "green", sending: "amber", scheduled: "sky", paused: "amber", draft: "gray" };
-const LABEL: Record<string, string> = { sent: "Sent", sending: "Sending", scheduled: "Scheduled", paused: "Paused", draft: "Draft" };
+const LABEL: Record<string, string> = { sent: "Sent", sending: "Sending", testing: "Testing", scheduled: "Scheduled", paused: "Paused", draft: "Draft" };
 type Menu = { anchor: HTMLElement; items: { label: string; run: () => void; danger?: boolean; hint?: string; group?: string; disabled?: boolean }[] } | null;
 /** The element picked inside the email being edited; null is the whole email. */
 type El = { email: string; id: string; part: EmailPartKey | null };
@@ -93,6 +96,27 @@ function htmlFor(row: CanvasRow, kits: CanvasKit[], doc: EmailDoc, system: Desig
 /** A System email's key (docs/system-emails.md), or null. */
 const keyOf = (r: CanvasRow | undefined) => (r && isSystemKey(r.system_key) ? r.system_key : null);
 const sameBox = (a: LocalBox | null, b: LocalBox | null) => (!a || !b ? a === b : a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h);
+
+/** Someone else's live copy of an email, read like a saved one (once per copy). */
+const liveDocs = new WeakMap<object, EmailDoc>();
+function liveDoc(raw: unknown): EmailDoc | null {
+  if (!raw || typeof raw !== "object") return null;
+  const hit = liveDocs.get(raw);
+  if (hit) return hit;
+  const d = readEmailDoc(raw, { allowHtml: true });
+  liveDocs.set(raw, d);
+  return d;
+}
+
+/** Each row's draft revision (177), read on its own so the canvas still loads where the database doesn't have it yet:
+ * then saves go without one, as before. */
+async function withRevs(sb: SupabaseClient, ws: string, list: CanvasRow[]): Promise<CanvasRow[]> {
+  if (!list.length) return list;
+  const { data, error } = await sb.from("emails").select("id, draft_rev").eq("workspace_id", ws).in("id", list.map((r) => r.id));
+  if (error || !data) return list;
+  const revs = new Map((data as { id: string; draft_rev: number }[]).map((x) => [x.id, x.draft_rev]));
+  return list.map((r) => (revs.has(r.id) ? { ...r, draft_rev: revs.get(r.id) } : r));
+}
 
 export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick }: ViewProps & { groupId: string; pick?: string | null }) {
   const ungrouped = groupId === UNGROUPED;
@@ -119,32 +143,29 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           : (must(await sb.from("email_groups").select("id, name").eq("id", groupId).eq("workspace_id", ws.id).maybeSingle()) as { id: string; name: string } | null),
     { staleMs: 0 },
   );
-  const rows = useQuery(
-    `email_canvas:${groupId}`,
-    async () => {
-      const cols = sys ? "id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id, system_key, paused_at" : "id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id";
-      const q = sb.from("emails").select(cols).eq("workspace_id", ws.id);
-      // A meeting workflow (165): the System emails it sends come first, then any email steps of its own.
-      if (wfId) {
-        const w = (await sb.from("workflows").select("*").eq("id", wfId).eq("workspace_id", ws.id).maybeSingle()).data as { meeting_kind?: string | null; draft: unknown } | null;
-        const keys = w?.meeting_kind ? flowKeys(cleanBody(w.draft)) : [];
-        const [own, meeting] = await Promise.all([
-          q.eq("kind", "journey").eq("workflow_id", wfId).order("group_position"),
-          keys.length ? sb.from("emails").select("id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id, system_key, paused_at").eq("workspace_id", ws.id).eq("kind", "system").in("system_key", keys).order("group_position") : Promise.resolve({ data: [], error: null }),
-        ]);
-        return [...((must(meeting) ?? []) as unknown as CanvasRow[]), ...((must(own) ?? []) as unknown as CanvasRow[])];
-      }
-      const r = sys
-        ? await q.eq("kind", "system").order("group_position")
-        : wfId
-        ? await q.eq("kind", "journey").eq("workflow_id", wfId).order("group_position")
-        : ungrouped
-          ? await q.eq("kind", "broadcast").neq("status", "archived").is("group_id", null).order("updated_at", { ascending: false }).limit(300)
-          : await q.eq("kind", "broadcast").neq("status", "archived").eq("group_id", groupId).order("group_position").order("created_at");
-      return (must(r) ?? []) as unknown as CanvasRow[];
-    },
-    { staleMs: 0 },
-  );
+  async function loadRows(): Promise<CanvasRow[]> {
+    const cols = sys ? "id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id, system_key, paused_at" : "id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id";
+    const q = sb.from("emails").select(cols).eq("workspace_id", ws.id);
+    // A meeting workflow (165): the System emails it sends come first, then any email steps of its own.
+    if (wfId) {
+      const w = (await sb.from("workflows").select("*").eq("id", wfId).eq("workspace_id", ws.id).maybeSingle()).data as { meeting_kind?: string | null; draft: unknown } | null;
+      const keys = w?.meeting_kind ? flowKeys(cleanBody(w.draft)) : [];
+      const [own, meeting] = await Promise.all([
+        q.eq("kind", "journey").eq("workflow_id", wfId).order("group_position"),
+        keys.length ? sb.from("emails").select("id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id, system_key, paused_at").eq("workspace_id", ws.id).eq("kind", "system").in("system_key", keys).order("group_position") : Promise.resolve({ data: [], error: null }),
+      ]);
+      return [...((must(meeting) ?? []) as unknown as CanvasRow[]), ...((must(own) ?? []) as unknown as CanvasRow[])];
+    }
+    const r = sys
+      ? await q.eq("kind", "system").order("group_position")
+      : wfId
+      ? await q.eq("kind", "journey").eq("workflow_id", wfId).order("group_position")
+      : ungrouped
+        ? await q.eq("kind", "broadcast").neq("status", "archived").is("group_id", null).order("updated_at", { ascending: false }).limit(300)
+        : await q.eq("kind", "broadcast").neq("status", "archived").eq("group_id", groupId).order("group_position").order("created_at");
+    return (must(r) ?? []) as unknown as CanvasRow[];
+  }
+  const rows = useQuery(`email_canvas:${groupId}`, async () => withRevs(sb, ws.id, await loadRows()), { staleMs: 0 });
   // What the automation's live version sends, to mark emails edited since it was published.
   const liveBody = useQuery(wfId ? `wf_live:${wfId}` : null, async () => {
     const w = must(await sb.from("workflows").select("live_version").eq("id", wfId!).maybeSingle()) as { live_version: number | null } | null;
@@ -261,7 +282,30 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   );
   // One editor for every email on the canvas, with one undo history (docs/email-canvas-b4.md section 4).
   // Its own messages (an email sent meanwhile, styles changed elsewhere) show like the canvas's, a little longer.
-  const editor = useCanvasEditor({ sb, session, ws: ws.id, rows: list, kits: kitList, onSaved, onNotice: (t) => say(t, 5000) });
+  // Who else has this canvas open, their cursors and what they're changing (docs/optimize-plan.md O4).
+  const collabRef = useRef<{ changed: (what: string, email: string | null) => void; denied: (name: string) => void }>({ changed: () => undefined, denied: () => undefined });
+  const collab = useCollab({ sb, ws: ws.id, group: groupId, onChanged: (what, email) => collabRef.current.changed(what, email), onDenied: (_email, by) => collabRef.current.denied(by.name) });
+  // Live editing: others' emails can't change here while they change them; each change here shows to them as it's
+  // made; a save someone else beat takes their copy.
+  const editor = useCanvasEditor({
+    sb,
+    session,
+    ws: ws.id,
+    rows: list,
+    kits: kitList,
+    onSaved: (id, doc, subject, name) => {
+      onSaved(id, doc, subject, name);
+      collab.changed("saved", id);
+    },
+    onNotice: (t) => say(t, 5000),
+    held: collab.heldIds,
+    onChange: (ids) => ids.forEach((id) => collab.doc(id, editorRef.current?.latest(id))),
+    onStale: () => void rows.reload(),
+  });
+  const editorRef = useRef<typeof editor | null>(null);
+  useEffect(() => {
+    editorRef.current = editor;
+  });
   const draft = editor.draft(editId);
   const editDoc = draft.id === editId ? draft.doc : null;
   const draftRef = useRef(draft);
@@ -280,7 +324,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   // shows on every email of that kit). Built again only when its document, styles or dark view change.
   const htmls: Record<string, string> = {};
   for (const r of list) {
-    const doc = editor.docOf(r.id);
+    const doc = liveDoc(collab.held[r.id] ? collab.docs[r.id] : undefined) ?? editor.docOf(r.id);
     const k = doc ? editor.kitFor(doc) : null;
     htmls[r.id] = doc && k?.state ? htmlFor(r, kitList, doc, k.state.system, look === "dark" && r.id === editId) : previewHtml(r, kitList);
   }
@@ -1074,12 +1118,26 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     try {
       must(await sb.rpc(fn, { p_ws: ws.id, ...args }));
       await comments.reload();
+      collab.changed("comments", null);
       return true;
     } catch (e) {
       toast({ text: errorText(e), tone: "error" });
       return false;
     }
   };
+
+  // What others did on this canvas (live editing): new comments, versions, a save (their copy is read again), and a
+  // change refused because someone else is editing that email.
+  useEffect(() => {
+    collabRef.current = {
+      changed: (what, email) => {
+        if (what === "comments") void comments.reload();
+        else if (what === "versions" && email) invalidate(`email_versions:${ws.id}:em:${email}`);
+        else if (what === "saved") rows.reload();
+      },
+      denied: (name) => say(`${name} is editing this email.`),
+    };
+  });
 
   // Versions (B5c): look at one in place, Restore it, and saved points for hand edits.
   const pickVersion = (email: string, v: Version) => {
@@ -1108,6 +1166,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       versionDirty.current.delete(email);
       await sb.rpc("email_version_save", { p_ws: ws.id, p_email: email, p_note: `Restored from ${versionTime(v.created_at)}` });
       invalidate(`email_versions:${ws.id}:em:${email}`);
+      collab.changed("versions", email);
     })().catch(() => undefined);
   };
   /** A saved point for an email changed by hand: after its changes save, if any came since the last version. */
@@ -1115,7 +1174,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     (email: string) => {
       if (!versionDirty.current.has(email)) return;
       versionDirty.current.delete(email);
-      void draftRef.current.flush().then(() => sb.rpc("email_version_save", { p_ws: ws.id, p_email: email, p_note: "Edited" }).then(() => invalidate(`email_versions:${ws.id}:em:${email}`)));
+      void draftRef.current.flush().then(() => sb.rpc("email_version_save", { p_ws: ws.id, p_email: email, p_note: "Edited" }).then(() => (invalidate(`email_versions:${ws.id}:em:${email}`), collab.changed("versions", email))));
     },
     [sb, ws.id],
   );
@@ -1435,6 +1494,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               ) : null}
               {hover === r.id && !on && !drag?.on ? <div className="absolute shadow-[0_0_0_1px_var(--color-signal)]" style={{ left: a.x, top: a.y, width: r.w * z, height: r.h * z }} /> : null}
               {flash.includes(r.id) ? <div aria-hidden="true" data-flash="" className="absolute shadow-[0_0_0_3px_var(--color-signal-line)] motion-safe:animate-pulse" style={{ left: a.x, top: a.y, width: r.w * z, height: r.h * z }} /> : null}
+              {collab.held[r.id] && !editor.locked.includes(r.id) ? <HeldMark by={collab.held[r.id]!} left={a.x} top={a.y} width={r.w * z} height={r.h * z} /> : null}
               {editor.locked.includes(r.id) ? (
                 <span data-tia-writing="" className="absolute flex items-center gap-1.5 rounded-full bg-card py-0.5 pr-2.5 pl-0.5 text-[12px] font-medium whitespace-nowrap text-ink shadow-chip" style={{ left: a.x + r.w * z, top: a.y - 34, transform: "translateX(-100%)" }}>
                   <AiAvatar size={20} working />
@@ -1445,6 +1505,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             </div>
           );
         })}
+        <Cursors store={collab.cursors} peers={collab.peers} camera={c} />
         {one && !drag?.on
           ? (() => {
               const r = rects.find((x) => x.id === one.id)!;
@@ -1713,6 +1774,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       onRename={ungrouped || fixed ? undefined : (name) => void run(async () => (must(await sb.rpc("email_group_save", { p_ws: ws.id, p_id: groupId, p_name: name })), void group.reload(), invalidate(`email_groups:${ws.id}`), void groups.reload()))}
       actions={
         <span className="flex min-w-0 flex-wrap items-center gap-2">
+          <Avatars peers={collab.peers} />
           {editor.saving ? <span className="text-[12.5px] text-muted">Saving…</span> : null}
           {editor.failed.length ? (
             <span role="alert" className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px] text-warning">
@@ -1818,7 +1880,16 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             )}
           </LeftPanel>
         ) : null}
-        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <div
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col"
+          onPointerMove={(e) => {
+            const sf = surface.current;
+            if (!collab.on || !sf) return;
+            const p = sf.point(e.clientX, e.clientY);
+            collab.cursor(toWorld(sf.camera(), p.x, p.y));
+          }}
+          onPointerLeave={() => collab.cursor(null)}
+        >
         {error ? (
           <div className="absolute top-3 left-1/2 z-[5] -translate-x-1/2 rounded-lg bg-card p-1 shadow-float">
             <ErrorNote message={error} onClose={() => setError("")} />

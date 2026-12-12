@@ -7,6 +7,11 @@
 // blocks between emails, the email that gains saves first and the one that loses only after it worked, so a failure
 // never leaves a block in neither. A draft that turns out to be sent becomes read-only; if it was gaining a block,
 // the move is taken back on screen. `draft(id)` gives the B2 shape the panel and typing use.
+//
+// Live editing (docs/optimize-plan.md O4): an email someone else is changing (`held`) can't be changed here meanwhile,
+// like one Tia is writing. Each save sends the revision this editor last read (177); when someone else saved since,
+// the save is refused and this editor takes their copy (`onStale` reloads the rows). `onChange` says which emails just
+// changed here, so the canvas can show them to the others as they change.
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -51,7 +56,7 @@ export type EmailDraft = {
   publishStyles: () => Promise<boolean>;
 };
 
-type EmailState = { id: string; doc: EmailDoc; subject: string; name: string; readOnly: boolean; savedDoc: EmailDoc; savedSubject: string };
+type EmailState = { id: string; doc: EmailDoc; subject: string; name: string; readOnly: boolean; savedDoc: EmailDoc; savedSubject: string; rev: number | null };
 type KitState = { id: string; system: DesignSystem; rev: number; live: DesignSystem };
 type Store = { emails: Record<string, EmailState>; kits: Record<string, KitState>; hist: History; failed: Record<string, { name: string; message: string }>; locked: string[] };
 export type Change = { emails?: Record<string, { doc?: EmailDoc; subject?: string }>; kits?: Record<string, DesignSystem> };
@@ -59,6 +64,7 @@ export type HistoryResult = { ids: string[]; label: string } | null;
 type RpcResult = { error: { message: string; code?: string } | null; status?: number };
 
 const DELAYS = [500, 1000, 2000];
+const NONE: string[] = [];
 const TIMEOUT = 15_000;
 const blocks = (d: EmailDoc) => d.sections.reduce((n, s) => n + s.columns.reduce((m, c) => m + c.blocks.length, 0), 0);
 const sameJson = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -81,7 +87,7 @@ const kitRead = (k: Kit) => {
 /** A hiccup worth trying again: a timeout, the network, a 5xx, 429 or 408. */
 const hiccup = (r: RpcResult) => !r.status || r.status >= 500 || r.status === 429 || r.status === 408 || /timeout|network|fetch|unavailable/i.test(r.error?.message ?? "");
 
-export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice }: { sb: SupabaseClient; session: Session; ws: string; rows: CanvasRow[]; kits: Kit[]; onSaved?: (id: string, doc: EmailDoc, subject: string, name: string) => void; onNotice?: (text: string) => void }) {
+export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice, held = NONE, onChange, onStale }: { sb: SupabaseClient; session: Session; ws: string; rows: CanvasRow[]; kits: Kit[]; onSaved?: (id: string, doc: EmailDoc, subject: string, name: string) => void; onNotice?: (text: string) => void; held?: string[]; onChange?: (ids: string[]) => void; onStale?: (id: string) => void }) {
   const [store, setStore] = useState<Store>(() => ({ emails: {}, kits: {}, hist: emptyHistory(), failed: {}, locked: [] }));
   const [busy, setBusy] = useState(false);
   const s = useRef(store);
@@ -89,12 +95,20 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
   const kitsRef = useRef(kits);
   const onSavedRef = useRef(onSaved);
   const onNoticeRef = useRef(onNotice);
+  const heldRef = useRef(held);
+  const onChangeRef = useRef(onChange);
+  const onStaleRef = useRef(onStale);
   useEffect(() => {
     rowsRef.current = rows;
     kitsRef.current = kits;
     onSavedRef.current = onSaved;
     onNoticeRef.current = onNotice;
+    heldRef.current = held;
+    onChangeRef.current = onChange;
+    onStaleRef.current = onStale;
   });
+  /** Tia is writing it, or someone else is changing it. */
+  const stopped = (id: string) => s.current.locked.includes(id) || heldRef.current.includes(id);
   const commit = useCallback((fn: (st: Store) => Store) => {
     const next = fn(s.current);
     if (next === s.current) return;
@@ -106,7 +120,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
   const kitIdOf = (doc: EmailDoc, list: Kit[]) => (list.find((k) => k.id === doc.kitId) ?? list[0])?.id ?? null;
   const fromRow = (r: CanvasRow): EmailState => {
     const d = rowDoc(r);
-    return { id: r.id, doc: d, subject: r.subject, name: r.name, readOnly: r.status !== "draft", savedDoc: d, savedSubject: r.subject };
+    return { id: r.id, doc: d, subject: r.subject, name: r.name, readOnly: r.status !== "draft", savedDoc: d, savedSubject: r.subject, rev: typeof r.draft_rev === "number" ? r.draft_rev : null };
   };
   /** An email's state from the latest store, or from its row (handlers only). */
   const emailNow = (id: string): EmailState | null => {
@@ -158,7 +172,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
   };
 
   const callSave = async (st: EmailState, name: string): Promise<RpcResult> => {
-    const call = sb.rpc("email_draft_save", { p_ws: ws, p_id: st.id, p_name: name, p_subject: st.subject, p_preheader: st.doc.settings.preheader ?? "", p_doc: st.doc }) as unknown as Promise<RpcResult>;
+    const call = sb.rpc("email_draft_save", { p_ws: ws, p_id: st.id, p_name: name, p_subject: st.subject, p_preheader: st.doc.settings.preheader ?? "", p_doc: st.doc, ...(st.rev !== null ? { p_rev: st.rev } : {}) }) as unknown as Promise<RpcResult>;
     const timeout = new Promise<RpcResult>((res) => window.setTimeout(() => res({ error: { message: "The save timed out." }, status: 0 }), TIMEOUT));
     try {
       return await Promise.race([call, timeout]);
@@ -183,12 +197,14 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
         const cur = x.emails[id];
         const failed = { ...x.failed };
         delete failed[id];
-        return { ...x, failed, emails: cur ? { ...x.emails, [id]: { ...cur, name, savedDoc: st.doc, savedSubject: st.subject } } : x.emails };
+        return { ...x, failed, emails: cur ? { ...x.emails, [id]: { ...cur, name, savedDoc: st.doc, savedSubject: st.subject, rev: st.rev === null ? null : st.rev + 1 } } : x.emails };
       });
       onSavedRef.current?.(id, st.doc, st.subject, name);
       wake(id);
     } else if (/not a draft/i.test(r.error.message)) {
       sentMeanwhile(id, st.name);
+    } else if (/Changed elsewhere/i.test(r.error.message)) {
+      changedElsewhere(id, st.name);
     } else if (hiccup(r) && p.tries < DELAYS.length) {
       const again = { tries: p.tries + 1, waitFor: p.waitFor, timer: 0 };
       pending.current.set(id, again);
@@ -222,6 +238,22 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
     });
     const loserName = losers.map((l) => s.current.emails[l]?.name).filter(Boolean)[0];
     note(loserName ? `${name} was sent, so the block stayed in ${loserName}.` : "This email was sent. Your last change wasn't saved.");
+  }
+
+  /** Someone else saved this email since it was read here: their copy stays, and this one goes (with its undo steps). */
+  function changedElsewhere(id: string, name: string) {
+    window.clearTimeout(pending.current.get(id)?.timer);
+    pending.current.delete(id);
+    commit((x) => {
+      const emails = { ...x.emails };
+      delete emails[id];
+      const failed = { ...x.failed };
+      delete failed[id];
+      const hist = { past: x.hist.past.filter((st) => !(id in st.emails)), future: x.hist.future.filter((st) => !(id in st.emails)) };
+      return { ...x, emails, failed, hist };
+    });
+    note(`Someone else changed ${name}, so it shows their copy.`);
+    onStaleRef.current?.(id);
   }
 
   const scheduleKit = (kitId: string, delay = 700) => {
@@ -316,7 +348,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
     const nextKits = { ...s.current.kits };
     for (const [id, n] of Object.entries(c.emails ?? {})) {
       const st = emailNow(id);
-      if (!st || st.readOnly || s.current.locked.includes(id)) continue;
+      if (!st || st.readOnly || stopped(id)) continue;
       const after = { doc: n.doc ?? st.doc, subject: n.subject ?? st.subject };
       if (after.doc === st.doc && after.subject === st.subject) continue;
       emails[id] = { before: { doc: st.doc, subject: st.subject }, after };
@@ -333,6 +365,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
     commit((x) => ({ ...x, emails: nextEmails, kits: nextKits, hist: push(x.hist, { key: o.merge, at: now, label: o.label, emails, kits: kitsStep }, now) }));
     scheduleOrdered(Object.fromEntries(Object.entries(emails).map(([id, e]) => [id, { before: e.before.doc, after: e.after.doc }])));
     for (const k of Object.keys(kitsStep)) scheduleKit(k);
+    if (Object.keys(emails).length) onChangeRef.current?.(Object.keys(emails));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -346,7 +379,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
     for (const [id, snap] of Object.entries(r.restore.emails)) {
       const st = emailNow(id);
       if (!st) continue;
-      if (st.readOnly || s.current.locked.includes(id)) {
+      if (st.readOnly || stopped(id)) {
         skipped.push(st.name);
         continue;
       }
@@ -361,6 +394,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
     if (skipped.length) note(`${skipped[0]} was sent, so it stayed as it is.`);
     scheduleOrdered(changes);
     for (const k of Object.keys(r.restore.kits)) scheduleKit(k);
+    if (Object.keys(changes).length) onChangeRef.current?.(Object.keys(changes));
     return { ids: Object.keys(changes), label: r.restore.label };
   };
   const undo = useCallback(() => step("undo"), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -379,6 +413,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
           emails = { ...emails };
           delete emails[id];
         } else if (r.name !== e.name) emails = { ...emails, [id]: { ...e, name: r.name } };
+        else if (idle && typeof r.draft_rev === "number" && e.rev !== null && r.draft_rev > e.rev) emails = { ...emails, [id]: { ...e, rev: r.draft_rev } };
       }
       let kitsNext = x.kits;
       for (const [kitId, k] of Object.entries(x.kits)) {
@@ -448,7 +483,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
       system: state?.system ?? fallbackSystem,
       kit,
       tokens: tokensOf(kitId, kits),
-      readOnly: (e?.readOnly ?? true) || (!!id && store.locked.includes(id)),
+      readOnly: (e?.readOnly ?? true) || (!!id && (store.locked.includes(id) || held.includes(id))),
       locked: !!id && store.locked.includes(id),
       apply: (next, merge, label = "Change") => {
         if (!id) return;
@@ -487,7 +522,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
       const kitId = kitIdOf(doc, kitsRef.current);
       return { kitId, system: kitId ? (kitNow(kitId)?.system ?? fallbackSystem) : fallbackSystem, tokens: tokensOf(kitId, kitsRef.current) };
     },
-    readOnly: (id: string) => (emailNow(id)?.readOnly ?? true) || s.current.locked.includes(id),
+    readOnly: (id: string) => (emailNow(id)?.readOnly ?? true) || stopped(id),
     /** Emails Tia is changing can't be edited meanwhile (docs/email-canvas-b5.md section 2.4). */
     lock: (ids: string[], on: boolean) => commit((x) => ({ ...x, locked: on ? [...new Set([...x.locked, ...ids])] : x.locked.filter((y) => !ids.includes(y)) })),
     locked: store.locked,

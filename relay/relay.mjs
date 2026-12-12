@@ -28,7 +28,8 @@ const sameSecret = (a, b) => {
 /**
  * @param {{ secret: string, verifyKey: (key: string) => Promise<{ workspaceId: string, keyId: string } | null>,
  *   saveTunnel: (t: { workspaceId: string, keyId: string, ports: number[] }) => Promise<string>,
- *   touchTunnel: (id: string) => Promise<void>, closeTunnel: (id: string) => Promise<void>, log?: (...a: unknown[]) => void }} deps
+ *   touchTunnel: (id: string) => Promise<void>, closeTunnel: (id: string) => Promise<void>, log?: (...a: unknown[]) => void,
+ *   collab?: { accept: (ws: import("ws").WebSocket) => void } }} deps
  */
 export function createRelay(deps) {
   const log = deps.log ?? (() => {});
@@ -44,6 +45,8 @@ export function createRelay(deps) {
 
   wss.on("connection", (ws, req) => {
     const path = new URL(req.url ?? "/", "http://x").pathname;
+    // Live editing on the email canvas has its own module (collab.mjs).
+    if (path === "/collab" && deps.collab) return deps.collab.accept(ws);
     if (path !== "/provide" && path !== "/consume") return ws.close(4404, "Unknown path");
     const timer = setTimeout(() => ws.close(4401, "No auth"), AUTH_MS);
     ws.once("message", async (raw, isBinary) => {
