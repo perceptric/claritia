@@ -1,5 +1,6 @@
 import "server-only";
 import { cleanEmail, isRejected } from "../email/address.ts";
+import { typoFix } from "../email/check.ts";
 
 // People for a list (src/app/api/emails/import), pasted one a line ("email, first name, last name", split by commas,
 // tabs or semicolons; "Name <email>" works too) or from a CSV file matched in the browser (src/lib/emails/csv.ts).
@@ -10,7 +11,7 @@ import { cleanEmail, isRejected } from "../email/address.ts";
 
 export type Pasted = { email: string; email_clean: string; email_class: string; first_name?: string; last_name?: string; phone?: string; title?: string; country?: string; fields?: Record<string, string> };
 export type Given = { email?: unknown; first_name?: unknown; last_name?: unknown; phone?: unknown; title?: unknown; country?: unknown; fields?: unknown };
-export type Cleaned = { rows: Pasted[]; skipped: number; disposable: number; role: number };
+export type Cleaned = { rows: Pasted[]; skipped: number; disposable: number; role: number; fixed: number };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -20,8 +21,13 @@ export function cleanPeople(given: Given[]): Cleaned {
   let skipped = 0;
   let disposable = 0;
   let role = 0;
+  let fixed = 0;
   for (const g of given) {
-    const email = str(g.email, 320);
+    const typed = str(g.email, 320);
+    // A misspelled big provider (gmial.com) is fixed before anything else (docs/optimize-plan.md O2).
+    const fix = typoFix(typed);
+    if (fix) fixed++;
+    const email = fix ?? typed;
     const c = cleanEmail(email);
     if (isRejected(c)) {
       if (c.rejected === "disposable") disposable++;
@@ -52,7 +58,7 @@ export function cleanPeople(given: Given[]): Cleaned {
         : {};
     rows.push({ email, email_clean: c.clean, email_class: c.class ?? "work", ...(first ? { first_name: first } : {}), ...(last ? { last_name: last } : {}), ...(phone ? { phone } : {}), ...(title ? { title } : {}), ...(country ? { country } : {}), ...(Object.keys(fields).length ? { fields } : {}) });
   }
-  return { rows, skipped, disposable, role };
+  return { rows, skipped, disposable, role, fixed };
 }
 
 export function parsePeople(text: string): Cleaned {

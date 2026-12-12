@@ -24,7 +24,7 @@ import { Button, ErrorNote, errorText, IconButton, must, postJson, useQuery } fr
 
 type List = { id: string; name: string; members: number };
 type Topic = { id: string; name: string };
-type Preview = { total: number; ready: number; suppressed: number; no_consent: number; not_subscribed: number; room: number | null; smart?: Partial<Record<"history" | "timezone" | "workspace" | "start", number>> };
+type Preview = { total: number; ready: number; suppressed: number; no_consent: number; not_subscribed: number; invalid?: number; room: number | null; smart?: Partial<Record<"history" | "timezone" | "workspace" | "start", number>> };
 type Domain = { domain: string; since: string; left_today: number | null };
 type Sender = { from_name: string | null; from_email: string | null; reply_to: string | null; domains: Domain[] };
 type When = "now" | "later" | "smart" | "gradual";
@@ -145,7 +145,7 @@ export function SendPanel({
       setBusy(false);
     }
   };
-  const left = p ? [p.suppressed ? `${n(p.suppressed)} unsubscribed or bounced` : "", p.no_consent ? `${n(p.no_consent)} without consent` : "", p.not_subscribed ? `${n(p.not_subscribed)} not on this topic` : ""].filter(Boolean) : [];
+  const left = p ? [p.suppressed ? `${n(p.suppressed)} unsubscribed or bounced` : "", p.no_consent ? `${n(p.no_consent)} without consent` : "", p.not_subscribed ? `${n(p.not_subscribed)} not on this topic` : "", p.invalid ? `${n(p.invalid)} invalid` : ""].filter(Boolean) : [];
   const perHour = p ? Math.ceil(p.ready / hours) : 0;
   const done = new Date(now + hours * 3_600_000);
   const at = (d: Date) => d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });

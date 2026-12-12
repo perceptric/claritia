@@ -20,6 +20,7 @@ import { ToolIntro } from "../ToolIntro";
 import { BrandSettings } from "../views/BrandSettings";
 import { FillsFrom, ImportHistory } from "./AudienceParts";
 import { ImportSheet } from "./ImportSheet";
+import { CheckTag, ListCheckBar } from "./ListCheck";
 import { ColumnsMenu, EditCell, PersonSheet, useColumns, type EditField, type PersonRow } from "./AudienceTable";
 import { EmailCanvasPage, UNGROUPED } from "./canvas/EmailCanvasPage";
 import { GroupCards, type GroupShow } from "./canvas/GroupCards";
@@ -449,8 +450,8 @@ function Describe({ sb, session, ws, navigate, onDone }: Pick<ViewProps, "sb" | 
 
 // Audiences ---------------------------------------------------------------------------------------------------------
 
-type Person = PersonRow & { lists: string[]; source: string; created_at: string; status: string; last_sent: string | null };
-type SortKey = "first" | "last" | "email" | "phone" | "title" | "country" | "status" | "from" | "added" | "last_email";
+type Person = PersonRow & { lists: string[]; source: string; created_at: string; status: string; last_sent: string | null; email_check?: string | null; email_check_reason?: string | null };
+type SortKey = "first" | "last" | "email" | "phone" | "title" | "country" | "status" | "check" | "from" | "added" | "last_email";
 const STATUS_TONE: Record<string, Tone> = { subscribed: "green", unsubscribed: "gray", bounced: "amber", complained: "red", "no consent": "gray" };
 const STATUS_LABEL: Record<string, string> = { subscribed: "Subscribed", unsubscribed: "Unsubscribed", bounced: "Bounced", complained: "Marked as spam", "no consent": "No consent" };
 const SOURCE_LABEL: Record<string, string> = { form: "Form", import: "Import", manual: "Added by hand", api: "API", hubspot: "HubSpot", salesforce: "Salesforce", omniscient: "Omniscient" };
@@ -582,6 +583,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
     ...(cols.has("title") ? [{ key: "title" as const, label: "Title" }] : []),
     ...(cols.has("country") ? [{ key: "country" as const, label: "Country" }] : []),
     { key: "status", label: "Email status" },
+    { key: "check", label: "Email check" },
     { key: "from", label: "Came from" },
     ...(cols.has("lists") ? [{ key: "lists" as const, label: "Lists" }] : []),
     ...(cols.has("added") ? [{ key: "added" as const, label: "Added" }] : []),
@@ -610,6 +612,8 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
         return <EditCell value={p.country} field="country" label="Country" onSave={(v) => saveField(p, "country", v)} />;
       case "status":
         return <Badge tone={STATUS_TONE[p.status] ?? "gray"}>{STATUS_LABEL[p.status] ?? p.status}</Badge>;
+      case "check":
+        return <CheckTag check={p.email_check ?? null} reason={p.email_check_reason ?? null} />;
       case "from":
         return SOURCE_LABEL[p.source] ?? p.source;
       case "lists":
@@ -702,6 +706,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
         ) : null}
       </div>
       {list ? <FillsFrom key={list.id} sb={sb} ws={ws.id} list={list} /> : null}
+      {list ? <ListCheckBar key={`check:${list.id}`} sb={sb} ws={ws.id} list={list} owner={role === "owner"} onChanged={() => void people.reload()} /> : null}
       {picked.size ? (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-card px-3 py-2 shadow-rest">
           <span className="text-[13px] font-medium text-ink tabular-nums">{n(picked.size)} picked</span>

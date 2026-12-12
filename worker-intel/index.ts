@@ -31,6 +31,8 @@ import { recheckDomains } from "./jobs/linkDomains.ts";
 import { domainMoves } from "./jobs/domainMoves.ts";
 import { pgRpc } from "./rpc.ts";
 import { runTips, tipsCover } from "../src/lib/tips/send.ts";
+import { listCheck } from "./jobs/listCheck.ts";
+import { systemLookup } from "../src/lib/email/check.ts";
 
 const log = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
 const port = Number(process.env.PORT || 8080);
@@ -58,6 +60,8 @@ const handlers = {
   deliver: deliver(pool, rpc),
   deliver_held: deliverHeld(pool, rpc),
   send: send(rpc, { sender, base: linkBase() }),
+  // Check list in Audiences (docs/optimize-plan.md O2): DNS only, a short timeout per lookup.
+  list_check: listCheck(rpc, { dns: systemLookup() }),
   // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Settings › Sending offers the move (docs/ses-plan.md).
   domain_check: domainCheck(rpc, resend, undefined, { ses, sesNew: sesMoveOn() }),
   domain_remove: domainRemove(pool, resend, { ses }),

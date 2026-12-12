@@ -15,7 +15,7 @@ import { Select } from "../Select";
 import { Sheet } from "../Sheet";
 import { Button, Checkbox, ErrorNote, errorText, postJson } from "../ui";
 
-type Result = { added: number; held: number; skipped: number; disposable: number; shared: number };
+type Result = { added: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
 const n = (x: number) => x.toLocaleString("en-US");
 const FIELDS = (Object.keys(FIELD_LABEL) as Field[]).map((f) => ({ value: f, label: FIELD_LABEL[f] }));
 
@@ -63,6 +63,8 @@ export function ImportSheet({ session, ws, list, onClose, onDone }: { session: S
         r.held ? `${n(r.held)} ${r.held === 1 ? "person waits" : "people wait"} for an owner to add them, since they didn't agree to get email.` : "",
         r.skipped ? `${n(r.skipped)} ${r.skipped === 1 ? "row wasn't an email or was a repeat" : "rows weren't emails or were repeats"}.` : "",
         r.disposable ? `${n(r.disposable)} throwaway ${r.disposable === 1 ? "address was" : "addresses were"} left out.` : "",
+        r.dead ? `${n(r.dead)} ${r.dead === 1 ? "address was" : "addresses were"} left out: the domain takes no email.` : "",
+        r.fixed ? `${n(r.fixed)} misspelled ${r.fixed === 1 ? "domain was" : "domains were"} fixed, like gmial.com to gmail.com.` : "",
         r.shared ? `${n(r.shared)} ${r.shared === 1 ? "is a shared inbox" : "are shared inboxes"}, like info@.` : "",
       ].filter(Boolean);
       if (notes.length) await tell(r.held ? "Waiting for an owner" : `Added ${n(r.added)}`, notes.join(" "));

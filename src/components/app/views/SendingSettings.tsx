@@ -73,6 +73,7 @@ const SKIP: Record<string, string> = {
   no_basis: "No consent",
   withdrawn: "Consent withdrawn",
   not_subscribed: "Not subscribed",
+  invalid_address: "Invalid address",
   cap: "Frequency cap",
   no_domain: "Domain not verified",
   no_address: "No address",

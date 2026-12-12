@@ -50,14 +50,15 @@ pipeline; O4 adds a live connection.
 
 **What people see**
 
-- Every address gets a check: **Valid**, **Risky** (a shared inbox, a domain that takes any address) or **Invalid**
-  (bad syntax, a throwaway domain, a domain with no mail server, a domain that says it takes no mail). The Audiences
+- Every address gets a check: **Valid**, **Risky** (a shared inbox like info@) or **Invalid** (a domain
+  with no mail server, a domain that says it takes no mail, a domain that doesn't exist, a known misspelling). The Audiences
   table has an Email check column with a tag, and the person sheet says why.
 - **Check list** on a list in Audiences checks everyone in it in the background, then shows how many are valid, risky
   and invalid, with **Leave out invalid** (they're suppressed as `cleaned`, the reason Mailchimp uses).
 - Imports check as they go: typos in common domains are fixed (`gmial.com` → `gmail.com`, `hotmial.com` →
   `hotmail.com`), and addresses on domains with no mail server are left out and counted, like throwaway domains today.
-- Sends skip addresses checked Invalid, with the reason `invalid_address`, the same way they skip suppressed people.
+- Marketing sends skip addresses checked Invalid, with the reason `invalid_address`, and the send preview counts them.
+  Meeting and workflow emails still go to them, in case the domain was fixed since.
 
 **How it fits**
 
@@ -66,22 +67,22 @@ pipeline; O4 adds a live connection.
   to it).
 - Domain answers are shared across workspaces (a domain's mail servers aren't personal data) in
   `email_domain_checks`, kept 7 days, so a list of 10,000 Gmail addresses costs one lookup.
-- A DNS timeout or a server failure never marks an address Invalid: the answer is "unknown", the address stays
-  Valid, and it's asked again next time. A wrong Invalid costs more than a missed one (Rule: reliability first).
+- A DNS timeout or a server failure never marks an address Invalid: the answer is "unknown", the address keeps
+  the check it had, the run counts it as unknown, and it's asked again next time. A wrong Invalid costs more than a missed one (Rule: reliability first).
 - Not built: knocking on the mail server to ask about one inbox (an SMTP `RCPT` probe). From our sending IPs it hurts
   their name with Gmail and Microsoft, and most big providers answer yes to everything. Spam traps can't be found by
   anyone without a paid list. Hard bounces already suppress the address on the first try (`suppressions`), which is
   how dead inboxes leave a list here. If customers ask for inbox-level checks, a provider (ZeroBounce, Kickbox) can be
   added behind the same statuses at about $0.004 to $0.008 a check (check).
 
-**Data (175)**: `email_domain_checks (domain pk, mx, null_mx, a_record, status, checked_at)`;
+**Data (175)**: `email_domain_checks (domain pk, status, checked_at)`; `contact_import_log.fixed` and `dead`;
 `contacts.email_check` (`valid`, `risky`, `invalid`), `email_check_reason`, `email_checked_at`; `list_checks` (one
 row per Check list run, with its counts); `email_check_save`, `list_check_start`, `list_check_clean`;
-`email_guard` and `campaign_block_reason` skip `invalid`. Job `list_check` in `claritia-intel`.
+`email_guard` (marketing only) and `campaign_block_reason` skip `invalid`; `email_audience_counts` counts them. Job `list_check` in `claritia-intel`.
 
-**Tests**: `tests/emailCheck.test.ts` (typos, syntax, the DNS answers, timeouts stay Valid); `tests/pg/listCheck.pg.ts`
-(a list checked twice at once counts once, Leave out invalid, the send skips invalid addresses, imports drop dead
-domains).
+**Tests**: `tests/emailCheck.test.ts` (typos, the DNS answers, timeouts are unknown, imports drop dead domains and keep
+everyone when DNS or the database is slow or down); `tests/pg/listCheck.pg.ts` (two clicks start one run, paging and
+the bulk lane, unknown counts, Leave out invalid, marketing skips invalid addresses while other emails go).
 
 **Running cost**: DNS lookups are free. $0 at Beta and Growth.
 

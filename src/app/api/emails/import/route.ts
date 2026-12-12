@@ -1,4 +1,5 @@
 import { cleanPeople, parsePeople, type Given, type Pasted } from "@/lib/emails/people";
+import { dropDeadDomains } from "@/lib/emails/deadDomains";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
@@ -80,23 +81,26 @@ export async function POST(request: Request) {
   const fileName = typeof b.fileName === "string" ? b.fileName.trim().slice(0, 200) : "";
   const given = Array.isArray(b.rows) ? (b.rows as Given[]) : null;
   if (given && given.length > MAX) return bad("Import up to 5,000 people at a time.");
-  const { rows, skipped, disposable, role: shared } = given ? cleanPeople(given.filter((g) => g && typeof g === "object")) : parsePeople(typeof b.text === "string" ? b.text.slice(0, 1_000_000) : "");
-  if (!rows.length) return bad(disposable ? "Those are all throwaway addresses." : given ? "No emails in that column. Check which column holds the email." : "Add one email a line.");
+  const cleaned = given ? cleanPeople(given.filter((g) => g && typeof g === "object")) : parsePeople(typeof b.text === "string" ? b.text.slice(0, 1_000_000) : "");
+  const { skipped, disposable, role: shared, fixed } = cleaned;
+  // Domains that can't take mail are left out like throwaway ones (docs/optimize-plan.md O2); DNS trouble keeps them.
+  const { rows, dead } = await dropDeadDomains((fn, args) => db.rpc(fn, args), cleaned.rows);
+  if (!rows.length) return bad(disposable ? "Those are all throwaway addresses." : dead ? "None of those domains take email." : given ? "No emails in that column. Check which column holds the email." : "Add one email a line.");
   if (rows.length > MAX) return bad("Import up to 5,000 people at a time.");
   const owns = list ? await db.from("lists").select("id, name").eq("id", list).eq("workspace_id", ws).maybeSingle() : null;
   if (list && !owns?.data) return bad("List not found.", 404);
   const listName = (owns?.data as { name: string } | undefined)?.name ?? "";
   const consent = b.consent === true;
   if (!list && !consent && role !== "owner") return bad("Tick that they agreed to get email, or ask an owner to add them.", 403);
-  const rowsIn = given?.length ?? rows.length + skipped + disposable;
+  const rowsIn = given?.length ?? rows.length + skipped + disposable + dead;
   if (!consent && role !== "owner") {
     const { error } = await db.from("contact_imports").insert({ workspace_id: ws, list_id: list, people: rows, file_name: fileName, created_by: auth.user.id });
     if (error) return fail(error, 500);
-    await logImport(db, { workspace_id: ws, list_id: list, list_name: listName, file_name: fileName, rows_in: rowsIn, skipped, disposable, shared, held: rows.length, created_by: auth.user.id });
-    return Response.json({ added: 0, held: rows.length, skipped, disposable, shared });
+    await logImport(db, { workspace_id: ws, list_id: list, list_name: listName, file_name: fileName, rows_in: rowsIn, skipped, disposable, shared, dead, fixed, held: rows.length, created_by: auth.user.id });
+    return Response.json({ added: 0, held: rows.length, skipped, disposable, shared, dead, fixed });
   }
   const r = await addPeople(db, ws, list, rows, consent);
   if ("error" in r) return bad(r.error, 500);
-  await logImport(db, { workspace_id: ws, list_id: list, list_name: listName, file_name: fileName, rows_in: rowsIn, added: r.added, created: r.created, skipped, disposable, shared, consent, created_by: auth.user.id });
-  return Response.json({ ...r, held: 0, skipped, disposable, shared });
+  await logImport(db, { workspace_id: ws, list_id: list, list_name: listName, file_name: fileName, rows_in: rowsIn, added: r.added, created: r.created, skipped, disposable, shared, dead, fixed, consent, created_by: auth.user.id });
+  return Response.json({ ...r, held: 0, skipped, disposable, shared, dead, fixed });
 }
