@@ -5,7 +5,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
-import { CHECK_LABEL, REASON_TEXT, type Check, type CheckReason } from "@/lib/email/check";
+import { CHECK_LABEL, REASON_TEXT, type Check, type CheckReason } from "@/lib/email/checkWords";
 import { askConfirm } from "../Dialogs";
 import { toast } from "../Toaster";
 import { Badge, Button, ErrorNote, errorText, must, type Tone, usePoll, useQuery } from "../ui";
