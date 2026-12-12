@@ -5,7 +5,7 @@ import { homePage, notePage, PAGE_HEADERS, type PublicPub } from "@/lib/newslett
 // A newsletter's archive home (docs/newsletter-plan.md N2): its name, the subscribe box and every sent issue.
 // Off when the owner turned the archive off.
 
-const CACHE = "public, max-age=60, s-maxage=300";
+const CACHE = "public, max-age=0, must-revalidate";
 
 export async function GET(_request: Request, { params }: { params: Promise<{ pub: string }> }) {
   const { pub } = await params;

@@ -81,7 +81,7 @@ export function issuePage(base: string, pub: PublicPub, issue: PublicIssue): str
   const url = issueUrl(base, pub.slug, issue.subject, issue.id);
   const body = publicIssueHtml(issue.html, home, issue.address);
   const description = (issue.preheader || pub.description || `${issue.subject}, from ${pub.name}`).slice(0, 300);
-  const head = metaTags({ title: `${issue.subject} · ${pub.name}`, description, url, image: pub.logo_url, type: "article" }) + `<meta property="article:published_time" content="${esc(issue.at)}">`;
+  const head = metaTags({ title: `${issue.subject} · ${pub.name}`, description, url, image: pub.logo_url, type: "article" }) + `<meta property="article:published_time" content="${esc(issue.at)}"><style>body{margin:0}</style>`;
   const bar = `<div style="background:#f7f7f5;padding:14px 16px;font:14px/1.4 ${FONT};color:#0a0a0a"><div style="max-width:640px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:10px"><a href="${esc(home)}" style="display:inline-flex;align-items:center;gap:10px;color:#0a0a0a;text-decoration:none;font-weight:500">${logoTag(pub, 28)}<span>${esc(pub.name)}</span></a><span style="color:#6b6b6b">${esc(dateWords(issue.at))}</span></div></div>`;
   const foot = `<div style="background:#f7f7f5;padding:28px 16px 40px;font:14px/1.5 ${FONT};color:#0a0a0a"><div style="max-width:640px;margin:0 auto"><p style="margin:0 0 12px;font-weight:500">Get the next issue of ${esc(pub.name)}</p>${subscribeBox(base, pub)}<p style="margin:14px 0 0"><a href="${esc(home)}" style="color:#6b6b6b">More issues</a></p></div></div>`;
   const withHead = HEAD_CLOSE.test(body) ? body.replace(HEAD_CLOSE, `${head}</head>`) : `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body></html>`;
