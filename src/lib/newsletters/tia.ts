@@ -51,3 +51,35 @@ export function readIdeas(answer: string): Idea[] {
     return [];
   }
 }
+
+// Rewrite in the writer ------------------------------------------------------------------------------------------------
+
+export type RewriteHow = "shorter" | "clearer" | "friendlier" | "fix" | "ask";
+export const REWRITE_ASK: Record<Exclude<RewriteHow, "ask">, string> = {
+  shorter: "Make it shorter. Keep every fact.",
+  clearer: "Make it clearer and easier to read.",
+  friendlier: "Make it warmer and more personal.",
+  fix: "Fix spelling, grammar and punctuation only. Change nothing else.",
+};
+export const REWRITE_MAX = 4000;
+export const NOTE_MAX = 300;
+
+export const REWRITE_SYSTEM = `You edit one passage of a newsletter post for its writer. Keep the writer's voice, their
+facts and their language. Answer with the new passage only: no quotes around it, no notes, no Markdown. Keep line
+breaks between paragraphs as blank lines.`;
+
+// A code fence or quotes the model wrapped its answer in: "```text" at the start matches; "Hello" doesn't.
+// https://regex101.com/?regex=%5E%60%60%60%5Cw*%5Cn%3F%7C%5Cn%3F%60%60%60%24&testString=%60%60%60text%0AHi%0A%60%60%60
+const FENCE = /^```\w*\n?|\n?```$/g;
+// Straight or curly quotes around the whole answer: "\"Hi\"" matches; "Hi" doesn't.
+// https://regex101.com/?regex=%5E%5B%22%E2%80%9C%5D(%5B%5Cs%5CS%5D*)%5B%22%E2%80%9D%5D%24&testString=%22Hi%22
+const QUOTED = /^["“]([\s\S]*)["”]$/;
+
+/** The passage in a model answer: fences and wrapping quotes off, trimmed, no longer than the limit. */
+export function readRewrite(answer: string): string {
+  const bare = answer.trim().replace(FENCE, "").trim();
+  const m = QUOTED.exec(bare);
+  return (m ? m[1]! : bare).trim().slice(0, REWRITE_MAX);
+}
+
+export const rewriteAsk = (how: RewriteHow, note: string) => (how === "ask" ? note.trim().slice(0, NOTE_MAX) : REWRITE_ASK[how]);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ideasInput, readIdeas } from "../src/lib/newsletters/tia.ts";
+import { ideasInput, NOTE_MAX, readIdeas, readRewrite, rewriteAsk } from "../src/lib/newsletters/tia.ts";
 
 // Tia's post ideas (docs/newsletter-v3-plan.md): only the JSON asked for counts, three at most, and the facts the
 // model reads stay the same for the same posts, so the day's cache key holds.
@@ -32,4 +32,16 @@ test("the facts read the same for the same posts and mark web-only posts", () =>
   assert.equal(ideasInput(x), ideasInput(structuredClone(x)));
   assert.match(ideasInput(x), /web only/);
   assert.doesNotMatch(ideasInput(x), /About:/);
+});
+
+test("a rewrite answer loses fences and wrapping quotes, keeps inner quotes", () => {
+  assert.equal(readRewrite("```text\nHello there\n```"), "Hello there");
+  assert.equal(readRewrite('"Hello there"'), "Hello there");
+  assert.equal(readRewrite('She said "hi" to me.'), 'She said "hi" to me.');
+});
+
+test("asking in your own words uses the words, cut to the limit", () => {
+  assert.equal(rewriteAsk("ask", "  make it punchy "), "make it punchy");
+  assert.equal(rewriteAsk("ask", "x".repeat(NOTE_MAX + 1)).length, NOTE_MAX);
+  assert.match(rewriteAsk("fix", "ignored"), /spelling/);
 });
