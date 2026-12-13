@@ -101,8 +101,8 @@ function Recommendations({ sb, pub }: ShellProps) {
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[13.5px] font-medium break-words text-ink">{x.name}</span>
                     <span className="text-[12.5px] text-muted">
-                      You sent {n(x.you_sent ?? 0)} · They sent you {n(x.sent_you)}
-                      {x.recommends_you ? " · Recommends you" : ""}
+                      You sent {n(x.you_sent ?? 0)}, they sent you {n(x.sent_you)}
+                      {x.recommends_you ? ", recommends you" : ""}
                     </span>
                   </span>
                   <Button size="sm" variant="plain" aria-label={`Stop recommending ${x.name}`} onClick={() => void recommend(x.topic_id, false)} busy={busy === x.topic_id}>
@@ -313,7 +313,7 @@ function PaidCard({ sb, pub, session, ws, role }: ShellProps) {
     }
   };
   return (
-    <Card title="Paid subscriptions" aside={d?.plans?.paid_on ? <span className="text-[13px] text-muted tabular-nums">{n(d.paid)} paid · {money(d.monthly_cents, d.plans.currency)}/mo</span> : null}>
+    <Card title="Paid subscriptions" aside={d?.plans?.paid_on ? <span className="text-[13px] text-muted tabular-nums">{n(d.paid)} paid, {money(d.monthly_cents, d.plans.currency)}/mo</span> : null}>
       {r.error ? <ErrorNote message={r.error} onRetry={r.reload} /> : null}
       {!d ? <Loading /> : null}
       {d && !d.stripe?.ready ? (

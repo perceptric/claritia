@@ -2,27 +2,13 @@
 // live in Meetings › Availability (src/lib/nav.ts forwards them); Integrations is the Apps page (docs/audienceful-gaps-plan.md
 // G2), and its old addresses open there; and meeting
 // webhooks are Settings › Webhooks (Meeting settings is gone). The CRM's pages (imports, sync log, data model), Visitors'
-// (sites, identity, account alerts) and Scoring's are gone; their old addresses open Webhooks.
+// (sites, identity, account alerts) and Scoring's are gone; their old addresses open General, the first page.
 
 export type SettingsTab = "sources" | "webhooks" | "sending" | "sender" | "team" | "calendars" | "workspace" | "payments" | "keys" | "profile" | "calendar" | "brand" | "link_domain" | "billing";
 /** `line` sits under the page title: one short line, like Twenty. */
 export type SettingsGroup = { label: string; tabs: { id: SettingsTab; label: string; line: string }[] };
 
 export const SETTINGS_GROUPS: SettingsGroup[] = [
-  {
-    label: "Connections",
-    tabs: [
-      { id: "webhooks", label: "Webhooks", line: "Send each meeting to your own address" },
-    ],
-  },
-  {
-    label: "Email",
-    tabs: [
-      { id: "sending", label: "Domains", line: "The domains your emails send from" },
-      { id: "sender", label: "Sender", line: "The name and address people see" },
-    ],
-  },
-  { label: "Team", tabs: [{ id: "team", label: "Members", line: "Who works in this workspace and their role" }] },
   {
     label: "Workspace",
     tabs: [
@@ -33,6 +19,20 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
       { id: "billing", label: "Billing", line: "Your plan and this month's use" },
     ],
   },
+  { label: "Team", tabs: [{ id: "team", label: "Members", line: "Who works in this workspace and their role" }] },
+  {
+    label: "Email",
+    tabs: [
+      { id: "sending", label: "Domains", line: "The domains your emails send from" },
+      { id: "sender", label: "Sender", line: "The name and address people see" },
+    ],
+  },
+  {
+    label: "Connections",
+    tabs: [
+      { id: "webhooks", label: "Webhooks", line: "Send each meeting to your own address" },
+    ],
+  },
   { label: "Account", tabs: [{ id: "profile", label: "Profile", line: "Your sign-in" }] },
 ];
 
@@ -40,5 +40,5 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
 export function settingsTab(id: string): SettingsTab {
   const moved: Record<string, SettingsTab> = { domains: "sending" };
   const all = SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.id));
-  return (all as string[]).includes(id) ? (id as SettingsTab) : (moved[id] ?? "webhooks");
+  return (all as string[]).includes(id) ? (id as SettingsTab) : (moved[id] ?? "workspace");
 }

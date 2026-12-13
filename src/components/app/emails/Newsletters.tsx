@@ -12,13 +12,13 @@ import { confirmEmail, confirmSubjectDefault, confirmTextDefault } from "@/lib/n
 import { embedSnippet, homePath, rssPath, subscribePath } from "@/lib/newsletters/paths";
 import { welcomeBody } from "@/lib/newsletters/welcome";
 import { UserError } from "@/lib/errors";
-import { Check, Copy, ExternalLink, Plus, Upload } from "../../Icons";
+import { Check, Copy, ExternalLink, Gear, Plus, Upload } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { Sheet } from "../Sheet";
 import { squareJpeg } from "../squareJpeg";
 import { ToolIntro } from "../ToolIntro";
 import { toast } from "../Toaster";
-import { Badge, Button, ErrorNote, errorText, Field, Input, invalidate, Loading, must, Page, postJson, Segmented, Td, Th, Toggle, useQuery, type ViewProps } from "../ui";
+import { Badge, Button, ErrorNote, errorText, Field, IconButton, Input, invalidate, Loading, must, Page, postJson, Segmented, Td, Th, Toggle, useQuery, type ViewProps } from "../ui";
 import { useNow } from "../meetings/parts";
 import { SubscriberChart } from "./NewsletterChart";
 import { Card, copyText, Logo, n, origin, overviewKey, pct, rate, shortDay, type Pub } from "./newsletterParts";
@@ -94,32 +94,41 @@ function Home(props: ViewProps & { pubs: Pub[] }) {
       actions={
         <>
           {can ? (
-            <Button variant="ghost" onClick={() => setPrefs(true)}>
-              Preference page
-            </Button>
+            <IconButton label="Preference page" onClick={() => setPrefs(true)}>
+              <Gear size={15} />
+            </IconButton>
           ) : null}
           {action}
         </>
       }
     >
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {props.pubs.map((p) => (
-          <button
-            key={p.topic_id}
-            type="button"
-            onClick={() => props.navigate("emails", `newsletters/${p.topic_id}`)}
-            className="press flex min-w-0 items-start gap-3 rounded-xl bg-card p-5 text-left shadow-rest transition-shadow duration-[150ms] hover:shadow-hover focus-visible:shadow-focus"
-          >
-            <Logo pub={p} size={40} />
-            <span className="flex min-w-0 flex-col gap-1">
-              <span className="text-[15px] font-medium break-words text-ink">{p.name}</span>
-              <span className="text-[12.5px] text-muted tabular-nums">
-                {n(p.subscribers)} {p.subscribers === 1 ? "subscriber" : "subscribers"}
-                {p.last_issue_at ? `, last issue ${shortDay(p.last_issue_at)}` : ""}
-              </span>
-            </span>
-          </button>
-        ))}
+      <div className="mx-auto w-full max-w-5xl min-w-0 overflow-hidden rounded-xl bg-card shadow-rest">
+        <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 border-b border-line px-5 py-2.5 text-[12.5px] text-muted sm:grid-cols-[minmax(0,1fr)_120px_140px]">
+          <span>Name</span>
+          <span className="text-right">Subscribers</span>
+          <span className="hidden text-right sm:block">Last issue</span>
+        </div>
+        <ul aria-label="Newsletters" className="divide-y divide-line">
+          {props.pubs.map((p) => (
+            <li key={p.topic_id}>
+              <button
+                type="button"
+                onClick={() => props.navigate("emails", `newsletters/${p.topic_id}`)}
+                className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-3 text-left transition-colors duration-[120ms] hover:bg-hover focus-visible:shadow-focus sm:grid-cols-[minmax(0,1fr)_120px_140px]"
+              >
+                <span className="flex min-w-0 items-center gap-3">
+                  <Logo pub={p} size={32} />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-[14px] font-medium break-words text-ink">{p.name}</span>
+                    {p.description ? <span className="text-[12.5px] break-words text-muted">{p.description}</span> : null}
+                  </span>
+                </span>
+                <span className="text-right text-[13.5px] text-ink tabular-nums">{n(p.subscribers)}</span>
+                <span className="hidden text-right text-[13px] text-muted tabular-nums sm:block">{p.last_issue_at ? shortDay(p.last_issue_at) : "–"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </div>
       {prefs ? <PreferenceSettings {...props} onClose={() => setPrefs(false)} /> : null}
     </Page>

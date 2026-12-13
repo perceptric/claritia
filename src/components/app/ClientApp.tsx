@@ -324,7 +324,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
         wsId={ws.id}
         workspaces={workspaces}
         onPickWorkspace={pickWorkspace}
-        start={<GetStarted sb={sb} ws={ws} navigate={navigate} />}
+        start={route === "home" ? null : <GetStarted sb={sb} ws={ws} navigate={navigate} />}
         email={email}
         theme={theme}
         onTheme={flip}

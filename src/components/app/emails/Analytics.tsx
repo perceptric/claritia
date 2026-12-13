@@ -79,40 +79,41 @@ export function AnalyticsPage(props: ViewProps) {
             title="People on your lists"
             aside={
               <span className="text-[12.5px] text-muted tabular-nums">
-                {num(d.growth.joined)} joined · {num(d.growth.left)} left
+                {num(d.growth.joined)} joined, {num(d.growth.left)} left
               </span>
             }
           >
             <SubscriberChart series={d.growth.series} period={WORDS[period]} />
           </Card>
-          <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
-            <Card title="Best emails">
-              <Rows
-                empty="No emails sent"
-                rows={d.emails.map((e) => ({
-                  key: e.id,
-                  name: e.name,
-                  value: `${pctWords(rate(e.clicked, e.sent))} clicked`,
-                  sub: `${num(e.sent)} sent · ${pctWords(rate(e.opened, e.sent))} opened`,
-                  open: e.group_id ? () => navigate("emails", `campaigns/group/${e.group_id}`) : undefined,
-                }))}
-              />
-            </Card>
-            <Card title="Workflows">
-              <Rows
-                empty="No workflows ran"
-                rows={d.workflows.map((w) => ({ key: w.id, name: w.name, value: `${num(w.finished)} finished`, sub: `${num(w.started)} started`, open: () => navigate("emails", `automations/${w.id}`) }))}
-              />
-            </Card>
-            <Card title="Where people came from">
-              <Bars rows={d.sources.map((s) => ({ key: s.source, name: sourceName(s.source), n: s.n }))} empty="Nobody new" />
-            </Card>
-            <Card title="Forms">
-              <Rows
-                empty="No fills"
-                rows={d.forms.map((f) => ({ key: f.id, name: f.name, value: `${num(f.fills)} ${f.fills === 1 ? "fill" : "fills"}`, sub: `${num(f.bookings)} booked`, open: () => navigate("forms", f.id) }))}
-              />
-            </Card>
+          <div className={`grid min-w-0 items-start gap-4 ${[d.emails.length, d.workflows.length, d.sources.length, d.forms.some((f) => f.fills)].filter(Boolean).length > 1 ? "lg:grid-cols-2" : ""}`}>
+            {d.emails.length ? (
+              <Card title="Best emails">
+                <Rows
+                  rows={d.emails.map((e) => ({
+                    key: e.id,
+                    name: e.name,
+                    value: `${pctWords(rate(e.clicked, e.sent))} clicked`,
+                    sub: `${num(e.sent)} sent, ${pctWords(rate(e.opened, e.sent))} opened`,
+                    open: e.group_id ? () => navigate("emails", `campaigns/group/${e.group_id}`) : undefined,
+                  }))}
+                />
+              </Card>
+            ) : null}
+            {d.workflows.length ? (
+              <Card title="Workflows">
+                <Rows rows={d.workflows.map((w) => ({ key: w.id, name: w.name, value: `${num(w.finished)} finished`, sub: `${num(w.started)} started`, open: () => navigate("emails", `automations/${w.id}`) }))} />
+              </Card>
+            ) : null}
+            {d.sources.length ? (
+              <Card title="Where people came from">
+                <Bars rows={d.sources.map((s) => ({ key: s.source, name: sourceName(s.source), n: s.n }))} />
+              </Card>
+            ) : null}
+            {d.forms.some((f) => f.fills) ? (
+              <Card title="Forms">
+                <Rows rows={d.forms.filter((f) => f.fills).map((f) => ({ key: f.id, name: f.name, value: `${num(f.fills)} ${f.fills === 1 ? "fill" : "fills"}`, sub: `${num(f.bookings)} booked`, open: () => navigate("forms", f.id) }))} />
+              </Card>
+            ) : null}
           </div>
         </div>
       )}
@@ -126,15 +127,14 @@ function cards(d: Analytics): StatCard[] {
   return [
     { label: "People on your lists", value: d.people, note: change(d.people, d.people_before, "") },
     { label: "Emails sent", value: d.now.sent, note: change(d.now.sent, d.before.sent, "") },
-    { label: "Open rate", value: open, format: pctWords, note: d.now.sent && d.before.sent ? change(open, rate(d.before.opened, d.before.sent), " pts") : undefined },
-    { label: "Click rate", value: click, format: pctWords, note: d.now.sent && d.before.sent ? change(click, rate(d.before.clicked, d.before.sent), " pts") : undefined },
+    { label: "Open rate", value: d.now.sent ? open : "–", format: pctWords, note: d.now.sent && d.before.sent ? change(open, rate(d.before.opened, d.before.sent), " pts") : undefined },
+    { label: "Click rate", value: d.now.sent ? click : "–", format: pctWords, note: d.now.sent && d.before.sent ? change(click, rate(d.before.clicked, d.before.sent), " pts") : undefined },
   ];
 }
 
 type Row = { key: string; name: string; value: string; sub: string; open?: () => void };
 
-function Rows({ rows, empty }: { rows: Row[]; empty: string }) {
-  if (!rows.length) return <p className="text-[13px] text-muted">{empty}</p>;
+function Rows({ rows }: { rows: Row[] }) {
   return (
     <ul className="-mx-2 flex min-w-0 flex-col">
       {rows.map((r) => {
@@ -163,8 +163,7 @@ function Rows({ rows, empty }: { rows: Row[]; empty: string }) {
   );
 }
 
-function Bars({ rows, empty }: { rows: { key: string; name: string; n: number }[]; empty: string }) {
-  if (!rows.length) return <p className="text-[13px] text-muted">{empty}</p>;
+function Bars({ rows }: { rows: { key: string; name: string; n: number }[] }) {
   const max = Math.max(...rows.map((r) => r.n));
   return (
     <ul className="flex min-w-0 flex-col gap-2.5">

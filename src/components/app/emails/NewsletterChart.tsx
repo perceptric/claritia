@@ -83,9 +83,9 @@ export function SubscriberChart({ series, period }: { series: Point[]; period: s
       </div>
       <div aria-hidden="true" className="flex flex-wrap justify-between gap-2 text-[12px] text-muted tabular-nums">
         <span>
-          {dayWords(first.d)} · {nf(first.n)}
+          {dayWords(first.d)}: {nf(first.n)}
         </span>
-        <span>Today · {nf(end.n)}</span>
+        <span>Today: {nf(end.n)}</span>
       </div>
     </div>
   );

@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SETTINGS_GROUPS, settingsTab } from "../src/lib/settingsTabs.ts";
 
-test("settings lead with webhooks, sending domains and the team; Integrations is the Apps page", () => {
+test("settings open on the workspace, then the team, sending and webhooks; Integrations is the Apps page", () => {
   assert.deepEqual(
-    SETTINGS_GROUPS.slice(0, 3).map((g) => [g.label, g.tabs[0].id]),
+    SETTINGS_GROUPS.slice(0, 4).map((g) => [g.label, g.tabs[0].id]),
     [
-      ["Connections", "webhooks"],
-      ["Email", "sending"],
+      ["Workspace", "workspace"],
       ["Team", "team"],
+      ["Email", "sending"],
+      ["Connections", "webhooks"],
     ],
   );
   const ids = SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.id));
@@ -20,13 +21,13 @@ test("old and unknown settings addresses land on a real page", () => {
   assert.equal(settingsTab("team"), "team");
   assert.equal(settingsTab("domains"), "sending");
   assert.equal(settingsTab("webhooks"), "webhooks", "meeting webhooks moved here from Meeting settings");
-  assert.equal(settingsTab("github"), "webhooks");
-  assert.equal(settingsTab(""), "webhooks");
+  assert.equal(settingsTab("github"), "workspace");
+  assert.equal(settingsTab(""), "workspace");
 });
 
 test("pages that moved out of Settings aren't listed there", () => {
   const ids = SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.id)) as string[];
   for (const moved of ["calendar", "calendars", "payments", "sites", "identity", "account_alerts", "imports", "sync_log", "data_model", "lead_scoring", "icp"]) assert.ok(!ids.includes(moved), `${moved} isn't listed`);
-  assert.equal(settingsTab("data_model"), "webhooks", "the CRM's old pages open the first page");
-  assert.equal(settingsTab("lead_scoring"), "webhooks");
+  assert.equal(settingsTab("data_model"), "workspace", "the CRM's old pages open the first page");
+  assert.equal(settingsTab("lead_scoring"), "workspace");
 });

@@ -3,6 +3,7 @@
 // A newsletter's Stats (docs/newsletter-v3-plan.md, Screens): the last 7, 30 or 90 days against the same span before;
 // new subscribers by day, free and paid; each post's numbers; where people came from; and a short note from Tia.
 
+import { StatCards } from "../../StatCards";
 import { useId, useState } from "react";
 import { AiAvatar } from "../../Ai";
 import { ErrorNote, Loading, must, postJson, Segmented, Td, Th, useQuery } from "../../ui";
@@ -73,13 +74,15 @@ export function StatsTab(props: ShellProps) {
               <p className="min-w-0 flex-1 text-[13.5px] leading-relaxed text-ink">{note.data}</p>
             </div>
           ) : null}
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
-            <Stat label="New subscribers" value={n(s.joined)} note={change(s.joined, s.joined_prev) ? `${change(s.joined, s.joined_prev)} ${vs}` : `${n(s.left)} left`} />
-            <Stat label="Subscribers" value={n(s.subscribers)} note={`${s.joined - s.left >= 0 ? "+" : ""}${n(s.joined - s.left)} in ${days} days`} />
-            <Stat label="Post views" value={n(s.views)} note={change(s.views, s.views_prev) ? `${change(s.views, s.views_prev)} ${vs}` : null} />
-            <Stat label="Open rate" value={pct(s.opened, s.sent)} note={pointsChange(rate(s.opened, s.sent), rate(s.opened_prev, s.sent_prev)) ? `${pointsChange(rate(s.opened, s.sent), rate(s.opened_prev, s.sent_prev))} ${vs}` : null} />
-            {s.revenue_cents || s.revenue_prev ? <Stat label="Revenue" value={money(s.revenue_cents, s.currency)} note={change(s.revenue_cents, s.revenue_prev) ? `${change(s.revenue_cents, s.revenue_prev)} ${vs}` : null} /> : null}
-          </div>
+          <StatCards
+            cards={[
+              { label: "New subscribers", value: s.joined, note: change(s.joined, s.joined_prev) ? `${change(s.joined, s.joined_prev)} ${vs}` : `${n(s.left)} left` },
+              { label: "Subscribers", value: s.subscribers, note: `${s.joined - s.left >= 0 ? "+" : ""}${n(s.joined - s.left)} in ${days} days` },
+              { label: "Post views", value: s.views, note: change(s.views, s.views_prev) ? `${change(s.views, s.views_prev)} ${vs}` : undefined },
+              { label: "Open rate", value: pct(s.opened, s.sent), note: pointsChange(rate(s.opened, s.sent), rate(s.opened_prev, s.sent_prev)) ? `${pointsChange(rate(s.opened, s.sent), rate(s.opened_prev, s.sent_prev))} ${vs}` : undefined },
+              ...(s.revenue_cents || s.revenue_prev ? [{ label: "Revenue", value: money(s.revenue_cents, s.currency), note: change(s.revenue_cents, s.revenue_prev) ? `${change(s.revenue_cents, s.revenue_prev)} ${vs}` : undefined }] : []),
+            ]}
+          />
           <section className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-5 shadow-rest">
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
               <h3 className="text-[14px] font-semibold text-ink">New subscribers</h3>
@@ -129,16 +132,6 @@ export function StatsTab(props: ShellProps) {
         </>
       )}
     </>
-  );
-}
-
-function Stat({ label, value, note }: { label: string; value: string; note?: string | null }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-xl bg-card p-4 shadow-rest">
-      <span className="text-[12.5px] text-muted">{label}</span>
-      <span className="text-[24px] leading-tight font-semibold tracking-[-0.02em] text-ink tabular-nums">{value}</span>
-      {note ? <span className="text-[12.5px] text-muted tabular-nums">{note}</span> : null}
-    </div>
   );
 }
 

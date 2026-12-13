@@ -179,9 +179,9 @@ export function EditCell({
         setEditing(true);
       }}
       aria-label={`${label}: ${value || "empty"}. Edit`}
-      className="-mx-2 flex min-h-8 w-[calc(100%+16px)] items-center rounded-md px-2 text-left text-[13px] break-words text-ink hover:shadow-input"
+      className="group -mx-2 flex min-h-8 w-[calc(100%+16px)] items-center rounded-md px-2 text-left text-[13px] break-words text-ink hover:shadow-input"
     >
-      {value || <span className="text-faint">Add</span>}
+      {value || <span className="text-faint opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100 group-focus-visible:opacity-100">Add</span>}
     </button>
   );
 }

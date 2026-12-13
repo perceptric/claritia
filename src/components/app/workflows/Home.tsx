@@ -14,11 +14,12 @@ import { flowKeys, isRequiredFlow } from "@/lib/workflows/meetingFlows";
 import { startingItems } from "@/lib/workflows/templates";
 import { withFooter } from "@/lib/workflows/stepEmails";
 import { readEmailDoc } from "@/lib/design/email/doc";
-import { Folder, Plus } from "../../Icons";
+import { Folder, FolderPlus, Plus } from "../../Icons";
+import { AiMark } from "../Ai";
 import { askConfirm, askText } from "../Dialogs";
 import { MoreMenu } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
-import { Badge, Button, ErrorNote, Loading, must, Page, useQuery, type ViewProps } from "../ui";
+import { Badge, Button, ErrorNote, IconButton, Loading, must, Page, useQuery, type ViewProps } from "../ui";
 import { Modal } from "../meetings/parts";
 import { previewHtml, type CanvasKit } from "../emails/canvas/preview";
 import { loadWorkflow } from "./data";
@@ -115,9 +116,9 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void)
   const newMenu = (folder: string | null) => (
     <span className="flex flex-wrap items-center gap-2">
       {describe ? (
-        <Button variant="ghost" onClick={() => setDescribing(true)}>
-          Describe a workflow
-        </Button>
+        <IconButton label="Describe a workflow" onClick={() => setDescribing(true)}>
+          <AiMark size={15} />
+        </IconButton>
       ) : null}
       <Button onClick={() => newIn(folder)}>
         <Plus size={14} /> New workflow
@@ -200,9 +201,9 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void)
       title="Workflows"
       actions={
         <span className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" onClick={() => void newFolder()}>
-            New folder
-          </Button>
+          <IconButton label="New folder" onClick={() => void newFolder()}>
+            <FolderPlus size={15} />
+          </IconButton>
           {newMenu(null)}
         </span>
       }
@@ -287,7 +288,12 @@ function Stack({ minis, kits }: { minis: Mini[]; kits: CanvasKit[] }) {
       }),
     [shown, kits],
   );
-  if (!shown.length) return <div className="flex h-[150px] items-center justify-center rounded-lg bg-paper-deep text-[12.5px] text-faint">No emails</div>;
+  if (!shown.length)
+    return (
+      <div aria-hidden="true" className="flex h-[150px] items-center justify-center rounded-lg bg-paper-deep text-faint">
+        <Folder size={22} />
+      </div>
+    );
   const k = shown.length;
   return (
     <div className="relative h-[150px] overflow-hidden rounded-lg bg-paper-deep">

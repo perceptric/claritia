@@ -679,12 +679,12 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
             ))}
           </span>
         ) : (
-          <span className="text-faint">None</span>
+          <span className="text-faint" aria-label="None">–</span>
         );
       case "added":
         return timeAgo(p.created_at);
       case "last_email":
-        return p.last_sent ? timeAgo(p.last_sent) : "None yet";
+        return p.last_sent ? timeAgo(p.last_sent) : <span className="text-faint" aria-label="None yet">–</span>;
     }
   };
   const toggle = (id: string) => setPicked((s) => {

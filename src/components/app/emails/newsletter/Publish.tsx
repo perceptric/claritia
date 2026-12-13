@@ -17,7 +17,7 @@ import { DatePick, isoDay } from "../../DatePick";
 import { Select } from "../../Select";
 import { toast } from "../../Toaster";
 import { Button, ErrorNote, errorText, Input, invalidate, Loading, must, Page, postJson, Segmented, useQuery } from "../../ui";
-import { buildDoc, type CanvasKit } from "../canvas/preview";
+import { buildDoc, filled, type CanvasKit } from "../canvas/preview";
 import { IssueChecks } from "../IssueChecks";
 import { copyText, n, overviewKey } from "../newsletterParts";
 import { homeKey, postsKey, whenWords, type HomeNumbers } from "./data";
@@ -96,7 +96,7 @@ export function PublishScreen(props: ShellProps & { post: string }) {
   const [error, setError] = useState("");
   const r = row.data;
   const doc = useMemo(() => readEmailDoc(r?.doc ?? {}, { allowHtml: true }), [r?.doc]);
-  const preview = useMemo(() => (r && kits.data ? buildDoc(doc, kits.data) : ""), [r, doc, kits.data]);
+  const preview = useMemo(() => (r && kits.data ? filled(buildDoc(doc, kits.data)) : ""), [r, doc, kits.data]);
   if (!row.loaded || !settings.loaded) return <Loading />;
   if (row.error) return <ErrorNote message={row.error} onRetry={row.reload} />;
   if (!r) return <ErrorNote message="This post was deleted." />;

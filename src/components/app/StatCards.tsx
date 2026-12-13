@@ -1,13 +1,13 @@
 "use client";
 
-// Numbers first (docs/app-structure.md Part 2.2): three or four cards, each a big number and one sentence under it,
-// as on Default's pages. Numbers count up on load (slow, ease-out) and show at once under reduced motion.
+// Numbers first (docs/app-structure.md Part 2.2): three or four numbers in one strip, each a big number and one
+// sentence under it. Numbers count up on load (slow, ease-out) and show at once under reduced motion.
 
 import { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "../Icons";
 import { Popover } from "./FilterBar";
 
-export type StatCard = { label: string; value: number | null; format?: (n: number) => string; note?: string; tone?: "sage" | "butter" | "rose" };
+export type StatCard = { label: string; value: number | string | null; format?: (n: number) => string; note?: string; tone?: "sage" | "butter" | "rose"; open?: () => void };
 
 const TONE_TEXT = { sage: "text-sage", butter: "text-butter", rose: "text-rose" } as const;
 
@@ -39,18 +39,32 @@ export function CountUp({ value, format = fmt }: { value: number; format?: (n: n
   return <>{format(shown)}</>;
 }
 
+/** The key numbers on a screen, as one strip with hairlines between them (Omniscient's StatStrip): one frame, one
+ *  number size. A card with `open` is a button that opens its page. */
 export function StatCards({ cards }: { cards: StatCard[] }) {
   return (
-    <div className={`grid gap-3 sm:grid-cols-2 ${cards.length >= 4 ? "xl:grid-cols-4" : "lg:grid-cols-3"}`}>
-      {cards.map((c, i) => (
-        <div key={c.label} className="anim-rise-sm flex min-w-0 flex-col gap-2 rounded-2xl bg-card shadow-rest px-5 py-4" style={{ animationDelay: `${i * 60}ms` }}>
-          <span className="truncate text-[12.5px] text-muted">{c.label}</span>
-          <span className={`text-[30px] leading-none font-semibold tracking-[-0.04em] tabular-nums ${c.tone ? TONE_TEXT[c.tone] : "text-ink"}`}>
-            {c.value === null ? <span className="anim-shimmer inline-block h-7 w-16 rounded-full bg-paper-deep align-middle" /> : <CountUp value={c.value} format={c.format} />}
-          </span>
-          {c.note ? <span className="truncate text-[12.5px] text-faint">{c.note}</span> : null}
-        </div>
-      ))}
+    <div className="flex flex-wrap gap-px overflow-hidden rounded-xl bg-line shadow-rest">
+      {cards.map((c) => {
+        const body = (
+          <>
+            <span className="text-[12.5px] text-muted">{c.label}</span>
+            <span className={`text-[28px] leading-none font-semibold tracking-[-0.04em] tabular-nums ${c.tone ? TONE_TEXT[c.tone] : "text-ink"}`}>
+              {c.value === null ? <span className="anim-shimmer inline-block h-7 w-16 rounded-full bg-paper-deep align-middle" /> : typeof c.value === "string" ? c.value : <CountUp value={c.value} format={c.format} />}
+            </span>
+            {c.note ? <span className="text-[12.5px] text-faint">{c.note}</span> : null}
+          </>
+        );
+        const cell = "flex min-w-[180px] flex-1 flex-col gap-2 bg-card px-5 py-4 text-left";
+        return c.open ? (
+          <button key={c.label} type="button" onClick={c.open} className={`${cell} transition-colors duration-[120ms] hover:bg-hover focus-visible:shadow-focus`}>
+            {body}
+          </button>
+        ) : (
+          <div key={c.label} className={cell}>
+            {body}
+          </div>
+        );
+      })}
     </div>
   );
 }

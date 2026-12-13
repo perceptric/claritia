@@ -34,7 +34,7 @@ function Facts({ p }: { p: PostRow }) {
   if (p.likes) parts.push(`${n(p.likes)} ${p.likes === 1 ? "like" : "likes"}`);
   if (p.comments_n) parts.push(`${n(p.comments_n)} ${p.comments_n === 1 ? "comment" : "comments"}`);
   if (p.joined) parts.push(`${n(p.joined)} joined`);
-  return <span className="tabular-nums">{parts.join(" · ")}</span>;
+  return <span className="tabular-nums">{parts.join(", ")}</span>;
 }
 
 /** Posts as rows: the title and subtitle, who it's for, and its numbers. */

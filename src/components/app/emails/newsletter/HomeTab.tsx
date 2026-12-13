@@ -3,6 +3,7 @@
 // A newsletter's Home (docs/newsletter-v3-plan.md, Screens): a greeting, Start writing with three ideas from Tia, four
 // numbers, the posts card, the latest comments with Reply, and the Grow checklist until every step is done.
 
+import { StatCards } from "../../StatCards";
 import { useState } from "react";
 import { Check, ChevronRight, Pencil } from "../../../Icons";
 import { AiMark } from "../../Ai";
@@ -83,34 +84,18 @@ function StartWriting(props: ShellProps) {
   );
 }
 
-function Stat({ label, value, note, onClick }: { label: string; value: string; note?: string | null; onClick?: () => void }) {
-  const body = (
-    <>
-      <span className="text-[12.5px] text-muted">{label}</span>
-      <span className="text-[24px] leading-tight font-semibold tracking-[-0.02em] text-ink tabular-nums">{value}</span>
-      {note ? <span className="text-[12.5px] text-muted tabular-nums">{note}</span> : null}
-    </>
-  );
-  const box = "flex min-w-0 flex-col gap-1 rounded-xl bg-card p-4 text-left shadow-rest";
-  return onClick ? (
-    <button type="button" onClick={onClick} className={`press ${box} hover:shadow-hover`}>
-      {body}
-    </button>
-  ) : (
-    <div className={box}>{body}</div>
-  );
-}
-
 function Numbers({ home, pub, navigate }: ShellProps & { home: HomeNumbers }) {
   const net = home.gained_30 - home.lost_30;
   const go = (tab: string) => () => navigate("emails", `newsletters/${pub.topic_id}/${tab}`);
   return (
-    <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
-      <Stat label="Subscribers" value={n(home.subscribers)} note={`${net >= 0 ? "+" : ""}${n(net)} in 30 days`} onClick={go("subscribers")} />
-      <Stat label="Post views" value={n(home.views_30)} note={change(home.views_30, home.views_prev) ? `${change(home.views_30, home.views_prev)} vs the 30 days before` : "Last 30 days"} onClick={go("stats")} />
-      <Stat label="Open rate" value={pct(home.opened_90, home.sent_90)} note="Last 90 days" onClick={go("stats")} />
-      <Stat label="Paid" value={home.steps.paid ? `${money(home.monthly_cents, home.currency)}/mo` : "Off"} note={home.steps.paid ? `${n(home.paid)} paid ${home.paid === 1 ? "reader" : "readers"}` : null} onClick={go("grow")} />
-    </div>
+    <StatCards
+      cards={[
+        { label: "Subscribers", value: home.subscribers, note: `${net >= 0 ? "+" : ""}${n(net)} in 30 days`, open: go("subscribers") },
+        { label: "Post views", value: home.views_30, note: change(home.views_30, home.views_prev) ? `${change(home.views_30, home.views_prev)} vs the 30 days before` : "Last 30 days", open: go("stats") },
+        { label: "Open rate", value: pct(home.opened_90, home.sent_90), note: "Last 90 days", open: go("stats") },
+        { label: "Paid", value: home.steps.paid ? `${money(home.monthly_cents, home.currency)}/mo` : "Off", note: home.steps.paid ? `${n(home.paid)} paid ${home.paid === 1 ? "reader" : "readers"}` : undefined, open: go("grow") },
+      ]}
+    />
   );
 }
 
@@ -180,7 +165,7 @@ function Comments({ sb, pub }: ShellProps) {
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="text-[12.5px] text-muted">
-                <span className="font-medium text-ink">{c.who}</span> on {c.post || "Untitled"} · {timeAgo(c.at)}
+                <span className="font-medium text-ink">{c.who}</span> on {c.post || "Untitled"}, {timeAgo(c.at)}
               </p>
               <p className={`text-[13.5px] break-words whitespace-pre-wrap ${c.hidden ? "text-faint line-through" : "text-ink"}`}>{c.body}</p>
               <div className="flex flex-wrap items-center gap-1">

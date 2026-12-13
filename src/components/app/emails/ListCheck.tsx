@@ -21,7 +21,7 @@ const plural = (x: number, one: string, many: string) => `${n(x)} ${x === 1 ? on
 
 /** One person's check: a tag, with the reason on hover; nothing until they're checked. */
 export function CheckTag({ check, reason }: { check: string | null; reason: string | null }) {
-  if (!check || !(check in CHECK_LABEL)) return <span className="text-faint">Not checked</span>;
+  if (!check || !(check in CHECK_LABEL)) return <span className="text-faint" aria-label="Not checked">–</span>;
   const c = check as Check;
   return (
     <span title={reason && reason in REASON_TEXT ? REASON_TEXT[reason as CheckReason] : undefined}>

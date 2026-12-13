@@ -6,12 +6,13 @@
 
 import { useState } from "react";
 import { newBlock, newSection, readEmailDoc } from "@/lib/design/email/doc";
-import { Check, Plus } from "../../Icons";
+import { Check, Mail, Megaphone, Plus } from "../../Icons";
 import { askText } from "../Dialogs";
 import { useAppCounts } from "../appCounts";
 import { startTasks } from "../GetStarted";
 import { analyticsKey, type Analytics } from "../emails/Analytics";
-import { Button, ErrorNote, errorText, invalidate, must, Page, useQuery, type Route, type ViewProps } from "../ui";
+import { StatCards, type StatCard } from "../StatCards";
+import { Button, ErrorNote, errorText, IconButton, invalidate, must, Page, useQuery, type ViewProps } from "../ui";
 
 const WEEK = "7";
 const NEXT_LIMIT = 4;
@@ -71,47 +72,53 @@ export function HomeView(props: ViewProps) {
     }
   };
 
-  const tiles: { label: string; n: number | undefined; go: [Route, string] }[] = [
-    { label: "Meetings booked", n: week?.meetings, go: ["scheduling", "upcoming"] },
-    { label: "Form fills", n: week?.fills, go: ["forms", ""] },
-    { label: "People added", n: week?.people, go: ["emails", "audiences"] },
-    { label: "Emails sent", n: week?.sent, go: ["emails", "analytics"] },
+  const tiles: StatCard[] = [
+    { label: "Meetings booked", value: week?.meetings ?? null, open: () => navigate("scheduling", "upcoming") },
+    { label: "Form fills", value: week?.fills ?? null, open: () => navigate("forms", "") },
+    { label: "People added", value: week?.people ?? null, open: () => navigate("emails", "audiences") },
+    { label: "Emails sent", value: week?.sent ?? null, open: () => navigate("emails", "analytics") },
   ];
+  const done = tasks.length - left.length;
 
   return (
     <Page
       title="Home"
       actions={
-        <span className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={() => navigate("forms", "new")}>
+        <span className="flex flex-wrap items-center gap-1">
+          <IconButton label="New email" onClick={() => void newEmail()} disabled={busy === "email"}>
+            <Mail size={15} />
+          </IconButton>
+          {role === "owner" ? (
+            <IconButton label="New newsletter" onClick={() => void newNewsletter()} disabled={busy === "newsletter"}>
+              <Megaphone size={15} />
+            </IconButton>
+          ) : null}
+          <Button size="sm" className="ml-1" onClick={() => navigate("forms", "new")}>
             <Plus size={14} /> New form
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => void newEmail()} busy={busy === "email"}>
-            {busy === "email" ? null : <Plus size={14} />} New email
-          </Button>
-          {role === "owner" ? (
-            <Button variant="ghost" size="sm" onClick={() => void newNewsletter()} busy={busy === "newsletter"}>
-              {busy === "newsletter" ? null : <Plus size={14} />} New newsletter
-            </Button>
-          ) : null}
         </span>
       }
     >
-      <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-5">
+      <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6">
         <ErrorNote message={error || a.error || next.error || ""} onClose={error ? () => setError("") : undefined} />
         {left.length ? (
-          <section aria-label="Get started" className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-5 shadow-rest">
-            <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+          <section aria-label="Get started" className="flex min-w-0 flex-col rounded-xl bg-card shadow-rest">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 px-5 pt-4 pb-3">
               <h2 className="text-[14px] font-medium text-ink">Get started</h2>
+              <span className="flex h-1.5 min-w-24 flex-1 gap-0.5" aria-hidden="true">
+                {tasks.map((t) => (
+                  <span key={t.key} className={`h-full flex-1 rounded-full transition-colors duration-[700ms] ${t.done ? "bg-signal" : "bg-paper-deep"}`} />
+                ))}
+              </span>
               <span className="text-[12.5px] text-muted tabular-nums">
-                {tasks.length - left.length} of {tasks.length} done
+                {done} of {tasks.length} done
               </span>
             </div>
-            <ul className="grid min-w-0 gap-1 sm:grid-cols-2">
+            <ul className="grid min-w-0 border-t border-line p-2 sm:grid-cols-2">
               {tasks.map((t) => (
                 <li key={t.key}>
-                  <button type="button" onClick={() => navigate(t.go[0], t.go[1])} className="press flex w-full min-w-0 items-center gap-2.5 rounded-md px-2 py-2 text-left text-[13.5px] hover:bg-hover focus-visible:shadow-focus">
-                    <span className={`flex size-4 shrink-0 items-center justify-center rounded-full ${t.done ? "bg-sage text-paper" : "shadow-outline"}`}>{t.done ? <Check size={10} /> : null}</span>
+                  <button type="button" onClick={() => navigate(t.go[0], t.go[1])} className="press flex w-full min-w-0 items-center gap-2.5 rounded-md px-3 py-2 text-left text-[13.5px] hover:bg-hover focus-visible:shadow-focus">
+                    <span className={`flex size-4 shrink-0 items-center justify-center rounded-full ${t.done ? "bg-signal text-paper" : "border-[1.5px] border-faint"}`}>{t.done ? <Check size={10} /> : null}</span>
                     <span className={`min-w-0 ${t.done ? "text-faint line-through" : "text-ink"}`}>{t.label}</span>
                   </button>
                 </li>
@@ -122,52 +129,40 @@ export function HomeView(props: ViewProps) {
 
         <section aria-label="This week" className="flex min-w-0 flex-col gap-3">
           <h2 className="text-[14px] font-medium text-ink">This week</h2>
-          <ul className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            {tiles.map((t) => (
-              <li key={t.label}>
-                <button type="button" onClick={() => navigate(t.go[0], t.go[1])} className="press flex w-full min-w-0 flex-col gap-2 rounded-2xl bg-card px-5 py-4 text-left shadow-rest hover:shadow-hover focus-visible:shadow-focus">
-                  <span className="text-[12.5px] text-muted">{t.label}</span>
-                  {t.n === undefined ? (
-                    <span className="anim-shimmer inline-block h-7 w-12 rounded-full bg-paper-deep" />
-                  ) : (
-                    <span className="text-[30px] leading-none font-semibold tracking-[-0.04em] text-ink tabular-nums">{num(t.n)}</span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <StatCards cards={tiles} />
         </section>
 
-        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-3">
-          <NextCard title="Upcoming meetings" empty="Nothing booked" more={() => navigate("scheduling", "upcoming")}>
+        <section aria-label="Next" className="grid min-w-0 overflow-hidden rounded-xl bg-card shadow-rest lg:grid-cols-3 lg:divide-x lg:divide-line max-lg:divide-y max-lg:divide-line">
+          <NextCol title="Upcoming meetings" empty="Nothing booked" more={() => navigate("scheduling", "upcoming")}>
             {(next.data?.meetings ?? []).map((m) => ({ key: m.id, name: m.guest_name || m.guest_email, sub: when(m.start_at) }))}
-          </NextCard>
-          <NextCard title="Scheduled sends" empty="Nothing scheduled" more={() => navigate("emails", "")}>
+          </NextCol>
+          <NextCol title="Scheduled sends" empty="Nothing scheduled" more={() => navigate("emails", "")}>
             {(next.data?.scheduled ?? []).map((e) => ({ key: e.id, name: e.name, sub: e.send_at ? when(e.send_at) : "", open: () => navigate("emails", `campaigns/${e.id}`) }))}
-          </NextCard>
-          <NextCard title={next.data?.draftCount ? `Drafts (${num(next.data.draftCount)})` : "Drafts"} empty="No drafts" more={() => navigate("emails", "")}>
+          </NextCol>
+          <NextCol title="Drafts" count={next.data?.draftCount} empty="No drafts" more={() => navigate("emails", "")}>
             {(next.data?.drafts ?? []).map((e) => ({ key: e.id, name: e.name, sub: `Edited ${when(e.updated_at)}`, open: () => navigate("emails", `campaigns/${e.id}`) }))}
-          </NextCard>
-        </div>
+          </NextCol>
+        </section>
       </div>
     </Page>
   );
 }
 
-function NextCard({ title, empty, more, children }: { title: string; empty: string; more: () => void; children: { key: string; name: string; sub: string; open?: () => void }[] }) {
+function NextCol({ title, count, empty, more, children }: { title: string; count?: number; empty: string; more: () => void; children: { key: string; name: string; sub: string; open?: () => void }[] }) {
   return (
-    <section className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-5 shadow-rest">
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+    <div className="flex min-w-0 flex-col gap-1 p-4">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 px-1 pb-1">
         <h2 className="text-[13.5px] font-medium text-ink">{title}</h2>
-        <button type="button" onClick={more} className="text-[12.5px] text-muted underline-offset-2 hover:text-ink hover:underline">
+        {count ? <span className="text-[12.5px] text-faint tabular-nums">{num(count)}</span> : null}
+        <button type="button" onClick={more} className="ml-auto text-[12.5px] text-muted underline-offset-2 hover:text-ink hover:underline">
           See all
         </button>
       </div>
       {children.length ? (
-        <ul className="-mx-2 flex min-w-0 flex-col">
+        <ul className="flex min-w-0 flex-col">
           {children.map((r) => (
-            <li key={r.key} className="border-b border-line last:border-b-0">
-              <button type="button" onClick={r.open ?? more} className="press flex w-full min-w-0 flex-col rounded-md px-2 py-2 text-left hover:bg-hover focus-visible:shadow-focus">
+            <li key={r.key}>
+              <button type="button" onClick={r.open ?? more} className="press flex w-full min-w-0 flex-col rounded-md px-1 py-1.5 text-left hover:bg-hover focus-visible:shadow-focus">
                 <span className="min-w-0 text-[13.5px] text-ink">{r.name}</span>
                 <span className="text-[12px] text-muted tabular-nums">{r.sub}</span>
               </button>
@@ -175,8 +170,8 @@ function NextCard({ title, empty, more, children }: { title: string; empty: stri
           ))}
         </ul>
       ) : (
-        <p className="text-[13px] text-muted">{empty}</p>
+        <p className="px-1 text-[13px] text-faint">{empty}</p>
       )}
-    </section>
+    </div>
   );
 }

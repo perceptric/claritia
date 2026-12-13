@@ -135,7 +135,7 @@ export function SaveNote({ state, words }: { state: SaveState; words: number }) 
   const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE));
   return (
     <span className={`text-[12.5px] tabular-nums ${state === "failed" || state === "conflict" ? "text-butter" : "text-muted"}`} aria-live="polite">
-      {SAVE_WORDS[state]} · {words.toLocaleString("en-US")} words · {minutes} min read
+      {SAVE_WORDS[state]}, {words.toLocaleString("en-US")} words, {minutes} min read
     </span>
   );
 }
