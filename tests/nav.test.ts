@@ -209,6 +209,15 @@ test("every page lights its one sidebar item", () => {
   const issue = "00000000-0000-4000-8000-000000000002";
   assert.deepEqual(emailsPage(`newsletters/00000000-0000-4000-8000-000000000001/issues/${issue}`), { page: "newsletters", id: `newsletters/00000000-0000-4000-8000-000000000001/issues/${issue}`, pub: "00000000-0000-4000-8000-000000000001", issue });
   assert.equal(activeItem("emails", `newsletters/00000000-0000-4000-8000-000000000001/issues/${issue}`)?.label, "Newsletters");
+  // Newsletters v3: the newsletter's menu and one post's writer, publish step and live page.
+  const pub = "00000000-0000-4000-8000-000000000001";
+  for (const tab of ["posts", "subscribers", "stats", "grow", "website", "settings", "welcome"]) {
+    assert.deepEqual(emailsPage(`newsletters/${pub}/${tab}`), { page: "newsletters", id: `newsletters/${pub}/${tab}`, pub, tab });
+    assert.equal(activeItem("emails", `newsletters/${pub}/${tab}`)?.label, "Newsletters");
+  }
+  for (const tab of ["write", "publish", "live"]) assert.deepEqual(emailsPage(`newsletters/${pub}/${tab}/${issue}`), { page: "newsletters", id: `newsletters/${pub}/${tab}/${issue}`, pub, tab, post: issue });
+  assert.deepEqual(emailsPage(`newsletters/${pub}/write/nope`), { page: "newsletters", id: `newsletters/${pub}`, pub });
+  assert.deepEqual(emailsPage(`newsletters/${pub}/nope`), { page: "newsletters", id: `newsletters/${pub}`, pub });
   assert.equal(activeItem("workflows")?.label, "Workflows", "a workflow lights Workflows");
   assert.deepEqual(resolveRoute("workflows", "folder/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "automations/folder/11111111-1111-4111-8111-111111111111" }, "a folder's address");
   assert.equal(activeItem("settings", "team")?.label, "Settings");

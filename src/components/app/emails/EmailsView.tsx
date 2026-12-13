@@ -43,7 +43,7 @@ export function EmailsView(props: ViewProps) {
       {p.page === "automations" ? (
         <Automations {...props} wf={p.wf && p.wf !== "" ? p.wf : ""} />
       ) : p.page === "newsletters" ? (
-        <Newsletters {...props} pub={p.pub} issue={p.issue} />
+        <Newsletters {...props} pub={p.pub} issue={p.issue} tab={p.tab} post={p.post} />
       ) : p.page === "audiences" ? (
         <Audiences {...props} />
       ) : p.page === "brand" ? (

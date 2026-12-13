@@ -164,11 +164,19 @@ export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
  * "campaigns/group/<id>" a group, "automations/<id>" one workflow open beside its folders, "automations/new" the
  * templates, the rest by name. The old tabs forward: Journeys to Automations. Templates and Library are gone (Tia writes each new email): they open Workflows, as does anything else.
  */
-export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; pub?: string; issue?: string; tx?: string } {
+export type NewsletterTab = "home" | "posts" | "subscribers" | "stats" | "grow" | "website" | "settings" | "write" | "publish" | "live" | "welcome";
+const NEWSLETTER_TABS = new Set<string>(["posts", "subscribers", "stats", "grow", "website", "settings", "welcome"]);
+const NEWSLETTER_POST_TABS = new Set<string>(["write", "publish", "live"]);
+
+export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; pub?: string; issue?: string; tx?: string; tab?: NewsletterTab; post?: string } {
   const [raw = "", b = "", c = "", d = ""] = id.split("/");
   // One newsletter (docs/newsletter-plan.md): newsletters/<topic id>, and one issue's report (docs/newsletter-v2-plan.md
   // W2.4): newsletters/<topic id>/issues/<email id>.
   if (raw === "newsletters" && isUuid(b) && c === "issues" && isUuid(d)) return { page: "newsletters", id: `newsletters/${b}/issues/${d}`, pub: b, issue: d };
+  // Newsletters v3 (docs/newsletter-v3-plan.md): the newsletter's own menu, newsletters/<topic id>/<tab>, and one post
+  // in the writer, the publish step or its live page: newsletters/<topic id>/<write | publish | live>/<email id>.
+  if (raw === "newsletters" && isUuid(b) && NEWSLETTER_POST_TABS.has(c) && isUuid(d)) return { page: "newsletters", id: `newsletters/${b}/${c}/${d}`, pub: b, tab: c as NewsletterTab, post: d };
+  if (raw === "newsletters" && isUuid(b) && NEWSLETTER_TABS.has(c)) return { page: "newsletters", id: `newsletters/${b}/${c}`, pub: b, tab: c as NewsletterTab };
   if (raw === "newsletters" && isUuid(b)) return { page: "newsletters", id: `newsletters/${b}`, pub: b };
   // One transactional email (docs/audienceful-gaps-plan.md G6): transactional/<email id>, and its sends: transactional/logs.
   if (raw === "transactional" && (isUuid(b) || b === "logs")) return { page: "transactional", id: `transactional/${b}`, tx: b };

@@ -23,6 +23,8 @@ import { useNow } from "../meetings/parts";
 import { SubscriberChart } from "./NewsletterChart";
 import { Card, copyText, Logo, n, origin, overviewKey, pct, rate, shortDay, type Pub } from "./newsletterParts";
 import { IssueReport } from "./NewsletterReport";
+import { NewsletterScreen } from "./newsletter/Screen";
+import type { NewsletterTab } from "@/lib/nav";
 
 type Issue = { id: string; subject: string; at: string; hidden: boolean; resend_of: string | null; sent: number; opened: number; clicked: number; unsubscribed: number; gained: number; lost: number };
 type Growth = { subscribers: number; gained: number; lost: number; first_event: string | null; series: { d: string; n: number }[]; sources: { source: string; n: number }[]; issues: Issue[] };
@@ -39,7 +41,7 @@ const WELCOME_WORD: Record<string, string> = { live: "Live", draft: "Draft", pau
 const blankDoc = (): EmailDoc => ({ ...readEmailDoc({}), sections: [newSection([newBlock("footer")])] });
 const hostOf = (u: string) => u.replace(/^https?:\/\//, "");
 
-export function Newsletters(props: ViewProps & { pub?: string; issue?: string }) {
+export function Newsletters(props: ViewProps & { pub?: string; issue?: string; tab?: NewsletterTab; post?: string }) {
   const { sb, ws } = props;
   const list = useQuery(overviewKey(ws.id), async () => (must(await sb.rpc("publications_overview", { p_ws: ws.id })) ?? []) as Pub[]);
   if (!list.loaded) return <Loading />;
@@ -47,7 +49,7 @@ export function Newsletters(props: ViewProps & { pub?: string; issue?: string })
   const pubs = list.data ?? [];
   const open = props.pub ? pubs.find((p) => p.topic_id === props.pub) : null;
   if (open && props.issue) return <IssueReport {...props} pub={open} issue={props.issue} />;
-  if (open) return <Newsletter {...props} pub={open} reload={list.reload} />;
+  if (open) return <NewsletterScreen {...props} pub={open} tab={props.tab ?? "home"} post={props.post} reload={list.reload} />;
   return <Home {...props} pubs={pubs} />;
 }
 
@@ -126,7 +128,7 @@ function Home(props: ViewProps & { pubs: Pub[] }) {
 
 // One newsletter -------------------------------------------------------------------------------------------------------
 
-function Newsletter(props: ViewProps & { pub: Pub; reload: () => void }) {
+export function Newsletter(props: ViewProps & { pub: Pub; reload: () => void }) {
   const { sb, ws, pub, navigate, role, session } = props;
   const [period, setPeriod] = useState<Period>("90");
   const growth = useQuery(`publication_growth:${pub.topic_id}:${period}`, async () => must(await sb.rpc("publication_growth", { p_topic: pub.topic_id, p_days: Number(period) })) as Growth);
