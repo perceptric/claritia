@@ -106,3 +106,33 @@ const GREETINGS: { before: number; words: string }[] = [
 ];
 export const greeting = (now = new Date()) =>
   (GREETINGS.find((g) => now.getHours() < g.before) ?? GREETINGS[GREETINGS.length - 1]).words;
+
+/** Where a subscriber came from, in words. */
+export const SOURCE_WORDS: Record<string, string> = {
+  archive: "Website",
+  embed: "Signup form",
+  api: "API",
+  form: "Forms",
+  import: "Import",
+  manual: "Added by hand",
+  earlier: "Before tracking",
+  preferences: "Preference page",
+  post: "A post",
+  referral: "Referral",
+  recommendation: "Recommendation",
+};
+export const sourceWords = (s: string | null | undefined) => (s ? (SOURCE_WORDS[s] ?? s) : "");
+
+export type CameFrom = { source: string; at: string; post: string | null; referrer: string | null; via: string | null } | null;
+export type SubscriberRow = { contact_id: string; email: string; name: string | null; joined: string; engagement: number | null; paid: boolean; plan: string | null; came_from: CameFrom };
+export type SubscriberFilter = "all" | "paid" | "engaged" | "quiet";
+export const subscribersKey = (topic: string, q: string, filter: string, limit: number) => `publication_subscribers:${topic}:${filter}:${limit}:${q}`;
+
+/** "Referral from Ana", "A post: Why we moved", "Recommendation from Field Notes" or the source alone. */
+export function cameFromWords(c: CameFrom): string {
+  if (!c) return "";
+  const base = sourceWords(c.source);
+  const more = c.referrer ?? c.via ?? c.post;
+  const joiner = c.post && !c.referrer && !c.via ? ": " : " from ";
+  return more ? `${base}${joiner}${more}` : base;
+}

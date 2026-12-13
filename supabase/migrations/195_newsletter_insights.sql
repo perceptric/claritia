@@ -268,7 +268,37 @@ language sql stable security definer set search_path = public as $$
   );
 $$;
 
+-- People added to a newsletter by the team (Subscribers › Add, an import): each contact of the workspace joins, with
+-- the source 'manual' or 'import'. Returns how many joined now. Service only: the web app checks the member and
+-- that they agreed to get email.
+create or replace function public.publication_join_many(p_topic uuid, p_contacts uuid[], p_source text) returns int
+language plpgsql security definer set search_path = public as $$
+declare
+  ws uuid := (select workspace_id from publications where topic_id = p_topic);
+begin
+  if ws is null then raise exception 'Newsletter not found'; end if;
+  if p_source not in ('manual', 'import') then raise exception 'Unknown source'; end if;
+  return (select count(*) from contacts c where c.id = any(coalesce(p_contacts, '{}')) and c.workspace_id = ws and c.deleted_at is null
+          and newsletter_join(p_topic, c.id, p_source));
+end;
+$$;
+
+-- The team takes a reader off a newsletter (the reader's drawer). Members.
+create or replace function public.publication_remove(p_topic uuid, p_contact uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  ws uuid := (select workspace_id from publications where topic_id = p_topic);
+begin
+  if ws is null or not is_member(ws) then raise exception 'Newsletter not found'; end if;
+  update subscriptions set status = 'unsubscribed', at = now() where topic_id = p_topic and contact_id = p_contact and status = 'subscribed';
+end;
+$$;
+
 revoke execute on function public.publication_more_save(uuid, jsonb) from public, anon;
+revoke execute on function public.publication_join_many(uuid, uuid[], text) from public, anon, authenticated;
+revoke execute on function public.publication_remove(uuid, uuid) from public, anon;
+grant execute on function public.publication_join_many(uuid, uuid[], text) to service_role;
+grant execute on function public.publication_remove(uuid, uuid) to authenticated, service_role;
 revoke execute on function public.publication_home(uuid) from public, anon;
 revoke execute on function public.reader_engagement(uuid, uuid) from public, anon;
 revoke execute on function public.reader_came_from(uuid, uuid) from public, anon;

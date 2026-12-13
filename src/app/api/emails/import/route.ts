@@ -19,7 +19,7 @@ const MAX = 5000;
 const BATCH = 1000;
 type Db = NonNullable<ReturnType<typeof serviceClient>>;
 
-async function addPeople(db: Db, ws: string, list: string | null, rows: Pasted[], consent: boolean): Promise<{ added: number; created: number } | { error: string }> {
+async function addPeople(db: Db, ws: string, list: string | null, rows: Pasted[], consent: boolean, then?: (ids: string[]) => Promise<string | null>): Promise<{ added: number; created: number } | { error: string }> {
   let added = 0;
   let created = 0;
   for (let i = 0; i < rows.length; i += BATCH) {
@@ -31,6 +31,8 @@ async function addPeople(db: Db, ws: string, list: string | null, rows: Pasted[]
       const { error: e2 } = await db.from("list_members").upsert(ids.map((contact_id) => ({ list_id: list, contact_id, workspace_id: ws })), { onConflict: "list_id,contact_id", ignoreDuplicates: true });
       if (e2) return { error: publicMessage(e2) };
     }
+    const after = ids.length && then ? await then(ids) : null;
+    if (after) return { error: after };
     added += ids.length;
     created += (data as { created?: number } | null)?.created ?? 0;
   }
@@ -45,7 +47,7 @@ async function logImport(db: Db, row: Record<string, unknown>) {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; listId?: unknown; text?: unknown; rows?: unknown; fileName?: unknown; consent?: unknown; importId?: unknown; action?: unknown };
+  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; topicId?: unknown; listId?: unknown; text?: unknown; rows?: unknown; fileName?: unknown; consent?: unknown; importId?: unknown; action?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   if (!ws) return bad("Workspace not found.", 404);
   const role = await roleIn(auth, ws);
@@ -74,6 +76,10 @@ export async function POST(request: Request) {
     return Response.json({ added });
   }
 
+  // A newsletter's Subscribers › Add (docs/newsletter-v3-plan.md): the people join the newsletter, which puts them on
+  // its list. Joining records that they agreed, so the team must say they did.
+  const topic = typeof b.topicId === "string" && isUuid(b.topicId) ? b.topicId : null;
+  if (topic) return addToNewsletter(db, ws, topic, b);
   const list = typeof b.listId === "string" && isUuid(b.listId) ? b.listId : null;
   // Audiences' Add person (docs/email-unify-plan.md, E2): one person, on a list or on no list at all.
   const one = Array.isArray(b.rows) && b.rows.length === 1;
@@ -103,4 +109,25 @@ export async function POST(request: Request) {
   if ("error" in r) return bad(r.error, 500);
   await logImport(db, { workspace_id: ws, list_id: list, list_name: listName, file_name: fileName, rows_in: rowsIn, added: r.added, created: r.created, skipped, disposable, shared, dead, fixed, consent, created_by: auth.user.id });
   return Response.json({ ...r, held: 0, skipped, disposable, shared, dead, fixed });
+}
+
+async function addToNewsletter(db: Db, ws: string, topic: string, b: { rows?: unknown; text?: unknown; fileName?: unknown; consent?: unknown }) {
+  const pub = await db.from("publications").select("topic_id").eq("topic_id", topic).eq("workspace_id", ws).maybeSingle();
+  if (!pub.data) return bad("Newsletter not found.", 404);
+  if (b.consent !== true) return bad("Tick that they agreed to get this newsletter.");
+  const given = Array.isArray(b.rows) ? (b.rows as Given[]) : null;
+  if (given && given.length > MAX) return bad("Import up to 5,000 people at a time.");
+  const cleaned = given ? cleanPeople(given.filter((g) => g && typeof g === "object")) : parsePeople(typeof b.text === "string" ? b.text.slice(0, 1_000_000) : "");
+  const { rows, dead } = await dropDeadDomains((fn, args) => db.rpc(fn, args), cleaned.rows);
+  if (!rows.length) return bad(cleaned.disposable ? "Those are all throwaway addresses." : dead ? "None of those domains take email." : "Add one email a line.");
+  if (rows.length > MAX) return bad("Import up to 5,000 people at a time.");
+  const source = given ? "import" : "manual";
+  let joined = 0;
+  const r = await addPeople(db, ws, null, rows, true, async (ids) => {
+    const { data, error } = await db.rpc("publication_join_many", { p_topic: topic, p_contacts: ids, p_source: source });
+    joined += typeof data === "number" ? data : 0;
+    return error ? publicMessage(error) : null;
+  });
+  if ("error" in r) return bad(r.error, 500);
+  return Response.json({ ...r, joined, held: 0, skipped: cleaned.skipped, disposable: cleaned.disposable, shared: cleaned.role, dead, fixed: cleaned.fixed });
 }

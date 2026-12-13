@@ -106,3 +106,50 @@ export function readLinkedin(answer: string, url: string): string {
   if (!post) return "";
   return post.includes(url) ? post : `${post}\n\n${url}`;
 }
+
+// The note on Stats ----------------------------------------------------------------------------------------------------
+
+export type StatsFacts = {
+  days: number;
+  subscribers: number;
+  joined: number;
+  joined_prev: number;
+  left: number;
+  views: number;
+  views_prev: number;
+  sent: number;
+  opened: number;
+  sent_prev: number;
+  opened_prev: number;
+  posts: { subject: string; views: number; sent: number; opened: number; likes: number; joined: number }[];
+  sources: { source: string; n: number }[];
+};
+const NOTE_POSTS = 10;
+export const STATS_NOTE_MAX = 400;
+
+export const NOTE_SYSTEM = `You read a newsletter's numbers for its writer and say what matters, in two short sentences:
+the one change worth knowing and one thing to try next. Plain words, no Markdown, no greeting, no numbers that aren't
+in the facts. If there's too little to say, answer with an empty line.`;
+
+/** What the model reads: the period's numbers, the one before, the posts and where people came from, as JSON. */
+export function statsNoteInput(s: StatsFacts): string {
+  const posts = s.posts.slice(0, NOTE_POSTS).map((p) => ({ title: p.subject, views: p.views, sent: p.sent, opened: p.opened, likes: p.likes, new_subscribers: p.joined }));
+  return JSON.stringify({
+    period_days: s.days,
+    subscribers: s.subscribers,
+    new_subscribers: s.joined,
+    new_subscribers_before: s.joined_prev,
+    unsubscribed: s.left,
+    post_views: s.views,
+    post_views_before: s.views_prev,
+    emails_sent: s.sent,
+    emails_opened: s.opened,
+    emails_sent_before: s.sent_prev,
+    emails_opened_before: s.opened_prev,
+    posts,
+    sources: s.sources,
+  });
+}
+
+/** The note in a model answer: plain text, cut to a fixed length; "" when the model had nothing to say. */
+export const readStatsNote = (answer: string) => readRewrite(answer).replace(/\s+/g, " ").trim().slice(0, STATS_NOTE_MAX);

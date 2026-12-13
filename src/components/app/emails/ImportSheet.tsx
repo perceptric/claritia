@@ -15,11 +15,12 @@ import { Select } from "../Select";
 import { Sheet } from "../Sheet";
 import { Button, Checkbox, ErrorNote, errorText, postJson } from "../ui";
 
-type Result = { added: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
+type Result = { added: number; joined?: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
 const n = (x: number) => x.toLocaleString("en-US");
 const FIELDS = (Object.keys(FIELD_LABEL) as Field[]).map((f) => ({ value: f, label: FIELD_LABEL[f] }));
 
-export function ImportSheet({ session, ws, list, onClose, onDone }: { session: Session; ws: string; list: { id: string; name: string }; onClose: () => void; onDone: () => void }) {
+/** With `topic`, the people join that newsletter (Subscribers › Add) and must have agreed to get it. */
+export function ImportSheet({ session, ws, list, topic, onClose, onDone }: { session: Session; ws: string; list: { id: string; name: string }; topic?: string; onClose: () => void; onDone: () => void }) {
   const [mode, setMode] = useState<"file" | "paste">("file");
   const [file, setFile] = useState<{ name: string; csv: Csv; fields: Field[] } | null>(null);
   const [text, setText] = useState("");
@@ -51,14 +52,14 @@ export function ImportSheet({ session, ws, list, onClose, onDone }: { session: S
     });
   const noEmail = !!file && !file.fields.includes("email");
   const tooMany = !!file && file.csv.rows.length > MAX_ROWS;
-  const ready = mode === "file" ? !!file && !noEmail && !tooMany : !!text.trim();
+  const ready = (mode === "file" ? !!file && !noEmail && !tooMany : !!text.trim()) && (!topic || consent);
 
   const go = async () => {
     setBusy(true);
     setError("");
     try {
       const body = mode === "file" && file ? { rows: peopleFrom(file.csv, file.fields), fileName: file.name } : { text };
-      const r = await postJson<Result>(session, "/api/emails/import", { workspaceId: ws, listId: list.id, consent, ...body });
+      const r = await postJson<Result>(session, "/api/emails/import", topic ? { workspaceId: ws, topicId: topic, consent, ...body } : { workspaceId: ws, listId: list.id, consent, ...body });
       const notes = [
         r.held ? `${n(r.held)} ${r.held === 1 ? "person waits" : "people wait"} for an owner to add them, since they didn't agree to get email.` : "",
         r.skipped ? `${n(r.skipped)} ${r.skipped === 1 ? "row wasn't an email or was a repeat" : "rows weren't emails or were repeats"}.` : "",
@@ -67,8 +68,9 @@ export function ImportSheet({ session, ws, list, onClose, onDone }: { session: S
         r.fixed ? `${n(r.fixed)} misspelled ${r.fixed === 1 ? "domain was" : "domains were"} fixed, like gmial.com to gmail.com.` : "",
         r.shared ? `${n(r.shared)} ${r.shared === 1 ? "is a shared inbox" : "are shared inboxes"}, like info@.` : "",
       ].filter(Boolean);
-      if (notes.length) await tell(r.held ? "Waiting for an owner" : `Added ${n(r.added)}`, notes.join(" "));
-      else toast(`Added ${n(r.added)}`);
+      const added = topic ? (r.joined ?? 0) : r.added;
+      if (notes.length) await tell(r.held ? "Waiting for an owner" : `Added ${n(added)}`, notes.join(" "));
+      else toast(`Added ${n(added)}`);
       onDone();
     } catch (e) {
       setError(errorText(e));
@@ -78,7 +80,7 @@ export function ImportSheet({ session, ws, list, onClose, onDone }: { session: S
 
   return (
     <Sheet
-      title={`Import to ${list.name}`}
+      title={topic ? `Add to ${list.name}` : `Import to ${list.name}`}
       onClose={onClose}
       wide={!!file}
       footer={
@@ -154,7 +156,7 @@ export function ImportSheet({ session, ws, list, onClose, onDone }: { session: S
           </>
         )}
         <Checkbox on={consent} onChange={setConsent}>
-          They agreed to get email from us
+          {topic ? `They agreed to get ${list.name}` : "They agreed to get email from us"}
         </Checkbox>
         <ErrorNote message={error || (mode === "file" && noEmail ? "Pick which column holds the email." : mode === "file" && tooMany ? `This file has ${n(file!.csv.rows.length)} rows. Import up to 5,000 at a time.` : "")} />
       </div>

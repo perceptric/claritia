@@ -296,3 +296,23 @@ test("views, joins from a post and the app's numbers add up; the question after 
   assert.equal((await as<{ r: { answer: string } }>(s.member, `select publication_subscriber($1, $2) r`, [s.topic, ana.contact_id])).r.answer, "Founder");
   await refused(as(s.owner, `select publication_more_save($1, $2)`, [s.topic, { signup_question: { q: "Q", options: ["Only one"] } }]), "2 to 8");
 });
+
+test("the team adds people to a newsletter once each, and removes them", async () => {
+  const s = await setup();
+  const made = await one<{ r: { ids: string[] } }>(`select contacts_upsert($1, 'import', $2) r`, [s.ws, JSON.stringify([{ email: s.address("cy"), email_clean: s.address("cy"), basis: "opt_in" }, { email: s.address("di"), email_clean: s.address("di"), basis: "opt_in" }])]);
+  const ids = made.r.ids;
+  assert.equal((await one<{ n: number }>(`select publication_join_many($1, $2, 'import') n`, [s.topic, ids])).n, TWO);
+  assert.equal((await one<{ n: number }>(`select publication_join_many($1, $2, 'import') n`, [s.topic, ids])).n, 0, "a second time joins nobody");
+  await refused(q(`select publication_join_many($1, $2, 'embed')`, [s.topic, ids]), "Unknown source");
+  const other = randomUUID();
+  await q(`insert into workspaces (id, name) values ($1, 'Other')`, [other]);
+  const stranger = await one<{ r: { ids: string[] } }>(`select contacts_upsert($1, 'import', $2) r`, [other, JSON.stringify([{ email: "x@y.io", email_clean: "x@y.io" }])]);
+  assert.equal((await one<{ n: number }>(`select publication_join_many($1, $2, 'manual') n`, [s.topic, stranger.r.ids])).n, 0, "nobody from another workspace");
+  const onList = await one<{ n: number }>(`select count(*)::int n from list_members where list_id = $1 and contact_id = any($2)`, [s.list_id, ids]);
+  assert.equal(onList.n, TWO, "joining puts them on the newsletter's list");
+  const src = await one<{ s: string }>(`select source s from subscription_events where topic_id = $1 and contact_id = $2 and kind = 'joined'`, [s.topic, ids[0]]);
+  assert.equal(src.s, "import");
+  await as(s.member, `select publication_remove($1, $2)`, [s.topic, ids[0]]);
+  assert.equal((await one<{ st: string }>(`select status st from subscriptions where topic_id = $1 and contact_id = $2`, [s.topic, ids[0]])).st, "unsubscribed");
+  await refused(as(randomUUID(), `select publication_remove($1, $2)`, [s.topic, ids[1]]), "Newsletter not found");
+});

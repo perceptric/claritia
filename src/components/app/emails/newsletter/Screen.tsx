@@ -7,6 +7,8 @@ import type { NewsletterTab } from "@/lib/nav";
 import { Newsletter } from "../Newsletters";
 import { HomeTab } from "./HomeTab";
 import { PostsTab } from "./PostsTab";
+import { StatsTab } from "./StatsTab";
+import { SubscribersTab } from "./SubscribersTab";
 import { Shell, type ShellProps } from "./Shell";
 import { WelcomeScreen, WriterScreen } from "./WriterScreen";
 import { LiveScreen, PublishScreen } from "./Publish";
@@ -16,6 +18,8 @@ type ScreenProps = Omit<ShellProps, "tab"> & { tab: NewsletterTab; post?: string
 const TABS: Partial<Record<NewsletterTab, (p: ShellProps) => React.ReactNode>> = {
   home: (p) => <HomeTab {...p} />,
   posts: (p) => <PostsTab {...p} />,
+  subscribers: (p) => <SubscribersTab {...p} />,
+  stats: (p) => <StatsTab {...p} />,
 };
 
 export function NewsletterScreen(props: ScreenProps) {

@@ -52,3 +52,23 @@ test("the LinkedIn post always carries the link, once", () => {
   assert.equal(readLinkedin("Big news.", url), `Big news.\n\n${url}`);
   assert.equal(readLinkedin("", url), "");
 });
+
+test("the stats note reads the period's numbers and answers in one plain line", async () => {
+  const { statsNoteInput, readStatsNote, STATS_NOTE_MAX } = await import("../src/lib/newsletters/tia.ts");
+  const facts = { days: 30, subscribers: 120, joined: 14, joined_prev: 7, left: 1, views: 300, views_prev: 200, sent: 500, opened: 250, sent_prev: 400, opened_prev: 180, posts: [{ subject: "Why", views: 40, sent: 100, opened: 50, likes: 3, joined: 2 }], sources: [{ source: "post", n: 5 }] };
+  const input = JSON.parse(statsNoteInput(facts)) as { new_subscribers: number; posts: { title: string }[] };
+  assert.equal(input.new_subscribers, facts.joined);
+  assert.equal(input.posts[0]?.title, "Why");
+  assert.equal(readStatsNote('"New subscribers doubled.\n\nTry a referral push."'), "New subscribers doubled. Try a referral push.");
+  assert.equal(readStatsNote("x".repeat(STATS_NOTE_MAX * 2)).length, STATS_NOTE_MAX);
+  assert.equal(readStatsNote("  "), "");
+});
+
+test("where a subscriber came from reads as words", async () => {
+  const { cameFromWords } = await import("../src/components/app/emails/newsletter/data.ts");
+  assert.equal(cameFromWords({ source: "referral", at: "", post: null, referrer: "Ana", via: null }), "Referral from Ana");
+  assert.equal(cameFromWords({ source: "post", at: "", post: "Why we moved", referrer: null, via: null }), "A post: Why we moved");
+  assert.equal(cameFromWords({ source: "recommendation", at: "", post: null, referrer: null, via: "Field Notes" }), "Recommendation from Field Notes");
+  assert.equal(cameFromWords({ source: "embed", at: "", post: null, referrer: null, via: null }), "Signup form");
+  assert.equal(cameFromWords(null), "");
+});
