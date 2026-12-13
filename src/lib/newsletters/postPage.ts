@@ -198,3 +198,26 @@ export const POST_STYLE = `<style>
 .clr-end .clr-link{height:auto;padding:0;background:none;color:#5f5f5c;text-decoration:underline;font:13px Inter,system-ui,sans-serif;border-radius:0}
 .clr-end a:focus-visible,.clr-end button:focus-visible,.clr-end summary:focus-visible,.clr-end textarea:focus-visible{outline:2px solid #1f8a5b;outline-offset:2px}
 </style>`;
+
+export type UpgradePlan = { plan: string; label: string; price: string; every: string };
+
+/** The upgrade page: one form, a button per plan that opens Stripe Checkout; an email box for someone not signed in. */
+export function upgradePage(base: string, pub: PublicPub, o: { plans: UpgradePlan[]; key: string; next: string; askEmail: boolean }): string {
+  const rows = o.plans
+    .map((p) => `<div class="plan"><span class="pt"><span class="t">${esc(p.label)}</span><span class="p">${esc(p.price)} a ${esc(p.every)}</span></span><button type="submit" name="plan" value="${esc(p.plan)}">Subscribe</button></div>`)
+    .join("");
+  const email = o.askEmail
+    ? `<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="trap"><input type="email" name="email" required placeholder="you@example.com" aria-label="Email address" autocomplete="email" class="mail">`
+    : "";
+  const style = `<style>.plans{display:flex;flex-direction:column;gap:8px;margin:16px 0}.plans .mail{width:100%}.plan{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;box-shadow:0 0 0 1px var(--line)}.plan .pt{display:flex;flex-direction:column;flex:1;min-width:0}.plan .t{font-weight:600;overflow-wrap:anywhere}.plan .p{color:var(--muted);font-size:14px}</style>`;
+  const form = `<form method="post" action="${esc(`${base}/n/${pub.slug}/upgrade`)}" class="plans">${hidden("k", o.key)}${hidden("next", o.next)}${email}${rows}</form>`;
+  return notePage(`Support ${pub.name}`, "Get every post and keep the writing going.", `${style}${form}`, { name: pub.name, logo_url: pub.logo_url, home: `${base}${homePath(pub.slug)}` });
+}
+
+/** For a reader who pays already: a link to manage or cancel their plan. */
+export function paidAlreadyPage(base: string, pub: PublicPub, o: { key: string; next: string; canManage: boolean }): string {
+  const manage = o.canManage
+    ? `<form method="post" action="${esc(`${base}/n/${pub.slug}/upgrade`)}">${hidden("k", o.key)}${hidden("next", o.next)}${hidden("manage", "1")}<button type="submit" class="ghost">Manage your plan</button></form>`
+    : "";
+  return notePage("You're a paid subscriber", `Thanks for supporting ${pub.name}.`, `<div class="row">${manage}<a class="btn" href="${esc(`${base}${o.next}`)}">Back to reading</a></div>`, { name: pub.name, logo_url: pub.logo_url, home: `${base}${homePath(pub.slug)}` });
+}

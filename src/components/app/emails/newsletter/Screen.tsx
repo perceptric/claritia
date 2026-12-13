@@ -5,10 +5,13 @@
 
 import type { NewsletterTab } from "@/lib/nav";
 import { Newsletter } from "../Newsletters";
+import { GrowTab } from "./GrowTab";
 import { HomeTab } from "./HomeTab";
 import { PostsTab } from "./PostsTab";
+import { SettingsTab } from "./SettingsTab";
 import { StatsTab } from "./StatsTab";
 import { SubscribersTab } from "./SubscribersTab";
+import { WebsiteTab } from "./WebsiteTab";
 import { Shell, type ShellProps } from "./Shell";
 import { WelcomeScreen, WriterScreen } from "./WriterScreen";
 import { LiveScreen, PublishScreen } from "./Publish";
@@ -20,6 +23,9 @@ const TABS: Partial<Record<NewsletterTab, (p: ShellProps) => React.ReactNode>> =
   posts: (p) => <PostsTab {...p} />,
   subscribers: (p) => <SubscribersTab {...p} />,
   stats: (p) => <StatsTab {...p} />,
+  grow: (p) => <GrowTab {...p} />,
+  website: (p) => <WebsiteTab {...p} />,
+  settings: (p) => <SettingsTab {...p} />,
 };
 
 export function NewsletterScreen(props: ScreenProps) {

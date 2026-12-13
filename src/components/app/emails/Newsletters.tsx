@@ -465,7 +465,7 @@ function CopyRow({ label, value, copy, mono = false }: { label: string; value?: 
   );
 }
 
-function GrowCard({ pub }: { pub: Pub }) {
+export function GrowCard({ pub }: { pub: Pub }) {
   const [code, setCode] = useState(false);
   const base = origin();
   const snippet = embedSnippet(base, pub.slug, pub.name);
@@ -576,7 +576,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function SwitchRow({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
+export function SwitchRow({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 text-[13px] text-ink">
       <span>{label}</span>

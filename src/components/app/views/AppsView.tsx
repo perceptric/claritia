@@ -81,7 +81,7 @@ const GROUPS = [{ id: "recommended", label: "Recommended" }, ...CATS.filter((c) 
 export function AppsView(props: ViewProps) {
   const { sb, session, ws, role, navigate } = props;
   const [q, setQ] = useState("");
-  const [cat, setCat] = useState("all");
+  const [cat, setCat] = useState(props.id === "move" ? "move" : "all");
   const [assistant, setAssistant] = useState<Assistant | null>(null);
   const [asking, setAsking] = useState(false);
   const picked = useLoad(async () => ((must(await sb.from("workspaces").select("picked_tools").eq("id", ws.id).maybeSingle()) as { picked_tools?: string[] } | null)?.picked_tools ?? []), ws.id);

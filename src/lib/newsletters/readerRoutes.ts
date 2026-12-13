@@ -26,6 +26,7 @@ export const NOTES: Record<string, string> = {
   out: "You're signed out.",
   liked: "Thanks for the like.",
   posted: "Your comment is up.",
+  paid: "Thanks for subscribing. Paid posts open in a minute.",
 };
 
 export const noteFor = (code: string | null) => (code ? NOTES[code] : undefined);
