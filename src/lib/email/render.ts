@@ -38,6 +38,9 @@ export type Claimed = {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
 
+export const READER_LIKE = 0;
+export const READER_COMMENT = 1;
+
 export const linkBase = (env: NodeJS.ProcessEnv = process.env) => env.APP_URL?.trim().replace(/\/+$/, "") || "https://app.tryclaritia.com";
 
 export function renderMessage(m: Claimed, o: { base: string; secret?: string }): Outgoing {
@@ -60,6 +63,15 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
   // A newsletter issue's "Manage what you get" line (184): the same signed token opens the reader's preference page.
   html = html.replace(/\{\{preferences_url\}\}/g, `${o.base}/p/${unsubToken}`);
   text = text.replace(/\{\{unsubscribe_url\}\}/g, unsub).replace(/\{\{company_address\}\}/g, address);
+  // A post's Like, Comment and Share line (docs/newsletter-v3-plan.md): the like and comment links sign the reader in
+  // to the post's page, the share link carries their referral code.
+  if (html.includes("{{like_url}}") || html.includes("{{share_url}}")) {
+    const reader = (link: number) => `${o.base}/r/${makeToken({ kind: "reader", message: m.id, link }, o.secret)}`;
+    html = html
+      .replace(/\{\{like_url\}\}/g, reader(READER_LIKE))
+      .replace(/\{\{comment_url\}\}/g, reader(READER_COMMENT))
+      .replace(/\{\{share_url\}\}/g, `${o.base}/s/${makeToken({ kind: "share", message: m.id, link: 0 }, o.secret)}`);
+  }
   // A transactional email's {{fields}} are the API call's data; every other email's are the contact's merge fields.
   const fill = m.kind === "transactional" ? fillData : fillMerge;
   html = fill(html, htmlVars);

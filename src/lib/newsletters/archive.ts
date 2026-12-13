@@ -14,6 +14,11 @@ const PREF_END = "<!--/clr-pref-->";
 const WEB_BLOCK = /<!--clr-web-->[\s\S]*?<!--\/clr-web-->/g;
 // The same for the "Manage what you get" line at the end: "<!--clr-pref--><div>..</div><!--/clr-pref-->".
 const PREF_BLOCK = /<!--clr-pref-->[\s\S]*?<!--\/clr-pref-->/g;
+const ACT_START = "<!--clr-act-->";
+const ACT_END = "<!--/clr-act-->";
+// The Like, Comment and Share line: "<!--clr-act--><div>..</div><!--/clr-act-->".
+// https://regex101.com/?regex=%3C!--clr-act--%3E%5B%5Cs%5CS%5D*%3F%3C!--%5C%2Fclr-act--%3E&testString=%3C!--clr-act--%3E%3Cdiv%3Ex%3C%2Fdiv%3E%3C!--%2Fclr-act--%3E
+const ACT_BLOCK = /<!--clr-act-->[\s\S]*?<!--\/clr-act-->/g;
 // An opening body tag with any attributes: "<body style='margin:0'>" but not "<bodyx>".
 const BODY_OPEN = /<body(\s[^>]*)?>/i;
 const HEAD_CLOSE = /<\/head>/i;
@@ -31,15 +36,24 @@ export const webLinkBlock = (url: string) =>
 export const prefLinkBlock = () =>
   `${PREF_START}<div style="padding:12px 16px 20px;text-align:center;font:12px/1.5 -apple-system,Segoe UI,Arial,sans-serif;color:#6b7280"><a href="{{preferences_url}}" style="color:#6b7280;text-decoration:underline">Manage what you get</a></div>${PREF_END}`;
 
-export const stripWebLink = (html: string) => html.replace(WEB_BLOCK, "").replace(PREF_BLOCK, "");
+/** A post's Like, Comment and Share line, above "Manage what you get": the send fills each reader's own links. */
+export function postActionsBlock(comments: boolean): string {
+  const pill = (href: string, label: string) =>
+    `<a href="${href}" style="display:inline-block;margin:4px;padding:8px 16px;border-radius:999px;border:1px solid #e5e5e2;color:#0a0a0a;text-decoration:none;font:500 14px/1.2 -apple-system,Segoe UI,Arial,sans-serif">${label}</a>`;
+  const links = [pill("{{like_url}}", "Like"), comments ? pill("{{comment_url}}", "Comment") : "", pill("{{share_url}}", "Share")].join("");
+  return `${ACT_START}<div style="padding:16px 16px 4px;text-align:center">${links}</div>${ACT_END}`;
+}
+
+export const stripWebLink = (html: string) => html.replace(WEB_BLOCK, "").replace(PREF_BLOCK, "").replace(ACT_BLOCK, "");
 
 /** The issue with its "View in browser" link first in the body and "Manage what you get" last (once, however often
  * it's sent). */
-export function addWebLink(html: string, url: string): string {
+export function addWebLink(html: string, url: string, post?: { comments: boolean }): string {
   const clean = stripWebLink(html);
   const block = webLinkBlock(url);
   const top = BODY_OPEN.test(clean) ? clean.replace(BODY_OPEN, (b) => `${b}${block}`) : `${block}${clean}`;
-  return BODY_CLOSE.test(top) ? top.replace(BODY_CLOSE, `${prefLinkBlock()}</body>`) : `${top}${prefLinkBlock()}`;
+  const end = `${post ? postActionsBlock(post.comments) : ""}${prefLinkBlock()}`;
+  return BODY_CLOSE.test(top) ? top.replace(BODY_CLOSE, `${end}</body>`) : `${top}${end}`;
 }
 
 /** The web address of an issue sent to a newsletter. */
@@ -67,9 +81,10 @@ const FONT = "Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Aria
 const ROBOTS_OFF = `<meta name="robots" content="noindex">`;
 
 /** The subscribe box shown under an issue and on the archive's home. */
-export function subscribeBox(base: string, pub: PublicPub): string {
+export function subscribeBox(base: string, pub: PublicPub, from: { post?: string; ref?: string } = {}): string {
+  const extra = `${from.post ? `<input type="hidden" name="post" value="${esc(from.post)}">` : ""}${from.ref ? `<input type="hidden" name="ref" value="${esc(from.ref)}">` : ""}`;
   return `<form class="sub-form" action="${esc(base)}${subscribePath(pub.slug)}" method="post">
-<input type="hidden" name="source" value="archive"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="trap">
+<input type="hidden" name="source" value="archive">${extra}<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="trap">
 <input type="email" name="email" required placeholder="you@example.com" aria-label="Email address" autocomplete="email">
 <button type="submit">Subscribe</button></form>`;
 }
@@ -119,22 +134,22 @@ body{margin:0}
 </style>`;
 
 /** One issue as a web page: a slim line with the newsletter and the date, the issue as sent, then a subscribe card. */
-export function issuePage(base: string, pub: PublicPub, issue: PublicIssue): string {
+export function issuePage(base: string, pub: PublicPub, issue: PublicIssue, custom?: { foot: string; head: string; html?: string }): string {
   const home = `${base}${homePath(pub.slug)}`;
   const url = issueUrl(base, pub.slug, issue.subject, issue.id);
-  const body = publicIssueHtml(issue.html, home, issue.address);
+  const body = custom?.html ?? publicIssueHtml(issue.html, home, issue.address);
   const description = (issue.preheader || pub.description || `${issue.subject}, from ${pub.name}`).slice(0, 300);
   const rss = pub.rss_on === false ? null : `${base}${rssPath(pub.slug)}`;
-  const head = metaTags({ title: `${issue.subject} · ${pub.name}`, description, url, image: pub.logo_url, type: "article", noindex: pub.noindex, rss }) + `<meta property="article:published_time" content="${esc(issue.at)}">${ISSUE_STYLE}`;
+  const head = metaTags({ title: `${issue.subject} · ${pub.name}`, description, url, image: pub.logo_url, type: "article", noindex: pub.noindex, rss }) + `<meta property="article:published_time" content="${esc(issue.at)}">${ISSUE_STYLE}${custom?.head ?? ""}`;
   const bar = `<div class="clr-top"><div class="clr-top-in"><a class="clr-home" href="${esc(home)}">${logoTag(pub, 24)}<span>${esc(pub.name)}</span></a><time class="clr-date" datetime="${esc(issue.at)}">${esc(dateWords(issue.at))}</time></div></div>`;
-  const foot = `<div class="clr-end"><div class="clr-card"><h2>Get the next issue</h2><p>${esc(pub.description || `New issues of ${pub.name} by email.`)}</p>${subscribeBox(base, pub)}</div><a class="clr-more" href="${esc(home)}">More issues</a></div>`;
+  const foot = custom?.foot ?? `<div class="clr-end"><div class="clr-card"><h2>Get the next issue</h2><p>${esc(pub.description || `New issues of ${pub.name} by email.`)}</p>${subscribeBox(base, pub)}</div><a class="clr-more" href="${esc(home)}">More issues</a></div>`;
   const withHead = HEAD_CLOSE.test(body) ? body.replace(HEAD_CLOSE, `${head}</head>`) : `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body></html>`;
   const withBar = BODY_OPEN.test(withHead) ? withHead.replace(BODY_OPEN, (b) => `${b}${bar}`) : `${bar}${withHead}`;
   return BODY_CLOSE.test(withBar) ? withBar.replace(BODY_CLOSE, `${foot}</body>`) : `${withBar}${foot}`;
 }
 
 /** The archive's home: the newsletter, the subscribe box and every issue, newest first. */
-export function homePage(base: string, pub: PublicPub, issues: { id: string; subject: string; preheader: string; at: string }[]): string {
+export function homePage(base: string, pub: PublicPub, issues: { id: string; subject: string; preheader: string; at: string }[], ref = ""): string {
   const url = `${base}${homePath(pub.slug)}`;
   const description = (pub.description || `Every issue of ${pub.name}.`).slice(0, 300);
   const rss = pub.rss_on === false ? null : `${base}${rssPath(pub.slug)}`;
@@ -145,7 +160,7 @@ export function homePage(base: string, pub: PublicPub, issues: { id: string; sub
     : `<p class="none">The first issue is on its way.</p>`;
   return shell(
     metaTags({ title: pub.name, description, url, image: pub.logo_url, type: "website", noindex: pub.noindex, rss }),
-    `<header class="home">${logoTag(pub, 56)}<h1>${esc(pub.name)}</h1>${pub.description ? `<p class="lead">${esc(pub.description)}</p>` : ""}<div class="sub">${subscribeBox(base, pub)}</div></header><h2 class="label">${issues.length ? "Issues" : ""}</h2>${list}${rss ? `<p class="feed"><a href="${esc(rss)}">RSS</a></p>` : ""}`,
+    `<header class="home">${logoTag(pub, 56)}<h1>${esc(pub.name)}</h1>${pub.description ? `<p class="lead">${esc(pub.description)}</p>` : ""}<div class="sub">${subscribeBox(base, pub, { ref })}</div></header><h2 class="label">${issues.length ? "Issues" : ""}</h2>${list}${rss ? `<p class="feed"><a href="${esc(rss)}">RSS</a></p>` : ""}`,
   );
 }
 
@@ -191,7 +206,7 @@ a{color:inherit}
 input[type=email]{flex:1 1 220px;min-width:0;height:40px;padding:0 12px;border:0;border-radius:8px;box-shadow:0 0 0 1px var(--ring);font:14px ${FONT};background:var(--card);color:var(--ink);outline:none}
 button,.btn{display:inline-flex;align-items:center;justify-content:center;font:500 14px ${FONT};height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:var(--paper);cursor:pointer;text-decoration:none;transition:transform 140ms cubic-bezier(.2,.8,.2,1)}
 button:active,.btn:active{transform:scale(.96)}
-button.ghost{background:transparent;color:var(--ink);box-shadow:0 0 0 1px var(--ring)}
+button.ghost,.btn.ghost{background:transparent;color:var(--ink);box-shadow:0 0 0 1px var(--ring)}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 @media (prefers-reduced-motion:reduce){button,.btn{transition:none}}

@@ -57,7 +57,7 @@ export async function POST(request: Request) {
   if (paid?.error) return fail(paid.error, SERVER);
   const list = sendList(ask.audience, { free: p.list_id, paid: (paid?.data as string | null) ?? null });
   if (!list) return bad("This newsletter has no subscriber list.");
-  const html = p.archive_on ? addWebLink(built.html, url) : built.html;
+  const html = p.archive_on ? addWebLink(built.html, url, { comments: ask.comments !== "off" }) : built.html;
   const sent = await db.rpc("email_campaign_send", {
     p_ws: ws,
     p_user: auth.user.id,

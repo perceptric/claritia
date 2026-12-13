@@ -6,10 +6,12 @@
 import { createHash, createHmac } from "node:crypto";
 import { same } from "../sign.ts";
 
-export type LinkToken = { kind: "click" | "unsub" | "open"; message: string; link: number };
+export type LinkToken = { kind: "click" | "unsub" | "open" | "reader" | "share"; message: string; link: number };
 
 // Appended only: a token carries its kind's place in this list, so the places never change.
-const KINDS = ["click", "unsub", "open"] as const;
+// "reader" signs the message's reader in to the post's page (link 0 opens Like, 1 opens the comments); "share" opens
+// the post with the reader's referral code (docs/newsletter-v3-plan.md).
+const KINDS = ["click", "unsub", "open", "reader", "share"] as const;
 
 function linkKey(secret = process.env.SECRETS_KEY): Buffer {
   const s = secret?.trim();
