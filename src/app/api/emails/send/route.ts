@@ -7,6 +7,7 @@ import { isUuid } from "@/lib/uuid";
 import { bad, fail } from "@/lib/http";
 import { linkBase } from "@/lib/email/render";
 import { addWebLink, issueUrl } from "@/lib/newsletters/archive";
+import { knownSendError } from "@/lib/emails/sendErrors";
 
 // Send or schedule a campaign draft (docs/email-studio-plan.md Part 5): POST { workspaceId, emailId, lists, everyone,
 // topicId, sendAt, fromName, fromEmail, replyTo, spreadHours, smart }. The From address must be on one of the workspace's
@@ -59,8 +60,8 @@ export async function POST(request: Request) {
     p_values: { subject: row.data.subject, preheader: mail.preheader, html: mail.html, text: mail.text, links: mail.links, lists, everyone, topic_id: topic, send_at: at, ...sender, ab: test.ab },
   });
   if (error) {
-    const known = /Add a subject|The email is empty|Pick who gets it|Pick a time|Topic not found|List not found|Nobody is in that audience|Pick a verified domain|Keep the From name under 80 characters|Check the reply-to address|Spread it over 1 to 72 hours|Pick Intelligent Send or Gradual Send|Add a version B|Test up to 4 versions|Intelligent Send and Gradual Send don't work with an A\/B test|Test with 10% to 50%|Pick a wait of 1 to 48 hours|Pick the winner by clicks or opens|Add a subject to each version|Email not found|Each version needs at least 25 people in the test; this gives each \d+/.exec(error.message);
-    return known ? bad(`${known[0]}.`) : fail(error, 500);
+    const known = knownSendError(error.message);
+    return known ? bad(known) : fail(error, 500);
   }
   return Response.json(data);
 }

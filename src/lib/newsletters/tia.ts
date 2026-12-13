@@ -83,3 +83,26 @@ export function readRewrite(answer: string): string {
 }
 
 export const rewriteAsk = (how: RewriteHow, note: string) => (how === "ask" ? note.trim().slice(0, NOTE_MAX) : REWRITE_ASK[how]);
+
+// A LinkedIn post on the live page ---------------------------------------------------------------------------------------
+
+export const LINKEDIN_MAX = 3000;
+const POST_TEXT_MAX = 6000;
+
+export const LINKEDIN_SYSTEM = `You write a LinkedIn post that shares a newsletter post, in the writer's own voice.
+Open with one line that makes people stop, give two or three short paragraphs with the post's best idea, and end with
+the link on its own line. Plain text only: no Markdown, no hashtags unless the post uses them, at most one emoji.
+Under 1,200 characters. Answer with the LinkedIn post only.`;
+
+/** What the model reads: the post's title, subtitle, words and link, the words cut to a fixed length. */
+export function linkedinInput(p: { title: string; subtitle: string; text: string; url: string }): string {
+  const head = [`Title: ${p.title}`, p.subtitle ? `Subtitle: ${p.subtitle}` : "", `Link: ${p.url}`].filter(Boolean).join("\n");
+  return `${head}\n\n${p.text.trim().slice(0, POST_TEXT_MAX)}`;
+}
+
+/** The LinkedIn post in a model answer, with the link added when the model left it out. */
+export function readLinkedin(answer: string, url: string): string {
+  const post = readRewrite(answer).slice(0, LINKEDIN_MAX);
+  if (!post) return "";
+  return post.includes(url) ? post : `${post}\n\n${url}`;
+}

@@ -9,6 +9,7 @@ import { HomeTab } from "./HomeTab";
 import { PostsTab } from "./PostsTab";
 import { Shell, type ShellProps } from "./Shell";
 import { WelcomeScreen, WriterScreen } from "./WriterScreen";
+import { LiveScreen, PublishScreen } from "./Publish";
 
 type ScreenProps = Omit<ShellProps, "tab"> & { tab: NewsletterTab; post?: string };
 
@@ -19,6 +20,8 @@ const TABS: Partial<Record<NewsletterTab, (p: ShellProps) => React.ReactNode>> =
 
 export function NewsletterScreen(props: ScreenProps) {
   if (props.tab === "write" && props.post) return <WriterScreen key={props.post} {...props} post={props.post} />;
+  if (props.tab === "publish" && props.post) return <PublishScreen key={props.post} {...props} post={props.post} />;
+  if (props.tab === "live" && props.post) return <LiveScreen key={props.post} {...props} post={props.post} />;
   if (props.tab === "welcome") return <WelcomeScreen {...props} />;
   const body = TABS[props.tab];
   if (!body) return <Newsletter {...props} />;
