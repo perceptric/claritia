@@ -134,7 +134,7 @@ body{margin:0}
 </style>`;
 
 /** One issue as a web page: a slim line with the newsletter and the date, the issue as sent, then a subscribe card. */
-export function issuePage(base: string, pub: PublicPub, issue: PublicIssue, custom?: { foot: string; head: string; html?: string }): string {
+export function issuePage(base: string, pub: PublicPub, issue: PublicIssue, custom?: { foot: string; head: string; html?: string; top?: string }): string {
   const home = `${base}${homePath(pub.slug)}`;
   const url = issueUrl(base, pub.slug, issue.subject, issue.id);
   const body = custom?.html ?? publicIssueHtml(issue.html, home, issue.address);
@@ -144,7 +144,8 @@ export function issuePage(base: string, pub: PublicPub, issue: PublicIssue, cust
   const bar = `<div class="clr-top"><div class="clr-top-in"><a class="clr-home" href="${esc(home)}">${logoTag(pub, 24)}<span>${esc(pub.name)}</span></a><time class="clr-date" datetime="${esc(issue.at)}">${esc(dateWords(issue.at))}</time></div></div>`;
   const foot = custom?.foot ?? `<div class="clr-end"><div class="clr-card"><h2>Get the next issue</h2><p>${esc(pub.description || `New issues of ${pub.name} by email.`)}</p>${subscribeBox(base, pub)}</div><a class="clr-more" href="${esc(home)}">More issues</a></div>`;
   const withHead = HEAD_CLOSE.test(body) ? body.replace(HEAD_CLOSE, `${head}</head>`) : `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body></html>`;
-  const withBar = BODY_OPEN.test(withHead) ? withHead.replace(BODY_OPEN, (b) => `${b}${bar}`) : `${bar}${withHead}`;
+  const top = `${bar}${custom?.top ?? ""}`;
+  const withBar = BODY_OPEN.test(withHead) ? withHead.replace(BODY_OPEN, (b) => `${b}${top}`) : `${top}${withHead}`;
   return BODY_CLOSE.test(withBar) ? withBar.replace(BODY_CLOSE, `${foot}</body>`) : `${withBar}${foot}`;
 }
 

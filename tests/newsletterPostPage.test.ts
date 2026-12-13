@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addWebLink, publicIssueHtml } from "../src/lib/newsletters/archive.ts";
-import { joinedPage, lockedHtml, postFoot, teaserOf, type PostContext, type PostIssue } from "../src/lib/newsletters/postPage.ts";
+import { joinedPage, lockedHtml, postFoot, postHead, teaserOf, type PostContext, type PostIssue } from "../src/lib/newsletters/postPage.ts";
 import { cleanCode, withNote } from "../src/lib/newsletters/readerRoutes.ts";
 import { makeToken, readToken } from "../src/lib/email/track.ts";
 import { READER_COMMENT, READER_LIKE, renderMessage, type Claimed } from "../src/lib/email/render.ts";
@@ -93,7 +93,7 @@ test("the teaser is the opening only, as plain words", () => {
   };
   const t = teaserOf(doc);
   assert.deepEqual(t, ["Part one", "First bold & more", "Second"]);
-  const page = lockedHtml(issue(), t);
+  const page = lockedHtml(t);
   lacks(page, "secret ending");
   has(page, "First bold &amp; more");
 });
@@ -141,4 +141,16 @@ test("the page after signup ticks each recommendation, and asks its question onc
   const ask = joinedPage(BASE, { ...PUB, signup_question: q }, { token: "tok", pending: false, recs: [], answered: false });
   has(ask, 'name="answer" value="Work"');
   lacks(joinedPage(BASE, { ...PUB, signup_question: q }, { token: "tok", pending: false, recs: [], answered: true }), 'name="answer"');
+});
+
+test("the post page opens with its title, subtitle and byline, escaped, with the like and comment counts", () => {
+  const head = postHead({ ...PUB, byline: "Maya <b>" }, issue({ subject: "Tulips & more", preheader: "Plant deep" }));
+  has(head, "<h1>Tulips &amp; more</h1>");
+  has(head, "Plant deep");
+  has(head, "By Maya &lt;b&gt;");
+  lacks(head, "Maya <b>");
+  has(head, `aria-label="${LIKES} likes"`);
+  has(postHead({ ...PUB, byline: "By the team" }, issue()), ">By the team<", "no By By");
+  has(postHead({ ...PUB, byline: null }, issue()), "By Field Notes", "the name when there's no byline");
+  lacks(postHead(PUB, issue({ comments_mode: "off" })), "#comments", "no comment count when comments are off");
 });

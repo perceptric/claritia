@@ -44,10 +44,19 @@ export function teaserOf(rawDoc: unknown): string[] {
   }, []);
 }
 
-/** The page a paid post shows people who don't pay: its title, subtitle and opening, then the cut. */
-export function lockedHtml(issue: PublicIssue, teaser: string[]): string {
+/** The page a paid post shows people who don't pay: its opening, then the cut (the title is in postHead). */
+export function lockedHtml(teaser: string[]): string {
   const paras = teaser.map((t) => `<p>${esc(t)}</p>`).join("");
-  return `<!doctype html><html lang="en"><head></head><body><article class="clr-locked"><h1>${esc(issue.subject)}</h1>${issue.preheader ? `<p class="clr-sub">${esc(issue.preheader)}</p>` : ""}<div class="clr-teaser">${paras}</div></article></body></html>`;
+  return `<!doctype html><html lang="en"><head></head><body><article class="clr-locked"><div class="clr-teaser">${paras}</div></article></body></html>`;
+}
+
+/** Above the post: its title, subtitle, and the byline with the date, likes and comments. */
+export function postHead(pub: PublicPub & { byline?: string | null }, issue: PostIssue): string {
+  const by = (pub.byline || pub.name).trim();
+  const who = by.toLowerCase().startsWith("by ") ? by : `By ${by}`;
+  const comments = issue.comments.reduce((n, c) => n + 1 + (c.replies?.length ?? 0), 0);
+  const talk = issue.comments_mode === "off" ? "" : `<a href="#comments" aria-label="${comments} comments">${BUBBLE}<span>${comments}</span></a>`;
+  return `<header class="clr-head"><h1>${esc(issue.subject)}</h1>${issue.preheader ? `<p class="clr-sub">${esc(issue.preheader)}</p>` : ""}<div class="clr-by"><span class="clr-byname">${esc(who)}</span><time datetime="${esc(issue.at)}">${esc(dateWords(issue.at))}</time><a href="#like" aria-label="${issue.likes} likes">${HEART}<span>${issue.likes}</span></a>${talk}</div></header>`;
 }
 
 const HEART = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.3 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/></svg>`;
@@ -159,8 +168,14 @@ const JOINED_STYLE = `
 /** The post page's own styles, added to the issue's. Light colors, like the issue they sit under. */
 export const POST_STYLE = `<style>
 .clr-locked{max-width:600px;margin:40px auto 0;padding:0 16px;font:17px/1.7 Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#0a0a0a}
-.clr-locked h1{font-size:32px;line-height:1.15;letter-spacing:-.025em;margin:0 0 8px;overflow-wrap:anywhere}
-.clr-locked .clr-sub{font-size:19px;color:#5f5f5c;margin:0 0 24px}
+.clr-head{max-width:600px;margin:40px auto 24px;padding:0 16px;font:16px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;color:#0a0a0a}
+.clr-head h1{font-size:34px;line-height:1.15;letter-spacing:-.025em;font-weight:700;margin:0 0 8px;overflow-wrap:anywhere}
+.clr-head .clr-sub{font-size:19px;line-height:1.4;color:#5f5f5c;margin:0 0 20px;overflow-wrap:anywhere}
+.clr-by{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:12px 0;border-top:1px solid #ececea;border-bottom:1px solid #ececea;font-size:14px;color:#5f5f5c}
+.clr-by .clr-byname{color:#0a0a0a;font-weight:500;overflow-wrap:anywhere}
+.clr-by a{display:inline-flex;align-items:center;gap:5px;color:#5f5f5c;text-decoration:none}
+.clr-by a:hover{color:#0a0a0a}
+.clr-by a:focus-visible{outline:2px solid #1f8a5b;outline-offset:2px;border-radius:4px}
 .clr-teaser{max-height:320px;overflow:hidden;color:#3b3b39}
 .clr-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 24px}
 .clr-inline{display:inline;margin:0}

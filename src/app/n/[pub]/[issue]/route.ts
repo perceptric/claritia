@@ -3,7 +3,7 @@ import { linkBase } from "@/lib/email/render";
 import { looksLikeScanner } from "@/lib/email/track";
 import { issuePage, issueUrl, notePage, PAGE_HEADERS, type PublicPub } from "@/lib/newsletters/archive";
 import { issueKey } from "@/lib/newsletters/paths";
-import { lockedHtml, postFoot, POST_STYLE, teaserOf, type MorePost, type PostIssue } from "@/lib/newsletters/postPage";
+import { lockedHtml, postFoot, postHead, POST_STYLE, teaserOf, type MorePost, type PostIssue } from "@/lib/newsletters/postPage";
 import { formKey } from "@/lib/newsletters/reader";
 import { cleanCode, currentReader, MOVED, NOT_FOUND, noteFor, paidOn } from "@/lib/newsletters/readerRoutes";
 
@@ -13,7 +13,7 @@ import { cleanCode, currentReader, MOVED, NOT_FOUND, noteFor, paidOn } from "@/l
 // anyone not paying. The page differs per reader, so nothing caches it.
 
 const notFound = () => new Response(notePage("Not found", "This post isn't here."), { status: NOT_FOUND, headers: { ...PAGE_HEADERS, "Cache-Control": "no-store" } });
-type Found = { publication: PublicPub & { topic_id: string }; issue: PostIssue; more: MorePost[] };
+type Found = { publication: PublicPub & { topic_id: string; byline?: string | null }; issue: PostIssue; more: MorePost[] };
 
 export async function GET(request: Request, { params }: { params: Promise<{ pub: string; issue: string }> }) {
   const { pub, issue } = await params;
@@ -49,7 +49,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
     note: noteFor(asked.searchParams.get("n")),
     paidOn: paid,
   });
-  const html = locked ? lockedHtml(post, teaserOf((doc as { doc: unknown } | null)?.doc)) : undefined;
+  const html = locked ? lockedHtml(teaserOf((doc as { doc: unknown } | null)?.doc)) : undefined;
   const robots: Record<string, string> = p.noindex ? { "X-Robots-Tag": "noindex" } : {};
-  return new Response(issuePage(base, p, post, { foot, head: POST_STYLE, html }), { headers: { ...PAGE_HEADERS, ...robots, "Cache-Control": "private, no-store" } });
+  return new Response(issuePage(base, p, post, { foot, head: POST_STYLE, html, top: postHead(p, post) }), { headers: { ...PAGE_HEADERS, ...robots, "Cache-Control": "private, no-store" } });
 }
