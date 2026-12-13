@@ -169,7 +169,7 @@ test("an unsubscribed person never gets the next issue; the archive shows only s
   const all = JSON.stringify({ home, page });
   ["ana", "ben", "stray"].forEach((name) => assert.ok(!all.includes(s.address(name)), `no address of ${name}`));
   assert.ok(page.issue.html.includes("{{first_name|reader}}"), "the issue as written, never one person's copy");
-  assert.deepEqual(Object.keys(page.issue).sort(), ["address", "at", "html", "id", "preheader", "subject"]);
+  assert.deepEqual(Object.keys(page.issue).sort(), ["address", "at", "comments", "comments_mode", "html", "id", "likes", "preheader", "subject", "web_read"]);
 
   // Hidden: gone from the list and its page; archive off: nothing at all.
   await as(s.member, `select newsletter_issue_hide($1, true)`, [one1]);
