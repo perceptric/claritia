@@ -68,8 +68,8 @@ type Loc = { route: Route; id: string };
 const WITH_ID = new Set<Route>(["forms", "workflows"]);
 
 const readLoc = (): Loc => {
-  const [, first = "", id = "", rest = ""] = window.location.pathname.split("/");
-  const r = resolveRoute(first, rest ? `${id}/${rest}` : id);
+  const [, first = "", ...parts] = window.location.pathname.split("/");
+  const r = resolveRoute(first, parts.join("/"));
   const [a = ""] = r.id.split("/");
   // Settings pages: /settings/<page>.
   if (r.route === "settings") return { route: r.route, id: /^[a-z_]{2,30}$/.test(a) ? a : "" };

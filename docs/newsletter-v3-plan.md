@@ -55,7 +55,7 @@ Pages stay server-made HTML with `script-src 'none'`. Every action is a plain fo
 - Referral links `/n/<slug>/r/<code>`: every subscriber has one; signups through it count for them.
 - Paid: `/n/<slug>/upgrade` opens Stripe Checkout on the team's own Stripe account (Connect, as paid meetings).
 
-## Data (migrations 191 to 194)
+## Data (migrations 191 to 195)
 
 - 191 posts: `posts` (email_id, subtitle, audience everyone/paid/web, read everyone/paid, comments everyone/paid/off,
   published_at, author), `post_views` (email_id, day, n), `post_likes`, `post_comments` (with replies, hidden),
@@ -85,8 +85,29 @@ service key through functions that never return another reader's email.
   reader to paid and back; views skip the team.
 - Unit: the writer's doc mapping both ways keeps every block; addresses round-trip in `nav.ts`; public pages escape
   everything; reader cookies can't be forged.
-- Browser (`scripts/newsletters-check.ts`): write a post, publish to the web only, like and comment as a reader,
-  subscribe and pick a recommendation; nothing spills at 375 to 1440, light and dark.
+- Browser (`scripts/newsletters-v3-check.ts`): a new newsletter opens on its own menu; every tab loads from its own
+  address at 375, 768 and 1440px in light and dark with nothing spilling; New post opens the writer; Website saves the
+  question after signup; Settings saves the name; the public site and the upgrade page answer. The older
+  `scripts/newsletters-check.ts` covers v2's single page, which the menu replaced.
+
+## What was built (S1 to S8)
+
+- 191 to 194: posts, readers, likes, comments, views, recommendations, referrals, paid. 195: `publication_more_save`
+  (byline, the question after signup, recommendable), Home, Subscribers, Stats, `publication_join_many` (import and
+  Add people straight into a newsletter, consent required) and `publication_remove`.
+- Paid: `/n/<slug>/upgrade` lists the plans. A signed-in reader pays as themselves; anyone else types their email,
+  which subscribes them (with the confirm email when double opt-in is on) and opens Stripe Checkout as a subscription
+  on the team's own account (`src/lib/newsletters/paidServer.ts`). A paying reader gets Manage your plan (the billing
+  portal). `customer.subscription.created/updated/deleted` and `invoice.paid` come back through the Connect webhook
+  (`src/lib/meetings/payServer.ts` sends them to `handlePaidEvent` in `src/lib/newsletters/paid.ts` first) and call
+  `paid_apply` or `paid_event_add`. Events without the newsletter's metadata stay with meetings and forms.
+- App: Home, Posts, Subscribers, Stats, Grow, Website, Settings, each at `/emails/newsletters/<topic>/<tab>`. The
+  old Settings sheet is the Settings tab; the archive switches, About, byline and the signup question are Website.
+- Fixed on the way: the app read only three parts of an address, so a tab or post opened from its own address (or on
+  reload) fell back to Home. `readLoc` in `src/components/app/ClientApp.tsx` now keeps every part.
+- Checks: 1,603 unit tests and 531 pg tests pass on a fresh database; the 8 pg failures left (CRM lead move, a wrong
+  password, a meeting's booked emails, two routing cases, send order, two workflow defaults) fail the same on main
+  and aren't part of this work. `npm run build` passes.
 
 ## Running cost
 
