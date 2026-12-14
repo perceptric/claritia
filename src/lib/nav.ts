@@ -1,10 +1,10 @@
 import { isUuid } from "./uuid.ts";
 // The sidebar (docs/email-canvas-plan.md Part A): Forms, then each page of Meetings and of Emails as its own item under
 // a small label, and Settings at the very bottom. Each item is a route and a page, with its own address; the pages
-// have no tab rows. The app opens on Home (docs/audienceful-gaps-plan.md G9). Old addresses keep working: they forward to
+// have no tab rows. The app opens on Forms (Home is gone). Old addresses keep working: they forward to
 // their new page, and the removed CRM, Enrichment, Scoring and Visitors open Forms.
 
-export type Route = "home" | "meetings" | "workflows" | "routing" | "forms" | "scheduling" | "emails" | "apps" | "settings";
+export type Route = "meetings" | "workflows" | "routing" | "forms" | "scheduling" | "emails" | "apps" | "settings";
 
 /** "main": the four sections, at the top. "settings": Settings, at the bottom of the sidebar. */
 export type GroupKey = "main" | "settings";
@@ -35,7 +35,6 @@ const pageItem = (section: NavSection, route: Route, page: string, label: string
  * there. Routing has no item of its own: its old addresses open where its parts went (resolveRoute).
  */
 export const NAV: NavItem[] = [
-  item("main", "home", "Home"),
   item("main", "forms", "Forms"),
   pageItem("meetings", "scheduling", "types", "Meeting types"),
   pageItem("meetings", "scheduling", "upcoming", "Upcoming"),
@@ -54,7 +53,7 @@ export const NAV: NavItem[] = [
 
 const ROUTES = new Set<string>([...NAV.map((n) => n.route), "meetings", "routing"]);
 
-export const defaultRoute: Route = "home";
+export const defaultRoute: Route = "forms";
 
 /**
  * The sidebar item an address belongs to: the route and its page. One meeting lights Upcoming, a routing page lights

@@ -113,7 +113,7 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
     navigate("forms", saved.formId);
   };
   const importGoogle = async (resume?: string) => {
-    const typed = resume ?? (await askLines("Import a form", { placeholder: "A Google Forms, Typeform or Tally link, or a form from ChatGPT", ok: "Import" }));
+    const typed = resume ?? (await askLines("Import a form", { placeholder: "Paste a Google Forms, Typeform or Tally link, or paste the questions", ok: "Import" }));
     const link = typed?.trim() ?? "";
     if (!link) return;
     const tool = /\s/.test(link) ? undefined : formLink(link)?.tool;

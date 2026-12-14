@@ -80,8 +80,8 @@ export function DialogHost() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder={req.placeholder}
-              rows={8}
-              className="w-full rounded-md bg-card shadow-input px-3 py-2 font-mono text-[12.5px] outline-none"
+              rows={4}
+              className="w-full resize-y rounded-md bg-card shadow-input px-3 py-2.5 text-[13.5px] leading-relaxed outline-none placeholder:text-faint"
             />
           ) : null}
           {req.kind === "text" ? (

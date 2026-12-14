@@ -25,7 +25,7 @@ export const IN_SM = "h-[30px] w-full min-w-0 rounded-md bg-card shadow-input px
 /** A small text box with its own width (set beside it). */
 export const IN_FIT = IN_SM.replace("w-full ", "");
 export const AREA = "w-full min-w-0 resize-y rounded-md bg-card shadow-input px-[10px] py-[8px] text-[13px] leading-normal text-ink outline-none placeholder:text-faint";
-export const EYEBROW = "font-mono text-[10.5px] tracking-[0.06em] text-muted uppercase";
+export const EYEBROW = "text-[12.5px] font-medium text-muted";
 export const CARD = "rounded-[10px] bg-card shadow-rest";
 /** A row in a card: what it is on the left, the control on the right. */
 export const CROW = "flex min-h-[52px] items-center gap-[12px] border-t border-line px-[16px] py-[12px] first:border-t-0 max-[860px]:flex-wrap";

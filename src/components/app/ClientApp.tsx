@@ -29,7 +29,6 @@ import { isUuid } from "@/lib/uuid";
 
 // Each section loads its own code when first opened (or when its sidebar item is hovered), so the app starts small.
 const LOADERS = {
-  home: () => import("./views/HomeView").then((m) => m.HomeView),
   apps: () => import("./views/AppsView").then((m) => m.AppsView),
   meetings: () => import("./meetings/MeetingsView").then((m) => m.MeetingsView),
   routing: () => import("./routing/RoutingView").then((m) => m.RoutingView),
@@ -50,7 +49,6 @@ const VIEWS: Record<ViewRoute, React.ComponentType<ViewProps>> = {
   emails: dynamic(LOADERS.emails, { ssr: false, loading }),
   forms: dynamic(LOADERS.forms, { ssr: false, loading }),
   settings: dynamic(LOADERS.settings, { ssr: false, loading }),
-  home: dynamic(LOADERS.home, { ssr: false, loading }),
   apps: dynamic(LOADERS.apps, { ssr: false, loading }),
 };
 const viewOf = (r: Route): ViewRoute => (r in LOADERS ? (r as ViewRoute) : "settings");
@@ -324,7 +322,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
         wsId={ws.id}
         workspaces={workspaces}
         onPickWorkspace={pickWorkspace}
-        start={route === "home" ? null : <GetStarted sb={sb} ws={ws} navigate={navigate} />}
+        start={<GetStarted sb={sb} ws={ws} navigate={navigate} />}
         email={email}
         theme={theme}
         onTheme={flip}

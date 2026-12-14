@@ -17,21 +17,21 @@ import {
   teamsPage,
 } from "../src/lib/nav.ts";
 
-test("the sidebar is Home, Forms, Meetings and Email (Workflows, Newsletters, Transactional, Audiences, Analytics, Brand), with Apps and Settings at the bottom", () => {
+test("the sidebar is Forms, Meetings and Email (Workflows, Newsletters, Transactional, Audiences, Analytics, Brand), with Apps and Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Home", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Workflows", "Newsletters", "Transactional", "Audiences", "Analytics", "Brand", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Workflows", "Newsletters", "Transactional", "Audiences", "Analytics", "Brand", "Apps", "Settings"]);
   assert.deepEqual(NAV.filter((n) => n.section === "meetings").map((n) => n.page), SCHEDULING_TABS.map((t) => t.value), "every Meetings page is an item");
   assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.page || "campaigns"), EMAILS_TABS.map((t) => t.value), "every Emails page is an item");
   assert.deepEqual(EMAILS_TABS.map((t) => t.label), ["Workflows", "Newsletters", "Transactional", "Audiences", "Analytics", "Brand"]);
   assert.deepEqual(by("settings"), ["Apps", "Settings"]);
-  // The CRM, Enrichment, Scoring, Segments and Visitors are gone: their addresses open Home.
+  // The CRM, Enrichment, Scoring, Segments and Visitors are gone: their addresses open Forms.
   for (const gone of ["contacts", "companies", "opportunities", "objects", "enrichment", "scoring", "segments", "visitors", "signals", "leads", "people", "accounts"])
-    assert.deepEqual(resolveRoute(gone, "11111111-1111-4111-8111-111111111111"), { route: "home", id: "" }, gone);
-  assert.equal(defaultRoute, "home");
+    assert.deepEqual(resolveRoute(gone, "11111111-1111-4111-8111-111111111111"), { route: "forms", id: "" }, gone);
+  assert.equal(defaultRoute, "forms");
   assert.equal(new Set(NAV.map((n) => `${n.route}/${n.page}`)).size, NAV.length, "one item per page");
   assert.equal(new Set(NAV.map((n) => n.key)).size, NAV.length, "keys are unique");
   assert.deepEqual(ROUTING_TABS.map((t) => t.label), ["Policies", "Teams", "Activity"]);
@@ -71,8 +71,8 @@ test("old addresses open their new home", () => {
   assert.equal(emailsPage("").page, "automations");
   assert.deepEqual(resolveRoute("templates", ""), { route: "emails", id: "automations" });
   // Pages and Ads are gone.
-  assert.deepEqual(resolveRoute("pages", ""), { route: "home", id: "" });
-  assert.deepEqual(resolveRoute("ads", "x"), { route: "home", id: "" });
+  assert.deepEqual(resolveRoute("pages", ""), { route: "forms", id: "" });
+  assert.deepEqual(resolveRoute("ads", "x"), { route: "forms", id: "" });
   // Booking forms are forms.
   assert.deepEqual(resolveRoute("scheduling", "forms"), { route: "forms", id: "" });
   const id = "0b7c6a8e-1f2d-4c3b-9a8e-7d6c5b4a3f21";
@@ -133,7 +133,7 @@ test("Inbound's old addresses open their new home", () => {
 });
 
 test("the testing screens and unknown addresses open Forms, where the app starts", () => {
-  for (const old of ["tests", "blocks", "map", "runs", "environments", "schedules", "approvals", "insights", "nope", ""]) assert.deepEqual(resolveRoute(old, "x"), { route: "home", id: "" });
+  for (const old of ["tests", "blocks", "map", "runs", "environments", "schedules", "approvals", "insights", "nope", ""]) assert.deepEqual(resolveRoute(old, "x"), { route: "forms", id: "" });
 });
 
 test("current addresses keep their record", () => {
@@ -229,7 +229,7 @@ test("Apps holds Integrations, and its old addresses open it (docs/audienceful-g
   assert.deepEqual(resolveRoute("integrations", ""), { route: "apps", id: "" });
   assert.deepEqual(resolveRoute("scheduling", "payments"), { route: "apps", id: "" });
   assert.equal(activeItem("apps")?.label, "Apps");
-  assert.equal(activeItem("home")?.label, "Home");
+  assert.ok(!NAV.some((n) => n.label === "Home"), "Home is gone");
 });
 
 test("Transactional and Analytics are Email pages (G6, G8)", () => {

@@ -99,7 +99,6 @@ try {
   }
 
   const pages: { name: string; path: string; ready: string }[] = [
-    { name: "home", path: "/home", ready: "This week" },
     { name: "analytics", path: "/emails/analytics", ready: "People on your lists" },
     { name: "transactional", path: "/emails/transactional", ready: "Transactional" },
     { name: "apps", path: "/apps", ready: "Move from another tool" },
@@ -134,8 +133,8 @@ try {
   await shot("move-kit");
 
   // Ask Tia: the pill opens the panel; a question is answered and kept.
-  await page.goto(`${base}/home`);
-  await page.getByText("This week").waitFor({ timeout: 30_000 });
+  await page.goto(`${base}/forms`);
+  await page.getByRole("button", { name: "Ask Tia anything" }).waitFor({ timeout: 30_000 });
   await page.getByRole("button", { name: "Ask Tia anything" }).click();
   const panel = page.getByRole("complementary", { name: "Ask Tia" });
   await panel.waitFor({ timeout: 10_000 });
@@ -154,16 +153,16 @@ try {
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1440, height: 900 });
 
-  // Home in dark.
+  // Forms in dark.
   await page.evaluate(() => localStorage.setItem("claritia:theme", "dark"));
-  await page.goto(`${base}/home`);
-  await page.getByText("This week").waitFor({ timeout: 30_000 });
+  await page.goto(`${base}/forms`);
+  await page.getByRole("heading", { name: "Forms" }).waitFor({ timeout: 30_000 });
   check((await page.evaluate(() => document.documentElement.dataset.theme)) === "dark", "dark mode is on");
   for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.waitForTimeout(500);
     const out = await spills();
-    check(out.length === 0, `nothing spills on Home in dark at ${width}px (${out.join(", ")})`);
+    check(out.length === 0, `nothing spills on Forms in dark at ${width}px (${out.join(", ")})`);
     await shot(`home-dark-${width}`);
   }
   check(errors.length === 0, `no errors on the page (${errors.join(" | ").slice(0, 300)})`);

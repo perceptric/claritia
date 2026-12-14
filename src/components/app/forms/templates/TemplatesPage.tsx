@@ -141,10 +141,8 @@ const LONG = TEMPLATES.filter((t) => t.schema.pages.length >= 4)
   .slice(0, 12);
 
 
-/** The menus that are dropdowns over the grid, as on the website: what it does next, features, layout and length. */
-const DROPS: Menu[] = ["does", "feature", "layout", "length"];
-/** The menus on the side: nested ones (categories in families, sub-industries in industries) under their parent. */
-const RAIL = MENUS.filter((m) => m.id !== "category" && m.id !== "sub" && !DROPS.includes(m.id));
+/** Every menu is a dropdown over the grid: category, industry, team, what it does next, features, layout and length. */
+const DROPS: Menu[] = ["family", "industry", "team", "does", "feature", "layout", "length"];
 
 /** The dropdown menus over the grid: each picks several values, and its button counts the picks. */
 function Drops({ picks, setPicks, counts }: { picks: Picks; setPicks: (p: Picks) => void; counts: ReturnType<typeof menuCounts> }) {
@@ -193,110 +191,6 @@ function toggle(p: Picks, m: Menu, v: string): Picks {
   const out = { ...p, [m]: next };
   if (!next.length) delete out[m];
   return out;
-}
-
-function Row({ label, n, on, onClick, nested, open, onOpen }: { label: string; n: number; on: boolean; onClick: () => void; nested?: boolean; open?: boolean; onOpen?: () => void }) {
-  return (
-    <span className={`flex h-[30px] items-center rounded-full ${on ? "bg-hover" : "hover:bg-hover"} ${nested ? "pl-[18px]" : ""}`}>
-      <button
-        type="button"
-        aria-pressed={on}
-        onClick={onClick}
-        disabled={!n && !on}
-        className={`flex h-full min-w-0 flex-1 items-center justify-between gap-[8px] pl-[10px] text-left text-[13px] disabled:opacity-40 ${onOpen ? "" : "pr-[10px]"} ${on ? "font-medium text-ink" : "text-body hover:text-ink"}`}
-      >
-        <span className="flex min-w-0 items-center gap-[8px]">
-          <span aria-hidden="true" className={`flex size-[14px] shrink-0 items-center justify-center rounded-[4px] border ${on ? "border-ink bg-ink text-card" : "border-line-strong"}`}>
-            {on ? <Ic n="check" /> : null}
-          </span>
-          <span className="truncate">{label}</span>
-        </span>
-        <span className="text-[11.5px] text-faint tabular-nums">{n}</span>
-      </button>
-      {onOpen ? (
-        <button
-          type="button"
-          aria-label={open ? `Hide ${label}` : `Show ${label}`}
-          aria-expanded={open}
-          onClick={onOpen}
-          className="flex size-[26px] shrink-0 items-center justify-center rounded-full text-faint hover:text-ink"
-        >
-          <span className={`transition-transform duration-[120ms] ${open ? "" : "-rotate-90"}`}>
-            <Ic n="chev" />
-          </span>
-        </button>
-      ) : null}
-    </span>
-  );
-}
-
-/** The menus: each folds open, with its values and what picking one would show. */
-function Menus({ picks, setPicks, counts }: { picks: Picks; setPicks: (p: Picks) => void; counts: ReturnType<typeof menuCounts> }) {
-  const [shut, setShut] = useState<Record<string, boolean>>({});
-  const [opened, setOpened] = useState<Record<string, boolean>>({});
-  const shown = useMemo(() => Object.fromEntries(MENUS.map((m) => [m.id, shownValues(m.id)])) as Record<Menu, ReturnType<typeof shownValues>>, []);
-  return (
-    <div className="flex flex-col gap-[10px]">
-      {RAIL.map((m) => {
-        const values = shown[m.id];
-        if (!values.length) return null;
-        const isShut = shut[m.id] && !picks[m.id]?.length;
-        return (
-          <section key={m.id} className="flex flex-col gap-[1px]">
-            <button
-              type="button"
-              aria-expanded={!isShut}
-              onClick={() => setShut((x) => ({ ...x, [m.id]: !isShut }))}
-              className={`${EYEBROW} flex h-[26px] items-center justify-between px-[10px] text-left hover:text-ink`}
-            >
-              {m.label}
-              <span className={`transition-transform duration-[120ms] ${isShut ? "-rotate-90" : ""}`}>
-                <Ic n="chev" />
-              </span>
-            </button>
-            {isShut
-              ? null
-              : values.map((v) => {
-                  const kids = m.nested ? shown[m.nested].filter((k) => k.parent === v.id) : [];
-                  const kidOn = !!m.nested && kids.some((k) => picks[m.nested!]?.includes(k.id));
-                  const open = !!opened[`${m.id}:${v.id}`] || kidOn;
-                  const on = !!picks[m.id]?.includes(v.id);
-                  const n = counts[m.id][v.id] ?? 0;
-                  if (!n && !on && !kidOn) return null;
-                  return (
-                    <div key={v.id} className="flex flex-col gap-[1px]">
-                      <Row
-                        label={v.label}
-                        n={n}
-                        on={on}
-                        onClick={() => setPicks(toggle(picks, m.id, v.id))}
-                        {...(kids.length
-                          ? {
-                              open,
-                              onOpen: () =>
-                                setOpened((x) => ({
-                                  ...x,
-                                  [`${m.id}:${v.id}`]: !open,
-                                })),
-                            }
-                          : {})}
-                      />
-                      {open
-                        ? kids.map((k) => {
-                            const kn = counts[m.nested!][k.id] ?? 0;
-                            const kon = !!picks[m.nested!]?.includes(k.id);
-                            if (!kn && !kon) return null;
-                            return <Row key={k.id} nested label={k.label} n={kn} on={kon} onClick={() => setPicks(toggle(picks, m.nested!, k.id))} />;
-                          })
-                        : null}
-                    </div>
-                  );
-                })}
-          </section>
-        );
-      })}
-    </div>
-  );
 }
 
 /**
@@ -504,7 +398,6 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
   const [picks, setPicks] = useState<Picks>(() => (typeof window === "undefined" ? {} : picksFromQuery(new URLSearchParams(window.location.search))));
   const [sort, setSort] = useState<Sort>("popular");
   const [text, setText] = useState("");
-  const [filters, setFilters] = useState(false);
   // ?kit=<id> (the website's starter kits) opens that kit.
   const [kitOpen, setKitOpen] = useState<Kit | null>(() => (typeof window === "undefined" ? null : (kitById(new URLSearchParams(window.location.search).get("kit") ?? "") ?? null)));
   const season = useMemo(() => inSeason(new Date().getMonth() + 1).slice(0, 8), []);
@@ -592,18 +485,6 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
     setPicks({});
     setText("");
   };
-  const all = (
-    <button
-      type="button"
-      aria-pressed={!tags.length && !text}
-      onClick={clear}
-      className={`flex h-[30px] items-center justify-between gap-[8px] rounded-full px-[10px] text-left text-[13px] ${!tags.length && !text ? "bg-hover font-medium text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
-    >
-      <span>All form templates</span>
-      <span className="text-[11.5px] text-faint tabular-nums">{TEMPLATES.length}</span>
-    </button>
-  );
-
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-[48px] shrink-0 items-center gap-[8px] border-b border-line pr-[12px] pl-[16px] text-[14px] font-medium">
@@ -620,10 +501,6 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-[16px] pt-[16px] pb-[32px] sm:px-[clamp(16px,2.5vw,28px)]">
         <div className="mx-auto flex max-w-[1240px] gap-[28px]">
-          <nav aria-label="Form template menus" className="sticky top-0 hidden max-h-[calc(100vh-120px)] w-[230px] shrink-0 flex-col gap-[10px] self-start overflow-y-auto pb-[16px] lg:flex">
-            {all}
-            <Menus picks={picks} setPicks={setPicks} counts={counts} />
-          </nav>
           <div className="flex min-w-0 flex-1 flex-col gap-[14px]">
             <div className="flex flex-wrap items-center gap-[8px]">
               <label className="flex h-[36px] min-w-[200px] flex-1 items-center gap-[8px] rounded-sm border border-line bg-card px-[10px] text-muted">
@@ -636,10 +513,6 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                   className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted"
                 />
               </label>
-              <button type="button" className={`${GHOST} lg:hidden`} onClick={() => setFilters(true)}>
-                <Ic n="flow" />
-                Filters{tags.length ? ` (${tags.length})` : ""}
-              </button>
               <Select<Sort> value={sort} options={SORTS} onChange={setSort} ariaLabel="Sort" className={`${GHOST} justify-between`} align="right" />
             </div>
             <Drops picks={picks} setPicks={setPicks} counts={counts} />
@@ -769,28 +642,6 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
             setOpen(t);
           }}
         />
-      ) : null}
-      {filters ? (
-        <Sheet
-          title="Filters"
-          onClose={() => setFilters(false)}
-          footer={
-            <>
-              <button type="button" className={GHOST} onClick={() => setPicks({})}>
-                Clear all
-              </button>
-              <span className="flex-1" />
-              <button type="button" className={BTN} onClick={() => setFilters(false)}>
-                Show {list.length}
-              </button>
-            </>
-          }
-        >
-          <div className="flex flex-col gap-[10px] p-[16px]">
-            {all}
-            <Menus picks={picks} setPicks={setPicks} counts={counts} />
-          </div>
-        </Sheet>
       ) : null}
       {open && form ? (
         <Sheet
