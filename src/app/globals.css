@@ -1,54 +1,71 @@
 @import "tailwindcss";
 
 @theme {
-  /* Geist for reading, Geist Mono for labels and numbers */
-  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Geist for words (an open stand-in for Baseten's Beausite), Geist Mono for labels and numbers */
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Ink black with warm grays */
-  --color-ink: #0c0c0b;
-  --color-body: #4a4a46;
-  --color-muted: #6f6f6b;
-  --color-faint: #a3a39e;
+  /* Black ink and grays with a faint green cast (taken from baseten.co) */
+  --color-ink: #000000;
+  --color-body: #323432;
+  --color-muted: #575d56;
+  --color-faint: #a2ae9d;
 
-  /* White paper and hairlines */
+  /* White paper, gray-green fills and hairlines */
   --color-panel: #ffffff;
-  --color-canvas: #fafafa;
-  --color-side: #fafafa;
-  --color-hover: #f3f3f1;
-  --color-line: #eaeaea;
-  --color-line-strong: #dadad6;
+  --color-canvas: #f1f5f0;
+  --color-side: #ffffff;
+  --color-hover: #e9efe7;
+  --color-line: #e3eae1;
+  --color-line-strong: #c7d4c4;
+  --color-dot: #959f93;
 
-  /* Accent blue for highlights, fire orange for the one thing to click */
-  --color-brand: #266df0;
-  --color-brand-hover: #1c58c9;
-  --color-brand-soft: #ebf1fe;
-  --color-brand-pale: #f4f7ff;
-  --color-brand-line: #c8d8fb;
-  --color-fire: #ff5a1f;
+  /* Green: a loud fill with black text on it. Green text on white uses brand-ink. */
+  --color-brand: #19e76e;
+  --color-brand-hover: #12d062;
+  --color-brand-ink: #00782c;
+  --color-brand-dark: #009735;
+  --color-brand-soft: #d7face;
+  --color-brand-pale: #ecf6ea;
+  --color-brand-line: #8ee9a6;
+  --color-brand-black: #213026;
+  --color-fire: #d5700b;
 
-  /* Status: text on its soft fill */
-  --color-success: #007d53;
-  --color-success-soft: #e0fced;
-  --color-warning: #a34a00;
-  --color-warning-soft: #fff1e0;
+  /* Status: light fill, then a deep text of the same family */
+  --color-success: #00782c;
+  --color-success-soft: #d7face;
+  --color-warning: #8a4b00;
+  --color-warning-soft: #ffedc4;
   --color-danger: #c4161c;
   --color-danger-soft: #ffe9e9;
-  --color-violet: #5b3cc4;
-  --color-violet-soft: #efeafd;
+  --color-violet: #6118aa;
+  --color-violet-soft: #d6b7f5;
+  --color-info: #0065ad;
+  --color-info-soft: #d4ebff;
 
-  /* Square corners */
-  --radius-sm: 3px;
-  --radius: 4px;
-  --radius-md: 6px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
+  /* Square, all of it */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
 
-  /* Flat: hairlines do the work, a real shadow only for things that float */
-  --shadow-xs: 0 1px 1px rgb(12 12 11 / 0.04);
-  --shadow-card: 0 0 0 1px #eaeaea;
-  --shadow-pop: 0 0 0 1px rgb(12 12 11 / 0.08), 0 24px 48px -16px rgb(12 12 11 / 0.18), 0 8px 16px -8px rgb(12 12 11 / 0.08);
+  /* Flat: no shadows. A floating thing gets a 1px edge, not a blur. */
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-card: 0 0 0 1px #e3eae1;
+  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.1);
+
+  /* Motion: the button lift */
+  --ease-lift: cubic-bezier(0.75, 0, 0.1, 0.99);
 }
 
 html,
@@ -56,7 +73,7 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-size: 14px;
-  letter-spacing: -0.006em;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -64,8 +81,8 @@ body {
   h1,
   h2,
   h3 {
-    font-weight: 500;
-    letter-spacing: -0.02em;
+    font-weight: 400;
+    letter-spacing: -0.01em;
   }
 }
 
@@ -75,30 +92,32 @@ body {
 
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--color-brand);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
 }
 
-/* Small labels: section headers and table headers. Mono, capitals, wide spacing. */
+/* Small labels: section headers, table heads and field names. Geist Mono capitals, close spacing. */
 @layer components {
 .label-mono {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.2;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.04em;
   color: var(--color-muted);
 }
 }
 
-/* A "// note" label for figure captions */
+/* A caption under a figure: mono capitals in the faint gray */
 @layer components {
 .fig {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
+  line-height: 1.2;
   text-transform: uppercase;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.04em;
   color: var(--color-faint);
 }
 }
@@ -109,44 +128,26 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* A dot grid for empty states and hero areas */
+/* The dot texture: 1px dots on a 5px grid. Empty states and hero areas fade it out at the edges. */
 .dot-grid {
-  background-image: radial-gradient(circle, rgb(12 12 11 / 0.16) 1px, transparent 1px);
-  background-size: 18px 18px;
+  background-image: radial-gradient(circle at 1px 1px, var(--color-dot) 0.75px, transparent 1.1px);
+  background-size: 5px 5px;
   mask-image: radial-gradient(ellipse 60% 55% at 50% 50%, black 0%, transparent 75%);
 }
 
-/* A faint dot grid behind working pages */
+/* The ground behind working pages: white paper with the dot texture */
 .paper {
-  background-color: var(--color-canvas);
-  background-image: radial-gradient(circle, rgb(12 12 11 / 0.07) 1px, transparent 1px);
-  background-size: 16px 16px;
+  background-color: var(--color-panel);
+  background-image: radial-gradient(circle at 1px 1px, rgb(149 159 147 / 0.55) 0.75px, transparent 1.1px);
+  background-size: 5px 5px;
 }
 
+/* The one box a screen is about: an ink edge instead of a hairline */
 @layer components {
-/* Crosshair marks on the corners of a framed block */
 .frame {
   position: relative;
-}
-.frame::before,
-.frame::after {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  width: 10px;
-  height: 10px;
-  pointer-events: none;
-  background:
-    linear-gradient(rgb(74 74 70 / 0.45), rgb(74 74 70 / 0.45)) center / 1px 100% no-repeat,
-    linear-gradient(rgb(74 74 70 / 0.45), rgb(74 74 70 / 0.45)) center / 100% 1px no-repeat;
-}
-.frame::before {
-  top: -5px;
-  left: -5px;
-}
-.frame::after {
-  bottom: -5px;
-  right: -5px;
+  outline: 1px solid var(--color-ink);
+  outline-offset: -1px;
 }
 }
 
@@ -175,20 +176,22 @@ body {
 /* Thin scrollbars */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #dadad6 transparent;
+  scrollbar-color: var(--color-line-strong) transparent;
 }
 
 /* Legal pages */
 .legal h2 {
   margin: 2.25rem 0 0.75rem;
-  font-size: 1.15rem;
-  font-weight: 500;
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 .legal p,
 .legal li {
   font-size: 15px;
-  line-height: 1.7;
-  color: #4a4a46;
+  font-weight: 350;
+  line-height: 1.6;
+  color: var(--color-body);
 }
 .legal p {
   margin: 0 0 0.9rem;
@@ -196,21 +199,22 @@ body {
 .legal ul {
   margin: 0 0 1rem;
   padding-left: 1.25rem;
-  list-style: disc;
+  list-style: square;
 }
 .legal li {
   margin-bottom: 0.4rem;
 }
 .legal a {
-  color: var(--color-brand);
+  color: var(--color-ink);
   text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-underline-offset: 3px;
 }
 .legal code {
   font-family: var(--font-mono);
   font-size: 13px;
   background: var(--color-canvas);
   padding: 1px 5px;
-  border-radius: 3px;
 }
 .legal table {
   width: 100%;
@@ -227,84 +231,140 @@ body {
 }
 .legal th {
   background: var(--color-canvas);
-  font-weight: 500;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
-/* Marketing site */
-.mk-dots {
-  background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px);
-  background-size: 20px 20px;
+/* The "::" marker: four small squares in a two by two grid, drawn in the current color */
+@layer components {
+.marker {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 2px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) 4px 0 / 2px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 4px / 2px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) 4px 4px / 2px 2px no-repeat;
 }
-.mk-fade {
-  animation: mk-fade 0.7s ease-out both;
-}
-@keyframes mk-fade {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-.mk-pulse {
-  animation: mk-pulse 2s ease-in-out infinite;
-}
-@keyframes mk-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mk-fade,
-  .mk-pulse {
-    animation: none;
-  }
 }
 
-/* A card's header bar: a black dot, then a mono label in capitals */
+/* A card's header bar: the "::" marker, then a mono label in capitals, on the gray-green fill */
 @layer components {
 .card-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 16px;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--color-line);
   background: var(--color-canvas);
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 400;
   text-transform: uppercase;
-  letter-spacing: 0.14em;
-  color: var(--color-muted);
+  letter-spacing: 0.04em;
+  color: var(--color-ink);
 }
 .card-head::before {
   content: "";
   flex-shrink: 0;
   width: 6px;
   height: 6px;
-  border-radius: 9999px;
-  background: var(--color-ink);
+  background:
+    linear-gradient(currentColor, currentColor) 0 0 / 2px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) 4px 0 / 2px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 4px / 2px 2px no-repeat,
+    linear-gradient(currentColor, currentColor) 4px 4px / 2px 2px no-repeat;
 }
 }
 
 @layer components {
-  /* A section header: a black dot, then a label in capitals */
+  /* A section header: a chip on the gray-green fill with the "::" marker and a mono label */
   .section-head {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    min-height: 22px;
+    padding: 4px 8px;
+    background: var(--color-canvas);
+    font-family: var(--font-mono);
     font-size: 11px;
-    font-weight: 500;
+    font-weight: 400;
+    line-height: 1.2;
     text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--color-muted);
+    letter-spacing: 0.04em;
+    color: var(--color-ink);
   }
   .section-head::before {
     content: "";
     flex-shrink: 0;
     width: 6px;
     height: 6px;
-    border-radius: 9999px;
-    background: var(--color-ink);
+    background:
+      linear-gradient(currentColor, currentColor) 0 0 / 2px 2px no-repeat,
+      linear-gradient(currentColor, currentColor) 4px 0 / 2px 2px no-repeat,
+      linear-gradient(currentColor, currentColor) 0 4px / 2px 2px no-repeat,
+      linear-gradient(currentColor, currentColor) 4px 4px / 2px 2px no-repeat;
+  }
+}
+
+/* The primary button's lift: on hover the face moves up and right 5px and two shaded sides fill the gap below
+   and to the left, like a key rising. Used by Button variant="primary" and the site CTAs. */
+@layer components {
+  .lift {
+    --lift: 0px;
+    position: relative;
+    isolation: isolate;
+    transform: translate(var(--lift), calc(-1 * var(--lift)));
+    transition:
+      transform 0.4s var(--ease-lift),
+      background-color 0.4s var(--ease-lift);
+  }
+  .lift::before,
+  .lift::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .lift::before {
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: var(--lift);
+    transform-origin: 0 0;
+    transform: skew(-45deg);
+    background: var(--lift-bottom, var(--color-body));
+    transition: height 0.4s var(--ease-lift);
+  }
+  .lift::after {
+    top: 0;
+    right: 100%;
+    width: var(--lift);
+    height: 100%;
+    transform-origin: 100% 0;
+    transform: skewY(-45deg);
+    background: var(--lift-side, var(--color-muted));
+    transition: width 0.4s var(--ease-lift);
+  }
+  @media (hover: hover) {
+    .lift:not(:disabled):hover {
+      --lift: 4px;
+    }
+  }
+  .lift:not(:disabled):focus-visible {
+    --lift: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lift,
+    .lift::before,
+    .lift::after {
+      transition: none;
+    }
   }
 }
 

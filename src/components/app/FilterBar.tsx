@@ -74,7 +74,7 @@ export function Popover({ anchor, onClose, children, width = 300 }: { anchor: HT
   }, [anchor, onClose]);
   if (!pos) return null;
   return createPortal(
-    <div ref={box} style={{ position: "fixed", left: pos.left, top: pos.top, width }} className="z-[95] border border-line bg-panel text-[13px] shadow-pop">
+    <div ref={box} style={{ position: "fixed", left: pos.left, top: pos.top, width }} className="z-[95] border border-black/10 bg-panel text-[13px]">
       {children}
     </div>,
     document.body,
@@ -107,7 +107,7 @@ export function FilterEditor({ fields, start, onDone }: { fields: AnyField[]; st
                   setValues(f.type === "bool" ? ["true"] : []);
                   setText("");
                 }}
-                className="flex h-8 w-full items-center rounded-md px-2 text-left hover:bg-hover"
+                className="flex h-8 w-full items-center px-2 text-left hover:bg-hover"
               >
                 {f.label}
               </button>
@@ -135,14 +135,14 @@ export function FilterEditor({ fields, start, onDone }: { fields: AnyField[]; st
       }}
     >
       <div className="flex items-center gap-2">
-        <span className="font-medium">{field.label}</span>
+        <span className="text-ink">{field.label}</span>
         {OPS[field.type].length > 1 ? (
           <Select<Op>
             value={op}
             onChange={setOp}
             ariaLabel="Condition"
             options={OPS[field.type].map((o) => ({ value: o, label: OP_LABEL[o] }))}
-            className="ml-auto h-8 w-36 rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+            className="ml-auto h-8 w-36 border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
           />
         ) : null}
       </div>
@@ -158,7 +158,7 @@ export function FilterEditor({ fields, start, onDone }: { fields: AnyField[]; st
                   type="button"
                   aria-pressed={on}
                   onClick={() => setValues(on ? values.filter((v) => v !== o.value) : [...values, o.value])}
-                  className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left hover:bg-hover"
+                  className="flex h-8 w-full items-center gap-2 px-2 text-left hover:bg-hover"
                 >
                   <span className={`flex size-4 items-center justify-center border ${on ? "border-ink bg-ink text-white" : "border-line-strong"}`}>{on ? <Check size={11} /> : null}</span>
                   {o.label}
@@ -250,7 +250,7 @@ export function FilterBar({
         placeholder="Custom view"
         plainPlaceholder
         options={views.map((v) => ({ value: v.value, label: v.label }))}
-        className="h-8 w-44 rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+        className="h-8 w-44 border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
       />
       {filters.map((f, i) => (
         <span key={i} className="inline-flex h-8 items-center border border-line bg-panel text-[12.5px]">

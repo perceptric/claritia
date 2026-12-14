@@ -50,12 +50,12 @@ export function ConnectExtension({ sb, session, ws }: { sb: SupabaseClient; sess
     <main className="flex min-h-screen items-center justify-center px-4">
       <div className="flex w-full max-w-md flex-col gap-4 border border-line bg-panel p-7">
         <Logo />
-        <h1 className="text-[18px] font-medium">Connect the Claritia Recorder</h1>
+        <h1 className="text-[24px] leading-[1.15] font-normal tracking-[-0.02em] text-ink">Connect the Claritia Recorder</h1>
         <p className="text-[13.5px] text-muted">
           {ws.name} · {session.user.email}
         </p>
         {state === "done" ? (
-          <p className="text-[14px] font-medium">Connected. Open the recorder from Chrome&apos;s toolbar.</p>
+          <p className="text-[14px] text-ink">Connected. Open the recorder from Chrome&apos;s toolbar.</p>
         ) : (
           <Button onClick={connect} disabled={state === "busy"}>
             {state === "busy" ? "Connecting…" : "Connect Claritia Recorder"}

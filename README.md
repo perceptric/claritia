@@ -1,8 +1,8 @@
 # Claritia
 
-Tests that write and fix themselves. Describe a user flow in plain English, and Claritia turns it into a Playwright test, runs it on every push, and fixes it when your UI changes.
+The agentic marketing platform: Claritia turns website visitors into leads and leads into meetings. AI end-to-end testing stays for existing workspaces and powers Funnel QA.
 
-This repo holds the marketing site (`/` on tryclaritia.com) and the app (app.tryclaritia.com). The vision lives in `docs/vision.md`, Phase 1 in `docs/plan.md`, the homepage plan in `docs/homepage.md`, and the brand notes in `docs/brand.md`.
+This repo holds the app (app.tryclaritia.com). The marketing site is `perceptric/claritia-site` (tryclaritia.com). The vision lives in `docs/vision.md`, Phase 1 in `docs/plan.md`, the homepage plan in `docs/homepage.md`, and the brand notes in `docs/brand.md`.
 
 ## What works today (Weeks 1–6)
 

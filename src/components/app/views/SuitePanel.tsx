@@ -100,7 +100,7 @@ function SuiteRow({ product, saved, first, session, wsId, owner, onChange }: { p
   return (
     <div className={`flex flex-col gap-3 px-4 py-4 ${first ? "" : "border-t border-line"}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[14px] font-medium">{name}</span>
+        <span className="text-[15px] font-normal tracking-[-0.01em] text-ink">{name}</span>
         {saved ? <Badge tone={saved.status === "ok" ? "green" : "red"}>{saved.status === "ok" ? "Connected" : "Not working"}</Badge> : <Badge>Not connected</Badge>}
         {saved ? (
           <div className="ml-auto flex items-center gap-1.5">

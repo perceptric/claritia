@@ -119,7 +119,7 @@ function Secret({ sb, session, ws }: Pick<ViewProps, "sb" | "session" | "ws">) {
   return (
     <div className="flex flex-col gap-3 border-t border-line p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[13px] font-medium">Sign-in secret</span>
+        <span className="text-[13px] text-ink">Sign-in secret</span>
         {state.data ? state.data.secret ? <Badge tone="green">Set</Badge> : <Badge>Not set</Badge> : null}
         {state.data?.old ? <Badge tone="amber">Old secret still works</Badge> : null}
         <span className="ml-auto flex gap-1.5">

@@ -105,7 +105,7 @@ function BlockEditor({ sb, project, id, navigate }: ViewProps) {
       actions={
         <>
           {dirty ? <Badge tone="amber">Unsaved</Badge> : null}
-          <button type="button" aria-label="Delete block" title="Delete block" onClick={remove} className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-danger">
+          <button type="button" aria-label="Delete block" title="Delete block" onClick={remove} className="p-1.5 text-muted hover:bg-hover hover:text-danger">
             <Trash size={14} />
           </button>
           <Button onClick={save} disabled={!dirty || busy}>
@@ -123,7 +123,7 @@ function BlockEditor({ sb, project, id, navigate }: ViewProps) {
               maxLength={MAX_NAME}
               onChange={(e) => setName(e.target.value)}
               placeholder="Sign in"
-              className="h-10 w-full rounded-md border border-line bg-panel px-2.5 text-[15px] font-medium text-ink outline-none placeholder:text-faint focus:border-ink"
+              className="h-10 w-full border border-line bg-panel px-2.5 text-[16px] font-normal tracking-[-0.01em] text-ink outline-none placeholder:text-faint hover:border-line-strong focus:border-ink"
             />
           </Field>
           <p className="font-mono text-[11.5px] text-muted">

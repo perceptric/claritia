@@ -112,7 +112,7 @@ export function VisitorAvatar({ code, size = 24 }: { code: string; size?: number
   return (
     <span
       aria-hidden="true"
-      className="inline-flex shrink-0 items-center justify-center font-mono font-medium"
+      className="inline-flex shrink-0 items-center justify-center font-mono"
       style={{ width: size, height: size, background: `${p.color}1f`, border: `1px solid ${p.color}55`, color: p.color, fontSize: size * 0.4 }}
     >
       {p.initials}
@@ -173,8 +173,8 @@ export function VisitorsView({ sb, ws, navigate }: ViewProps) {
       <div className="grid grid-cols-2 border-b border-line bg-canvas md:grid-cols-4">
         {stats.map((x, i) => (
           <div key={x.label} className={`px-4 py-3 md:px-5 ${i ? "border-l border-line" : ""}`}>
-            <div className="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">{x.label}</div>
-            <div className="mt-1 text-[22px] font-medium tabular-nums tracking-[-0.02em]">{x.value.toLocaleString("en-US")}</div>
+            <div className="font-mono text-[11px] uppercase tracking-[0.04em] text-muted">{x.label}</div>
+            <div className="mt-1 text-[24px] font-normal tracking-[-0.02em] text-ink tabular-nums">{x.value.toLocaleString("en-US")}</div>
           </div>
         ))}
       </div>
@@ -261,7 +261,7 @@ function VisitPanel({ v, onClose, onAccount }: { v: Visit; onClose: () => void; 
         <div className="flex items-start gap-3 border-b border-line px-5 py-4">
           <VisitorAvatar code={codeOf(v)} size={40} />
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[15px] font-medium">{nameOf(v)}</h2>
+            <h2 className="truncate text-[16px] font-normal tracking-[-0.01em] text-ink">{nameOf(v)}</h2>
             <p className="truncate text-[12.5px] text-muted">{[v.account_name ?? v.account_domain, [v.city, v.country].filter(Boolean).join(", "), v.device_type].filter(Boolean).join(" · ") || "Unknown"}</p>
           </div>
           <Button variant="ghost" onClick={onClose}>
@@ -271,14 +271,14 @@ function VisitPanel({ v, onClose, onAccount }: { v: Visit; onClose: () => void; 
         <div className="grid grid-cols-4 border-b border-line">
           {tiles.map((x, i) => (
             <div key={x.label} className={`px-4 py-3 ${i ? "border-l border-line" : ""}`}>
-              <div className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-muted">{x.label}</div>
-              <div className="mt-1 truncate text-[14px] font-medium">{x.value}</div>
+              <div className="font-mono text-[10.5px] uppercase tracking-[0.04em] text-muted">{x.label}</div>
+              <div className="mt-1 truncate text-[14px] text-ink">{x.value}</div>
             </div>
           ))}
         </div>
         <div className="min-h-0 flex-1 overflow-auto">
           <div className="border-b border-line px-5 py-2.5 text-[12.5px] text-body">
-            From <span className="font-medium text-ink">{v.referrer_host ?? v.source ?? "direct"}</span>
+            From <span className="text-ink">{v.referrer_host ?? v.source ?? "direct"}</span>
           </div>
           <ol>
             {v.pages.map((path, i) => (

@@ -100,9 +100,9 @@ function StartScreen({ sb, session, ws, project, projectsChanged }: ViewProps) {
     <Page icon={<ListIcon size={14} />} title="Tests">
       <section className="mx-auto flex max-w-5xl flex-col gap-7 py-4">
         <div className="flex flex-col gap-4">
-          <p className="fig">{"// fig. 00 — start here"}</p>
-          <h2 className="max-w-3xl text-[32px] leading-[1.1] font-medium tracking-[-0.03em]">Test your app in plain English.</h2>
-          <p className="max-w-2xl text-[15px] leading-relaxed text-body">Add the site you want to test. If it needs a login, add a test account too. The password is sealed before it&apos;s saved.</p>
+          <p className="section-head self-start">fig. 00 — start here</p>
+          <h2 className="max-w-4xl text-[36px] leading-[1.05] font-normal tracking-[-0.03em] text-ink md:text-[48px]">Test your app in plain English.</h2>
+          <p className="max-w-2xl text-[16px] leading-[1.4] font-[350] text-body">Add the site you want to test. If it needs a login, add a test account too. The password is sealed before it&apos;s saved.</p>
         </div>
         <form onSubmit={start} className="frame grid max-w-2xl gap-4 border border-line bg-panel p-5 sm:grid-cols-2">
           {project ? null : (
@@ -124,7 +124,7 @@ function StartScreen({ sb, session, ws, project, projectsChanged }: ViewProps) {
                   setUrl(DEMO_SITE);
                   if (!project && !name) setName("Demo todo app");
                 }}
-                className="rounded-md border border-line px-2 py-0.5 font-mono text-[12px] text-ink hover:border-line-strong"
+                className="border border-black/10 bg-panel px-2 py-0.5 font-mono text-[12px] text-ink hover:bg-canvas"
               >
                 demo.playwright.dev/todomvc
               </button>
@@ -147,13 +147,13 @@ function StartScreen({ sb, session, ws, project, projectsChanged }: ViewProps) {
             </div>
           ) : null}
         </form>
-        <div className="grid gap-5 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           {features.map((f, i) => (
-            <div key={f.title} className="flex flex-col border border-line bg-panel">
-              <p className="fig border-b border-line bg-canvas px-4 py-2.5">{`// fig. ${String(i + 1).padStart(2, "0")}`}</p>
-              <div className="flex flex-1 flex-col gap-2 p-5">
-                <span className="text-muted">{f.icon}</span>
-                <h3 className="text-[15px] font-medium">{f.title}</h3>
+            <div key={f.title} className="flex flex-col bg-canvas">
+              <p className="fig px-5 pt-4 text-muted">{`fig. ${String(i + 1).padStart(2, "0")}`}</p>
+              <div className="flex flex-1 flex-col gap-2 p-5 pt-3">
+                <span className="text-ink">{f.icon}</span>
+                <h3 className="text-[18px] leading-[1.25] font-normal tracking-[-0.01em] text-ink">{f.title}</h3>
                 <p className="text-[13.5px] leading-relaxed text-body">{f.text}</p>
               </div>
             </div>
@@ -235,8 +235,8 @@ function TestList(props: ViewProps & { env: Environment }) {
           <p className="section-head">Try</p>
           <div className="grid gap-3 sm:grid-cols-2">
             {TRY.filter((t) => !t.demoOnly || env.base_url.startsWith(DEMO_SITE)).map((t) => (
-              <button key={t.name} type="button" onClick={() => startFrom(t)} className="flex flex-col gap-2 border border-line bg-panel p-4 text-left hover:border-line-strong">
-                <span className="text-[14px] font-medium">{t.name}</span>
+              <button key={t.name} type="button" onClick={() => startFrom(t)} className="flex flex-col gap-2 bg-canvas p-4 text-left transition-colors hover:bg-line">
+                <span className="text-[15px] font-normal tracking-[-0.01em] text-ink">{t.name}</span>
                 <ol className="space-y-1 text-[12.5px] text-muted">
                   {t.steps.map(([kind, text], i) => (
                     <li key={i} className="flex gap-2">
@@ -276,8 +276,8 @@ function TestGroup({ useCase, rows, last, open }: { useCase: string; rows: ListR
     <>
       <tr>
         <td colSpan={5} className="h-9 border-b border-line bg-canvas px-4">
-          <span className="flex items-center gap-2 text-[12.5px] font-medium">
-            <span className="size-1.5 rounded-full bg-ink" />
+          <span className="flex items-center gap-2.5 text-[12.5px] text-ink">
+            <span className="marker" />
             {useCase}
             <span className="font-mono text-[11px] text-faint">{rows.length}</span>
           </span>

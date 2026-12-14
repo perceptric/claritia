@@ -93,7 +93,7 @@ export function FieldsSettings({ sb, ws, role }: Pick<ViewProps, "sb" | "ws" | "
           }}
           ariaLabel="Object"
           options={objectOptions}
-          className="h-9 w-56 rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+          className="h-9 w-56 border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
         />
         <Button className="ml-auto" onClick={() => setAdding(true)} disabled={adding}>
           Add field
@@ -339,13 +339,13 @@ function FieldForm({ start, objects, busy, onSave, onCancel }: { start?: CustomF
             disabled={!!start}
             ariaLabel="Type"
             options={FIELD_KINDS}
-            className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong disabled:opacity-60"
+            className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong disabled:opacity-60"
           />
         </Field>
         {picks ? (
           <label className="flex flex-col gap-1.5 sm:col-span-2">
             <span className="label-mono">Options, one per line</span>
-            <textarea value={lines} onChange={(e) => setLines(e.target.value)} rows={5} className="rounded-md border border-line bg-panel px-2.5 py-2 text-[13px] outline-none focus:border-ink" />
+            <textarea value={lines} onChange={(e) => setLines(e.target.value)} rows={5} className="border border-line bg-panel px-2.5 py-2 text-[13px] outline-none focus:border-ink" />
           </label>
         ) : null}
         {type === "relation" ? (
@@ -357,7 +357,7 @@ function FieldForm({ start, objects, busy, onSave, onCancel }: { start?: CustomF
                 disabled={!!start}
                 ariaLabel="Links to"
                 options={objects}
-                className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong disabled:opacity-60"
+                className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong disabled:opacity-60"
               />
             </Field>
             <Field label="How many">

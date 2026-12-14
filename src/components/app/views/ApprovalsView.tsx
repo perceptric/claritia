@@ -25,7 +25,7 @@ function HealCard({ heal, session, navigate, onDone }: { heal: Heal; onDone: () 
   return (
     <Panel>
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-        <button type="button" onClick={() => navigate("tests", heal.test_id)} className="text-[14px] font-medium hover:underline">
+        <button type="button" onClick={() => navigate("tests", heal.test_id)} className="text-[15px] font-normal tracking-[-0.01em] text-ink hover:underline">
           {heal.tests?.name ?? "Test"}
         </button>
         <span className="min-w-0 truncate text-[13px] text-muted">

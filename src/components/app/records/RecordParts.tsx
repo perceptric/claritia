@@ -127,7 +127,7 @@ export function FieldsPanel({
                         type="button"
                         disabled={!f.edit}
                         onClick={() => setEditing(f.key)}
-                        className={`block min-h-8 w-full rounded-md px-1.5 py-1.5 text-left ${f.edit ? "hover:bg-hover" : "cursor-default"}`}
+                        className={`block min-h-8 w-full px-1.5 py-1.5 text-left ${f.edit ? "hover:bg-hover" : "cursor-default"}`}
                       >
                         <span className="block truncate">
                           <FieldValue field={f} value={v} links={l} />
@@ -164,7 +164,7 @@ export function HistoryPanel({ history, fields, people }: { history: Change[]; f
             return (
               <li key={i} className="px-4 py-2.5 text-[12.5px]">
                 <p>
-                  <span className="font-medium">{f?.label ?? (c.key === "merged" ? "Merged" : c.key)}</span>
+                  <span className="text-ink">{f?.label ?? (c.key === "merged" ? "Merged" : c.key)}</span>
                   <span className="text-muted"> {text(c.old)} → </span>
                   <span>{text(c.new)}</span>
                 </p>

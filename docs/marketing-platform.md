@@ -87,7 +87,7 @@ The testing product's screens (Tests, Runs, Map, Approvals for heals) move under
 5. **Fixed math for counting, AI for words and choices.** Scores, segments and attribution are SQL. AI writes, and picks between branches the marketer defined.
 6. **AI calls go through the decision cache.** Same inputs, no new call.
 7. **Every feature lists its monthly cost** at Beta (50 teams) and Growth (500 teams), with "check" on unconfirmed prices.
-8. **Brand rules from CLAUDE.md:** square containers, `rounded-md` controls, square tags, no `<select>` or browser pop-ups, minimal copy, `ToolIntro` on first screens, no emoji.
+8. **Brand rules from CLAUDE.md:** square containers, controls and tags, no `<select>` or browser pop-ups, minimal copy, `ToolIntro` on first screens, no emoji.
 
 ---
 

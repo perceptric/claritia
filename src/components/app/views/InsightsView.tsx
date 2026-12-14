@@ -14,7 +14,7 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
   return (
     <Panel className="flex flex-col gap-1 px-4 py-3">
       <span className="label-mono">{label}</span>
-      <span className="text-[28px] leading-tight font-medium tracking-[-0.02em] text-ink">{value}</span>
+      <span className="text-[32px] leading-tight font-normal tracking-[-0.02em] text-ink">{value}</span>
       {sub ? <span className="text-[12px] text-muted">{sub}</span> : null}
     </Panel>
   );
@@ -71,7 +71,7 @@ export function InsightsView({ sb, project, navigate }: ViewProps) {
                 ).map(([v, label, tone]) => (
                   <div key={v} className="flex flex-col items-start gap-1.5 px-4 py-3">
                     <Badge tone={tone}>{label}</Badge>
-                    <span className="text-[24px] leading-tight font-medium text-ink">{count(v)}</span>
+                    <span className="text-[24px] leading-tight font-normal tracking-[-0.02em] text-ink">{count(v)}</span>
                   </div>
                 ))}
               </div>

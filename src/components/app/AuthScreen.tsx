@@ -41,7 +41,7 @@ function GitHubLogo() {
   );
 }
 
-const ssoClass = "flex h-11 w-full items-center justify-center gap-3 rounded-md border border-line bg-panel text-sm font-medium text-ink hover:border-line-strong hover:bg-canvas disabled:opacity-50";
+const ssoClass = "flex h-11 w-full items-center justify-center gap-3 border border-black/10 bg-panel text-sm tracking-[0.01em] text-ink transition-colors hover:bg-canvas disabled:opacity-50";
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
@@ -101,9 +101,9 @@ export function AuthScreen({ sb }: { sb: SupabaseClient }) {
     return (
       <Frame>
         <div className="space-y-2">
-          <h1 className="text-lg font-medium">Check your inbox</h1>
+          <h1 className="text-[24px] leading-[1.15] font-normal tracking-[-0.02em] text-ink">Check your inbox</h1>
           <p className="text-sm text-muted">
-            We sent a sign-in link to <span className="font-medium text-ink">{sentTo}</span>. It works once and expires in an hour.
+            We sent a sign-in link to <span className="text-ink">{sentTo}</span>. It works once and expires in an hour.
           </p>
         </div>
         <ErrorNote message={error} />
@@ -111,7 +111,7 @@ export function AuthScreen({ sb }: { sb: SupabaseClient }) {
           <button type="button" className="text-muted hover:text-ink" onClick={() => (setSentTo(""), setError(""))}>
             Use a different email
           </button>
-          <button type="button" className="font-medium text-brand hover:underline disabled:text-muted disabled:no-underline" disabled={busy || wait > 0} onClick={() => sendLink(sentTo)}>
+          <button type="button" className="text-brand-ink hover:underline disabled:text-muted disabled:no-underline" disabled={busy || wait > 0} onClick={() => sendLink(sentTo)}>
             {busy ? "Sending…" : wait > 0 ? `Send again in ${wait}s` : "Send again"}
           </button>
         </div>
@@ -122,8 +122,8 @@ export function AuthScreen({ sb }: { sb: SupabaseClient }) {
   return (
     <Frame>
       <div>
-        <h1 className="text-lg font-medium">Welcome to Claritia</h1>
-        <p className="mt-1 text-sm text-muted">Sign in or create your account.</p>
+        <h1 className="text-[24px] leading-[1.15] font-normal tracking-[-0.02em] text-ink">Welcome to Claritia</h1>
+        <p className="mt-2 text-sm text-muted">Sign in or create your account.</p>
       </div>
       <div className="space-y-2.5">
         <button type="button" onClick={() => oauth("google")} disabled={busy} className={ssoClass}>
@@ -135,7 +135,7 @@ export function AuthScreen({ sb }: { sb: SupabaseClient }) {
           Continue with GitHub
         </button>
       </div>
-      <div className="flex items-center gap-3 text-xs text-muted">
+      <div className="flex items-center gap-3 font-mono text-[11px] tracking-[0.04em] text-muted uppercase">
         <span className="h-px flex-1 bg-line" />
         or use your email
         <span className="h-px flex-1 bg-line" />
@@ -155,7 +155,7 @@ export function AuthScreen({ sb }: { sb: SupabaseClient }) {
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@company.com"
           aria-label="Email"
-          className="h-11 w-full rounded-md border border-line px-3 text-sm outline-none focus:border-ink"
+          className="h-11 w-full border border-line bg-panel px-3 text-sm outline-none placeholder:text-faint hover:border-line-strong focus:border-ink"
         />
         <Button type="submit" className="h-11 w-full" disabled={busy}>
           {busy ? "Sending…" : "Continue with email"}

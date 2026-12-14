@@ -255,7 +255,7 @@ export function ClientApp({ config }: { config: SupaConfig }) {
           navigate("objects", o.key);
         }}
         aria-current={on && loc.id === o.key ? "page" : undefined}
-        className={`flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium ${on ? "bg-panel text-ink ring-1 ring-line" : "text-body hover:bg-hover hover:text-ink"}`}
+        className={`flex h-8 items-center gap-2.5 px-2.5 text-[13px] ${on ? "bg-line text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
       >
         <span className={on ? "text-ink" : "text-muted"}>{ICONS.objects}</span>
         <span className="truncate">{o.plural}</span>
@@ -264,7 +264,7 @@ export function ClientApp({ config }: { config: SupaConfig }) {
   });
   const navLinks = navFor(ws.features).map((n) => [
     n.group !== undefined ? (
-      <p key={`g-${n.route}`} className={`hidden px-2.5 font-mono text-[10px] tracking-[0.12em] text-faint uppercase md:block ${n.group ? "mt-3 mb-1" : "mt-3 border-t border-line pt-3"}`}>
+      <p key={`g-${n.route}`} className={`hidden px-2.5 font-mono text-[11px] tracking-[0.04em] text-faint uppercase md:block ${n.group ? "mt-3 mb-1" : "mt-3 border-t border-line pt-3"}`}>
         {n.group}
       </p>
     ) : null,
@@ -276,11 +276,11 @@ export function ClientApp({ config }: { config: SupaConfig }) {
         navigate(n.route);
       }}
       aria-current={route === n.route && !loc.id ? "page" : undefined}
-      className={`flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium ${route === n.route ? "bg-panel text-ink ring-1 ring-line" : "text-body hover:bg-hover hover:text-ink"}`}
+      className={`flex h-8 items-center gap-2.5 px-2.5 text-[13px] ${route === n.route ? "bg-line text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
     >
       <span className={route === n.route ? "text-ink" : "text-muted"}>{ICONS[n.route]}</span>
       {n.label}
-      {n.route === "approvals" && waiting ? <span className="ml-auto bg-brand px-1.5 font-mono text-[10px] leading-4 text-white">{waiting}</span> : null}
+      {n.route === "approvals" && waiting ? <span className="ml-auto bg-brand px-1.5 font-mono text-[10px] leading-4 text-ink">{waiting}</span> : null}
     </a>,
     n.route === "companies" ? objectLinks : null,
   ]);
@@ -292,7 +292,7 @@ export function ClientApp({ config }: { config: SupaConfig }) {
       <aside className="flex shrink-0 flex-col gap-3 border-b border-line bg-side p-3 md:h-full md:w-60 md:border-r md:border-b-0">
         <div className="flex items-center justify-between gap-2 px-1">
           <Logo />
-          <span className="truncate font-mono text-[10px] tracking-[0.08em] text-faint uppercase">{ws.name}</span>
+          <span className="truncate font-mono text-[11px] tracking-[0.04em] text-muted uppercase">{ws.name}</span>
         </div>
         {showsProjectPicker(ws.features, route) ? (
         <Select
@@ -301,14 +301,14 @@ export function ClientApp({ config }: { config: SupaConfig }) {
           onChange={pickProject}
           ariaLabel="Project"
           placeholder="No project yet"
-          className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] font-medium hover:border-line-strong"
+          className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
         />
         ) : null}
         <nav className="flex gap-1 overflow-x-auto md:flex-col md:overflow-visible">{navLinks}</nav>
         <div className="mt-auto hidden items-center gap-2 border-t border-line px-1 pt-3 md:flex">
           <Avatar label={email} />
           <span className="min-w-0 flex-1 truncate text-[12.5px] text-body">{email}</span>
-          <button type="button" aria-label="Sign out" title="Sign out" onClick={() => sb.auth.signOut()} className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-ink">
+          <button type="button" aria-label="Sign out" title="Sign out" onClick={() => sb.auth.signOut()} className="p-1.5 text-muted hover:bg-hover hover:text-ink">
             <LogOut size={14} />
           </button>
         </div>

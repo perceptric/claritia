@@ -48,7 +48,7 @@ export function FieldValue({ field, value, links }: { field: AnyField; value: un
   if (field.key === "created_at" || field.key === "updated_at") return <span className="font-mono text-[12px] text-muted">{timeAgo(String(value))}</span>;
   if (field.kind === "url")
     return (
-      <a href={String(value)} target="_blank" rel="noreferrer noopener" onClick={(e) => e.stopPropagation()} className="truncate text-brand hover:underline">
+      <a href={String(value)} target="_blank" rel="noreferrer noopener" onClick={(e) => e.stopPropagation()} className="truncate text-brand-ink hover:underline">
         {String(value).replace(/^https?:\/\//, "")}
       </a>
     );
@@ -119,10 +119,10 @@ export function RecordPicker({
             <button
               type="button"
               onClick={() => onChange(has(h.id) ? picked.filter((p) => p.id !== h.id) : multiple ? [...picked, h] : [h])}
-              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left hover:bg-hover"
+              className="flex h-8 w-full items-center gap-2 px-2 text-left hover:bg-hover"
             >
               <span className="flex-1 truncate">{h.name}</span>
-              {has(h.id) ? <Check size={13} className="text-brand" /> : null}
+              {has(h.id) ? <Check size={13} className="text-ink" /> : null}
             </button>
           </li>
         ))}
@@ -144,7 +144,7 @@ function MultiPicker({ field, value, onChange }: { field: AnyField; value: strin
               type="button"
               aria-pressed={on}
               onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
-              className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left hover:bg-hover"
+              className="flex h-8 w-full items-center gap-2 px-2 text-left hover:bg-hover"
             >
               <span className={`flex size-4 items-center justify-center border ${on ? "border-ink bg-ink text-white" : "border-line-strong"}`}>{on ? <Check size={11} /> : null}</span>
               {o.label}
@@ -186,7 +186,7 @@ export function FieldEditor({
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   useEffect(() => setAnchor(box.current), []);
   const h = compact ? "h-8" : "h-9";
-  const selectClass = `${h} w-full rounded-md border border-ink bg-panel px-2.5 text-[13px]`;
+  const selectClass = `${h} w-full border border-ink bg-panel px-2.5 text-[13px]`;
 
   if (field.kind === "select" || field.kind === "user") {
     return (
@@ -220,7 +220,7 @@ export function FieldEditor({
   }
   if (field.kind === "multi_select" || field.kind === "relation") {
     return (
-      <span ref={box} className={`flex ${h} w-full items-center rounded-md border border-ink bg-panel px-2.5 text-[13px]`}>
+      <span ref={box} className={`flex ${h} w-full items-center border border-ink bg-panel px-2.5 text-[13px]`}>
         <FieldValue field={field} value={multi} links={picked} />
         {anchor ? (
           <Popover anchor={anchor} onClose={() => onSave(field.kind === "relation" ? picked.map((p) => p.id) : multi)} width={280}>
@@ -253,7 +253,7 @@ export function FieldEditor({
           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) commit();
         }}
         rows={4}
-        className="w-full rounded-md border border-ink bg-panel px-2.5 py-2 text-[13px] outline-none"
+        className="w-full border border-ink bg-panel px-2.5 py-2 text-[13px] outline-none"
       />
     );
   }

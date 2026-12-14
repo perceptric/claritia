@@ -64,7 +64,7 @@ export function DialogHost() {
         role="dialog"
         aria-modal="true"
         aria-label={req.title}
-        className="w-full max-w-md overflow-hidden frame bg-panel shadow-pop"
+        className="w-full max-w-md overflow-hidden border border-black/10 bg-panel"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
@@ -72,7 +72,7 @@ export function DialogHost() {
         }}
       >
         <div className="space-y-3 p-5">
-          <h2 className="text-[15px] font-medium">{req.title}</h2>
+          <h2 className="text-[16px] font-normal tracking-[-0.01em] text-ink">{req.title}</h2>
           {"body" in req && req.body ? <p className="max-h-64 overflow-auto text-[13px] leading-relaxed whitespace-pre-line text-muted">{req.body}</p> : null}
           {req.kind === "lines" ? (
             <textarea
@@ -81,7 +81,7 @@ export function DialogHost() {
               onChange={(e) => setText(e.target.value)}
               placeholder={req.placeholder}
               rows={8}
-              className="w-full rounded-md border border-line bg-panel px-2.5 py-2 font-mono text-[12.5px] outline-none focus:border-ink"
+              className="w-full border border-line bg-panel px-2.5 py-2 font-mono text-[12.5px] outline-none placeholder:text-faint hover:border-line-strong focus:border-ink"
             />
           ) : null}
           {req.kind === "text" ? (
@@ -91,7 +91,7 @@ export function DialogHost() {
               onChange={(e) => setText(e.target.value)}
               placeholder={req.placeholder}
               maxLength={120}
-              className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] outline-none focus:border-ink"
+              className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] outline-none placeholder:text-faint hover:border-line-strong focus:border-ink"
             />
           ) : null}
         </div>
@@ -104,8 +104,8 @@ export function DialogHost() {
           <Button
             type="submit"
             autoFocus={req.kind !== "text"}
+            variant={req.kind === "confirm" && req.danger ? "danger" : "primary"}
             disabled={(req.kind === "text" || req.kind === "lines") && !text.trim()}
-            className={req.kind === "confirm" && req.danger ? "bg-red-600 hover:bg-red-700" : ""}
           >
             {req.kind === "tell" ? "OK" : req.ok}
           </Button>

@@ -40,14 +40,14 @@ function Meter({ label, used, limit, unit }: { label: string; used: number; limi
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3 text-[13px]">
-        <span className="font-medium">{label}</span>
+        <span className="text-ink">{label}</span>
         <span className="font-mono text-[12px] text-muted">
           {Math.round(used * 10) / 10 === Math.round(used) ? Math.round(used).toLocaleString("en-US") : used.toFixed(1)} / {amount(limit)}
           {unit ? ` ${unit}` : ""}
         </span>
       </div>
       <span className="block h-1.5 overflow-hidden bg-hover">
-        <span className={`block h-full ${share >= 1 ? "bg-danger" : share >= 0.8 ? "bg-amber-500" : "bg-brand"}`} style={{ width: `${limit ? Math.max(share * 100, used > 0 ? 1 : 0) : 0}%` }} />
+        <span className={`block h-full ${share >= 1 ? "bg-danger" : share >= 0.8 ? "bg-fire" : "bg-brand"}`} style={{ width: `${limit ? Math.max(share * 100, used > 0 ? 1 : 0) : 0}%` }} />
       </span>
     </div>
   );
@@ -87,7 +87,7 @@ function PlanPanel({ sb, session, ws, role }: Pick<ViewProps, "sb" | "session" |
       ) : (
         <div className="flex flex-col gap-5 px-4 py-4">
           <div className="flex flex-wrap items-center gap-3">
-            <span className="text-[15px] font-medium">{plan.name}</span>
+            <span className="text-[16px] font-normal tracking-[-0.01em] text-ink">{plan.name}</span>
             <Badge tone={plan.id === "free" ? "gray" : "brand"}>{plan.price === null ? "Custom" : `$${plan.price}/mo`}</Badge>
             {role === "owner" ? (
               <span className="ml-auto flex flex-wrap gap-2">
@@ -178,7 +178,7 @@ function KeysPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "session" | "ws">
       </CardHead>
       {fresh ? (
         <div className="flex flex-col gap-2 border-b border-line px-4 py-3">
-          <span className="text-[13px] font-medium">Copy {fresh.name} now. It won&apos;t show again.</span>
+          <span className="text-[13px] text-ink">Copy {fresh.name} now. It won&apos;t show again.</span>
           <CopyRow label="Key" text={fresh.key} />
           <CopyRow label="Claude Code" text={`claude mcp add --transport http claritia ${APP_URL}/api/mcp --header "Authorization: Bearer ${fresh.key}"`} />
           <div>
@@ -272,7 +272,7 @@ export function SettingsView({ sb, session, ws, role, project, projectsChanged, 
               </Button>
             </CardHead>
             <div className="flex flex-wrap items-center gap-2 px-4 py-4">
-              <span className="mr-auto text-[15px] font-medium">{project.name}</span>
+              <span className="mr-auto text-[16px] font-normal tracking-[-0.01em] text-ink">{project.name}</span>
               <Button
                 variant="ghost"
                 onClick={() =>
@@ -288,7 +288,7 @@ export function SettingsView({ sb, session, ws, role, project, projectsChanged, 
               >
                 Export tests
               </Button>
-              <label className="inline-flex h-9 cursor-pointer items-center rounded-md border border-line bg-panel px-3 text-[13px] font-medium hover:border-line-strong">
+              <label className="inline-flex h-9 cursor-pointer items-center border border-black/10 bg-panel px-3 text-[13px] tracking-[0.01em] text-ink hover:bg-canvas">
                 Import tests
                 <input
                   type="file"
@@ -327,7 +327,7 @@ export function SettingsView({ sb, session, ws, role, project, projectsChanged, 
             </div>
             {inbox.data ? (
               <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-3">
-                <span className="text-[13px] font-medium">Inbox</span>
+                <span className="text-[13px] text-ink">Inbox</span>
                 <span className="min-w-0 truncate font-mono text-[12.5px] text-muted">
                   {inbox.data}-<span className="text-faint">name</span>@{INBOX_DOMAIN}
                 </span>
@@ -358,7 +358,7 @@ export function SettingsView({ sb, session, ws, role, project, projectsChanged, 
             ) : null}
           </CardHead>
           <div className="flex items-center gap-2 px-4 py-4">
-            <span className="text-[15px] font-medium">{ws.name}</span>
+            <span className="text-[16px] font-normal tracking-[-0.01em] text-ink">{ws.name}</span>
             <Badge>{role}</Badge>
           </div>
         </Panel>
@@ -402,7 +402,7 @@ export function SettingsView({ sb, session, ws, role, project, projectsChanged, 
                   type="button"
                   aria-current={current.id === t.id ? "page" : undefined}
                   onClick={() => pick(t.id)}
-                  className={`flex h-8 items-center rounded-md px-2.5 text-left text-[13px] font-medium ${current.id === t.id ? "bg-panel text-ink ring-1 ring-line" : "text-body hover:bg-hover hover:text-ink"}`}
+                  className={`flex h-8 items-center px-2.5 text-left text-[13px] ${current.id === t.id ? "bg-line text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
                 >
                   {t.label}
                 </button>

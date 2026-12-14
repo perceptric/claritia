@@ -14,7 +14,7 @@ function SecretRow({ secret, onDelete }: { secret: Secret; onDelete: () => void 
       <span className="font-mono text-[12.5px] text-ink">{secret.name}</span>
       <span className="font-mono text-[12px] tracking-[0.2em] text-faint">••••••••</span>
       <span className="ml-auto text-[12px] text-muted">{timeAgo(secret.updated_at)}</span>
-      <button type="button" aria-label={`Delete ${secret.name}`} onClick={onDelete} className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-danger">
+      <button type="button" aria-label={`Delete ${secret.name}`} onClick={onDelete} className="p-1.5 text-muted hover:bg-hover hover:text-danger">
         <Trash size={13} />
       </button>
     </li>
@@ -83,7 +83,7 @@ function EnvironmentCard({ env, onChanged, sb, session }: { env: EnvWithSecrets;
         <button
           type="button"
           aria-label={`Delete ${env.name}`}
-          className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-danger"
+          className="p-1.5 text-muted hover:bg-hover hover:text-danger"
           onClick={() =>
             run(async () => {
               if (!(await askConfirm(`Delete ${env.name}?`, { body: "Its secrets are deleted too.", ok: "Delete", danger: true }))) return;
@@ -96,7 +96,7 @@ function EnvironmentCard({ env, onChanged, sb, session }: { env: EnvWithSecrets;
       </CardHead>
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
         <Badge tone="brand">URL</Badge>
-        <a href={env.base_url} target="_blank" rel="noopener noreferrer" className="truncate font-mono text-[12.5px] text-brand hover:underline">
+        <a href={env.base_url} target="_blank" rel="noopener noreferrer" className="truncate font-mono text-[12.5px] text-brand-ink hover:underline">
           {env.base_url}
         </a>
       </div>

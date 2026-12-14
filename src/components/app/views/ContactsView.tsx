@@ -177,13 +177,13 @@ function ContactBulk({ sb, wsId, ids, done, meta }: { sb: ViewProps["sb"]; wsId:
           <ul className="max-h-72 overflow-y-auto p-1">
             {meta.lists.map((l) => (
               <li key={l.value}>
-                <button type="button" onClick={() => addTo(l.value)} className="flex h-8 w-full items-center rounded-md px-2 text-left hover:bg-hover">
+                <button type="button" onClick={() => addTo(l.value)} className="flex h-8 w-full items-center px-2 text-left hover:bg-hover">
                   {l.label}
                 </button>
               </li>
             ))}
             <li>
-              <button type="button" onClick={() => addTo(null)} className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left hover:bg-hover">
+              <button type="button" onClick={() => addTo(null)} className="flex h-8 w-full items-center gap-2 px-2 text-left hover:bg-hover">
                 <Plus size={13} />
                 New list
               </button>
@@ -312,12 +312,12 @@ function ContactPanel({
             onChange={(v) => setForm({ ...form, lifecycle: v })}
             ariaLabel="Lifecycle"
             options={[{ value: "", label: "None" }, ...LIFECYCLES]}
-            className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+            className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
           />
         </Field>
         {!id ? (
           <Field label="Email consent">
-            <Select<Basis> value={basis} onChange={setBasis} ariaLabel="Email consent" options={BASES} className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong" />
+            <Select<Basis> value={basis} onChange={setBasis} ariaLabel="Email consent" options={BASES} className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong" />
           </Field>
         ) : null}
         {custom.map((f) => (
@@ -331,7 +331,7 @@ function ContactPanel({
                   { value: "", label: "None" },
                   ...(f.type === "checkbox" ? [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] : (f.options ?? []).map((o) => (typeof o === "string" ? { value: o, label: o } : o))),
                 ]}
-                className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+                className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
               />
             ) : (
               <Input value={fields[f.key] ?? ""} onChange={(e) => setFields({ ...fields, [f.key]: e.target.value })} placeholder={f.type === "date" ? "2026-03-31" : undefined} inputMode={f.type === "number" ? "decimal" : undefined} />
@@ -466,7 +466,7 @@ function ContactPage({ sb, ws, session, id, navigate, back: backRoute = "contact
             <div className="flex min-w-0 items-start gap-3">
               <Avatar label={name} size={40} />
               <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-[20px] font-medium tracking-[-0.02em]">{name}</span>
+                <span className="text-[24px] leading-tight font-normal tracking-[-0.02em] text-ink">{name}</span>
                 <span className="text-[13px] text-muted">{[c.title, d.company?.name ?? d.company?.domain, c.country].filter(Boolean).join(" · ") || c.email}</span>
                 <span className="mt-1 flex flex-wrap gap-1.5">
                   {c.lifecycle ? <Badge tone={LIFECYCLE_TONE[c.lifecycle] ?? "gray"}>{LIFECYCLE_LABEL[c.lifecycle] ?? c.lifecycle}</Badge> : null}
@@ -626,8 +626,8 @@ function StageBar({ stages, value, onPick }: { stages: { value: string; label: s
             key={s.value}
             type="button"
             onClick={() => !on && onPick(s.value)}
-            className={`h-9 flex-1 truncate px-2 text-[12.5px] font-medium ${i ? "border-l border-line" : ""} ${
-              on ? (s.kind === "lost" ? "bg-danger-soft text-danger" : s.kind === "won" ? "bg-success-soft text-success" : "bg-ink text-white") : "text-muted hover:bg-hover hover:text-ink"
+            className={`h-9 flex-1 truncate px-2 text-[12.5px] ${i ? "border-l border-line" : ""} ${
+              on ? (s.kind === "lost" ? "bg-danger-soft text-[#8f0f14]" : s.kind === "won" ? "bg-brand-soft text-brand-black" : "bg-ink text-white") : "text-muted hover:bg-hover hover:text-ink"
             }`}
           >
             {s.label}

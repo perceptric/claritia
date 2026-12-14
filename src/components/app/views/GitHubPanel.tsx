@@ -12,7 +12,7 @@ type Link = { id: string; repo_full_name: string; run_on: RunOn; scope: Scope; u
 type Repo = { id: number; full_name: string; installation_id: number };
 type Draft = { repo: string; run_on: RunOn; environment_id: string; scope: Scope; use_case: string; pick_tests: boolean };
 
-const selectClass = "h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong";
+const selectClass = "h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong";
 
 /** A project's GitHub links: which repository's pull requests (or preview deploys) run its tests. */
 export function GitHubPanel({ sb, session, ws, project }: Pick<ViewProps, "sb" | "session" | "ws"> & { project: NonNullable<ViewProps["project"]> }) {

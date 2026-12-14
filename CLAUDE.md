@@ -1,6 +1,6 @@
 # Claritia
 
-The agentic marketing platform: Claritia turns website visitors into leads and leads into meetings, with AI agents running the journeys, writing the emails, building the pages and proving what made revenue. It sits between Arrowsterr (SEO and AI search) and Omniscient (`dev-omniscient/omniscient`, CRM and deal rooms), on the same stack and brand system. The original product, AI end-to-end testing, stays for existing workspaces and powers Funnel QA.
+The agentic marketing platform: Claritia turns website visitors into leads and leads into meetings, with AI agents running the journeys, writing the emails, building the pages and proving what made revenue. It sits between Arrowsterr (SEO and AI search) and Omniscient (`dev-omniscient/omniscient`, CRM and deal rooms), on the same stack. Its look comes from `docs/brand.md`. The original product, AI end-to-end testing, stays for existing workspaces and powers Funnel QA.
 
 Setup for imports, sources and warehouses: `docs/sources-setup.md`. Start with `docs/marketing-platform.md` (the plan), `docs/m1-website-intelligence.md` (the module being built), `docs/identity.md` and `docs/account-intelligence.md` (specs), and `docs/brand.md` (look and copy). `docs/vision.md` and `docs/plan.md` describe the testing product.
 
@@ -23,4 +23,4 @@ Workspaces see screens by `workspaces.features` (`src/lib/nav.ts`): `testing`, `
 
 ## Rule: one brand style
 - Follow `docs/brand.md` for the app, the website, emails and decks.
-- Containers are square. Buttons and inputs use `rounded-md`. A state is a square tag. No pills, no shadows on cards, no gradients, no emoji.
+- Everything is square: containers, buttons, inputs, tags, menus. A state is a square tag. No pills, no shadows, no gradients, no emoji.

@@ -110,7 +110,7 @@ function ScheduleForm({
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) =>
     setD({ ...d, [k]: v });
   const selectClass =
-    "h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong";
+    "h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong";
 
   return (
     <form
@@ -418,7 +418,7 @@ export function SchedulesView({ sb, project }: ViewProps) {
           ) : (
             <Panel key={s.id}>
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <span className="text-[14px] font-medium">{s.name}</span>
+                <span className="text-[15px] font-normal tracking-[-0.01em] text-ink">{s.name}</span>
                 {s.enabled ? (
                   <Badge tone="green">On</Badge>
                 ) : (
@@ -465,7 +465,7 @@ export function SchedulesView({ sb, project }: ViewProps) {
                         );
                       })
                     }
-                    className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-danger"
+                    className="p-1.5 text-muted hover:bg-hover hover:text-danger"
                   >
                     <Trash size={13} />
                   </button>

@@ -10,19 +10,19 @@ export function ToolIntro({ title, lead, action, features }: { title: string; le
   return (
     <section className="mx-auto flex max-w-6xl flex-col gap-7 py-4">
       <div className="flex flex-col gap-4">
-        <p className="fig">{"// fig. 00 — start here"}</p>
-        <h2 className="max-w-3xl text-[32px] leading-[1.1] font-medium tracking-[-0.03em]">{title}</h2>
-        {lead ? <p className="max-w-2xl text-[15px] leading-relaxed text-body">{lead}</p> : null}
+        <p className="section-head self-start">fig. 00 — start here</p>
+        <h2 className="max-w-4xl text-[36px] leading-[1.05] font-normal tracking-[-0.03em] text-ink md:text-[48px]">{title}</h2>
+        {lead ? <p className="max-w-2xl text-[16px] leading-[1.4] font-[350] text-body">{lead}</p> : null}
       </div>
       {action ? <div className="flex flex-wrap gap-2">{action}</div> : null}
       {features?.length ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {features.map((f, i) => (
-            <div key={f.title} className="frame flex flex-col border border-line bg-panel">
-              <p className="fig border-b border-line bg-canvas px-4 py-2.5">{`// fig. ${String(i + 1).padStart(2, "0")}`}</p>
-              <div className="flex flex-1 flex-col gap-3 p-5">
+            <div key={f.title} className="flex flex-col bg-canvas">
+              <p className="fig px-5 pt-4 text-muted">{`fig. ${String(i + 1).padStart(2, "0")}`}</p>
+              <div className="flex flex-1 flex-col gap-3 p-5 pt-3">
                 {f.visual ? <div className="flex h-20 items-center">{f.visual}</div> : null}
-                <h3 className="text-[15px] font-medium">{f.title}</h3>
+                <h3 className="text-[18px] leading-[1.25] font-normal tracking-[-0.01em] text-ink">{f.title}</h3>
                 <p className="text-[13.5px] leading-relaxed text-body">{f.text}</p>
               </div>
             </div>
@@ -55,7 +55,7 @@ export function SampleRows({ rows }: { rows: [string, number, string?][] }) {
       {rows.map(([label, v, shown]) => (
         <span key={label} className="grid grid-cols-[1fr_90px_44px] items-center gap-2 text-[11.5px]">
           <span className="truncate text-ink">{label}</span>
-          <span className="h-1.5 bg-hover">
+          <span className="h-1.5 bg-line">
             <span className="block h-full bg-brand" style={{ width: `${(v / max) * 100}%` }} />
           </span>
           <span className="num text-right text-body">{shown ?? v}</span>
@@ -71,11 +71,8 @@ export function SampleStats({ items }: { items: [string, string][] }) {
     <span className="grid w-full grid-cols-3 gap-2" aria-hidden="true">
       {items.map(([lab, v]) => (
         <span key={lab} className="flex flex-col">
-          <span className="text-[22px] font-medium tracking-[-0.03em] text-ink tabular-nums">{v}</span>
-          <span className="fig">
-            {"// "}
-            {lab}
-          </span>
+          <span className="text-[24px] font-normal tracking-[-0.02em] text-ink tabular-nums">{v}</span>
+          <span className="fig">{lab}</span>
         </span>
       ))}
     </span>
@@ -89,7 +86,7 @@ export function SampleTags({ rows }: { rows: [string, string][] }) {
       {rows.map(([label, tag]) => (
         <span key={label} className="flex items-center justify-between gap-2 text-[12px]">
           <span className="truncate text-ink">{label}</span>
-          <span className="border border-line bg-canvas px-1.5 font-mono text-[10px] tracking-[0.06em] text-body uppercase">{tag}</span>
+          <span className="bg-line px-1.5 font-mono text-[10px] tracking-[0.06em] text-ink uppercase">{tag}</span>
         </span>
       ))}
     </span>

@@ -373,7 +373,7 @@ export function RecordsList({
               ariaLabel="Group by"
               placeholder="Group by"
               options={groupable.map((f) => ({ value: f.key, label: f.label }))}
-              className="h-8 w-40 rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+              className="h-8 w-40 border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
             />
           ) : (
             <Button variant="ghost" className="h-8 px-2.5" onClick={(e) => setPop({ kind: "columns", anchor: e.currentTarget })}>
@@ -391,7 +391,7 @@ export function RecordsList({
 
       {count ? (
         <div className="flex flex-wrap items-center gap-2 border-b border-line bg-brand-pale px-4 py-2 text-[13px] md:px-5">
-          <span className="font-medium">{count.toLocaleString("en-US")} selected</span>
+          <span className="text-ink">{count.toLocaleString("en-US")} selected</span>
           {!allMatching && rows.length && rows.every((r) => selected.has(r.id)) && total > rows.length ? (
             <Button variant="plain" className="h-7 px-2" onClick={() => setAllMatching(true)}>
               Select all {total.toLocaleString("en-US")}
@@ -528,7 +528,7 @@ export function RecordsList({
                       type="button"
                       aria-pressed={on}
                       onClick={() => setView({ ...view, columns: on ? view.columns.filter((c) => c.key !== f.key) : [...view.columns, { key: f.key, width: DEFAULT_WIDTH }] })}
-                      className="flex h-8 w-full items-center gap-2 rounded-md px-2 text-left hover:bg-hover"
+                      className="flex h-8 w-full items-center gap-2 px-2 text-left hover:bg-hover"
                     >
                       <span className={`flex size-4 items-center justify-center border ${on ? "border-ink bg-ink text-white" : "border-line-strong"}`}>{on ? <Check size={11} /> : null}</span>
                       <span className="flex-1 truncate">{f.label}</span>
@@ -617,7 +617,7 @@ function BulkEdit({ sb, wsId, fields, onDone }: { sb: ViewProps["sb"]; wsId: str
         ariaLabel="Field"
         placeholder="Field"
         options={fields.map((f) => ({ value: f.key, label: f.label }))}
-        className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+        className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
       />
       {field ? <FieldEditor key={field.key} sb={sb} wsId={wsId} field={field} value={null} onSave={(v) => onDone(field, v)} onCancel={() => onDone(null, null)} /> : null}
     </div>

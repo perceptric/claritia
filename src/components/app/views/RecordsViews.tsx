@@ -175,7 +175,7 @@ function RecordPage({ sb, ws, id, navigate, object }: ViewProps & { object: stri
             <div className="flex min-w-0 items-start gap-3">
               <Avatar label={name} size={40} />
               <div className="flex min-w-0 flex-col gap-1">
-                <span className="text-[20px] font-medium tracking-[-0.02em]">{name}</span>
+                <span className="text-[24px] leading-tight font-normal tracking-[-0.02em] text-ink">{name}</span>
                 <span className="text-[13px] text-muted">{company ? d.company?.domain : meta.data.object?.label}</span>
                 {company && d.account?.temperature ? (
                   <span className="mt-1 flex gap-1.5">

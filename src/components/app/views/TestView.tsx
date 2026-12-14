@@ -33,7 +33,7 @@ function FileBox({ path, text, badge, children }: { path: string; text: string; 
               setTimeout(() => setCopied(false), 1500);
             });
           }}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-muted hover:bg-hover hover:text-ink"
+          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 text-[12px] text-muted hover:bg-line hover:text-ink"
         >
           <Copy size={12} />
           {copied ? "Copied" : "Copy"}
@@ -238,11 +238,11 @@ export function TestView({ sb, session, project, id, navigate }: ViewProps) {
       actions={
         <>
           {dirty ? <Badge tone="amber">Unsaved</Badge> : <span className="hidden font-mono text-[11px] text-faint sm:inline">v{saved.version}</span>}
-          <button type="button" aria-label="Delete test" title="Delete test" onClick={remove} className="rounded-md p-1.5 text-muted hover:bg-hover hover:text-danger">
+          <button type="button" aria-label="Delete test" title="Delete test" onClick={remove} className="p-1.5 text-muted hover:bg-hover hover:text-danger">
             <Trash size={14} />
           </button>
           {envs.length > 1 ? (
-            <Select value={envId} options={envs.map((e) => ({ value: e.id, label: e.name }))} onChange={setEnvId} ariaLabel="Environment" className="hidden h-8 rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong sm:inline-flex" />
+            <Select value={envId} options={envs.map((e) => ({ value: e.id, label: e.name }))} onChange={setEnvId} ariaLabel="Environment" className="hidden h-8 border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong sm:inline-flex" />
           ) : null}
           <Button variant="ghost" onClick={run} disabled={dirty || starting || !saved.steps.length} title={dirty ? "Save first" : !saved.steps.length ? "Add a step first" : undefined}>
             <Play size={13} />
@@ -280,7 +280,7 @@ export function TestView({ sb, session, project, id, navigate }: ViewProps) {
                       maxLength={MAX_NAME}
                       onChange={(e) => setDoc({ ...doc, name: e.target.value })}
                       placeholder="Checkout with a coupon"
-                      className="h-10 w-full rounded-md border border-line bg-panel px-2.5 text-[15px] font-medium text-ink outline-none placeholder:text-faint focus:border-ink"
+                      className="h-10 w-full border border-line bg-panel px-2.5 text-[16px] font-normal tracking-[-0.01em] text-ink outline-none placeholder:text-faint hover:border-line-strong focus:border-ink"
                     />
                   </Field>
                 </div>
@@ -294,7 +294,7 @@ export function TestView({ sb, session, project, id, navigate }: ViewProps) {
                       const name = await askText("New use case", { placeholder: "Checkout", ok: "Add" });
                       if (name) setDoc({ ...doc, use_case: name.slice(0, 60) });
                     }}
-                    className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+                    className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
                   />
                 </Field>
                 <Field label="Priority">
@@ -360,7 +360,7 @@ export function TestView({ sb, session, project, id, navigate }: ViewProps) {
                 </div>
               </FileBox>
               {lockErrors.length ? (
-                <ul className="flex flex-col gap-1 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">
+                <ul className="flex flex-col gap-1 border border-danger/20 bg-danger-soft px-3 py-2 text-[13px] text-danger">
                   {lockErrors.map((e, i) => (
                     <li key={i}>
                       <span className="font-mono">Line {e.line}:</span> {e.message}

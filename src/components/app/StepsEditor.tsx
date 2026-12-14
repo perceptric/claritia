@@ -7,8 +7,8 @@ import { Select } from "./Select";
 import { Button } from "./ui";
 
 const KIND_LOOK = {
-  do: "text-body shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
-  check: "bg-brand-soft text-brand shadow-[inset_0_0_0_1px_var(--color-brand-line)]",
+  do: "bg-line text-ink hover:bg-line-strong",
+  check: "bg-brand-soft text-brand-black hover:bg-brand-line",
 };
 
 /**
@@ -67,7 +67,7 @@ export function StepsEditor({ steps, onChange, blocks, allowUse }: { steps: Step
                 if (drag) move(drag.from, drag.over);
                 setDrag(null);
               }}
-              className={`group flex items-center gap-2 border-b border-line px-2 py-1.5 last:border-b-0 ${drag?.from === i ? "opacity-40" : ""} ${drag && drag.over === i && drag.from !== i ? (drag.from < i ? "shadow-[inset_0_-2px_0_var(--color-brand)]" : "shadow-[inset_0_2px_0_var(--color-brand)]") : ""}`}
+              className={`group flex items-center gap-2 border-b border-line px-2 py-1.5 last:border-b-0 ${drag?.from === i ? "opacity-40" : ""} ${drag && drag.over === i && drag.from !== i ? (drag.from < i ? "shadow-[inset_0_-2px_0_var(--color-ink)]" : "shadow-[inset_0_2px_0_var(--color-ink)]") : ""}`}
             >
               <span
                 draggable
@@ -86,7 +86,7 @@ export function StepsEditor({ steps, onChange, blocks, allowUse }: { steps: Step
               <span className="w-6 shrink-0 text-right font-mono text-[11px] text-faint tabular-nums">{i + 1}</span>
               {isUse(s) ? (
                 <>
-                  <span className="inline-flex h-6 w-[62px] shrink-0 items-center justify-center rounded-sm bg-violet-soft font-mono text-[10px] font-medium tracking-[0.08em] text-violet uppercase">Use</span>
+                  <span className="inline-flex h-6 w-[62px] shrink-0 items-center justify-center bg-violet-soft font-mono text-[10px] tracking-[0.06em] text-[#1a062d] uppercase">Use</span>
                   <span className="flex h-8 min-w-0 flex-1 items-center gap-1.5 px-1 text-[13.5px]">
                     <Box size={14} className="text-violet" />
                     <span className={blockName.has(s.block) ? "font-medium" : "text-danger"}>{blockName.get(s.block) ?? "Missing block"}</span>
@@ -98,7 +98,7 @@ export function StepsEditor({ steps, onChange, blocks, allowUse }: { steps: Step
                     type="button"
                     onClick={() => update(i, { ...s, kind: s.kind === "do" ? "check" : "do" })}
                     title={s.kind === "do" ? "Make this a check" : "Make this an action"}
-                    className={`inline-flex h-6 w-[62px] shrink-0 items-center justify-center rounded-sm font-mono text-[10px] font-medium tracking-[0.08em] uppercase ${KIND_LOOK[s.kind]}`}
+                    className={`inline-flex h-6 w-[62px] shrink-0 items-center justify-center font-mono text-[10px] tracking-[0.06em] uppercase transition-colors ${KIND_LOOK[s.kind]}`}
                   >
                     {s.kind === "do" ? "Do" : "Check"}
                   </button>
@@ -133,11 +133,11 @@ export function StepsEditor({ steps, onChange, blocks, allowUse }: { steps: Step
                         setFocus({ id: steps[i + 1]!.id, at: "end" });
                       }
                     }}
-                    className="h-8 min-w-0 flex-1 rounded-md bg-transparent px-1 text-[13.5px] text-ink outline-none placeholder:text-faint focus:bg-canvas"
+                    className="h-8 min-w-0 flex-1 bg-transparent px-1 text-[13.5px] text-ink outline-none placeholder:text-faint focus:bg-canvas"
                   />
                 </>
               )}
-              <button type="button" aria-label={`Remove step ${i + 1}`} onClick={() => remove(i)} className="rounded-md p-1.5 text-faint opacity-60 hover:bg-hover hover:text-danger group-hover:opacity-100 focus:opacity-100">
+              <button type="button" aria-label={`Remove step ${i + 1}`} onClick={() => remove(i)} className="p-1.5 text-faint opacity-60 hover:bg-hover hover:text-danger group-hover:opacity-100 focus:opacity-100">
                 <X size={13} />
               </button>
             </li>
@@ -161,7 +161,7 @@ export function StepsEditor({ steps, onChange, blocks, allowUse }: { steps: Step
             placeholder="Use a block"
             plainPlaceholder
             ariaLabel="Use a block"
-            className="h-8 rounded-md border border-line bg-panel px-3 text-[13px] font-medium text-ink hover:border-line-strong hover:bg-canvas"
+            className="h-8 border border-black/10 bg-panel px-3 text-[13px] tracking-[0.01em] text-ink hover:bg-canvas"
           />
         ) : null}
       </div>

@@ -27,7 +27,7 @@ type Node = Group | Leaf;
 type Segment = { id: string; name: string; kind: "dynamic" | "static"; rules: Group | Record<string, never>; count: number; refreshed_at: string | null; error: string | null; source_id: string | null };
 type Ctx = { sb: ViewProps["sb"]; wsId: string; sources: { value: string; label: string }[]; objects: { value: string; label: string }[] };
 
-const SEL = "h-8 rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong";
+const SEL = "h-8 border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong";
 const isGroup = (n: Node): n is Group => "rules" in n;
 const EVENTS = [
   { value: "email.clicked", label: "Clicked an email" },
@@ -101,7 +101,7 @@ function SegmentList({ sb, ws, navigate }: Pick<ViewProps, "sb" | "ws" | "naviga
                   <Td className="font-medium">
                     <span className="flex items-center gap-2">
                       {s.name}
-                      {s.error ? <span className="truncate text-[12px] font-normal text-red-600">{s.error}</span> : null}
+                      {s.error ? <span className="truncate text-[12px] font-normal text-danger">{s.error}</span> : null}
                     </span>
                   </Td>
                   <Td>
@@ -273,7 +273,7 @@ function GroupEditor({ node, depth, onChange, onRemove, ...p }: EditorProps & { 
           ]}
         />
         {onRemove ? (
-          <button type="button" aria-label="Remove group" onClick={onRemove} className="ml-auto flex size-7 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink">
+          <button type="button" aria-label="Remove group" onClick={onRemove} className="ml-auto flex size-7 items-center justify-center text-faint hover:bg-hover hover:text-ink">
             <X size={14} />
           </button>
         ) : null}
@@ -314,7 +314,7 @@ function GroupEditor({ node, depth, onChange, onRemove, ...p }: EditorProps & { 
                 <button
                   key={k.value}
                   type="button"
-                  className="h-7 rounded-md border border-line px-2 text-[12px] hover:border-ink"
+                  className="h-7 border border-line px-2 text-[12px] hover:border-ink"
                   onClick={() => {
                     onChange({ ...node, rules: [...node.rules, leaf] });
                     setAdding(null);
@@ -340,7 +340,7 @@ function RuleRow({ rule, onChange, onRemove, ctx, fields, anyFields }: EditorPro
     const f = fields.find((x) => x.key === rule.field);
     body = (
       <>
-        <button type="button" onClick={(e) => setEditing(e.currentTarget)} className="h-8 rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-ink">
+        <button type="button" onClick={(e) => setEditing(e.currentTarget)} className="h-8 border border-line bg-panel px-2.5 text-[13px] hover:border-ink">
           {describe(rule, f as never)}
         </button>
         {editing ? (
@@ -420,7 +420,7 @@ function RuleRow({ rule, onChange, onRemove, ctx, fields, anyFields }: EditorPro
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="label-mono w-32 shrink-0 whitespace-nowrap text-faint">{KINDS.find((k) => k.value === rule.kind)?.label}</span>
       {body}
-      <button type="button" aria-label="Remove rule" onClick={onRemove} className="ml-auto flex size-7 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink">
+      <button type="button" aria-label="Remove rule" onClick={onRemove} className="ml-auto flex size-7 items-center justify-center text-faint hover:bg-hover hover:text-ink">
         <X size={14} />
       </button>
     </div>

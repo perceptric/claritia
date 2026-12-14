@@ -75,7 +75,7 @@ export function Proposals({ sb, project, navigate, asking, onAsked, onAccepted }
               <Panel key={p.id} className="flex flex-col">
                 <div className="flex items-start gap-2 px-4 pt-3">
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="text-[14px] font-medium">{p.name}</span>
+                    <span className="text-[15px] font-normal tracking-[-0.01em] text-ink">{p.name}</span>
                     <span className="flex items-center gap-2">
                       <Badge>{p.use_case}</Badge>
                       <PriorityBars value={p.priority} />
@@ -160,7 +160,7 @@ function AskForm({ onStart, onCancel }: { onStart: (notes: string) => Promise<vo
             maxLength={30000}
             rows={5}
             placeholder="Optional. What the app does, what matters most, what's new."
-            className="w-full resize-y rounded-md border border-line bg-panel px-2.5 py-2 text-[13px] text-ink outline-none placeholder:text-faint focus:border-ink"
+            className="w-full resize-y border border-line bg-panel px-2.5 py-2 text-[13px] text-ink outline-none placeholder:text-faint focus:border-ink"
           />
         </label>
         <div className="flex items-center gap-2">

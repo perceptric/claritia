@@ -113,14 +113,14 @@ export function Page({
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-panel px-4 md:px-5">
         {back ? (
           <>
-            <button type="button" onClick={back.onClick} className="rounded-md px-1.5 py-1 text-[13px] font-medium text-muted hover:bg-hover hover:text-ink">
+            <button type="button" onClick={back.onClick} className="px-1.5 py-1 text-[13px] text-muted hover:bg-hover hover:text-ink">
               {back.label}
             </button>
             <span className="text-faint">/</span>
           </>
         ) : null}
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-sm border border-line bg-panel text-ink">{icon}</span>
-        <h1 className="truncate text-[14px] font-medium tracking-[-0.01em]">{title}</h1>
+        <span className="flex size-6 shrink-0 items-center justify-center border border-line bg-panel text-ink">{icon}</span>
+        <h1 className="truncate text-[14px] font-normal tracking-[-0.01em]">{title}</h1>
         {count != null ? <span className="font-mono text-[11px] text-faint tabular-nums">[{count}]</span> : null}
         {actions ? <div className="ml-auto flex items-center gap-2">{actions}</div> : null}
       </header>
@@ -133,12 +133,12 @@ export function Panel({ children, className = "", frame = false }: { children: R
   return <div className={`border border-line bg-panel ${frame ? "frame" : ""} ${className}`}>{children}</div>;
 }
 
-/** A card's header bar: a black dot and a mono label, with room for actions on the right. */
+/** A card's header bar: the "::" marker and a mono label on the gray-green fill, with room for actions on the right. */
 export function CardHead({ label, count, children }: { label: string; count?: number | string; children?: React.ReactNode }) {
   return (
-    <div className="flex h-10 items-center gap-2 border-b border-line bg-canvas px-4">
-      <span className="size-1.5 shrink-0 rounded-full bg-ink" />
-      <span className="label-mono truncate">{label}</span>
+    <div className="flex h-10 items-center gap-2.5 border-b border-line bg-canvas px-4 text-ink">
+      <span className="marker" />
+      <span className="label-mono truncate text-ink">{label}</span>
       {count != null ? <span className="font-mono text-[10.5px] text-faint tabular-nums">{count}</span> : null}
       {children ? <div className="ml-auto flex items-center gap-1.5">{children}</div> : null}
     </div>
@@ -148,22 +148,22 @@ export function CardHead({ label, count, children }: { label: string; count?: nu
 export function Empty({ icon, title, children }: { icon?: React.ReactNode; title: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-20 text-center">
-      {icon ? <span className="frame mb-2 flex size-10 items-center justify-center border border-line bg-panel text-ink">{icon}</span> : null}
-      <p className="text-[15px] font-medium tracking-[-0.01em]">{title}</p>
+      {icon ? <span className="mb-2 flex size-10 items-center justify-center border border-line bg-panel text-ink">{icon}</span> : null}
+      <p className="text-[15px] font-normal tracking-[-0.01em]">{title}</p>
       {children ? <div className="max-w-sm text-[13px] text-muted">{children}</div> : null}
     </div>
   );
 }
 
 export function ErrorNote({ message }: { message: string }) {
-  return message ? <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13px] text-red-700">{message}</p> : null;
+  return message ? <p className="border border-danger/20 bg-danger-soft px-3 py-2 text-[13px] text-danger">{message}</p> : null;
 }
 
 export function Loading() {
   return (
     <div className="space-y-2 p-5" aria-label="Loading">
       {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-9 animate-pulse rounded-md bg-hover" style={{ opacity: 1 - i * 0.16 }} />
+        <div key={i} className="h-9 animate-pulse bg-hover" style={{ opacity: 1 - i * 0.16 }} />
       ))}
     </div>
   );
@@ -172,22 +172,22 @@ export function Loading() {
 export function Button({ variant = "primary", className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "plain" | "danger" }) {
   const look =
     variant === "primary"
-      ? "bg-ink text-white hover:bg-[#2b2b29]"
+      ? "lift bg-ink text-white hover:bg-[#242424]"
       : variant === "ghost"
-        ? "border border-line bg-panel text-ink hover:border-line-strong hover:bg-canvas"
+        ? "border border-black/10 bg-panel text-ink transition-colors hover:bg-canvas"
         : variant === "danger"
-          ? "border border-line bg-panel text-danger hover:border-red-300 hover:bg-danger-soft"
-          : "text-body hover:bg-hover hover:text-ink";
+          ? "border border-black/10 bg-panel text-danger transition-colors hover:bg-danger-soft"
+          : "text-body transition-colors hover:bg-hover hover:text-ink";
   return (
     <button
       {...props}
-      className={`inline-flex h-8 items-center justify-center gap-1.5 rounded-md px-3.5 text-[13px] font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 ${look} ${className}`}
+      className={`inline-flex h-8 items-center justify-center gap-2 px-3.5 text-[13px] font-normal tracking-[0.01em] whitespace-nowrap disabled:pointer-events-none disabled:opacity-50 ${look} ${className}`}
     />
   );
 }
 
 export function Input({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...props} className={`h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] text-ink outline-none placeholder:text-faint focus:border-ink ${className}`} />;
+  return <input {...props} className={`h-9 w-full border border-line bg-panel px-2.5 text-[13px] text-ink outline-none placeholder:text-faint hover:border-line-strong focus:border-ink ${className}`} />;
 }
 
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -199,22 +199,23 @@ export function Field({ label, children }: { label: string; children: React.Reac
   );
 }
 
-export type Tone = "gray" | "brand" | "violet" | "green" | "amber" | "red";
+export type Tone = "gray" | "brand" | "violet" | "green" | "amber" | "red" | "info";
 const TONES: Record<Tone, string> = {
-  gray: "text-body shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
-  brand: "bg-brand text-white",
-  violet: "bg-violet-soft text-violet",
-  green: "bg-success-soft text-success",
-  amber: "bg-warning-soft text-warning",
-  red: "bg-danger-soft text-danger",
+  gray: "bg-line text-ink",
+  brand: "bg-brand text-ink",
+  violet: "bg-violet-soft text-[#1a062d]",
+  green: "bg-brand-soft text-brand-black",
+  amber: "bg-warning-soft text-[#2e261e]",
+  red: "bg-danger-soft text-[#8f0f14]",
+  info: "bg-info-soft text-[#212a30]",
 };
 
 /** A record's state: a square tag. */
 export function Badge({ children, tone = "gray" }: { children: React.ReactNode; tone?: Tone }) {
-  return <span className={`inline-flex h-5 items-center rounded-sm px-1.5 font-mono text-[10px] font-medium tracking-[0.08em] whitespace-nowrap uppercase ${TONES[tone]}`}>{children}</span>;
+  return <span className={`inline-flex h-5 items-center px-1.5 font-mono text-[10px] font-normal tracking-[0.06em] whitespace-nowrap uppercase ${TONES[tone]}`}>{children}</span>;
 }
 
-/** A round avatar with mono initials, for people. */
+/** A square avatar with mono initials, for people. */
 export function Avatar({ label, size = 24 }: { label: string; size?: number }) {
   const initials =
     label
@@ -225,14 +226,14 @@ export function Avatar({ label, size = 24 }: { label: string; size?: number }) {
       .map((w) => w[0]!.toUpperCase())
       .join("") || "?";
   return (
-    <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-line bg-canvas font-mono font-medium text-ink" style={{ width: size, height: size, fontSize: Math.max(9, size * 0.36) }}>
+    <span className="inline-flex shrink-0 items-center justify-center border border-line bg-canvas font-mono text-ink" style={{ width: size, height: size, fontSize: Math.max(9, size * 0.36) }}>
       {initials}
     </span>
   );
 }
 
 export function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <th className={`h-10 border-b border-line bg-canvas px-4 text-left font-mono text-[10.5px] font-medium tracking-[0.12em] whitespace-nowrap text-muted uppercase ${className}`}>{children}</th>;
+  return <th className={`h-10 border-b border-line bg-canvas px-4 text-left font-mono text-[11px] font-normal tracking-[0.04em] whitespace-nowrap text-muted uppercase ${className}`}>{children}</th>;
 }
 
 export function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -264,7 +265,7 @@ export function cleanUrl(raw: string): string | null {
 /** A row of choices where one is picked. */
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; label?: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex h-8 items-center gap-0.5 rounded-md border border-line bg-panel p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex h-8 items-center gap-0.5 border border-line bg-panel p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -272,7 +273,7 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`inline-flex h-6 items-center rounded-[4px] px-2.5 text-[12.5px] font-medium ${value === o.value ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
+          className={`inline-flex h-6 items-center px-2.5 text-[12.5px] ${value === o.value ? "bg-ink text-white" : "text-muted hover:bg-hover hover:text-ink"}`}
         >
           {o.label}
         </button>
@@ -292,7 +293,7 @@ export function Tabs<T extends string>({ value, tabs, onChange }: { value: T; ta
           role="tab"
           aria-selected={value === t.value}
           onClick={() => onChange(t.value)}
-          className={`relative flex h-9 shrink-0 items-center gap-1.5 px-2.5 text-[13px] font-medium ${value === t.value ? "text-ink" : "text-muted hover:text-ink"}`}
+          className={`relative flex h-9 shrink-0 items-center gap-1.5 px-2.5 text-[13px] ${value === t.value ? "text-ink" : "text-muted hover:text-ink"}`}
         >
           {t.label}
           {t.count != null ? <span className="font-mono text-[10.5px] text-faint">{t.count}</span> : null}
@@ -310,7 +311,7 @@ export function PriorityBars({ value }: { value: "low" | "medium" | "high" }) {
     <span className="inline-flex items-center gap-1.5 text-[12px] text-muted">
       <span aria-hidden="true" className="inline-flex h-2.5 items-end gap-px">
         {[4, 7, 10].map((h, i) => (
-          <span key={h} className={`w-[3px] rounded-[1px] ${i < level ? "bg-ink" : "bg-line-strong"}`} style={{ height: h }} />
+          <span key={h} className={`w-[3px] ${i < level ? "bg-ink" : "bg-line-strong"}`} style={{ height: h }} />
         ))}
       </span>
       {value[0]!.toUpperCase() + value.slice(1)}

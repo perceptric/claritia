@@ -272,11 +272,11 @@ function RunDetail({ sb, session, id, navigate }: ViewProps) {
       <div className="mx-auto flex max-w-6xl flex-col gap-5">
         {/* Progress strip */}
         <Panel frame className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-[13px]">
-          <span className="font-medium">
+          <span className="text-ink">
             {run.status === "queued" ? "Waiting for a runner" : run.status === "running" ? `Running step ${Math.min(done + 1, steps.length)} of ${steps.length}` : run.status === "passed" ? "All steps passed" : run.status === "failed" ? "A step failed" : run.status === "error" ? "The run couldn't finish" : "Canceled"}
           </span>
-          <span className="h-1 min-w-24 flex-1 overflow-hidden rounded-full bg-hover">
-            <span className={`block h-full ${run.status === "failed" ? "bg-danger" : run.status === "error" ? "bg-amber-500" : run.status === "passed" ? "bg-success" : "bg-brand"}`} style={{ width: `${steps.length ? (done / steps.length) * 100 : 0}%` }} />
+          <span className="h-1 min-w-24 flex-1 overflow-hidden bg-hover">
+            <span className={`block h-full ${run.status === "failed" ? "bg-danger" : run.status === "error" ? "bg-fire" : run.status === "passed" ? "bg-success" : "bg-brand"}`} style={{ width: `${steps.length ? (done / steps.length) * 100 : 0}%` }} />
           </span>
           <span className="font-mono text-[12px] text-muted">
             {done}/{steps.length}
@@ -457,10 +457,10 @@ function RunDetail({ sb, session, id, navigate }: ViewProps) {
                   {run.trace_paths.map((p) =>
                     urls[p] ? (
                       <span key={p} className="flex gap-2">
-                        <a href={`https://trace.playwright.dev/?trace=${encodeURIComponent(urls[p]!)}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center rounded-md bg-ink px-3.5 text-[13px] font-medium text-white hover:bg-[#2b2b29]">
+                        <a href={`https://trace.playwright.dev/?trace=${encodeURIComponent(urls[p]!)}`} target="_blank" rel="noopener noreferrer" className="lift inline-flex h-8 items-center bg-ink px-3.5 text-[13px] tracking-[0.01em] text-white hover:bg-[#242424]">
                           Open in Trace Viewer
                         </a>
-                        <a href={urls[p]} className="inline-flex h-8 items-center rounded-md border border-line px-3.5 text-[13px] font-medium hover:border-line-strong">
+                        <a href={urls[p]} className="inline-flex h-8 items-center border border-black/10 bg-panel px-3.5 text-[13px] tracking-[0.01em] text-ink hover:bg-canvas">
                           Download trace
                         </a>
                       </span>

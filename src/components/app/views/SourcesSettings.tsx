@@ -39,7 +39,7 @@ const EVERY = [
   { value: 360, label: "Every 6 hours" },
   { value: 1440, label: "Every day" },
 ];
-const SEL = "h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong";
+const SEL = "h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong";
 const OBJECT_LABEL: Record<string, string> = { contacts: "Contacts", companies: "Companies", lists: "Lists", suppressions: "Unsubscribes", events: "Activity", records: "Records" };
 
 async function getJson<T>(session: ViewProps["session"], path: string): Promise<T> {
@@ -99,7 +99,7 @@ export function SourcesSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
                     <span className="font-medium">{s.name}</span>
                     {s.account ? <span className="truncate font-mono text-[11px] text-faint">{s.account}</span> : null}
                     <span className="ml-auto flex items-center gap-3">
-                      {s.last_error && s.status !== "disconnected" ? <span className="max-w-[280px] truncate text-[12px] text-red-600">{s.last_error}</span> : null}
+                      {s.last_error && s.status !== "disconnected" ? <span className="max-w-[280px] truncate text-[12px] text-danger">{s.last_error}</span> : null}
                       <span className="text-[12px] text-faint">{timeAgo(s.last_run_at)}</span>
                       <Badge tone={tone}>{label}</Badge>
                     </span>
@@ -121,7 +121,7 @@ export function SourcesSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
         if (!items.length) return null;
         return (
           <section key={g.id} className="flex flex-col gap-2">
-            <h3 className="label-mono text-faint">{g.label}</h3>
+            <h3 className="section-head self-start">{g.label}</h3>
             <div className="grid grid-cols-2 border-t border-l border-line sm:grid-cols-3 lg:grid-cols-4">
               {items.map((e) => {
                 const on = connected.get(e.kind);
@@ -134,7 +134,7 @@ export function SourcesSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
                     className="flex items-center gap-3 border-r border-b border-line bg-panel px-4 py-3.5 text-left text-[13px] hover:bg-hover disabled:cursor-default disabled:hover:bg-panel"
                   >
                     <BrandLogo domain={e.domain} name={e.label} size={22} />
-                    <span className="font-medium">{e.label}</span>
+                    <span className="text-ink">{e.label}</span>
                     <span className="ml-auto flex gap-1">
                       {on ? <Badge tone={STATE[on.status]?.[1] ?? "gray"}>{STATE[on.status]?.[0] ?? on.status}</Badge> : e.twoWay ? <Badge>Two-way</Badge> : null}
                     </span>
@@ -203,7 +203,7 @@ function ConnectPanel({ session, wsId, entry, onClose, onError }: { session: Vie
       <div className="flex flex-col gap-4 p-5">
         <div className="flex items-center gap-3">
           <BrandLogo domain={entry.domain} name={entry.label} size={32} />
-          <span className="text-[15px] font-medium">{entry.label}</span>
+          <span className="text-[16px] font-normal tracking-[-0.01em] text-ink">{entry.label}</span>
           {entry.twoWay ? <Badge>Two-way</Badge> : null}
         </div>
         <ErrorNote message={error} />
@@ -255,7 +255,7 @@ function ConnectPanel({ session, wsId, entry, onClose, onError }: { session: Vie
                     rows={5}
                     spellCheck={false}
                     autoComplete="off"
-                    className="w-full rounded-md border border-line bg-panel px-2.5 py-2 font-mono text-[12px] outline-none focus:border-ink"
+                    className="w-full border border-line bg-panel px-2.5 py-2 font-mono text-[12px] outline-none focus:border-ink"
                   />
                 ) : (
                   <Input value={keys[k.key] ?? ""} onChange={(e) => setKeys({ ...keys, [k.key]: e.target.value })} type={k.secret ? "password" : "text"} placeholder={k.placeholder} autoComplete="off" />
@@ -313,7 +313,7 @@ function SourcePanel({ sb, session, wsId, source, owner, onClose, changed }: { s
         <div className="flex flex-wrap items-center gap-3">
           <BrandLogo domain={e?.domain ?? ""} name={source.name} size={32} />
           <div className="flex flex-col">
-            <span className="text-[15px] font-medium">{source.name}</span>
+            <span className="text-[16px] font-normal tracking-[-0.01em] text-ink">{source.name}</span>
             {source.account ? <span className="font-mono text-[11px] text-faint">{source.account}</span> : null}
           </div>
           <Badge tone={tone}>{state}</Badge>
@@ -456,7 +456,7 @@ function SourcePanel({ sb, session, wsId, source, owner, onClose, changed }: { s
                         <span className="flex items-center gap-2">
                           <Badge tone={r.direction === "out" ? "violet" : "brand"}>{r.direction === "out" ? "Out" : "In"}</Badge>
                           {OBJECT_LABEL[r.object] ?? r.object}
-                          {r.error ? <span className="max-w-[240px] truncate text-[12px] text-red-600">{r.error}</span> : null}
+                          {r.error ? <span className="max-w-[240px] truncate text-[12px] text-danger">{r.error}</span> : null}
                         </span>
                       </Td>
                       <Td className="text-right font-mono">{r.pulled.toLocaleString("en-US")}</Td>
@@ -516,7 +516,7 @@ function QueryPanel({ sb, session, wsId, source, owner, changed }: { sb: ViewPro
           spellCheck={false}
           disabled={!owner}
           aria-label="Query"
-          className="w-full rounded-md border border-line bg-panel px-3 py-2 font-mono text-[12.5px] leading-relaxed outline-none focus:border-ink"
+          className="w-full border border-line bg-panel px-3 py-2 font-mono text-[12.5px] leading-relaxed outline-none focus:border-ink"
         />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="Rows become">
@@ -636,7 +636,7 @@ function MappingPanel({ sb, session, wsId, source, owner, hasCompanies }: { sb: 
         {hasCompanies ? (
           <span className="ml-auto flex gap-1">
             {(["contact", "company"] as const).map((o) => (
-              <button key={o} type="button" onClick={() => setObject(o)} className={`h-6 rounded-md px-2 text-[12px] ${object === o ? "bg-ink text-white" : "text-muted hover:bg-hover"}`}>
+              <button key={o} type="button" onClick={() => setObject(o)} className={`h-6 px-2 text-[12px] ${object === o ? "bg-ink text-white" : "text-muted hover:bg-hover"}`}>
                 {o === "contact" ? "Contacts" : "Companies"}
               </button>
             ))}
@@ -773,7 +773,7 @@ export function SyncLog({ sb, ws, navigate }: Pick<ViewProps, "sb" | "ws" | "nav
                         <span className="flex items-center gap-2">
                           <Badge tone={r.direction === "out" ? "violet" : "brand"}>{r.direction === "out" ? "Out" : "In"}</Badge>
                           <Badge tone={tone}>{label}</Badge>
-                          {r.error ? <span className="max-w-[260px] truncate text-[12px] text-red-600">{r.error}</span> : null}
+                          {r.error ? <span className="max-w-[260px] truncate text-[12px] text-danger">{r.error}</span> : null}
                         </span>
                       </Td>
                       <Td className="max-w-[260px] truncate font-mono text-[11px] text-muted">{r.fields.join(", ") || "—"}</Td>

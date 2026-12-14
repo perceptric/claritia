@@ -1,11 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// One app on two domains: the marketing site on tryclaritia.com and the app on app.tryclaritia.com.
-// Any other host (localhost, the onrender.com address) serves every page, so nothing changes there.
+// The app lives on app.tryclaritia.com. The marketing site is static (perceptric/claritia-site); if a request for
+// tryclaritia.com ever reaches the app, it goes to the app.
+// Any other host (localhost, the onrender.com address) passes straight through.
 
 const SITE = process.env.SITE_HOST?.trim() || "tryclaritia.com";
 const APP = process.env.APP_HOST?.trim() || "app.tryclaritia.com";
-const MARKETING = new Set(["/"]);
 
 export function proxy(request: NextRequest) {
   const raw = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
@@ -14,7 +14,7 @@ export function proxy(request: NextRequest) {
   const go = (to: string, path: string) => NextResponse.redirect(`https://${to}${path}${search}`, 308);
 
   if (host === `www.${SITE}`) return go(SITE, pathname);
-  if (host === SITE && !MARKETING.has(pathname)) return go(APP, pathname);
+  if (host === SITE) return go(APP, pathname === "/" ? "/tests" : pathname);
   if (host === APP && (pathname === "/" || pathname === "/start")) return go(APP, "/tests");
   return NextResponse.next();
 }

@@ -69,7 +69,7 @@ Section 9 has the full cost breakdown.
 3. **AI calls go through the decision cache.** If the inputs haven't changed, the model isn't called.
 4. **Deterministic first.** Counts, scores and stages are computed in SQL where they can be. AI writes reasons, briefs, drafts and pages.
 5. **Every table has RLS** and a leak test in `tests/db/leaks.sql`.
-6. **Brand rules from CLAUDE.md:** square containers, `rounded-md` controls, square tags, no `<select>` or browser pop-ups, minimal copy, `ToolIntro` on first screens.
+6. **Brand rules from CLAUDE.md:** square containers, controls and tags, no `<select>` or browser pop-ups, minimal copy, `ToolIntro` on first screens.
 7. **Every feature lists its monthly cost** at Beta and Growth, with "check" on unconfirmed prices.
 
 ### 1.4 Code layout

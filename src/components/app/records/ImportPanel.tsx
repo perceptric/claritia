@@ -237,7 +237,7 @@ export function ImportPanel({
               {tiles.map(([label, v]) => (
                 <div key={label} className="border-r border-b border-line px-5 py-4">
                   <div className="label-mono">{label}</div>
-                  <div className="mt-1 text-[22px] font-medium tabular-nums">{Number(v).toLocaleString("en-US")}</div>
+                  <div className="mt-1 text-[24px] font-normal tracking-[-0.02em] text-ink tabular-nums">{Number(v).toLocaleString("en-US")}</div>
                 </div>
               ))}
             </div>
@@ -296,9 +296,9 @@ export function ImportPanel({
                 ]}
               />
               {how === "file" ? (
-                <label className="frame flex cursor-pointer flex-col items-center gap-3 border border-dashed border-line-strong bg-canvas px-6 py-16 text-center hover:border-ink">
+                <label className="flex cursor-pointer flex-col items-center gap-3 border border-dashed border-line-strong bg-canvas px-6 py-16 text-center hover:border-ink">
                   <Upload size={18} />
-                  <span className="text-[14px] font-medium">Choose a file</span>
+                  <span className="text-[16px] font-normal tracking-[-0.01em] text-ink">Choose a file</span>
                   <span className="font-mono text-[11px] text-faint">CSV · TSV · Excel · vCard</span>
                   <input
                     type="file"
@@ -317,7 +317,7 @@ export function ImportPanel({
                     onChange={(e) => setPaste(e.target.value)}
                     rows={12}
                     placeholder={"email,first name,company\njane@acme.com,Jane,Acme"}
-                    className="w-full rounded-md border border-line bg-panel px-2.5 py-2 font-mono text-[12.5px] outline-none focus:border-ink"
+                    className="w-full border border-line bg-panel px-2.5 py-2 font-mono text-[12.5px] outline-none focus:border-ink"
                   />
                   <div>
                     <Button
@@ -338,7 +338,7 @@ export function ImportPanel({
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2 text-[13px]">
-              <span className="font-medium">{file?.name}</span>
+              <span className="text-ink">{file?.name}</span>
               <span className="font-mono text-[11.5px] text-faint">
                 {info.exact ? "" : "about "}
                 {info.rows.toLocaleString("en-US")} rows
@@ -349,7 +349,7 @@ export function ImportPanel({
                   onChange={(s) => void inspect(file!, s)}
                   ariaLabel="Sheet"
                   options={info.sheets.map((s) => ({ value: s, label: s }))}
-                  className="ml-auto h-8 w-48 rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+                  className="ml-auto h-8 w-48 border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
                 />
               ) : null}
             </div>
@@ -406,7 +406,7 @@ export function ImportPanel({
                               onChange={(t) => choose(i, t)}
                               ariaLabel={`Field for ${h}`}
                               options={targetOptions}
-                              className={`h-8 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong ${columns[i] === "skip" ? "text-faint" : ""}`}
+                              className={`h-8 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong ${columns[i] === "skip" ? "text-faint" : ""}`}
                             />
                           </Td>
                         </tr>
@@ -434,7 +434,7 @@ export function ImportPanel({
                       ariaLabel="Source"
                       placeholder="Choose…"
                       options={IMPORT_SOURCES}
-                      className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+                      className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
                     />
                   </Field>
                   {!blocking ? (
@@ -445,7 +445,7 @@ export function ImportPanel({
                         ariaLabel="Email consent"
                         placeholder="Choose…"
                         options={BASES}
-                        className="h-9 w-full rounded-md border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
+                        className="h-9 w-full border border-line bg-panel px-2.5 text-[13px] hover:border-line-strong"
                       />
                     </Field>
                   ) : null}

@@ -116,7 +116,7 @@ export function RecordTable({
             <th className="sticky left-0 z-20 h-10 w-10 border-b border-line bg-canvas pl-4">
               <CheckBox on={pageAll || allMatching} label="Select this page" onClick={onTogglePage} />
             </th>
-            <th className="sticky left-10 z-20 h-10 w-[280px] border-r border-b border-line bg-canvas px-4 text-left font-mono text-[10.5px] font-medium tracking-[0.12em] whitespace-nowrap text-muted uppercase">
+            <th className="sticky left-10 z-20 h-10 w-[280px] border-r border-b border-line bg-canvas px-4 text-left font-mono text-[11px] font-normal tracking-[0.04em] whitespace-nowrap text-muted uppercase">
               <button type="button" onClick={() => onSort("name")} className="uppercase hover:text-ink">
                 {nameField?.label ?? "Name"}
                 {sort.key === "name" ? (sort.desc ? " ↓" : " ↑") : ""}
@@ -149,7 +149,7 @@ export function RecordTable({
                     setOverKey(null);
                   }}
                   style={{ width: w }}
-                  className={`relative h-10 cursor-grab border-b border-line bg-canvas px-4 text-left font-mono text-[10.5px] font-medium tracking-[0.12em] whitespace-nowrap text-muted uppercase ${overKey === c.key && dragKey !== c.key ? "shadow-[inset_2px_0_0_var(--color-ink)]" : ""}`}
+                  className={`relative h-10 cursor-grab border-b border-line bg-canvas px-4 text-left font-mono text-[11px] font-normal tracking-[0.04em] whitespace-nowrap text-muted uppercase ${overKey === c.key && dragKey !== c.key ? "shadow-[inset_2px_0_0_var(--color-ink)]" : ""}`}
                 >
                   {sortable(f) ? (
                     <button type="button" onClick={() => onSort(f.sort!)} className="max-w-full truncate uppercase hover:text-ink">

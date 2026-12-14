@@ -17,9 +17,9 @@ export default async function AppPage() {
       <main className="flex min-h-screen items-center justify-center px-4">
         <div className="w-full max-w-md space-y-5 border border-line bg-panel p-8">
           <Logo />
-          <h1 className="text-lg font-medium">Connect Supabase</h1>
+          <h1 className="text-[24px] leading-[1.15] font-normal tracking-[-0.02em] text-ink">Connect Supabase</h1>
           <p className="text-sm text-muted">Add these in Render under Environment, then redeploy:</p>
-          <ul className="list-disc space-y-1 pl-5 text-sm">
+          <ul className="list-[square] space-y-1 pl-5 text-sm">
             {missing.map((m) => (
               <li key={m}>
                 <code className="font-mono">{m}</code>

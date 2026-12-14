@@ -254,7 +254,7 @@ function AccountPage({ sb, id, navigate }: ViewProps) {
         <Panel>
           <div className="flex flex-wrap items-start gap-x-10 gap-y-4 p-5">
             <div className="flex min-w-0 flex-col gap-1">
-              <span className="text-[20px] font-medium tracking-[-0.02em]">{a.name ?? a.domain}</span>
+              <span className="text-[24px] leading-tight font-normal tracking-[-0.02em] text-ink">{a.name ?? a.domain}</span>
               <span className="text-[13px] text-muted">{[a.domain, a.firmo?.industry, a.firmo?.size, a.firmo?.country].filter(Boolean).join(" · ")}</span>
               <span className="mt-1 flex flex-wrap gap-1.5">
                 {a.stage ? <Badge tone={STAGE_TONE[a.stage]}>{a.stage}</Badge> : null}
@@ -311,7 +311,7 @@ function AccountPage({ sb, id, navigate }: ViewProps) {
                         e.kind === "view" ? (
                           <span key={i}>{e.path}</span>
                         ) : (
-                          <span key={i} className="text-brand">
+                          <span key={i} className="text-brand-ink">
                             {e.kind === "form" ? `form ${e.data?.form || ""}` : "signed in"}
                           </span>
                         ),
