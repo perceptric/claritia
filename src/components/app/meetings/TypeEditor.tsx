@@ -263,7 +263,7 @@ export function TypeEditor(props: ViewProps) {
                 )}
               </Row>
               <Row label="Link">
-                <span className="flex min-w-0 flex-1 items-center bg-card shadow-input">
+                <span className="flex min-w-0 flex-1 items-center rounded-md bg-card shadow-input">
                   <span className="max-w-[45%] shrink-0 truncate pl-2 font-mono text-[11.5px] text-faint">/{slug.data ?? "…"}/</span>
                   <input
                     aria-label="Link"
@@ -440,7 +440,7 @@ export function TypeEditor(props: ViewProps) {
                           type="button"
                           aria-pressed={on}
                           onClick={() => set({ locked: on ? draft.locked.filter((k) => k !== l.key) : [...draft.locked, l.key] })}
-                          className={`inline-flex h-6 items-center gap-1 px-2.5 text-[11.5px] transition-colors duration-[140ms] ${on ? "bg-ink text-paper" : "bg-paper-deep text-body hover:text-ink"}`}
+                          className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium transition-colors duration-[140ms] ${on ? "bg-ink text-paper" : "bg-paper-deep text-body hover:text-ink"}`}
                         >
                           {on ? <Lock size={10} /> : null}
                           {l.label}
@@ -520,7 +520,7 @@ function Block({ title, tip, children, action, first = false, locked = false }: 
     <section className={`flex flex-col gap-2.5 px-5 py-4 ${first ? "" : "border-t border-line"}`}>
       <div className="flex min-h-7 items-center gap-2">
         <span className="flex min-w-0 flex-1 items-center gap-1">
-          <h3 className="label-mono text-ink">{title}</h3>
+          <h3 className="text-[13px] font-semibold tracking-[-0.01em] text-ink">{title}</h3>
           {tip ? <HelpTip text={tip} /> : null}
         </span>
         {locked ? (
@@ -537,7 +537,7 @@ function Block({ title, tip, children, action, first = false, locked = false }: 
 
 function Fixed({ children }: { children: React.ReactNode }) {
   return (
-    <span className="flex h-7 min-w-0 flex-1 items-center gap-1.5 bg-paper-deep px-2 text-[12.5px] text-body">
+    <span className="flex h-7 min-w-0 flex-1 items-center gap-1.5 rounded-sm bg-paper-deep px-2 text-[12.5px] text-body">
       <Lock size={11} className="text-faint" />
       <span className="truncate">{children}</span>
     </span>
@@ -563,7 +563,7 @@ function Hosts({ draft, people, list, readOnly, onChange }: { draft: Draft; peop
             onChange={(v) => onChange([{ user_id: v }])}
             ariaLabel="Host"
             placeholder="Pick a host"
-            className="h-7 w-full min-w-0 bg-card shadow-input px-2 text-[12.5px] text-ink hover:shadow-input-hover"
+            className="h-7 w-full min-w-0 rounded-md bg-card shadow-input px-2 text-[12.5px] text-ink hover:shadow-input-hover"
           />
         )}
       </Row>
@@ -572,8 +572,8 @@ function Hosts({ draft, people, list, readOnly, onChange }: { draft: Draft; peop
   const cols = `minmax(0,1fr)${rr ? " 52px 52px" : ""}${two ? " 64px" : ""}${readOnly ? "" : " 28px"}`;
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="label-mono grid items-center gap-2 px-2.5 text-faint" style={{ gridTemplateColumns: cols }}>
-        <span className="text-muted">Hosts</span>
+      <div className="grid items-center gap-2 px-2.5 text-[11px] text-faint" style={{ gridTemplateColumns: cols }}>
+        <span className="text-[12px] text-muted">Hosts</span>
         {rr ? (
           <>
             <span>Weight</span>
@@ -583,7 +583,7 @@ function Hosts({ draft, people, list, readOnly, onChange }: { draft: Draft; peop
         {two ? <span>Team</span> : null}
         {readOnly ? null : <span />}
       </div>
-      <ul className="flex flex-col divide-y divide-line shadow-rest">
+      <ul className="flex flex-col divide-y divide-line rounded-lg shadow-rest">
         {draft.hosts.map((h, i) => {
           const p = people?.get(h.user_id);
           return (
@@ -626,7 +626,7 @@ function Hosts({ draft, people, list, readOnly, onChange }: { draft: Draft; peop
           ariaLabel="Add host"
           placeholder="Add host"
           plainPlaceholder
-          className="h-8 self-start border border-dashed border-line-strong px-3 text-[12.5px] text-body hover:border-ink/40 hover:text-ink"
+          className="h-8 self-start rounded-full border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:border-ink/40 hover:text-ink"
         />
       ) : null}
     </div>
@@ -647,7 +647,7 @@ function Lengths({ value, disabled, onChange }: { value: number[]; disabled: boo
             aria-pressed={on}
             disabled={disabled || (on && value.length === 1)}
             onClick={() => onChange(on ? value.filter((x) => x !== n) : [...value, n].sort((a, b) => a - b))}
-            className={`inline-flex h-7 items-center gap-1 px-2.5 text-[12px] tabular-nums transition-colors duration-[140ms] disabled:cursor-default ${on ? "bg-ink text-paper" : "bg-paper-deep text-body hover:text-ink"} ${disabled ? "opacity-60" : ""}`}
+            className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium tabular-nums transition-colors duration-[140ms] disabled:cursor-default ${on ? "bg-ink text-paper" : "bg-paper-deep text-body hover:text-ink"} ${disabled ? "opacity-60" : ""}`}
           >
             {on ? <Check size={11} /> : null}
             {minutesText(n)}
@@ -724,7 +724,7 @@ export function Questions({ value, disabled, onChange }: { value: TypeSettings["
             setDragging(null);
             setOver(null);
           }}
-          className={`anim-rise-sm flex flex-col gap-2 p-2.5 transition-[box-shadow,opacity] duration-[120ms] ${over === i && dragging !== null && dragging !== i ? "shadow-focus" : "shadow-rest"} ${dragging === i ? "opacity-50" : ""}`}
+          className={`anim-rise-sm flex flex-col gap-2 rounded-lg p-2.5 transition-[box-shadow,opacity] duration-[120ms] ${over === i && dragging !== null && dragging !== i ? "shadow-focus" : "shadow-rest"} ${dragging === i ? "opacity-50" : ""}`}
         >
           <span className="flex items-center gap-1.5">
             {canMove ? (
@@ -751,7 +751,7 @@ export function Questions({ value, disabled, onChange }: { value: TypeSettings["
                   const el = e.currentTarget;
                   requestAnimationFrame(() => (el.closest("ul")?.querySelectorAll<HTMLElement>("[draggable]")[to])?.focus());
                 }}
-                className="flex size-7 shrink-0 cursor-grab items-center justify-center text-faint outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus active:cursor-grabbing"
+                className="flex size-7 shrink-0 cursor-grab items-center justify-center rounded-md text-faint outline-none hover:bg-hover hover:text-ink focus-visible:shadow-focus active:cursor-grabbing"
               >
                 <Grip size={13} />
               </span>
@@ -823,14 +823,14 @@ function GiveDialog({ people, copies, onClose, onGive }: { people: Person[]; cop
                 type="button"
                 aria-pressed={on}
                 onClick={() => setPicked((s) => (s.has(p.id) ? new Set([...s].filter((x) => x !== p.id)) : new Set([...s, p.id])))}
-                className="flex w-full items-center gap-3 px-2 py-2 text-left hover:bg-hover"
+                className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-hover"
               >
                 <PersonAvatar person={p} size={28} />
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate text-[13.5px] font-medium text-ink">{p.name}</span>
                   <span className="truncate text-[12px] text-muted">{p.email}</span>
                 </span>
-                <span className={`flex size-5 items-center justify-center border transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{on ? <Check size={11} /> : null}</span>
+                <span className={`flex size-5 items-center justify-center rounded-full border transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{on ? <Check size={11} /> : null}</span>
               </button>
             </li>
           );

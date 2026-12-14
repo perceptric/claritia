@@ -26,12 +26,12 @@ export function ClaimForm({ session, pick }: { session: Session; pick: (id: stri
   }, [session, pick]);
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper-deep px-4">
-      <div className="w-full max-w-sm min-w-0 space-y-5 bg-card p-7 shadow-rest">
+      <div className="w-full max-w-sm min-w-0 space-y-5 rounded-2xl bg-card p-7 shadow-rest">
         <Mark size={32} />
         {error ? (
           <>
             <ErrorNote message={error} />
-            <Link className="text-[13px] text-ink underline underline-offset-2" href="/forms">
+            <Link className="text-[13px] font-medium text-ink underline underline-offset-2" href="/forms">
               Open Forms
             </Link>
           </>

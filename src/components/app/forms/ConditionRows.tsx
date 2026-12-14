@@ -118,7 +118,7 @@ export function ConditionRows({ conds, onChange, fields, readOnly = false }: { c
       {conds.map((c, i) => {
         const f = fieldOf(c.field, fields);
         const tests = testsFor(f);
-        const kw = <span className={`text-[12.5px] ${i ? "text-muted" : "text-ink"}`}>{i ? "and" : "If"}</span>;
+        const kw = <span className={`text-[12.5px] ${i ? "font-medium text-muted" : "font-semibold text-ink"}`}>{i ? "and" : "If"}</span>;
         if (readOnly)
           return (
             <div key={i} className="flex items-baseline gap-[8px] text-[12.5px]">
@@ -145,7 +145,7 @@ export function ConditionRows({ conds, onChange, fields, readOnly = false }: { c
         );
       })}
       {readOnly || !next ? null : (
-        <button type="button" className="ml-[30px] h-[22px] self-start px-[8px] text-[12px] font-normal text-muted hover:bg-hover hover:text-ink" onClick={() => onChange([...conds, blankCond(next)])}>
+        <button type="button" className="ml-[30px] h-[22px] self-start rounded-full px-[8px] text-[12px] font-medium text-muted hover:bg-hover hover:text-ink" onClick={() => onChange([...conds, blankCond(next)])}>
           + and
         </button>
       )}

@@ -233,11 +233,11 @@ export function TypesPage(props: ViewProps & { open: string }) {
                   const sel = open === t.id;
                   const booked = data.data!.week.get(t.id) ?? 0;
                   return (
-                    <article key={t.id} className={`relative flex flex-col gap-2.5 border bg-card p-4 transition-colors duration-[140ms] ${sel ? "border-ink" : "border-line hover:border-line-strong"}`}>
+                    <article key={t.id} className={`relative flex flex-col gap-2.5 rounded-[10px] border bg-card p-4 transition-colors duration-[140ms] ${sel ? "border-ink" : "border-line hover:border-line-strong"}`}>
                       {sel ? <Corners /> : null}
                       <div className="flex items-start gap-2">
                         <button type="button" onClick={() => navigate("scheduling", `types/${t.id}`)} className={`min-w-0 flex-1 text-left after:absolute after:inset-0 ${t.active ? "" : "opacity-50"}`}>
-                          <h3 className="text-[17px] leading-tight tracking-[-0.02em] text-ink [overflow-wrap:anywhere]">{t.name}</h3>
+                          <h3 className="text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{t.name}</h3>
                         </button>
                         {!t.active ? <Badge>Off</Badge> : null}
                         {t.secret ? <Badge>Secret</Badge> : null}
@@ -282,7 +282,7 @@ export function TypesPage(props: ViewProps & { open: string }) {
                         <div className="relative z-10 flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
                           <span>Used by</span>
                           {usedBy.map((f) => (
-                            <button key={f.id} type="button" title={`Open ${f.name}`} onClick={() => navigate("forms", f.id, "open=submission")} className="hover:opacity-80">
+                            <button key={f.id} type="button" title={`Open ${f.name}`} onClick={() => navigate("forms", f.id, "open=submission")} className="rounded-full hover:opacity-80">
                               <Badge>{f.name}</Badge>
                             </button>
                           ))}
@@ -291,7 +291,7 @@ export function TypesPage(props: ViewProps & { open: string }) {
                           ))}
                         </div>
                       ) : null}
-                      <span className="font-mono text-[11px] tracking-[0.04em] text-muted uppercase tabular-nums">{booked ? `${booked} booked this week` : "None booked this week"}</span>
+                      <span className="text-[12.5px] text-muted tabular-nums">{booked ? `${booked} booked this week` : "None booked this week"}</span>
                       <div className="mt-auto flex items-center gap-2 border-t border-line pt-2.5 text-[12.5px]">
                         <span className="relative z-10 flex min-w-0 items-center gap-2" title={dyn ? `${count(t.hosts.length, MEMBER)}, ${count(dyn.rules.length, "rule")}` : t.hosts.map((h) => nameOf(h.user_id)).join(", ")}>
                           <AvatarStack ids={t.hosts.map((h) => h.user_id)} people={people.data?.byId} max={4} size={22} />
@@ -308,16 +308,16 @@ export function TypesPage(props: ViewProps & { open: string }) {
                     </article>
                   );
                 })}
-                <div className="flex min-h-[148px] flex-col items-center justify-center gap-2.5 border border-dashed border-line-strong p-4 text-muted">
-                  <button type="button" onClick={() => setPicking(true)} className="press inline-flex items-center gap-1.5 px-2 py-1 text-[13px] hover:text-ink">
+                <div className="flex min-h-[148px] flex-col items-center justify-center gap-2.5 rounded-[10px] border border-dashed border-line-strong p-4 text-muted">
+                  <button type="button" onClick={() => setPicking(true)} className="press inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[13px] font-medium hover:text-ink">
                     <Plus size={15} />
                     New meeting type
                   </button>
                   <span className="flex flex-wrap justify-center gap-1.5">
-                    <button type="button" onClick={() => setPicking(true)} className="press inline-flex h-7 items-center border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink">
+                    <button type="button" onClick={() => setPicking(true)} className="press inline-flex h-7 items-center rounded-full border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink">
                       From a template
                     </button>
-                    <button type="button" onClick={() => startWith(null)} className="press inline-flex h-7 items-center border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink">
+                    <button type="button" onClick={() => startWith(null)} className="press inline-flex h-7 items-center rounded-full border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink">
                       Start blank
                     </button>
                   </span>

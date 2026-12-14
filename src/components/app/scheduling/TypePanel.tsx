@@ -265,7 +265,7 @@ export function TypePanel({
   const kindWord = dynamic ? "Dynamic" : draft.kind === "one" || draft.kind === "group" ? "Individual" : KIND_WORDS[draft.kind];
 
   return (
-    <aside aria-label="Meeting type" className="anim-panel absolute inset-y-0 right-0 z-20 flex w-full flex-col border-l border-line bg-card md:w-[480px] xl:w-[560px]">
+    <aside aria-label="Meeting type" className="anim-panel absolute inset-y-0 right-0 z-20 flex w-full flex-col border-l border-line bg-card shadow-[-12px_0_32px_-16px_var(--color-scrim)] md:w-[480px] xl:w-[560px]">
       <div className="flex shrink-0 items-start gap-1 border-b border-line pt-3.5 pr-3 pb-3 pl-5">
         <div className="flex min-w-0 flex-1 flex-col">
           <Eyebrow>{kindWord}</Eyebrow>
@@ -277,9 +277,9 @@ export function TypePanel({
             disabled={isLocked("name")}
             placeholder="Name"
             onChange={(e) => set({ name: e.target.value, ...(slugTouched ? {} : { slug: slugify(e.target.value) || "" }) })}
-            className="mt-0.5 w-full min-w-0 bg-transparent p-0 text-[17px] tracking-[-0.015em] text-ink outline-none placeholder:text-faint"
+            className="mt-0.5 w-full min-w-0 bg-transparent p-0 text-[17px] font-semibold tracking-[-0.015em] text-ink outline-none placeholder:text-faint"
           />
-          <span className="mt-2 inline-flex min-h-6 max-w-full items-center gap-1.5 self-start bg-paper-deep py-0.5 pr-1 pl-2.5 font-mono text-[11px] text-body">
+          <span className="mt-2 inline-flex min-h-6 max-w-full items-center gap-1.5 self-start rounded-[12px] bg-paper-deep py-0.5 pr-1 pl-2.5 font-mono text-[11px] text-body">
             <span className="[overflow-wrap:anywhere]">
               /{data.wsSlug ?? "…"}/{draft.slug || "…"}
             </span>
@@ -295,7 +295,7 @@ export function TypePanel({
                     setTimeout(() => setCopied(false), 1400);
                   })
                 }
-                className="inline-flex size-5 shrink-0 items-center justify-center text-muted hover:bg-card hover:text-ink"
+                className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted hover:bg-card hover:text-ink"
               >
                 {copied ? <Check size={11} className="text-signal-text" /> : <Copy size={11} />}
               </button>
@@ -344,7 +344,7 @@ export function TypePanel({
             rows={4}
             placeholder="What it's for and what to bring"
             onChange={(e) => setS("description", e.target.value || undefined)}
-            className="w-full resize-y bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+            className="w-full resize-y rounded-md bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
           />
           <Labeled label="What we'll cover">
             <textarea
@@ -353,7 +353,7 @@ export function TypePanel({
               rows={3}
               placeholder={"Your goals\nA quick tour\nNext steps"}
               onChange={(e) => setS("agenda", e.target.value ? e.target.value.split("\n").slice(0, 8) : undefined)}
-              className="w-full resize-y bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+              className="w-full resize-y rounded-md bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
             />
           </Labeled>
           <Labeled label="Before the call">
@@ -363,7 +363,7 @@ export function TypePanel({
               rows={2}
               placeholder={"Bring your numbers\nInvite your team"}
               onChange={(e) => setS("prep", e.target.value ? e.target.value.split("\n").slice(0, 8) : undefined)}
-              className="w-full resize-y bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+              className="w-full resize-y rounded-md bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
             />
           </Labeled>
         </PanelSection>
@@ -420,7 +420,7 @@ export function TypePanel({
               options={[{ value: "", label: "Working hours" }, ...schedules.map((n) => ({ value: n, label: n }))]}
               onChange={(v) => setDraft((d) => ({ ...d, settings: { ...d.settings, schedule: v || undefined } }))}
               ariaLabel="Schedule"
-              className="h-[34px] w-full bg-card shadow-input px-2.5 text-[13px] text-ink"
+              className="h-[34px] w-full rounded-md bg-card shadow-input px-2.5 text-[13px] text-ink"
             />
           ) : null}
           {!s.schedule && (draft.hosts[0]?.user_id ?? me) === me ? (
@@ -451,7 +451,7 @@ export function TypePanel({
               onChange={(v) => set({ hosts: [{ user_id: v }] })}
               ariaLabel="Host"
               placeholder="Pick a host"
-              className="h-[34px] w-full bg-card shadow-input px-2.5 text-[13px] text-ink"
+              className="h-[34px] w-full rounded-md bg-card shadow-input px-2.5 text-[13px] text-ink"
             />
           ) : (
             <>
@@ -482,31 +482,31 @@ export function TypePanel({
                     ariaLabel="Add team member"
                     placeholder="Add team member"
                     plainPlaceholder
-                    className="h-8 self-start border border-dashed border-line-strong px-3 text-[12.5px] text-body hover:text-ink"
+                    className="h-8 self-start rounded-full border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:text-ink"
                   />
                 ) : null}
               </Labeled>
               <Labeled label="Routing">
                 <div className="flex flex-col gap-2">
                   {dyn!.rules.map((rule, i) => (
-                    <div key={rule.id} className="flex flex-col gap-2 shadow-rest p-2.5">
+                    <div key={rule.id} className="flex flex-col gap-2 rounded-[10px] shadow-rest p-2.5">
                       <ConditionRows conds={rule.conds} fields={facts.fields} onChange={(conds) => setDyn({ ...dyn!, rules: dyn!.rules.map((x, n) => (n === i ? { ...x, conds } : x)) })} />
                       <div className="flex items-center gap-2 pl-[35px]">
                         <Arrow className="text-ink" />
-                        <Select<string> value={destValue(rule.to)} options={destOptions} onChange={(v) => setDyn({ ...dyn!, rules: dyn!.rules.map((x, n) => (n === i ? { ...x, to: destFrom(v) } : x)) })} ariaLabel="Then" className="h-[30px] min-w-0 flex-1 bg-card shadow-input px-2.5 text-[12.5px] text-ink" />
+                        <Select<string> value={destValue(rule.to)} options={destOptions} onChange={(v) => setDyn({ ...dyn!, rules: dyn!.rules.map((x, n) => (n === i ? { ...x, to: destFrom(v) } : x)) })} ariaLabel="Then" className="h-[30px] min-w-0 flex-1 rounded-md bg-card shadow-input px-2.5 text-[12.5px] text-ink" />
                         <IconButton label="Delete rule" className="size-7" onClick={() => setDyn({ ...dyn!, rules: dyn!.rules.filter((_, n) => n !== i) })}>
                           <X size={12} />
                         </IconButton>
                       </div>
                     </div>
                   ))}
-                  <div className="flex items-center gap-2 shadow-rest p-2.5">
-                    <span className="text-[12.5px] text-ink">Otherwise</span>
+                  <div className="flex items-center gap-2 rounded-[10px] shadow-rest p-2.5">
+                    <span className="text-[12.5px] font-semibold text-ink">Otherwise</span>
                     <Arrow className="text-ink" />
-                    <Select<string> value={dyn!.otherwise ? destValue(dyn!.otherwise) : ""} options={destOptions} placeholder="Pick who" onChange={(v) => setDyn({ ...dyn!, otherwise: destFrom(v) })} ariaLabel="Otherwise" className="h-[30px] min-w-0 flex-1 bg-card shadow-input px-2.5 text-[12.5px] text-ink" />
+                    <Select<string> value={dyn!.otherwise ? destValue(dyn!.otherwise) : ""} options={destOptions} placeholder="Pick who" onChange={(v) => setDyn({ ...dyn!, otherwise: destFrom(v) })} ariaLabel="Otherwise" className="h-[30px] min-w-0 flex-1 rounded-md bg-card shadow-input px-2.5 text-[12.5px] text-ink" />
                   </div>
                   {firstField ? (
-                    <button type="button" className="inline-flex h-7 items-center gap-1.5 self-start border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink" onClick={() => setDyn({ ...dyn!, rules: [...dyn!.rules, { id: newRowId("m"), conds: [blankCond(firstField)], to: dyn!.otherwise ?? { kind: "user", id: draft.hosts[0]?.user_id ?? me } }] })}>
+                    <button type="button" className="inline-flex h-7 items-center gap-1.5 self-start rounded-full border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink" onClick={() => setDyn({ ...dyn!, rules: [...dyn!.rules, { id: newRowId("m"), conds: [blankCond(firstField)], to: dyn!.otherwise ?? { kind: "user", id: draft.hosts[0]?.user_id ?? me } }] })}>
                       <Plus size={12} />
                       Add rule
                     </button>
@@ -540,7 +540,7 @@ export function TypePanel({
         <PanelSection icon={<ListIcon />} title="Booking questions" summary={questionsWords(s.questions)} open={open === "qs"} onToggle={() => toggle("qs")} locked={isLocked("questions")}>
           <div className="flex flex-wrap gap-1.5">
             {["Name", "Email"].map((q) => (
-              <span key={q} className="inline-flex h-[26px] items-center border border-line px-2.5 text-[12px] text-body">
+              <span key={q} className="inline-flex h-[26px] items-center rounded-full border border-line px-2.5 text-[12px] text-body">
                 {q}
               </span>
             ))}
@@ -585,7 +585,7 @@ export function TypePanel({
               rows={3}
               placeholder={THANKS}
               onChange={(e) => setS("confirmation", { kind: "message", ...(e.target.value ? { text: e.target.value } : {}) })}
-              className="w-full resize-none bg-card shadow-input px-2.5 py-2 text-[13px] text-ink outline-none placeholder:text-faint"
+              className="w-full resize-none rounded-md bg-card shadow-input px-2.5 py-2 text-[13px] text-ink outline-none placeholder:text-faint"
             />
           ) : (
             <Input aria-label="Page" value={s.confirmation.url} placeholder="https://" onChange={(e) => setS("confirmation", { kind: "redirect", url: e.target.value })} className="h-[34px] text-[13px]" />
@@ -593,7 +593,7 @@ export function TypePanel({
         </PanelSection>
 
         <PanelSection icon={<Card />} title="Payment" summary={priceWords(s.price)} open={open === "pay"} onToggle={() => toggle("pay")} locked={isLocked("price")}>
-          <span className="flex items-center justify-between gap-2 text-[13px] text-ink">
+          <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-ink">
             Take payment
             <Toggle label="Take payment" on={!!s.price} onChange={(on) => setS("price", on ? { amount: 5000, currency: "usd" } : undefined)} />
           </span>
@@ -613,7 +613,7 @@ export function TypePanel({
                 options={CURRENCIES.map((c) => ({ value: c, label: c.toUpperCase() }))}
                 onChange={(c) => setS("price", { ...s.price!, currency: c })}
                 ariaLabel="Currency"
-                className="h-[34px] w-24 bg-card shadow-input px-2.5 text-[13px] text-ink"
+                className="h-[34px] w-24 rounded-md bg-card shadow-input px-2.5 text-[13px] text-ink"
               />
             </div>
           ) : null}
@@ -657,7 +657,7 @@ function Lengths({ value, onChange }: { value: number[]; onChange: (v: number[])
         );
       })}
       {other ? (
-        <span className="inline-flex h-[30px] items-center gap-1 border border-ink pr-1 pl-3">
+        <span className="inline-flex h-[30px] items-center gap-1 rounded-full border border-ink pr-1 pl-3">
           <input
             autoFocus
             aria-label="Other length"
@@ -695,7 +695,7 @@ function Choice({ values, value, word, onChange, label, short = false }: { value
         options={all.map((n) => ({ value: n, label: word(n) }))}
         onChange={onChange}
         ariaLabel={label}
-        className="h-[34px] w-full bg-card shadow-input px-2.5 text-[13px] text-ink"
+        className="h-[34px] w-full rounded-md bg-card shadow-input px-2.5 text-[13px] text-ink"
       />
     );
   return <Segmented<string> size="sm" label={label} value={String(value)} options={all.map((n) => ({ value: String(n), label: word(n) }))} onChange={(v) => onChange(Number(v))} />;
@@ -757,7 +757,7 @@ function Week({ hours }: { hours: Availability | null }) {
         const r = hours.weekly[d] ?? [];
         return (
           <li key={d} className="flex items-center gap-2.5 text-[12.5px]">
-            <span className="w-[30px] font-mono text-[11px] text-muted uppercase">{label}</span>
+            <span className="w-[30px] text-muted">{label}</span>
             {r.length ? <span className="text-ink tabular-nums">{r.map(([a, b]) => `${a} to ${b}`).join(", ")}</span> : <span className="text-faint">Unavailable</span>}
           </li>
         );

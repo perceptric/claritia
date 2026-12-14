@@ -406,10 +406,10 @@ function Editor({ sb, session, ws, navigate, d, policyId, back, screen }: ViewPr
           <div className="flex flex-wrap gap-2 p-4">
             {sources.length ? (
               sources.map(({ s, eff }) => (
-                <span key={s.id} className="flex items-center gap-2 shadow-rest px-2.5 py-2">
+                <span key={s.id} className="flex items-center gap-2 rounded-[10px] shadow-rest px-2.5 py-2">
                   <span className="text-muted">{s.kind === "handoff" ? <User size={14} /> : <FormIcon size={14} />}</span>
                   <span className="flex flex-col leading-[1.35]">
-                    <span className="font-normal text-ink">{s.name}</span>
+                    <span className="font-medium text-ink">{s.name}</span>
                     <span className="text-[12px] text-muted">{eff.enabled ? outcomeWords(eff.outcome, meetingName(eff.meetingTypeId)) : "Disconnected"}</span>
                   </span>
                   {eff.pending ? <State label="Pending change" t="amber" /> : null}
@@ -478,10 +478,10 @@ function Editor({ sb, session, ws, navigate, d, policyId, back, screen }: ViewPr
               </Button>
             </div>
           ) : null}
-          <div className="flex flex-wrap items-center gap-2.5 border-t border-line bg-paper px-4 py-2.5">
-            <span className="inline-flex size-[22px] shrink-0 items-center justify-center bg-paper-deep font-mono text-[11px] text-body">·</span>
+          <div className="flex flex-wrap items-center gap-2.5 rounded-b-[10px] border-t border-line bg-paper px-4 py-2.5">
+            <span className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-paper-deep text-[11px] font-semibold text-body">·</span>
             <span className="flex min-w-0 flex-1 flex-col leading-[1.4]">
-              <span className="font-normal text-ink">Everyone else</span>
+              <span className="font-medium text-ink">Everyone else</span>
               <span className="text-[12.5px] text-muted">Leads that match no rule</span>
             </span>
             <DestChoice
@@ -622,13 +622,13 @@ function RuleRow({
   return (
     <>
       <div className="flex flex-wrap items-center gap-2.5 border-t border-line px-4 py-2.5 first:border-t-0">
-        <span className="inline-flex size-[22px] shrink-0 items-center justify-center bg-paper-deep font-mono text-[11px] text-body">{i + 1}</span>
+        <span className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-full bg-paper-deep text-[11px] font-semibold text-body">{i + 1}</span>
         <span className="flex min-w-0 flex-1 flex-col leading-[1.4] max-sm:basis-[calc(100%-40px)]">
-          <span className="font-normal text-ink">{label}</span>
+          <span className="font-medium text-ink">{label}</span>
           <span className="text-[12.5px] text-muted">
             {condSummary(r, fields)} → {destName(dest, names)}
-            {dest?.kind === "team" ? "· round robin" : ""}
-            {r.on === false ? "· off" : ""}
+            {dest?.kind === "team" ? " · round robin" : ""}
+            {r.on === false ? " · off" : ""}
           </span>
           {err && !open ? <span className="text-[12.5px] text-warning">{err}</span> : null}
         </span>
@@ -651,7 +651,7 @@ function RuleRow({
       </div>
       {open && !ro ? (
         <div className="flex flex-col gap-2.5 border-t border-line bg-paper px-4 py-3.5">
-          <label className="flex flex-col gap-1 text-[12px] font-normal text-muted">
+          <label className="flex flex-col gap-1 text-[12px] font-medium text-muted">
             Name
             <input
               autoFocus={focusName}
@@ -662,7 +662,7 @@ function RuleRow({
                 const v = e.target.value;
                 onChange((x) => ({ ...x, name: v }));
               }}
-              className={`h-[30px] border bg-card px-2.5 text-[13px] font-normal text-ink outline-none ${!r.name.trim() ? "border-warning" : "border-line-strong"}`}
+              className={`h-[30px] rounded-sm border bg-card px-2.5 text-[13px] font-normal text-ink outline-none ${!r.name.trim() ? "border-warning" : "border-line-strong"}`}
             />
           </label>
           <div className="flex flex-wrap items-center gap-2">
@@ -722,7 +722,7 @@ function RuleRow({
                         const v = e.target.value;
                         setCond(j, (x) => ({ ...x, value: x.op === "one_of" || x.op === "not_one_of" ? (v ? [v] : []) : v }));
                       }}
-                      className={`h-7 w-[140px] border bg-card px-2 text-[13px] text-ink outline-none ${bad ? "border-warning" : "border-line-strong"}`}
+                      className={`h-7 w-[140px] rounded-sm border bg-card px-2 text-[13px] text-ink outline-none ${bad ? "border-warning" : "border-line-strong"}`}
                     />
                   )
                 ) : null}
@@ -768,7 +768,7 @@ function NumberBox({ value, bad, onChange }: { value: unknown; bad: boolean; onC
         const n = t.trim().replace(/,/g, "");
         onChange(/^\d+(\.\d+)?$/.test(n) ? Number(n) : t.trim());
       }}
-      className={`h-7 w-[90px] border bg-card px-2 text-[13px] text-ink tabular-nums outline-none ${bad ? "border-warning" : "border-line-strong"}`}
+      className={`h-7 w-[90px] rounded-sm border bg-card px-2 text-[13px] text-ink tabular-nums outline-none ${bad ? "border-warning" : "border-line-strong"}`}
     />
   );
 }
@@ -794,7 +794,7 @@ function VersionsSheet({ session, ws, policyId, names, canRestore, onClose, onRe
         {list && !list.length ? <p className="py-10 text-center text-muted">Nothing published yet</p> : null}
         {list?.map((v) => (
           <div key={v.version} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0">
-            <span className="w-9 font-normal text-ink tabular-nums">v{v.version}</span>
+            <span className="w-9 font-medium text-ink tabular-nums">v{v.version}</span>
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="text-ink">{v.note || `${v.config.rules.list.length} ${v.config.rules.list.length === 1 ? "rule" : "rules"}`}</span>
               <span className="text-[12px] text-muted">

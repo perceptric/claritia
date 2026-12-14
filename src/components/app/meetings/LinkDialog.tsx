@@ -86,7 +86,7 @@ export function LinkDialog({ sb, session, ws, types, initialType, initialKind = 
       }
     >
       {url ? (
-        <div className="anim-rise-sm flex items-center gap-2 shadow-rest bg-paper py-1.5 pr-1.5 pl-3.5">
+        <div className="anim-rise-sm flex items-center gap-2 rounded-lg shadow-rest bg-paper py-1.5 pr-1.5 pl-3.5">
           <span className="min-w-0 flex-1 truncate font-mono text-[12.5px] text-ink">{url}</span>
           <CopyButton text={url} />
         </div>
@@ -134,7 +134,7 @@ export function LinkDialog({ sb, session, ws, types, initialType, initialKind = 
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[100px_minmax(0,1fr)] items-center gap-2">
-      <span className="label-mono">{label}</span>
+      <span className="text-[12px] text-muted">{label}</span>
       {children}
     </div>
   );
@@ -171,11 +171,11 @@ export function TimePicker({ session, ws, typeId, length, picked, onChange, max 
               type="button"
               onClick={() => setDay(d)}
               aria-pressed={on}
-              className={`press relative flex w-14 shrink-0 flex-col items-center gap-0.5 border py-2 transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line bg-card text-ink hover:border-line-strong"}`}
+              className={`press relative flex w-14 shrink-0 flex-col items-center gap-0.5 rounded-lg border py-2 transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line bg-card text-ink hover:border-line-strong"}`}
             >
-              <span className={`font-mono text-[10.5px] tracking-[0.04em] uppercase ${on ? "text-paper" : "text-muted"}`}>{date.toLocaleDateString("en-US", { weekday: "short" })}</span>
-              <span className="text-[17px] leading-none tracking-[-0.02em] tabular-nums">{date.getDate()}</span>
-              {n ? <span className={`absolute -top-1.5 -right-1.5 flex size-[18px] items-center justify-center text-[10.5px] ${on ? "bg-signal text-black" : "bg-ink text-paper"}`}>{n}</span> : null}
+              <span className={`text-[11px] font-medium ${on ? "text-paper" : "text-muted"}`}>{date.toLocaleDateString("en-US", { weekday: "short" })}</span>
+              <span className="text-[17px] leading-none font-semibold tracking-[-0.02em] tabular-nums">{date.getDate()}</span>
+              {n ? <span className={`absolute -top-1.5 -right-1.5 flex size-[18px] items-center justify-center rounded-full text-[10.5px] font-semibold ${on ? "bg-clay text-paper" : "bg-ink text-paper"}`}>{n}</span> : null}
             </button>
           );
         })}
@@ -189,14 +189,14 @@ export function TimePicker({ session, ws, typeId, length, picked, onChange, max 
               type="button"
               aria-pressed={on}
               onClick={() => toggle(s)}
-              className={`press h-9 border text-[12.5px] tabular-nums transition-colors duration-[140ms] ${on ? "border-signal bg-signal text-black" : "border-line-strong bg-card text-ink hover:border-ink/40"}`}
+              className={`press h-9 rounded-full border text-[12.5px] font-medium tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"}`}
             >
               {new Date(s).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
             </button>
           );
         })}
       </div>
-      <span className="font-mono text-[11px] tracking-[0.04em] text-muted uppercase tabular-nums">{picked.length ? `${picked.length} picked` : ""}</span>
+      <span className="text-[12px] text-muted tabular-nums">{picked.length ? `${picked.length} picked` : ""}</span>
     </div>
   );
 }

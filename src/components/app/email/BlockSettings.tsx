@@ -60,10 +60,10 @@ export function BlockSettings({
   const bar = editing ? (
     <Group title={`Changing ${editing.name}`} first>
       <div className="flex gap-1.5">
-        <button type="button" onClick={() => onEdit(finishEdit({ system, doc }, f.section.id))} className="press h-7 bg-ink px-3 text-[12px] font-normal text-paper">
+        <button type="button" onClick={() => onEdit(finishEdit({ system, doc }, f.section.id))} className="press h-7 rounded-full bg-ink px-3 text-[12px] font-medium text-paper">
           Save to component
         </button>
-        <button type="button" onClick={() => onChange(cancelEdit(doc, system, f.section.id))} className="press h-7 border border-line-strong px-3 text-[12px] text-ink hover:border-ink">
+        <button type="button" onClick={() => onChange(cancelEdit(doc, system, f.section.id))} className="press h-7 rounded-full border border-line-strong px-3 text-[12px] text-ink hover:border-ink">
           Cancel
         </button>
       </div>
@@ -91,7 +91,7 @@ export function BlockSettings({
               if ("error" in r) return void tell(r.error);
               onEdit(r);
             }}
-            className="press h-7 self-start border border-line-strong px-3 text-[12px] text-ink hover:border-ink"
+            className="press h-7 self-start rounded-full border border-line-strong px-3 text-[12px] text-ink hover:border-ink"
           >
             Save as component
           </button>
@@ -129,10 +129,10 @@ function UseForm({
     <>
       <Group title={comp.name} first>
         <div className="flex flex-wrap gap-1.5">
-          <button type="button" onClick={() => onChange(startEdit(doc, system, s.id))} className="press h-7 border border-line-strong px-3 text-[12px] text-ink hover:border-ink">
+          <button type="button" onClick={() => onChange(startEdit(doc, system, s.id))} className="press h-7 rounded-full border border-line-strong px-3 text-[12px] text-ink hover:border-ink">
             Change component
           </button>
-          <button type="button" onClick={() => onChange(detach(doc, system, s.id))} className="press h-7 border border-line-strong px-3 text-[12px] text-ink hover:border-ink">
+          <button type="button" onClick={() => onChange(detach(doc, system, s.id))} className="press h-7 rounded-full border border-line-strong px-3 text-[12px] text-ink hover:border-ink">
             Detach
           </button>
           <button
@@ -141,7 +141,7 @@ function UseForm({
               if (!(await askConfirm(`Delete ${comp.name}?`, { body: "Emails using it keep their copy.", ok: "Delete", danger: true }))) return;
               onEdit(deleteComponent({ system, doc }, comp.id));
             }}
-            className="press h-7 border border-line-strong px-3 text-[12px] text-rose hover:border-rose"
+            className="press h-7 rounded-full border border-line-strong px-3 text-[12px] text-rose hover:border-rose"
           >
             Delete
           </button>
@@ -225,11 +225,11 @@ function Who({ show, hide, onShow, onHide }: { show?: EmailCond; hide?: "phone" 
       title="Who sees it"
       action={
         show ? (
-          <button type="button" aria-label="Remove the condition" title="Remove" onClick={() => onShow(undefined)} className="press flex size-6 items-center justify-center text-muted hover:bg-rose-wash hover:text-rose">
+          <button type="button" aria-label="Remove the condition" title="Remove" onClick={() => onShow(undefined)} className="press flex size-6 items-center justify-center rounded-full text-muted hover:bg-rose-wash hover:text-rose">
             <Trash size={12} />
           </button>
         ) : (
-          <button type="button" aria-label="Add a condition" title="Add a condition" onClick={() => onShow({ field: "company", op: "is_set" })} className="press flex size-6 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+          <button type="button" aria-label="Add a condition" title="Add a condition" onClick={() => onShow({ field: "company", op: "is_set" })} className="press flex size-6 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
             <Plus size={12} />
           </button>
         )
@@ -276,7 +276,7 @@ const Merge = ({ onPick }: { onPick: (tag: string) => void }) => (
         key={k}
         type="button"
         onClick={() => onPick(`{{${k}|}}`)}
-        className="press inline-flex h-6 items-center bg-card shadow-outline px-2 font-mono text-[11px] text-body hover:text-ink"
+        className="press inline-flex h-6 items-center rounded-full bg-card shadow-outline px-2 font-mono text-[11px] text-body hover:text-ink"
       >
         {`{{${k}}}`}
       </button>
@@ -394,13 +394,13 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
                   className={PICK}
                 />
                 <TextIn label="Link" mono value={l.url} onChange={(v) => set({ links: b.links.map((x, j) => (j === i ? { ...x, url: v } : x)) }, `l${i}`)} />
-                <button type="button" aria-label="Remove link" title="Remove" onClick={() => set({ links: b.links.filter((_, j) => j !== i) })} className="press flex size-6 items-center justify-center text-muted hover:bg-rose-wash hover:text-rose">
+                <button type="button" aria-label="Remove link" title="Remove" onClick={() => set({ links: b.links.filter((_, j) => j !== i) })} className="press flex size-6 items-center justify-center rounded-full text-muted hover:bg-rose-wash hover:text-rose">
                   <Trash size={11} />
                 </button>
               </div>
             ))}
             {b.links.length < 8 ? (
-              <button type="button" onClick={() => set({ links: [...b.links, { kind: "linkedin", url: "https://" }] })} className="press inline-flex h-7 items-center gap-1 self-start border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink">
+              <button type="button" onClick={() => set({ links: [...b.links, { kind: "linkedin", url: "https://" }] })} className="press inline-flex h-7 items-center gap-1 self-start rounded-full border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink">
                 <Plus size={11} />
                 Link
               </button>
@@ -509,11 +509,11 @@ function RichText({ value, onChange }: { value: string; onChange: (html: string)
     document.execCommand(name, false, arg);
     read();
   };
-  const btn = "press flex h-6 min-w-6 items-center justify-center px-1.5 text-[12px] text-muted hover:bg-hover hover:text-ink";
+  const btn = "press flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[12px] text-muted hover:bg-hover hover:text-ink";
   return (
     <div className="flex flex-col gap-1">
       <div role="toolbar" aria-label="Text style" className="flex items-center gap-0.5">
-        <button type="button" className={`${btn} font-normal`} aria-label="Bold" title="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}>
+        <button type="button" className={`${btn} font-semibold`} aria-label="Bold" title="Bold" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("bold")}>
           B
         </button>
         <button type="button" className={`${btn} italic`} aria-label="Italic" title="Italic" onMouseDown={(e) => e.preventDefault()} onClick={() => cmd("italic")}>
@@ -552,7 +552,7 @@ function RichText({ value, onChange }: { value: string; onChange: (html: string)
         contentEditable
         suppressContentEditableWarning
         onInput={read}
-        className="min-h-24 bg-card shadow-input px-2 py-1.5 text-[12.5px] leading-snug text-ink outline-none hover:shadow-input-hover [&_a]:text-clay [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_p]:mb-2"
+        className="min-h-24 rounded-md bg-card shadow-input px-2 py-1.5 text-[12.5px] leading-snug text-ink outline-none hover:shadow-input-hover [&_a]:text-clay [&_a]:underline [&_ul]:list-disc [&_ul]:pl-5 [&_p]:mb-2"
       />
     </div>
   );

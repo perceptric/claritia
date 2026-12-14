@@ -99,7 +99,7 @@ export function TeamsTab({ session, ws, navigate, screen, teamId, pick }: ViewPr
     pick ? (
       <section className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="m-0 text-[15px] font-normal text-ink">Teams</h2>
+          <h2 className="m-0 text-[15px] font-semibold text-ink">Teams</h2>
           {create}
         </div>
         {children}
@@ -225,9 +225,9 @@ function TeamCard({
   const addable = d.people.filter((p) => !t.members.some((m) => m.user === p.id));
   const grid = "grid grid-cols-[minmax(0,1.4fr)_1fr_110px_120px_40px] items-center gap-2.5 max-md:grid-cols-[minmax(0,1fr)_auto]";
   return (
-    <section className="bg-card shadow-rest">
+    <section className="rounded-[10px] bg-card shadow-rest">
       <header className="flex flex-wrap items-center gap-2.5 border-b border-line px-4 py-2.5">
-        <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-normal text-ink">{t.name}</h2>
+        <h2 className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">{t.name}</h2>
         <span className="text-[12px] text-muted">{used.length ? `Used by ${used.map((x) => `${x.name} (${x.uses})`).join(", ")}` : "Not used by any form yet"}</span>
         {owner ? (
           <Choice<string>
@@ -246,7 +246,7 @@ function TeamCard({
           />
         ) : null}
       </header>
-      <div className={`${grid} px-4 py-2 font-mono text-[11px] tracking-[0.04em] uppercase text-muted`}>
+      <div className={`${grid} px-4 py-2 text-[11.5px] font-medium text-muted`}>
         <span>Member</span>
         <span className="max-md:hidden">Status</span>
         <span className="max-md:hidden">Today</span>
@@ -266,7 +266,7 @@ function TeamCard({
             <span className="flex min-w-0 items-center gap-2.5">
               <Initials name={name} size={26} />
               <span className="flex min-w-0 flex-col leading-[1.3]">
-                <span className="truncate font-normal text-ink">{name}</span>
+                <span className="truncate font-medium text-ink">{name}</span>
                 <span className="truncate text-[11.5px] text-muted">{m.user === next ? "Next in round robin" : `Position ${i + 1}`}</span>
               </span>
             </span>
@@ -334,7 +334,7 @@ function TeamCard({
         );
       })}
       <div className="border-t border-line px-4 py-2.5">
-        <div className="font-normal text-ink">Shares leads</div>
+        <div className="font-medium text-ink">Shares leads</div>
         <div className="text-[12px] text-muted">{METHOD_WORDS[t.method as keyof typeof METHOD_WORDS] ?? "Round robin"}</div>
       </div>
     </section>
@@ -383,11 +383,11 @@ export function CreateTeam({ people, teams, onClose, onCreate }: { people: Perso
     >
       <div className="flex flex-col gap-3 text-[13px]">
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-normal text-muted">Name</span>
+          <span className="text-[12px] font-medium text-muted">Name</span>
           <Input autoFocus value={name} maxLength={80} className="h-8" onChange={(e) => setName(e.target.value)} />
         </label>
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-normal text-muted">Members</span>
+          <span className="text-[12px] font-medium text-muted">Members</span>
           <div className="flex flex-wrap gap-1.5">
             {people.map((p) => {
               const i = members.indexOf(p.id);
@@ -397,7 +397,7 @@ export function CreateTeam({ people, teams, onClose, onCreate }: { people: Perso
                   type="button"
                   aria-pressed={i >= 0}
                   onClick={() => setMembers(i >= 0 ? members.filter((x) => x !== p.id) : [...members, p.id])}
-                  className={`press inline-flex h-8 items-center gap-1.5 border px-3 text-[12.5px] ${i >= 0 ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:bg-hover"}`}
+                  className={`press inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] ${i >= 0 ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:bg-hover"}`}
                 >
                   {i >= 0 ? <span className="tabular-nums opacity-70">{i + 1}</span> : null}
                   {p.name}

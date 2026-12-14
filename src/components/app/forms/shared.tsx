@@ -38,7 +38,7 @@ export function FormPreview({ form, logo, step = 0, done = false, answers }: { f
     return (
       <div role="alert" className="flex flex-col items-start gap-[8px] text-[13px] text-muted">
         Claritia was just updated. Refresh to see the preview.
-        <button type="button" className="press inline-flex h-[28px] items-center bg-card shadow-outline px-[12px] text-[12.5px] font-normal text-ink" onClick={() => location.reload()}>
+        <button type="button" className="press inline-flex h-[28px] items-center rounded-full bg-card shadow-outline px-[12px] text-[12.5px] font-medium text-ink" onClick={() => location.reload()}>
           Refresh
         </button>
       </div>
@@ -66,7 +66,7 @@ export function IconButton({ label, onClick, children, disabled, danger }: { lab
         e.stopPropagation();
         onClick();
       }}
-      className={`press inline-flex size-8 shrink-0 items-center justify-center text-muted disabled:pointer-events-none disabled:opacity-40 ${danger ? "hover:bg-rose-wash hover:text-rose" : "hover:bg-hover hover:text-ink"}`}
+      className={`press inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted disabled:pointer-events-none disabled:opacity-40 ${danger ? "hover:bg-rose-wash hover:text-rose" : "hover:bg-hover hover:text-ink"}`}
     >
       {children}
     </button>

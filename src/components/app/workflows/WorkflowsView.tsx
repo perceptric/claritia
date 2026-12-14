@@ -79,9 +79,9 @@ function Card({ name, line, onClick, disabled, busy }: { name: string; line: str
       onClick={onClick}
       disabled={disabled}
       aria-busy={busy || undefined}
-      className={`lift anim-rise flex flex-col gap-1 bg-card shadow-rest p-5 text-left ${busy ? "cursor-progress" : "disabled:opacity-60"}`}
+      className={`lift anim-rise flex flex-col gap-1 rounded-2xl bg-card shadow-rest p-5 text-left ${busy ? "cursor-progress" : "disabled:opacity-60"}`}
     >
-      <span className="flex items-center gap-2 text-[14px] tracking-[-0.01em] text-ink">
+      <span className="flex items-center gap-2 text-[14px] font-semibold tracking-[-0.01em] text-ink">
         {busy ? <Spinner size={12} /> : null}
         {name}
       </span>

@@ -1484,7 +1484,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   data-canvas-item=""
                   onPointerDown={(e) => startDrag(r.id, e)}
                   onDoubleClick={() => open(r.id)}
-                  className={`pointer-events-auto absolute flex items-end gap-1.5 pb-[7px] text-[12.5px] leading-snug font-normal ${ungrouped ? "cursor-pointer" : "cursor-grab"} ${on ? "text-ink" : "text-muted"}`}
+                  className={`pointer-events-auto absolute flex items-end gap-1.5 pb-[7px] text-[12.5px] leading-snug font-medium ${ungrouped ? "cursor-pointer" : "cursor-grab"} ${on ? "text-ink" : "text-muted"}`}
                   style={{ left: a.x, top: a.y, width: r.w * z, transform: "translateY(-100%)" }}
                 >
                   <span className="min-w-0 break-words">{row.name}</span>
@@ -1497,7 +1497,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   )}
                   {row.doc ? <VersionPill sb={sb} ws={ws.id} email={r.id} viewing={viewing?.email === r.id ? viewing.v : null} onHover={(v) => hoverVersion(r.id, v)} onPick={(v) => pickVersion(r.id, v)} /> : null}
                   {openCount(r.id) ? (
-                    <span className="inline-flex h-5 shrink-0 items-center gap-1 bg-paper-deep px-1.5 font-mono text-[11px] text-muted">
+                    <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-paper-deep px-1.5 text-[11.5px] text-muted">
                       <Message size={11} />
                       {openCount(r.id)}
                     </span>
@@ -1508,7 +1508,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               {flash.includes(r.id) ? <div aria-hidden="true" data-flash="" className="absolute shadow-[0_0_0_3px_var(--color-signal-line)] motion-safe:animate-pulse" style={{ left: a.x, top: a.y, width: r.w * z, height: r.h * z }} /> : null}
               {collab.held[r.id] && !editor.locked.includes(r.id) ? <HeldMark by={collab.held[r.id]!} left={a.x} top={a.y} width={r.w * z} height={r.h * z} /> : null}
               {editor.locked.includes(r.id) ? (
-                <span data-tia-writing="" className="absolute flex items-center gap-1.5 bg-card py-0.5 pr-2.5 pl-0.5 text-[12px] font-normal whitespace-nowrap text-ink shadow-chip" style={{ left: a.x + r.w * z, top: a.y - 34, transform: "translateX(-100%)" }}>
+                <span data-tia-writing="" className="absolute flex items-center gap-1.5 rounded-full bg-card py-0.5 pr-2.5 pl-0.5 text-[12px] font-medium whitespace-nowrap text-ink shadow-chip" style={{ left: a.x + r.w * z, top: a.y - 34, transform: "translateX(-100%)" }}>
                   <AiAvatar size={20} working />
                   Tia is writing
                 </span>
@@ -1527,7 +1527,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               return (
                 <>
                   {!ungrouped ? (
-                    <button type="button" data-canvas-item="" aria-label={`Move ${one.name}`} title="Drag to move" onPointerDown={(e) => startDrag(one.id, e)} className="pointer-events-auto absolute flex h-8 w-[18px] cursor-grab items-center justify-center bg-card text-muted shadow-chip hover:text-ink" style={{ left: a.x - 28, top: Math.max(a.y, 8) }}>
+                    <button type="button" data-canvas-item="" aria-label={`Move ${one.name}`} title="Drag to move" onPointerDown={(e) => startDrag(one.id, e)} className="pointer-events-auto absolute flex h-8 w-[18px] cursor-grab items-center justify-center rounded-md bg-card text-muted shadow-chip hover:text-ink" style={{ left: a.x - 28, top: Math.max(a.y, 8) }}>
                       <Grip size={12} />
                     </button>
                   ) : null}
@@ -1542,13 +1542,13 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                             e.stopPropagation();
                             setResize({ id: one.id, side, x0: e.clientX, w0: r.w });
                           }}
-                          className="pointer-events-auto absolute size-2.5 cursor-ew-resize bg-card shadow-[0_0_0_1.5px_var(--color-signal)] before:absolute before:-inset-2.5 before:content-['']"
+                          className="pointer-events-auto absolute size-2.5 cursor-ew-resize rounded-[2px] bg-card shadow-[0_0_0_1.5px_var(--color-signal)] before:absolute before:-inset-2.5 before:content-['']"
                           style={{ left: (side === "l" ? a.x : a.x + r.w * z) - 5, top: mid - 5 }}
                         />
                       ))
                     : null}
                   {resize ? (
-                    <span className="absolute bg-signal px-1.5 py-0.5 font-mono text-[11px] font-normal text-black tabular-nums" style={{ left: a.x + (r.w * z) / 2 - 26, top: a.y + 8 }}>
+                    <span className="absolute rounded-sm bg-signal px-1.5 py-0.5 text-[11.5px] font-medium text-white tabular-nums" style={{ left: a.x + (r.w * z) / 2 - 26, top: a.y + 8 }}>
                       {r.w} px
                     </span>
                   ) : null}
@@ -1558,7 +1558,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           : null}
         {drag?.on ? (() => {
           const a = toScreen(c, drag.lineX, 0);
-          return <div className="absolute w-0.5 bg-signal" style={{ left: a.x - 1, top: a.y, height: Math.min(view.h, Math.max(...rects.map((r) => r.h)) * z) }} />;
+          return <div className="absolute w-0.5 rounded-full bg-signal" style={{ left: a.x - 1, top: a.y, height: Math.min(view.h, Math.max(...rects.map((r) => r.h)) * z) }} />;
         })() : null}
         {editId && editDoc && !drag?.on && !resize
           ? (() => {
@@ -1616,7 +1616,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               const at = toScreen(c0, r.x, r.y);
               const sent = editor.readOnly(viewing.email) && !editor.locked.includes(viewing.email);
               return (
-                <div data-canvas-ui="" data-version-bar="" className="pointer-events-auto absolute flex -translate-x-1/2 flex-wrap items-center gap-1 bg-card p-1 pl-3 text-[12.5px] font-normal text-ink shadow-float" style={{ left: at.x + (r.w * z) / 2, top: at.y + 10 }}>
+                <div data-canvas-ui="" data-version-bar="" className="pointer-events-auto absolute flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-full bg-card p-1 pl-3 text-[12.5px] font-medium text-ink shadow-float" style={{ left: at.x + (r.w * z) / 2, top: at.y + 10 }}>
                   Version from {versionTime(viewing.v.created_at)}
                   {!sent ? (
                     <Button size="sm" onClick={restoreVersion}>
@@ -1656,12 +1656,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         data-canvas-ui=""
         role="toolbar"
         aria-label="Email actions"
-        className="anim-rise-sm pointer-events-auto absolute flex items-center gap-0.5 bg-card p-1 whitespace-nowrap shadow-float"
+        className="anim-rise-sm pointer-events-auto absolute flex items-center gap-0.5 rounded-full bg-card p-1 whitespace-nowrap shadow-float"
         style={docked ? { left: "50%", ...(panel && editDoc ? { top: 12 } : { bottom: 64 }), transform: "translateX(-50%)" } : { left: spot.x, top: spot.y, transform: "translateX(-50%)" }}
       >
         {many ? (
           <>
-            <span className="px-2.5 text-[13px] font-normal text-ink">{picked.length} emails</span>
+            <span className="px-2.5 text-[13px] font-medium text-ink">{picked.length} emails</span>
             {fixed ? null : (
               <>
                 <span className="mx-0.5 h-4 w-px bg-line" />
@@ -1676,19 +1676,19 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           </>
         ) : draft ? (
           <>
-            <button type="button" aria-label="Comment" title="Comment (C)" onClick={() => setCommentMode(true)} className="flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+            <button type="button" aria-label="Comment" title="Comment (C)" onClick={() => setCommentMode(true)} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
               <Message size={14} />
             </button>
             <Button size="sm" variant="plain" onClick={() => addToChat(r!.id, null)}>
               <AiMark size={13} /> Add to chat
             </Button>
             {r!.id === editId ? (
-              <button type="button" aria-label={`Check${checks.length ? `, ${checks.length} to fix` : ""}`} title="Check" onClick={(e) => checkMenu(e.currentTarget)} className={`flex h-7 items-center gap-1 px-2 text-[12.5px] font-normal hover:bg-hover ${checks.length ? "text-warning" : "text-muted hover:text-ink"}`}>
+              <button type="button" aria-label={`Check${checks.length ? `, ${checks.length} to fix` : ""}`} title="Check" onClick={(e) => checkMenu(e.currentTarget)} className={`flex h-7 items-center gap-1 rounded-full px-2 text-[12.5px] font-medium hover:bg-hover ${checks.length ? "text-warning" : "text-muted hover:text-ink"}`}>
                 {checks.length ? <Warn size={13} /> : <Check size={13} />}
                 {checks.length ? checks.length : null}
               </button>
             ) : null}
-            <button type="button" aria-label={look === "dark" && r!.id === editId ? "Light" : "Dark"} aria-pressed={look === "dark" && r!.id === editId} title={look === "dark" && r!.id === editId ? "Show light" : "Show dark"} onClick={() => (r!.id === editId ? setLook(look === "dark" ? undefined : "dark") : (setPicked([r!.id]), setLook("dark")))} className="flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+            <button type="button" aria-label={look === "dark" && r!.id === editId ? "Light" : "Dark"} aria-pressed={look === "dark" && r!.id === editId} title={look === "dark" && r!.id === editId ? "Show light" : "Show dark"} onClick={() => (r!.id === editId ? setLook(look === "dark" ? undefined : "dark") : (setPicked([r!.id]), setLook("dark")))} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
               {look === "dark" && r!.id === editId ? <Sun size={14} /> : <Moon size={14} />}
             </button>
             <Button size="sm" variant="plain" onClick={() => void test(r!.id)}>
@@ -1705,13 +1705,13 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               </Button>
             )}
             <span className="mx-0.5 h-4 w-px bg-line" />
-            <button type="button" aria-label="More" title="More" onClick={(e) => moreMenu(e.currentTarget, r!.id)} className="flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+            <button type="button" aria-label="More" title="More" onClick={(e) => moreMenu(e.currentTarget, r!.id)} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
               <MoreHorizontal size={15} />
             </button>
           </>
         ) : (
           <>
-            <button type="button" aria-label="Comment" title="Comment (C)" onClick={() => setCommentMode(true)} className="flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+            <button type="button" aria-label="Comment" title="Comment (C)" onClick={() => setCommentMode(true)} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
               <Message size={14} />
             </button>
             <Button size="sm" variant="plain" onClick={() => navigate("emails", `campaigns/${r!.id}`)}>
@@ -1721,7 +1721,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               Duplicate
             </Button>
             <span className="mx-0.5 h-4 w-px bg-line" />
-            <button type="button" aria-label="More" title="More" onClick={(e) => moreMenu(e.currentTarget, r!.id)} className="flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+            <button type="button" aria-label="More" title="More" onClick={(e) => moreMenu(e.currentTarget, r!.id)} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
               <MoreHorizontal size={15} />
             </button>
           </>
@@ -1734,7 +1734,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const endX = rects.length ? Math.max(...rects.map((r) => r.x + r.w)) + 80 : 0;
   const placeholders = writing.map((w, i) => (
     <div key={w.key} data-writing={w.failed ? "failed" : "writing"} className="absolute top-0 flex flex-col items-center justify-center gap-3 bg-card shadow-rest" style={{ left: endX + i * 680, width: 600, height: 700 }}>
-      <span className="absolute -top-8 left-0 text-[12.5px] font-normal text-muted">{w.name}</span>
+      <span className="absolute -top-8 left-0 text-[12.5px] font-medium text-muted">{w.name}</span>
       {w.failed ? (
         <>
           <p className="text-[13px] text-body">Couldn&apos;t write this one</p>
@@ -1791,16 +1791,16 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           {editor.failed.length ? (
             <span role="alert" className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px] text-warning">
               <span className="min-w-0 break-words">{editor.failed.length === 1 ? `${editor.failed[0]!.name} wasn't saved` : `${editor.failed.length} emails weren't saved`}</span>
-              <button type="button" onClick={editor.retry} className="font-normal text-ink underline underline-offset-2">
+              <button type="button" onClick={editor.retry} className="font-medium text-ink underline underline-offset-2">
                 Try again
               </button>
             </span>
           ) : null}
           <span className="flex items-center gap-0.5">
-            <button type="button" aria-label="Undo" title={editor.undoLabel ? `Undo ${editor.undoLabel} (⌘Z)` : "Undo (⌘Z)"} disabled={!editor.canUndo} onClick={() => historyGo("undo")} className="flex size-8 items-center justify-center text-body hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35">
+            <button type="button" aria-label="Undo" title={editor.undoLabel ? `Undo ${editor.undoLabel} (⌘Z)` : "Undo (⌘Z)"} disabled={!editor.canUndo} onClick={() => historyGo("undo")} className="flex size-8 items-center justify-center rounded-full text-body hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35">
               <Undo size={15} />
             </button>
-            <button type="button" aria-label="Redo" title={editor.redoLabel ? `Redo ${editor.redoLabel} (⇧⌘Z)` : "Redo (⇧⌘Z)"} disabled={!editor.canRedo} onClick={() => historyGo("redo")} className="flex size-8 items-center justify-center text-body hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35">
+            <button type="button" aria-label="Redo" title={editor.redoLabel ? `Redo ${editor.redoLabel} (⇧⌘Z)` : "Redo (⇧⌘Z)"} disabled={!editor.canRedo} onClick={() => historyGo("redo")} className="flex size-8 items-center justify-center rounded-full text-body hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35">
               <Redo size={15} />
             </button>
           </span>
@@ -1820,14 +1820,14 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               Publish styles
             </Button>
           ) : null}
-          <div role="radiogroup" aria-label="Size" className="flex items-center gap-0.5 bg-paper-deep p-0.5">
+          <div role="radiogroup" aria-label="Size" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
             {(
               [
                 [false, "Desktop", <Monitor key="d" size={14} />],
                 [true, "Phone", <Phone key="p" size={14} />],
               ] as const
             ).map(([v, label, icon]) => (
-              <button key={label} type="button" role="radio" aria-checked={phone === v} aria-label={label} title={label} onClick={() => setPhone(v)} className={`flex size-7 items-center justify-center transition-colors duration-[140ms] ${phone === v ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
+              <button key={label} type="button" role="radio" aria-checked={phone === v} aria-label={label} title={label} onClick={() => setPhone(v)} className={`flex size-7 items-center justify-center rounded-full transition-colors duration-[140ms] ${phone === v ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
                 {icon}
               </button>
             ))}
@@ -1908,7 +1908,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           onPointerLeave={() => collab.cursor(null)}
         >
         {error ? (
-          <div className="absolute top-3 left-1/2 z-[5] -translate-x-1/2 bg-card p-1 shadow-float">
+          <div className="absolute top-3 left-1/2 z-[5] -translate-x-1/2 rounded-lg bg-card p-1 shadow-float">
             <ErrorNote message={error} onClose={() => setError("")} />
           </div>
         ) : null}
@@ -1939,10 +1939,10 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           onBackground={() => (setPicked([]), setEl(null))}
         >
           <div data-canvas-ui="" className="absolute top-1/2 left-3 z-[4] flex -translate-y-1/2 flex-col gap-2">
-            <button type="button" aria-label="Add a block" aria-expanded={addOpen} title="Add a block (A)" onClick={() => setAddOpen(!addOpen)} className={`flex size-9 items-center justify-center shadow-float transition-colors duration-[140ms] ${addOpen ? "bg-ink text-paper" : "bg-card text-ink hover:bg-hover"}`}>
+            <button type="button" aria-label="Add a block" aria-expanded={addOpen} title="Add a block (A)" onClick={() => setAddOpen(!addOpen)} className={`flex size-9 items-center justify-center rounded-full shadow-float transition-colors duration-[140ms] ${addOpen ? "bg-ink text-paper" : "bg-card text-ink hover:bg-hover"}`}>
               <Plus size={16} />
             </button>
-            <button type="button" aria-label="Tia" aria-expanded={left === "tia"} title="Ask Tia (⌘L adds the pick)" onClick={() => setLeft(left === "tia" ? null : "tia")} className={`flex size-9 items-center justify-center shadow-float transition-colors duration-[140ms] ${left === "tia" ? "bg-lilac-wash" : "bg-card hover:bg-hover"}`}>
+            <button type="button" aria-label="Tia" aria-expanded={left === "tia"} title="Ask Tia (⌘L adds the pick)" onClick={() => setLeft(left === "tia" ? null : "tia")} className={`flex size-9 items-center justify-center rounded-full shadow-float transition-colors duration-[140ms] ${left === "tia" ? "bg-lilac-wash" : "bg-card hover:bg-hover"}`}>
               <AiMark size={16} />
             </button>
           </div>
@@ -1950,7 +1950,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             <div className="absolute inset-0 z-[2] flex min-w-0 flex-wrap items-center justify-center">
               <div data-canvas-ui="" className="flex flex-col items-center gap-4 px-6 text-center">
                 <Sketch name="envelopes" size={220} />
-                <h2 className="max-w-[560px] text-[32px] leading-[1.1] font-normal tracking-[-0.03em] text-ink">Add the first email to {g.name}</h2>
+                <h2 className="text-[18px] font-medium tracking-[-0.02em] text-ink">Add the first email to {g.name}</h2>
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button onClick={() => setCompose({ busy: false, error: null })}>New email</Button>
                   {!ungrouped ? (
@@ -1963,12 +1963,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             </div>
           ) : null}
           {notice ? (
-            <div role="status" className="anim-rise-sm pointer-events-none absolute bottom-4 left-4 z-[4] max-w-[calc(100%-32px)] bg-brand px-3.5 py-1.5 text-[12.5px] font-normal text-on-brand shadow-float">
+            <div role="status" className="anim-rise-sm pointer-events-none absolute bottom-4 left-4 z-[4] max-w-[calc(100%-32px)] rounded-full bg-brand px-3.5 py-1.5 text-[12.5px] font-medium text-on-brand shadow-float">
               {notice}
             </div>
           ) : null}
           {undoNote ? (
-            <div data-canvas-ui="" role="status" className="anim-rise-sm absolute bottom-4 left-4 z-[4] flex items-center gap-2 bg-brand py-1 pr-1 pl-3.5 text-[12.5px] font-normal text-on-brand shadow-float">
+            <div data-canvas-ui="" role="status" className="anim-rise-sm absolute bottom-4 left-4 z-[4] flex items-center gap-2 rounded-full bg-brand py-1 pr-1 pl-3.5 text-[12.5px] font-medium text-on-brand shadow-float">
               {undoNote}
               <button
                 type="button"
@@ -1976,7 +1976,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   historyGo("undo");
                   setUndoNote("");
                 }}
-                className="px-2.5 py-1 hover:bg-brand-hover"
+                className="rounded-full px-2.5 py-1 hover:bg-brand-hover"
               >
                 Undo
               </button>
@@ -2068,7 +2068,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           <div role="menu" className="flex flex-col p-1" data-canvas-ui="">
             {menu.items.map((i, n) => (
               <div key={`${i.label}${n}`} className="contents">
-                {i.group ? <p className="px-2.5 pt-2 pb-1 label-mono text-faint">{i.group}</p> : null}
+                {i.group ? <p className="px-2.5 pt-2 pb-1 text-[11.5px] text-faint">{i.group}</p> : null}
                 <button
                   type="button"
                   role="menuitem"
@@ -2077,7 +2077,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                     setMenu(null);
                     i.run();
                   }}
-                  className={`flex min-h-8 items-center justify-between gap-3 px-2.5 py-1 text-left text-[13px] hover:bg-hover disabled:pointer-events-none disabled:opacity-40 ${i.danger ? "text-rose" : "text-ink"}`}
+                  className={`flex min-h-8 items-center justify-between gap-3 rounded-md px-2.5 py-1 text-left text-[13px] hover:bg-hover disabled:pointer-events-none disabled:opacity-40 ${i.danger ? "text-rose" : "text-ink"}`}
                 >
                   <span className="min-w-0 break-words">{i.label}</span>
                   {i.hint ? <span className="shrink-0 text-[11.5px] text-faint">{i.hint}</span> : null}

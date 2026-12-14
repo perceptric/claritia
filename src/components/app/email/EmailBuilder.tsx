@@ -325,10 +325,10 @@ export function EmailBuilder({
             onChange={(e) => onSubject(e.target.value.slice(0, 200))}
             placeholder="Subject"
             aria-label="Subject"
-            className="h-8 w-full max-w-md min-w-0 bg-card px-2.5 text-[13px] font-normal text-ink shadow-input outline-none"
+            className="h-8 w-full max-w-md min-w-0 rounded-md bg-card px-2.5 text-[13px] font-medium text-ink shadow-input outline-none"
           />
         ) : (
-          <span className="min-w-0 truncate text-[13px] font-normal tracking-[-0.01em] text-ink">{subject || "Email"}</span>
+          <span className="min-w-0 truncate text-[13px] font-semibold tracking-[-0.01em] text-ink">{subject || "Email"}</span>
         )}
         <span className="hidden pl-1 text-[12px] text-muted sm:inline">{draft.saving ? "Saving…" : `${Math.round(compiled.size / 1024)} KB`}</span>
         <span className="flex-1" />
@@ -338,26 +338,26 @@ export function EmailBuilder({
         <IconButton label="Redo" onClick={redo} disabled={!future.length}>
           <Redo size={14} />
         </IconButton>
-        <div role="radiogroup" aria-label="Device" className="flex items-center gap-0.5 bg-paper-deep p-0.5">
+        <div role="radiogroup" aria-label="Device" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
           {(
             [
               ["base", "Desktop", <Monitor key="d" size={14} />],
               ["phone", "Phone", <Phone key="p" size={14} />],
             ] as const
           ).map(([d, label, icon]) => (
-            <button key={d} type="button" role="radio" aria-checked={device === d} aria-label={label} title={label} onClick={() => setDevice(d)} className={`flex size-7 items-center justify-center transition-colors duration-[140ms] ${device === d ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+            <button key={d} type="button" role="radio" aria-checked={device === d} aria-label={label} title={label} onClick={() => setDevice(d)} className={`flex size-7 items-center justify-center rounded-full transition-colors duration-[140ms] ${device === d ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
               {icon}
             </button>
           ))}
         </div>
-        <div role="radiogroup" aria-label="Light or dark" className="flex items-center gap-0.5 bg-paper-deep p-0.5">
+        <div role="radiogroup" aria-label="Light or dark" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
           {(
             [
               [false, "Light", <Sun key="l" size={14} />],
               [true, "Dark", <Moon key="k" size={14} />],
             ] as const
           ).map(([d, label, icon]) => (
-            <button key={label} type="button" role="radio" aria-checked={dark === d} aria-label={label} title={label} onClick={() => setDark(d)} className={`flex size-7 items-center justify-center transition-colors duration-[140ms] ${dark === d ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+            <button key={label} type="button" role="radio" aria-checked={dark === d} aria-label={label} title={label} onClick={() => setDark(d)} className={`flex size-7 items-center justify-center rounded-full transition-colors duration-[140ms] ${dark === d ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
               {icon}
             </button>
           ))}
@@ -368,7 +368,7 @@ export function EmailBuilder({
             options={[{ value: "", label: "Every mail app" }, ...(Object.keys(CLIENT_LABEL) as Client[]).map((c) => ({ value: c, label: CLIENT_LABEL[c] }))]}
             onChange={(v) => setClient(v as Client | "")}
             ariaLabel="Client view"
-            className="h-8 w-full px-2.5 text-[12.5px] font-normal text-ink hover:bg-hover"
+            className="h-8 w-full rounded-full px-2.5 text-[12.5px] font-medium text-ink hover:bg-hover"
           />
         </span>
         {stylesChanged ? (
@@ -422,21 +422,21 @@ export function EmailBuilder({
       <div className="grid min-h-0 flex-1 grid-cols-[44px_248px_minmax(0,1fr)_300px]">
         <nav aria-label="Panels" className="flex flex-col items-center gap-1 border-r border-line bg-card py-2">
           {rails.map((r) => (
-            <button key={r.id} type="button" aria-label={r.label} title={r.label} aria-pressed={rail === r.id} onClick={() => setRail(r.id)} className={`press relative flex size-8 items-center justify-center transition-colors duration-[140ms] ${rail === r.id ? "bg-ink text-paper" : "text-muted hover:bg-hover hover:text-ink"}`}>
+            <button key={r.id} type="button" aria-label={r.label} title={r.label} aria-pressed={rail === r.id} onClick={() => setRail(r.id)} className={`press relative flex size-8 items-center justify-center rounded-full transition-colors duration-[140ms] ${rail === r.id ? "bg-ink text-paper" : "text-muted hover:bg-hover hover:text-ink"}`}>
               {r.icon}
             </button>
           ))}
         </nav>
         <aside aria-label={rails.find((r) => r.id === rail)?.label} className="flex min-h-0 flex-col border-r border-line bg-card">
           <div className="flex h-11 shrink-0 items-center border-b border-line px-3">
-            <h2 className="text-[13px] font-normal tracking-[-0.01em] text-ink">{rails.find((r) => r.id === rail)?.label}</h2>
+            <h2 className="text-[13px] font-semibold tracking-[-0.01em] text-ink">{rails.find((r) => r.id === rail)?.label}</h2>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {rail === "add" ? (
               <>
                 <div className="grid grid-cols-2 gap-1.5 p-3">
                   {BLOCKS.map((b) => (
-                    <button key={b.type} type="button" onClick={() => add(b.type)} className="press flex h-16 flex-col items-center justify-center gap-1.5 bg-card shadow-rest text-[12px] text-ink transition-[box-shadow,border-color] duration-[140ms] hover:shadow-hover hover:shadow-soft">
+                    <button key={b.type} type="button" onClick={() => add(b.type)} className="press flex h-16 flex-col items-center justify-center gap-1.5 rounded-lg bg-card shadow-rest text-[12px] text-ink transition-[box-shadow,border-color] duration-[140ms] hover:shadow-hover hover:shadow-soft">
                       <ElementIcon name={b.icon} size={16} className="text-muted" />
                       {b.label}
                     </button>
@@ -444,7 +444,7 @@ export function EmailBuilder({
                 </div>
                 {system.email?.components?.length ? (
                   <div className="flex flex-col gap-1 px-3 pb-3">
-                    <p className="mb-0.5 label-mono">Components</p>
+                    <p className="mb-0.5 text-[12px] font-medium text-muted">Components</p>
                     {system.email.components.map((c) => (
                       <button
                         key={c.id}
@@ -461,7 +461,7 @@ export function EmailBuilder({
                           apply({ doc: r.doc });
                           setSelected(r.id);
                         }}
-                        className="press flex h-9 items-center gap-2 bg-card shadow-rest px-3 text-left text-[12.5px] text-ink hover:shadow-hover hover:shadow-soft"
+                        className="press flex h-9 items-center gap-2 rounded-lg bg-card shadow-rest px-3 text-left text-[12.5px] text-ink hover:shadow-hover hover:shadow-soft"
                       >
                         <Layers size={13} className="text-muted" />
                         <span className="truncate">{c.name}</span>
@@ -492,7 +492,7 @@ export function EmailBuilder({
         <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-line bg-card">
           <div role="tablist" aria-label="Inspector" className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-2">
             {(["settings", "style", "ai"] as const).map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={side === k} onClick={() => setSide(k)} className={`press inline-flex h-7 items-center gap-1 px-3 text-[12.5px] font-normal transition-colors duration-[140ms] ${side === k ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+              <button key={k} type="button" role="tab" aria-selected={side === k} onClick={() => setSide(k)} className={`press inline-flex h-7 items-center gap-1 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${side === k ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
                 {k === "ai" ? <AiMark size={12} /> : null}
                 {k === "settings" ? "Settings" : k === "style" ? "Style" : "AI"}
               </button>
@@ -576,7 +576,7 @@ function LayerList({
             ["Delete", <Trash key="t" size={12} />, () => onRemove(id)],
           ] as const
         ).map(([label, icon, act]) => (
-          <button key={label} type="button" aria-label={label} title={label} onClick={act} className="press flex size-6 items-center justify-center hover:bg-hover">
+          <button key={label} type="button" aria-label={label} title={label} onClick={act} className="press flex size-6 items-center justify-center rounded-full hover:bg-hover">
             {icon}
           </button>
         ))}

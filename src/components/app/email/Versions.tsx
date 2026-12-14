@@ -45,7 +45,7 @@ export function Versions({ sb, workspaceId, versionRef, onRestore }: { sb: Supab
                     setOpen(false);
                     toast("Restored");
                   }}
-                  className="flex w-full flex-col gap-0.5 px-2 py-1.5 text-left hover:bg-hover"
+                  className="flex w-full flex-col gap-0.5 rounded-sm px-2 py-1.5 text-left hover:bg-hover"
                 >
                   <span className="flex items-center gap-1.5 text-[12.5px] text-ink">
                     {v.by_ai ? <AiTag /> : null}

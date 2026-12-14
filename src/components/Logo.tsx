@@ -40,7 +40,7 @@ export function Logo({ compact = false, nameClass = "" }: { compact?: boolean; n
   return (
     <span className="inline-flex shrink-0 items-center gap-2">
       <Mark size={24} className="shrink-0" />
-      {compact ? null : <span className={`text-[18px] font-normal tracking-[-0.02em] leading-none whitespace-nowrap text-ink ${nameClass}`}>Claritia</span>}
+      {compact ? null : <span className={`font-semibold tracking-[-0.03em] text-[16px] leading-none whitespace-nowrap text-ink ${nameClass}`}>Claritia</span>}
     </span>
   );
 }

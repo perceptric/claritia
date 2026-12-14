@@ -45,8 +45,8 @@ function Meter({ label, used, cap }: { label: string; used: number; cap: number 
         </span>
       </div>
       {cap !== null ? (
-        <div className="h-1.5 overflow-hidden bg-chip" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={cap} aria-valuenow={Math.min(used, cap)}>
-          <div className={`h-full ${full ? "bg-warning" : "bg-signal"}`} style={{ width: `${Math.max(share * 100, used > 0 ? 2 : 0)}%` }} />
+        <div className="h-1.5 overflow-hidden rounded-full bg-hover" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={cap} aria-valuenow={Math.min(used, cap)}>
+          <div className={`h-full rounded-full ${full ? "bg-warning" : "bg-signal"}`} style={{ width: `${Math.max(share * 100, used > 0 ? 2 : 0)}%` }} />
         </div>
       ) : null}
     </div>
@@ -119,7 +119,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
           ) : null}
         </CardHead>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
-          <span className="text-[20px] font-normal tracking-[-0.02em] text-ink">{current.name}</span>
+          <span className="text-[15px] font-medium text-ink">{current.name}</span>
           {s.plan !== "free" ? <Badge>{s.interval === "year" ? "Yearly" : "Monthly"}</Badge> : null}
           {s.status === "past_due" ? <Badge tone="red">Payment due</Badge> : null}
           <span className="text-[13px] text-muted">
@@ -157,13 +157,13 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
             const on = p.id === s.plan && (p.id === "free" || interval === s.interval);
             const total = monthlyTotal(p, interval, p.id === "free" ? 1 : hostsShown);
             return (
-              <div key={p.id} className={`flex min-w-0 flex-col gap-3 p-4 ${on ? "bg-signal-pale shadow-heavy" : "shadow-rest"}`}>
+              <div key={p.id} className={`flex min-w-0 flex-col gap-3 rounded-lg p-4 ${on ? "shadow-focus" : "shadow-rest"}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="label-mono text-ink">{p.name}</span>
+                  <span className="text-[14px] font-medium text-ink">{p.name}</span>
                   {on ? <Badge tone="green">Current</Badge> : null}
                 </div>
                 <div className="flex flex-wrap items-baseline gap-1.5">
-                  <span className="text-[32px] leading-none font-normal tracking-[-0.03em] text-ink">{money(interval === "year" ? p.yearly : p.monthly)}</span>
+                  <span className="text-[24px] leading-none font-semibold tracking-[-0.02em] text-ink">{money(interval === "year" ? p.yearly : p.monthly)}</span>
                   <span className="text-[12.5px] text-muted">{p.id === "free" ? "/month" : "/seat/month"}</span>
                 </div>
                 <div className="flex flex-col gap-1 text-[12.5px] text-body">

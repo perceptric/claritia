@@ -49,7 +49,7 @@ export function Menu({ anchor, items, onClose, width = 200 }: { anchor: HTMLElem
       ref={box}
       role="menu"
       style={{ position: "fixed", left: pos?.left ?? -9999, top: pos?.top ?? -9999, width }}
-      className="anim-rise-sm z-[95] flex flex-col bg-card p-[4px] text-[13px] shadow-menu"
+      className="anim-rise-sm z-[95] flex flex-col rounded-[10px] bg-card shadow-rest p-[4px] text-[13px] shadow-float"
       onKeyDown={(e) => {
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
         e.preventDefault();
@@ -71,7 +71,7 @@ export function Menu({ anchor, items, onClose, width = 200 }: { anchor: HTMLElem
               onClose();
               it.run();
             }}
-            className={`flex h-[32px] items-center gap-[8px] px-[10px] text-left outline-none enabled:hover:bg-hover focus-visible:bg-hover disabled:text-faint ${it.danger ? "text-rose" : "text-ink"}`}
+            className={`flex h-[32px] items-center gap-[8px] rounded-md px-[10px] text-left outline-none enabled:hover:bg-hover focus-visible:bg-hover disabled:text-faint ${it.danger ? "text-rose" : "text-ink"}`}
           >
             <Ic n={it.icon} />
             {it.label}

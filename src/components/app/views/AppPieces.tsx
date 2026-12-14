@@ -49,7 +49,7 @@ export function AppListPick({ sb, wsId, sourceId, owner }: { sb: Sb; wsId: strin
         value={current}
         ariaLabel="List"
         disabled={!owner}
-        className="h-7 px-3 text-[12.5px] shadow-outline"
+        className="h-7 rounded-full px-3 text-[12.5px] shadow-outline"
         options={[{ value: NO_LIST, label: "No list" }, ...q.data.lists.map((l) => ({ value: l.id, label: l.name }))]}
         shown={<span className="min-w-0 wrap-break-word">{q.data.lists.find((l) => l.id === current)?.name ?? "Add to a list"}</span>}
         onChange={(v) => void save(v)}
@@ -77,8 +77,8 @@ export function SiteGuide({ sb, wsId, kind, label, onClose }: { sb: Sb; wsId: st
               <Select<string> value={form} ariaLabel="Form" options={forms.data.map((f) => ({ value: f.id, label: f.name }))} onChange={setPicked} />
             </Field>
             {kind === "wordpress" ? (
-              <div className="flex min-w-0 flex-col gap-2 bg-card px-4 py-3.5 shadow-rest">
-                <div className="text-[13px] text-ink">With the plugin</div>
+              <div className="flex min-w-0 flex-col gap-2 rounded-[10px] bg-card px-4 py-3.5 shadow-rest">
+                <div className="text-[13px] font-medium text-ink">With the plugin</div>
                 <ol className="m-0 flex list-decimal flex-col gap-1.5 pl-5 text-[13px] leading-[1.5] text-body">
                   <li>
                     <a href={PLUGIN} download className="text-ink underline underline-offset-2">

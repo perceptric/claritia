@@ -38,7 +38,7 @@ const CURRENCIES = ["usd", "eur", "gbp", "cad", "aud"].map((c) => ({ value: c, l
 export function GrowTab(props: ShellProps) {
   return (
     <>
-      <h2 className="text-[22px] font-normal tracking-[-0.02em] text-ink">Grow</h2>
+      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Grow</h2>
       <Recommendations {...props} />
       <ReferralsCard {...props} />
       <PaidCard {...props} />
@@ -99,7 +99,7 @@ function Recommendations({ sb, pub }: ShellProps) {
                 <li key={x.topic_id} className="flex min-w-0 flex-wrap items-center gap-3 border-t border-line py-2.5 first:border-t-0">
                   <Logo pub={x} size={28} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-[13.5px] font-normal break-words text-ink">{x.name}</span>
+                    <span className="text-[13.5px] font-medium break-words text-ink">{x.name}</span>
                     <span className="text-[12.5px] text-muted">
                       You sent {n(x.you_sent ?? 0)}, they sent you {n(x.sent_you)}
                       {x.recommends_you ? ", recommends you" : ""}
@@ -116,7 +116,7 @@ function Recommendations({ sb, pub }: ShellProps) {
           )}
           {d.theirs.length ? (
             <div className="flex flex-col gap-1 border-t border-line pt-3">
-              <p className="label-mono">Recommending you</p>
+              <p className="text-[12.5px] font-medium text-muted">Recommending you</p>
               <ul className="flex flex-col">
                 {d.theirs.map((x) => (
                   <li key={x.topic_id} className="flex min-w-0 flex-wrap items-center gap-3 py-1.5">
@@ -159,7 +159,7 @@ function Directory({ sb, pub, taken, onPick, onClose }: Pick<ShellProps, "sb" | 
             <li key={x.topic_id} className="flex min-w-0 items-center gap-3 border-t border-line py-2.5 first:border-t-0">
               <Logo pub={x} size={28} />
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[13.5px] font-normal break-words text-ink">{x.name}</span>
+                <span className="text-[13.5px] font-medium break-words text-ink">{x.name}</span>
                 {x.description ? <span className="text-[12.5px] break-words text-muted">{x.description}</span> : null}
               </span>
               {taken.has(x.topic_id) ? (
@@ -217,7 +217,7 @@ function ReferralsCard({ sb, pub, role }: ShellProps) {
           </p>
           {d.on ? (
             <div className="flex flex-col gap-2">
-              <p className="label-mono">Rewards</p>
+              <p className="text-[12.5px] font-medium text-muted">Rewards</p>
               {shown.map((s, i) => (
                 <div key={i} className="flex min-w-0 flex-wrap items-center gap-2">
                   <NumberField value={s.n} onChange={(v) => edit(i, { n: v })} min={1} max={MAX_YEARLY} label="Friends" disabled={!owner} className="w-24" />
@@ -248,7 +248,7 @@ function ReferralsCard({ sb, pub, role }: ShellProps) {
           ) : null}
           {d.top.length ? (
             <div className="flex flex-col gap-1 border-t border-line pt-3">
-              <p className="label-mono">Top referrers</p>
+              <p className="text-[12.5px] font-medium text-muted">Top referrers</p>
               {d.top.map((t) => (
                 <p key={t.contact_id} className="flex min-w-0 items-center gap-2 text-[13px]">
                   <span className="min-w-0 flex-1 truncate text-ink" title={t.email}>{t.name || t.email}</span>
@@ -259,7 +259,7 @@ function ReferralsCard({ sb, pub, role }: ShellProps) {
           ) : null}
           {d.rewards.length ? (
             <div className="flex flex-col gap-1.5 border-t border-line pt-3">
-              <p className="label-mono">Rewards earned</p>
+              <p className="text-[12.5px] font-medium text-muted">Rewards earned</p>
               {d.rewards.map((w) => (
                 <Checkbox key={`${w.contact_id}${w.step}`} on={!!w.given_at} onChange={(v) => void given(w.contact_id, w.step, v)}>
                   <span className="break-words">

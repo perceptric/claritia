@@ -8,11 +8,11 @@ import { useEffect, useRef } from "react";
 import { ChevronDown, Lock } from "../../Icons";
 
 /** The corner bracket from the mark, on the row that's open. Its parent needs `relative`. */
-export function Corners() {
+export function Corners({ r = 10 }: { r?: number }) {
   return (
     <>
-      <span aria-hidden="true" className="anim-fade pointer-events-none absolute -top-px -left-px z-[1] size-[12px] border-t-[1.5px] border-l-[1.5px] border-ink" />
-      <span aria-hidden="true" className="anim-fade pointer-events-none absolute -right-px -bottom-px z-[1] size-[12px] border-r-[1.5px] border-b-[1.5px] border-ink" />
+      <span aria-hidden="true" className="anim-fade pointer-events-none absolute -top-px -left-px z-[1] size-[12px] border-t-[1.5px] border-l-[1.5px] border-ink" style={{ borderTopLeftRadius: r }} />
+      <span aria-hidden="true" className="anim-fade pointer-events-none absolute -right-px -bottom-px z-[1] size-[12px] border-r-[1.5px] border-b-[1.5px] border-ink" style={{ borderBottomRightRadius: r }} />
     </>
   );
 }
@@ -54,9 +54,9 @@ export function PanelSection({
   return (
     <section ref={box} className="scroll-my-2 border-b border-line">
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-[58px] w-full items-center gap-[12px] px-[16px] py-[9px] text-left transition-colors duration-[120ms] hover:bg-paper">
-        <span className={`flex size-[30px] shrink-0 items-center justify-center transition-colors duration-[120ms] [&_svg]:size-[14px] ${open ? "bg-ink text-paper" : "bg-paper-deep text-body"}`}>{icon}</span>
+        <span className={`flex size-[30px] shrink-0 items-center justify-center rounded-lg transition-colors duration-[120ms] [&_svg]:size-[14px] ${open ? "bg-ink text-paper" : "bg-paper-deep text-body"}`}>{icon}</span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex items-center gap-[6px] text-[13.5px] tracking-[-0.01em] text-ink">
+          <span className="flex items-center gap-[6px] text-[13px] font-medium text-ink">
             {title}
             {locked ? <Lock size={11} className="text-faint" /> : null}
           </span>
@@ -78,7 +78,7 @@ export function Chip({ on, onClick, disabled, children, label }: { on: boolean; 
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={`press inline-flex h-[30px] items-center gap-[6px] border px-[11px] text-[12.5px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-45 ${on ? "border-ink bg-paper-deep text-ink" : "border-line text-body hover:border-line-strong"}`}
+      className={`press inline-flex h-[30px] items-center gap-[6px] rounded-full border px-[11px] text-[12.5px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-45 ${on ? "border-ink bg-paper-deep font-medium text-ink" : "border-line text-body hover:border-line-strong"}`}
     >
       {children}
     </button>
@@ -89,7 +89,7 @@ export function Chip({ on, onClick, disabled, children, label }: { on: boolean; 
 export function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-[6px]">
-      <span className="label-mono">{label}</span>
+      <span className="text-[12px] text-muted">{label}</span>
       {children}
     </div>
   );
@@ -98,7 +98,7 @@ export function Labeled({ label, children }: { label: string; children: React.Re
 /** An underlined link that does something in the app. */
 export function TextLink({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex items-center gap-[4px] self-start text-[12.5px] text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink">
+    <button type="button" onClick={onClick} className="inline-flex items-center gap-[4px] self-start text-[12.5px] font-medium text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink">
       {children}
     </button>
   );
@@ -112,7 +112,7 @@ export function PanelFooter({ children }: { children: React.ReactNode }) {
 /** A pill pair of icon buttons, one picked. */
 export function IconSeg<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string; icon: React.ReactNode }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex h-[32px] shrink-0 items-center gap-[2px] bg-paper-deep p-[3px]">
+    <div role="radiogroup" aria-label={label} className="inline-flex h-[32px] shrink-0 items-center gap-[2px] rounded-full bg-paper-deep p-[3px]">
       {options.map((o) => (
         <button
           key={o.value}
@@ -122,7 +122,7 @@ export function IconSeg<T extends string>({ value, options, onChange, label }: {
           aria-label={o.label}
           title={o.label}
           onClick={() => onChange(o.value)}
-          className={`inline-flex h-[26px] w-[38px] items-center justify-center transition-colors duration-[200ms] [&_svg]:size-[14px] ${value === o.value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
+          className={`inline-flex h-[26px] w-[38px] items-center justify-center rounded-full transition-colors duration-[200ms] [&_svg]:size-[14px] ${value === o.value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
         >
           {o.icon}
         </button>

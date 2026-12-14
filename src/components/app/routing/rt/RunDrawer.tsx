@@ -157,7 +157,7 @@ export function RunDrawer({ session, ws, run, d, onClose, onOpen }: Pick<ViewPro
     >
       <div className="flex flex-col gap-3 p-4 text-[13px]">
         <ErrorNote message={error} />
-        <div className="shadow-rest">
+        <div className="rounded-[10px] shadow-rest">
           {(
             [
               ["Source", r.source ?? (r.reason === "manual" ? "By hand" : "Other")],
@@ -203,7 +203,7 @@ export function RunDrawer({ session, ws, run, d, onClose, onOpen }: Pick<ViewPro
         <ol className="ml-1.5 flex flex-col border-l-2 border-line pl-3.5">
           {lines.map((l, i) => (
             <li key={i} className="relative py-1.5 text-[12.5px] text-ink">
-              <span aria-hidden="true" className={`absolute top-[9px] -left-[21px] size-2.5 border-2 bg-card ${l.tone === "ok" ? "border-signal" : l.tone === "warn" ? "border-butter" : "border-line-strong"}`} />
+              <span aria-hidden="true" className={`absolute top-[9px] -left-[21px] size-2.5 rounded-full border-2 bg-card ${l.tone === "ok" ? "border-signal" : l.tone === "warn" ? "border-butter" : "border-line-strong"}`} />
               {l.open ? (
                 <button type="button" onClick={() => onOpen(l.open!)} className="text-left text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink">
                   {l.text}
@@ -223,7 +223,7 @@ export function RunDrawer({ session, ws, run, d, onClose, onOpen }: Pick<ViewPro
 function Line({ k, children }: { k: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center gap-3 border-t border-line px-4 py-2.5 first:border-t-0">
-      <span className="flex-1 font-normal text-ink">{k}</span>
+      <span className="flex-1 font-medium text-ink">{k}</span>
       {children}
     </div>
   );
@@ -341,9 +341,9 @@ function ChildPanel({ session, ws, r, d, who, onDone, onCancel }: Pick<ViewProps
   const original = pv?.options.find((x) => x.original);
   const value = chosen ? `${chosen.policy}:${chosen.version}` : "";
   return (
-    <section className="bg-card shadow-rest" aria-label="Child attempt">
+    <section className="rounded-[10px] bg-card shadow-rest" aria-label="Child attempt">
       <div className="flex items-center gap-3 px-4 py-2.5">
-        <span className="flex-1 font-normal text-ink">Version</span>
+        <span className="flex-1 font-medium text-ink">Version</span>
         <Choice<string>
           label="Version"
           value={value}
@@ -362,7 +362,7 @@ function ChildPanel({ session, ws, r, d, who, onDone, onCancel }: Pick<ViewProps
       {original && !original.valid ? <div className="border-t border-line px-4 py-2 text-[12px] text-muted">v{original.version} can&apos;t be used: {original.why}</div> : null}
       {held ? (
         <div className="flex items-center gap-3 border-t border-line px-4 py-2.5">
-          <span className="flex-1 font-normal text-ink">Clear the hold</span>
+          <span className="flex-1 font-medium text-ink">Clear the hold</span>
           <Toggle
             label="Clear the hold"
             on={clearHold}
@@ -378,7 +378,7 @@ function ChildPanel({ session, ws, r, d, who, onDone, onCancel }: Pick<ViewProps
           {pv.fields.map((f) => {
             const def = fieldOf(f.key, d.fields);
             return (
-              <label key={f.key} className="flex min-w-0 flex-col gap-1 text-[12px] font-normal text-muted">
+              <label key={f.key} className="flex min-w-0 flex-col gap-1 text-[12px] font-medium text-muted">
                 {def.label}
                 <input
                   value={fix[f.key] ?? ""}
@@ -387,7 +387,7 @@ function ChildPanel({ session, ws, r, d, who, onDone, onCancel }: Pick<ViewProps
                     setFix({ ...fix, [f.key]: e.target.value });
                     setStale(true);
                   }}
-                  className="h-[30px] w-full bg-card shadow-input px-2.5 font-normal text-ink outline-none placeholder:text-faint"
+                  className="h-[30px] w-full rounded-md bg-card shadow-input px-2.5 font-normal text-ink outline-none placeholder:text-faint"
                 />
               </label>
             );
@@ -400,7 +400,7 @@ function ChildPanel({ session, ws, r, d, who, onDone, onCancel }: Pick<ViewProps
         ) : pv.state === "assigned" && pv.recipient ? (
           <div className="flex flex-wrap items-center gap-2.5">
             <Initials name={who(pv.recipient)} />
-            <b className="font-normal text-ink">Suggested recipient: {who(pv.recipient)}</b>
+            <b className="font-semibold text-ink">Suggested recipient: {who(pv.recipient)}</b>
             <Badge tone="amber" dot>
               Not assigned yet
             </Badge>
@@ -410,12 +410,12 @@ function ChildPanel({ session, ws, r, d, who, onDone, onCancel }: Pick<ViewProps
             <Badge tone="amber" dot>
               Needs review
             </Badge>
-            <b className="font-normal text-ink">No recipient with these values</b>
+            <b className="font-semibold text-ink">No recipient with these values</b>
           </div>
         )}
       </div>
       {changed ? (
-        <div role="alert" className="border-t border-line bg-butter-wash px-4 py-2.5 text-[12.5px] font-normal text-butter">
+        <div role="alert" className="border-t border-line bg-butter-wash px-4 py-2.5 text-[12.5px] font-medium text-butter">
           Routing changed since your preview. Review the new recipient before confirming.
         </div>
       ) : null}
@@ -479,7 +479,7 @@ function AssignPanel({ session, ws, r, d, who, review, onDone, onCancel }: Pick<
     }
   };
   return (
-    <section className="bg-card shadow-rest" aria-label={review ? "Assign manually" : "Reassign"}>
+    <section className="rounded-[10px] bg-card shadow-rest" aria-label={review ? "Assign manually" : "Reassign"}>
       <Line k="Owner now">
         <span className={pv?.contact.owner || r.current_owner ? "" : "text-muted"}>{who(pv?.contact.owner ?? r.current_owner)}</span>
       </Line>
@@ -503,7 +503,7 @@ function AssignPanel({ session, ws, r, d, who, review, onDone, onCancel }: Pick<
         </Line>
       ) : null}
       <div className="border-t border-line px-4 py-2.5">
-        <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value.slice(0, 300))} className="h-[30px] w-full bg-card shadow-input px-2.5 text-ink outline-none placeholder:text-faint" />
+        <input aria-label="Reason" placeholder="Reason" value={reason} onChange={(e) => setReason(e.target.value.slice(0, 300))} className="h-[30px] w-full rounded-md bg-card shadow-input px-2.5 text-ink outline-none placeholder:text-faint" />
       </div>
       {error ? (
         <div className="border-t border-line px-4 py-2.5">

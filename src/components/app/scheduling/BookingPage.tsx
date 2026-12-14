@@ -279,7 +279,7 @@ export function BookingPage(props: ViewProps) {
             {savedHandle && handle === savedHandle ? (
               <>
                 <CopyButton text={pageUrl} size={14} />
-                <a href={pageUrl} target="_blank" rel="noreferrer" aria-label="Open the page" title="Open the page" className="press inline-flex size-8 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+                <a href={pageUrl} target="_blank" rel="noreferrer" aria-label="Open the page" title="Open the page" className="press inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
                   <ExternalLink size={14} />
                 </a>
               </>
@@ -328,7 +328,7 @@ export function BookingPage(props: ViewProps) {
             />
             <span className="flex-1" />
             {savedHandle ? (
-              <a href={bookingUrl(origin, savedHandle)} target="_blank" rel="noreferrer" className="press inline-flex h-8 items-center gap-1.5 border border-line-strong px-3 text-[12.5px] text-ink hover:bg-hover md:hidden">
+              <a href={bookingUrl(origin, savedHandle)} target="_blank" rel="noreferrer" className="press inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3 text-[12.5px] font-medium text-ink hover:bg-hover md:hidden">
                 Preview
                 <ExternalLink size={12} />
               </a>
@@ -408,7 +408,7 @@ export function BookingPage(props: ViewProps) {
                 <>
                   {usesKit(shown, !!kit) && kit && logoOf(kit) ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={logoOf(kit)!} alt="" className="size-3.5 shrink-0 object-contain" />
+                    <img src={logoOf(kit)!} alt="" className="size-3.5 shrink-0 rounded-[3px] object-contain" />
                   ) : null}
                   <span className="truncate">{lookWords(shown, !!kit, kit ? brandName(kit) : null)}</span>
                 </>
@@ -488,7 +488,7 @@ function Stage({ phone, children }: { phone: boolean; children: React.ReactNode 
           if (a.getAttribute("href") && a.getAttribute("href") !== "#") window.open(a.href, "_blank", "noopener");
         }}
       >
-        <div ref={page} className={`cal-preview overflow-hidden ${phone ? "border border-line shadow-soft" : ""}`}>
+        <div ref={page} className={`cal-preview overflow-hidden rounded-[14px] ${phone ? "border border-line shadow-soft" : ""}`}>
           {children}
         </div>
       </div>
@@ -537,7 +537,7 @@ function Photo({ session, ws, name, value, onChange, onError }: { session: ViewP
           setOver(false);
           void upload(e.dataTransfer.files[0]);
         }}
-        className={`press relative flex size-16 shrink-0 items-center justify-center overflow-hidden bg-ink text-[18px] text-paper transition-shadow duration-[120ms] ${over ? "ring-2 ring-ink ring-offset-2 ring-offset-card" : ""} ${busy ? "opacity-60" : ""}`}
+        className={`press relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-ink text-[18px] font-semibold text-paper transition-shadow duration-[120ms] ${over ? "ring-2 ring-ink ring-offset-2 ring-offset-card" : ""} ${busy ? "opacity-60" : ""}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {value ? <img src={value} alt="" width={64} height={64} decoding="async" className="size-full object-cover" /> : initials(name)}
@@ -548,7 +548,7 @@ function Photo({ session, ws, name, value, onChange, onError }: { session: ViewP
           {busy ? "Uploading" : "Upload photo"}
         </Button>
         {value ? (
-          <button type="button" onClick={() => onChange("")} className="text-[12.5px] text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink">
+          <button type="button" onClick={() => onChange("")} className="text-[12.5px] font-medium text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink">
             Remove
           </button>
         ) : null}
@@ -570,15 +570,15 @@ function Styling(p: { brands: BrandRow[]; home: string | null; picked: string | 
   const [more, setMore] = useState(() => !!picked && others.some((b) => b.id === picked));
   const [q, setQ] = useState("");
   const shownOthers = q.trim() ? others.filter((b) => brandName(b).toLowerCase().includes(q.trim().toLowerCase())) : others;
-  const tile = (on: boolean) => `press relative flex min-h-[56px] items-center gap-2.5 border p-2.5 text-left disabled:cursor-default ${on ? "border-ink shadow-heavy" : "border-line hover:border-line-strong"}`;
+  const tile = (on: boolean) => `press relative flex min-h-[56px] items-center gap-2.5 rounded-[10px] border p-2.5 text-left disabled:cursor-default ${on ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-line hover:border-line-strong"}`;
   const brandTile = (b: BrandRow, eyebrow?: string) => {
     const logo = logoOf(b);
     const name = brandName(b);
     return (
       <button key={b.id} type="button" disabled={disabled || !paid} aria-pressed={picked === b.id} onClick={() => onChange({ look: "brand", brand: b.id })} className={`${tile(picked === b.id)} ${!paid ? "opacity-50" : ""}`}>
-        <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden border border-line bg-card">
+        <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-line bg-card">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {logo ? <img src={logo} alt="" className="max-h-6 max-w-6 object-contain" /> : <span className="text-[12px] text-ink">{name.slice(0, 1).toUpperCase()}</span>}
+          {logo ? <img src={logo} alt="" className="max-h-6 max-w-6 object-contain" /> : <span className="text-[12px] font-semibold text-ink">{name.slice(0, 1).toUpperCase()}</span>}
         </span>
         <span className="flex min-w-0 flex-col">
           {eyebrow ? <span className="text-[11px] text-muted">{eyebrow}</span> : null}
@@ -589,9 +589,9 @@ function Styling(p: { brands: BrandRow[]; home: string | null; picked: string | 
   };
   return (
     <>
-      <span className="label-mono">Design</span>
+      <span className="text-[12px] font-medium text-muted">Design</span>
       <Designs picked={picked === null ? p.design : null} disabled={disabled} onPick={(id) => onChange({ look: "claritia", design: id === "claritia" ? undefined : id })} />
-      <span className="label-mono mt-1">Brand</span>
+      <span className="mt-1 text-[12px] font-medium text-muted">Brand</span>
       {yours ? (
         <div className="grid grid-cols-2 gap-2">{brandTile(yours, "Your brand")}</div>
       ) : paid ? (
@@ -611,7 +611,7 @@ function Styling(p: { brands: BrandRow[]; home: string | null; picked: string | 
         <>
           {others.length ? (
             <div className="flex flex-col gap-2">
-              <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex items-center gap-1.5 self-start px-1 text-[12.5px] text-body hover:text-ink">
+              <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex items-center gap-1.5 self-start rounded-full px-1 text-[12.5px] font-medium text-body hover:text-ink">
                 <ChevronDown size={12} className={`transition-transform duration-[200ms] ${more ? "rotate-180" : ""}`} />
                 Other brands
                 <span className="text-faint tabular-nums">{others.length}</span>
@@ -667,9 +667,9 @@ function Designs({ picked, disabled, onPick }: { picked: Design["id"] | null; di
             aria-pressed={on}
             aria-label={d.name}
             onClick={() => onPick(d.id)}
-            className={`press group flex min-w-0 flex-col gap-1.5 p-1.5 text-left disabled:cursor-default ${on ? "shadow-focus" : "shadow-outline hover:shadow-input-hover"}`}
+            className={`press group flex min-w-0 flex-col gap-1.5 rounded-[12px] p-1.5 text-left disabled:cursor-default ${on ? "shadow-[0_0_0_2px_var(--color-ink)]" : "shadow-outline hover:shadow-input-hover"}`}
           >
-            <span className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden" style={{ background: w.page, backgroundImage: w.pattern, backgroundSize: w.patternSize }} aria-hidden="true">
+            <span className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-[8px]" style={{ background: w.page, backgroundImage: w.pattern, backgroundSize: w.patternSize }} aria-hidden="true">
               <span
                 className="flex w-[72%] flex-col gap-[5px] px-2.5 py-2 transition-transform duration-[200ms] ease-out group-hover:-translate-y-0.5"
                 style={{ background: w.card, color: w.text, borderRadius: Math.min(10, w.radius * 0.6 + 2), border: w.border, boxShadow: w.shadow ?? "0 6px 14px -8px rgba(0,0,0,0.35)" }}
@@ -728,7 +728,7 @@ function HandleField({ host, value, onChange, check, saved, disabled = false }: 
   const taken = bad && !handleProblem(value);
   return (
     <div className="flex flex-col gap-1.5">
-      <span className={`flex h-9 min-w-0 items-center border bg-card pr-1 pl-2.5 font-mono text-[12px] ${bad ? "border-warning" : "border-line-strong"}`}>
+      <span className={`flex h-9 min-w-0 items-center rounded-sm border bg-card pr-1 pl-2.5 font-mono text-[12px] ${bad ? "border-warning" : "border-line-strong"}`}>
         <span className="max-w-[60%] shrink-0 truncate text-faint">{host}/booking/</span>
         <input aria-label="Handle" value={value} maxLength={40} disabled={disabled} onChange={(e) => onChange(cleanHandle(e.target.value))} className="h-full min-w-10 flex-1 bg-transparent text-ink outline-none disabled:text-muted" />
         {taken ? (

@@ -29,7 +29,7 @@ export function VersionPill({ sb, ws, email, viewing, onHover, onPick }: { sb: S
         aria-haspopup="menu"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className={`pointer-events-auto inline-flex h-5 shrink-0 items-center gap-1 px-1.5 font-mono text-[11px] font-normal transition-colors duration-[140ms] ${viewing ? "bg-signal-soft text-ink" : "bg-paper-deep text-muted hover:text-ink"}`}
+        className={`pointer-events-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-1.5 text-[11.5px] font-medium transition-colors duration-[140ms] ${viewing ? "bg-signal-pale text-signal-text" : "bg-paper-deep text-muted hover:text-ink"}`}
       >
         <History size={11} />
         {viewing ? versionTime(viewing.created_at) : "Latest"}
@@ -56,9 +56,9 @@ export function VersionPill({ sb, ws, email, viewing, onHover, onPick }: { sb: S
                   setAnchor(null);
                   onPick(v);
                 }}
-                className={`flex min-h-10 flex-col items-start gap-0.5 px-2.5 py-1.5 text-left hover:bg-hover ${viewing?.id === v.id ? "bg-signal-soft" : ""}`}
+                className={`flex min-h-10 flex-col items-start gap-0.5 rounded-md px-2.5 py-1.5 text-left hover:bg-hover ${viewing?.id === v.id ? "bg-signal-pale" : ""}`}
               >
-                <span className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-normal text-ink">
+                <span className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-ink">
                   {versionTime(v.created_at)} <span className="font-normal text-faint">{timeAgo(v.created_at)}</span>
                   {v.by_ai ? <AiTag /> : null}
                 </span>

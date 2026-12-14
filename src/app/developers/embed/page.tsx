@@ -13,17 +13,17 @@ export const metadata: Metadata = {
 const SCRIPT = `<script src="${APP_URL}/forms/v1.js" async></script>`;
 
 function Code({ children }: { children: string }) {
-  return <pre className="overflow-x-auto shadow-rest bg-paper px-4 py-3.5 font-mono text-[12.5px] leading-[1.6] text-body">{children}</pre>;
+  return <pre className="overflow-x-auto rounded-[10px] shadow-rest bg-paper px-4 py-3.5 font-mono text-[12.5px] leading-[1.6] text-body">{children}</pre>;
 }
 
 function Table({ rows, head }: { head: [string, string]; rows: [string, string][] }) {
   return (
-    <div className="overflow-x-auto shadow-rest">
+    <div className="overflow-x-auto rounded-[10px] shadow-rest">
       <table className="w-full text-left text-[13.5px]">
         <thead>
           <tr className="border-b border-line bg-paper">
-            <th className="px-4 py-2.5 font-mono text-[11px] font-normal tracking-[0.04em] text-muted uppercase">{head[0]}</th>
-            <th className="px-4 py-2.5 font-mono text-[11px] font-normal tracking-[0.04em] text-muted uppercase">{head[1]}</th>
+            <th className="px-4 py-2.5 font-medium text-muted">{head[0]}</th>
+            <th className="px-4 py-2.5 font-medium text-muted">{head[1]}</th>
           </tr>
         </thead>
         <tbody>
@@ -42,7 +42,7 @@ function Table({ rows, head }: { head: [string, string]; rows: [string, string][
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-[28px] font-normal tracking-[-0.02em] text-ink">{title}</h2>
+      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">{title}</h2>
       {children}
     </section>
   );
@@ -56,7 +56,7 @@ export default function EmbedDocs() {
         <div className="mx-auto flex max-w-3xl flex-col gap-12 px-4 py-14 md:px-6 md:py-20">
           <header className="flex flex-col gap-3">
             <p className="label-mono">Developers</p>
-            <h1 className="text-[48px] leading-[1.05] font-normal tracking-[-0.03em] text-ink text-balance">
+            <h1 className="text-[36px] leading-[1.1] font-semibold tracking-[-0.03em] text-ink text-balance">
               Claritia on your site. <span className="text-faint">One script, every form and calendar.</span>
             </h1>
           </header>

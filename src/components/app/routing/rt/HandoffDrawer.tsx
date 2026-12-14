@@ -58,13 +58,13 @@ function ContactPick({ sb, ws, onPick }: { sb?: SupabaseClient; ws: string; onPi
   }, [sb, text, ws]);
   return (
     <div className="flex flex-col gap-2 p-4 text-[13px]">
-      <label className="flex h-[30px] items-center gap-2 bg-card shadow-input px-2.5">
+      <label className="flex h-[30px] items-center gap-2 rounded-md bg-card shadow-input px-2.5">
         <Search size={13} className="text-muted" />
         <input autoFocus aria-label="Find a contact" placeholder="Find a contact" value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-faint" />
       </label>
       {(text.trim().length >= 2 ? rows : []).map((c) => (
-        <button key={c.id} type="button" onClick={() => onPick(c.id)} className="flex flex-col px-2.5 py-1.5 text-left hover:bg-hover">
-          <span className="font-normal text-ink">{[c.first_name, c.last_name].filter(Boolean).join(" ") || c.email}</span>
+        <button key={c.id} type="button" onClick={() => onPick(c.id)} className="flex flex-col rounded-md px-2.5 py-1.5 text-left hover:bg-hover">
+          <span className="font-medium text-ink">{[c.first_name, c.last_name].filter(Boolean).join(" ") || c.email}</span>
           <span className="text-[12px] text-muted">{c.email}</span>
         </button>
       ))}
@@ -224,22 +224,22 @@ function Handoff({ session, ws, d, contact, onClose, onDone }: Pick<ViewProps, "
   return (
     <div className="flex h-full flex-col">
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4 text-[13px]">
-        <div className="shadow-rest">
+        <div className="rounded-[10px] shadow-rest">
           <div className="flex flex-wrap items-center gap-3 px-4 py-2.5">
             <div className="min-w-0 flex-1">
-              <div className="font-normal text-ink">{p.contact.name || p.contact.email}</div>
+              <div className="font-medium text-ink">{p.contact.name || p.contact.email}</div>
               <div className="text-[12px] text-muted">{[p.contact.email, p.contact.company].filter(Boolean).join(" · ")}</div>
             </div>
             <span className="text-muted">Owner: {owner ? who(owner) : "None"}</span>
           </div>
           <div className="flex items-center gap-3 border-t border-line px-4 py-2.5">
-            <span className="flex-1 font-normal text-ink">Policy</span>
+            <span className="flex-1 font-medium text-ink">Policy</span>
             <span>
               {p.policy.name} · Published v{p.policy.version}
             </span>
           </div>
           <div className="flex items-center gap-3 border-t border-line px-4 py-2.5">
-            <span className="flex-1 font-normal text-ink">Meeting type</span>
+            <span className="flex-1 font-medium text-ink">Meeting type</span>
             <span>{p.meetingType ? `${p.meetingType.name}${p.meetingType.minutes ? ` · ${p.meetingType.minutes} min` : ""}` : "None"}</span>
           </div>
         </div>
@@ -248,7 +248,7 @@ function Handoff({ session, ws, d, contact, onClose, onDone }: Pick<ViewProps, "
             {base.fields.map((f) => {
               const def = fieldOf(f.key, d.fields);
               return (
-                <label key={f.key} className="flex min-w-0 flex-col gap-1 text-[12px] font-normal text-muted">
+                <label key={f.key} className="flex min-w-0 flex-col gap-1 text-[12px] font-medium text-muted">
                   {def.label}
                   <input
                     value={values[f.key] ?? ""}
@@ -262,7 +262,7 @@ function Handoff({ session, ws, d, contact, onClose, onDone }: Pick<ViewProps, "
                         setRes(null);
                       }
                     }}
-                    className="h-[30px] w-full bg-card shadow-input px-2.5 font-normal text-ink outline-none placeholder:text-faint disabled:opacity-60"
+                    className="h-[30px] w-full rounded-md bg-card shadow-input px-2.5 font-normal text-ink outline-none placeholder:text-faint disabled:opacity-60"
                   />
                 </label>
               );
@@ -277,8 +277,8 @@ function Handoff({ session, ws, d, contact, onClose, onDone }: Pick<ViewProps, "
           </div>
         ) : null}
         {changed ? (
-          <div role="alert" className="flex flex-wrap items-center gap-2.5 bg-butter-wash px-3 py-2.5 text-[12.5px] text-butter">
-            <span className="flex-1 font-normal">{changed}</span>
+          <div role="alert" className="flex flex-wrap items-center gap-2.5 rounded-[10px] bg-butter-wash px-3 py-2.5 text-[12.5px] text-butter">
+            <span className="flex-1 font-medium">{changed}</span>
             <Button variant="ghost" size="sm" onClick={() => setChanged(null)}>
               Review done
             </Button>
@@ -286,10 +286,10 @@ function Handoff({ session, ws, d, contact, onClose, onDone }: Pick<ViewProps, "
         ) : null}
         {res && step !== "start" ? (
           res.state === "assigned" && recipient ? (
-            <div className="shadow-rest">
+            <div className="rounded-[10px] shadow-rest">
               <div className="flex items-center gap-2.5 border-b border-line px-4 py-2.5">
                 <Initials name={who(recipient)} />
-                <span className="min-w-0 flex-1 font-normal text-ink">
+                <span className="min-w-0 flex-1 font-semibold text-ink">
                   {step === "found" ? `Suggested recipient: ${who(recipient)}` : `Assigned to ${who(done?.owner ?? recipient)}`}
                 </span>
                 {step === "found" ? (
@@ -299,13 +299,13 @@ function Handoff({ session, ws, d, contact, onClose, onDone }: Pick<ViewProps, "
                 ) : null}
               </div>
               <div className="px-4 py-2.5">
-                <div className="font-normal text-ink">Why</div>
+                <div className="font-medium text-ink">Why</div>
                 <div className="text-[12px] text-muted">{why}</div>
               </div>
-              {step === "found" ? <div className="border-t border-line px-4 py-2.5 font-normal text-ink">{ownerLine}</div> : null}
+              {step === "found" ? <div className="border-t border-line px-4 py-2.5 font-medium text-ink">{ownerLine}</div> : null}
               {step === "found" && d.role === "owner" ? (
                 <div className="flex flex-wrap items-center gap-2.5 border-t border-line px-4 py-2.5">
-                  <span className="flex-1 font-normal text-ink">Recipient</span>
+                  <span className="flex-1 font-medium text-ink">Recipient</span>
                   <PersonChoice label="Recipient" value={other ?? recipient} people={d.people} align="right" onChange={(u) => setOther(u && u !== recipient ? u : null)} />
                   {other ? (
                     <input
@@ -313,25 +313,25 @@ function Handoff({ session, ws, d, contact, onClose, onDone }: Pick<ViewProps, "
                       placeholder="Reason"
                       value={reason}
                       onChange={(e) => setReason(e.target.value.slice(0, 300))}
-                      className="h-[30px] w-full bg-card shadow-input px-2.5 text-ink outline-none placeholder:text-faint"
+                      className="h-[30px] w-full rounded-md bg-card shadow-input px-2.5 text-ink outline-none placeholder:text-faint"
                     />
                   ) : null}
                 </div>
               ) : null}
             </div>
           ) : (
-            <div className="flex items-center gap-2.5 shadow-rest bg-paper px-3.5 py-3">
+            <div className="flex items-center gap-2.5 rounded-[10px] shadow-rest bg-paper px-3.5 py-3">
               <Badge tone="amber" dot>
                 Needs review
               </Badge>
-              <b className="font-normal text-ink">No recipient: {reasonWords({ kind: res.state === "held_for_review" ? "held" : "unassigned", by: null, rule_name: null, held: null })}</b>
+              <b className="font-semibold text-ink">No recipient: {reasonWords({ kind: res.state === "held_for_review" ? "held" : "unassigned", by: null, rule_name: null, held: null })}</b>
             </div>
           )
         ) : null}
         {res && recipient && pickable && res.meetingType && !other ? (
           res.availability?.state === "ok" || (slots && slots.length) ? (
             <>
-              <div className="text-[12px] font-normal text-muted">
+              <div className="text-[12px] font-medium text-muted">
                 {firstName(who(recipient))}&apos;s times{tz ? ` · ${tz}` : ""}
               </div>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
@@ -342,7 +342,7 @@ function Handoff({ session, ws, d, contact, onClose, onDone }: Pick<ViewProps, "
                     aria-pressed={slot === s}
                     disabled={blocked}
                     onClick={() => setSlot(s)}
-                    className={`press h-8 border text-[12.5px] transition-colors duration-[120ms] ${slot === s ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:bg-hover"}`}
+                    className={`press h-8 rounded-full border text-[12.5px] transition-colors duration-[120ms] ${slot === s ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:bg-hover"}`}
                   >
                     {slotWords(s, tz)}
                   </button>
@@ -402,9 +402,9 @@ function Handoff({ session, ws, d, contact, onClose, onDone }: Pick<ViewProps, "
 
 function Result({ badge, text, line }: { badge: React.ReactNode; text: string; line?: string }) {
   return (
-    <div role="status" className="flex flex-wrap items-center gap-2.5 shadow-rest bg-paper px-3.5 py-3">
+    <div role="status" className="flex flex-wrap items-center gap-2.5 rounded-[10px] shadow-rest bg-paper px-3.5 py-3">
       {badge}
-      <b className="text-[14px] font-normal text-ink">{text}</b>
+      <b className="text-[14px] font-semibold text-ink">{text}</b>
       {line ? <span className="text-muted">{line}</span> : null}
     </div>
   );

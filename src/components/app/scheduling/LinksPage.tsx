@@ -122,7 +122,7 @@ export function LinksPage(props: ViewProps) {
           />
           <label className="relative flex w-full items-center sm:w-64">
             <Search size={14} className="pointer-events-none absolute left-3 text-faint" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search links" aria-label="Search links" className="h-9 pl-8" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search links" aria-label="Search links" className="h-9 rounded-full pl-8" />
           </label>
         </TabBar>
         <ErrorNote message={error || data.error} onRetry={!error && data.error ? () => (links.reload(), typeRows.reload()) : undefined} />
@@ -131,7 +131,7 @@ export function LinksPage(props: ViewProps) {
         ) : !rows.length ? (
           <p className="py-10 text-center text-[13.5px] text-muted">{filter === "open" ? "No open links" : "No matches"}</p>
         ) : (
-          <div className="overflow-x-auto bg-card shadow-rest">
+          <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
             <table className="w-full min-w-[760px] border-separate border-spacing-0">
               <thead>
                 <tr>
@@ -163,7 +163,7 @@ export function LinksPage(props: ViewProps) {
                       <tr aria-expanded={expands ? isOpen : undefined} onClick={() => expands && setOpen(isOpen ? null : l.id)} className={`group ${expands ? "cursor-pointer" : ""} ${isOpen ? "bg-hover" : "hover:bg-hover"}`}>
                         <Td>
                           <span className="flex min-w-0 items-center gap-2.5">
-                            <span className="flex size-7 shrink-0 items-center justify-center bg-butter-wash text-butter">
+                            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-butter-wash text-butter">
                               <LinkIcon size={13} />
                             </span>
                             <span className="truncate font-medium text-ink">{name}</span>
@@ -254,7 +254,7 @@ function NewMenu({ onPick }: { onPick: (k: Kind) => void }) {
         <Popover anchor={anchor} onClose={() => setAnchor(null)} width={200}>
           <div role="menu" className="flex flex-col p-1">
             {(["single_use", "one_off", "poll"] as Kind[]).map((k) => (
-              <button key={k} type="button" role="menuitem" onClick={() => (setAnchor(null), onPick(k))} className="flex h-8 items-center px-2.5 text-left text-[13px] text-ink hover:bg-hover">
+              <button key={k} type="button" role="menuitem" onClick={() => (setAnchor(null), onPick(k))} className="flex h-8 items-center rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover">
                 {LINK_KIND[k]}
               </button>
             ))}
@@ -270,7 +270,7 @@ function Times({ link }: { link: LinkRow }) {
   return (
     <ul className="anim-rise-sm flex flex-wrap gap-2 px-4 py-3">
       {link.offered.map((o) => (
-        <li key={o.start} className="bg-card shadow-chip px-3 py-1 text-[12.5px] text-ink tabular-nums">
+        <li key={o.start} className="rounded-full bg-card shadow-chip px-3 py-1 text-[12.5px] text-ink tabular-nums">
           {new Date(o.start).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
         </li>
       ))}
@@ -294,8 +294,8 @@ export function PollGrid({ link, votes, canBook, onBook }: { link: LinkRow; vote
           <tr>
             <th className="w-40" />
             {link.offered.map((o, i) => (
-              <th key={o.start} className={`min-w-[96px] px-2 py-1.5 text-center tabular-nums ${tally[i] === max && max > 0 ? "bg-signal-soft text-ink" : "text-ink"}`}>
-                <span className="block font-mono text-[10.5px] tracking-[0.04em] text-muted uppercase">{new Date(o.start).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
+              <th key={o.start} className={`min-w-[96px] rounded-md px-2 py-1.5 text-center font-medium tabular-nums ${tally[i] === max && max > 0 ? "bg-signal-soft text-signal-text" : "text-ink"}`}>
+                <span className="block text-[11px] font-normal text-muted">{new Date(o.start).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
                 {new Date(o.start).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
               </th>
             ))}
@@ -309,7 +309,7 @@ export function PollGrid({ link, votes, canBook, onBook }: { link: LinkRow; vote
                 {link.offered.map((o) => {
                   const yes = v.picks.includes(o.start);
                   return (
-                    <td key={o.start} aria-label={yes ? "Yes" : "No"} className={`h-7 text-center ${yes ? "bg-signal text-black" : "bg-paper-deep"}`}>
+                    <td key={o.start} aria-label={yes ? "Yes" : "No"} className={`h-7 rounded-md text-center ${yes ? "bg-signal-line text-signal-text" : "bg-paper-deep"}`}>
                       {yes ? <Check size={12} className="inline" /> : null}
                     </td>
                   );
@@ -326,7 +326,7 @@ export function PollGrid({ link, votes, canBook, onBook }: { link: LinkRow; vote
           <tr>
             <td className="pt-1 text-muted">Votes</td>
             {link.offered.map((o, i) => (
-              <td key={o.start} className="pt-1 text-center text-ink tabular-nums">
+              <td key={o.start} className="pt-1 text-center font-semibold text-ink tabular-nums">
                 {tally[i]}
               </td>
             ))}

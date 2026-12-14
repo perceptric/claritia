@@ -64,7 +64,7 @@ export function DialogHost() {
         role="dialog"
         aria-modal="true"
         aria-label={req.title}
-        className="anim-rise-sm w-full max-w-md overflow-hidden bg-card shadow-modal"
+        className="anim-rise-sm w-full max-w-md overflow-hidden rounded-2xl bg-card shadow-float"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
@@ -72,8 +72,8 @@ export function DialogHost() {
         }}
       >
         <div className="space-y-3 p-6">
-          <h2 className="text-[20px] leading-tight font-normal tracking-[-0.02em] text-ink">{req.title}</h2>
-          {"body" in req && req.body ? <p className="max-h-64 overflow-auto text-[13px] leading-relaxed whitespace-pre-line text-body">{req.body}</p> : null}
+          <h2 className="font-semibold tracking-[-0.02em] text-[20px] leading-tight">{req.title}</h2>
+          {"body" in req && req.body ? <p className="max-h-64 overflow-auto text-[13px] leading-relaxed whitespace-pre-line text-muted">{req.body}</p> : null}
           {req.kind === "lines" ? (
             <textarea
               autoFocus
@@ -81,7 +81,7 @@ export function DialogHost() {
               onChange={(e) => setText(e.target.value)}
               placeholder={req.placeholder}
               rows={8}
-              className="w-full bg-card shadow-input px-3 py-2 font-mono text-[12.5px] outline-none"
+              className="w-full rounded-md bg-card shadow-input px-3 py-2 font-mono text-[12.5px] outline-none"
             />
           ) : null}
           {req.kind === "text" ? (
@@ -91,11 +91,11 @@ export function DialogHost() {
               onChange={(e) => setText(e.target.value)}
               placeholder={req.placeholder}
               maxLength={120}
-              className="h-10 w-full bg-card shadow-input px-3 text-[14px] outline-none"
+              className="h-10 w-full rounded-md bg-card shadow-input px-3 text-[13.5px] outline-none"
             />
           ) : null}
         </div>
-        <div className="flex flex-wrap justify-end gap-2 px-6 pb-5">
+        <div className="flex justify-end gap-2 px-6 pb-5">
           {req.kind !== "tell" ? (
             <Button type="button" variant="plain" onClick={() => finish(false)}>
               {req.kind === "confirm" && req.cancel ? req.cancel : "Cancel"}

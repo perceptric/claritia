@@ -40,8 +40,8 @@ function Moved({ to, navigate }: { to: string; navigate: ShellProps["navigate"] 
 
 function Canvased({ props, row }: { props: ShellProps; row: Row }) {
   return (
-    <div className="mx-auto flex max-w-[560px] flex-col items-start gap-3 bg-card p-6 shadow-rest">
-      <p className="text-[15px] font-normal text-ink">This post is laid out in columns.</p>
+    <div className="mx-auto flex max-w-[560px] flex-col items-start gap-3 rounded-xl bg-card p-6 shadow-rest">
+      <p className="text-[15px] font-medium text-ink">This post is laid out in columns.</p>
       <p className="text-[13.5px] text-muted">Edit it on the canvas to keep its layout.</p>
       <Button onClick={() => props.navigate("emails", `campaigns/group/${row.group_id}`, `pick=${row.id}`)}>Open on the canvas</Button>
     </div>
@@ -164,8 +164,8 @@ export function WelcomeScreen(props: ShellProps) {
   if (!wf.data)
     return (
       <Page title="Welcome email" back={back}>
-        <div className="mx-auto flex max-w-[560px] flex-col items-start gap-3 bg-card p-6 shadow-rest">
-          <p className="text-[15px] font-normal text-ink">Greet every new subscriber.</p>
+        <div className="mx-auto flex max-w-[560px] flex-col items-start gap-3 rounded-xl bg-card p-6 shadow-rest">
+          <p className="text-[15px] font-medium text-ink">Greet every new subscriber.</p>
           <ErrorNote message={error} onClose={() => setError("")} />
           <Button onClick={() => void add()} busy={busy === "add"}>
             Write a welcome email

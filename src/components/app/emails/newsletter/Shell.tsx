@@ -76,7 +76,7 @@ export function Shell(props: ShellProps & { actions?: React.ReactNode; children:
           <div className="hidden min-w-0 items-center gap-2.5 px-2 md:flex">
             <Logo pub={pub} size={32} />
             <div className="flex min-w-0 flex-col">
-              <span className="text-[13.5px] font-normal break-words text-ink">{pub.name}</span>
+              <span className="text-[13.5px] font-medium break-words text-ink">{pub.name}</span>
               <span className="truncate text-[12px] text-muted" title={site}>
                 {site.replace(SCHEME, "")}
               </span>
@@ -92,13 +92,13 @@ export function Shell(props: ShellProps & { actions?: React.ReactNode; children:
                     type="button"
                     aria-current={on ? "page" : undefined}
                     onClick={() => navigate("emails", tabPath(pub, t))}
-                    className={`press flex h-9 w-full min-w-0 items-center gap-2.5 px-3 text-[13.5px] transition-colors duration-[120ms] ${on ? "bg-chip text-ink" : "text-body hover:bg-paper hover:text-ink"}`}
+                    className={`press flex h-9 w-full min-w-0 items-center gap-2.5 rounded-full px-3 text-[13.5px] transition-colors duration-[120ms] ${on ? "bg-card font-medium text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
                   >
                     <span className="flex shrink-0 text-muted">
                       <Icon size={15} />
                     </span>
                     <span className="flex-1 text-left">{TAB_LABEL[t]}</span>
-                    {t === "subscribers" ? <span className="font-mono text-[11px] text-faint tabular-nums">{n(pub.subscribers)}</span> : null}
+                    {t === "subscribers" ? <span className="text-[12px] text-faint tabular-nums">{n(pub.subscribers)}</span> : null}
                   </button>
                 </li>
               );

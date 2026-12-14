@@ -11,13 +11,13 @@ import { Modal } from "../meetings/parts";
 import { KIND_WORDS, lengthWords, PLACE_WORDS } from "./model";
 import { placeIcon } from "./TypePanel";
 
-const CARD = "press flex min-h-[124px] min-w-0 flex-col gap-2 bg-card p-4 text-left shadow-outline transition-shadow duration-[140ms] hover:shadow-input-hover";
+const CARD = "press flex min-h-[124px] min-w-0 flex-col gap-2 rounded-[10px] bg-card p-4 text-left shadow-outline transition-shadow duration-[140ms] hover:shadow-input-hover";
 
 export function TemplateCard({ t, onPick }: { t: MeetingTemplate; onPick: (id: string) => void }) {
   const s = templateSettings(t);
   return (
     <button type="button" onClick={() => onPick(t.id)} className={CARD}>
-      <span className="text-[14px] text-ink [overflow-wrap:anywhere]">{t.name}</span>
+      <span className="text-[14px] font-semibold text-ink [overflow-wrap:anywhere]">{t.name}</span>
       <span className="text-[12.5px] leading-snug text-muted">{t.line}</span>
       <span className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[12px] text-muted">
         <span className="inline-flex items-center gap-[5px]">
@@ -44,10 +44,10 @@ export function FeaturedTemplates({ onPick, onAll }: { onPick: (id: string | nul
         ))}
       </span>
       <span className="flex flex-wrap items-center justify-center gap-2">
-        <button type="button" onClick={onAll} className="press inline-flex h-9 items-center bg-card px-3.5 text-[13px] text-ink shadow-outline hover:shadow-input-hover">
+        <button type="button" onClick={onAll} className="press inline-flex h-9 items-center rounded-full bg-card px-3.5 text-[13px] font-medium text-ink shadow-outline hover:shadow-input-hover">
           See all templates
         </button>
-        <button type="button" onClick={() => onPick(null)} className="press inline-flex h-9 items-center gap-1.5 px-3.5 text-[13px] text-muted hover:text-ink">
+        <button type="button" onClick={() => onPick(null)} className="press inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-muted hover:text-ink">
           <Plus size={14} />
           Start blank
         </button>
@@ -60,7 +60,7 @@ export function FeaturedTemplates({ onPick, onAll }: { onPick: (id: string | nul
 export function TemplatePicker({ onPick, onClose }: { onPick: (id: string | null) => void; onClose: () => void }) {
   const [group, setGroup] = useState<TemplateGroup | "all">("all");
   const shown = MEETING_TEMPLATES.filter((t) => group === "all" || t.group === group);
-  const pill = (on: boolean) => `press inline-flex h-8 items-center px-3 text-[12.5px] transition-colors duration-[140ms] ${on ? "bg-ink text-card" : "bg-card text-body shadow-outline hover:text-ink"}`;
+  const pill = (on: boolean) => `press inline-flex h-8 items-center rounded-full px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${on ? "bg-ink text-card" : "bg-card text-body shadow-outline hover:text-ink"}`;
   return (
     <Modal title="New meeting type" onClose={onClose} wide>
       <div className="flex flex-col gap-4">
@@ -72,7 +72,7 @@ export function TemplatePicker({ onPick, onClose }: { onPick: (id: string | null
           ))}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <button type="button" onClick={() => onPick(null)} className="press flex min-h-[124px] min-w-0 flex-col items-center justify-center gap-2 border border-dashed border-line-strong p-4 text-[13px] text-muted hover:border-ink hover:text-ink">
+          <button type="button" onClick={() => onPick(null)} className="press flex min-h-[124px] min-w-0 flex-col items-center justify-center gap-2 rounded-[10px] border border-dashed border-line-strong p-4 text-[13px] font-medium text-muted hover:border-ink hover:text-ink">
             <Plus size={16} />
             Start blank
           </button>

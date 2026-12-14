@@ -78,7 +78,7 @@ const spills = () =>
       .filter((el) => {
         if (el.closest(".overflow-x-auto")) return false;
         const r = el.getBoundingClientRect();
-        const box = el.closest("section, [class*=shadow-rest]")?.getBoundingClientRect();
+        const box = el.closest("section, [class*=rounded]")?.getBoundingClientRect();
         return r.width > 0 && box && r.right > box.right + 1;
       })
       .map((el) => (el.textContent ?? "").slice(0, 40)),

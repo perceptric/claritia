@@ -139,7 +139,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
       <div className={CARD}>
         <div className={CSTACK}>
           <div className="flex flex-wrap items-center justify-between gap-[8px]">
-            <label htmlFor="share-to" className="text-[12px] font-normal text-muted">
+            <label htmlFor="share-to" className="text-[12px] font-medium text-muted">
               To
             </label>
             <button ref={addBtn} type="button" className={GHOST_SM} onClick={openAdd} aria-haspopup="menu">
@@ -148,14 +148,14 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
             </button>
           </div>
           <div className="relative">
-            <div data-share-to="" onClick={() => input.current?.focus()} className="flex min-h-[40px] w-full min-w-0 cursor-text flex-wrap items-center gap-[6px] bg-card px-[8px] py-[6px] shadow-input">
+            <div data-share-to="" onClick={() => input.current?.focus()} className="flex min-h-[40px] w-full min-w-0 cursor-text flex-wrap items-center gap-[6px] rounded-md bg-card px-[8px] py-[6px] shadow-input">
               {to.map((p) => (
-                <span key={p.email} title={OK.test(p.email) ? p.email : "This isn't an email"} data-chip={p.email} className={`inline-flex h-[26px] max-w-full min-w-0 items-center gap-[6px] pr-[4px] pl-[4px] text-[12.5px] ${OK.test(p.email) ? "bg-chip text-ink" : "bg-warning-soft text-warning"}`}>
-                  <span aria-hidden="true" className="inline-flex size-[18px] shrink-0 items-center justify-center bg-card text-[9.5px] font-normal text-muted">
+                <span key={p.email} title={OK.test(p.email) ? p.email : "This isn't an email"} data-chip={p.email} className={`inline-flex h-[26px] max-w-full min-w-0 items-center gap-[6px] rounded-full pr-[4px] pl-[4px] text-[12.5px] ${OK.test(p.email) ? "bg-chip text-ink" : "bg-warning-soft text-warning"}`}>
+                  <span aria-hidden="true" className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-card text-[9.5px] font-medium text-muted">
                     {initials(p)}
                   </span>
                   <span className="min-w-0 wrap-anywhere">{p.name || p.email}</span>
-                  <button type="button" aria-label={`Remove ${p.name || p.email}`} onClick={(e) => (e.stopPropagation(), setTo((cur) => cur.filter((x) => x.email !== p.email)))} className="inline-flex size-[18px] shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+                  <button type="button" aria-label={`Remove ${p.name || p.email}`} onClick={(e) => (e.stopPropagation(), setTo((cur) => cur.filter((x) => x.email !== p.email)))} className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
                     <Ic n="x" s={10} />
                   </button>
                 </span>
@@ -210,7 +210,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
               />
             </div>
             {open && shown.length ? (
-              <div id="share-to-list" role="listbox" aria-label="People" className="absolute inset-x-0 top-[calc(100%+6px)] z-20 max-h-[280px] overflow-y-auto bg-card p-[6px] shadow-pop">
+              <div id="share-to-list" role="listbox" aria-label="People" className="absolute inset-x-0 top-[calc(100%+6px)] z-20 max-h-[280px] overflow-y-auto rounded-[12px] bg-card p-[6px] shadow-pop">
                 {shown.map((p, i) => (
                   <div
                     key={p.email}
@@ -218,13 +218,13 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
                     aria-selected={i === hi}
                     onMouseDown={(e) => (e.preventDefault(), add([p]), setTyped(""))}
                     onMouseEnter={() => setHi(i)}
-                    className={`flex cursor-pointer items-center gap-[10px] px-[8px] py-[7px] ${i === hi ? "bg-hover" : ""}`}
+                    className={`flex cursor-pointer items-center gap-[10px] rounded-[7px] px-[8px] py-[7px] ${i === hi ? "bg-hover" : ""}`}
                   >
-                    <span aria-hidden="true" className="inline-flex size-[26px] shrink-0 items-center justify-center bg-chip text-[11px] font-normal text-ink">
+                    <span aria-hidden="true" className="inline-flex size-[26px] shrink-0 items-center justify-center rounded-full bg-chip text-[11px] font-medium text-ink">
                       {p.name ? initials(p) : "@"}
                     </span>
                     <span className="flex min-w-0 flex-col">
-                      <span className="text-[13px] font-normal text-ink wrap-anywhere">{p.name || p.email}</span>
+                      <span className="text-[13px] font-medium text-ink wrap-anywhere">{p.name || p.email}</span>
                       {p.name ? <span className="text-[12px] text-muted wrap-anywhere">{p.email}</span> : null}
                     </span>
                   </div>
@@ -234,7 +234,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
           </div>
         </div>
         <div className={CROW}>
-          <span className="w-[64px] shrink-0 text-[12px] font-normal text-muted">From</span>
+          <span className="w-[64px] shrink-0 text-[12px] font-medium text-muted">From</span>
           <Seg
             label="From"
             value={from}
@@ -247,13 +247,13 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
           {address ? <span className="min-w-0 text-[12.5px] text-muted wrap-anywhere">{address}</span> : null}
         </div>
         <div className={CROW}>
-          <label htmlFor="share-subject" className="w-[64px] shrink-0 text-[12px] font-normal text-muted">
+          <label htmlFor="share-subject" className="w-[64px] shrink-0 text-[12px] font-medium text-muted">
             Subject
           </label>
           <input id="share-subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} placeholder={title} className={IN} />
         </div>
         <div className={CSTACK}>
-          <label htmlFor="share-note" className="text-[12px] font-normal text-muted">
+          <label htmlFor="share-note" className="text-[12px] font-medium text-muted">
             Message
           </label>
           <textarea id="share-note" value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={1000} className={`${IN} h-auto py-[8px]`} />
@@ -274,7 +274,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
           {sent.data.map((s) => (
             <div key={s.id}>
               <div className={CROW}>
-                <span className="min-w-0 flex-1 text-[13px] font-normal text-ink wrap-break-word">{s.subject}</span>
+                <span className="min-w-0 flex-1 text-[13px] font-medium text-ink wrap-break-word">{s.subject}</span>
                 <span className="text-[12px] text-muted">{new Date(s.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span>
               </div>
               {s.people.map((p) => (

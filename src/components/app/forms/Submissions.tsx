@@ -171,7 +171,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
     const d = dests.find((x) => x.id === id);
     const kind = d?.kind === "source" ? sources.find((s) => s.id === d.source_id)?.kind : d?.kind === "slack" ? "slack" : "";
     const domain = kind === "slack" ? "slack.com" : (entryOf(kind ?? "")?.domain ?? "");
-    return domain ? <BrandLogo domain={domain} name={d?.name ?? ""} size={18} /> : <span className="inline-flex size-[18px] items-center justify-center bg-paper-deep text-body"><Ic n="code" s={11} /></span>;
+    return domain ? <BrandLogo domain={domain} name={d?.name ?? ""} size={18} /> : <span className="inline-flex size-[18px] items-center justify-center rounded-[5px] bg-paper-deep text-body"><Ic n="code" s={11} /></span>;
   };
   const nameOf = (s: Fill) => [s.contacts?.first_name, s.contacts?.last_name].filter(Boolean).join(" ") || String(s.values.name ?? [s.values.first_name, s.values.last_name].filter(Boolean).join(" ") ?? "");
   const emailOf = (s: Fill) => s.contacts?.email ?? String(s.values.email ?? "");
@@ -301,7 +301,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
         <div className="flex min-h-0 min-w-0 flex-col">
           {sel.size && view !== "partial" ? (
             <div className="anim-rise-sm flex shrink-0 items-center gap-[8px] bg-ink px-[16px] py-[8px] text-card">
-              <b className="font-normal">{`${sel.size} selected`}</b>
+              <b className="font-semibold">{`${sel.size} selected`}</b>
               <span className="flex-1" />
               <BulkBtn onClick={exportPicked}>Export</BulkBtn>
               {view === "spam" ? <BulkBtn onClick={() => void markSpam(picked, false)}>Not spam</BulkBtn> : <BulkBtn onClick={() => void replay(picked)}>{`Send to ${dests.find((d) => d.kind === "source")?.name ?? "CRM"} again`}</BulkBtn>}
@@ -323,7 +323,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
                 ]}
               />
               {view !== "partial" ? (
-                <label className={`flex h-[32px] max-w-full items-center gap-[8px] border border-line bg-card px-[10px] text-muted ${openRow ? "w-[170px]" : "w-[240px]"}`}>
+                <label className={`flex h-[32px] max-w-full items-center gap-[8px] rounded-sm border border-line bg-card px-[10px] text-muted ${openRow ? "w-[170px]" : "w-[240px]"}`}>
                   <Ic n="search" />
                   <input value={text} onChange={(e) => (setText(e.target.value), setSel(new Set()))} placeholder="Search" aria-label="Search submissions" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted" />
                 </label>
@@ -404,7 +404,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
                       <Badge tone="violet">Upgrade to see</Badge>
                     ) : (
                       <div className="flex flex-col leading-[1.3]">
-                        <b className="font-normal text-ink">{nameOf(s) || emailOf(s)}</b>
+                        <b className="font-medium text-ink">{nameOf(s) || emailOf(s)}</b>
                         {nameOf(s) ? <span className="text-[12px] text-muted">{emailOf(s)}</span> : null}
                       </div>
                     );
@@ -421,7 +421,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
                             syncCell(s),
                           ];
                     return (
-                      <tr key={s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className={`group cursor-pointer ${open === s.id ? "[&>td]:bg-chip" : "hover:[&>td]:bg-paper"}`}>
+                      <tr key={s.id} onClick={() => setOpen(open === s.id ? null : s.id)} className={`group cursor-pointer ${open === s.id ? "[&>td]:bg-paper-deep" : "hover:[&>td]:bg-paper"}`}>
                         <Td className="w-[36px]">
                           <Check
                             on={sel.has(s.id)}
@@ -513,7 +513,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
         <Popover anchor={rangeAt} onClose={() => setRangeAt(null)} width={200}>
           <div role="listbox" className="flex flex-col p-[4px]">
             {RANGES.map((r) => (
-              <button key={r.value} type="button" role="option" aria-selected={range === r.value} onClick={() => (setRange(r.value), setRangeAt(null), setSel(new Set()))} className={`flex h-[32px] items-center justify-between px-[10px] text-left hover:bg-hover ${range === r.value ? "bg-hover text-ink" : ""}`}>
+              <button key={r.value} type="button" role="option" aria-selected={range === r.value} onClick={() => (setRange(r.value), setRangeAt(null), setSel(new Set()))} className={`flex h-[32px] items-center justify-between rounded-md px-[10px] text-left hover:bg-hover ${range === r.value ? "font-medium" : ""}`}>
                 {r.label}
                 {range === r.value ? <Ic n="check" /> : null}
               </button>
@@ -526,7 +526,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
           <div className="flex max-h-[320px] flex-col overflow-y-auto p-[8px]">
             {answerCols.length ? (
               answerCols.map((c) => (
-                <div key={c.key} className="flex h-[32px] items-center justify-between gap-[8px] px-[6px] hover:bg-hover">
+                <div key={c.key} className="flex h-[32px] items-center justify-between gap-[8px] rounded-md px-[6px] hover:bg-hover">
                   <span className="truncate">{c.label}</span>
                   <Tg label={c.label} on={pickedKeys.includes(c.key)} onChange={(v) => void saveCols(v ? [...pickedKeys, c.key] : pickedKeys.filter((k) => k !== c.key))} />
                 </div>
@@ -551,21 +551,21 @@ function download(blob: Blob, name: string) {
 }
 
 const Th = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
-  <th className={`sticky top-0 z-[1] border-b border-line bg-paper px-[12px] py-[9px] text-left font-mono text-[11px] font-normal tracking-[0.04em] uppercase whitespace-nowrap text-muted ${className}`}>{children}</th>
+  <th className={`sticky top-0 z-[1] border-b border-line bg-paper px-[12px] py-[9px] text-left text-[12px] font-medium whitespace-nowrap text-muted ${className}`}>{children}</th>
 );
 const Td = ({ children, className = "" }: { children: React.ReactNode; className?: string }) => (
   <td className={`h-[52px] max-w-[220px] truncate border-b border-line px-[12px] whitespace-nowrap ${className}`}>{children}</td>
 );
 const EmptyLine = ({ title }: { title: string }) => (
   <div className="flex flex-col items-center px-[16px] py-[56px] text-center">
-    <b className="font-normal text-ink">{title}</b>
+    <b className="font-medium text-ink">{title}</b>
   </div>
 );
 
 /** One channel in the Came from row: its fills and the meetings they booked, and a click to see only those. */
 function ChannelChip({ label, n, booked, on, onClick }: { label: string; n?: number; booked?: number; on: boolean; onClick: () => void }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`press inline-flex min-h-[26px] items-center gap-[6px] px-[10px] text-[12.5px] ${on ? "bg-card text-ink shadow-focus" : "bg-card text-body shadow-chip hover:text-ink"}`}>
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`press inline-flex min-h-[26px] items-center gap-[6px] rounded-full px-[10px] text-[12.5px] ${on ? "bg-card text-ink shadow-focus" : "bg-card text-body shadow-chip hover:text-ink"}`}>
       {label}
       {n !== undefined ? <span className="text-faint tabular-nums">{n.toLocaleString("en-US")}</span> : null}
       {booked ? <span className="text-signal-text tabular-nums">{`${booked.toLocaleString("en-US")} booked`}</span> : null}
@@ -575,7 +575,7 @@ function ChannelChip({ label, n, booked, on, onClick }: { label: string; n?: num
 
 function Check({ on, label, onClick }: { on: boolean; label: string; onClick: (e: React.MouseEvent) => void }) {
   return (
-    <button type="button" role="checkbox" aria-checked={on} aria-label={label} onClick={onClick} className={`inline-flex size-[16px] shrink-0 items-center justify-center border-[1.5px] align-middle text-card ${on ? "border-ink bg-ink" : "border-line-strong"}`}>
+    <button type="button" role="checkbox" aria-checked={on} aria-label={label} onClick={onClick} className={`inline-flex size-[16px] shrink-0 items-center justify-center rounded-[4px] border-[1.5px] align-middle text-card ${on ? "border-ink bg-ink" : "border-line-strong"}`}>
       {on ? <Ic n="check" s={10} /> : null}
     </button>
   );
@@ -583,7 +583,7 @@ function Check({ on, label, onClick }: { on: boolean; label: string; onClick: (e
 
 function BulkBtn({ children, onClick, label }: { children: React.ReactNode; onClick: () => void; label?: string }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="press h-[28px] border border-card/20 px-[12px] text-[12.5px] text-card hover:bg-card/10">
+    <button type="button" aria-label={label} onClick={onClick} className="press h-[28px] rounded-full border border-card/20 px-[12px] text-[12.5px] text-card hover:bg-card/10">
       {children}
     </button>
   );
@@ -642,11 +642,11 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
   const crmName = dests.find((d) => d.kind === "source")?.name ?? "the CRM";
   const page = (s.hidden.page ?? "").replace(/^https?:\/\//, "");
   return (
-    <aside aria-label="Submission" className="flex min-h-0 flex-col border-l border-line bg-card max-[860px]:absolute max-[860px]:inset-x-0 max-[860px]:bottom-0 max-[860px]:z-20 max-[860px]:h-[70%] max-[860px]:border-t max-[860px]:border-l-0 max-[860px]:shadow-modal">
+    <aside aria-label="Submission" className="flex min-h-0 flex-col border-l border-line bg-card max-[860px]:absolute max-[860px]:inset-x-0 max-[860px]:bottom-0 max-[860px]:z-20 max-[860px]:h-[70%] max-[860px]:rounded-t-2xl max-[860px]:border-t max-[860px]:border-l-0 max-[860px]:shadow-[0_-12px_32px_rgb(0_0_0/0.12)]">
       <div className="flex items-start gap-[4px] border-b border-line pt-[14px] pr-[10px] pb-[12px] pl-[20px]">
         <div className="flex min-w-0 flex-1 flex-col gap-[4px]">
           <Eyebrow>{ago(s.created_at)}</Eyebrow>
-          <b className="truncate text-[16px] font-normal tracking-[-0.015em] text-ink">{name}</b>
+          <b className="truncate text-[16px] font-semibold tracking-[-0.015em] text-ink">{name}</b>
           <div className="mt-[4px] flex flex-wrap gap-[6px]">
             {s.locked ? <Badge tone="violet">Upgrade to see</Badge> : null}
             {s.spam ? <Badge tone="amber">{SPAM_WORDS[s.spam_reason ?? ""] ?? "Spam"}</Badge> : s.contacts?.score != null ? <Badge>{`Score ${s.contacts.score}`}</Badge> : null}
@@ -714,7 +714,7 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
             <div className="flex items-center gap-[10px] text-[12.5px]">
               <BrandLogo domain="tryclaritia.com" name="Claritia" size={18} />
               <span className="min-w-0 flex-1">
-                <b className="block font-normal text-ink">Claritia contact</b>
+                <b className="block font-medium text-ink">Claritia contact</b>
                 <span className="text-[12px] text-muted">{`Made ${ago(s.created_at).toLowerCase()}`}</span>
               </span>
               {s.contact_id ? (
@@ -729,7 +729,7 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
               <div key={d.id} className="flex items-center gap-[10px] text-[12.5px]">
                 {destLogo(d.destination_id)}
                 <span className="min-w-0 flex-1">
-                  <b className="block font-normal text-ink">{destName(d.destination_id)}</b>
+                  <b className="block font-medium text-ink">{destName(d.destination_id)}</b>
                   <span className="block text-[12px] whitespace-normal text-muted">{d.status === "failed" ? d.error || "It didn't go" : d.status === "done" ? "Contact updated" : "Sends when they finish the form"}</span>
                 </span>
                 {d.status === "failed" ? (

@@ -57,11 +57,11 @@ export function Setup(p: Props) {
             type="button"
             aria-current={sub === v ? "page" : undefined}
             onClick={() => setSub(v)}
-            className={`flex h-[34px] w-full items-center gap-[9px] px-[10px] text-left whitespace-nowrap transition-colors duration-[120ms] max-[860px]:w-auto max-[860px]:shrink-0 ${sub === v ? "bg-chip text-ink" : "text-body hover:bg-paper"}`}
+            className={`flex h-[34px] w-full items-center gap-[9px] rounded-lg px-[10px] text-left whitespace-nowrap transition-colors duration-[120ms] max-[860px]:w-auto max-[860px]:shrink-0 ${sub === v ? "bg-paper-deep font-medium text-ink" : "text-body hover:bg-paper"}`}
           >
             <Ic n={i} />
             {l}
-            {on ? <span title="On" aria-label="On" className="ml-auto size-[6px] bg-signal max-[860px]:ml-[4px]" /> : null}
+            {on ? <span title="On" aria-label="On" className="ml-auto size-[6px] rounded-full bg-signal max-[860px]:ml-[4px]" /> : null}
           </button>
         ))}
       </nav>
@@ -74,9 +74,9 @@ export function Setup(p: Props) {
   );
 }
 
-const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 text-[15px] font-normal tracking-[-0.01em] text-ink">{children}</h3>;
+const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 text-[15px] font-semibold tracking-[-0.01em] text-ink">{children}</h3>;
 const Sub = ({ children }: { children: React.ReactNode }) => <p className="-mt-[10px] mb-0 text-[12.5px] text-muted">{children}</p>;
-const Label = ({ children }: { children: React.ReactNode }) => <label className="text-[12px] font-normal text-muted">{children}</label>;
+const Label = ({ children }: { children: React.ReactNode }) => <label className="text-[12px] font-medium text-muted">{children}</label>;
 
 
 
@@ -176,9 +176,9 @@ function Alerts({ form, apply, routing }: Props) {
               <Label>Send to</Label>
               <div className="flex flex-wrap items-center gap-[6px]">
                 {n.to.map((e) => (
-                  <span key={e} className="inline-flex h-[26px] max-w-full items-center gap-[4px] bg-paper-deep pr-[4px] pl-[10px] text-[12.5px]">
+                  <span key={e} className="inline-flex h-[26px] max-w-full items-center gap-[4px] rounded-full bg-paper-deep pr-[4px] pl-[10px] text-[12.5px]">
                     {e}
-                    <button type="button" aria-label={`Remove ${e}`} onClick={() => set({ to: n.to.filter((x) => x !== e) })} className="inline-flex size-[18px] items-center justify-center text-muted hover:bg-card hover:text-ink">
+                    <button type="button" aria-label={`Remove ${e}`} onClick={() => set({ to: n.to.filter((x) => x !== e) })} className="inline-flex size-[18px] items-center justify-center rounded-full text-muted hover:bg-card hover:text-ink">
                       <Ic n="x" s={11} />
                     </button>
                   </span>
@@ -225,7 +225,7 @@ function Tags({ tags, onTag }: { tags: string[]; onTag: (t: string) => void }) {
   return (
     <div className="flex flex-wrap gap-[4px]">
       {tags.map((t) => (
-        <button key={t} type="button" onClick={() => onTag(t)} className="h-[22px] border border-line px-[8px] font-mono text-[11.5px] text-body hover:border-line-strong">
+        <button key={t} type="button" onClick={() => onTag(t)} className="h-[22px] rounded-full border border-line px-[8px] font-mono text-[11.5px] text-body hover:border-line-strong">
           {t.split("|")[0]}
         </button>
       ))}
@@ -278,15 +278,15 @@ function Reply({ form, apply, ws }: Props) {
           ) : null}
         </div>
         {r.on ? (
-          <div aria-label="Email preview" className="keep-light shadow-rest bg-paper-deep p-[14px] text-ink">
+          <div aria-label="Email preview" className="keep-light rounded-[10px] shadow-rest bg-paper-deep p-[14px] text-ink">
             <div className="mb-[10px] text-[12px] text-muted">
               {`From ${r.from === "owner" ? "their owner" : ws.name}`}
               <br />
               {merge(r.subject, sample)}
             </div>
-            <div className="bg-card px-[20px] py-[18px] text-[14px] leading-[1.55]">
-              <div className="mb-[14px] flex items-center gap-[8px] border-b border-line pb-[12px] font-normal">
-                <i className="size-[14px] bg-ink" />
+            <div className="rounded-[10px] bg-card px-[20px] py-[18px] text-[14px] leading-[1.55]">
+              <div className="mb-[14px] flex items-center gap-[8px] border-b border-line pb-[12px] font-bold">
+                <i className="size-[14px] rounded-full bg-ink" />
                 {ws.name}
               </div>
               {body
@@ -297,7 +297,7 @@ function Reply({ form, apply, ws }: Props) {
                     {para}
                   </p>
                 ))}
-              {r.book && form.after.schedule ? <span className="mt-[6px] inline-block bg-ink px-[16px] py-[9px] font-normal text-card">Pick a time</span> : null}
+              {r.book && form.after.schedule ? <span className="mt-[6px] inline-block rounded-full bg-ink px-[16px] py-[9px] font-medium text-card">Pick a time</span> : null}
             </div>
           </div>
         ) : null}
@@ -374,9 +374,9 @@ function Spam({ sb, form, apply, formId, onReview }: Props) {
           <Label>Only from these sites</Label>
           <div className="flex flex-wrap items-center gap-[6px]">
             {sites.map((x) => (
-              <span key={x} className="inline-flex h-[26px] items-center gap-[4px] bg-paper-deep pr-[4px] pl-[10px] font-mono text-[12px]">
+              <span key={x} className="inline-flex h-[26px] items-center gap-[4px] rounded-full bg-paper-deep pr-[4px] pl-[10px] font-mono text-[12px]">
                 {x}
-                <button type="button" aria-label={`Remove ${x}`} onClick={() => apply({ op: "set_spam", sites: sites.filter((y) => y !== x) })} className="inline-flex size-[18px] items-center justify-center text-muted hover:bg-card hover:text-ink">
+                <button type="button" aria-label={`Remove ${x}`} onClick={() => apply({ op: "set_spam", sites: sites.filter((y) => y !== x) })} className="inline-flex size-[18px] items-center justify-center rounded-full text-muted hover:bg-card hover:text-ink">
                   <Ic n="x" s={11} />
                 </button>
               </span>

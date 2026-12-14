@@ -325,9 +325,9 @@ export function ConnectButton({ session, ws, onError, again, look = "button" }: 
           aria-expanded={!!anchor}
           disabled={busy}
           onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-          className="press inline-flex h-5 items-center gap-1.5 bg-butter-wash px-2 font-mono text-[10.5px] tracking-[0.06em] uppercase whitespace-nowrap text-butter"
+          className="press inline-flex h-5 items-center gap-1.5 rounded-full bg-butter-wash px-2 text-[11px] font-medium whitespace-nowrap text-butter"
         >
-          {busy ? <Spinner size={9} /> : <span className="size-[5px] bg-butter" />}
+          {busy ? <Spinner size={9} /> : <span className="size-[5px] rounded-full bg-butter" />}
           {words}
         </button>
       ) : (
@@ -339,7 +339,7 @@ export function ConnectButton({ session, ws, onError, again, look = "button" }: 
         <Popover anchor={anchor} onClose={() => setAnchor(null)} width={220}>
           <div role="menu" className="flex flex-col p-1">
             {PROVIDERS.filter((x) => x.id !== "zoom").map((x) => (
-              <button key={x.id} type="button" role="menuitem" onClick={() => void go(x.id)} className="flex h-9 items-center gap-2 px-2.5 text-left text-[13px] text-ink hover:bg-hover">
+              <button key={x.id} type="button" role="menuitem" onClick={() => void go(x.id)} className="flex h-9 items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover">
                 <BrandLogo domain={x.domain} name={x.name} size={16} />
                 {x.name}
               </button>

@@ -79,7 +79,7 @@ export function ImagePicker({ label, value, onChange, ctx, placeholder }: { labe
         <div className="flex items-center gap-1.5 pl-[84px]">
           {value ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={value} alt="" className="size-8 shrink-0 border border-line object-cover" />
+            <img src={value} alt="" className="size-8 shrink-0 rounded-sm border border-line object-cover" />
           ) : null}
           <input
             ref={file}
@@ -92,11 +92,11 @@ export function ImagePicker({ label, value, onChange, ctx, placeholder }: { labe
               if (f) void upload(f);
             }}
           />
-          <button type="button" disabled={busy} onClick={() => file.current?.click()} className="press inline-flex h-7 items-center gap-1 border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => file.current?.click()} className="press inline-flex h-7 items-center gap-1 rounded-full border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink disabled:opacity-50">
             {busy ? <Spinner size={11} /> : <Upload size={11} />}
             {busy ? "Uploading…" : "Upload"}
           </button>
-          <button ref={lib} type="button" aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className="press inline-flex h-7 items-center border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink">
+          <button ref={lib} type="button" aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className="press inline-flex h-7 items-center rounded-full border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink">
             Library
           </button>
           <Popover anchor={lib} open={open} onClose={() => setOpen(false)} label="Images" width={288}>
@@ -113,12 +113,12 @@ export function ImagePicker({ label, value, onChange, ctx, placeholder }: { labe
                         onChange(a.url);
                         setOpen(false);
                       }}
-                      className="block aspect-square w-full overflow-hidden border border-line hover:border-ink"
+                      className="block aspect-square w-full overflow-hidden rounded-sm border border-line hover:border-ink"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={a.url} alt={a.name} loading="lazy" decoding="async" className="size-full object-cover" />
                     </button>
-                    <button type="button" aria-label={`Delete ${a.name || "image"}`} title="Delete" onClick={() => void remove(a)} className="press absolute top-1 right-1 flex size-6 items-center justify-center bg-card text-muted opacity-0 shadow-float group-hover:opacity-100 hover:text-rose focus:opacity-100">
+                    <button type="button" aria-label={`Delete ${a.name || "image"}`} title="Delete" onClick={() => void remove(a)} className="press absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-card text-muted opacity-0 shadow-float group-hover:opacity-100 hover:text-rose focus:opacity-100">
                       <Trash size={11} />
                     </button>
                   </div>

@@ -150,7 +150,7 @@ function Rows({ rows }: { rows: Row[] }) {
         return (
           <li key={r.key} className="border-b border-line last:border-b-0">
             {r.open ? (
-              <button type="button" onClick={r.open} className="press flex w-full min-w-0 items-center gap-3 px-2 py-2.5 text-left hover:bg-hover focus-visible:shadow-focus">
+              <button type="button" onClick={r.open} className="press flex w-full min-w-0 items-center gap-3 rounded-md px-2 py-2.5 text-left hover:bg-hover focus-visible:shadow-focus">
                 {body}
               </button>
             ) : (
@@ -173,8 +173,8 @@ function Bars({ rows }: { rows: { key: string; name: string; n: number }[] }) {
             <span className="min-w-0 text-ink">{r.name}</span>
             <span className="text-muted tabular-nums">{num(r.n)}</span>
           </span>
-          <span aria-hidden="true" className="h-1.5 bg-paper-deep">
-            <span className="block h-full bg-ink/70" style={{ width: `${(r.n / max) * 100}%` }} />
+          <span aria-hidden="true" className="h-1.5 rounded-full bg-paper-deep">
+            <span className="block h-full rounded-full bg-ink/70" style={{ width: `${(r.n / max) * 100}%` }} />
           </span>
         </li>
       ))}

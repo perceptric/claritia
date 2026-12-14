@@ -99,9 +99,9 @@ export function SourcesDrawer({ session, ws, d, policyId, ro, onClose, onStaged 
           const ns = eff.noSlots as { abandonTask?: boolean; abandonAfter?: number };
           const unfinished = ns.abandonTask ? String(ns.abandonAfter ?? 30) : "off";
           return (
-            <section key={s.id} className={`bg-card shadow-rest ${eff.enabled ? "" : "opacity-60"}`}>
+            <section key={s.id} className={`rounded-[10px] bg-card shadow-rest ${eff.enabled ? "" : "opacity-60"}`}>
               <header className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-                <h3 className="min-w-0 flex-1 truncate font-normal text-ink">{s.name}</h3>
+                <h3 className="min-w-0 flex-1 truncate font-semibold text-ink">{s.name}</h3>
                 {eff.pending ? (
                   <Badge tone="amber" dot>
                     Pending change
@@ -217,7 +217,7 @@ function MappingTable({ form, mappings, fields, ro, onChange }: { form: FormInfo
         <thead>
           <tr>
             {["Form field", "Routing field", "Type", ""].map((h, i) => (
-              <th key={i} className="border-b border-line px-4 py-2 text-left font-mono text-[11px] font-normal tracking-[0.04em] uppercase text-muted">
+              <th key={i} className="border-b border-line px-4 py-2 text-left text-[11.5px] font-medium text-muted">
                 {h}
               </th>
             ))}

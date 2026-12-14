@@ -43,15 +43,15 @@ export function CountUp({ value, format = fmt }: { value: number; format?: (n: n
  *  number size. A card with `open` is a button that opens its page. */
 export function StatCards({ cards }: { cards: StatCard[] }) {
   return (
-    <div className="flex flex-wrap gap-px overflow-hidden bg-line shadow-rest">
+    <div className="flex flex-wrap gap-px overflow-hidden rounded-xl bg-line shadow-rest">
       {cards.map((c) => {
         const body = (
           <>
-            <span className="label-mono">{c.label}</span>
-            <span className={`text-[32px] leading-none font-normal tracking-[-0.03em] tabular-nums ${c.tone ? TONE_TEXT[c.tone] : "text-ink"}`}>
-              {c.value === null ? <span className="anim-shimmer inline-block h-7 w-16 bg-paper-deep align-middle" /> : typeof c.value === "string" ? c.value : <CountUp value={c.value} format={c.format} />}
+            <span className="text-[12.5px] text-muted">{c.label}</span>
+            <span className={`text-[28px] leading-none font-semibold tracking-[-0.04em] tabular-nums ${c.tone ? TONE_TEXT[c.tone] : "text-ink"}`}>
+              {c.value === null ? <span className="anim-shimmer inline-block h-7 w-16 rounded-full bg-paper-deep align-middle" /> : typeof c.value === "string" ? c.value : <CountUp value={c.value} format={c.format} />}
             </span>
-            {c.note ? <span className="text-[12.5px] text-muted">{c.note}</span> : null}
+            {c.note ? <span className="text-[12.5px] text-faint">{c.note}</span> : null}
           </>
         );
         const cell = "flex min-w-[180px] flex-1 flex-col gap-2 bg-card px-5 py-4 text-left";
@@ -80,14 +80,14 @@ export function DayBars({ days, label }: { days: { day: string; n: number }[]; l
         {days.map((d, i) => (
           <div key={d.day} className="group relative flex h-full flex-1 items-end">
             <div
-              className="anim-grow w-full bg-signal transition-colors duration-[140ms] group-hover:bg-signal-strong"
+              className="anim-grow w-full rounded-t-[3px] bg-sky/80 transition-colors duration-[140ms] group-hover:bg-sky"
               style={{ height: `${Math.max(d.n ? 4 : 1, (d.n / max) * 100)}%`, animationDelay: `${Math.min(i, 30) * 12}ms` }}
               title={`${words(d.day)}: ${d.n}`}
             />
           </div>
         ))}
       </div>
-      <figcaption className="flex justify-between font-mono text-[11px] tracking-[0.04em] text-faint uppercase tabular-nums">
+      <figcaption className="flex justify-between text-[11.5px] text-faint tabular-nums">
         <span>{days[0] ? words(days[0].day) : ""}</span>
         <span>{days[mid] ? words(days[mid].day) : ""}</span>
         <span>{days.length ? words(days[days.length - 1]!.day) : ""}</span>
@@ -119,7 +119,7 @@ export function MoreMenu({ label = "More", items, icon, small = false }: { label
   const list = items.filter(Boolean) as { label: string; run: () => void; danger?: boolean }[];
   return (
     <>
-      <button type="button" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setAnchor(anchor ? null : e.currentTarget); }} className={`press inline-flex ${small ? "size-6" : "size-8"} shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink`}>
+      <button type="button" aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setAnchor(anchor ? null : e.currentTarget); }} className={`press inline-flex ${small ? "size-6" : "size-8"} shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink`}>
         {icon ?? <MoreHorizontal size={small ? 14 : 15} />}
       </button>
       {open ? (
@@ -134,7 +134,7 @@ export function MoreMenu({ label = "More", items, icon, small = false }: { label
                   setOpen(false);
                   i.run();
                 }}
-                className={`flex h-8 items-center px-2.5 text-left text-[13px] hover:bg-hover ${i.danger ? "text-rose" : "text-ink"}`}
+                className={`flex h-8 items-center rounded-md px-2.5 text-left text-[13px] hover:bg-hover ${i.danger ? "text-rose" : "text-ink"}`}
               >
                 {i.label}
               </button>

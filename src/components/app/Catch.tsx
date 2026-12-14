@@ -88,9 +88,9 @@ export function Catch({ className = "" }: { className?: string }) {
       <circle className="runner" r="5" cx="0" cy="0" />
       <path className="tick" pathLength={1} d="M228 262 L252 286 L296 236" />
       <g className="booked">
-        <rect x="176" y="392" width="168" height="28" fill="var(--color-ink)" />
-        <rect x="190.5" y="402.5" width="7" height="7" fill="var(--color-mint)" />
-        <text x="206" y="410" fill="var(--color-card)" style={{ font: "400 12px var(--font-mono)", letterSpacing: "0.04em" }}>
+        <rect x="176" y="392" width="168" height="28" rx="14" fill="var(--color-ink)" />
+        <circle cx="194" cy="406" r="3.5" fill="var(--color-mint)" />
+        <text x="206" y="410" fill="var(--color-card)" style={{ font: "500 12px var(--font-sans)" }}>
           Booked for Thu 10:00
         </text>
       </g>

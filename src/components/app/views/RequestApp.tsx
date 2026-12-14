@@ -8,7 +8,7 @@ import { Sheet } from "../Sheet";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, Field, Input, postJson, type ViewProps } from "../ui";
 
-const TEXTAREA = "min-h-24 w-full resize-y bg-card px-3 py-2 text-[13.5px] text-ink shadow-input outline-none placeholder:text-faint";
+const TEXTAREA = "min-h-24 w-full resize-y rounded-md bg-card px-3 py-2 text-[13.5px] text-ink shadow-input outline-none placeholder:text-faint";
 
 /** Request app: the tool's name and what it should do. */
 export function RequestApp({ session, wsId, onClose, initial = "" }: { session: ViewProps["session"]; wsId: string; onClose: () => void; initial?: string }) {

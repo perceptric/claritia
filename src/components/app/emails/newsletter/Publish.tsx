@@ -49,13 +49,13 @@ function Choice({ on, title, note, disabled, onPick }: { on: boolean; title: str
       aria-checked={on}
       disabled={disabled}
       onClick={onPick}
-      className={`flex w-full min-w-0 items-start gap-2.5 px-3 py-2.5 text-left transition-colors duration-[140ms] disabled:opacity-45 ${on ? "bg-signal-pale shadow-[0_0_0_1px_var(--color-signal-soft)]" : "hover:bg-hover"}`}
+      className={`flex w-full min-w-0 items-start gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors duration-[140ms] disabled:opacity-45 ${on ? "bg-signal-pale shadow-[0_0_0_1px_var(--color-signal-soft)]" : "hover:bg-hover"}`}
     >
-      <span aria-hidden="true" className={`mt-0.5 grid size-4 shrink-0 place-items-center ${on ? "shadow-[inset_0_0_0_1.5px_var(--color-signal)]" : "shadow-[inset_0_0_0_1.5px_var(--color-faint)]"}`}>
-        {on ? <span className="size-2 bg-signal" /> : null}
+      <span aria-hidden="true" className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full ${on ? "shadow-[inset_0_0_0_1.5px_var(--color-signal)]" : "shadow-[inset_0_0_0_1.5px_var(--color-faint)]"}`}>
+        {on ? <span className="size-2 rounded-full bg-signal" /> : null}
       </span>
       <span className="flex min-w-0 flex-col">
-        <span className="text-[13.5px] font-normal text-ink">{title}</span>
+        <span className="text-[13.5px] font-medium text-ink">{title}</span>
         {note ? <span className="text-[12.5px] text-muted">{note}</span> : null}
       </span>
     </button>
@@ -71,7 +71,7 @@ function Moved({ to, navigate }: { to: string; navigate: ShellProps["navigate"] 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <h3 className="label-mono">{title}</h3>
+      <h3 className="text-[12.5px] font-medium text-muted">{title}</h3>
       {children}
     </section>
   );
@@ -136,8 +136,8 @@ export function PublishScreen(props: ShellProps & { post: string }) {
     };
     return (
       <Page title={r.subject || "Post"} back={{ label: "Posts", onClick: () => navigate("emails", `${base}/posts`) }}>
-        <div className="mx-auto flex max-w-[560px] flex-col items-start gap-3 bg-card p-6 shadow-rest">
-          <p className="text-[15px] font-normal text-ink">Scheduled for {whenWords(s?.published_at ?? null)}</p>
+        <div className="mx-auto flex max-w-[560px] flex-col items-start gap-3 rounded-xl bg-card p-6 shadow-rest">
+          <p className="text-[15px] font-medium text-ink">Scheduled for {whenWords(s?.published_at ?? null)}</p>
           <ErrorNote message={error} onClose={() => setError("")} />
           <Button variant="ghost" onClick={() => void unschedule()} busy={busy === "cancel"}>
             Cancel schedule
@@ -183,9 +183,9 @@ export function PublishScreen(props: ShellProps & { post: string }) {
       }
     >
       <div className="mx-auto flex w-full max-w-[1120px] flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-5 bg-card p-5 shadow-rest">
+        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-5 rounded-xl bg-card p-5 shadow-rest">
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-[17px] font-normal break-words text-ink">{r.subject || "Untitled"}</p>
+            <p className="text-[17px] font-semibold break-words text-ink">{r.subject || "Untitled"}</p>
             {r.preheader ? <p className="text-[13.5px] break-words text-muted">{r.preheader}</p> : null}
           </div>
           <Group title="Email it to">
@@ -215,7 +215,7 @@ export function PublishScreen(props: ShellProps & { post: string }) {
               {when === "later" ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <DatePick label="Day" value={day} onChange={setDay} min={isoDay(new Date())} />
-                  <Select<string> ariaLabel="Time" value={time} onChange={setTime} options={TIMES.map((t) => ({ value: t, label: timeWords(t) }))} menuWidth={140} className="h-9 bg-card px-3.5 text-[13px] text-ink shadow-input" />
+                  <Select<string> ariaLabel="Time" value={time} onChange={setTime} options={TIMES.map((t) => ({ value: t, label: timeWords(t) }))} menuWidth={140} className="h-9 rounded-full bg-card px-3.5 text-[13px] text-ink shadow-input" />
                 </div>
               ) : null}
             </Group>
@@ -242,8 +242,8 @@ export function PublishScreen(props: ShellProps & { post: string }) {
           <ErrorNote message={error} onClose={() => setError("")} />
         </div>
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-2">
-          <p className="label-mono">Preview</p>
-          <div className="overflow-hidden bg-white shadow-rest">{preview ? <iframe title="Preview" srcDoc={preview} sandbox="" className="block w-full border-0 bg-white" style={{ height: PREVIEW_HEIGHT }} /> : <Loading />}</div>
+          <p className="text-[12.5px] font-medium text-muted">Preview</p>
+          <div className="overflow-hidden rounded-xl bg-white shadow-rest">{preview ? <iframe title="Preview" srcDoc={preview} sandbox="" className="block w-full border-0 bg-white" style={{ height: PREVIEW_HEIGHT }} /> : <Loading />}</div>
         </div>
       </div>
     </Page>
@@ -291,11 +291,11 @@ export function LiveScreen(props: ShellProps & { post: string }) {
   return (
     <Page title={r.subject || "Post"} back={{ label: "Posts", onClick: () => navigate("emails", `${base}/posts`) }}>
       <div className="mx-auto flex w-full max-w-[640px] flex-col gap-5">
-        <section className="flex flex-col items-start gap-3 bg-card p-6 shadow-rest">
-          <span className="flex size-10 items-center justify-center bg-signal text-black">
+        <section className="flex flex-col items-start gap-3 rounded-xl bg-card p-6 shadow-rest">
+          <span className="flex size-10 items-center justify-center rounded-full bg-signal text-on-brand">
             <Check size={18} />
           </span>
-          <h2 className="text-[22px] font-normal tracking-[-0.02em] break-words text-ink">{headline}</h2>
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em] break-words text-ink">{headline}</h2>
           <p className="text-[14px] break-words text-muted">{r.subject}</p>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={() => void copyText(url)}>
@@ -311,9 +311,9 @@ export function LiveScreen(props: ShellProps & { post: string }) {
             ))}
           </div>
         </section>
-        <section className="flex flex-col gap-3 bg-card p-5 shadow-rest">
+        <section className="flex flex-col gap-3 rounded-xl bg-card p-5 shadow-rest">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-1.5 text-[13.5px] font-normal text-ink">
+            <h3 className="flex items-center gap-1.5 text-[13.5px] font-medium text-ink">
               <AiMark size={14} working={busy} /> A LinkedIn post
             </h3>
             {li ? <AiTag /> : null}

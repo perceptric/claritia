@@ -31,7 +31,7 @@ export function usePeople(sb: SupabaseClient, ws: string) {
 export function PersonAvatar({ person, label, size = 24 }: { person?: Person | null; label?: string; size?: number }) {
   if (person?.photo)
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={person.photo} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 object-cover ring-2 ring-paper" style={{ width: size, height: size }} />;
+    return <img src={person.photo} alt="" width={size} height={size} loading="lazy" decoding="async" className="shrink-0 rounded-full object-cover ring-2 ring-paper" style={{ width: size, height: size }} />;
   return <Avatar label={person?.name || person?.email || label || "?"} size={size} />;
 }
 
@@ -46,7 +46,7 @@ export function AvatarStack({ ids, people, max = 3, size = 24 }: { ids: string[]
           <PersonAvatar person={people?.get(id)} label={id} size={size} />
         </span>
       ))}
-      {ids.length > max ? <span className="-ml-1.5 inline-flex shrink-0 items-center justify-center bg-paper-deep text-[10.5px] font-medium text-body ring-2 ring-paper" style={{ width: size, height: size }}>{`+${ids.length - max}`}</span> : null}
+      {ids.length > max ? <span className="-ml-1.5 inline-flex shrink-0 items-center justify-center rounded-full bg-paper-deep text-[10.5px] font-medium text-body ring-2 ring-paper" style={{ width: size, height: size }}>{`+${ids.length - max}`}</span> : null}
     </span>
   );
 }
@@ -70,9 +70,9 @@ export function Modal({ title, onClose, children, footer, wide = false }: { titl
   // On the page's body: inside a panel that slides in, a fixed box would be held to the panel.
   const node = (
     <div className="anim-fade fixed inset-0 z-[80] flex items-start justify-center overflow-y-auto bg-scrim px-4 py-[10vh]" onMouseDown={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()} className={`anim-rise-sm w-full overflow-hidden bg-card shadow-float ${wide ? "max-w-2xl" : "max-w-md"}`}>
+      <div role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()} className={`anim-rise-sm w-full overflow-hidden rounded-2xl bg-card shadow-float ${wide ? "max-w-2xl" : "max-w-md"}`}>
         <div className="flex items-center gap-2 px-6 pt-5">
-          <h2 className="flex-1 text-[20px] leading-tight tracking-[-0.02em]">{title}</h2>
+          <h2 className="flex-1 text-[20px] leading-tight font-semibold tracking-[-0.02em]">{title}</h2>
           <IconButton label="Close" onClick={onClose} className="-mr-2">
             <X size={15} />
           </IconButton>

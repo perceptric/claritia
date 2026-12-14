@@ -29,7 +29,7 @@ export function CommandBar({ onClose, commands }: { onClose: () => void; command
   return (
     <div className="anim-fade fixed inset-0 z-[95] flex items-start justify-center bg-scrim px-4 pt-[14vh]" onMouseDown={onClose}>
       <div className="anim-rise-sm w-full max-w-lg" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex h-14 items-center gap-3 bg-card pr-5 pl-3 shadow-menu">
+        <div className="flex h-14 items-center gap-3 rounded-full bg-card pr-5 pl-3 shadow-float">
           <Search size={17} className="ml-2 text-muted" />
           <input
             autoFocus
@@ -57,7 +57,7 @@ export function CommandBar({ onClose, commands }: { onClose: () => void; command
           />
         </div>
         {shown.length ? (
-          <ul ref={list} role="listbox" className="mt-2 max-h-[50vh] overflow-y-auto bg-card p-1.5 shadow-menu">
+          <ul ref={list} role="listbox" className="mt-2 max-h-[50vh] overflow-y-auto rounded-2xl bg-card p-1.5 shadow-float">
             {shown.map((c, i) => (
               <li
                 key={c.id}
@@ -66,17 +66,17 @@ export function CommandBar({ onClose, commands }: { onClose: () => void; command
                 aria-selected={i === active}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(c)}
-                className={`anim-rise-sm flex h-10 cursor-pointer items-center gap-3 px-3.5 text-[13.5px] ${i === active ? "bg-hover text-ink" : "text-body"}`}
+                className={`anim-rise-sm flex h-10 cursor-pointer items-center gap-3 rounded-full px-3.5 text-[13.5px] ${i === active ? "bg-hover text-ink" : "text-body"}`}
                 style={{ animationDelay: `${Math.min(i, 8) * 18}ms` }}
               >
                 <span className="text-muted">{c.icon}</span>
                 <span className="flex-1 truncate">{c.label}</span>
-                <span className="label-mono">{c.group}</span>
+                <span className="text-[12px] text-faint">{c.group}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-2 bg-card px-5 py-4 text-[13.5px] text-muted shadow-menu">No matches</p>
+          <p className="mt-2 rounded-2xl bg-card px-5 py-4 text-[13.5px] text-muted shadow-float">No matches</p>
         )}
       </div>
     </div>

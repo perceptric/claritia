@@ -16,7 +16,7 @@ export function Column({ children }: { children: React.ReactNode }) {
 /** A big title in two tones: black, then gray. */
 export function Title({ children, gray }: { children: React.ReactNode; gray?: string }) {
   return (
-    <h2 className="text-[32px] leading-tight font-normal tracking-[-0.03em] text-ink">
+    <h2 className="text-[22px] leading-tight font-semibold tracking-[-0.02em] text-ink">
       {children}
       {gray ? <span className="text-faint"> {gray}</span> : null}
     </h2>
@@ -24,23 +24,23 @@ export function Title({ children, gray }: { children: React.ReactNode; gray?: st
 }
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`bg-card shadow-rest ${className}`}>{children}</section>;
+  return <section className={`rounded-[10px] bg-card shadow-rest ${className}`}>{children}</section>;
 }
 
 export function CardTitle({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <header className="card-head">
-      <h3 className="flex-1 tracking-[0.04em]">{title}</h3>
+    <header className="flex items-center gap-2.5 border-b border-line px-4 py-3">
+      <h3 className="flex-1 text-[13px] font-semibold text-ink">{title}</h3>
       {children}
     </header>
   );
 }
 
-/** One line in a card: a label on the left, its control on the right. */
+/** One line in a card: a bold label on the left, its control on the right. */
 export function CardRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-[52px] flex-wrap items-center gap-3 border-t border-line px-4 py-3 first:border-t-0">
-      <span className="min-w-0 flex-1 text-ink">{label}</span>
+      <span className="min-w-0 flex-1 font-medium text-ink">{label}</span>
       {children}
     </div>
   );
@@ -49,15 +49,15 @@ export function CardRow({ label, children }: { label: string; children: React.Re
 /** The amber note: something a person needs to do before leads can book. */
 export function Alert({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div role="status" className="flex items-center gap-2.5 bg-butter-wash px-3 py-2.5 text-[12.5px] text-butter">
+    <div role="status" className="flex items-center gap-2.5 rounded-[10px] bg-butter-wash px-3 py-2.5 text-[12.5px] text-butter">
       <Warn size={14} />
-      <span className="flex-1">{children}</span>
+      <span className="flex-1 font-medium">{children}</span>
       {action}
     </div>
   );
 }
 
-export const TH = "label-mono border-b border-line px-4 py-2 text-left whitespace-nowrap";
+export const TH = "border-b border-line px-4 py-2 text-left text-[11.5px] font-medium whitespace-nowrap text-muted";
 export const TD = "border-b border-line px-4 py-2.5 align-middle";
 
 /** A person: their face, their name (with a word after it, like "You" or Next) and a gray line under it. */
@@ -66,7 +66,7 @@ export function Who({ person, name, after, line, size = 28 }: { person?: Person 
     <span className="flex min-w-0 items-center gap-2.5">
       <PersonAvatar person={person} label={name} size={size} />
       <span className="flex min-w-0 flex-col leading-[1.3]">
-        <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink">
+        <span className="flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-ink">
           <span className="truncate">{name}</span>
           {after}
         </span>
@@ -77,11 +77,11 @@ export function Who({ person, name, after, line, size = 28 }: { person?: Person 
 }
 
 /** The green "Next" tag on whoever gets the next lead. */
-export const NextTag = () => <span className="inline-flex h-[18px] shrink-0 items-center bg-signal px-1.5 font-mono text-[10px] tracking-[0.06em] text-black uppercase">Next</span>;
+export const NextTag = () => <span className="inline-flex h-[18px] shrink-0 items-center rounded-full bg-signal-soft px-[7px] text-[10.5px] font-semibold text-signal-text">Next</span>;
 
 const LOOK = {
-  field: "h-[30px] gap-1.5 bg-card shadow-input pr-1.5 pl-2.5 text-[13px] text-ink transition-colors duration-[140ms] hover:shadow-input-hover aria-expanded:shadow-focus disabled:opacity-60",
-  word: "h-[26px] gap-1.5 border border-line-strong bg-paper pr-1.5 pl-2 text-[13px] text-ink transition-colors duration-[140ms] hover:border-faint aria-expanded:border-ink disabled:opacity-60",
+  field: "h-[30px] gap-1.5 rounded-md bg-card shadow-input pr-1.5 pl-2.5 text-[13px] text-ink transition-colors duration-[140ms] hover:shadow-input-hover aria-expanded:shadow-focus disabled:opacity-60",
+  word: "h-[26px] gap-1.5 rounded-sm border border-line-strong bg-paper pr-1.5 pl-2 text-[13px] font-medium text-ink transition-colors duration-[140ms] hover:border-faint aria-expanded:border-ink disabled:opacity-60",
 } as const;
 
 /**

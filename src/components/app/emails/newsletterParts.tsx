@@ -50,9 +50,9 @@ export async function copyText(text: string) {
 export function Logo({ pub, size = 32 }: { pub: { name: string; logo_url: string | null }; size?: number }) {
   // A logo from the workspace's uploads or any address the owner gave: next/image would need each host listed.
   // eslint-disable-next-line @next/next/no-img-element
-  if (pub.logo_url) return <img src={pub.logo_url} alt="" width={size} height={size} className="shrink-0 object-cover shadow-chip" style={{ width: size, height: size }} />;
+  if (pub.logo_url) return <img src={pub.logo_url} alt="" width={size} height={size} className="shrink-0 rounded-lg object-cover shadow-chip" style={{ width: size, height: size }} />;
   return (
-    <span aria-hidden="true" className="grid shrink-0 place-items-center bg-paper-deep font-normal text-muted shadow-chip" style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}>
+    <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-lg bg-paper-deep font-medium text-muted shadow-chip" style={{ width: size, height: size, fontSize: Math.round(size * 0.4) }}>
       {pub.name.slice(0, 1).toUpperCase()}
     </span>
   );
@@ -60,9 +60,9 @@ export function Logo({ pub, size = 32 }: { pub: { name: string; logo_url: string
 
 export function Card({ title, aside, children }: { title: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3 bg-card p-5 shadow-rest">
+    <section className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-5 shadow-rest">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[13.5px] font-normal text-ink">{title}</h3>
+        <h3 className="text-[13.5px] font-medium text-ink">{title}</h3>
         {aside}
       </div>
       {children}

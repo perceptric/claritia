@@ -76,7 +76,7 @@ export function ListCheckBar({ sb, ws, list, owner, onChanged }: { sb: SupabaseC
       onChanged();
     });
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 bg-card px-4 py-2.5 shadow-rest">
+    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-card px-4 py-2.5 shadow-rest">
       <span className="min-w-0 flex-1 text-[13px] break-words text-ink">
         {going ? `Checking ${plural(run!.total, "address", "addresses")}…` : null}
         {run?.status === "done" ? summary(run) : null}

@@ -16,11 +16,11 @@ function Parts({ parts, onLink }: { parts: Part[]; onLink?: LinkTo }) {
         typeof p === "string" ? (
           <span key={i}>{p}</span>
         ) : onLink && p.id ? (
-          <button key={i} type="button" onClick={() => onLink(p)} className="font-normal text-ink underline decoration-line underline-offset-2 transition-colors duration-[140ms] hover:decoration-ink">
+          <button key={i} type="button" onClick={() => onLink(p)} className="font-medium text-ink underline decoration-line underline-offset-2 transition-colors duration-[140ms] hover:decoration-ink">
             {p.text}
           </button>
         ) : (
-          <span key={i} className="font-normal text-ink">
+          <span key={i} className="font-medium text-ink">
             {p.text}
           </span>
         ),
@@ -32,13 +32,13 @@ function Parts({ parts, onLink }: { parts: Part[]; onLink?: LinkTo }) {
 function Mark({ mark }: { mark: Line["mark"] }) {
   if (mark === "ok")
     return (
-      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center bg-success-soft text-success" aria-label="Decided">
+      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-success-soft text-success" aria-label="Decided">
         <Check size={11} />
       </span>
     );
   if (mark === "miss")
     return (
-      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center bg-hover text-muted" aria-label="Passed on">
+      <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-hover text-muted" aria-label="Passed on">
         <X size={10} />
       </span>
     );
@@ -52,10 +52,10 @@ function Mark({ mark }: { mark: Line["mark"] }) {
 function Row({ line, onLink, diff }: { line: Line; onLink?: LinkTo; diff?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
-    <li className={`flex gap-2.5 py-1.5 ${diff ? "-mx-2 bg-warning-soft px-2" : ""}`}>
+    <li className={`flex gap-2.5 py-1.5 ${diff ? "-mx-2 rounded-lg bg-warning-soft px-2" : ""}`}>
       <Mark mark={line.mark} />
       <div className="min-w-0 flex-1 text-[13px] leading-5">
-        <span className="mr-1.5 text-[12px] font-normal text-muted">{line.title}</span>
+        <span className="mr-1.5 text-[12px] font-medium text-muted">{line.title}</span>
         <span className="text-body">
           <Parts parts={line.parts} onLink={onLink} />
         </span>

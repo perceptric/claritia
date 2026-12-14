@@ -18,19 +18,19 @@ export function PillFilters({ fields, values, onChange }: { fields: PillField[];
   return (
     <>
       {used.map((f) => (
-        <span key={f.key} className="inline-flex h-9 shrink-0 items-center border border-ink bg-card text-[13px]">
-          <button type="button" aria-haspopup="menu" onClick={(e) => setMenu({ anchor: e.currentTarget, field: f.key })} className="inline-flex h-full items-center gap-1.5 pr-1 pl-3.5 hover:bg-hover">
+        <span key={f.key} className="inline-flex h-9 shrink-0 items-center rounded-full border border-ink bg-card text-[13px]">
+          <button type="button" aria-haspopup="menu" onClick={(e) => setMenu({ anchor: e.currentTarget, field: f.key })} className="inline-flex h-full items-center gap-1.5 rounded-l-full pr-1 pl-3.5 hover:bg-hover">
             <span className="text-muted">{f.label}</span>
             <span className="max-w-[160px] truncate font-medium text-ink">{f.options.find((o) => o.value === values[f.key])?.label ?? values[f.key]}</span>
             <ChevronDown size={12} className="text-muted" />
           </button>
-          <button type="button" aria-label={`Clear ${f.label}`} title={`Clear ${f.label}`} onClick={() => set(f.key, "")} className="inline-flex h-full items-center pr-2.5 pl-1 text-muted hover:bg-hover hover:text-ink">
+          <button type="button" aria-label={`Clear ${f.label}`} title={`Clear ${f.label}`} onClick={() => set(f.key, "")} className="inline-flex h-full items-center rounded-r-full pr-2.5 pl-1 text-muted hover:bg-hover hover:text-ink">
             <X size={12} />
           </button>
         </span>
       ))}
       {free.length ? (
-        <button type="button" aria-haspopup="menu" onClick={(e) => setMenu({ anchor: e.currentTarget, field: null })} className="press inline-flex h-9 shrink-0 items-center gap-1.5 border border-dashed border-line-strong px-3.5 text-[13px] text-muted hover:border-ink/40 hover:text-ink">
+        <button type="button" aria-haspopup="menu" onClick={(e) => setMenu({ anchor: e.currentTarget, field: null })} className="press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-line-strong px-3.5 text-[13px] font-medium text-muted hover:border-ink/40 hover:text-ink">
           <Plus size={13} />
           Filter
         </button>
@@ -48,7 +48,7 @@ export function PillFilters({ fields, values, onChange }: { fields: PillField[];
                     role="menuitemradio"
                     aria-checked={values[open.key] === o.value}
                     onClick={() => (set(open.key, o.value), setMenu(null))}
-                    className="flex h-8 items-center gap-2 px-2.5 text-left text-ink hover:bg-hover"
+                    className="flex h-8 items-center gap-2 rounded-md px-2.5 text-left text-ink hover:bg-hover"
                   >
                     <span className="min-w-0 flex-1 truncate">{o.label}</span>
                     {values[open.key] === o.value ? <Check size={13} /> : null}
@@ -57,7 +57,7 @@ export function PillFilters({ fields, values, onChange }: { fields: PillField[];
               </>
             ) : (
               free.map((f) => (
-                <button key={f.key} type="button" role="menuitem" onClick={() => setMenu({ anchor: menu.anchor, field: f.key })} className="flex h-8 items-center justify-between px-2.5 text-left text-ink hover:bg-hover">
+                <button key={f.key} type="button" role="menuitem" onClick={() => setMenu({ anchor: menu.anchor, field: f.key })} className="flex h-8 items-center justify-between rounded-md px-2.5 text-left text-ink hover:bg-hover">
                   {f.label}
                   <ChevronDown size={12} className="-rotate-90 text-faint" />
                 </button>

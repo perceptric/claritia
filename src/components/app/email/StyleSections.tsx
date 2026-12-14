@@ -16,7 +16,7 @@ import { FONTS, fontStack } from "@/lib/design/fonts";
 import { ChevronDown, Diamond } from "../forms/icons";
 
 // Where a value comes from, as the label's color (Part 5.3).
-const ORIGIN_CLASS: Record<Origin, string> = { here: "text-ink font-normal", inherited: "text-clay", class: "text-sky", global: "text-muted", default: "text-muted", none: "text-muted" };
+const ORIGIN_CLASS: Record<Origin, string> = { here: "text-ink font-medium", inherited: "text-clay", class: "text-sky", global: "text-muted", default: "text-muted", none: "text-muted" };
 
 /**
  * What the sections and inputs need, for a form part or an email part alike: the values that show, what this level
@@ -100,11 +100,11 @@ export function Sections({ ctx }: { ctx: Ctx }) {
             <div className="flex h-9 items-center gap-1.5 px-3">
               <button type="button" aria-expanded={isOpen} onClick={() => setOpen((o) => ({ ...o, [l.id]: !isOpen }))} className="flex flex-1 items-center gap-1.5 text-left">
                 <ChevronDown size={12} className={`text-muted transition-transform duration-[140ms] ${isOpen ? "" : "-rotate-90"}`} />
-                <h3 className="text-[12px] font-normal text-ink">{l.label}</h3>
-                {set ? <span aria-label="Has styles" className="size-1.5 bg-clay" /> : null}
+                <h3 className="text-[12px] font-semibold text-ink">{l.label}</h3>
+                {set ? <span aria-label="Has styles" className="size-1.5 rounded-full bg-clay" /> : null}
               </button>
               {set ? (
-                <button type="button" aria-label={`Reset ${l.label}`} title="Reset" onClick={() => ctx.write(l.props.filter((p) => ctx.own(p) !== undefined), "")} className="press flex size-6 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+                <button type="button" aria-label={`Reset ${l.label}`} title="Reset" onClick={() => ctx.write(l.props.filter((p) => ctx.own(p) !== undefined), "")} className="press flex size-6 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
                   <Refresh size={11} />
                 </button>
               ) : null}
@@ -136,14 +136,14 @@ export function PropRow({ ctx, prop, label, linked }: { ctx: Ctx; prop: Prop; la
         <span className={`flex min-w-0 items-center gap-1 text-[12px] ${ORIGIN_CLASS[origin]}`} title={ctx.source(prop)}>
           <span className="truncate">{name}</span>
           {ignored.length ? (
-            <span role="img" aria-label={`${ignored.join(", ")} ${ignored.length === 1 ? "ignores" : "ignore"} this`} title={`${ignored.join(", ")} ${ignored.length === 1 ? "ignores" : "ignore"} this`} className="size-1.5 shrink-0 bg-butter" />
+            <span role="img" aria-label={`${ignored.join(", ")} ${ignored.length === 1 ? "ignores" : "ignore"} this`} title={`${ignored.join(", ")} ${ignored.length === 1 ? "ignores" : "ignore"} this`} className="size-1.5 shrink-0 rounded-full bg-butter" />
           ) : null}
         </span>
       </Scrub>
       <div className="flex min-w-0 items-center gap-1">
         <Value ctx={ctx} prop={prop} props={all} label={name} />
         {own !== undefined ? (
-          <button type="button" aria-label={`Reset ${name}`} title="Reset" onClick={() => ctx.write(all, "")} className="press flex size-6 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+          <button type="button" aria-label={`Reset ${name}`} title="Reset" onClick={() => ctx.write(all, "")} className="press flex size-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
             <X size={11} />
           </button>
         ) : null}
@@ -238,14 +238,14 @@ function TextValue({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; props: P
   const nudges = kind === "length" || kind === "number" || kind === "integer" || kind === "time";
   if (own?.startsWith("$") && draft === null)
     return (
-      <span className="flex h-7 min-w-0 flex-1 items-center gap-1 bg-lilac-wash pr-1 pl-2.5 text-[12px] font-normal text-lilac">
+      <span className="flex h-7 min-w-0 flex-1 items-center gap-1 rounded-full bg-lilac-wash pr-1 pl-2.5 text-[12px] font-medium text-lilac">
         <span className="truncate">{name(own)}</span>
         <button
           type="button"
           aria-label={`Detach ${label}`}
           title="Detach"
           onClick={() => ctx.write(props, literal(own, new Map(ctx.vars.map((v) => [v.id, v]))))}
-          className="ml-auto flex size-5 items-center justify-center hover:bg-lilac/10"
+          className="ml-auto flex size-5 items-center justify-center rounded-full hover:bg-lilac/10"
         >
           <X size={10} />
         </button>
@@ -301,8 +301,8 @@ function Swatch({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; props: Prop
   const shown = r ? literal(r.value, map) : "transparent";
   return (
     <>
-      <button ref={btn} type="button" aria-label={`${label} color`} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className="press size-6 shrink-0 border border-line-strong p-0.5">
-        <span className="block size-full" style={{ background: shown }} />
+      <button ref={btn} type="button" aria-label={`${label} color`} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className="press size-6 shrink-0 rounded-full border border-line-strong p-0.5">
+        <span className="block size-full rounded-full" style={{ background: shown }} />
       </button>
       <Popover anchor={btn} open={open} onClose={() => setOpen(false)} label={`${label} color`} width={232}>
         <VarList
@@ -331,7 +331,7 @@ function VarPick({ ctx, kinds, label, onPick }: { ctx: Ctx; kinds: Variable["kin
         title="Variables"
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
-        className="press flex size-6 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink"
+        className="press flex size-6 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink"
       >
         <Diamond size={12} />
       </button>
@@ -353,8 +353,8 @@ function VarList({ vars, onPick }: { vars: Variable[]; onPick: (v: string) => vo
     <ul className="flex max-h-[280px] flex-col overflow-y-auto py-1">
       {vars.map((v) => (
         <li key={v.id}>
-          <button type="button" onClick={() => onPick(`$${v.id}`)} className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-[12.5px] text-ink hover:bg-hover">
-            {v.kind === "color" ? <span className="size-4 shrink-0 border border-line" style={{ background: v.value }} /> : null}
+          <button type="button" onClick={() => onPick(`$${v.id}`)} className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[12.5px] text-ink hover:bg-hover">
+            {v.kind === "color" ? <span className="size-4 shrink-0 rounded-full border border-line" style={{ background: v.value }} /> : null}
             <span className="flex-1 truncate">{v.name}</span>
             <span className="max-w-[90px] truncate font-mono text-[11px] text-muted">{v.value}</span>
           </button>
@@ -370,17 +370,17 @@ function VarList({ vars, onPick }: { vars: Variable[]; onPick: (v: string) => vo
 function BoxModel({ ctx }: { ctx: Ctx }) {
   const cell = (kind: "margin" | "padding", side: (typeof SIDES)[number]) => <BoxCell key={`${kind}-${side}`} ctx={ctx} kind={kind} side={side} />;
   return (
-    <div className="relative border border-dashed border-line-strong bg-paper px-1.5 py-1">
+    <div className="relative rounded-lg border border-dashed border-line-strong bg-paper px-1.5 py-1">
       <span className="absolute top-1 left-2 text-[10.5px] text-faint">Margin</span>
       <div className="flex justify-center">{cell("margin", "top")}</div>
       <div className="flex items-center gap-1">
         {cell("margin", "left")}
-        <div className="relative flex-1 bg-card shadow-input px-1.5 py-1">
+        <div className="relative flex-1 rounded-md bg-card shadow-input px-1.5 py-1">
           <span className="absolute top-1 left-2 text-[10.5px] text-faint">Padding</span>
           <div className="flex justify-center">{cell("padding", "top")}</div>
           <div className="flex items-center justify-between gap-1">
             {cell("padding", "left")}
-            <span className="h-5 flex-1 bg-paper-deep" />
+            <span className="h-5 flex-1 rounded-[3px] bg-paper-deep" />
             {cell("padding", "right")}
           </div>
           <div className="flex justify-center">{cell("padding", "bottom")}</div>
@@ -464,7 +464,7 @@ function BoxCell({ ctx, kind, side }: { ctx: Ctx; kind: "margin" | "padding"; si
           if (next && ctx.write([prop], next, true)) setDraft(null);
         }
       }}
-      className={`h-5 w-10 cursor-ns-resize bg-transparent text-center text-[11.5px] tabular-nums outline-none hover:bg-hover focus:cursor-text focus:bg-card ${ORIGIN_CLASS[origin]} ${bad ? "ring-1 ring-warning" : ""}`}
+      className={`h-5 w-10 cursor-ns-resize rounded-[3px] bg-transparent text-center text-[11.5px] tabular-nums outline-none hover:bg-hover focus:cursor-text focus:bg-card ${ORIGIN_CLASS[origin]} ${bad ? "ring-1 ring-warning" : ""}`}
     />
   );
 }
@@ -484,13 +484,13 @@ function Borders({ ctx }: { ctx: Ctx }) {
         <>
           {SIDES.map((s) => (
             <div key={s} className="flex flex-col gap-1.5">
-              <span className="pt-1 text-[11.5px] font-normal text-body capitalize">{s}</span>
+              <span className="pt-1 text-[11.5px] font-medium text-body capitalize">{s}</span>
               <PropRow ctx={ctx} prop={`border-${s}-width` as Prop} label="Width" />
               <PropRow ctx={ctx} prop={`border-${s}-style` as Prop} label="Style" />
               <PropRow ctx={ctx} prop={`border-${s}-color` as Prop} label="Color" />
             </div>
           ))}
-          <span className="pt-1 text-[11.5px] font-normal text-body">Corners</span>
+          <span className="pt-1 text-[11.5px] font-medium text-body">Corners</span>
           {corners.map((p) => (
             <PropRow key={p} ctx={ctx} prop={p} label={shortLabel(p).replace(/^Corner /, "")} />
           ))}

@@ -78,8 +78,8 @@ export function PoliciesList({ session, ws, navigate, screen }: ViewProps & { sc
       {fresh ? (
         <div className="anim-rise-sm mx-auto my-14 flex max-w-[560px] flex-col items-center gap-3 px-4 text-center">
           <RouteSketch size={120} />
-          <h2 className="text-[32px] leading-[1.1] font-normal tracking-[-0.03em] text-balance text-ink">Decide who receives each lead.</h2>
-          <p className="text-[14px] text-body">Create a policy, connect a form, and test the path before publishing.</p>
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Decide who receives each lead.</h2>
+          <p className="text-[13.5px] text-muted">Create a policy, connect a form, and test the path before publishing.</p>
           {owner ? (
             <div className="mt-2 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
               <StartCard title="Send everything to me" line="Every lead goes to you. No team needed." onClick={() => setCreate("solo")} />
@@ -89,12 +89,12 @@ export function PoliciesList({ session, ws, navigate, screen }: ViewProps & { sc
         </div>
       ) : (
         <div className="mx-auto w-full max-w-[1120px] px-4 py-5 md:px-6">
-          <div className="overflow-x-auto bg-card shadow-rest">
+          <div className="overflow-x-auto rounded-[10px] bg-card shadow-rest">
             <table className="w-full border-collapse text-[13px]">
               <thead>
                 <tr>
                   {["Policy", "Status", "Live sources", "Destination", "Last run", ""].map((h, i) => (
-                    <th key={i} className={`border-b border-line px-4 py-2.5 text-left font-mono text-[11px] font-normal tracking-[0.04em] uppercase text-muted ${i >= 2 && i <= 4 ? "max-md:hidden" : ""}`}>
+                    <th key={i} className={`border-b border-line px-4 py-2.5 text-left text-[11.5px] font-medium text-muted ${i >= 2 && i <= 4 ? "max-md:hidden" : ""}`}>
                       {h}
                     </th>
                   ))}
@@ -109,7 +109,7 @@ export function PoliciesList({ session, ws, navigate, screen }: ViewProps & { sc
                   const open = () => navigate("routing", `policies/${p.id}`);
                   return (
                     <tr key={p.id} onClick={open} className="cursor-pointer hover:[&_td]:bg-paper">
-                      <td className="border-b border-line px-4 py-3 font-normal text-ink">{p.draft_name ?? p.name}</td>
+                      <td className="border-b border-line px-4 py-3 font-medium text-ink">{p.draft_name ?? p.name}</td>
                       <td className="border-b border-line px-4 py-3">
                         <State label={st.label} t={st.tone} />
                       </td>
@@ -160,9 +160,9 @@ function StartCard({ title, line, onClick, on }: { title: string; line: string; 
       type="button"
       onClick={onClick}
       aria-pressed={on}
-      className={`press flex flex-col gap-0.5 border bg-card px-4 py-3 text-left transition-colors duration-[120ms] hover:border-faint ${on ? "border-ink ring-1 ring-ink" : "border-line"}`}
+      className={`press flex flex-col gap-0.5 rounded-[10px] border bg-card px-4 py-3 text-left transition-colors duration-[120ms] hover:border-faint ${on ? "border-ink ring-1 ring-ink" : "border-line"}`}
     >
-      <span className="text-[13px] font-normal text-ink">{title}</span>
+      <span className="text-[13px] font-medium text-ink">{title}</span>
       <span className="text-[12px] text-muted">{line}</span>
     </button>
   );
@@ -215,7 +215,7 @@ export function CreateDialog({ start, onClose, onCreate }: { start: Start; onClo
         }}
       >
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-normal text-muted">Name</span>
+          <span className="text-[12px] font-medium text-muted">Name</span>
           <Input
             autoFocus
             value={name}

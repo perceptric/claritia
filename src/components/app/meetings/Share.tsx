@@ -52,7 +52,7 @@ export function ShareMenu({ get, name, onError }: { get: () => Promise<string>; 
                 ["sig", "Email signature"],
               ] as const
             ).map(([k, label]) => (
-              <button key={k} type="button" role="menuitem" onClick={() => void run(k)} className="flex h-8 items-center px-2.5 text-left text-[13px] text-ink hover:bg-hover">
+              <button key={k} type="button" role="menuitem" onClick={() => void run(k)} className="flex h-8 items-center rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover">
                 {label}
               </button>
             ))}
@@ -99,7 +99,7 @@ function useQr(url: string, name: string) {
 
 function QrImage({ svg, url, big = false }: { svg: string; url: string; big?: boolean }) {
   // The SVG is made here from the link, never from outside text.
-  return <div aria-label={`QR code for ${url}`} role="img" className={`${big ? "size-64" : "size-56"} shadow-rest bg-white p-2 [&_svg]:size-full`} dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <div aria-label={`QR code for ${url}`} role="img" className={`${big ? "size-64" : "size-56"} rounded-lg shadow-rest bg-white p-2 [&_svg]:size-full`} dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 /** A QR code in the page with its downloads (a form's Share › QR code, a meeting's Share). `center`: big, centered. */
@@ -178,8 +178,8 @@ function SignatureDialog({ url, name, onClose }: { url: string; name: string; on
     >
       <div className="flex flex-col gap-3">
         <ErrorNote message={error} />
-        <input value={text} maxLength={80} onChange={(e) => setText(e.target.value)} aria-label="Link words" className="h-9 bg-card shadow-input px-3 text-[13.5px] text-ink outline-none" />
-        <div className="shadow-rest bg-paper px-4 py-3 text-[13.5px]" dangerouslySetInnerHTML={{ __html: html }} />
+        <input value={text} maxLength={80} onChange={(e) => setText(e.target.value)} aria-label="Link words" className="h-9 rounded-md bg-card shadow-input px-3 text-[13.5px] text-ink outline-none" />
+        <div className="rounded-lg shadow-rest bg-paper px-4 py-3 text-[13.5px]" dangerouslySetInnerHTML={{ __html: html }} />
       </div>
     </Modal>
   );

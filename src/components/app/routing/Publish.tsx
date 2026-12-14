@@ -21,7 +21,7 @@ export function ChangeList({ changes }: { changes: Change[] | null }) {
     return (
       <div className="flex flex-col gap-1.5" aria-label="Loading">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="anim-shimmer h-4 bg-paper-deep" style={{ width: `${80 - i * 15}%`, animationDelay: `${i * 0.1}s` }} />
+          <div key={i} className="anim-shimmer h-4 rounded-full bg-paper-deep" style={{ width: `${80 - i * 15}%`, animationDelay: `${i * 0.1}s` }} />
         ))}
       </div>
     );
@@ -111,12 +111,12 @@ export function PublishDialog({
         }}
       >
         <section className="flex flex-col gap-2">
-          <h3 className="text-[12.5px] font-normal text-body">Changes</h3>
+          <h3 className="text-[12.5px] font-medium text-body">Changes</h3>
           <ChangeList changes={changes} />
           <ErrorNote message={loadError} />
         </section>
         <section className="flex items-center gap-3 text-[13px]">
-          <span className="w-16 shrink-0 text-[12.5px] font-normal text-body">Past leads</span>
+          <span className="w-16 shrink-0 text-[12.5px] font-medium text-body">Past leads</span>
           <span className="flex-1 text-ink tabular-nums">{replay ? `${replay.changed} of ${replay.total} change` : "Not run"}</span>
           <Button type="button" variant="ghost" size="sm" onClick={onReplay}>
             {replay ? "Open" : "Run now"}
@@ -203,7 +203,7 @@ export function AlertsDialog({
       >
         {label ? (
           <p className="flex items-center gap-2 text-[13px] text-ink">
-            <span className="size-1.5 bg-sage" />
+            <span className="size-1.5 rounded-full bg-sage" />
             {label}
           </p>
         ) : null}

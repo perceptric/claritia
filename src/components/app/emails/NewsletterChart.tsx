@@ -66,7 +66,7 @@ export function SubscriberChart({ series, period }: { series: Point[]; period: s
         onPointerMove={onPointer}
         onPointerLeave={() => setAt(null)}
         onBlur={() => setAt(null)}
-        className="relative cursor-crosshair outline-none focus-visible:shadow-focus"
+        className="relative cursor-crosshair rounded-md outline-none focus-visible:shadow-focus"
       >
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-36 w-full text-signal" aria-hidden="true">
           <line x1="0" x2={W} y1={H - BOTTOM} y2={H - BOTTOM} className="stroke-line" strokeWidth="1" vectorEffect="non-scaling-stroke" />
@@ -76,12 +76,12 @@ export function SubscriberChart({ series, period }: { series: Point[]; period: s
         {shown && at !== null ? (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 bg-signal shadow-[0_0_0_2px_var(--color-card)]"
+            className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-signal shadow-[0_0_0_2px_var(--color-card)]"
             style={{ left: `${(x(at) / W) * PCT}%`, top: `${(y(shown.n) / H) * PCT}%` }}
           />
         ) : null}
       </div>
-      <div aria-hidden="true" className="flex flex-wrap justify-between gap-2 label-mono tabular-nums">
+      <div aria-hidden="true" className="flex flex-wrap justify-between gap-2 text-[12px] text-muted tabular-nums">
         <span>
           {dayWords(first.d)}: {nf(first.n)}
         </span>

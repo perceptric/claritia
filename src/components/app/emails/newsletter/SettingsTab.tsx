@@ -77,7 +77,7 @@ export function SettingsTab(props: ShellProps) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[22px] font-normal tracking-[-0.02em] text-ink">Settings</h2>
+        <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Settings</h2>
         <Button onClick={() => void save()} busy={busy} disabled={!dirty}>
           Save
         </Button>
@@ -97,13 +97,13 @@ export function SettingsTab(props: ShellProps) {
           <span className="text-[12.5px] break-all text-muted">{`${origin()}${homePath(v.slug || pub.slug)}`}</span>
         </div>
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12.5px] font-normal text-body">Logo</span>
+          <span className="text-[12.5px] font-medium text-body">Logo</span>
           <LogoUpload session={session} ws={ws.id} value={v.logo_url} name={name} onChange={(u) => set("logo_url", u)} onError={setError} />
         </div>
       </Card>
       <Card title="Signup">
         <div className="flex flex-col gap-2">
-          <span className="text-[12.5px] font-normal text-body">After signup</span>
+          <span className="text-[12.5px] font-medium text-body">After signup</span>
           <Segmented label="After signup" size="sm" value={v.after_kind} onChange={(x) => set("after_kind", x)} options={[{ value: "message", label: "Show a message" }, { value: "redirect", label: "Go to a page" }]} />
           {v.after_kind === "message" ? (
             <Input value={v.after_text} maxLength={AFTER_MAX} placeholder={`You'll get ${name} by email.`} aria-label="Message after signup" onChange={(e) => set("after_text", e.target.value)} />
@@ -113,7 +113,7 @@ export function SettingsTab(props: ShellProps) {
         </div>
         <SwitchRow label="Double opt-in" on={v.double_opt_in} onChange={(x) => set("double_opt_in", x)} />
         {v.double_opt_in ? (
-          <div className="flex flex-col gap-3 bg-paper p-3.5">
+          <div className="flex flex-col gap-3 rounded-lg bg-paper p-3.5">
             <Field label="Confirm email subject">
               <Input value={v.confirm_subject} maxLength={SUBJECT_MAX} placeholder={confirmSubjectDefault(name)} onChange={(e) => set("confirm_subject", e.target.value)} />
             </Field>
@@ -126,7 +126,7 @@ export function SettingsTab(props: ShellProps) {
             {preview ? (
               <div className="flex flex-col gap-1.5">
                 <span className="text-[12.5px] text-muted">{mail.subject}</span>
-                <iframe title="Confirm email preview" sandbox="" srcDoc={mail.html} className="h-80 w-full bg-card shadow-rest" />
+                <iframe title="Confirm email preview" sandbox="" srcDoc={mail.html} className="h-80 w-full rounded-md bg-card shadow-rest" />
               </div>
             ) : null}
           </div>

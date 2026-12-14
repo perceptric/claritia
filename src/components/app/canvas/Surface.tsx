@@ -312,7 +312,7 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
       </div>
       <div className="pointer-events-none absolute inset-0">{cam ? p.screen(c, view) : null}</div>
       {p.children}
-      <div data-canvas-ui="" role="toolbar" aria-label="Tools" aria-orientation="vertical" className="absolute top-1/2 right-3 z-[4] hidden -translate-y-1/2 flex-col gap-0.5 bg-card p-1 shadow-float md:flex">
+      <div data-canvas-ui="" role="toolbar" aria-label="Tools" aria-orientation="vertical" className="absolute top-1/2 right-3 z-[4] hidden -translate-y-1/2 flex-col gap-0.5 rounded-full bg-card p-1 shadow-float md:flex">
         <ToolButton label="Select" keys="V" on={tool === "select"} onClick={() => setTool("select")}>
           <Cursor size={15} />
         </ToolButton>
@@ -323,11 +323,11 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
           <Fit size={15} />
         </ToolButton>
       </div>
-      <div data-canvas-ui="" role="group" aria-label="Zoom" className="absolute right-3 bottom-3 z-[4] flex items-center gap-0.5 bg-card p-1 shadow-float">
+      <div data-canvas-ui="" role="group" aria-label="Zoom" className="absolute right-3 bottom-3 z-[4] flex items-center gap-0.5 rounded-full bg-card p-1 shadow-float">
         <ToolButton label="Zoom out" keys="⌘−" onClick={() => zoomStep(-1)}>
           <Minus size={14} />
         </ToolButton>
-        <button type="button" aria-label="Zoom options" aria-haspopup="menu" onClick={(e) => setZoomMenu(zoomMenu ? null : e.currentTarget)} className="h-8 min-w-16 px-2 text-[13px] text-ink tabular-nums hover:bg-hover">
+        <button type="button" aria-label="Zoom options" aria-haspopup="menu" onClick={(e) => setZoomMenu(zoomMenu ? null : e.currentTarget)} className="h-8 min-w-16 rounded-full px-2 text-[13px] font-medium text-ink tabular-nums hover:bg-hover">
           {Math.round(c.z * 100)}%
         </button>
         <ToolButton label="Zoom in" keys="⌘+" onClick={() => zoomStep(1)}>
@@ -349,7 +349,7 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
                   else if (o.act === "sel" && p.picked) focusBox(p.picked);
                   else if (o.z) zoomTo(o.z);
                 }}
-                className="flex h-8 items-center justify-between gap-3 px-2.5 text-left text-[13px] text-ink hover:bg-hover disabled:text-faint"
+                className="flex h-8 items-center justify-between gap-3 rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover disabled:text-faint"
               >
                 {o.label}
                 {o.hint ? <span className="font-mono text-[11.5px] text-faint">{o.hint}</span> : null}
@@ -359,7 +359,7 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
         </Popover>
       ) : null}
       {away ? (
-        <button data-canvas-ui="" type="button" onClick={fit} className="anim-rise-sm absolute bottom-4 left-1/2 z-[4] h-8 -translate-x-1/2 bg-card px-3.5 text-[13px] text-ink shadow-float hover:bg-hover">
+        <button data-canvas-ui="" type="button" onClick={fit} className="anim-rise-sm absolute bottom-4 left-1/2 z-[4] h-8 -translate-x-1/2 rounded-full bg-card px-3.5 text-[13px] font-medium text-ink shadow-float hover:bg-hover">
           Back to emails
         </button>
       ) : null}
@@ -375,7 +375,7 @@ function ToolButton({ label, keys, on, onClick, children }: { label: string; key
       aria-pressed={on === undefined ? undefined : on}
       title={keys ? `${label} (${keys})` : label}
       onClick={onClick}
-      className={`flex size-8 items-center justify-center transition-colors duration-[140ms] ${on ? "bg-signal-soft text-ink" : "text-muted hover:bg-hover hover:text-ink"}`}
+      className={`flex size-8 items-center justify-center rounded-full transition-colors duration-[140ms] ${on ? "bg-signal-soft text-signal-text" : "text-muted hover:bg-hover hover:text-ink"}`}
     >
       {children}
     </button>

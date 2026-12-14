@@ -20,7 +20,7 @@ export function Block({ title, children, action, first = false }: { title?: stri
     <section className={`flex flex-col gap-2.5 px-5 py-4 ${first ? "" : "border-t border-line"}`}>
       {title || action ? (
         <div className="flex min-h-7 items-center gap-2">
-          {title ? <h3 className="flex-1 truncate text-[13px] font-normal tracking-[-0.01em] text-ink">{title}</h3> : <span className="flex-1" />}
+          {title ? <h3 className="flex-1 truncate text-[13px] font-semibold tracking-[-0.01em] text-ink">{title}</h3> : <span className="flex-1" />}
           {action}
         </div>
       ) : null}
@@ -100,7 +100,7 @@ export function FieldPicker({ fields, value, onChange, disabled = false, classNa
         aria-expanded={!!anchor}
         aria-label="Field"
         onClick={(e) => (anchor ? close() : setAnchor(e.currentTarget))}
-        className={`inline-flex h-7 min-w-0 items-center justify-between gap-1.5 bg-card shadow-input px-2 text-left text-[12.5px] text-ink hover:shadow-input-hover disabled:opacity-60 ${className}`}
+        className={`inline-flex h-7 min-w-0 items-center justify-between gap-1.5 rounded-md bg-card shadow-input px-2 text-left text-[12.5px] text-ink hover:shadow-input-hover disabled:opacity-60 ${className}`}
       >
         <span className={`truncate ${current ? "" : "text-faint"}`}>{current?.label ?? (value ? value.replace(/^[a-z]+\./, "") : "Field")}</span>
         <ChevronsUpDown size={12} className="shrink-0 text-faint" />
@@ -116,7 +116,7 @@ export function FieldPicker({ fields, value, onChange, disabled = false, classNa
               if (!list.length) return null;
               return (
                 <li key={g}>
-                  <p className="px-2.5 pt-2 pb-1 font-mono text-[11px] tracking-[0.04em] uppercase text-muted">{g}</p>
+                  <p className="px-2.5 pt-2 pb-1 text-[11.5px] text-faint">{g}</p>
                   <ul>
                     {list.map((f) => (
                       <li key={f.key} role="option" aria-selected={f.key === value}>
@@ -126,7 +126,7 @@ export function FieldPicker({ fields, value, onChange, disabled = false, classNa
                             onChange(f);
                             close();
                           }}
-                          className="flex h-8 w-full items-center gap-2 px-2.5 text-left hover:bg-hover"
+                          className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-left hover:bg-hover"
                         >
                           <span className="flex-1 truncate">{f.label}</span>
                           {f.key === value ? <Check size={12} /> : null}
@@ -170,12 +170,12 @@ export function ChipList({
     setText("");
   };
   return (
-    <div className="flex min-h-8 w-full min-w-0 flex-wrap items-center gap-1 bg-card shadow-input px-1 py-1">
+    <div className="flex min-h-8 w-full min-w-0 flex-wrap items-center gap-1 rounded-md bg-card shadow-input px-1 py-1">
       {values.map((v) => (
-        <span key={v} className="inline-flex h-6 max-w-full items-center gap-1 bg-paper-deep pr-1 pl-2.5 text-[12px] text-ink">
+        <span key={v} className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-paper-deep pr-1 pl-2.5 text-[12px] text-ink">
           <span className="truncate">{v}</span>
           {!disabled ? (
-            <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((x) => x !== v))} className="flex size-4 items-center justify-center text-faint hover:text-ink">
+            <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((x) => x !== v))} className="flex size-4 items-center justify-center rounded-full text-faint hover:text-ink">
               <X size={10} />
             </button>
           ) : null}
@@ -240,7 +240,7 @@ export function ChoiceChips({
   };
   const row = (key: string, text: string, onPick: () => void) => (
     <li key={key}>
-      <button type="button" onClick={onPick} className="flex h-8 w-full items-center px-2.5 text-left hover:bg-hover">
+      <button type="button" onClick={onPick} className="flex h-8 w-full items-center rounded-sm px-2.5 text-left hover:bg-hover">
         <span className="truncate">{text}</span>
       </button>
     </li>
@@ -248,10 +248,10 @@ export function ChoiceChips({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1">
       {values.map((v) => (
-        <span key={v} className="inline-flex h-6 max-w-full items-center gap-1 bg-paper-deep pr-1 pl-2.5 text-[12px] text-ink">
+        <span key={v} className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-paper-deep pr-1 pl-2.5 text-[12px] text-ink">
           <span className="truncate">{name(v)}</span>
           {!disabled ? (
-            <button type="button" aria-label={`Remove ${name(v)}`} onClick={() => onChange(values.filter((x) => x !== v))} className="flex size-4 items-center justify-center text-faint hover:text-ink">
+            <button type="button" aria-label={`Remove ${name(v)}`} onClick={() => onChange(values.filter((x) => x !== v))} className="flex size-4 items-center justify-center rounded-full text-faint hover:text-ink">
               <X size={10} />
             </button>
           ) : null}
@@ -263,7 +263,7 @@ export function ChoiceChips({
           aria-label={`Add to ${label}`}
           aria-expanded={!!anchor}
           onClick={(e) => (anchor ? close() : setAnchor(e.currentTarget))}
-          className="inline-flex h-6 items-center gap-1 border border-dashed border-line-strong px-2 text-[12px] font-normal text-body hover:border-ink/40 hover:text-ink"
+          className="inline-flex h-6 items-center gap-1 rounded-full border border-dashed border-line-strong px-2 text-[12px] font-medium text-body hover:border-ink/40 hover:text-ink"
         >
           <Plus size={11} />
           Add
@@ -291,7 +291,7 @@ export function ChoiceChips({
           <ul className="max-h-72 overflow-y-auto p-1">
             {extra.length && onPickExtra ? (
               <li>
-                <p className="px-2.5 pt-2 pb-1 font-mono text-[11px] tracking-[0.04em] uppercase text-muted">{onPickExtra.group}</p>
+                <p className="px-2.5 pt-2 pb-1 text-[11.5px] text-faint">{onPickExtra.group}</p>
                 <ul>
                   {extra.map((o) =>
                     row(`x:${o.value}`, o.label, () => {
@@ -304,7 +304,7 @@ export function ChoiceChips({
             ) : null}
             {groups.map((g) => (
               <li key={g || "-"}>
-                {g ? <p className="px-2.5 pt-2 pb-1 font-mono text-[11px] tracking-[0.04em] uppercase text-muted">{g}</p> : null}
+                {g ? <p className="px-2.5 pt-2 pb-1 text-[11.5px] text-faint">{g}</p> : null}
                 <ul>
                   {left
                     .filter((o) => (o.group ?? "") === g)

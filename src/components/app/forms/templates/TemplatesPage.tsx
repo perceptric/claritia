@@ -177,7 +177,7 @@ function Drops({ picks, setPicks, counts }: { picks: Picks; setPicks: (p: Picks)
             shown={
               <span className="inline-flex items-center gap-[6px]">
                 {m.label}
-                {on.length ? <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center bg-brand px-[5px] text-[11px] text-on-brand tabular-nums">{on.length}</span> : null}
+                {on.length ? <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-[5px] text-[11px] text-on-brand tabular-nums">{on.length}</span> : null}
               </span>
             }
           />
@@ -197,21 +197,21 @@ function toggle(p: Picks, m: Menu, v: string): Picks {
 
 function Row({ label, n, on, onClick, nested, open, onOpen }: { label: string; n: number; on: boolean; onClick: () => void; nested?: boolean; open?: boolean; onOpen?: () => void }) {
   return (
-    <span className={`flex h-[30px] items-center ${on ? "bg-chip" : "hover:bg-hover"} ${nested ? "pl-[18px]" : ""}`}>
+    <span className={`flex h-[30px] items-center rounded-full ${on ? "bg-hover" : "hover:bg-hover"} ${nested ? "pl-[18px]" : ""}`}>
       <button
         type="button"
         aria-pressed={on}
         onClick={onClick}
         disabled={!n && !on}
-        className={`flex h-full min-w-0 flex-1 items-center justify-between gap-[8px] pl-[10px] text-left text-[13px] disabled:opacity-40 ${onOpen ? "" : "pr-[10px]"} ${on ? "text-ink" : "text-body hover:text-ink"}`}
+        className={`flex h-full min-w-0 flex-1 items-center justify-between gap-[8px] pl-[10px] text-left text-[13px] disabled:opacity-40 ${onOpen ? "" : "pr-[10px]"} ${on ? "font-medium text-ink" : "text-body hover:text-ink"}`}
       >
         <span className="flex min-w-0 items-center gap-[8px]">
-          <span aria-hidden="true" className={`flex size-[14px] shrink-0 items-center justify-center border ${on ? "border-ink bg-ink text-card" : "border-line-strong"}`}>
+          <span aria-hidden="true" className={`flex size-[14px] shrink-0 items-center justify-center rounded-[4px] border ${on ? "border-ink bg-ink text-card" : "border-line-strong"}`}>
             {on ? <Ic n="check" /> : null}
           </span>
           <span className="truncate">{label}</span>
         </span>
-        <span className="font-mono text-[11px] text-muted tabular-nums">{n}</span>
+        <span className="text-[11.5px] text-faint tabular-nums">{n}</span>
       </button>
       {onOpen ? (
         <button
@@ -219,7 +219,7 @@ function Row({ label, n, on, onClick, nested, open, onOpen }: { label: string; n
           aria-label={open ? `Hide ${label}` : `Show ${label}`}
           aria-expanded={open}
           onClick={onOpen}
-          className="flex size-[26px] shrink-0 items-center justify-center text-faint hover:text-ink"
+          className="flex size-[26px] shrink-0 items-center justify-center rounded-full text-faint hover:text-ink"
         >
           <span className={`transition-transform duration-[120ms] ${open ? "" : "-rotate-90"}`}>
             <Ic n="chev" />
@@ -326,7 +326,7 @@ function Describe({ ws, session, navigate, onPick, seed }: Pick<ViewProps, "ws" 
   return (
     <div className={`${CARD} flex flex-col gap-[10px] p-[16px]`}>
       <label className="flex flex-col gap-[8px]">
-        <span className="flex items-center gap-[6px] text-[14px] font-normal text-ink">
+        <span className="flex items-center gap-[6px] text-[14px] font-medium text-ink">
           <AiMark size={14} />
           Describe the form you need
         </span>
@@ -337,7 +337,7 @@ function Describe({ ws, session, navigate, onPick, seed }: Pick<ViewProps, "ws" 
             onKeyDown={(e) => e.key === "Enter" && build()}
             maxLength={300}
             placeholder="A deposit form for custom cake orders"
-            className="h-[36px] min-w-[220px] flex-1 border border-line bg-card px-[10px] text-[13px] text-ink outline-none placeholder:text-muted"
+            className="h-[36px] min-w-[220px] flex-1 rounded-sm border border-line bg-card px-[10px] text-[13px] text-ink outline-none placeholder:text-muted"
           />
           <button type="button" className={BTN} onClick={build}>
             <Ic n="wand" />
@@ -348,7 +348,7 @@ function Describe({ ws, session, navigate, onPick, seed }: Pick<ViewProps, "ws" 
       {picks.length ? (
         <div className="flex flex-wrap items-center gap-[6px]">
           {picks.map((t) => (
-            <button key={t.id} type="button" onClick={() => onPick(t)} className="press inline-flex h-[28px] items-center gap-[6px] bg-card shadow-chip px-[12px] text-[12.5px] text-body hover:shadow-input-hover hover:text-ink">
+            <button key={t.id} type="button" onClick={() => onPick(t)} className="press inline-flex h-[28px] items-center gap-[6px] rounded-full bg-card shadow-chip px-[12px] text-[12.5px] text-body hover:shadow-input-hover hover:text-ink">
               Start from {t.name}
             </button>
           ))}
@@ -362,7 +362,7 @@ function KitCard({ k, onOpen }: { k: Kit; onOpen: () => void }) {
   const list = k.templates.map((x) => templateById(x)).filter((x): x is FormTemplate => !!x);
   return (
     <button type="button" onClick={onOpen} className={`${CARD} press flex w-[250px] shrink-0 flex-col gap-[8px] p-[14px] text-left transition-colors duration-[120ms] hover:border-ink`}>
-      <span className="text-[14px] font-normal text-ink">{k.name}</span>
+      <span className="text-[14px] font-medium text-ink">{k.name}</span>
       <span className="flex flex-col gap-[2px] text-[12.5px] text-muted">
         {list.map((t) => (
           <span key={t.id} className="truncate">
@@ -413,7 +413,7 @@ function KitSheet({ k, ws, session, navigate, onClose, onPick }: Pick<ViewProps,
       <div className="flex flex-col gap-[8px] p-[16px]">
         {list.map((t) => (
           <button key={t.id} type="button" onClick={() => onPick(t)} className={`${CARD} press flex flex-col gap-[2px] p-[12px] text-left hover:border-ink`}>
-            <span className="text-[13.5px] font-normal text-ink">{t.name}</span>
+            <span className="text-[13.5px] font-medium text-ink">{t.name}</span>
             <span className="text-[12.5px] text-muted">{t.blurb}</span>
           </button>
         ))}
@@ -446,7 +446,7 @@ function useBrandKits(sb: ViewProps["sb"], ws: string) {
   return kits;
 }
 
-const CHIP = "press inline-flex min-h-[26px] items-center gap-[6px] px-[10px] text-[12.5px]";
+const CHIP = "press inline-flex min-h-[26px] items-center gap-[6px] rounded-full px-[10px] text-[12.5px]";
 const chipOn = (on: boolean) => (on ? "bg-card text-ink shadow-focus" : "bg-card text-body shadow-chip hover:text-ink");
 
 function BrandChip({ name, on, onClick, children }: { name: string; on: boolean; onClick: () => void; children?: React.ReactNode }) {
@@ -462,7 +462,7 @@ function BrandChip({ name, on, onClick, children }: { name: string; on: boolean;
 function StyleSwatch({ id }: { id: string }) {
   const th = themeById(id);
   return (
-    <span aria-hidden="true" className="inline-flex h-[12px] w-[20px] shrink-0 overflow-hidden shadow-chip">
+    <span aria-hidden="true" className="inline-flex h-[12px] w-[20px] shrink-0 overflow-hidden rounded-full shadow-chip">
       <i className="flex-1" style={{ background: th.bg }} />
       <i className="flex-1" style={{ background: th.accent }} />
     </span>
@@ -597,16 +597,16 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
       type="button"
       aria-pressed={!tags.length && !text}
       onClick={clear}
-      className={`flex h-[30px] items-center justify-between gap-[8px] px-[10px] text-left text-[13px] ${!tags.length && !text ? "bg-chip text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
+      className={`flex h-[30px] items-center justify-between gap-[8px] rounded-full px-[10px] text-left text-[13px] ${!tags.length && !text ? "bg-hover font-medium text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
     >
       <span>All form templates</span>
-      <span className="font-mono text-[11px] text-muted tabular-nums">{TEMPLATES.length}</span>
+      <span className="text-[11.5px] text-faint tabular-nums">{TEMPLATES.length}</span>
     </button>
   );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-[48px] shrink-0 items-center gap-[8px] border-b border-line pr-[12px] pl-[16px] text-[14px] font-normal">
+      <div className="flex h-[48px] shrink-0 items-center gap-[8px] border-b border-line pr-[12px] pl-[16px] text-[14px] font-medium">
         <button type="button" className="text-muted hover:text-ink" onClick={() => navigate("forms")}>
           Forms
         </button>
@@ -626,7 +626,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
           </nav>
           <div className="flex min-w-0 flex-1 flex-col gap-[14px]">
             <div className="flex flex-wrap items-center gap-[8px]">
-              <label className="flex h-[36px] min-w-[200px] flex-1 items-center gap-[8px] border border-line bg-card px-[10px] text-muted">
+              <label className="flex h-[36px] min-w-[200px] flex-1 items-center gap-[8px] rounded-sm border border-line bg-card px-[10px] text-muted">
                 <Ic n="search" />
                 <input
                   value={text}
@@ -651,7 +651,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                     type="button"
                     onClick={() => setPicks(toggle(picks, x.m, x.v))}
                     aria-label={`Remove ${x.label}`}
-                    className="press inline-flex h-[28px] items-center gap-[6px] border border-ink bg-ink pr-[8px] pl-[12px] text-[12.5px] text-card"
+                    className="press inline-flex h-[28px] items-center gap-[6px] rounded-full border border-ink bg-ink pr-[8px] pl-[12px] text-[12.5px] text-card"
                   >
                     {x.label}
                     <Ic n="x" />
@@ -679,7 +679,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                 <p className={EYEBROW}>In season</p>
                 <div className="flex flex-wrap gap-[6px]">
                   {season.map((t) => (
-                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center bg-card shadow-chip px-[12px] text-[12.5px] text-body hover:shadow-input-hover hover:text-ink">
+                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center rounded-full bg-card shadow-chip px-[12px] text-[12.5px] text-body hover:shadow-input-hover hover:text-ink">
                       {t.name}
                     </button>
                   ))}
@@ -691,12 +691,12 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                 <p className={EYEBROW}>Multi-page</p>
                 <div className="flex flex-wrap gap-[6px]">
                   {LONG.map((t) => (
-                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center gap-[6px] bg-card px-[12px] text-[12.5px] text-body shadow-chip hover:text-ink">
+                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center gap-[6px] rounded-full bg-card px-[12px] text-[12.5px] text-body shadow-chip hover:text-ink">
                       {t.name}
                       <span className="text-faint tabular-nums">{t.schema.pages.length}</span>
                     </button>
                   ))}
-                  <button type="button" onClick={() => setPicks({ layout: ["steps"] })} className="press inline-flex h-[28px] items-center px-[10px] text-[12.5px] text-muted hover:text-ink">
+                  <button type="button" onClick={() => setPicks({ layout: ["steps"] })} className="press inline-flex h-[28px] items-center rounded-full px-[10px] text-[12.5px] text-muted hover:text-ink">
                     See all
                   </button>
                 </div>
@@ -721,7 +721,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                       <StyleThumb t={t} th={th} />
                       <span className="flex flex-1 flex-col gap-[4px] p-[14px]">
                         <span className="flex items-start justify-between gap-[8px]">
-                          <span className="text-[14px] font-normal text-ink">{t.name}</span>
+                          <span className="text-[14px] font-medium text-ink">{t.name}</span>
                           <span className="shrink-0 text-[11.5px] text-faint">{th.name}</span>
                         </span>
                         <span className="line-clamp-2 text-[13px] text-muted">{t.blurb}</span>
@@ -736,7 +736,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
               </div>
             ) : (
               <div className={`${CARD} flex flex-col items-center gap-[8px] px-[16px] py-[48px] text-center`}>
-                <p className="text-[14px] font-normal text-ink">No matches</p>
+                <p className="text-[14px] font-medium text-ink">No matches</p>
                 <button type="button" className={GHOST} onClick={clear}>
                   Clear
                 </button>
@@ -818,7 +818,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                       <Ic n="chev" />
                     </span>
                   ) : null}
-                  <span className="inline-flex h-[24px] items-center bg-card shadow-chip px-[10px]">{x}</span>
+                  <span className="inline-flex h-[24px] items-center rounded-full bg-card shadow-chip px-[10px]">{x}</span>
                 </span>
               ))}
             </div>
@@ -864,7 +864,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                         <Ic n="chev" />
                       </span>
                     ) : null}
-                    <span className="inline-flex h-[24px] items-center gap-[6px] bg-card px-[10px] shadow-chip">
+                    <span className="inline-flex h-[24px] items-center gap-[6px] rounded-full bg-card px-[10px] shadow-chip">
                       <span className="text-faint tabular-nums">{i + 1}</span>
                       {p.title ?? `Page ${i + 1}`}
                     </span>
@@ -873,7 +873,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
               </ol>
             ) : null}
             {/* The Studio page fills its own frame, in the brand's background, as it shows on the form's page. */}
-            <div className="keep-light min-w-0 overflow-hidden shadow-rest">
+            <div className="keep-light min-w-0 overflow-hidden rounded-[12px] shadow-rest">
               <FormPreview key={`${open.id}:${pagesMode}:${kit?.id ?? (inStyle ? styleId : PLAIN)}`} form={form} logo={kit?.logo_url ?? null} />
             </div>
           </div>

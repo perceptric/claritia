@@ -355,7 +355,7 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
         </Button>
       ) : null
     ) : (
-      <a href={a.url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-7 shrink-0 items-center bg-card px-3 text-[12.5px] text-ink shadow-outline hover:bg-paper">
+      <a href={a.url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-7 shrink-0 items-center rounded-full bg-card px-3 text-[12.5px] font-medium text-ink shadow-outline hover:bg-paper">
         Connect
       </a>
     );
@@ -384,7 +384,7 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
   const finish = apps ? apps.picked.map((k) => SENDS.find((e) => e.kind === k)).filter((e): e is Entry => !!e && !connected.has(e.kind)) : [];
   const natives: { id: string; name: string; line: string; logo: React.ReactNode; on: boolean; open: () => void }[] = apps
     ? [
-        { id: "api", name: "API", line: "Build your own integration", logo: <span className="flex size-9 shrink-0 items-center justify-center bg-paper text-ink shadow-chip"><Code size={16} /></span>, on: !!appKeys.data?.some((k) => !AUTOMATION_APPS.some((a) => a.name === k.name)), open: apps.onApi },
+        { id: "api", name: "API", line: "Build your own integration", logo: <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper text-ink shadow-chip"><Code size={16} /></span>, on: !!appKeys.data?.some((k) => !AUTOMATION_APPS.some((a) => a.name === k.name)), open: apps.onApi },
         { id: "claude", name: "Claude", line: "Draft emails, build lists and check results from Claude or Claude Code", logo: <BrandLogo domain="claude.ai" name="Claude" size={36} />, on: false, open: () => apps.onAssistant("claude") },
         { id: "chatgpt", name: "ChatGPT", line: "Work on your emails and lists from ChatGPT", logo: <BrandLogo domain="chatgpt.com" name="ChatGPT" size={36} />, on: false, open: () => apps.onAssistant("chatgpt") },
         { id: "stripe", name: "Stripe", line: "Take payments for meetings", logo: <BrandLogo domain="stripe.com" name="Stripe" size={36} />, on: !!pay.a, open: () => setOpen({ kind: "stripe", form: false }) },
@@ -498,7 +498,7 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
           value={cat}
           onChange={setCat}
           ariaLabel="Category"
-          className="h-9 w-56 shrink-0 bg-card px-3 text-[13.5px] text-ink shadow-input"
+          className="h-9 w-56 shrink-0 rounded-md bg-card px-3 text-[13.5px] text-ink shadow-input"
           options={[
             { value: "all", label: "All integrations" },
             { value: "connected", label: `Connected ${connected.size + (appKeys.data?.length ? 1 : 0) || ""}`.trim() },
@@ -510,7 +510,7 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
       {apps && !words && (cat === "all" || cat === "recommended") ? (
         <>
           <section aria-label="Installed apps" className="flex min-w-0 flex-col gap-3">
-            <h2 className="section-head w-fit">Installed apps</h2>
+            <h2 className="text-[14px] font-medium text-ink">Installed apps</h2>
             {installed.length ? (
               <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">{installed.map(sendCard)}</div>
             ) : finish.length ? (
@@ -519,24 +519,24 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">{finish.map(sendCard)}</div>
               </>
             ) : (
-              <p className="bg-card px-5 py-4 text-[13px] text-muted shadow-rest">No apps connected yet.</p>
+              <p className="rounded-xl bg-card px-5 py-4 text-[13px] text-muted shadow-rest">No apps connected yet.</p>
             )}
             {installed.length && finish.length ? (
               <>
-                <h3 className="label-mono pt-1">Finish connecting</h3>
+                <h3 className="pt-1 text-[13px] font-medium text-ink">Finish connecting</h3>
                 <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">{finish.map(sendCard)}</div>
               </>
             ) : null}
           </section>
           <section aria-label="Native apps" className="flex min-w-0 flex-col gap-3">
-            <h2 className="section-head w-fit">Native apps</h2>
-            <ul className="flex min-w-0 flex-col overflow-hidden bg-card shadow-rest">
+            <h2 className="text-[14px] font-medium text-ink">Native apps</h2>
+            <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
               {natives.map((r) => (
                 <li key={r.id} className="border-b border-line last:border-b-0">
                   <button type="button" onClick={r.open} className="press flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-paper focus-visible:shadow-focus">
                     {r.logo}
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-[14px] text-ink">{r.name}</span>
+                      <span className="text-[14px] font-medium text-ink">{r.name}</span>
                       <span className="text-[12.5px] text-muted">{r.line}</span>
                     </span>
                     {r.on ? <Badge tone="green" dot>Connected</Badge> : null}
@@ -546,7 +546,7 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
               ))}
             </ul>
           </section>
-          <h2 className="section-head w-fit">All apps</h2>
+          <h2 className="text-[14px] font-medium text-ink">All apps</h2>
         </>
       ) : null}
       {nothing ? <p className="text-[13px] text-muted">{apps ? "No apps match." : "No integrations match."}</p> : null}
@@ -575,7 +575,7 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
 function HookUrl({ url }: { url: string }) {
   return (
     <div className="flex w-full min-w-0 items-center gap-2">
-      <code className="min-w-0 flex-1 truncate border border-line bg-paper px-2.5 py-1.5 font-mono text-[12px]" title={url}>
+      <code className="min-w-0 flex-1 truncate rounded-sm border border-line bg-paper px-2.5 py-1.5 font-mono text-[12px]" title={url}>
         {url}
       </code>
       <CopyButton text={url} label="Copy" />
@@ -610,7 +610,7 @@ export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { se
   if (entry.hook)
     return (
       <form
-        className="flex min-w-0 flex-col gap-3 bg-paper p-4"
+        className="flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4"
         onSubmit={(e) => {
           e.preventDefault();
           void run({ hookSecret: secret });
@@ -631,7 +631,7 @@ export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { se
     );
   return (
     <form
-      className="flex min-w-0 flex-col gap-3 bg-paper p-4"
+      className="flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4"
       onSubmit={(e) => {
         e.preventDefault();
         void run(entry.hookSecret ? { keys, hookSecret: secret } : { keys });
@@ -648,7 +648,7 @@ export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { se
               spellCheck={false}
               autoComplete="off"
               autoFocus={i === 0}
-              className="w-full bg-card px-3 py-2 font-mono text-[12px] shadow-input outline-none"
+              className="w-full rounded-md bg-card px-3 py-2 font-mono text-[12px] shadow-input outline-none"
             />
           ) : (
             <Input value={keys[k.key] ?? ""} onChange={(e) => setKeys({ ...keys, [k.key]: e.target.value })} type={k.secret ? "password" : "text"} placeholder={k.placeholder} autoComplete="off" autoFocus={i === 0} />
@@ -662,7 +662,7 @@ export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { se
       ) : null}
       {entry.grant ? (
         <Field label="Read-only user">
-          <pre className="overflow-x-auto border border-line bg-card px-3 py-2 font-mono text-[11.5px] leading-relaxed whitespace-pre text-body">{entry.grant}</pre>
+          <pre className="overflow-x-auto rounded-sm border border-line bg-card px-3 py-2 font-mono text-[11.5px] leading-relaxed whitespace-pre text-body">{entry.grant}</pre>
         </Field>
       ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-3">

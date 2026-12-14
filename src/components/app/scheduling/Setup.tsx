@@ -50,16 +50,16 @@ export function SetupLine(props: Pick<ViewProps, "sb" | "session" | "ws" | "navi
   if (!ready) return null;
   return (
     <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-line bg-paper px-5 py-2">
-      <span className="label-mono mr-1 text-ink">Get set up</span>
+      <span className="mr-1 text-[13px] font-semibold text-ink">Get set up</span>
       {steps.map((s, i) => (
         <button
           key={s.label}
           type="button"
           onClick={s.go}
           disabled={s.done}
-          className={`press inline-flex h-8 items-center gap-2 px-3 text-[12.5px] transition-colors duration-[140ms] ${s.done ? "bg-signal-soft text-signal-text" : "bg-card text-ink shadow-chip hover:shadow-outline"}`}
+          className={`press inline-flex h-8 items-center gap-2 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${s.done ? "bg-signal-soft text-signal-text" : "bg-card text-ink shadow-chip hover:shadow-outline"}`}
         >
-          <span aria-hidden="true" className={`inline-flex size-4 items-center justify-center text-[10px] tabular-nums ${s.done ? "bg-signal text-black" : "bg-paper-deep text-muted"}`}>
+          <span aria-hidden="true" className={`inline-flex size-4 items-center justify-center rounded-full text-[10px] tabular-nums ${s.done ? "bg-signal text-paper" : "bg-paper-deep text-muted"}`}>
             {s.done ? <Check size={10} /> : i + 1}
           </span>
           {s.label}

@@ -67,7 +67,7 @@ export function Inspector(p: InspectorProps) {
     <div className="flex flex-col">
       <div className="flex h-12 items-center gap-1.5 border-b border-line px-5 text-[13px]">
         {crumb.map((c, i) => (
-          <span key={i} className={`truncate ${i === crumb.length - 1 ? "text-ink" : "text-muted"}`}>
+          <span key={i} className={`truncate ${i === crumb.length - 1 ? "font-medium text-ink" : "text-muted"}`}>
             {i ? <span className="mr-1.5 text-faint">›</span> : null}
             {c}
           </span>
@@ -187,7 +187,7 @@ function RulesInspector({ body, edit, readOnly, onSelect, counts }: InspectorPro
         <ol className="flex flex-col">
           {body.rules.list.map((r, i) => (
             <li key={r.id}>
-              <button type="button" onClick={() => onSelect({ kind: "rule", id: r.id })} className="flex h-8 w-full items-center gap-2 px-1.5 text-left text-[13px] hover:bg-hover">
+              <button type="button" onClick={() => onSelect({ kind: "rule", id: r.id })} className="flex h-8 w-full items-center gap-2 rounded-sm px-1.5 text-left text-[13px] hover:bg-hover">
                 <span className="w-4 text-right text-[12px] text-faint tabular-nums">{i + 1}</span>
                 <span className="flex-1 truncate text-ink">{r.name}</span>
                 {counts ? <span className="text-[12px] text-muted tabular-nums">{fmt(counts.rules[r.id] ?? 0)}</span> : null}
@@ -203,7 +203,7 @@ function RulesInspector({ body, edit, readOnly, onSelect, counts }: InspectorPro
               edit((b) => addRule(b, id));
               onSelect({ kind: "rule", id });
             }}
-            className="press inline-flex h-7 items-center gap-1 self-start px-2 text-[12.5px] font-normal text-ink hover:bg-hover"
+            className="press inline-flex h-7 items-center gap-1 self-start rounded-full px-2 text-[12.5px] font-medium text-ink hover:bg-hover"
           >
             <Plus size={12} />
             Rule
@@ -389,7 +389,7 @@ function RuleInspector({ body, edit, rule, fields, forms, meetings, readOnly, co
           ))}
         </ul>
         {!readOnly && rule.conds.length < 30 ? (
-          <button type="button" onClick={() => set({ conds: [...rule.conds, newCond(first)] })} className="press inline-flex h-7 items-center gap-1 self-start px-2 text-[12.5px] font-normal text-ink hover:bg-hover">
+          <button type="button" onClick={() => set({ conds: [...rule.conds, newCond(first)] })} className="press inline-flex h-7 items-center gap-1 self-start rounded-full px-2 text-[12.5px] font-medium text-ink hover:bg-hover">
             <Plus size={12} />
             Condition
           </button>
@@ -429,7 +429,7 @@ function RuleInspector({ body, edit, rule, fields, forms, meetings, readOnly, co
               edit((b) => removeRule(b, rule.id));
               onSelect({ kind: "rules" });
             }}
-            className="press mt-1 inline-flex h-7 items-center gap-1.5 self-start px-2 text-[12.5px] font-normal text-rose hover:bg-rose-wash"
+            className="press mt-1 inline-flex h-7 items-center gap-1.5 self-start rounded-full px-2 text-[12.5px] font-medium text-rose hover:bg-rose-wash"
           >
             <Trash size={12} />
             Delete rule
@@ -470,7 +470,7 @@ function CondRow({
   const ops = opsFor(type);
   return (
     <li
-      className="flex flex-col gap-1.5 bg-card shadow-rest p-2"
+      className="flex flex-col gap-1.5 rounded-lg bg-card shadow-rest p-2"
       onKeyDown={(e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d" && !readOnly) {
           e.preventDefault();
@@ -629,7 +629,7 @@ function QueueInspector({ body, edit, id, members, readOnly, counts, onSelect }:
               ariaLabel="Add team member"
               placeholder="Add team member"
               plainPlaceholder
-              className="h-7 border border-dashed border-line-strong px-2.5 text-[12px] font-normal text-body hover:border-ink/40 hover:text-ink"
+              className="h-7 rounded-full border border-dashed border-line-strong px-2.5 text-[12px] font-medium text-body hover:border-ink/40 hover:text-ink"
             />
           </span>
         ) : null}
@@ -642,7 +642,7 @@ function QueueInspector({ body, edit, id, members, readOnly, counts, onSelect }:
         {usedBy.length ? (
           <div className="flex flex-wrap items-center gap-1.5">
             {usedBy.map((r) => (
-              <button key={r.id} type="button" onClick={() => onSelect({ kind: "rule", id: r.id })} className="">
+              <button key={r.id} type="button" onClick={() => onSelect({ kind: "rule", id: r.id })} className="rounded-full">
                 <Badge>{r.name}</Badge>
               </button>
             ))}
@@ -656,7 +656,7 @@ function QueueInspector({ body, edit, id, members, readOnly, counts, onSelect }:
               edit((b) => removeQueue(b, q.id));
               onSelect({ kind: "rules" });
             }}
-            className="press mt-1 inline-flex h-7 items-center gap-1.5 self-start px-2 text-[12.5px] font-normal text-rose hover:bg-rose-wash"
+            className="press mt-1 inline-flex h-7 items-center gap-1.5 self-start rounded-full px-2 text-[12.5px] font-medium text-rose hover:bg-rose-wash"
           >
             <Trash size={12} />
             Delete team

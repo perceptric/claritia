@@ -65,10 +65,10 @@ export function ConnectCalendar(props: Pick<ViewProps, "sb" | "session" | "ws">)
   const shown = stale ? CALENDARS.filter((p) => p.id === stale.provider) : CALENDARS;
   return (
     <div role="region" aria-label="Connect your calendar" className="anim-fade flex h-[52px] shrink-0 items-center gap-2.5 border-b border-line bg-paper pr-3 pl-4">
-      <span className="flex size-[30px] shrink-0 items-center justify-center bg-butter-wash text-butter">
+      <span className="flex size-[30px] shrink-0 items-center justify-center rounded-lg bg-butter-wash text-butter">
         <CalendarIcon size={14} />
       </span>
-      <span className="min-w-0 shrink-0 truncate text-[13px] text-ink">{stale ? `Reconnect ${SHORT[stale.provider] ?? "your calendar"}` : "Connect your calendar"}</span>
+      <span className="min-w-0 shrink-0 truncate text-[13px] font-semibold text-ink">{stale ? `Reconnect ${SHORT[stale.provider] ?? "your calendar"}` : "Connect your calendar"}</span>
       {error ? (
         <span role="alert" title={error} className="min-w-0 truncate text-[13px] text-warning">
           {error}
@@ -99,8 +99,8 @@ export function TimesError({ message, session, ws, onRetry }: { message: string;
     void connectCalendar(session, ws, provider).catch((e) => (setError(errorText(e)), setBusy("")));
   };
   return (
-    <div className="flex flex-col items-center gap-3 shadow-rest px-4 py-6 text-center">
-      <p className="text-[15px] tracking-[-0.01em] text-ink">{/^reconnect/i.test(message) ? "Reconnect your calendar" : "Connect your calendar"}</p>
+    <div className="flex flex-col items-center gap-3 rounded-[10px] shadow-rest px-4 py-6 text-center">
+      <p className="text-[13.5px] font-medium text-ink">{/^reconnect/i.test(message) ? "Reconnect your calendar" : "Connect your calendar"}</p>
       <div className="flex flex-wrap justify-center gap-2">
         {CALENDARS.map((p) => (
           <Button key={p.id} variant="ghost" busy={busy === p.id} disabled={!!busy} onClick={() => go(p.id)}>

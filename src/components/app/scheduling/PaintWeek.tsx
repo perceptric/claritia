@@ -50,11 +50,11 @@ export function PaintWeek({ weekly, onChange }: { weekly: Availability["weekly"]
   const flip = (d: number, r: number) => commit({ mode: cells[DAYS[d]!].has(rows[r]!) ? "off" : "on", from: [d, r], to: [d, r] });
 
   return (
-    <div className="overflow-x-auto bg-card shadow-rest select-none">
+    <div className="overflow-x-auto rounded-lg bg-card shadow-rest select-none">
       <div className="grid min-w-[520px] grid-cols-[56px_repeat(7,minmax(0,1fr))]">
         <span className="h-9 border-b border-line" />
         {DAYS.map((d) => (
-          <span key={d} className="flex h-9 items-center justify-center border-b border-l border-line font-mono text-[11px] tracking-[0.04em] text-muted uppercase">
+          <span key={d} className="flex h-9 items-center justify-center border-b border-l border-line text-[12px] font-medium text-muted">
             {DAY_LABEL[d]}
           </span>
         ))}
@@ -98,7 +98,7 @@ export function PaintWeek({ weekly, onChange }: { weekly: Availability["weekly"]
       >
         {rows.map((cell, r) => (
           <div key={cell} role="row" className="contents">
-            <span className="relative h-5 pr-2 text-right font-mono text-[10px] text-faint tabular-nums">{cell % 2 === 0 ? <span className="absolute -top-[7px] right-2">{r ? clock(cell) : ""}</span> : null}</span>
+            <span className="relative h-5 pr-2 text-right text-[10.5px] text-faint tabular-nums">{cell % 2 === 0 ? <span className="absolute -top-[7px] right-2">{r ? clock(cell) : ""}</span> : null}</span>
             {DAYS.map((d, di) => {
               const live = inDrag(di, r);
               const on = live ? live === "on" : cells[d].has(cell);
@@ -111,7 +111,7 @@ export function PaintWeek({ weekly, onChange }: { weekly: Availability["weekly"]
                   tabIndex={focus[0] === di && focus[1] === r ? 0 : -1}
                   aria-selected={on}
                   aria-label={`${DAY_LABEL[d]} ${clock(cell)}, ${on ? "open" : "closed"}`}
-                  className={`h-5 border-l border-line outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-inset ${cell % 2 === 0 ? "border-t border-t-line/70" : ""} ${on ? (live ? "bg-signal/60" : "bg-signal") : live === "off" ? "bg-paper-deep" : "bg-card hover:bg-hover"}`}
+                  className={`h-5 border-l border-line outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:ring-inset ${cell % 2 === 0 ? "border-t border-t-line/70" : ""} ${on ? (live ? "bg-signal-soft" : "bg-signal-line") : live === "off" ? "bg-paper-deep" : "bg-card hover:bg-hover"}`}
                 />
               );
             })}

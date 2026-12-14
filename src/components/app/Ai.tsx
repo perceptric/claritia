@@ -11,7 +11,7 @@ export function AiMark({ size = 16, working = false, className = "" }: { size?: 
 /** The sparkle in a round lilac chip, where AI speaks in a chat. */
 export function AiAvatar({ size = 28, working = false }: { size?: number; working?: boolean }) {
   return (
-    <span className="inline-flex shrink-0 items-center justify-center bg-lilac-wash" style={{ width: size, height: size }}>
+    <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-lilac-wash" style={{ width: size, height: size }}>
       <AiMark size={Math.round(size * 0.55)} working={working} />
     </span>
   );
@@ -20,7 +20,7 @@ export function AiAvatar({ size = 28, working = false }: { size?: number; workin
 /** A tag on anything AI made. */
 export function AiTag() {
   return (
-    <span className="inline-flex h-[22px] items-center gap-1 bg-lilac-wash px-1.5 font-mono text-[10.5px] font-normal tracking-[0.06em] whitespace-nowrap text-lilac uppercase">
+    <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-lilac-wash px-2 text-[11.5px] font-medium whitespace-nowrap text-lilac">
       <Sparkle size={12} />
       AI
     </span>
@@ -32,7 +32,7 @@ export function Dots({ className = "" }: { className?: string }) {
   return (
     <span role="status" aria-label="Loading" className={`inline-flex items-center gap-1 ${className}`}>
       {[0, 1, 2].map((i) => (
-        <span key={i} className="dot-bounce size-1.5 bg-muted" style={{ animationDelay: `${i * 0.15}s` }} />
+        <span key={i} className="dot-bounce size-1.5 rounded-full bg-muted" style={{ animationDelay: `${i * 0.15}s` }} />
       ))}
     </span>
   );

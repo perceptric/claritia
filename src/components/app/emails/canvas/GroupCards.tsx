@@ -75,12 +75,12 @@ export function GroupCards({ sb, ws, me, onOpen, show = "all" }: { sb: SupabaseC
               e.preventDefault();
               onOpen(c.id);
             }}
-            className="group flex h-full flex-col gap-2.5 bg-card p-3 shadow-rest transition-[box-shadow,transform] duration-[150ms] ease-out hover:-translate-y-0.5 hover:shadow-hover motion-reduce:transform-none"
+            className="group flex h-full flex-col gap-2.5 rounded-xl bg-card p-3 shadow-rest transition-[box-shadow,transform] duration-[150ms] ease-out hover:-translate-y-0.5 hover:shadow-hover motion-reduce:transform-none"
           >
             <Stack minis={c.minis} kits={kits.data ?? []} />
             <span className="flex flex-col gap-0.5 px-0.5">
               <span className="flex flex-wrap items-center gap-1.5">
-                <span className="min-w-0 font-normal break-words text-ink">{c.name}</span>
+                <span className="min-w-0 font-medium break-words text-ink">{c.name}</span>
                 {c.auto ? <Badge tone="violet">Workflow</Badge> : c.system ? <Badge tone="sky">System</Badge> : null}
               </span>
               <span className="text-[12.5px] text-muted">
@@ -98,17 +98,17 @@ export function GroupCards({ sb, ws, me, onOpen, show = "all" }: { sb: SupabaseC
 /** Up to three emails, small and fanned; they spread a little on hover. */
 function Stack({ minis, kits }: { minis: Mini[]; kits: CanvasKit[] }) {
   const htmls = useMemo(() => minis.map((m) => previewHtml(m, kits)), [minis, kits]);
-  if (!minis.length) return <div className="flex h-[150px] items-center justify-center bg-paper-deep text-[12.5px] text-faint">No emails yet</div>;
+  if (!minis.length) return <div className="flex h-[150px] items-center justify-center rounded-lg bg-paper-deep text-[12.5px] text-faint">No emails yet</div>;
   const k = minis.length;
   return (
-    <div className="relative h-[150px] overflow-hidden bg-paper-deep">
+    <div className="relative h-[150px] overflow-hidden rounded-lg bg-paper-deep">
       {minis.map((m, i) => {
         const turn = k === 1 ? 0 : (i - (k - 1) / 2) * 5;
         return (
           <div
             key={m.id}
             aria-hidden="true"
-            className="absolute top-[18px] left-1/2 h-[140px] w-24 overflow-hidden bg-white shadow-rest transition-transform duration-[220ms] ease-out motion-reduce:transition-none"
+            className="absolute top-[18px] left-1/2 h-[140px] w-24 overflow-hidden rounded-[4px] bg-white shadow-[0_2px_6px_rgb(0_0_0/0.12),0_0_0_1px_rgb(0_0_0/0.05)] transition-transform duration-[220ms] ease-out motion-reduce:transition-none"
             style={{ transform: `translateX(-50%) rotate(${turn}deg)`, zIndex: i === Math.floor(k / 2) ? 2 : 1 }}
           >
             {htmls[i] ? <iframe title="" tabIndex={-1} loading="lazy" srcDoc={htmls[i]} sandbox="" className="pointer-events-none absolute top-0 left-0 h-[875px] w-[600px] origin-top-left scale-[0.16] border-0 bg-white" /> : null}

@@ -109,13 +109,13 @@ export function LinkDomainSettings({ session, ws, role }: Pick<ViewProps, "sessi
               ) : null}
             </div>
             {domain.status !== "active" ? (
-              <div className="overflow-x-auto shadow-rest">
+              <div className="overflow-x-auto rounded-[10px] shadow-rest">
                 <table className="w-full text-left text-[13px]">
                   <thead>
-                    <tr className="border-b border-line bg-paper font-mono text-[11px] tracking-[0.04em] text-muted uppercase">
-                      <th className="px-4 py-2 font-normal">Type</th>
-                      <th className="px-4 py-2 font-normal">Name</th>
-                      <th className="px-4 py-2 font-normal">Value</th>
+                    <tr className="border-b border-line bg-paper text-muted">
+                      <th className="px-4 py-2 font-medium">Type</th>
+                      <th className="px-4 py-2 font-medium">Name</th>
+                      <th className="px-4 py-2 font-medium">Value</th>
                     </tr>
                   </thead>
                   <tbody>

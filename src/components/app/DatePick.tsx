@@ -59,7 +59,7 @@ export function DatePick({
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className={`press inline-flex h-9 shrink-0 items-center gap-2 border px-3.5 text-[13px] tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"} ${className}`}
+        className={`press inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"} ${className}`}
       >
         <CalendarIcon size={13} />
         {placeholder ?? (value ? dayWords(value) : "Pick a day")}
@@ -105,12 +105,12 @@ export function MonthPick({ value, min, max, onPick }: { value: string; min?: st
   return (
     <div className="flex flex-col gap-2 p-3">
       <div className="flex items-center justify-between">
-        <span className="text-[14px] text-ink">{parse(`${month}-15`).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
+        <span className="text-[13px] font-semibold text-ink">{parse(`${month}-15`).toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
         <span className="flex gap-0.5">
-          <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className="press inline-flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+          <button type="button" aria-label="Previous month" onClick={() => shift(-1)} className="press inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
             <ChevronRight size={14} className="rotate-180" />
           </button>
-          <button type="button" aria-label="Next month" onClick={() => shift(1)} className="press inline-flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-ink">
+          <button type="button" aria-label="Next month" onClick={() => shift(1)} className="press inline-flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
             <ChevronRight size={14} />
           </button>
         </span>
@@ -147,10 +147,10 @@ export function MonthPick({ value, min, max, onPick }: { value: string; min?: st
               aria-pressed={d === value}
               aria-label={dayWords(d, { weekday: "long", month: "long", day: "numeric" })}
               onClick={() => onPick(d)}
-              className={`relative flex aspect-square items-center justify-center text-[12.5px] tabular-nums transition-colors duration-[120ms] outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:opacity-30 ${d === value ? "bg-ink text-paper" : "text-ink hover:bg-hover"}`}
+              className={`relative flex aspect-square items-center justify-center rounded-full text-[12.5px] tabular-nums transition-colors duration-[120ms] outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:opacity-30 ${d === value ? "bg-ink font-semibold text-paper" : "text-ink hover:bg-hover"}`}
             >
               {Number(d.slice(8))}
-              {d === today && d !== value ? <span aria-hidden="true" className="absolute bottom-1 size-1 bg-signal" /> : null}
+              {d === today && d !== value ? <span aria-hidden="true" className="absolute bottom-1 size-1 rounded-full bg-signal" /> : null}
             </button>
           ) : (
             <span key={`x${i}`} />

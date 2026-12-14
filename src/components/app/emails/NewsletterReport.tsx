@@ -123,9 +123,9 @@ function Overview({ r, onOpen }: { r: Report; onOpen: (f: Partial<Filter>) => vo
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {KINDS.map((k) => (
           <li key={k.kind}>
-            <button type="button" onClick={() => onOpen({ kind: k.kind })} className="press flex w-full min-w-0 flex-col items-start gap-1 bg-card p-4 text-left shadow-rest transition-shadow duration-[150ms] hover:shadow-hover focus-visible:shadow-focus">
-              <span className="label-mono">{k.label}</span>
-              <span className="text-[22px] leading-none font-normal tracking-[-0.02em] text-ink tabular-nums">{pct(c[k.kind], c.sent)}</span>
+            <button type="button" onClick={() => onOpen({ kind: k.kind })} className="press flex w-full min-w-0 flex-col items-start gap-1 rounded-xl bg-card p-4 text-left shadow-rest transition-shadow duration-[150ms] hover:shadow-hover focus-visible:shadow-focus">
+              <span className="text-[12.5px] text-muted">{k.label}</span>
+              <span className="text-[22px] leading-none font-semibold tracking-[-0.02em] text-ink tabular-nums">{pct(c[k.kind], c.sent)}</span>
               <span className="text-[12px] text-muted tabular-nums">{n(c[k.kind])}</span>
             </button>
           </li>
@@ -144,7 +144,7 @@ function Overview({ r, onOpen }: { r: Report; onOpen: (f: Partial<Filter>) => vo
             <ul className="flex flex-col">
               {r.links.map((l) => (
                 <li key={l.i} className="border-t border-line first:border-t-0">
-                  <button type="button" onClick={() => onOpen({ kind: "clicked", link: l.i })} className="flex w-full min-w-0 items-center justify-between gap-3 py-2.5 text-left hover:underline focus-visible:shadow-focus">
+                  <button type="button" onClick={() => onOpen({ kind: "clicked", link: l.i })} className="flex w-full min-w-0 items-center justify-between gap-3 py-2.5 text-left hover:underline focus-visible:shadow-focus rounded-sm">
                     <span title={l.url} className="min-w-0 truncate text-[13px] text-ink">
                       {l.url.replace(/^https?:\/\//, "")}
                     </span>
@@ -168,7 +168,7 @@ function Legend() {
   return (
     <span className="flex flex-wrap items-center gap-3 text-[12px] text-muted">
       <span className="flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-0.5 w-3 bg-signal" /> Opens
+        <span aria-hidden="true" className="h-0.5 w-3 rounded-full bg-signal" /> Opens
       </span>
       <span className="flex items-center gap-1.5">
         <span aria-hidden="true" className="w-3 border-t-[1.5px] border-dashed border-ink" /> Clicks
@@ -255,7 +255,7 @@ function ActivityView({ sb, r, filter, setFilter }: ViewProps & { pub: Pub; r: R
       {chips.length ? (
         <div className="flex flex-wrap gap-2">
           {chips.map((c) => (
-            <button key={c.label} type="button" onClick={() => setFilter({ ...filter, ...c.clear })} className="press inline-flex max-w-full items-center gap-1.5 bg-card px-3 py-1 text-[12.5px] text-ink shadow-chip hover:bg-paper focus-visible:shadow-focus" aria-label={`Remove filter ${c.label}`}>
+            <button key={c.label} type="button" onClick={() => setFilter({ ...filter, ...c.clear })} className="press inline-flex max-w-full items-center gap-1.5 rounded-full bg-card px-3 py-1 text-[12.5px] text-ink shadow-chip hover:bg-paper focus-visible:shadow-focus" aria-label={`Remove filter ${c.label}`}>
               <span className="truncate">{c.label}</span>
               <X size={12} />
             </button>
@@ -263,7 +263,7 @@ function ActivityView({ sb, r, filter, setFilter }: ViewProps & { pub: Pub; r: R
         </div>
       ) : null}
       <ErrorNote message={error || act.error || ""} onClose={() => setError("")} />
-      <div className="overflow-x-auto bg-card shadow-rest">
+      <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
         <table className="w-full min-w-[640px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
           <thead>
             <tr>
