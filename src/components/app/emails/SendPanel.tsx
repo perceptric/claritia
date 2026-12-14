@@ -45,8 +45,8 @@ const VARS: { key: string; label: string; tag: string }[] = [
   { key: "title", label: "Job title", tag: "{{title}}" },
 ];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const inputCls = "h-9 w-full min-w-0 rounded-md bg-card px-3 text-[13px] text-ink shadow-input outline-none";
-const label = "text-[12.5px] font-medium text-muted";
+const inputCls = "h-9 w-full min-w-0 bg-card px-3 text-[13px] text-ink shadow-input outline-none";
+const label = "label-mono";
 
 export function SendPanel({
   sb,
@@ -183,16 +183,16 @@ export function SendPanel({
       menuWidth={200}
       onChange={(k) => insert(ref, value, set, VARS.find((v) => v.key === k)!.tag)}
       options={VARS.map((v) => ({ value: v.key, label: v.label, hint: v.tag }))}
-      className="h-7 shrink-0 rounded-md px-2 font-mono text-[12px] text-muted hover:bg-hover hover:text-ink"
+      className="h-7 shrink-0 px-2 font-mono text-[12px] text-muted hover:bg-hover hover:text-ink"
     />
   );
   const option = (k: When, title: string, body: React.ReactNode) => (
-    <div role="radio" tabIndex={0} aria-checked={when === k} onClick={() => setWhen(k)} onKeyDown={(e) => (e.key === " " || e.key === "Enter") && e.target === e.currentTarget && (e.preventDefault(), setWhen(k))} className={`flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2.5 transition-colors duration-[140ms] ${when === k ? "bg-signal-pale shadow-[0_0_0_1px_var(--color-signal-soft)]" : "hover:bg-hover"}`}>
-      <span aria-hidden="true" className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full ${when === k ? "shadow-[inset_0_0_0_1.5px_var(--color-signal)]" : "shadow-[inset_0_0_0_1.5px_var(--color-faint)]"}`}>
-        {when === k ? <span className="size-2 rounded-full bg-signal" /> : null}
+    <div role="radio" tabIndex={0} aria-checked={when === k} onClick={() => setWhen(k)} onKeyDown={(e) => (e.key === " " || e.key === "Enter") && e.target === e.currentTarget && (e.preventDefault(), setWhen(k))} className={`flex cursor-pointer items-start gap-2.5 px-3 py-2.5 transition-colors duration-[140ms] ${when === k ? "bg-signal-pale shadow-[0_0_0_1px_var(--color-signal-soft)]" : "hover:bg-hover"}`}>
+      <span aria-hidden="true" className={`mt-0.5 grid size-4 shrink-0 place-items-center ${when === k ? "shadow-[inset_0_0_0_1.5px_var(--color-signal)]" : "shadow-[inset_0_0_0_1.5px_var(--color-faint)]"}`}>
+        {when === k ? <span className="size-2 bg-signal" /> : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <span className="font-medium text-ink">{title}</span>
+        <span className="font-normal text-ink">{title}</span>
         {when === k ? body : null}
       </span>
     </div>
@@ -201,9 +201,9 @@ export function SendPanel({
   const node = (
     <>
       <div className="anim-fade fixed inset-0 z-[87] bg-scrim" onClick={onClose} aria-hidden="true" />
-      <div role="dialog" aria-modal="true" aria-label="Send" onKeyDown={(e) => e.key === "Escape" && onClose()} className="anim-rise-sm fixed inset-x-2 top-1/2 z-[88] mx-auto flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[960px] -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-card shadow-float">
+      <div role="dialog" aria-modal="true" aria-label="Send" onKeyDown={(e) => e.key === "Escape" && onClose()} className="anim-rise-sm fixed inset-x-2 top-1/2 z-[88] mx-auto flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[960px] -translate-y-1/2 flex-col overflow-hidden bg-card shadow-float">
         <div className="flex items-center gap-2 border-b border-line px-5 py-3.5">
-          <h2 className="min-w-0 flex-1 text-[15px] font-medium break-words text-ink">Send</h2>
+          <h2 className="min-w-0 flex-1 text-[15px] font-normal break-words text-ink">Send</h2>
           <IconButton label="Close" onClick={onClose}>
             <X size={15} />
           </IconButton>
@@ -221,7 +221,7 @@ export function SendPanel({
                   placeholder={s ? "No verified domain" : "Loading"}
                   onChange={(v) => setPicked((x) => ({ ...x, domain: v }))}
                   options={domains.map((d) => ({ value: d.domain, label: d.domain, hint: d.left_today !== null ? `Warming up, ${n(d.left_today)} left today` : undefined }))}
-                  className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+                  className="h-9 w-full bg-card px-3 text-[13px] text-ink shadow-input"
                 />
               )}
             </div>
@@ -232,7 +232,7 @@ export function SendPanel({
               </label>
               <label className="flex min-w-0 flex-col gap-1.5">
                 <span className={label}>From address</span>
-                <span className="flex h-9 min-w-0 items-center rounded-md bg-card shadow-input">
+                <span className="flex h-9 min-w-0 items-center bg-card shadow-input">
                   <input value={local} maxLength={64} onChange={(e) => setPicked((x) => ({ ...x, local: e.target.value.replace(/[^a-z0-9._+-]/gi, "").toLowerCase() }))} className="h-full w-0 min-w-[64px] flex-1 bg-transparent px-3 text-[13px] text-ink outline-none" />
                   <span className="shrink-0 pr-3 text-[13px] wrap-anywhere text-muted">@{domain || "domain"}</span>
                 </span>
@@ -244,25 +244,25 @@ export function SendPanel({
             </label>
             <div className="flex flex-col gap-1.5">
               <span className={label}>Subject</span>
-              <span className="flex h-9 min-w-0 items-center gap-1 rounded-md bg-card pr-1 shadow-input">
+              <span className="flex h-9 min-w-0 items-center gap-1 bg-card pr-1 shadow-input">
                 <input ref={subjectRef} aria-label="Subject" value={subject} maxLength={200} onChange={(e) => onSubject(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-3 text-[13px] text-ink outline-none" />
                 {vars(subjectRef, subject, onSubject, "subject")}
               </span>
             </div>
             <div className="flex flex-col gap-1.5">
               <span className={label}>Preview text</span>
-              <span className="flex h-9 min-w-0 items-center gap-1 rounded-md bg-card pr-1 shadow-input">
+              <span className="flex h-9 min-w-0 items-center gap-1 bg-card pr-1 shadow-input">
                 <input ref={previewRef} aria-label="Preview text" value={preheader} maxLength={200} onChange={(e) => onPreheader(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-3 text-[13px] text-ink outline-none" />
                 <span className="shrink-0 text-[12px] text-faint tabular-nums">{preheader.length}/200</span>
                 {vars(previewRef, preheader, onPreheader, "preview text")}
               </span>
             </div>
-            <div aria-label="In the inbox" className="flex items-start gap-2.5 rounded-[10px] bg-card px-3 py-2.5 shadow-rest">
-              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-signal-soft text-[12px] font-semibold text-signal-text">
+            <div aria-label="In the inbox" className="flex items-start gap-2.5 bg-card px-3 py-2.5 shadow-rest">
+              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center bg-signal-soft text-[12px] font-normal text-signal-text">
                 {(fromName.trim()[0] ?? "?").toUpperCase()}
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="font-semibold break-words text-ink">{fromName.trim() || fromEmail}</span>
+                <span className="font-normal break-words text-ink">{fromName.trim() || fromEmail}</span>
                 <span className="break-words text-ink">{fillMerge(subject, {}) || " "}</span>
                 <span className="break-words text-muted">{fillMerge(preheader, {})}</span>
               </span>
@@ -287,7 +287,7 @@ export function SendPanel({
                 "Schedule",
                 <span className="flex flex-wrap items-center gap-2">
                   <DatePick label="Day" value={day} min={isoDay(new Date(now))} onChange={setDay} />
-                  <Select<string> ariaLabel="Time" value={time} onChange={setTime} options={TIMES.map((t) => ({ value: t, label: timeWords(t) }))} menuWidth={140} className="h-9 rounded-full bg-card px-3.5 text-[13px] text-ink shadow-input" />
+                  <Select<string> ariaLabel="Time" value={time} onChange={setTime} options={TIMES.map((t) => ({ value: t, label: timeWords(t) }))} menuWidth={140} className="h-9 bg-card px-3.5 text-[13px] text-ink shadow-input" />
                 </span>,
               )}
               {ab.on ? null : option(
@@ -307,7 +307,7 @@ export function SendPanel({
                 "Gradual Send",
                 <span className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
                   <span>Over</span>
-                  <Select<number> ariaLabel="Hours" value={hours} onChange={setHours} options={HOURS.map((h) => ({ value: h, label: `${h} hours` }))} menuWidth={140} className="h-8 rounded-full bg-card px-3 text-[13px] text-ink shadow-input" />
+                  <Select<number> ariaLabel="Hours" value={hours} onChange={setHours} options={HOURS.map((h) => ({ value: h, label: `${h} hours` }))} menuWidth={140} className="h-8 bg-card px-3 text-[13px] text-ink shadow-input" />
                   {p ? (
                     <span className="break-words">
                       About {n(perHour)} an hour, done by {hours >= 24 ? `${dayWords(done)}, ` : ""}
@@ -326,7 +326,7 @@ export function SendPanel({
                 value={who}
                 onChange={setWho}
                 options={[{ value: "everyone", label: "Everyone" }, ...(lists.data ?? []).map((l) => ({ value: l.id, label: l.name, hint: `${n(l.members)} ${l.members === 1 ? "person" : "people"}`, group: "Lists" }))]}
-                className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+                className="h-9 w-full bg-card px-3 text-[13px] text-ink shadow-input"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -336,7 +336,7 @@ export function SendPanel({
                 value={topic}
                 onChange={setTopic}
                 options={[{ value: "", label: "No topic" }, ...(topics.data ?? []).map((t) => ({ value: t.id, label: t.name }))]}
-                className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+                className="h-9 w-full bg-card px-3 text-[13px] text-ink shadow-input"
               />
             </label>
             <ErrorNote
@@ -346,14 +346,14 @@ export function SendPanel({
                 topics.reload();
               }}
             />
-            <div className="flex flex-col gap-1 rounded-[10px] bg-card px-4 py-3 shadow-rest">
+            <div className="flex flex-col gap-1 bg-card px-4 py-3 shadow-rest">
               {preview.error ? (
                 <ErrorNote message={preview.error} onRetry={preview.reload} />
               ) : !p ? (
                 <span className="text-[13px] text-muted">Counting…</span>
               ) : (
                 <>
-                  <span className="text-[18px] font-semibold text-ink tabular-nums">
+                  <span className="text-[18px] font-normal text-ink tabular-nums">
                     {n(p.ready)} {p.ready === 1 ? "person" : "people"}
                   </span>
                   {left.length ? <span className="text-[12.5px] break-words text-muted">Left out: {left.join(", ")}</span> : null}
@@ -365,7 +365,7 @@ export function SendPanel({
               <ul aria-label="To look at" className="flex flex-col gap-1.5">
                 {check.warns.map((w) => (
                   <li key={w} className="flex items-start gap-2 text-[12.5px] break-words text-muted">
-                    <span aria-hidden="true" className="mt-[7px] size-1.5 shrink-0 rounded-full bg-warning" />
+                    <span aria-hidden="true" className="mt-[7px] size-1.5 shrink-0 bg-warning" />
                     <span className="min-w-0">{w}</span>
                   </li>
                 ))}

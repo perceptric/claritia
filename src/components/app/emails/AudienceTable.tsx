@@ -92,7 +92,7 @@ export function ColumnsMenu({
                 key={o.key}
                 on={on.has(o.key)}
                 onChange={() => toggle(o.key)}
-                className="w-full rounded-md px-2 py-1.5 hover:bg-hover"
+                className="w-full px-2 py-1.5 hover:bg-hover"
               >
                 {o.label}
               </Checkbox>
@@ -167,7 +167,7 @@ export function EditCell({
             setEditing(false);
           }
         }}
-        className="-mx-2 h-8 w-[calc(100%+16px)] min-w-24 rounded-md bg-card px-2 text-[13px] text-ink shadow-focus outline-none"
+        className="-mx-2 h-8 w-[calc(100%+16px)] min-w-24 bg-card px-2 text-[13px] text-ink shadow-focus outline-none"
       />
     );
   return (
@@ -179,7 +179,7 @@ export function EditCell({
         setEditing(true);
       }}
       aria-label={`${label}: ${value || "empty"}. Edit`}
-      className="group -mx-2 flex min-h-8 w-[calc(100%+16px)] items-center rounded-md px-2 text-left text-[13px] break-words text-ink hover:shadow-input"
+      className="group -mx-2 flex min-h-8 w-[calc(100%+16px)] items-center px-2 text-left text-[13px] break-words text-ink hover:shadow-input"
     >
       {value || <span className="text-faint opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100 group-focus-visible:opacity-100">Add</span>}
     </button>
@@ -293,7 +293,7 @@ export function PersonSheet({
     extra: React.InputHTMLAttributes<HTMLInputElement> = {},
   ) => (
     <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-[12px] font-medium text-muted">{label}</span>
+      <span className="label-mono">{label}</span>
       <Input value={f[k]} onChange={set(k)} {...extra} />
     </label>
   );
@@ -326,7 +326,7 @@ export function PersonSheet({
         </div>
         {person ? (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-muted">Email</span>
+            <span className="label-mono">Email</span>
             <span className="text-[13.5px] wrap-anywhere text-ink">
               {person.email}
             </span>

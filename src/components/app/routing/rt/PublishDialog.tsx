@@ -130,20 +130,20 @@ export function PublishDialog({
       {!rev && !error ? <Loading /> : null}
       {rev ? (
         <div className="flex flex-col gap-2.5 text-[13px]">
-          <span className="text-[12px] font-medium text-muted">Changes</span>
+          <span className="text-[12px] font-normal text-muted">Changes</span>
           <div>
             {(changes.length ? changes : ["No changes"]).map((c, i) => (
-              <Line key={i} icon={<span className="size-[5px] rounded-full border border-ink" />}>
+              <Line key={i} icon={<span className="size-[5px] border border-ink" />}>
                 {c}
               </Line>
             ))}
             {rev.semantics.map((c, i) => (
-              <Line key={`s${i}`} icon={<span className="size-[5px] rounded-full bg-muted" />} className="pl-4 text-body">
+              <Line key={`s${i}`} icon={<span className="size-[5px] bg-muted" />} className="pl-4 text-body">
                 {c}
               </Line>
             ))}
           </div>
-          <span className="text-[12px] font-medium text-muted">Checks</span>
+          <span className="text-[12px] font-normal text-muted">Checks</span>
           <div>
             {rev.errors.map((e, i) => (
               <Line key={`e${i}`} icon={<Warn size={13} />} className="text-warning">

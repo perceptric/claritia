@@ -202,7 +202,7 @@ function Campaigns({ sb, session, ws, navigate }: ViewProps) {
           <GroupCards sb={sb} ws={ws.id} me={session.user?.id ?? ""} show={show} onOpen={(id) => navigate("emails", `campaigns/group/${id}`)} />
         </>
       ) : null}
-      <div className={`overflow-x-auto rounded-lg bg-card shadow-rest ${list.data.length && view === "list" ? "" : "hidden"}`}>
+      <div className={`overflow-x-auto bg-card shadow-rest ${list.data.length && view === "list" ? "" : "hidden"}`}>
         <table className="w-full min-w-[900px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
           <thead>
             <tr>
@@ -232,7 +232,7 @@ function Campaigns({ sb, session, ws, navigate }: ViewProps) {
                         e.stopPropagation();
                         navigate("emails", `campaigns/${c.id}`);
                       }}
-                      className="font-medium break-words text-ink"
+                      className="font-normal break-words text-ink"
                     >
                       {c.name}
                     </a>
@@ -251,7 +251,7 @@ function Campaigns({ sb, session, ws, navigate }: ViewProps) {
                 <Td className="tabular-nums">{c.sent ? n(c.sent) : "—"}</Td>
                 <Td className="tabular-nums">{c.sent ? pct(c.opened, c.delivered || c.sent) : "—"}</Td>
                 <Td className="tabular-nums">{c.sent ? pct(c.clicked, c.delivered || c.sent) : "—"}</Td>
-                <Td className={`tabular-nums ${c.meetings ? "font-medium text-signal-text" : ""}`}>{c.sent ? n(c.meetings) : "—"}</Td>
+                <Td className={`tabular-nums ${c.meetings ? "font-normal text-signal-text" : ""}`}>{c.sent ? n(c.meetings) : "—"}</Td>
                 <Td className="tabular-nums">{c.sent ? n(c.forms) : "—"}</Td>
                 <Td className="tabular-nums">{c.sent ? n(c.unsubscribed) : "—"}</Td>
                 <Td className="pr-3">
@@ -311,9 +311,9 @@ function CampaignStudio(props: ViewProps & { emailId: string }) {
 
 function Versions({ versions, by }: { versions: ResultVersion[]; by: "clicks" | "opens" }) {
   return (
-    <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
+    <div className="overflow-x-auto bg-card shadow-rest">
       <div className="border-b border-line px-4 py-3">
-        <span className="text-[14px] font-medium text-ink">A/B test</span>
+        <span className="text-[14px] font-normal text-ink">A/B test</span>
       </div>
       <table className="w-full min-w-[520px] text-[13px]">
         <thead>
@@ -330,7 +330,7 @@ function Versions({ versions, by }: { versions: ResultVersion[]; by: "clicks" | 
             <tr key={v.key} className="border-t border-line">
               <Td className="pl-4">
                 <span className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-ink">{v.key}</span>
+                  <span className="font-normal text-ink">{v.key}</span>
                   {v.winner ? (
                     <Badge tone="green" dot>
                       Winner
@@ -340,8 +340,8 @@ function Versions({ versions, by }: { versions: ResultVersion[]; by: "clicks" | 
               </Td>
               <Td className="break-words text-ink">{v.subject}</Td>
               <Td className="tabular-nums">{n(v.sent)}</Td>
-              <Td className={`tabular-nums ${by === "opens" ? "font-medium text-ink" : ""}`}>{pct(v.opened, v.sent)}</Td>
-              <Td className={`tabular-nums ${by === "clicks" ? "font-medium text-ink" : ""}`}>{pct(v.clicked, v.sent)}</Td>
+              <Td className={`tabular-nums ${by === "opens" ? "font-normal text-ink" : ""}`}>{pct(v.opened, v.sent)}</Td>
+              <Td className={`tabular-nums ${by === "clicks" ? "font-normal text-ink" : ""}`}>{pct(v.clicked, v.sent)}</Td>
             </tr>
           ))}
         </tbody>
@@ -370,10 +370,10 @@ function Results({ sb, ws, navigate, emailId }: ViewProps & { emailId: string })
   const base = c.delivered || c.sent;
   const top = Math.max(1, ...d.links.map((l) => l.people));
   const people = (title: string, list: ResultPerson[]) => (
-    <div className="flex min-w-0 flex-1 basis-[320px] flex-col rounded-lg bg-card shadow-rest">
+    <div className="flex min-w-0 flex-1 basis-[320px] flex-col bg-card shadow-rest">
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-        <span className="text-[14px] font-medium text-ink">{title}</span>
-        <span className="text-[12.5px] text-muted tabular-nums">{n(list.length)}</span>
+        <span className="text-[14px] font-normal text-ink">{title}</span>
+        <span className="label-mono tabular-nums">{n(list.length)}</span>
       </div>
       {list.length ? (
         list.map((p, i) => (
@@ -419,8 +419,8 @@ function Results({ sb, ws, navigate, emailId }: ViewProps & { emailId: string })
           {people("Filled a form", d.filled)}
         </div>
         {d.links.length ? (
-          <div className="rounded-lg bg-card px-4 py-3 shadow-rest">
-            <span className="text-[14px] font-medium text-ink">Clicks by link</span>
+          <div className="bg-card px-4 py-3 shadow-rest">
+            <span className="text-[14px] font-normal text-ink">Clicks by link</span>
             <div className="mt-3 flex flex-col gap-3">
               {d.links.map((l, i) => (
                 <div key={i} className="flex flex-col gap-1.5">
@@ -433,8 +433,8 @@ function Results({ sb, ws, navigate, emailId }: ViewProps & { emailId: string })
                       {l.clicks !== undefined ? ` · ${n(l.clicks)} ${l.clicks === 1 ? "click" : "clicks"}` : ""}
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-signal-pale">
-                    <div className="h-1.5 rounded-full bg-signal" style={{ width: `${Math.round((l.people / top) * 100)}%` }} />
+                  <div className="h-1.5 bg-signal-pale">
+                    <div className="h-1.5 bg-signal" style={{ width: `${Math.round((l.people / top) * 100)}%` }} />
                   </div>
                 </div>
               ))}
@@ -475,8 +475,8 @@ function Describe({ sb, session, ws, navigate, onDone }: Pick<ViewProps, "sb" | 
     }
   };
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-card p-3 shadow-rest">
-      <label htmlFor="describe-automation" className="flex items-center gap-1.5 text-[13px] font-medium text-ink">
+    <div className="flex flex-col gap-2 bg-card p-3 shadow-rest">
+      <label htmlFor="describe-automation" className="flex items-center gap-1.5 text-[13px] font-normal text-ink">
         <AiMark size={13} />
         Describe a workflow
       </label>
@@ -489,7 +489,7 @@ function Describe({ sb, session, ws, navigate, onDone }: Pick<ViewProps, "sb" | 
         }}
         rows={3}
         placeholder="When someone signs up for the workshop, send what to bring two days before. Stop if they book a private class."
-        className="w-full resize-none rounded-md bg-card px-3 py-2 text-[13.5px] text-ink shadow-input outline-none"
+        className="w-full resize-none bg-card px-3 py-2 text-[13.5px] text-ink shadow-input outline-none"
       />
       <ErrorNote message={error} />
       <div className="flex flex-wrap justify-end gap-2">
@@ -712,7 +712,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
       {role === "owner" && held.data?.length ? (
         <ul aria-label="Imports waiting for an owner" className="mb-3 flex flex-col gap-2">
           {held.data.map((h) => (
-            <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-card px-4 py-2.5 shadow-rest">
+            <li key={h.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 bg-card px-4 py-2.5 shadow-rest">
               <span className="min-w-0 flex-1 text-[13px] break-words text-ink">
                 {n(h.people.length)} {h.people.length === 1 ? "person" : "people"} for {lists.data?.find((l) => l.id === h.list_id)?.name ?? "a list"}, imported without consent
               </span>
@@ -739,9 +739,9 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
           }}
           options={[{ value: "everyone", label: "Everyone", hint: `${n(total.data)} ${total.data === 1 ? "person" : "people"}` }, ...lists.data.map((l) => ({ value: l.id, label: l.name, hint: `${n(l.members)} ${l.members === 1 ? "person" : "people"}`, group: "Lists" }))]}
           menuWidth={260}
-          className="h-8 min-w-[200px] rounded-full bg-card px-3.5 text-[12.5px] font-medium text-ink shadow-chip"
+          className="h-8 min-w-[200px] bg-card px-3.5 text-[12.5px] font-normal text-ink shadow-chip"
         />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, email or phone" aria-label="Search people" className="h-8 w-full max-w-xs min-w-0 rounded-md bg-card px-3 text-[13px] text-ink shadow-input outline-none" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, email or phone" aria-label="Search people" className="h-8 w-full max-w-xs min-w-0 bg-card px-3 text-[13px] text-ink shadow-input outline-none" />
         <span className="flex-1" />
         <ColumnsMenu on={cols} toggle={toggleCol} />
         {list ? (
@@ -761,8 +761,8 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
       {list ? <FillsFrom key={list.id} sb={sb} ws={ws.id} list={list} /> : null}
       {list ? <ListCheckBar key={`check:${list.id}`} sb={sb} ws={ws.id} list={list} owner={role === "owner"} onChanged={() => void people.reload()} /> : null}
       {picked.size ? (
-        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-card px-3 py-2 shadow-rest">
-          <span className="text-[13px] font-medium text-ink tabular-nums">{n(picked.size)} picked</span>
+        <div className="mb-3 flex flex-wrap items-center gap-2 bg-card px-3 py-2 shadow-rest">
+          <span className="text-[13px] font-normal text-ink tabular-nums">{n(picked.size)} picked</span>
           {lists.data.filter((l) => l.id !== listId).length ? (
             <Select<string>
               ariaLabel="Add to a list"
@@ -772,7 +772,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
               onChange={(id) => void addTo(id)}
               options={lists.data.filter((l) => l.id !== listId).map((l) => ({ value: l.id, label: l.name }))}
               menuWidth={220}
-              className="h-7 rounded-full bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+              className="h-7 bg-card px-3 text-[12.5px] font-normal text-ink shadow-chip"
             />
           ) : null}
           {listId ? (
@@ -786,7 +786,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
           </Button>
         </div>
       ) : null}
-      <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
+      <div className="overflow-x-auto bg-card shadow-rest">
         <table className="w-full min-w-[860px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
           <thead>
             <tr>
@@ -914,9 +914,9 @@ function Voice({ sb, ws }: ViewProps) {
     setState("saved");
   };
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-card p-4 shadow-rest">
+    <div className="flex flex-col gap-2 bg-card p-4 shadow-rest">
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="brand-voice" className="flex items-center gap-1.5 text-[14px] font-medium text-ink">
+        <label htmlFor="brand-voice" className="flex items-center gap-1.5 text-[14px] font-normal text-ink">
           <AiMark size={13} />
           Voice
         </label>
@@ -933,7 +933,7 @@ function Voice({ sb, ws }: ViewProps) {
         onBlur={() => void save()}
         rows={4}
         placeholder="Warm and calm. Short sentences. Speaks to one person by first name. No hype words."
-        className="w-full resize-none rounded-md bg-card px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none"
+        className="w-full resize-none bg-card px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none"
       />
       <ErrorNote message={error} />
     </div>

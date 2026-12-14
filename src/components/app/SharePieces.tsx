@@ -34,7 +34,7 @@ export function LinkRow({ url, disabled = false, primary = true }: { url: string
   const shown = url.replace(/^https?:\/\//, "");
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <a href={disabled ? undefined : url} target="_blank" rel="noopener" data-share-link className="min-w-0 flex-1 basis-[240px] truncate rounded-[6px] border border-line bg-paper px-3 py-[7px] font-mono text-[12.5px] text-ink hover:border-line-strong" title={url}>
+      <a href={disabled ? undefined : url} target="_blank" rel="noopener" data-share-link className="min-w-0 flex-1 basis-[240px] truncate border border-line bg-paper px-3 py-[7px] font-mono text-[12.5px] text-ink hover:border-line-strong" title={url}>
         {shown}
       </a>
       <Button size="sm" variant={primary ? "primary" : "ghost"} disabled={disabled} onClick={() => void copy("link", url)}>
@@ -54,7 +54,7 @@ export function LinkRow({ url, disabled = false, primary = true }: { url: string
 export function CodeBox({ code, label = "Code", bar, embed = false, tall = false }: { code: string; label?: string; bar?: React.ReactNode; embed?: boolean; tall?: boolean }) {
   const { done, copy } = useCopied();
   return (
-    <div className="overflow-hidden rounded-[10px] bg-card shadow-rest">
+    <div className="overflow-hidden bg-card shadow-rest">
       <div className="flex items-start gap-2 border-b border-line px-3 py-2">
         <div className="flex min-h-[28px] min-w-0 flex-1 items-center">{bar ?? <span className="font-mono text-[11px] tracking-[0.04em] text-muted uppercase">{label}</span>}</div>
         <Button size="sm" variant="ghost" onClick={() => void copy("code", code)}>
@@ -70,7 +70,7 @@ export function CodeBox({ code, label = "Code", bar, embed = false, tall = false
 }
 
 const PlatMark = ({ p }: { p: (typeof PLATS)[number] }) =>
-  p.domain ? <BrandLogo domain={p.domain} name={p.l} size={18} /> : <span className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-[5px] bg-paper-deep font-mono text-[9px] text-body">&lt;/&gt;</span>;
+  p.domain ? <BrandLogo domain={p.domain} name={p.l} size={18} /> : <span className="inline-flex size-[18px] shrink-0 items-center justify-center bg-paper-deep font-mono text-[9px] text-body">&lt;/&gt;</span>;
 
 /**
  * The site builder, as a dropdown in the code's bar: its logo and name, each builder's steps as the gray line under it,
@@ -84,7 +84,7 @@ export function BuilderPick({ value, onChange }: { value: Plat; onChange: (v: Pl
       ariaLabel="Site builder"
       down
       menuWidth={320}
-      className="h-[28px] rounded-full border border-line px-[8px] text-[12.5px] text-ink hover:border-line-strong"
+      className="h-[28px] border border-line px-[8px] text-[12.5px] text-ink hover:border-line-strong"
       shown={
         <span className="inline-flex h-[26px] items-center gap-[7px] align-middle leading-none">
           <PlatMark p={cur} />
@@ -101,15 +101,15 @@ export function BuilderPick({ value, onChange }: { value: Plat; onChange: (v: Pl
 export function EmbedSteps({ plat, over, what = "form" }: { plat: Plat; over: boolean; what?: string }) {
   const p = PLATS.find((x) => x.v === plat) ?? PLATS[0]!;
   return (
-    <div data-embed-steps="" className="rounded-[10px] bg-card px-4 py-3.5 shadow-rest">
-      <div className="mb-2.5 flex min-w-0 flex-wrap items-center gap-2 text-[13px] font-medium text-ink">
+    <div data-embed-steps="" className="bg-card px-4 py-3.5 shadow-rest">
+      <div className="mb-2.5 flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-ink">
         <PlatMark p={p} />
         {p.v === "html" ? `Add the ${what} to your site` : `Add the ${what} in ${p.l}`}
       </div>
       <ol className="m-0 flex list-none flex-col gap-2 p-0">
         {embedSteps(plat, over).map((s, i) => (
           <li key={i} className="flex min-w-0 items-start gap-2.5 text-[13px] leading-[1.5] text-body">
-            <span className="mt-[1px] inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-paper-deep text-[11px] font-medium text-ink">{i + 1}</span>
+            <span className="mt-[1px] inline-flex size-[18px] shrink-0 items-center justify-center bg-chip font-mono text-[11px] text-ink">{i + 1}</span>
             <span className="min-w-0 wrap-break-word">{s}</span>
           </li>
         ))}
@@ -139,12 +139,12 @@ export function SitePreview({ code, after = "", still = false, label, height = 3
     return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:${t.bg};color:${t.ink};font:14px/1.5 Inter,system-ui,sans-serif}.site{max-width:720px;margin:0 auto;padding:22px 24px 40px}.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}button[data-claritia-open],a[data-claritia-book]{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;border:0;background:${t.ink};color:${t.bg};font:500 13px Inter,system-ui,sans-serif;text-decoration:none;margin:6px 0 18px;cursor:pointer}</style></head><body><div class="site"><div class="nav">${bar("90px", 14, t.line)}<div style="display:flex;gap:14px">${bar("40px", 8)}${bar("40px", 8)}${bar("40px", 8)}</div></div>${bar("58%", 22, t.line)}${bar("88%")}${bar("72%")}<div style="height:12px"></div>${code}<div style="height:16px"></div>${bar("80%")}${bar("64%")}${bar("76%")}</div><script>customElements.whenDefined("claritia-form").then(function(){setTimeout(function(){${after}},700)});</script></body></html>`;
   }, [code, after]);
   return (
-    <div className="overflow-hidden rounded-[10px] bg-card shadow-rest">
+    <div className="overflow-hidden bg-card shadow-rest">
       <div aria-hidden="true" className="flex h-[30px] items-center gap-[6px] border-b border-line bg-paper px-[12px]">
-        <i className="size-[8px] rounded-full bg-line-strong" />
-        <i className="size-[8px] rounded-full bg-line-strong" />
-        <i className="size-[8px] rounded-full bg-line-strong" />
-        <span className="mx-auto h-[14px] w-[40%] rounded-full bg-paper-deep" />
+        <i className="size-[8px] bg-line-strong" />
+        <i className="size-[8px] bg-line-strong" />
+        <i className="size-[8px] bg-line-strong" />
+        <span className="mx-auto h-[14px] w-[40%] bg-paper-deep" />
       </div>
       {doc ? <iframe title={label} srcDoc={doc} data-site-preview="" style={{ height }} className={`block w-full border-0 ${still ? "pointer-events-none" : ""}`} /> : <div style={{ height }} />}
     </div>

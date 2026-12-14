@@ -71,20 +71,20 @@ export function EmailStylePanel({
     if (c) setLevel({ kind: "class", id: c.id });
   };
   const chip = (active: boolean, tone: "ink" | "sky" | "muted") =>
-    `press inline-flex h-6 max-w-full items-center gap-1 rounded-full px-2.5 text-[12px] font-medium transition-colors duration-[140ms] ${
+    `press inline-flex h-6 max-w-full items-center gap-1 px-2.5 text-[12px] font-normal transition-colors duration-[140ms] ${
       active ? (tone === "sky" ? "bg-sky text-paper" : "bg-ink text-paper") : tone === "sky" ? "bg-sky-wash text-sky" : "bg-paper-deep text-body hover:text-ink"
     }`;
   return (
     <div className="flex flex-col">
       <div className="flex flex-col gap-2.5 border-b border-line px-3 py-3">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="max-w-[45%] truncate text-[12.5px] font-medium text-ink">{KIND_LABEL[kind] ?? emailPartDef(parts[0]!).label}</span>
+          <span className="max-w-[45%] truncate text-[12.5px] font-normal text-ink">{KIND_LABEL[kind] ?? emailPartDef(parts[0]!).label}</span>
           <span className="min-w-0 flex-1">
             <Select<EmailPartKey> value={p} options={parts.map((x) => ({ value: x, label: emailPartDef(x).label }))} onChange={onPart} ariaLabel="Part" className={PICK} />
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[12px] text-muted">{bp === "base" ? "Desktop" : "Phone"}</span>
+          <span className="label-mono">{bp === "base" ? "Desktop" : "Phone"}</span>
           <span className="min-w-0 flex-1">
             <Select<string>
               value={state ?? ""}
@@ -98,7 +98,7 @@ export function EmailStylePanel({
               className={PICK}
             />
           </span>
-          <button type="button" aria-label="Reset this part" title="Reset this part" onClick={() => onEdit(resetEmailPart(e, level, id, p))} className="press flex size-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
+          <button type="button" aria-label="Reset this part" title="Reset this part" onClick={() => onEdit(resetEmailPart(e, level, id, p))} className="press flex size-7 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink">
             <Refresh size={13} />
           </button>
         </div>
@@ -124,7 +124,7 @@ export function EmailStylePanel({
               })
             : null}
           {hasKit ? (
-            <button type="button" aria-label="Add a class" title="Add a class" onClick={() => void add()} className="press inline-flex h-6 items-center gap-1 rounded-full border border-dashed border-line-strong px-2 text-[12px] text-muted hover:border-ink hover:text-ink">
+            <button type="button" aria-label="Add a class" title="Add a class" onClick={() => void add()} className="press inline-flex h-6 items-center gap-1 border border-dashed border-line-strong px-2 text-[12px] text-muted hover:border-ink hover:text-ink">
               <Plus size={11} />
               Class
             </button>

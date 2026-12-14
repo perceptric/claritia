@@ -13,27 +13,27 @@ const NAV = [
 /** The public site's top bar. */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-line bg-card">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-4 md:px-6">
         <Link href="/" aria-label="Claritia home" className="shrink-0">
           <Logo />
         </Link>
         <nav className="hidden items-center gap-1 text-[14px] md:flex">
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 font-medium text-muted transition-colors hover:text-ink">
+            <Link key={n.href} href={n.href} className="px-3 py-2 text-muted transition-colors hover:text-ink">
               {n.label}
             </Link>
           ))}
         </nav>
         <div className="flex items-center gap-2 text-[14px]">
-          <a href={APP_URL} className="hidden rounded-md px-3 py-2 font-medium text-muted hover:text-ink sm:block">
+          <a href={APP_URL} className="hidden h-9 items-center bg-paper px-3.5 text-ink hover:bg-chip sm:inline-flex">
             Sign in
           </a>
-          <a href={APP_URL} className="group inline-flex h-9 items-center gap-1.5 rounded-md bg-ink px-4 font-medium text-white transition-colors hover:bg-[#2b2b29]">
+          <a href={APP_URL} className="key inline-flex h-9 items-center gap-3 bg-brand px-3.5 tracking-[0.01em] text-on-brand hover:bg-brand-hover">
             Start free
-            <span className="transition-transform group-hover:translate-x-0.5" aria-hidden="true">
-              →
-            </span>
+            <svg width="13" height="14" viewBox="0 0 13 14" fill="currentColor" aria-hidden="true">
+              <path d="M10 7L5 2L5 12Z" />
+            </svg>
           </a>
         </div>
       </div>
@@ -50,11 +50,11 @@ const FOOTER: { title: string; links: [string, string][] }[] = [
 /** The public site's footer. */
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line bg-white">
+    <footer className="border-t border-line bg-card">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)] md:px-6">
         <div className="space-y-4">
           <Logo />
-          <p className="max-w-xs text-[14px] leading-relaxed text-muted">Tests that write and fix themselves. Built for teams who would rather ship than babysit a test suite.</p>
+          <p className="max-w-xs text-[14px] leading-relaxed text-body">Forms that turn visitors into leads, meetings that book them, and workflows that follow up.</p>
         </div>
         {FOOTER.map((col) => (
           <div key={col.title}>

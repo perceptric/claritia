@@ -16,7 +16,7 @@ const TOOLS: { cmd: Cmd; label: string; face: React.ReactNode }[] = [
   { cmd: "underline", label: "Underline", face: <span className="underline underline-offset-2">U</span> },
   { cmd: "strikeThrough", label: "Strikethrough", face: <span className="line-through">S</span> },
   { cmd: "insertUnorderedList", label: "Bulleted list", face: <ListIcon size={14} /> },
-  { cmd: "insertOrderedList", label: "Numbered list", face: <span className="text-[11.5px] font-semibold tabular-nums">1.</span> },
+  { cmd: "insertOrderedList", label: "Numbered list", face: <span className="text-[11.5px] tabular-nums">1.</span> },
 ];
 
 export function WelcomeEditor({ value, disabled, placeholder, onChange }: { value: string; disabled?: boolean; placeholder?: string; onChange: (html: string) => void }) {
@@ -75,10 +75,10 @@ export function WelcomeEditor({ value, disabled, placeholder, onChange }: { valu
   };
 
   const btn = (picked: boolean) =>
-    `press inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13px] transition-colors duration-[140ms] disabled:opacity-45 ${picked ? "bg-signal-soft text-signal-text" : "text-muted hover:bg-hover hover:text-ink"}`;
+    `press inline-flex h-7 min-w-7 items-center justify-center px-1.5 text-[13px] transition-colors duration-[140ms] disabled:opacity-45 ${picked ? "bg-chip text-ink" : "text-muted hover:bg-hover hover:text-ink"}`;
 
   return (
-    <div className={`flex flex-col overflow-hidden rounded-md bg-card shadow-input ${disabled ? "opacity-60" : ""}`}>
+    <div className={`flex flex-col overflow-hidden bg-card shadow-input ${disabled ? "opacity-60" : ""}`}>
       <div role="toolbar" aria-label="Text style" className="flex flex-wrap items-center gap-0.5 border-b border-line px-1.5 py-1">
         {TOOLS.map((t) => (
           <button key={t.cmd} type="button" disabled={disabled} aria-label={t.label} title={t.label} aria-pressed={!!on[t.cmd]} className={btn(!!on[t.cmd])} onMouseDown={(e) => e.preventDefault()} onClick={() => run(t.cmd)}>

@@ -66,7 +66,7 @@ export function FormHeader({
   actionRef?: React.RefObject<HTMLButtonElement | null>;
 }) {
   return (
-    <header className="flex min-h-[48px] shrink-0 flex-wrap items-center gap-x-[8px] border-b border-line pr-[12px] pl-[16px] text-[14px] font-medium">
+    <header className="flex min-h-[48px] shrink-0 flex-wrap items-center gap-x-[8px] border-b border-line pr-[12px] pl-[16px] text-[14px] font-normal">
       <button type="button" onClick={() => navigate("forms")} className="inline-flex h-[48px] shrink-0 items-center gap-[6px] font-normal text-muted transition-colors duration-[120ms] hover:text-ink">
         <Ic n="form" />
         <span className="max-[860px]:hidden">Forms</span>
@@ -102,7 +102,7 @@ export function FormHeader({
       <button ref={actionRef} type="button" data-form-action className={BTN} disabled={action.disabled} onClick={action.onClick} aria-label={action.problems ? `${action.label}, ${action.problems} ${action.problems === 1 ? "problem" : "problems"} to fix` : undefined}>
         {action.busy ? <Spinner size={12} /> : null}
         {action.label}
-        {action.problems ? <span className="-mr-[4px] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose px-[5px] text-[11px] font-semibold text-card">{action.problems}</span> : null}
+        {action.problems ? <span className="-mr-[4px] inline-flex h-[18px] min-w-[18px] items-center justify-center bg-rose px-[5px] text-[11px] font-normal text-card">{action.problems}</span> : null}
       </button>
     </header>
   );
@@ -123,7 +123,7 @@ export function FormCheck({ anchor, issues, onGo, onClose }: { anchor: HTMLEleme
         {rows.length ? (
           rows.map((i, n) => (
             <div key={`${i.text}${n}`} className="grid grid-cols-[8px_minmax(0,1fr)_auto] items-start gap-[10px] border-t border-line px-[8px] py-[9px] text-[12.5px] leading-[1.45] text-ink">
-              <span className={`mt-[5px] size-[8px] rounded-full ${i.level === "error" ? "bg-rose" : "bg-faint"}`} />
+              <span className={`mt-[5px] size-[8px] ${i.level === "error" ? "bg-rose" : "bg-faint"}`} />
               <span>{i.text}</span>
               {i.go ? (
                 <button type="button" className={GHOST_SM} onClick={() => (onClose(), onGo(i.go!))}>
@@ -163,7 +163,7 @@ function NameInput({ value, onChange }: { value: string; onChange: (v: string) =
       }}
       onBlur={() => !text.trim() && setText(value)}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      className="-mx-[4px] max-w-[32vw] min-w-[60px] rounded-[4px] bg-transparent px-[4px] py-[2px] text-[14px] font-medium text-ink outline-none [field-sizing:content] hover:bg-hover focus:bg-hover max-[860px]:max-w-[46vw]"
+      className="-mx-[4px] max-w-[32vw] min-w-[60px] bg-transparent px-[4px] py-[2px] text-[14px] font-normal text-ink outline-none [field-sizing:content] hover:bg-hover focus:bg-hover max-[860px]:max-w-[46vw]"
     />
   );
 }

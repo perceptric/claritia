@@ -202,7 +202,7 @@ export function Sidebar(p: SidebarProps) {
     <div className={`relative shrink-0 transition-[width] duration-200 md:h-full ${pinned ? "md:w-60" : "md:w-[68px]"}`}>
     <aside
       {...peekOn}
-      className={`flex flex-col gap-2.5 p-3 transition-[width] duration-200 md:absolute md:inset-y-0 md:left-0 md:z-40 md:py-4 ${wide ? "md:w-60" : "md:w-[68px]"} ${peek && !pinned ? "bg-paper-deep md:border-r md:border-line" : ""}`}
+      className={`flex flex-col gap-2.5 p-3 transition-[width] duration-200 md:absolute md:inset-y-0 md:left-0 md:z-40 md:py-4 ${wide ? "md:w-60" : "md:w-[68px]"} ${peek && !pinned ? "bg-card md:border-r md:border-line" : ""}`}
     >
       {/* The mark and the name, never cut; the workspace on its own line, in full. Folded to icons: the mark alone. */}
       <div className={`flex flex-col gap-1 px-2 ${md("md:items-center")}`}>
@@ -210,7 +210,7 @@ export function Sidebar(p: SidebarProps) {
         {p.wsName && (p.workspaces?.length ?? 0) > 1 && p.onPickWorkspace ? (
           <WorkspaceSwitch name={p.wsName} current={p.wsId ?? ""} workspaces={p.workspaces!} onPick={p.onPickWorkspace} className={`flex ${md("md:hidden")}`} />
         ) : p.wsName ? (
-          <span className={`text-[12px] leading-snug text-faint [overflow-wrap:anywhere] ${md("md:hidden")}`}>{p.wsName}</span>
+          <span className={`font-mono text-[11px] leading-snug tracking-[0.04em] text-muted uppercase [overflow-wrap:anywhere] ${md("md:hidden")}`}>{p.wsName}</span>
         ) : null}
       </div>
       <CreateButton items={p.create} rail={rail} />
@@ -218,11 +218,11 @@ export function Sidebar(p: SidebarProps) {
         type="button"
         onClick={p.onSearch}
         aria-label="Search"
-        className={`hidden h-8 items-center gap-2 rounded-md bg-card px-2.5 text-[13px] text-muted shadow-chip transition-[color,box-shadow] duration-[150ms] hover:text-ink hover:shadow-pill md:flex ${md("md:justify-center")}`}
+        className={`hidden h-8 items-center gap-2 bg-card px-2.5 text-[13px] text-muted shadow-input transition-[color,box-shadow] duration-[150ms] hover:text-ink hover:shadow-input-hover md:flex ${md("md:justify-center")}`}
       >
         <Search size={14} />
         <span className={`flex-1 whitespace-nowrap text-left ${md("md:hidden")}`}>Search</span>
-        <kbd className={`text-[12px] text-faint ${md("md:hidden")}`}>⌘K</kbd>
+        <kbd className={`font-mono text-[11px] text-faint ${md("md:hidden")}`}>⌘K</kbd>
       </button>
       <nav aria-label="Main" className="-mx-1 flex gap-1 overflow-x-auto px-1 md:mt-3 md:min-h-0 md:flex-1 md:flex-col md:gap-0.5 md:overflow-y-auto md:overflow-x-hidden">
         {NAV.filter((n) => !n.section || NAV.find((m) => m.section === n.section) === n).map((n) => {
@@ -250,9 +250,9 @@ export function Sidebar(p: SidebarProps) {
                       type="button"
                       aria-expanded={!shut}
                       onClick={() => toggleSection(sec)}
-                      className="hidden h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] text-body transition-[background-color,color] duration-[150ms] hover:bg-hover hover:text-ink md:flex"
+                      className="hidden h-8 shrink-0 items-center gap-2.5 px-2 font-mono text-[11px] tracking-[0.04em] text-muted uppercase transition-[background-color,color] duration-[150ms] hover:bg-hover hover:text-ink md:flex"
                     >
-                      <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center ${shut && inside ? "text-signal" : "text-muted"}`}>
+                      <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center ${shut && inside ? "text-ink" : "text-faint"}`}>
                         {sec === "meetings" ? <CalendarIcon size={14} /> : <Mail size={14} />}
                       </span>
                       <span className="whitespace-nowrap">{SECTION_LABEL[sec]}</span>
@@ -280,15 +280,15 @@ export function Sidebar(p: SidebarProps) {
           <Avatar label={p.email} size={28} />
         </span>
         <span className={`flex-1 ${md("md:hidden")}`} />
-        <button type="button" aria-label={p.theme === "dark" ? "Light mode" : "Dark mode"} title={p.theme === "dark" ? "Light mode" : "Dark mode"} onClick={p.onTheme} className="press rounded-full p-2 text-muted hover:bg-hover hover:text-ink">
+        <button type="button" aria-label={p.theme === "dark" ? "Light mode" : "Dark mode"} title={p.theme === "dark" ? "Light mode" : "Dark mode"} onClick={p.onTheme} className="press p-2 text-muted hover:bg-hover hover:text-ink">
           {p.theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
         </button>
-        <button type="button" aria-label="Sign out" title="Sign out" onClick={p.onSignOut} className="press rounded-full p-2 text-muted hover:bg-hover hover:text-ink">
+        <button type="button" aria-label="Sign out" title="Sign out" onClick={p.onSignOut} className="press p-2 text-muted hover:bg-hover hover:text-ink">
           <LogOut size={15} />
         </button>
-        <button type="button" aria-label={pinned ? "Collapse the sidebar" : "Keep the sidebar open"} title={pinned ? "Collapse the sidebar" : "Keep the sidebar open"} aria-expanded={pinned} onClick={toggleRail} className={`press rounded-full p-2 text-muted hover:bg-hover hover:text-ink ${wideScreen && wide ? "block" : "hidden"}`}>
+        <button type="button" aria-label={pinned ? "Collapse the sidebar" : "Keep the sidebar open"} title={pinned ? "Collapse the sidebar" : "Keep the sidebar open"} aria-expanded={pinned} onClick={toggleRail} className={`press p-2 text-muted hover:bg-hover hover:text-ink ${wideScreen && wide ? "block" : "hidden"}`}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="16" rx="2" />
+            <rect x="3" y="4" width="18" height="16" />
             <path d="M9 4v16" />
             <path d={pinned ? "m16 10-2 2 2 2" : "m13 10 2 2-2 2"} />
           </svg>
@@ -313,16 +313,16 @@ function NavLink({ n, on, count, dot, navigate, icon, preload, rail }: { n: NavI
       onFocus={preload ? () => preload(n.route as Route) : undefined}
       aria-current={on ? "page" : undefined}
       title={n.label}
-      className={`flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-card font-medium text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
+      className={`flex h-8 shrink-0 items-center gap-2.5 px-2 text-[14px] transition-[background-color,color] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-chip text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
     >
-      <span aria-hidden="true" className={`relative flex size-5 shrink-0 items-center justify-center ${on ? "text-signal" : "text-muted"}`}>
+      <span aria-hidden="true" className={`relative flex size-5 shrink-0 items-center justify-center ${on ? "text-ink" : "text-muted"}`}>
         {glyph}
-        {dot && rail ? <span className="absolute -top-0.5 -right-0.5 hidden size-1.5 rounded-full bg-butter md:block" /> : null}
+        {dot && rail ? <span className="absolute -top-0.5 -right-0.5 hidden size-1.5 bg-butter md:block" /> : null}
       </span>
       <span className={`whitespace-nowrap ${md("md:hidden")}`}>{n.label}</span>
-      {dot ? <span role="img" aria-label="Needs a step" title="Needs a step" className={`ml-auto size-1.5 shrink-0 rounded-full bg-butter ${md("md:hidden")}`} /> : null}
+      {dot ? <span role="img" aria-label="Needs a step" title="Needs a step" className={`ml-auto size-1.5 shrink-0 bg-butter ${md("md:hidden")}`} /> : null}
       {count ? (
-        <span className={`${dot ? "ml-1.5" : "ml-auto"} px-1 text-[12px] font-normal tabular-nums text-muted ${md("md:hidden")}`}>{count > 99 ? "99+" : count}</span>
+        <span className={`${dot ? "ml-1.5" : "ml-auto"} px-1 font-mono text-[11px] font-normal tabular-nums text-muted ${md("md:hidden")}`}>{count > 99 ? "99+" : count}</span>
       ) : null}
     </a>
   );
@@ -346,7 +346,7 @@ function CreateButton({ items, rail }: { items: CreateItem[]; rail?: boolean }) 
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="press flex h-8 items-center justify-center gap-1.5 rounded-full bg-brand px-3.5 text-[13px] font-medium text-on-brand shadow-primary transition-colors duration-[150ms] hover:bg-brand-hover"
+        className="key flex h-8 items-center justify-center gap-1.5 bg-brand px-3.5 text-[14px] font-normal tracking-[0.01em] text-on-brand hover:bg-brand-hover"
       >
         <Plus size={14} />
         <span className={rail ? "md:hidden" : ""}>Create</span>
@@ -357,7 +357,7 @@ function CreateButton({ items, rail }: { items: CreateItem[]; rail?: boolean }) 
           <div role="menu" aria-label="Create" className="flex max-h-[70vh] flex-col overflow-y-auto py-1">
             {groups.map((g) => (
               <div key={g} className="flex flex-col py-1">
-                <p className="px-3 pb-1 text-[11.5px] text-faint">{g}</p>
+                <p className="label-mono px-3 pb-1">{g}</p>
                 {items
                   .filter((i) => i.group === g)
                   .map((i) => (
@@ -370,7 +370,7 @@ function CreateButton({ items, rail }: { items: CreateItem[]; rail?: boolean }) 
                         setOpen(false);
                         i.run();
                       }}
-                      className="mx-1 flex h-8 items-center gap-2 rounded-lg px-2.5 text-left text-[13px] text-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+                      className="mx-1 flex h-8 items-center gap-2 px-2.5 text-left text-[13px] text-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
                     >
                       <Plus size={13} className="text-faint" />
                       {i.label}
@@ -395,7 +395,7 @@ function WorkspaceSwitch({ name, current, workspaces, onPick, className }: { nam
         aria-haspopup="menu"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className={`-mx-1 items-start gap-1 rounded-md px-1 py-0.5 text-left text-[12px] leading-snug text-faint hover:bg-hover hover:text-ink ${className}`}
+        className={`-mx-1 items-start gap-1 px-1 py-0.5 text-left font-mono text-[11px] leading-snug tracking-[0.04em] text-muted uppercase hover:bg-hover hover:text-ink ${className}`}
       >
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
         <ChevronDown size={12} className="mt-0.5 shrink-0" />
@@ -413,10 +413,10 @@ function WorkspaceSwitch({ name, current, workspaces, onPick, className }: { nam
                   setAnchor(null);
                   if (w.id !== current) onPick(w.id);
                 }}
-                className="mx-1 flex min-h-8 items-start gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
+                className="mx-1 flex min-h-8 items-start gap-2 px-2.5 py-1.5 text-left text-[13px] text-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
               >
                 <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{w.name}</span>
-                {w.id === current ? <Check size={13} className="mt-0.5 shrink-0 text-signal" /> : null}
+                {w.id === current ? <Check size={13} className="mt-0.5 shrink-0 text-signal-text" /> : null}
               </button>
             ))}
           </div>

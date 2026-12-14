@@ -19,7 +19,7 @@ export function Pin({ x, y, count, resolved, onOpen }: { x: number; y: number; c
       aria-label={`${count} ${count === 1 ? "comment" : "comments"}${resolved ? ", resolved" : ""}`}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => onOpen(e.currentTarget)}
-      className={`pointer-events-auto absolute flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 rounded-full px-1.5 text-[11.5px] font-medium shadow-float ${resolved ? "bg-paper-deep text-muted" : "bg-brand text-on-brand"}`}
+      className={`pointer-events-auto absolute flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 px-1.5 text-[11.5px] font-normal shadow-float ${resolved ? "bg-paper-deep text-muted" : "bg-brand text-on-brand"}`}
       style={{ left: x, top: y }}
     >
       <Message size={11} />
@@ -65,7 +65,7 @@ function CommentBox({ placeholder, submit, onSubmit, onCancel }: { placeholder: 
         rows={2}
         aria-label={placeholder}
         placeholder={placeholder}
-        className="min-h-[56px] w-full resize-none rounded-lg bg-card px-2.5 py-2 text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
+        className="min-h-[56px] w-full resize-none bg-card px-2.5 py-2 text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
       />
       <div className="flex flex-wrap justify-end gap-1.5">
         {onCancel ? (
@@ -99,7 +99,7 @@ export function ThreadCard({ comments, me, owner, onReply, onResolve, onDelete }
         {comments.map((c) => (
           <div key={c.id} className="flex min-w-0 flex-col gap-0.5">
             <div className="flex flex-wrap items-center gap-x-1.5 text-[12px]">
-              <span className="font-medium text-ink">{c.author === me ? "You" : "Teammate"}</span>
+              <span className="font-normal text-ink">{c.author === me ? "You" : "Teammate"}</span>
               <span className="text-faint">{timeAgo(c.created_at)}</span>
               {c.author === me || owner ? (
                 <button type="button" onClick={() => onDelete(c)} className="ml-auto text-muted hover:text-rose">

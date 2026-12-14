@@ -155,7 +155,7 @@ export function TestDrawer({ session, ws, d, row, body, flush, onClose }: Pick<V
             <ContactLookup session={session} ws={ws.id} value={t.contact ?? null} onChange={(c) => edit({ contact: c, ...(c?.email ? { email: c.email } : {}) })} />
           </Lbl>
           <Lbl label="Work email">
-            <input value={t.email} disabled={!!t.contact} onChange={(e) => edit({ email: e.target.value })} className="h-[30px] w-full rounded-md bg-card shadow-input px-2.5 text-ink outline-none disabled:opacity-60" />
+            <input value={t.email} disabled={!!t.contact} onChange={(e) => edit({ email: e.target.value })} className="h-[30px] w-full bg-card shadow-input px-2.5 text-ink outline-none disabled:opacity-60" />
           </Lbl>
           {used.map((f) => (
             <Lbl key={f.key} label={f.label}>
@@ -184,7 +184,7 @@ export function TestDrawer({ session, ws, d, row, body, flush, onClose }: Pick<V
                   placeholder="Unknown"
                   inputMode={f.type === "number" ? "numeric" : undefined}
                   onChange={(e) => edit({ values: { ...t.values, [f.key]: e.target.value } })}
-                  className="h-[30px] w-full rounded-md bg-card shadow-input px-2.5 text-ink outline-none placeholder:text-faint"
+                  className="h-[30px] w-full bg-card shadow-input px-2.5 text-ink outline-none placeholder:text-faint"
                 />
               )}
             </Lbl>
@@ -192,13 +192,13 @@ export function TestDrawer({ session, ws, d, row, body, flush, onClose }: Pick<V
         </div>
         <div className="flex flex-wrap gap-1.5">
           {(["Enterprise", "Returning lead", "No slots", "Needs review"] as const).map((k) => (
-            <button key={k} type="button" onClick={() => scenario(k)} className="press h-[26px] rounded-full border border-line px-2.5 text-[12px] text-ink hover:border-line-strong">
+            <button key={k} type="button" onClick={() => scenario(k)} className="press h-[26px] border border-line px-2.5 text-[12px] text-ink hover:border-line-strong">
               {k}
             </button>
           ))}
         </div>
-        <div className="flex flex-col gap-2 rounded-[10px] border border-dashed border-line-strong px-3 py-2.5">
-          <span className="text-[12px] font-medium text-muted">Simulation overrides</span>
+        <div className="flex flex-col gap-2 border border-dashed border-line-strong px-3 py-2.5">
+          <span className="text-[12px] font-normal text-muted">Simulation overrides</span>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <Lbl label="Contact owner">
               <PersonChoice label="Contact owner" value={t.contactOwner} none={t.contact ? "From the CRM" : "None"} people={d.people} full onChange={(u) => edit({ contactOwner: u })} />
@@ -231,11 +231,11 @@ export function TestDrawer({ session, ws, d, row, body, flush, onClose }: Pick<V
         <ErrorNote message={error} />
         {res && words ? (
           <div className={stale ? "opacity-45" : ""} aria-live="polite">
-            <div className="flex flex-wrap items-center gap-2.5 rounded-[10px] shadow-rest bg-paper px-3.5 py-3">
+            <div className="flex flex-wrap items-center gap-2.5 shadow-rest bg-paper px-3.5 py-3">
               {res.state === "assigned" && res.recipient ? (
                 <>
                   <Initials name={who(res.recipient)} />
-                  <b className="text-[14px] font-semibold text-ink">Suggested recipient: {who(res.recipient)}</b>
+                  <b className="text-[14px] font-normal text-ink">Suggested recipient: {who(res.recipient)}</b>
                   <Badge>{res.effect === "retained" ? "Would retain" : "Would newly assign"}</Badge>
                 </>
               ) : (
@@ -243,7 +243,7 @@ export function TestDrawer({ session, ws, d, row, body, flush, onClose }: Pick<V
                   <Badge tone="amber" dot>
                     Needs review
                   </Badge>
-                  <b className="text-[14px] font-semibold text-ink">No new assignment</b>
+                  <b className="text-[14px] font-normal text-ink">No new assignment</b>
                 </>
               )}
               {stale ? (
@@ -254,10 +254,10 @@ export function TestDrawer({ session, ws, d, row, body, flush, onClose }: Pick<V
                 </span>
               ) : null}
             </div>
-            <div className="mt-2.5 flex flex-col rounded-[10px] shadow-rest">
+            <div className="mt-2.5 flex flex-col shadow-rest">
               {words.map((w) => (
                 <div key={w.k} className="grid grid-cols-1 gap-1 border-t border-line px-3.5 py-2.5 text-[12.5px] first:border-t-0 sm:grid-cols-[110px_minmax(0,1fr)] sm:gap-3">
-                  <span className="font-medium text-muted">{w.k}</span>
+                  <span className="font-normal text-muted">{w.k}</span>
                   <span className="flex min-w-0 flex-col gap-[3px]">
                     {w.v.map((x, i) => (
                       <span key={i} className={x.faint ? "text-faint" : "text-ink"}>
@@ -278,7 +278,7 @@ export function TestDrawer({ session, ws, d, row, body, flush, onClose }: Pick<V
 
 function Lbl({ label, full, children }: { label: string; full?: boolean; children: React.ReactNode }) {
   return (
-    <div className={`flex min-w-0 flex-col gap-1 text-[12px] font-medium text-muted ${full ? "sm:col-span-2" : ""}`}>
+    <div className={`flex min-w-0 flex-col gap-1 text-[12px] font-normal text-muted ${full ? "sm:col-span-2" : ""}`}>
       <span>{label}</span>
       {children}
     </div>
@@ -301,7 +301,7 @@ function ContactLookup({ session, ws, value, onChange }: Pick<ViewProps, "sessio
   }, [session, ws, text, value]);
   if (value)
     return (
-      <div className="flex h-[30px] items-center gap-2 rounded-md bg-card shadow-input pr-1 pl-2.5">
+      <div className="flex h-[30px] items-center gap-2 bg-card shadow-input pr-1 pl-2.5">
         <span className="min-w-0 flex-1 truncate font-normal text-ink">{value.name || value.email}</span>
         <IconButton label="Clear contact" onClick={() => onChange(null)}>
           <X size={11} />
@@ -310,12 +310,12 @@ function ContactLookup({ session, ws, value, onChange }: Pick<ViewProps, "sessio
     );
   return (
     <div className="flex flex-col gap-1">
-      <label className="flex h-[30px] items-center gap-2 rounded-md bg-card shadow-input px-2.5">
+      <label className="flex h-[30px] items-center gap-2 bg-card shadow-input px-2.5">
         <Search size={12} className="text-muted" />
         <input aria-label="Find a contact" placeholder="None" value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 bg-transparent font-normal text-ink outline-none placeholder:text-faint" />
       </label>
       {text.trim().length >= 2 && rows.length ? (
-        <div className="flex flex-col rounded-[10px] bg-card shadow-rest py-1">
+        <div className="flex flex-col bg-card shadow-rest py-1">
           {rows.map((c) => (
             <button
               key={c.id}

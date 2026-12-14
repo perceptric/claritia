@@ -25,8 +25,8 @@ import { EmailInPanel } from "./EmailInPanel";
 import type { CanvasKit } from "../emails/canvas/preview";
 import { toast } from "../Toaster";
 
-const label = "text-[12px] font-medium text-muted";
-const area = "min-h-24 w-full rounded-md bg-card shadow-input px-3 py-2 text-[13.5px] leading-relaxed text-ink outline-none";
+const label = "label-mono";
+const area = "min-h-24 w-full bg-card shadow-input px-3 py-2 text-[13.5px] leading-relaxed text-ink outline-none";
 
 function Row({ name, children }: { name: string; children: React.ReactNode }) {
   return (
@@ -65,7 +65,7 @@ export function InsertData({ onInsert, disabled, fields }: { onInsert: (tag: str
         disabled={disabled}
         aria-haspopup="menu"
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="press inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium text-muted hover:bg-hover hover:text-ink disabled:opacity-45"
+        className="press inline-flex h-7 shrink-0 items-center gap-1 px-2.5 text-[12.5px] text-muted hover:bg-hover hover:text-ink disabled:opacity-45"
       >
         <Plus size={12} /> Insert data
       </button>
@@ -74,7 +74,7 @@ export function InsertData({ onInsert, disabled, fields }: { onInsert: (tag: str
           <div role="menu" aria-label="Insert data" className="flex flex-col p-1.5">
             {groups.map((g) => (
               <div key={g.group || "fields"} className="flex flex-col">
-                {g.group ? <span className="px-2.5 pt-2 pb-1 text-[11.5px] font-medium text-faint">{g.group}</span> : null}
+                {g.group ? <span className="label-mono px-2.5 pt-2 pb-1 text-faint">{g.group}</span> : null}
                 {g.keys.map(([k, label]) => (
                   <button
                     key={k}
@@ -84,7 +84,7 @@ export function InsertData({ onInsert, disabled, fields }: { onInsert: (tag: str
                       setAnchor(null);
                       onInsert(fields ? `{{${k}}}` : `{{${k}|}}`);
                     }}
-                    className="flex h-8 items-center justify-between gap-3 rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover"
+                    className="flex h-8 items-center justify-between gap-3 px-2.5 text-left text-[13px] text-ink hover:bg-hover"
                   >
                     {label}
                     <span className="font-mono text-[11px] text-faint">{k}</span>
@@ -113,7 +113,7 @@ function Pills({ options, value, onChange, disabled }: { options: { value: strin
             aria-pressed={on}
             disabled={disabled}
             onClick={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])}
-            className={`press inline-flex h-7 items-center rounded-full border px-2.5 text-[12px] font-medium transition-colors duration-[140ms] disabled:opacity-60 ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-body hover:text-ink"}`}
+            className={`press inline-flex h-7 items-center border px-2.5 text-[12px] transition-colors duration-[140ms] disabled:opacity-60 ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-body hover:text-ink"}`}
           >
             {o.label}
           </button>
@@ -153,7 +153,7 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
   return (
     <div className="flex flex-col gap-5">
       {problems.length ? (
-        <p role="alert" className="flex items-start gap-2 rounded-lg bg-butter-wash px-3 py-2.5 text-[12.5px] text-butter">
+        <p role="alert" className="flex items-start gap-2 bg-butter-wash px-3 py-2.5 text-[12.5px] text-butter">
           <Warn size={14} className="mt-px shrink-0" />
           <span className="min-w-0">{problems[0]}</span>
         </p>
@@ -171,9 +171,9 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
                 aria-checked={on}
                 disabled={readOnly}
                 onClick={() => !on && onChange({ ...body, trigger: blankTrigger(x.kind) })}
-                className={`flex min-h-[58px] flex-col items-start gap-1.5 rounded-[10px] px-2.5 py-2 text-left text-[12.5px] font-medium transition-[box-shadow,background-color] duration-[140ms] ${on ? "bg-signal-pale text-ink shadow-[0_0_0_1.5px_var(--color-signal)]" : "bg-card text-ink shadow-chip hover:bg-hover"}`}
+                className={`flex min-h-[58px] flex-col items-start gap-1.5 px-2.5 py-2 text-left text-[12.5px] transition-[box-shadow,background-color] duration-[140ms] ${on ? "bg-signal-soft text-ink shadow-heavy" : "bg-card text-ink shadow-chip hover:bg-hover"}`}
               >
-                <span className={on ? "text-signal" : "text-muted"}>
+                <span className={on ? "text-signal-text" : "text-muted"}>
                   <Icon size={14} />
                 </span>
                 <span className="break-words">{x.label}</span>
@@ -189,9 +189,9 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
             {t.forms
               .filter((id) => !names.forms.some((f) => f.id === id))
               .map((id) => (
-                <span key={id} className="inline-flex h-7 items-center gap-1 rounded-full bg-butter-wash pr-1 pl-2.5 text-[12px] font-medium text-butter">
+                <span key={id} className="inline-flex h-7 items-center gap-1 bg-butter-wash pr-1 pl-2.5 text-[12px] text-butter">
                   Deleted form
-                  <button type="button" aria-label="Remove the deleted form" disabled={readOnly} onClick={() => set({ forms: t.forms.filter((x) => x !== id) })} className="flex size-5 items-center justify-center rounded-full hover:bg-hover">
+                  <button type="button" aria-label="Remove the deleted form" disabled={readOnly} onClick={() => set({ forms: t.forms.filter((x) => x !== id) })} className="flex size-5 items-center justify-center hover:bg-hover">
                     <X size={11} />
                   </button>
                 </span>
@@ -220,13 +220,13 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
               onChange={() => {}}
               placeholder="Pick a status"
               ariaLabel="Status"
-              className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+              className="h-9 w-full bg-card px-3 text-[13px] text-ink shadow-input"
               disabled={readOnly}
             />
           </Group>
           <Group name="Meeting types">
             {t.types.some((id) => !names.types.some((x) => x.id === id)) ? (
-              <button type="button" disabled={readOnly} onClick={() => set({ types: t.types.filter((id) => names.types.some((x) => x.id === id)) })} className="inline-flex h-7 items-center gap-1 self-start rounded-full bg-butter-wash px-2.5 text-[12px] font-medium text-butter">
+              <button type="button" disabled={readOnly} onClick={() => set({ types: t.types.filter((id) => names.types.some((x) => x.id === id)) })} className="inline-flex h-7 items-center gap-1 self-start bg-butter-wash px-2.5 text-[12px] text-butter">
                 Deleted meeting type <X size={11} />
               </button>
             ) : null}
@@ -305,7 +305,7 @@ export function Conditions({ conds, onChange, readOnly }: { conds: Cond[]; onCha
         const set = (patch: Partial<Cond>) => onChange(conds.map((x, j) => (j === i ? { ...x, ...patch } : x)));
         const list = c.op === "one_of" || c.op === "not_one_of";
         return (
-          <div key={i} className="flex flex-col gap-1.5 rounded-lg shadow-rest p-2">
+          <div key={i} className="flex flex-col gap-1.5 shadow-rest p-2">
             <div className="flex items-center gap-1.5">
               <Select value={def.key} options={FIELDS.map((f) => ({ value: f.key, label: f.label }))} onChange={(field) => set({ field, op: opsFor(FIELDS.find((f) => f.key === field)!.type)[0]!, value: "" })} ariaLabel="Field" className="h-8 flex-1" disabled={readOnly} />
               {!readOnly ? (
@@ -334,7 +334,7 @@ export function Conditions({ conds, onChange, readOnly }: { conds: Cond[]; onCha
         );
       })}
       {!readOnly ? (
-        <button type="button" onClick={() => onChange([...conds, { field: "contact.title", op: "contains", value: "" }])} className="press inline-flex h-8 w-fit items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:text-ink">
+        <button type="button" onClick={() => onChange([...conds, { field: "contact.title", op: "contains", value: "" }])} className="press inline-flex h-8 w-fit items-center gap-1 border border-dashed border-line-strong px-3 text-[12.5px] text-body hover:text-ink">
           <Plus size={13} /> Condition
         </button>
       ) : null}
@@ -407,7 +407,7 @@ export function EmailForm({ email, onChange, readOnly, builder, noSubject = fals
               const last = email.paragraphs.length - 1;
               onChange({ ...email, paragraphs: email.paragraphs.map((p, i) => (i === last ? `${p}{{${k}|}}` : p)) }, "body");
             }}
-            className="press inline-flex h-7 items-center rounded-full bg-card shadow-outline px-2.5 font-mono text-[11.5px] text-body hover:text-ink disabled:opacity-60"
+            className="press inline-flex h-7 items-center bg-card shadow-outline px-2.5 font-mono text-[11.5px] text-body hover:text-ink disabled:opacity-60"
           >
             {`{{${k}}}`}
           </button>
@@ -570,7 +570,7 @@ export function StepPanel(p: {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2">
-        <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink">{STEP_KINDS.find((k) => k.kind === s.kind)?.label}</span>
+        <span className="text-[15px] tracking-[-0.02em] text-ink">{STEP_KINDS.find((k) => k.kind === s.kind)?.label}</span>
         {s.kind === "email" && s.ai ? <AiMark size={14} /> : null}
         {!p.readOnly ? (
           <IconButton label="Delete" onClick={p.onRemove} className="ml-auto">
@@ -623,7 +623,7 @@ export function StepPanel(p: {
               ) : null}
             </div>
             {s.email.doc ? (
-              p.kits ? <EmailInPanel doc={s.email.doc} kits={p.kits} onChange={(doc) => p.onPatch({ email: { ...s.email, doc } } as Partial<Step>, "doc")} readOnly={p.readOnly} /> : <div className="h-40 rounded-[10px] bg-paper-deep" />
+              p.kits ? <EmailInPanel doc={s.email.doc} kits={p.kits} onChange={(doc) => p.onPatch({ email: { ...s.email, doc } } as Partial<Step>, "doc")} readOnly={p.readOnly} /> : <div className="h-40 bg-paper-deep" />
             ) : (
               <EmailForm email={s.email} onChange={(email, key) => p.onPatch({ email } as Partial<Step>, key)} readOnly={p.readOnly} noSubject />
             )}
@@ -636,7 +636,7 @@ export function StepPanel(p: {
             </div>
           ) : null}
           {s.notes?.length ? (
-            <div className="flex flex-col gap-1 rounded-lg bg-butter-wash px-3 py-2.5">
+            <div className="flex flex-col gap-1 bg-butter-wash px-3 py-2.5">
               <span className={label}>Tia&apos;s notes</span>
               {s.notes.map((n) => (
                 <span key={n} className="text-[12.5px] text-body">

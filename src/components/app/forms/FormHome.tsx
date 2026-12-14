@@ -167,7 +167,7 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
 
   const startNew = () => navigate("forms", "new");
   const header = (
-    <div className="flex min-h-[48px] shrink-0 flex-wrap items-center gap-[8px] border-b border-line pr-[12px] pl-[16px] text-[14px] font-medium">
+    <div className="flex min-h-[48px] shrink-0 flex-wrap items-center gap-[8px] border-b border-line pr-[12px] pl-[16px] text-[14px] font-normal">
       <h1 className="text-ink">Forms</h1>
       {rows?.length ? <span className="font-normal text-faint tabular-nums">{rows.length}</span> : null}
       <span className="flex-1" />
@@ -206,7 +206,7 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
   ) : (
     <div className="min-h-0 flex-1 overflow-y-auto px-[16px] pt-[16px] pb-[24px] sm:px-[clamp(16px,2.5vw,28px)]">
       <div className="mb-[14px] flex flex-wrap items-center gap-[10px]">
-        <label className="flex h-[32px] w-[260px] max-w-full items-center gap-[8px] rounded-sm border border-line bg-card px-[10px] text-muted">
+        <label className="flex h-[32px] w-[260px] max-w-full items-center gap-[8px] border border-line bg-card px-[10px] text-muted">
           <Ic n="search" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search forms" aria-label="Search forms" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted" />
         </label>
@@ -225,7 +225,7 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
       </div>
       <ErrorNote message={error} />
       {shown.length ? (
-        <ul className="rounded-[10px] shadow-rest">
+        <ul className="shadow-rest">
           {shown.map((r) => (
             <FormRowView
               key={r.id}
@@ -239,7 +239,7 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
         </ul>
       ) : (
         <div className="flex flex-col items-center gap-[4px] px-[16px] py-[56px] text-center">
-          <b className="font-medium text-ink">No matches</b>
+          <b className="font-normal text-ink">No matches</b>
           <span className="text-muted">Try another name</span>
         </div>
       )}
@@ -296,11 +296,11 @@ function FormRowView({ r, accent, open, onOpen, onMenu }: { r: ListRow; accent?:
       </Badge>
     );
   return (
-    <li className="relative flex h-[72px] items-center gap-[14px] border-t border-line pr-[10px] pl-[14px] transition-colors duration-[120ms] first:rounded-t-[10px] first:border-t-0 last:rounded-b-[10px] hover:bg-paper">
+    <li className="relative flex h-[72px] items-center gap-[14px] border-t border-line pr-[10px] pl-[14px] transition-colors duration-[120ms] first:border-t-0 hover:bg-paper">
       {open ? <CatchCorners /> : null}
       <Thumb accent={accent} />
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-[5px] text-left after:absolute after:inset-0">
-        <span className="flex min-w-0 items-center gap-[8px] text-[13.5px] font-medium text-ink">
+        <span className="flex min-w-0 items-center gap-[8px] text-[13.5px] font-normal text-ink">
           <span className="truncate">{r.name}</span>
           {r.failed ? (
             <span title={`${r.failed} ${r.failed === 1 ? "lead didn't" : "leads didn't"} reach their CRM`}>
@@ -323,11 +323,11 @@ function FormRowView({ r, accent, open, onOpen, onMenu }: { r: ListRow; accent?:
       </button>
       <span aria-hidden="true" className="flex h-[22px] w-[64px] shrink-0 items-end gap-[2px] max-md:hidden">
         {spark.map((v, i) => (
-          <i key={i} className={`block min-h-[2px] flex-1 rounded-[1px] ${i === 6 ? "bg-ink" : "bg-line-strong"}`} style={{ height: `${Math.round((v / max) * 100)}%` }} />
+          <i key={i} className={`block min-h-[2px] flex-1 ${i === 6 ? "bg-ink" : "bg-line-strong"}`} style={{ height: `${Math.round((v / max) * 100)}%` }} />
         ))}
       </span>
       <span className="flex w-[120px] shrink-0 flex-col items-end gap-[2px] max-[1100px]:hidden">
-        <b className="font-medium text-ink tabular-nums">{r.week ? r.week.toLocaleString("en-US") : "None"}</b>
+        <b className="font-normal text-ink tabular-nums">{r.week ? r.week.toLocaleString("en-US") : "None"}</b>
         <span className="text-[11.5px] text-muted">this week</span>
       </span>
       <span className="flex w-[88px] shrink-0 justify-end max-md:hidden">{badge}</span>

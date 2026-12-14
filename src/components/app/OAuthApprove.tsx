@@ -39,16 +39,16 @@ export function OAuthApprove({ session, ws }: { session: Session; ws: Workspace 
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-paper-deep px-4">
-      <div className="w-full max-w-sm min-w-0 space-y-5 rounded-2xl bg-card p-7 shadow-rest">
+      <div className="w-full max-w-sm min-w-0 space-y-5 bg-card p-7 shadow-rest">
         <div className="flex items-center gap-3">
           <Mark size={32} />
           <span className="h-px w-6 bg-line" aria-hidden="true" />
-          {client ? <BrandLogo domain={client.domain} name={client.name} size={32} /> : <span className="size-8 rounded-full bg-paper-deep" aria-hidden="true" />}
+          {client ? <BrandLogo domain={client.domain} name={client.name} size={32} /> : <span className="size-8 bg-paper-deep" aria-hidden="true" />}
         </div>
         {client ? (
           <>
             <div className="min-w-0 space-y-1.5">
-              <h1 className="text-[18px] font-semibold tracking-[-0.01em] text-ink wrap-break-word">Connect {client.name}</h1>
+              <h1 className="text-[24px] font-normal tracking-[-0.02em] text-ink wrap-break-word">Connect {client.name}</h1>
               <p className="text-[13.5px] text-body wrap-break-word">
                 {client.name} gets access to {ws.name}: forms, fills, bookings and workflows.
               </p>

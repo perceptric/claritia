@@ -84,7 +84,7 @@ export function FlowDemo({ className = "" }: { className?: string }) {
     <div className={`w-full ${className}`} role="img" aria-label="A visitor fills a form, books a meeting, and the follow-up emails go out.">
       <div aria-hidden="true" className="flex flex-col gap-4">
         <Steps step={step} />
-        <div className="min-h-[318px] rounded-xl bg-card p-5 shadow-hover">
+        <div className="min-h-[318px] bg-card p-5 shadow-hover">
           <div key={step} className={`anim-rise-sm flex min-h-[278px] flex-col transition-opacity duration-[280ms] ease-calm ${leaving ? "opacity-0" : "opacity-100"}`}>
             {step === 0 ? <FormStep t={t} /> : step === 1 ? <MeetingStep t={t} /> : <EmailsStep t={t} />}
           </div>
@@ -102,11 +102,11 @@ function Steps({ step }: { step: number }) {
         <span key={name} className="flex min-w-0 items-center gap-2">
           {i > 0 ? <span className={`h-px w-6 transition-colors duration-[280ms] ${i <= step ? "bg-muted" : "bg-line-strong"}`} /> : null}
           <span
-            className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-[background-color,color] duration-[280ms] ease-calm ${
-              i === step ? "bg-signal-soft text-signal-text shadow-chip" : i < step ? "bg-card text-ink shadow-chip" : "bg-card text-muted shadow-chip"
+            className={`inline-flex h-7 items-center gap-1.5 px-3 text-[12.5px] font-normal transition-[background-color,color] duration-[280ms] ease-calm ${
+              i === step ? "bg-ink text-paper shadow-chip" : i < step ? "bg-card text-ink shadow-chip" : "bg-card text-muted shadow-chip"
             }`}
           >
-            {i < step ? <Check size={12} className="text-muted" /> : <span className="num text-[11px] opacity-70">{i + 1}</span>}
+            {i < step ? <Check size={12} className="text-muted" /> : <span className="num font-mono text-[11px] opacity-70">{i + 1}</span>}
             {name}
           </span>
         </span>
@@ -120,15 +120,15 @@ function FormStep({ t }: { t: number }) {
   const sent = t >= SENT;
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <p className="text-[15px] font-medium tracking-[-0.01em] text-ink">Book a demo</p>
+      <p className="text-[16px] font-normal tracking-[-0.01em] text-ink">Book a demo</p>
       <div className="flex flex-col gap-3">
         {FIELDS.map((f) => {
           const value = typed(t, f.value, f.at);
           const typing = t >= f.at && t < typingEnd(f) + 200;
           return (
             <div key={f.label} className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-[12.5px] font-medium text-body">{f.label}</span>
-              <span className="flex min-h-9 min-w-0 items-center rounded-md bg-card px-3 py-2 text-[13px] leading-[18px] shadow-input">
+              <span className="label-mono">{f.label}</span>
+              <span className="flex min-h-9 min-w-0 items-center bg-card px-3 py-2 text-[13px] leading-[18px] shadow-input">
                 <span className={`min-w-0 break-words ${value ? "text-text" : "text-faint"}`}>{value || (typing ? "" : f.hint)}</span>
                 {typing ? <span className="ml-px inline-block h-[15px] w-px shrink-0 bg-ink" /> : null}
               </span>
@@ -138,7 +138,7 @@ function FormStep({ t }: { t: number }) {
       </div>
       <div className="mt-auto flex min-w-0 flex-wrap justify-end">
         <span
-          className={`inline-flex h-[34px] items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-on-brand shadow-primary transition-transform duration-[150ms] ease-out ${pressed ? "scale-[0.94]" : "scale-100"}`}
+          className={`inline-flex h-[34px] items-center gap-1.5 bg-brand px-4 text-[13.5px] font-normal tracking-[0.01em] text-on-brand transition-transform duration-[150ms] ease-out ${pressed ? "scale-[0.94]" : "scale-100"}`}
         >
           {sent ? <Check size={14} /> : null}
           {sent ? "Sent" : "Send"}
@@ -156,9 +156,9 @@ function MeetingStep({ t }: { t: number }) {
   return (
     <div className="flex flex-1 flex-col gap-4">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-[11.5px] font-semibold text-body">SR</span>
+        <span className="inline-flex size-8 shrink-0 items-center justify-center bg-chip text-[11.5px] text-body">SR</span>
         <div className="flex min-w-0 flex-col">
-          <span className="text-[15px] font-medium tracking-[-0.01em] text-ink">Intro call</span>
+          <span className="text-[16px] font-normal tracking-[-0.01em] text-ink">Intro call</span>
           <span className="text-[12.5px] text-muted">30 min with Sam Reed</span>
         </div>
       </div>
@@ -168,10 +168,10 @@ function MeetingStep({ t }: { t: number }) {
           return (
             <span
               key={name}
-              className={`flex min-w-0 flex-col items-center gap-0.5 rounded-lg py-2 transition-[background-color,color] duration-[280ms] ease-calm ${on ? "bg-signal-soft text-signal-text shadow-chip" : "bg-card text-body shadow-chip"}`}
+              className={`flex min-w-0 flex-col items-center gap-0.5 py-2 transition-[background-color,color] duration-[280ms] ease-calm ${on ? "bg-signal-soft text-signal-black shadow-chip" : "bg-card text-body shadow-chip"}`}
             >
               <span className={`text-[11.5px] ${on ? "" : "text-muted"}`}>{name}</span>
-              <span className="num text-[14px] font-medium">{n}</span>
+              <span className="num text-[14px] font-normal">{n}</span>
             </span>
           );
         })}
@@ -182,7 +182,7 @@ function MeetingStep({ t }: { t: number }) {
           return (
             <span
               key={x}
-              className={`num flex h-8 items-center justify-center rounded-full text-[13px] transition-[background-color,color,opacity] duration-[280ms] ease-calm ${day ? "opacity-100" : "opacity-40"} ${on ? "bg-chip font-medium text-ink shadow-chip" : "bg-card text-body shadow-chip"}`}
+              className={`num flex h-8 items-center justify-center text-[13px] transition-[background-color,color,opacity] duration-[280ms] ease-calm ${day ? "opacity-100" : "opacity-40"} ${on ? "bg-chip font-normal text-ink shadow-chip" : "bg-card text-body shadow-chip"}`}
             >
               {x}
             </span>
@@ -192,7 +192,7 @@ function MeetingStep({ t }: { t: number }) {
       <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
         <span className={`text-[13px] ${time ? "text-text" : "text-faint"}`}>{time ? "Thu 19 Nov, 10:30" : day ? "Pick a time" : "Pick a day"}</span>
         <span
-          className={`inline-flex h-[34px] items-center rounded-full bg-brand px-4 text-[13.5px] font-medium text-on-brand shadow-primary transition-[transform,opacity] duration-[150ms] ease-out ${time ? "opacity-100" : "opacity-45"} ${pressed ? "scale-[0.94]" : "scale-100"}`}
+          className={`inline-flex h-[34px] items-center bg-brand px-4 text-[13.5px] font-normal tracking-[0.01em] text-on-brand transition-[transform,opacity] duration-[150ms] ease-out ${time ? "opacity-100" : "opacity-45"} ${pressed ? "scale-[0.94]" : "scale-100"}`}
         >
           Confirm
         </span>
@@ -204,19 +204,19 @@ function MeetingStep({ t }: { t: number }) {
 function Booked() {
   return (
     <div className="anim-rise-sm flex flex-1 flex-col items-center justify-center gap-4 text-center">
-      <span className="inline-flex size-11 items-center justify-center rounded-full bg-signal-strong text-white">
+      <span className="inline-flex size-11 items-center justify-center bg-signal text-black">
         <Check size={20} />
       </span>
       <div className="flex flex-col gap-1">
-        <span className="text-[17px] font-medium tracking-[-0.01em] text-ink">Meeting booked</span>
+        <span className="text-[20px] font-normal tracking-[-0.02em] text-ink">Meeting booked</span>
         <span className="text-[13px] text-muted">Ana Lima and Sam Reed</span>
       </div>
       <div className="flex min-w-0 flex-wrap items-center justify-center gap-2">
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-card px-3 text-[12.5px] text-body shadow-chip">
+        <span className="inline-flex h-7 items-center gap-1.5 bg-card px-3 text-[12.5px] text-body shadow-chip">
           <CalendarIcon size={13} className="text-muted" />
           Thu 19 Nov, 10:30
         </span>
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-card px-3 text-[12.5px] text-body shadow-chip">
+        <span className="inline-flex h-7 items-center gap-1.5 bg-card px-3 text-[12.5px] text-body shadow-chip">
           <Clock size={13} className="text-muted" />
           30 min
         </span>
@@ -229,23 +229,23 @@ function EmailsStep({ t }: { t: number }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex min-w-0 flex-col">
-        <span className="text-[15px] font-medium tracking-[-0.01em] text-ink">Follow-up</span>
+        <span className="text-[16px] font-normal tracking-[-0.01em] text-ink">Follow-up</span>
         <span className="text-[12.5px] break-words text-muted">To ana@acme.com</span>
       </div>
-      <div className="flex flex-col divide-y divide-line rounded-lg bg-card shadow-rest">
+      <div className="flex flex-col divide-y divide-line bg-card shadow-rest">
         {MAILS.filter((m) => t >= m.at).map((m) => {
           const sent = t >= m.at + SENT_AFTER;
           return (
             <div key={m.title} className="anim-rise-sm flex min-w-0 flex-wrap items-center gap-3 px-3 py-3">
-              <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-body">
+              <span className="inline-flex size-8 shrink-0 items-center justify-center bg-paper-deep text-body">
                 <Mail size={15} />
               </span>
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[13px] font-medium break-words text-ink">{m.title}</span>
+                <span className="text-[13px] font-normal break-words text-ink">{m.title}</span>
                 <span className="text-[12px] text-muted">{m.when}</span>
               </div>
               <span className={`inline-flex items-center gap-1 text-[12.5px] transition-colors duration-[280ms] ${sent ? "text-body" : "text-faint"}`}>
-                {sent ? <Check size={14} className="text-signal" /> : null}
+                {sent ? <Check size={14} className="text-signal-text" /> : null}
                 {sent ? "Sent" : "Sending"}
               </span>
             </div>

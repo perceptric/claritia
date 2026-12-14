@@ -109,7 +109,7 @@ export function TeamPanel({ sb, ws, role, session }: Pick<ViewProps, "sb" | "ws"
                       aria-label={m.pending ? "Cancel invite" : "Remove"}
                       title={m.pending ? "Cancel invite" : "Remove"}
                       onClick={() => remove(m)}
-                      className="press inline-flex size-8 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-rose"
+                      className="press inline-flex size-8 items-center justify-center text-muted hover:bg-hover hover:text-rose"
                     >
                       <Trash size={13} />
                     </button>

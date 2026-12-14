@@ -100,7 +100,7 @@ export function ImportSheet({ session, ws, list, topic, onClose, onDone }: { ses
     >
       <div className="flex flex-col gap-4 p-5">
         {mode === "paste" ? (
-          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={"ana@example.com, Ana, Diaz\nben@example.com, Ben"} aria-label="People, one a line" rows={12} className="w-full rounded-lg bg-card p-3 font-mono text-[12.5px] text-ink shadow-input outline-none" />
+          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={"ana@example.com, Ana, Diaz\nben@example.com, Ben"} aria-label="People, one a line" rows={12} className="w-full bg-card p-3 font-mono text-[12.5px] text-ink shadow-input outline-none" />
         ) : !file ? (
           <>
             <button
@@ -113,40 +113,40 @@ export function ImportSheet({ session, ws, list, topic, onClose, onDone }: { ses
                 setOver(false);
                 read(e.dataTransfer.files[0]);
               }}
-              className={`flex flex-col items-center gap-2 rounded-xl px-4 py-10 text-center transition-[background,box-shadow] duration-[140ms] ${over ? "bg-signal-pale shadow-[inset_0_0_0_1.5px_var(--color-signal)]" : "bg-paper shadow-[inset_0_0_0_1.5px_var(--color-line)] hover:bg-hover"}`}
+              className={`flex flex-col items-center gap-2 px-4 py-10 text-center transition-[background,box-shadow] duration-[140ms] ${over ? "bg-signal-pale shadow-[inset_0_0_0_1.5px_var(--color-signal)]" : "bg-paper shadow-[inset_0_0_0_1.5px_var(--color-line)] hover:bg-hover"}`}
             >
               <Upload size={20} className="text-muted" />
-              <span className="font-medium text-ink">Drop a CSV file here</span>
+              <span className="font-normal text-ink">Drop a CSV file here</span>
               <span className="text-[12.5px] text-muted">or click to pick one</span>
             </button>
             <input ref={input} type="file" accept=".csv,text/csv,text/plain" hidden onChange={(e) => read(e.target.files?.[0])} />
           </>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-card px-3.5 py-2.5 shadow-rest">
-              <span className="min-w-0 font-medium wrap-anywhere text-ink">{file.name}</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-card px-3.5 py-2.5 shadow-rest">
+              <span className="min-w-0 font-normal wrap-anywhere text-ink">{file.name}</span>
               <span className="text-muted tabular-nums">{n(file.csv.rows.length)} rows</span>
               <span className="flex-1" />
               <Button size="sm" variant="plain" onClick={() => setFile(null)}>
                 Pick another file
               </Button>
             </div>
-            <div className="overflow-x-auto rounded-[10px] bg-card shadow-rest">
+            <div className="overflow-x-auto bg-card shadow-rest">
               <table className="w-full border-collapse text-[13px] [&_tbody_tr:last-child_td]:border-b-0">
                 <thead>
-                  <tr className="text-left text-[12px] text-muted">
-                    <th className="border-b border-line px-3.5 py-2 font-medium">Column in the file</th>
-                    <th className="border-b border-line px-3.5 py-2 font-medium">Example</th>
-                    <th className="border-b border-line px-3.5 py-2 font-medium">Goes to</th>
+                  <tr className="text-left label-mono">
+                    <th className="border-b border-line px-3.5 py-2 font-normal">Column in the file</th>
+                    <th className="border-b border-line px-3.5 py-2 font-normal">Example</th>
+                    <th className="border-b border-line px-3.5 py-2 font-normal">Goes to</th>
                   </tr>
                 </thead>
                 <tbody>
                   {file.csv.head.map((h, i) => (
                     <tr key={`${i}${h}`}>
-                      <td className="border-b border-line px-3.5 py-2 align-middle font-medium break-words text-ink">{h}</td>
+                      <td className="border-b border-line px-3.5 py-2 align-middle font-normal break-words text-ink">{h}</td>
                       <td className="max-w-[220px] border-b border-line px-3.5 py-2 align-middle text-[12.5px] wrap-anywhere text-muted">{file.csv.rows.find((r) => r[i])?.[i] ?? ""}</td>
                       <td className="border-b border-line px-3.5 py-2 align-middle">
-                        <Select<Field> ariaLabel={`Field for ${h}`} value={file.fields[i] ?? "skip"} onChange={(f) => setField(i, f)} options={FIELDS} menuWidth={180} className="h-8 w-full min-w-[150px] rounded-md bg-card px-2.5 text-[13px] text-ink shadow-input" />
+                        <Select<Field> ariaLabel={`Field for ${h}`} value={file.fields[i] ?? "skip"} onChange={(f) => setField(i, f)} options={FIELDS} menuWidth={180} className="h-8 w-full min-w-[150px] bg-card px-2.5 text-[13px] text-ink shadow-input" />
                       </td>
                     </tr>
                   ))}

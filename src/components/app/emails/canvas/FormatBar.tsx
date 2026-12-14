@@ -47,7 +47,7 @@ export function FormatBar({
       title={keys ? `${label} (${keys})` : label}
       onMouseDown={keep}
       onClick={run}
-      className={`flex size-7 items-center justify-center rounded-full text-[13px] transition-colors duration-[140ms] ${on ? "bg-signal-pale text-signal-text" : "text-body hover:bg-hover hover:text-ink"}`}
+      className={`flex size-7 items-center justify-center text-[13px] transition-colors duration-[140ms] ${on ? "bg-signal-soft text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
     >
       {face}
     </button>
@@ -59,7 +59,7 @@ export function FormatBar({
       data-typing-keep=""
       role="toolbar"
       aria-label="Text format"
-      className="anim-rise-sm pointer-events-auto absolute flex items-center gap-0.5 rounded-full bg-card p-0.5 shadow-float"
+      className="anim-rise-sm pointer-events-auto absolute flex items-center gap-0.5 bg-card p-0.5 shadow-float"
       style={{ left: box.left, top: below ? box.top + box.height + 6 : box.top - 36 }}
     >
       {rich ? (
@@ -72,7 +72,7 @@ export function FormatBar({
           <span className="mx-0.5 h-4 w-px bg-line" />
         </>
       ) : null}
-      <button type="button" aria-label="Merge value" title="Merge value" aria-haspopup="menu" onMouseDown={keep} onClick={(e) => setOpen(open ? null : e.currentTarget)} className="flex h-7 items-center gap-1 rounded-full px-2 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
+      <button type="button" aria-label="Merge value" title="Merge value" aria-haspopup="menu" onMouseDown={keep} onClick={(e) => setOpen(open ? null : e.currentTarget)} className="flex h-7 items-center gap-1 px-2 text-[12.5px] font-normal text-body hover:bg-hover hover:text-ink">
         <User size={13} />
         Merge value
       </button>
@@ -99,7 +99,7 @@ export function FormatBar({
                   setOpen(null);
                   onInsert(`{{${m.tag}}}`);
                 }}
-                className="flex min-h-8 items-center rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover"
+                className="flex min-h-8 items-center px-2.5 text-left text-[13px] text-ink hover:bg-hover"
               >
                 {m.label}
               </button>

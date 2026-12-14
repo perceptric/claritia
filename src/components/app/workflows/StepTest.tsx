@@ -72,7 +72,7 @@ export function StepTest({ sb, session, ws, body, sel, names }: { sb: SupabaseCl
     <div className="flex flex-col gap-4" data-step-test="">
       {who ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 text-[14px] font-medium break-words text-ink">{who.label}</span>
+          <span className="min-w-0 text-[15px] tracking-[-0.01em] break-words text-ink">{who.label}</span>
           <Button size="sm" variant="plain" onClick={() => (setWho(null), setOut(null), setQ(""))}>
             Change
           </Button>
@@ -84,10 +84,10 @@ export function StepTest({ sb, session, ws, body, sel, names }: { sb: SupabaseCl
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search people by name or email"
             aria-label="Test with"
-            className="h-9 w-full rounded-md bg-card px-3 text-[13.5px] text-ink shadow-input outline-none placeholder:text-faint"
+            className="h-9 w-full bg-card px-3 text-[13.5px] text-ink shadow-input outline-none placeholder:text-faint"
           />
           {found.map((f) => (
-            <button key={f.id} type="button" onClick={() => (setWho(f), setFound([]))} className="flex flex-col items-start rounded-md px-2.5 py-1.5 text-left hover:bg-hover">
+            <button key={f.id} type="button" onClick={() => (setWho(f), setFound([]))} className="flex flex-col items-start px-2.5 py-1.5 text-left hover:bg-hover">
               <span className="text-[13px] font-medium break-words text-ink">{f.label}</span>
               {f.email && f.email !== f.label ? <span className="text-[12px] wrap-anywhere text-muted">{f.email}</span> : null}
             </button>
@@ -97,7 +97,7 @@ export function StepTest({ sb, session, ws, body, sel, names }: { sb: SupabaseCl
       <ErrorNote message={error} onRetry={who ? () => (setError(""), setTries((n) => n + 1)) : undefined} />
       {who && !out && !error ? <Spinner size={14} className="text-muted" /> : null}
       {who && out ? (
-        <div className="anim-rise-sm flex flex-col gap-3 rounded-[10px] bg-paper p-3.5 text-[13px] text-body shadow-rest" data-test-result="">
+        <div className="anim-rise-sm flex flex-col gap-3 bg-paper p-3.5 text-[13px] text-body shadow-rest" data-test-result="">
           {!out.entered ? (
             <p className="m-0">{name} doesn&apos;t enter: the conditions on who can enter don&apos;t match.</p>
           ) : out.goal ? (
@@ -114,7 +114,7 @@ export function StepTest({ sb, session, ws, body, sel, names }: { sb: SupabaseCl
               <span className="font-medium break-words text-ink">{line.email.subject || "No subject yet"}</span>
               {line.email.suppressed ? <p className="m-0 text-butter">{name} unsubscribed, so it wouldn&apos;t go.</p> : null}
               {line.email.html ? (
-                <div className="relative h-[360px] overflow-hidden rounded-md bg-white shadow-rest">
+                <div className="relative h-[360px] overflow-hidden bg-white shadow-rest">
                   <iframe title={`The email as ${name} would get it`} srcDoc={line.email.html} sandbox="" className="absolute top-0 left-0 h-[600px] w-[600px] origin-top-left scale-[0.6] border-0 bg-white" />
                 </div>
               ) : (

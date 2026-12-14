@@ -152,7 +152,7 @@ export function WebhooksPage({ session, ws }: Pick<ViewProps, "session" | "ws">)
         {d.endpoints.map((e, i) => {
           const st = state(e);
           return (
-            <section key={e.id} className="anim-rise-sm rounded-[10px] bg-card shadow-rest" style={i < 8 ? { animationDelay: `${i * 30}ms` } : undefined}>
+            <section key={e.id} className="anim-rise-sm bg-card shadow-rest" style={i < 8 ? { animationDelay: `${i * 30}ms` } : undefined}>
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <button type="button" onClick={() => setOpen(open === e.id ? null : e.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={open === e.id}>
                   <ChevronRight size={14} className={`shrink-0 text-faint transition-transform duration-[180ms] ${open === e.id ? "rotate-90" : ""}`} />
@@ -319,7 +319,7 @@ function Sends({ cacheKey, load, resend, hint }: { cacheKey: string; load: () =>
               {open === s.id ? (
                 <div className="flex flex-col gap-2 px-4 pb-3">
                   {s.error ? <p className="text-[12.5px] text-danger">{s.error}</p> : null}
-                  <pre className="max-h-72 overflow-auto rounded-sm bg-paper-deep p-3 font-mono text-[11.5px] leading-relaxed text-body">{JSON.stringify(s.body, null, 2)}</pre>
+                  <pre className="max-h-72 overflow-auto bg-paper-deep p-3 font-mono text-[11.5px] leading-relaxed text-body">{JSON.stringify(s.body, null, 2)}</pre>
                 </div>
               ) : null}
             </li>
@@ -382,16 +382,16 @@ function EndpointDialog({
       <div className="flex flex-col gap-4">
         <ErrorNote message={error} />
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Address</span>
+          <span className="label-mono">Address</span>
           <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={endpoint ? `https://${endpoint.host}/…` : "https://"} autoFocus />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Name</span>
+          <span className="label-mono">Name</span>
           <Input value={description} maxLength={120} onChange={(e) => setDescription(e.target.value)} placeholder="Zapier" />
         </label>
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Events</span>
-          <ul className="divide-y divide-line rounded-sm border border-line">
+          <span className="label-mono">Events</span>
+          <ul className="divide-y divide-line border border-line">
             {events.map((ev) => (
               <li key={ev} className="flex items-center gap-3 px-3 py-2">
                 <span className="flex-1 text-[13px] text-ink">{EVENT_LABEL[ev]}</span>
@@ -412,7 +412,7 @@ function SecretDialog({ secret, onClose }: { secret: string; onClose: () => void
     <Modal title="Signing secret" onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
       <div className="flex flex-col gap-3">
         <p className="text-[13px] text-body">Copy it now. It isn&apos;t shown again.</p>
-        <div className="flex items-center gap-2 rounded-sm border border-line-strong bg-paper-deep px-3 py-2">
+        <div className="flex items-center gap-2 border border-line-strong bg-paper-deep px-3 py-2">
           <code className="min-w-0 flex-1 break-all font-mono text-[12px] text-ink">{secret}</code>
           <CopyButton text={secret} label="Copy secret" size={13} />
         </div>

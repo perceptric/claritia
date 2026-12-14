@@ -34,7 +34,7 @@ export function HomeTab(props: ShellProps) {
   const name = firstName(props.session);
   return (
     <>
-      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">
+      <h2 className="text-[22px] font-normal tracking-[-0.02em] text-ink">
         {greeting()}
         {name ? `, ${name}` : ""}
       </h2>
@@ -53,25 +53,25 @@ function StartWriting(props: ShellProps) {
   const ideas = useQuery(`newsletter_ideas:${pub.topic_id}`, async () => (await postJson<{ ideas: Idea[] }>(session, "/api/newsletters/ideas", { topicId: pub.topic_id })).ideas, { staleMs: IDEAS_STALE_MS });
   const list = ideas.data ?? [];
   return (
-    <section className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+    <section className="flex min-w-0 flex-col overflow-hidden bg-card shadow-rest">
       <button type="button" onClick={() => start()} disabled={busy} className="press flex min-w-0 items-center gap-3 px-5 py-5 text-left hover:bg-paper disabled:opacity-60">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand">
+        <span className="flex size-10 shrink-0 items-center justify-center bg-brand text-on-brand">
           <Pencil size={16} />
         </span>
         <span className="flex min-w-0 flex-col">
-          <span className="text-[15px] font-medium text-ink">Start writing</span>
+          <span className="text-[15px] font-normal text-ink">Start writing</span>
           <span className="text-[13px] text-muted">A new post for {pub.name}</span>
         </span>
       </button>
       {!ideas.loaded || list.length ? (
         <div className="flex flex-col border-t border-line">
-          <p className="flex items-center gap-1.5 px-5 pt-3.5 pb-1 text-[12px] font-medium text-muted">
+          <p className="flex items-center gap-1.5 px-5 pt-3.5 pb-1 label-mono">
             <AiMark size={13} working={!ideas.loaded} /> Ideas from Tia
           </p>
           {list.map((idea) => (
             <button key={idea.title} type="button" onClick={() => start(idea.title)} className="flex min-w-0 items-center gap-3 px-5 py-2.5 text-left hover:bg-paper">
               <span className="flex min-w-0 flex-1 flex-col">
-                <span className="text-[13.5px] font-medium break-words text-ink">{idea.title}</span>
+                <span className="text-[13.5px] font-normal break-words text-ink">{idea.title}</span>
                 {idea.why ? <span className="text-[12.5px] text-muted">{idea.why}</span> : null}
               </span>
               <ChevronRight size={14} />
@@ -165,7 +165,7 @@ function Comments({ sb, pub }: ShellProps) {
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <p className="text-[12.5px] text-muted">
-                <span className="font-medium text-ink">{c.who}</span> on {c.post || "Untitled"}, {timeAgo(c.at)}
+                <span className="font-normal text-ink">{c.who}</span> on {c.post || "Untitled"}, {timeAgo(c.at)}
               </p>
               <p className={`text-[13.5px] break-words whitespace-pre-wrap ${c.hidden ? "text-faint line-through" : "text-ink"}`}>{c.body}</p>
               <div className="flex flex-wrap items-center gap-1">
@@ -206,8 +206,8 @@ function GrowSteps({ steps, pub, navigate }: ShellProps & { steps: HomeNumbers["
       <ul className="flex flex-col">
         {all.map((s) => (
           <li key={s.key}>
-            <button type="button" onClick={s.go} className="flex w-full min-w-0 items-center gap-3 rounded-md px-1 py-2 text-left hover:bg-paper">
-              <span className={`flex size-5 shrink-0 items-center justify-center rounded-full ${steps[s.key] ? "bg-signal text-on-brand" : "shadow-outline"}`}>{steps[s.key] ? <Check size={12} /> : null}</span>
+            <button type="button" onClick={s.go} className="flex w-full min-w-0 items-center gap-3 px-1 py-2 text-left hover:bg-paper">
+              <span className={`flex size-5 shrink-0 items-center justify-center ${steps[s.key] ? "bg-signal text-black" : "shadow-outline"}`}>{steps[s.key] ? <Check size={12} /> : null}</span>
               <span className={`flex-1 text-[13.5px] ${steps[s.key] ? "text-muted line-through" : "text-ink"}`}>{s.label}</span>
               {steps[s.key] ? null : <ChevronRight size={14} />}
             </button>

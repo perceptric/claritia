@@ -16,7 +16,7 @@ export function ComposeDialog({ busy, error, onWrite, onBlank, onClose }: { busy
         role="dialog"
         aria-modal="true"
         aria-label="New email"
-        className="anim-rise-sm w-full max-w-lg overflow-hidden rounded-2xl bg-card shadow-float"
+        className="anim-rise-sm w-full max-w-lg overflow-hidden bg-card shadow-float"
         onMouseDown={(e) => e.stopPropagation()}
         onSubmit={(e) => {
           e.preventDefault();
@@ -24,7 +24,7 @@ export function ComposeDialog({ busy, error, onWrite, onBlank, onClose }: { busy
         }}
       >
         <div className="space-y-3 p-6">
-          <h2 className="flex items-center gap-2 text-[20px] leading-tight font-semibold tracking-[-0.02em]">
+          <h2 className="flex items-center gap-2 text-[20px] leading-tight font-normal tracking-[-0.02em]">
             <AiMark size={18} working={busy} />
             New email
           </h2>
@@ -40,7 +40,7 @@ export function ComposeDialog({ busy, error, onWrite, onBlank, onClose }: { busy
             rows={4}
             maxLength={2000}
             aria-label="What the email is about"
-            className="w-full resize-none rounded-md bg-card px-3 py-2 text-[14px] leading-relaxed shadow-input outline-none disabled:opacity-60"
+            className="w-full resize-none bg-card px-3 py-2 text-[14px] leading-relaxed shadow-input outline-none disabled:opacity-60"
           />
           <ErrorNote message={error ?? ""} />
         </div>

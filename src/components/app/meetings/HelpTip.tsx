@@ -24,12 +24,12 @@ export function HelpTip({ text }: { text: string }) {
       onMouseLeave={() => setAt(null)}
       onFocus={show}
       onBlur={() => setAt(null)}
-      className="inline-flex size-5 shrink-0 cursor-help items-center justify-center rounded-full text-faint outline-none transition-colors duration-[120ms] hover:text-ink focus-visible:shadow-focus"
+      className="inline-flex size-5 shrink-0 cursor-help items-center justify-center text-faint outline-none transition-colors duration-[120ms] hover:text-ink focus-visible:shadow-focus"
     >
       <Info size={13} />
       {at
         ? createPortal(
-            <span role="tooltip" style={{ left: at.x, top: at.y - 8 }} className="anim-fade pointer-events-none fixed z-[200] w-[240px] -translate-x-1/2 -translate-y-full rounded-[10px] bg-ink px-[10px] py-[7px] text-[12px] leading-[1.45] font-normal text-paper shadow-float">
+            <span role="tooltip" style={{ left: at.x, top: at.y - 8 }} className="anim-fade pointer-events-none fixed z-[200] w-[240px] -translate-x-1/2 -translate-y-full bg-ink px-[10px] py-[7px] text-[12px] leading-[1.45] font-normal text-paper shadow-float">
               {text}
             </span>,
             document.body,

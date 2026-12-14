@@ -11,7 +11,7 @@ import { ErrorNote } from "./ui";
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-[13px] font-semibold text-ink">{title}</h3>
+      <h3 className="label-mono">{title}</h3>
       {children}
     </section>
   );
@@ -73,7 +73,7 @@ export function ToolSheet({
       head={
         <div className="flex min-w-0 items-center gap-2.5">
           {logo}
-          <h2 className="min-w-0 text-[16px] font-semibold tracking-[-0.02em] text-ink wrap-break-word">{name}</h2>
+          <h2 className="min-w-0 text-[18px] font-normal tracking-[-0.02em] text-ink wrap-break-word">{name}</h2>
         </div>
       }
     >

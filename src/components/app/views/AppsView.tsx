@@ -50,14 +50,14 @@ function AssistantSheet({ a, onClose }: { a: Assistant; onClose: () => void }) {
         <ol className="flex flex-col gap-2 text-[13.5px] text-ink">
           {s.lines.map((l, i) => (
             <li key={l} className="flex min-w-0 gap-2.5">
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-paper text-[11.5px] text-muted shadow-chip tabular-nums">{i + 1}</span>
+              <span className="flex size-5 shrink-0 items-center justify-center bg-paper font-mono text-[11px] text-muted shadow-chip tabular-nums">{i + 1}</span>
               <span className="min-w-0">{l}</span>
             </li>
           ))}
         </ol>
         <Field label="Address">
           <div className="flex min-w-0 items-center gap-2">
-            <code className="min-w-0 flex-1 truncate rounded-md bg-paper px-3 py-2 font-mono text-[12px] text-ink shadow-input" title={MCP}>
+            <code className="min-w-0 flex-1 truncate bg-paper px-3 py-2 font-mono text-[12px] text-ink shadow-input" title={MCP}>
               {MCP}
             </code>
             <CopyButton text={MCP} label="Copy" />
@@ -65,7 +65,7 @@ function AssistantSheet({ a, onClose }: { a: Assistant; onClose: () => void }) {
         </Field>
         {s.code ? (
           <div className="flex min-w-0 flex-col gap-2">
-            <pre className="overflow-x-auto rounded-md bg-paper px-3 py-2.5 font-mono text-[11.5px] leading-relaxed whitespace-pre text-ink shadow-input">{s.code}</pre>
+            <pre className="overflow-x-auto bg-paper px-3 py-2.5 font-mono text-[11.5px] leading-relaxed whitespace-pre text-ink shadow-input">{s.code}</pre>
             <div>
               <CopyButton text={s.code} label="Copy" />
             </div>
@@ -111,10 +111,10 @@ export function AppsView(props: ViewProps) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => pick(g.id)}
-                className={`press flex min-w-0 items-center justify-between gap-3 rounded-full px-3 py-1.5 text-left text-[13px] focus-visible:shadow-focus md:rounded-md ${on ? "bg-card text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
+                className={`press flex min-w-0 items-center justify-between gap-3 px-3 py-1.5 text-left text-[13px] focus-visible:shadow-focus ${on ? "bg-chip text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
               >
                 <span className="min-w-0">{g.label}</span>
-                <span className="text-[12px] text-faint tabular-nums">{counts[g.id]}</span>
+                <span className="font-mono text-[11px] text-faint tabular-nums">{counts[g.id]}</span>
               </button>
             );
           })}
@@ -127,14 +127,14 @@ export function AppsView(props: ViewProps) {
           {cat === "move" ? <MoveApps {...props} /> : null}
           {cat !== "move" && (cat === "ai" || shownAssistants.length) ? (
             <section aria-label="AI assistants" className="flex min-w-0 flex-col gap-3">
-              {cat !== "ai" ? <h2 className="text-[14px] font-medium text-ink">AI assistants</h2> : null}
-              <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+              {cat !== "ai" ? <h2 className="section-head w-fit">AI assistants</h2> : null}
+              <ul className="flex min-w-0 flex-col overflow-hidden bg-card shadow-rest">
                 {shownAssistants.map((a) => (
                   <li key={a.id} className="border-b border-line last:border-b-0">
                     <button type="button" onClick={() => setAssistant(a)} className="press flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-paper focus-visible:shadow-focus">
                       <BrandLogo domain={a.domain} name={a.name} size={36} />
                       <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-[14px] font-medium text-ink">{a.name}</span>
+                        <span className="text-[14px] text-ink">{a.name}</span>
                         <span className="text-[12.5px] text-muted">{a.line}</span>
                       </span>
                     </button>
@@ -156,7 +156,7 @@ export function AppsView(props: ViewProps) {
           {words && cat !== "move" ? (
             <p className="text-[13px] text-muted">
               Don&apos;t see yours?{" "}
-              <button type="button" onClick={() => setAsking(true)} className="font-medium text-ink underline-offset-2 hover:underline">
+              <button type="button" onClick={() => setAsking(true)} className="text-ink underline underline-offset-2">
                 Request it
               </button>
             </p>

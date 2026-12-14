@@ -59,7 +59,7 @@ export function StatsTab(props: ShellProps) {
   return (
     <>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Stats</h2>
+        <h2 className="text-[22px] font-normal tracking-[-0.02em] text-ink">Stats</h2>
         <span className="flex-1" />
         <Segmented<Span> value={span} options={SPANS} onChange={setSpan} label="Period" size="sm" />
       </div>
@@ -69,7 +69,7 @@ export function StatsTab(props: ShellProps) {
       ) : (
         <>
           {note.data ? (
-            <div className="flex min-w-0 items-start gap-3 rounded-xl bg-card p-4 shadow-rest">
+            <div className="flex min-w-0 items-start gap-3 bg-card p-4 shadow-rest">
               <AiAvatar size={24} />
               <p className="min-w-0 flex-1 text-[13.5px] leading-relaxed text-ink">{note.data}</p>
             </div>
@@ -83,17 +83,17 @@ export function StatsTab(props: ShellProps) {
               ...(s.revenue_cents || s.revenue_prev ? [{ label: "Revenue", value: money(s.revenue_cents, s.currency), note: change(s.revenue_cents, s.revenue_prev) ? `${change(s.revenue_cents, s.revenue_prev)} ${vs}` : undefined }] : []),
             ]}
           />
-          <section className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-5 shadow-rest">
+          <section className="flex min-w-0 flex-col gap-3 bg-card p-5 shadow-rest">
             <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
-              <h3 className="text-[14px] font-semibold text-ink">New subscribers</h3>
+              <h3 className="text-[14px] font-normal text-ink">New subscribers</h3>
               <span className="flex-1" />
               <Key className="bg-signal" label="Free" />
               <Key className="bg-ink" label="Paid" />
             </div>
             <Bars series={s.series} days={days} />
           </section>
-          <section className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
-            <h3 className="px-5 pt-4 pb-2 text-[14px] font-semibold text-ink">Posts</h3>
+          <section className="flex min-w-0 flex-col overflow-hidden bg-card shadow-rest">
+            <h3 className="px-5 pt-4 pb-2 text-[14px] font-normal text-ink">Posts</h3>
             {s.posts.length ? (
               <div className="min-w-0 overflow-x-auto">
                 <table className="w-full min-w-[600px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
@@ -111,7 +111,7 @@ export function StatsTab(props: ShellProps) {
                       <tr key={p.id}>
                         <Td className="pl-5">
                           <span className="flex min-w-0 flex-col">
-                            <span className="text-[13.5px] font-medium break-words text-ink">{p.subject || "Untitled"}</span>
+                            <span className="text-[13.5px] font-normal break-words text-ink">{p.subject || "Untitled"}</span>
                             <span className="text-[12.5px] text-muted">{dayWords(p.at)}</span>
                           </span>
                         </Td>
@@ -138,7 +138,7 @@ export function StatsTab(props: ShellProps) {
 function Key({ className, label }: { className: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5 text-[12.5px] text-muted">
-      <span className={`size-2 rounded-full ${className}`} />
+      <span className={`size-2 ${className}`} />
       {label}
     </span>
   );
@@ -181,7 +181,7 @@ function Bars({ series, days }: { series: Stats["series"]; days: number }) {
         onKeyDown={onKey}
         onMouseLeave={() => setAt(null)}
         onBlur={() => setAt(null)}
-        className="relative flex items-end rounded-md outline-none focus-visible:shadow-focus"
+        className="relative flex items-end outline-none focus-visible:shadow-focus"
         style={{ height: BAR_H }}
       >
         {series.map((p, i) => {
@@ -189,7 +189,7 @@ function Bars({ series, days }: { series: Stats["series"]; days: number }) {
           const paidH = (p.paid / max) * BAR_H;
           return (
             <div key={p.d} onMouseEnter={() => setAt(i)} className="flex h-full flex-col justify-end" style={{ width: `${width * PERCENT}%`, padding: `0 ${(width * BAR_GAP * PERCENT) / HALF}%` }}>
-              <div className={`flex flex-col justify-end overflow-hidden rounded-t-[3px] ${at === null || at === i ? "opacity-100" : "opacity-60"}`}>
+              <div className={`flex flex-col justify-end overflow-hidden ${at === null || at === i ? "opacity-100" : "opacity-60"}`}>
                 {paidH ? <span className="block bg-ink" style={{ height: paidH }} /> : null}
                 <span className="block bg-signal" style={{ height: Math.max(freeH, p.free ? MIN_BAR_PX : 0) }} />
               </div>
@@ -198,7 +198,7 @@ function Bars({ series, days }: { series: Stats["series"]; days: number }) {
         })}
         <span className="absolute inset-x-0 bottom-0 h-px bg-line" />
       </div>
-      <div className="flex justify-between text-[12px] text-faint">
+      <div className="flex justify-between label-mono text-faint">
         <span>{series[0] ? dayWords(series[0].d) : ""}</span>
         <span>{series[last] ? dayWords(series[last].d) : ""}</span>
       </div>
@@ -209,8 +209,8 @@ function Bars({ series, days }: { series: Stats["series"]; days: number }) {
 function Sources({ sources }: { sources: Stats["sources"] }) {
   const top = Math.max(1, ...sources.map((s) => s.n));
   return (
-    <section className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-5 shadow-rest">
-      <h3 className="text-[14px] font-semibold text-ink">Where they came from</h3>
+    <section className="flex min-w-0 flex-col gap-3 bg-card p-5 shadow-rest">
+      <h3 className="text-[14px] font-normal text-ink">Where they came from</h3>
       {sources.length ? (
         <ul className="flex flex-col gap-2.5">
           {sources.map((s) => (
@@ -219,8 +219,8 @@ function Sources({ sources }: { sources: Stats["sources"] }) {
                 <span className="min-w-0 flex-1 break-words text-ink">{sourceWords(s.source)}</span>
                 <span className="text-muted tabular-nums">{n(s.n)}</span>
               </span>
-              <span className="h-1.5 overflow-hidden rounded-full bg-paper">
-                <span className="block h-full rounded-full bg-signal" style={{ width: `${(s.n / top) * PERCENT}%` }} />
+              <span className="h-1.5 overflow-hidden bg-paper">
+                <span className="block h-full bg-signal" style={{ width: `${(s.n / top) * PERCENT}%` }} />
               </span>
             </li>
           ))}

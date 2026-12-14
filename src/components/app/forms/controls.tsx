@@ -10,8 +10,8 @@ import { Select } from "../Select";
 import { Toggle } from "../ui";
 
 export const INPUT =
-  "h-7 w-full min-w-0 rounded-md bg-card shadow-input px-2 text-[12.5px] text-ink outline-none transition-shadow duration-[140ms] placeholder:text-faint hover:shadow-input-hover";
-export const PICK = "h-7 w-full min-w-0 rounded-md bg-card shadow-input px-2 text-[12.5px] text-ink hover:shadow-input-hover";
+  "h-7 w-full min-w-0 bg-card shadow-input px-2 text-[12.5px] text-ink outline-none transition-shadow duration-[140ms] placeholder:text-faint hover:shadow-input-hover";
+export const PICK = "h-7 w-full min-w-0 bg-card shadow-input px-2 text-[12.5px] text-ink hover:shadow-input-hover";
 
 /** A titled block in a panel. */
 export function Section({ title, action, children, first = false }: { title?: string; action?: React.ReactNode; children: React.ReactNode; first?: boolean }) {
@@ -19,7 +19,7 @@ export function Section({ title, action, children, first = false }: { title?: st
     <section className={`flex flex-col gap-2 px-3 py-3 ${first ? "" : "border-t border-line"}`}>
       {title || action ? (
         <div className="flex min-h-6 items-center gap-2">
-          {title ? <h3 className="flex-1 text-[12px] font-semibold tracking-normal text-ink">{title}</h3> : <span className="flex-1" />}
+          {title ? <h3 className="flex-1 text-[12px] font-normal tracking-normal text-ink">{title}</h3> : <span className="flex-1" />}
           {action}
         </div>
       ) : null}
@@ -96,7 +96,7 @@ export function AreaIn({ value, onChange, placeholder, label, rows = 3 }: { valu
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       aria-label={label}
-      className="w-full min-w-0 resize-y rounded-md bg-card shadow-input px-2 py-1.5 text-[12.5px] leading-snug text-ink outline-none placeholder:text-faint hover:shadow-input-hover"
+      className="w-full min-w-0 resize-y bg-card shadow-input px-2 py-1.5 text-[12.5px] leading-snug text-ink outline-none placeholder:text-faint hover:shadow-input-hover"
     />
   );
 }
@@ -201,7 +201,7 @@ export function NumRow({
 /** Small segmented pills. Options may be icons, named by `title`. */
 export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: React.ReactNode; title?: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex h-7 min-w-0 flex-1 items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex h-7 min-w-0 flex-1 items-center gap-0.5 bg-paper-deep p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -211,7 +211,7 @@ export function Seg<T extends string>({ value, options, onChange, label }: { val
           aria-label={o.title}
           title={o.title}
           onClick={() => onChange(o.value)}
-          className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-full px-1.5 text-[12px] font-medium whitespace-nowrap transition-colors duration-[140ms] ${value === o.value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
+          className={`flex h-6 min-w-0 flex-1 items-center justify-center px-1.5 text-[12px] font-normal whitespace-nowrap transition-colors duration-[140ms] ${value === o.value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
         >
           {o.label}
         </button>
@@ -310,7 +310,7 @@ export function Popover({
       role="dialog"
       aria-label={label}
       style={{ position: "fixed", left: pos?.left ?? -9999, top: pos?.top ?? -9999, width }}
-      className="anim-rise-sm z-[100] rounded-lg bg-card p-2.5 text-[12.5px] shadow-float"
+      className="anim-rise-sm z-[100] bg-card p-2.5 text-[12.5px] shadow-float"
     >
       {children}
     </div>,
@@ -344,9 +344,9 @@ export function TagInput({
     setText("");
   };
   return (
-    <div className="flex min-h-7 w-full min-w-0 flex-wrap items-center gap-1 rounded-md bg-card shadow-input px-1 py-0.5">
+    <div className="flex min-h-7 w-full min-w-0 flex-wrap items-center gap-1 bg-card shadow-input px-1 py-0.5">
       {values.map((v) => (
-        <span key={v} className="inline-flex h-5 items-center gap-1 rounded-full bg-paper-deep pr-1 pl-2 text-[11.5px] text-ink">
+        <span key={v} className="inline-flex h-5 items-center gap-1 bg-paper-deep pr-1 pl-2 text-[11.5px] text-ink">
           {v}
           <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((x) => x !== v))} className="text-faint hover:text-ink">
             <X size={10} />

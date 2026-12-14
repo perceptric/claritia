@@ -51,7 +51,7 @@ export function Overlay({
           {pad.map((p) => {
             const s = place(p);
             return (
-              <div key={p.side} aria-hidden="true" className="absolute flex items-center justify-center bg-signal/12 text-[11px] font-medium text-signal-text tabular-nums" style={s}>
+              <div key={p.side} aria-hidden="true" className="absolute flex items-center justify-center bg-signal/12 text-[11px] font-normal text-signal-text tabular-nums" style={s}>
                 {Math.min(s.width, s.height) >= 14 ? p.value : null}
               </div>
             );
@@ -83,12 +83,12 @@ export function Overlay({
                           e.preventDefault();
                           image.onCorner(k, e);
                         }}
-                        className="pointer-events-auto absolute size-2.5 rounded-[2px] bg-card shadow-[0_0_0_1.5px_var(--color-signal)] before:absolute before:-inset-2 before:content-['']"
+                        className="pointer-events-auto absolute size-2.5 bg-card shadow-[0_0_0_1.5px_var(--color-signal)] before:absolute before:-inset-2 before:content-['']"
                         style={{ left: x - 5, top: y - 5, cursor }}
                       />
                     ))}
                     {image.tag ? (
-                      <span data-width-tag="" className="absolute rounded-sm bg-signal px-1.5 py-px text-[11.5px] leading-[18px] font-medium whitespace-nowrap text-white tabular-nums" style={{ left: b.left + b.width / 2, top: b.top - 24, transform: "translateX(-50%)" }}>
+                      <span data-width-tag="" className="absolute bg-signal px-1.5 py-px font-mono text-[11px] leading-[18px] font-normal whitespace-nowrap text-black tabular-nums" style={{ left: b.left + b.width / 2, top: b.top - 24, transform: "translateX(-50%)" }}>
                         {image.tag.w} px{image.tag.snapped === "column" ? " · Column width" : image.tag.snapped === "own" ? " · Own size" : ""}
                       </span>
                     ) : null}
@@ -108,7 +108,7 @@ export function Overlay({
                 e.preventDefault();
                 onGrip(e);
               }}
-              className="pointer-events-auto absolute flex h-7 w-4 cursor-grab items-center justify-center rounded-full bg-card text-muted shadow-chip hover:text-ink"
+              className="pointer-events-auto absolute flex h-7 w-4 cursor-grab items-center justify-center bg-card text-muted shadow-chip hover:text-ink"
               style={{ left: place(picked.box).left - 22, top: place(picked.box).top }}
             >
               <Grip size={11} />
@@ -122,7 +122,7 @@ export function Overlay({
 
 function Tag({ box, text, soft, inside }: { box: { left: number; top: number }; text: string; soft?: boolean; inside?: boolean }) {
   return (
-    <span data-canvas-tag={soft ? "hover" : "pick"} className={`absolute rounded-sm px-1.5 py-px text-[11.5px] leading-[18px] font-medium whitespace-nowrap ${soft ? "bg-card text-signal-text shadow-chip" : "bg-signal text-white"}`} style={{ left: box.left + (inside ? 4 : 0), top: inside ? box.top + 4 : box.top - 22 }}>
+    <span data-canvas-tag={soft ? "hover" : "pick"} className={`absolute px-1.5 py-px font-mono text-[10.5px] leading-[18px] font-normal tracking-[0.06em] whitespace-nowrap uppercase ${soft ? "bg-card text-signal-text shadow-chip" : "bg-signal text-black"}`} style={{ left: box.left + (inside ? 4 : 0), top: inside ? box.top + 4 : box.top - 22 }}>
       {text}
     </span>
   );
@@ -130,12 +130,12 @@ function Tag({ box, text, soft, inside }: { box: { left: number; top: number }; 
 
 function Bar({ box, actions, below }: { box: { left: number; top: number; width: number; height: number }; actions: OverlayActions; below?: boolean }) {
   const btn = (label: string, run: (() => void) | undefined, icon: React.ReactNode, keys?: string) => (
-    <button type="button" aria-label={label} title={keys ? `${label} (${keys})` : label} disabled={!run} onClick={run} className="flex size-7 items-center justify-center rounded-full text-body hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35">
+    <button type="button" aria-label={label} title={keys ? `${label} (${keys})` : label} disabled={!run} onClick={run} className="flex size-7 items-center justify-center text-body hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35">
       {icon}
     </button>
   );
   return (
-    <div data-canvas-ui="" role="toolbar" aria-label="Element actions" className="pointer-events-auto absolute flex -translate-x-full items-center gap-0.5 rounded-full bg-card p-0.5 shadow-float" style={{ left: box.left + box.width, top: below ? box.top + box.height + 6 : box.top - 36 }}>
+    <div data-canvas-ui="" role="toolbar" aria-label="Element actions" className="pointer-events-auto absolute flex -translate-x-full items-center gap-0.5 bg-card p-0.5 shadow-float" style={{ left: box.left + box.width, top: below ? box.top + box.height + 6 : box.top - 36 }}>
       {actions.chat ? btn("Add to chat", actions.chat, <Sparkle size={13} className="text-lilac" />, "⌘L") : null}
       {btn("Select parent", actions.parent, <CornerDownLeft size={13} className="rotate-90" />, "Esc")}
       {btn("Move up", actions.up, <ArrowUp size={13} />, "⌥⇧↑")}

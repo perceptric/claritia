@@ -3,8 +3,8 @@
 import { Sketch, type SketchName } from "../sketches/Sketch";
 
 // The first screen of a tool, before there's anything to show. Like Omniscient's (and Twenty's): the page stays blank,
-// with the tool's animated scene in the middle, a short two-tone title, one line under it and the button that makes
-// the first one. The one place in the app that explains; working screens hold labels, buttons and real errors only.
+// with the tool's animated scene in the middle, a large light two-tone title, one line under it and the black button
+// that makes the first one. The one place in the app that explains; working screens hold labels, buttons and real errors only.
 // `features` is kept for older callers and no longer shown.
 
 type Feature = { title: string; text: string; visual?: React.ReactNode };
@@ -16,12 +16,12 @@ export function ToolIntro({ title, lead, action, features, sketch = "cards" }: {
   return (
     <section className="anim-rise flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center px-6 py-12 text-center">
       <Sketch name={sketch} size={300} className="max-w-full" />
-      <h2 className="mt-8 max-w-md text-[22px] leading-[1.15] font-medium tracking-[-0.025em] text-ink text-balance">
+      <h2 className="mt-8 max-w-xl text-[32px] leading-[1.08] font-normal tracking-[-0.03em] text-ink text-balance md:text-[40px]">
         {first}
         {rest ? <span className="text-faint"> {rest}</span> : null}
       </h2>
-      {lead ? <p className="mt-2 max-w-md text-[13.5px] leading-relaxed text-muted text-balance">{lead}</p> : null}
-      {action ? <div className="mt-6 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
+      {lead ? <p className="mt-3 max-w-md text-[15px] leading-normal text-body text-balance">{lead}</p> : null}
+      {action ? <div className="mt-8 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
     </section>
   );
 }
@@ -34,7 +34,7 @@ export function SampleBars({ values = [30, 45, 40, 52, 48, 60, 72, 66, 58, 70, 6
   return (
     <span className="flex h-16 w-full items-end gap-1" aria-hidden="true">
       {values.map((v, i) => (
-        <span key={i} className="flex-1 rounded-[3px] bg-clay" style={{ height: `${(v / max) * 100}%`, opacity: 0.3 + (i / values.length) * 0.7 }} />
+        <span key={i} className="flex-1 bg-signal" style={{ height: `${(v / max) * 100}%`, opacity: 0.3 + (i / values.length) * 0.7 }} />
       ))}
     </span>
   );
@@ -48,8 +48,8 @@ export function SampleRows({ rows }: { rows: [string, number, string?][] }) {
       {rows.map(([label, v, shown]) => (
         <span key={label} className="grid grid-cols-[1fr_90px_44px] items-center gap-2 text-[11.5px]">
           <span className="truncate text-ink">{label}</span>
-          <span className="h-1.5 rounded-full bg-paper-deep">
-            <span className="block h-full rounded-full bg-clay" style={{ width: `${(v / max) * 100}%` }} />
+          <span className="h-1.5 bg-chip">
+            <span className="block h-full bg-signal" style={{ width: `${(v / max) * 100}%` }} />
           </span>
           <span className="num text-right text-body">{shown ?? v}</span>
         </span>
@@ -64,7 +64,7 @@ export function SampleStats({ items }: { items: [string, string][] }) {
     <span className="grid w-full grid-cols-3 gap-4" aria-hidden="true">
       {items.map(([lab, v]) => (
         <span key={lab} className="flex flex-col">
-          <span className="font-semibold text-[21px] leading-none tracking-[-0.03em] whitespace-nowrap text-ink tabular-nums">{v}</span>
+          <span className="text-[22px] leading-none font-normal tracking-[-0.03em] whitespace-nowrap text-ink tabular-nums">{v}</span>
           <span className="label-mono mt-1">{lab}</span>
         </span>
       ))}
@@ -79,7 +79,7 @@ export function SampleTags({ rows }: { rows: [string, string][] }) {
       {rows.map(([label, tag]) => (
         <span key={label} className="flex items-center justify-between gap-2 text-[12px]">
           <span className="truncate text-ink">{label}</span>
-          <span className="rounded-full bg-paper-deep px-2 py-0.5 text-[11px] font-medium text-body">{tag}</span>
+          <span className="bg-chip px-1.5 py-0.5 font-mono text-[10.5px] tracking-[0.06em] text-ink uppercase">{tag}</span>
         </span>
       ))}
     </span>

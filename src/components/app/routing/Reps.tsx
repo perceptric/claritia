@@ -22,13 +22,13 @@ export function StatusPopover({ anchor, rep, onClose, onSave }: { anchor: HTMLEl
   const [picking, setPicking] = useState<null | "until" | "from" | "to">(null);
   const status = repStatus(rep);
   const dateBtn = (k: "until" | "from" | "to", v: string, label: string) => (
-    <button type="button" aria-label={label} aria-expanded={picking === k} onClick={() => setPicking(picking === k ? null : k)} className={`h-8 min-w-0 flex-1 rounded-sm border px-2 text-left text-[12.5px] tabular-nums ${picking === k ? "border-ink" : "border-line-strong"} ${v ? "text-ink" : "text-faint"}`}>
+    <button type="button" aria-label={label} aria-expanded={picking === k} onClick={() => setPicking(picking === k ? null : k)} className={`h-8 min-w-0 flex-1 border px-2 text-left text-[12.5px] tabular-nums ${picking === k ? "border-ink" : "border-line-strong"} ${v ? "text-ink" : "text-faint"}`}>
       {v ? dayWords(v) : label}
     </button>
   );
   const month = (k: "until" | "from" | "to", v: string, min: string | undefined, set: (d: string) => void) =>
     picking === k ? (
-      <div className="mx-1 rounded-md border border-line">
+      <div className="mx-1 border border-line">
         <MonthPick value={v} min={min} onPick={(d) => (set(d), setPicking(null))} />
       </div>
     ) : null;
@@ -43,7 +43,7 @@ export function StatusPopover({ anchor, rep, onClose, onSave }: { anchor: HTMLEl
     }
   };
   const pause = (c: PauseChoice) => run({ paused_until: pauseUntil(c) });
-  const row = "flex h-9 w-full items-center rounded-sm px-2.5 text-left hover:bg-hover disabled:opacity-45";
+  const row = "flex h-9 w-full items-center px-2.5 text-left hover:bg-hover disabled:opacity-45";
   return (
     <Popover anchor={anchor} onClose={onClose} width={300}>
       <div className="flex flex-col p-1.5" role="dialog" aria-label="Status">
@@ -76,7 +76,7 @@ export function StatusPopover({ anchor, rep, onClose, onSave }: { anchor: HTMLEl
         {dates.map((d, i) => (
           <div key={`${d.from}-${d.to}`} className="flex h-8 items-center gap-2 px-2.5 text-[13px]">
             <span className="flex-1">{rangeWords(d.from, d.to)}</span>
-            <button type="button" disabled={busy} aria-label={`Remove ${rangeWords(d.from, d.to)}`} onClick={() => void run({ out_dates: dates.filter((_, j) => j !== i) })} className="flex size-6 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
+            <button type="button" disabled={busy} aria-label={`Remove ${rangeWords(d.from, d.to)}`} onClick={() => void run({ out_dates: dates.filter((_, j) => j !== i) })} className="flex size-6 items-center justify-center text-muted hover:bg-hover hover:text-ink">
               <X size={12} />
             </button>
           </div>

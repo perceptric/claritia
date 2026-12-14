@@ -126,7 +126,7 @@ export function BrandSettings({ sb, session, ws, intro = false }: Pick<ViewProps
       <Panel>
         <div className="flex flex-col gap-3 px-5 py-5">
           <div className="flex flex-col gap-1">
-            <span className="text-[14px] font-medium text-ink">Add your brand</span>
+            <span className="text-[20px] font-normal tracking-[-0.02em] text-ink">Add your brand</span>
             <span className="text-[13px] text-muted">Your website&apos;s logo, colors, fonts and voice.</span>
           </div>
           {siteForm({ label: "Read my site" })}
@@ -195,10 +195,10 @@ export function BrandSettings({ sb, session, ws, intro = false }: Pick<ViewProps
               <span className="label-mono">Colors</span>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {colors.map((c) => (
-                  <div key={`${c.role}${c.hex}`} className="flex flex-col overflow-hidden rounded-[10px] shadow-rest">
+                  <div key={`${c.role}${c.hex}`} className="flex flex-col overflow-hidden shadow-rest">
                     <span className="h-16" style={{ background: c.hex }} />
                     <span className="flex flex-col px-3 py-2">
-                      <span className="text-[12.5px] font-medium text-ink">{c.name || ROLE_WORDS[c.role]}</span>
+                      <span className="text-[12.5px] text-ink">{c.name || ROLE_WORDS[c.role]}</span>
                       {c.name ? <span className="text-[12px] text-muted">{ROLE_WORDS[c.role]}</span> : null}
                       <span className="font-mono text-[11.5px] text-muted">{c.hex}</span>
                     </span>
@@ -209,7 +209,7 @@ export function BrandSettings({ sb, session, ws, intro = false }: Pick<ViewProps
 
             <section className="flex flex-col gap-2">
               <span className="label-mono">Type</span>
-              <div className="flex flex-col gap-3 rounded-[10px] shadow-rest px-4 py-4">
+              <div className="flex flex-col gap-3 shadow-rest px-4 py-4">
                 {(book?.type.scale.length ? book.type.scale : [{ role: "h1", size: "40px", weight: "600", lineHeight: "1.15", letterSpacing: "0" }, { role: "body", size: "16px", weight: "400", lineHeight: "1.5", letterSpacing: "0" }]).map((s) => (
                   <div key={s.role} className="flex flex-wrap items-baseline gap-4">
                     <span className="w-10 font-mono text-[11.5px] text-muted uppercase">{s.role}</span>
@@ -278,7 +278,7 @@ export function BrandSettings({ sb, session, ws, intro = false }: Pick<ViewProps
                 const kt = cleanTokens(k.tokens ?? {}).tokens;
                 return (
                   <li key={k.id} className="flex items-center gap-3 border-t border-line px-5 py-3 first:border-t-0">
-                    <span className="size-5 rounded-full border border-line" style={{ background: kt.accent }} />
+                    <span className="size-5 border border-line" style={{ background: kt.accent }} />
                     <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{brandName(k)}</span>
                     <span className="truncate text-[12px] text-muted max-[640px]:hidden">{host(k.source_url)}</span>
                     <Button variant="ghost" size="sm" onClick={() => void use(k.id)}>

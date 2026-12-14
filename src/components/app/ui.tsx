@@ -329,7 +329,7 @@ export function Page({
       <div className="flex h-full min-h-0 flex-col">
         {actions ? (
           <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4 md:px-6">
-            <h2 className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{title}</h2>
+            <h2 className="min-w-0 flex-1 truncate text-[14px] font-normal tracking-[-0.01em] text-ink">{title}</h2>
             {actions}
           </div>
         ) : null}
@@ -342,7 +342,7 @@ export function Page({
         <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1">
           {back ? (
             <span className="contents">
-              <button type="button" onClick={back.onClick} className="min-w-0 truncate rounded-sm px-1 py-0.5 text-[13px] text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink">
+              <button type="button" onClick={back.onClick} className="min-w-0 truncate px-1 py-0.5 text-[13px] text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink">
                 {back.label}
               </button>
               <span className="text-faint">/</span>
@@ -353,11 +353,11 @@ export function Page({
             {onRename ? (
               <TitleInput value={heading} onChange={onRename} />
             ) : (
-              <h1 aria-current="page" className="truncate text-[15px] leading-normal font-medium tracking-[-0.01em] text-ink">
+              <h1 aria-current="page" className="truncate text-[15px] leading-normal font-normal tracking-[-0.02em] text-ink">
                 {heading}
               </h1>
             )}
-            {count != null ? <span className="text-[13px] text-faint tabular-nums">{count}</span> : null}
+            {count != null ? <span className="font-mono text-[11px] tracking-[0.04em] text-faint tabular-nums">[{count}]</span> : null}
             {badge ? <span className="ml-1 flex shrink-0 items-center">{badge}</span> : null}
           </span>
         </nav>
@@ -398,22 +398,22 @@ function TitleInput({ value, onChange }: { value: string; onChange: (v: string) 
         }
       }}
       style={{ width: `${Math.max(6, text.length + 1)}ch` }}
-      className="h-7 max-w-[60vw] min-w-0 rounded-sm border border-transparent bg-transparent px-1 text-[13px] font-medium text-ink outline-none hover:bg-hover focus:bg-card"
+      className="h-7 max-w-[60vw] min-w-0 border border-transparent bg-transparent px-1 text-[15px] font-normal tracking-[-0.02em] text-ink outline-none hover:bg-hover focus:bg-card"
     />
   );
 }
 
-/** A card on a soft ring shadow. `frame` gives the one frame a screen is about a deeper shadow. */
+/** A white card on a flat 1px edge. `frame` gives the one frame a screen is about a darker edge. */
 export function Panel({ children, className = "", frame = false }: { children: React.ReactNode; className?: string; frame?: boolean }) {
-  return <div className={`rounded-xl bg-card ${frame ? "shadow-hover" : "shadow-rest"} ${className}`}>{children}</div>;
+  return <div className={`bg-card ${frame ? "shadow-hover" : "shadow-rest"} ${className}`}>{children}</div>;
 }
 
 /** A card's header bar: a label, with room for actions on the right. */
 export function CardHead({ label, count, children }: { label: string; count?: number | string; children?: React.ReactNode }) {
   return (
-    <div className="flex h-12 items-center gap-2 border-b border-line px-5">
-      <h2 className="truncate text-[14px] font-semibold tracking-[-0.01em] text-ink">{label}</h2>
-      {count != null ? <span className="text-[12px] text-muted tabular-nums">{count}</span> : null}
+    <div className="card-head">
+      <h2 className="min-w-0 tracking-[0.04em] break-words">{label}</h2>
+      {count != null ? <span className="text-faint tabular-nums">{count}</span> : null}
       {children ? <div className="ml-auto flex items-center gap-1.5">{children}</div> : null}
     </div>
   );
@@ -423,15 +423,15 @@ export function CardHead({ label, count, children }: { label: string; count?: nu
 export function Empty({ icon, sketch, title, children }: { icon?: React.ReactNode; sketch?: React.ReactNode; title: string; children?: React.ReactNode }) {
   return (
     <div className="anim-rise-sm flex flex-col items-center gap-2 px-6 py-16 text-center">
-      {sketch || icon ? <div className="mb-4">{sketch ?? <span className="flex size-12 items-center justify-center rounded-xl bg-signal-soft text-signal-text shadow-chip">{icon}</span>}</div> : null}
-      <p className="text-[16px] font-medium tracking-[-0.01em] text-ink">{title}</p>
-      {children ? <div className="max-w-sm text-[13.5px] text-muted">{children}</div> : null}
+      {sketch || icon ? <div className="mb-4">{sketch ?? <span className="flex size-12 items-center justify-center bg-card text-ink shadow-chip">{icon}</span>}</div> : null}
+      <p className="text-[20px] font-normal tracking-[-0.02em] text-ink">{title}</p>
+      {children ? <div className="max-w-sm text-[13.5px] text-body">{children}</div> : null}
     </div>
   );
 }
 
 /**
- * An error, calm (docs/brand.md, Errors): a white card on the rest shadow, a small amber "!", the words, and the ref on
+ * An error, calm (docs/brand.md, Errors): a white card on a flat edge, a small amber "!", the words, and the ref on
  * its own line when there is one (a click copies it for support). `onRetry` adds Try again when the work can run
  * again; `onClose` adds Close. Red stays for warnings before deleting something.
  */
@@ -440,8 +440,8 @@ export function ErrorNote({ message, onRetry, onClose, className = "" }: { messa
   if (!message) return null;
   const { words, ref } = splitRef(message);
   return (
-    <div role="alert" className={`anim-rise-sm flex min-w-0 items-start gap-2.5 rounded-[10px] bg-card px-3 py-2.5 text-[13px] leading-5 text-body shadow-rest ${className}`}>
-      <span aria-hidden="true" className="mt-px grid size-[18px] shrink-0 place-items-center rounded-full bg-warning-soft text-warning">
+    <div role="alert" className={`anim-rise-sm flex min-w-0 items-start gap-2.5 bg-card px-3 py-2.5 text-[13px] leading-5 text-body shadow-rest ${className}`}>
+      <span aria-hidden="true" className="mt-px grid size-[18px] shrink-0 place-items-center bg-warning-soft text-warning">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
           <path d="M12 7v6M12 17h.01" />
         </svg>
@@ -456,7 +456,7 @@ export function ErrorNote({ message, onRetry, onClose, className = "" }: { messa
               void navigator.clipboard?.writeText(`Ref ${ref}`).catch(() => {});
               setCopied(true);
             }}
-            className="block rounded-sm text-[12px] text-faint tabular-nums hover:text-ink hover:underline"
+            className="block font-mono text-[11px] tracking-[0.04em] text-faint tabular-nums hover:text-ink hover:underline"
           >
             {copied ? "Copied" : `Ref ${ref}`}
           </button>
@@ -507,7 +507,7 @@ export function Loading() {
     <div className="space-y-2.5 p-5" aria-label="Loading">
       <Dots className="mb-1 ml-1" />
       {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="anim-shimmer h-10 rounded-md bg-paper-deep" style={{ opacity: 1 - i * 0.16, animationDelay: `${i * 0.1}s` }} />
+        <div key={i} className="anim-shimmer h-10 bg-paper-deep" style={{ opacity: 1 - i * 0.16, animationDelay: `${i * 0.1}s` }} />
       ))}
     </div>
   );
@@ -516,7 +516,7 @@ export function Loading() {
 export function Button({ variant = "primary", size = "md", className = "", busy = false, children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "plain" | "danger"; size?: "sm" | "md"; /** Working: a spinner before the label, and no second click. */ busy?: boolean }) {
   const look =
     variant === "primary"
-      ? "bg-brand text-on-brand shadow-primary hover:bg-brand-hover"
+      ? "key bg-brand text-on-brand hover:bg-brand-hover"
       : variant === "ghost"
         ? "bg-card text-ink shadow-outline hover:bg-paper"
         : variant === "danger"
@@ -527,7 +527,7 @@ export function Button({ variant = "primary", size = "md", className = "", busy 
       {...props}
       disabled={props.disabled || busy}
       aria-busy={busy || undefined}
-      className={`press inline-flex max-w-full min-w-0 items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-[background-color,box-shadow,transform] duration-[150ms] disabled:pointer-events-none ${busy ? "cursor-progress" : "disabled:opacity-45"} ${size === "sm" ? "h-7 px-3 text-[12.5px]" : "h-[34px] px-4 text-[13.5px]"} ${look} ${className}`}
+      className={`${variant === "primary" ? "" : "press transition-[background-color,box-shadow,transform] duration-[150ms] "}inline-flex max-w-full min-w-0 items-center justify-center gap-2 font-normal tracking-[0.01em] whitespace-nowrap disabled:pointer-events-none ${busy ? "cursor-progress" : "disabled:opacity-45"} ${size === "sm" ? "h-7 px-3 text-[13px]" : "h-[34px] px-3.5 text-[14px]"} ${look} ${className}`}
     >
       {busy ? <Spinner size={size === "sm" ? 12 : 14} /> : null}
       {children}
@@ -535,16 +535,16 @@ export function Button({ variant = "primary", size = "md", className = "", busy 
   );
 }
 
-/** A round icon button with a tooltip. */
+/** A square icon button with a tooltip. */
 export function IconButton({ label, className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return <button type="button" aria-label={label} title={label} {...props} className={`press inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink disabled:opacity-45 ${className}`} />;
+  return <button type="button" aria-label={label} title={label} {...props} className={`press inline-flex size-8 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink disabled:opacity-45 ${className}`} />;
 }
 
 export function Input({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
-      className={`h-9 w-full rounded-md bg-card px-3 text-[13.5px] text-ink shadow-input outline-none transition-shadow duration-[150ms] placeholder:text-faint focus-visible:outline-none ${className}`}
+      className={`h-9 w-full bg-card px-3 text-[14px] text-ink shadow-input outline-none transition-shadow duration-[150ms] placeholder:text-faint hover:shadow-input-hover focus-visible:outline-none ${className}`}
     />
   );
 }
@@ -552,13 +552,13 @@ export function Input({ className = "", ...props }: React.InputHTMLAttributes<HT
 export function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[12.5px] font-medium text-body">{label}</span>
+      <span className="label-mono">{label}</span>
       {children}
     </label>
   );
 }
 
-/** An on/off switch: a pill with a thumb that springs across. */
+/** An on/off switch: a square track with a square thumb that springs across (green with a black thumb when on). */
 export function Toggle({ on, onChange, label, disabled = false }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
   return (
     <button
@@ -568,15 +568,15 @@ export function Toggle({ on, onChange, label, disabled = false }: { on: boolean;
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-[320ms] disabled:opacity-45 ${on ? "bg-signal-strong" : "bg-line-strong"}`}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center transition-colors duration-[320ms] disabled:opacity-45 ${on ? "bg-signal" : "bg-line-strong"}`}
     >
-      <span className={`absolute left-0.5 size-4 rounded-full bg-white shadow-xs transition-transform duration-[320ms] ease-spring ${on ? "translate-x-4" : ""}`} />
+      <span className={`absolute left-0.5 size-4 transition-[transform,background-color] duration-[320ms] ease-spring ${on ? "translate-x-4 bg-black" : "bg-card"}`} />
     </button>
   );
 }
 
 /**
- * A checkbox in the app's own look (a rounded square, green when on), never the browser's. With `children` it's a row
+ * A checkbox in the app's own look (a square, green with a black check when on), never the browser's. With `children` it's a row
  * that wraps its label; alone it needs `label` for screen readers.
  */
 export function Checkbox({ on, onChange, label, children, disabled = false, className = "" }: { on: boolean; onChange: (v: boolean) => void; label?: string; children?: React.ReactNode; disabled?: boolean; className?: string }) {
@@ -590,7 +590,7 @@ export function Checkbox({ on, onChange, label, children, disabled = false, clas
       onClick={() => onChange(!on)}
       className={`group inline-flex min-w-0 items-start gap-2.5 text-left text-[13px] text-ink disabled:opacity-45 ${className}`}
     >
-      <span aria-hidden="true" className={`mt-px flex size-[18px] shrink-0 items-center justify-center rounded-[5px] transition-[background-color,box-shadow] duration-[140ms] ${on ? "bg-signal text-white" : "bg-card shadow-input group-hover:shadow-input-hover"}`}>
+      <span aria-hidden="true" className={`mt-px flex size-[18px] shrink-0 items-center justify-center transition-[background-color,box-shadow] duration-[140ms] ${on ? "bg-signal text-black" : "bg-card shadow-input-hover group-hover:shadow-heavy"}`}>
         {on ? <Check size={12} /> : null}
       </span>
       {children ? <span className="min-w-0 break-words">{children}</span> : null}
@@ -603,7 +603,7 @@ export function NumberField({ value, onChange, min = 0, max = 9999, label, disab
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n)));
   const [text, setText] = useState<string | null>(null);
   return (
-    <div role="group" aria-label={label} className={`flex h-9 items-center overflow-hidden rounded-md bg-card shadow-input ${disabled ? "opacity-60" : ""} ${className}`}>
+    <div role="group" aria-label={label} className={`flex h-9 items-center overflow-hidden bg-card shadow-input ${disabled ? "opacity-60" : ""} ${className}`}>
       <button type="button" aria-label={`Less ${label.toLowerCase()}`} disabled={disabled || value <= min} onClick={() => onChange(clamp(value - 1))} className="flex h-full w-8 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink disabled:opacity-40">
         <Minus size={13} />
       </button>
@@ -619,7 +619,7 @@ export function NumberField({ value, onChange, min = 0, max = 9999, label, disab
           if (t !== "") onChange(clamp(Number(t)));
         }}
         onBlur={() => setText(null)}
-        className="h-full min-w-0 flex-1 bg-transparent text-center text-[13.5px] font-medium text-ink tabular-nums outline-none focus:shadow-none focus-visible:shadow-none focus-visible:outline-none"
+        className="h-full min-w-0 flex-1 bg-transparent text-center text-[14px] text-ink tabular-nums outline-none focus:shadow-none focus-visible:shadow-none focus-visible:outline-none"
       />
       <button type="button" aria-label={`More ${label.toLowerCase()}`} disabled={disabled || value >= max} onClick={() => onChange(clamp(value + 1))} className="flex h-full w-8 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink disabled:opacity-40">
         <Plus size={13} />
@@ -632,7 +632,7 @@ export function NumberField({ value, onChange, min = 0, max = 9999, label, disab
 export function Stat({ value, label }: { value: React.ReactNode; label: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-medium text-[30px] leading-none tracking-[-0.04em] text-ink tabular-nums">{value}</span>
+      <span className="text-[32px] leading-none font-normal tracking-[-0.03em] text-ink tabular-nums">{value}</span>
       <span className="label-mono">{label}</span>
     </div>
   );
@@ -640,8 +640,8 @@ export function Stat({ value, label }: { value: React.ReactNode; label: string }
 
 export type Tone = "gray" | "brand" | "violet" | "green" | "amber" | "red" | "sky";
 const TONES: Record<Tone, { tag: string; dot: string }> = {
-  gray: { tag: "bg-chip text-text", dot: "bg-muted" },
-  brand: { tag: "bg-clay-wash text-clay", dot: "bg-clay" },
+  gray: { tag: "bg-chip text-ink", dot: "bg-muted" },
+  brand: { tag: "bg-signal text-black", dot: "bg-black" },
   violet: { tag: "bg-lilac-wash text-lilac", dot: "bg-lilac" },
   green: { tag: "bg-sage-wash text-sage", dot: "bg-sage" },
   amber: { tag: "bg-butter-wash text-butter", dot: "bg-butter" },
@@ -649,11 +649,11 @@ const TONES: Record<Tone, { tag: string; dot: string }> = {
   sky: { tag: "bg-sky-wash text-sky", dot: "bg-sky" },
 };
 
-/** A record's state: a 6px tag, soft fill and deep text, with an optional dot. */
+/** A record's state: a square Geist Mono tag in capitals, light fill and deep text, with an optional square dot. */
 export function Badge({ children, tone = "gray", dot = false }: { children: React.ReactNode; tone?: Tone; dot?: boolean }) {
   return (
-    <span className={`inline-flex h-5 w-fit items-center gap-1.5 rounded-sm px-2 text-[12px] whitespace-nowrap ${TONES[tone].tag}`}>
-      {dot ? <span className={`size-1.5 rounded-full ${TONES[tone].dot}`} /> : null}
+    <span className={`inline-flex h-5 w-fit items-center gap-1.5 px-1.5 font-mono text-[10.5px] font-normal tracking-[0.06em] whitespace-nowrap uppercase ${TONES[tone].tag}`}>
+      {dot ? <span className={`size-1.5 ${TONES[tone].dot}`} /> : null}
       {children}
     </span>
   );
@@ -662,7 +662,7 @@ export function Badge({ children, tone = "gray", dot = false }: { children: Reac
 // Avatars are plain gray with dark initials, like Omniscient. Color is kept for status.
 const AVATAR = ["bg-paper-deep text-body"];
 
-/** A round avatar with initials, for people. */
+/** A square avatar with initials, for people. */
 export function Avatar({ label, size = 24 }: { label: string; size?: number }) {
   const initials =
     label
@@ -675,14 +675,14 @@ export function Avatar({ label, size = 24 }: { label: string; size?: number }) {
   let h = 0;
   for (const c of label) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-2 ring-card ${AVATAR[h % AVATAR.length]}`} style={{ width: size, height: size, fontSize: Math.max(9, size * 0.38) }}>
+    <span className={`inline-flex shrink-0 items-center justify-center font-normal ring-2 ring-card ${AVATAR[h % AVATAR.length]}`} style={{ width: size, height: size, fontSize: Math.max(9, size * 0.38) }}>
       {initials}
     </span>
   );
 }
 
 export function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <th className={`sticky top-0 z-[1] h-10 border-r border-b border-line bg-card px-3 text-left text-[13px] font-[450] whitespace-nowrap text-text last:border-r-0 ${className}`}>{children}</th>;
+  return <th className={`sticky top-0 z-[1] h-10 border-r border-b border-line bg-paper px-3 text-left font-mono text-[11px] font-normal tracking-[0.04em] whitespace-nowrap text-muted uppercase last:border-r-0 ${className}`}>{children}</th>;
 }
 
 export function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -723,7 +723,7 @@ function useSlide(index: number, deps: unknown[]) {
   return { box, at };
 }
 
-/** A row of choices where one is picked: a pill track with a sliding pill thumb. */
+/** A row of choices where one is picked: a square track with a sliding black thumb. */
 export function Segmented<T extends string>({ value, options, onChange, label, size = "md" }: { value: T; options: { value: T; label: string; disabled?: boolean }[]; onChange: (v: T) => void; label?: string; size?: "sm" | "md" }) {
   const { box, at } = useSlide(
     options.findIndex((o) => o.value === value),
@@ -731,8 +731,8 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
   );
   const sm = size === "sm";
   return (
-    <div ref={box} role="radiogroup" aria-label={label} className={`relative inline-flex max-w-full shrink-0 items-center gap-0.5 rounded-full bg-paper-deep shadow-[inset_0_0_0_1px_var(--color-line)] ${sm ? "h-8 p-[3px]" : "h-9 p-1"}`}>
-      {at ? <span aria-hidden="true" className={`absolute rounded-full bg-card shadow-chip transition-[transform,width] duration-[320ms] ease-out ${sm ? "top-[3px] bottom-[3px]" : "top-1 bottom-1"}`} style={{ left: 0, width: at.width, transform: `translateX(${at.left}px)` }} /> : null}
+    <div ref={box} role="radiogroup" aria-label={label} className={`relative inline-flex max-w-full shrink-0 items-center gap-0.5 bg-card shadow-outline ${sm ? "h-8 p-[3px]" : "h-9 p-1"}`}>
+      {at ? <span aria-hidden="true" className={`absolute bg-brand transition-[transform,width] duration-[320ms] ease-out ${sm ? "top-[3px] bottom-[3px]" : "top-1 bottom-1"}`} style={{ left: 0, width: at.width, transform: `translateX(${at.left}px)` }} /> : null}
       {options.map((o) => (
         <button
           key={o.value}
@@ -742,7 +742,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
           aria-checked={value === o.value}
           disabled={o.disabled}
           onClick={() => onChange(o.value)}
-          className={`relative inline-flex items-center rounded-full px-3 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-[320ms] disabled:cursor-default disabled:opacity-45 ${sm ? "h-[26px]" : "h-7"} ${value === o.value ? "text-ink" : "text-muted hover:text-ink"} ${at ? "" : value === o.value ? "bg-card shadow-chip" : ""}`}
+          className={`relative inline-flex items-center px-3 text-[13px] font-normal whitespace-nowrap transition-colors duration-[320ms] disabled:cursor-default disabled:opacity-45 ${sm ? "h-[26px]" : "h-7"} ${value === o.value ? "text-on-brand" : "text-muted hover:text-ink"} ${at ? "" : value === o.value ? "bg-brand" : ""}`}
         >
           {o.label}
         </button>
@@ -752,9 +752,9 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
 }
 
 /**
- * Tabs: a row of small chips, the open one in soft green. Inside a section they sit beside the page title (`inline`);
+ * Tabs: a row of square chips, the open one black. Inside a section they sit beside the page title (`inline`);
  * a record's own tabs (a form's Build, Submissions...) use them as a row under its header. `dense` is the tighter row,
- * and a tab's `dot` is an amber point when something there needs a look.
+ * and a tab's `dot` is an amber square when something there needs a look.
  */
 export function Tabs<T extends string>({
   value,
@@ -785,13 +785,13 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.value)}
-            className={`flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[13px] whitespace-nowrap transition-[background-color,box-shadow,color] duration-[150ms] ${on ? "bg-signal-soft text-signal-text shadow-[0_0_0_1px_var(--color-signal-line)]" : "bg-card text-body shadow-chip hover:text-ink"}`}
+            className={`flex h-7 shrink-0 items-center gap-1.5 px-2.5 text-[13px] whitespace-nowrap transition-[background-color,box-shadow,color] duration-[150ms] ${on ? "bg-chip text-ink" : "text-muted hover:bg-paper hover:text-ink"}`}
           >
-            {t.icon ? <span className={`flex shrink-0 items-center [&_svg]:size-3.5 ${on ? "text-signal" : "text-muted"}`}>{t.icon}</span> : null}
+            {t.icon ? <span className={`flex shrink-0 items-center [&_svg]:size-3.5 ${on ? "text-ink" : "text-faint"}`}>{t.icon}</span> : null}
             {t.label}
-            {t.count != null ? <span className={`text-[12px] tabular-nums ${on ? "text-signal-text" : "text-faint"}`}>{t.count}</span> : null}
-            {t.dot ? <span title={t.dot} aria-label={t.dot} className="size-1.5 rounded-full bg-butter" /> : null}
-            {t.badge ? <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-butter-wash px-1.5 text-[11px] font-medium text-butter tabular-nums">{t.badge}</span> : null}
+            {t.count != null ? <span className={`font-mono text-[11px] tabular-nums ${on ? "text-muted" : "text-faint"}`}>{t.count}</span> : null}
+            {t.dot ? <span title={t.dot} aria-label={t.dot} className="size-1.5 bg-butter" /> : null}
+            {t.badge ? <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center bg-butter-wash px-1 font-mono text-[10.5px] text-butter tabular-nums">{t.badge}</span> : null}
           </button>
         );
       })}
@@ -806,7 +806,7 @@ export function PriorityBars({ value }: { value: "low" | "medium" | "high" }) {
     <span className="inline-flex items-center gap-1.5 text-[12px] text-muted">
       <span aria-hidden="true" className="inline-flex h-2.5 items-end gap-px">
         {[4, 7, 10].map((h, i) => (
-          <span key={h} className={`w-[3px] rounded-full ${i < level ? "bg-ink" : "bg-line-strong"}`} style={{ height: h }} />
+          <span key={h} className={`w-[3px] ${i < level ? "bg-ink" : "bg-line-strong"}`} style={{ height: h }} />
         ))}
       </span>
       {value[0]!.toUpperCase() + value.slice(1)}

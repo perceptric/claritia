@@ -21,7 +21,7 @@ function CopyText({ text }: { text: string }) {
 
 export function Records({ records }: { records: DnsRecord[] }) {
   return (
-        <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
+        <div className="overflow-x-auto bg-card shadow-rest">
           <table className="w-full text-[12.5px] [&_tbody_tr:last-child_td]:border-b-0">
             <thead>
               <tr>

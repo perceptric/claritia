@@ -66,12 +66,12 @@ export function Flow(p: {
         data-canvas-item=""
         data-node="trigger"
         onClick={() => p.onSelect("trigger")}
-        className={`anim-rise-sm w-[380px] max-w-full rounded-2xl border bg-card px-4 py-3.5 text-left transition-[transform,box-shadow] duration-[140ms] ${p.sel === "trigger" ? "border-ink" : "border-line hover:-translate-y-px hover:shadow-soft"}`}
+        className={`anim-rise-sm w-[380px] max-w-full border bg-card px-4 py-3.5 text-left transition-[border-color,box-shadow] duration-[140ms] ${p.sel === "trigger" ? "border-ink shadow-heavy" : "border-line hover:border-line-strong"}`}
       >
-        <span className="flex items-center gap-1.5 text-[12px] font-medium text-signal">
+        <span className="label-mono flex items-center gap-1.5 text-signal-text">
           <Bolt size={12} /> Trigger
         </span>
-        <span className="mt-1 block text-[14px] font-medium text-ink">{triggerTitle(p.body.trigger)}</span>
+        <span className="mt-1.5 block text-[15px] tracking-[-0.01em] text-ink">{triggerTitle(p.body.trigger)}</span>
         <span className="mt-0.5 block text-[13px] text-body [overflow-wrap:anywhere]">{triggerDetail(p.body.trigger, p.names)}</span>
         {p.triggerProblems?.length ? (
           <span className="mt-1 flex items-start gap-1.5 text-[12.5px] text-butter">
@@ -79,7 +79,7 @@ export function Flow(p: {
             <span className="min-w-0">{p.triggerProblems[0]}</span>
           </span>
         ) : (
-          p.entered ? <span className="mt-1 block text-[12px] text-muted tabular-nums">{p.entered.toLocaleString("en-US")} enrolled this week</span> : null
+          p.entered ? <span className="mt-1.5 block font-mono text-[11px] tracking-[0.04em] text-muted uppercase tabular-nums">{p.entered.toLocaleString("en-US")} enrolled this week</span> : null
         )}
       </button>
       <List {...p} steps={p.body.steps} parent={null} path={undefined} />
@@ -99,7 +99,7 @@ function List(p: ListProps) {
           {pathsOf(s).length ? (
             <div className="mt-2 flex items-start gap-6">
               {pathsOf(s).map(([name, list]) => (
-                <div key={name} data-path={name} className={`flex min-w-[400px] flex-col items-center rounded-2xl border border-dashed px-3 py-3 ${list.length || !p.readOnly ? "border-line" : "border-transparent"}`}>
+                <div key={name} data-path={name} className={`flex min-w-[400px] flex-col items-center border border-dashed px-3 py-3 ${list.length || !p.readOnly ? "border-line" : "border-transparent"}`}>
                   <span className="label-mono">
                     {PATH_WORDS[name]}
                     {s.kind === "split" ? `, ${name === "a" ? s.percent : 100 - s.percent}%` : ""}
@@ -138,13 +138,13 @@ function Card(p: ListProps & { step: Step; first: boolean; last: boolean }) {
         }}
         onDragEnd={() => (dragging = null)}
         onClick={() => p.onSelect(s.id)}
-        className={`anim-rise-sm flex w-full items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left transition-[transform,box-shadow,border-color] duration-[140ms] ${on ? "border-ink" : lit ? "border-sage" : "border-line hover:-translate-y-px hover:shadow-soft"}`}
+        className={`anim-rise-sm flex w-full items-center gap-3 border bg-card px-4 py-3 text-left transition-[box-shadow,border-color] duration-[140ms] ${on ? "border-ink shadow-heavy" : lit ? "border-sage" : "border-line hover:border-line-strong"}`}
       >
-        <span className={`flex size-8 shrink-0 items-center justify-center rounded-full ${s.kind === "email" ? "bg-clay-wash text-clay" : s.kind === "wait" || s.kind === "wait_until" ? "bg-butter-wash text-butter" : s.kind === "branch" || s.kind === "split" ? "bg-lilac-wash text-lilac" : "bg-sky-wash text-sky"}`}>
+        <span className={`flex size-8 shrink-0 items-center justify-center ${s.kind === "email" ? "bg-clay-wash text-clay" : s.kind === "wait" || s.kind === "wait_until" ? "bg-butter-wash text-butter" : s.kind === "branch" || s.kind === "split" ? "bg-lilac-wash text-lilac" : "bg-sky-wash text-sky"}`}>
           <Icon size={14} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[13.5px] font-medium text-ink">{title}</span>
+          <span className="text-[14px] tracking-[-0.01em] text-ink">{title}</span>
           <span className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-body tabular-nums">
             <span className="min-w-0 [overflow-wrap:anywhere]">{detail}</span>
             {p.counts[s.id] ? <span className="text-muted">{p.counts[s.id]!.toLocaleString("en-US")} this week</span> : null}
@@ -157,7 +157,7 @@ function Card(p: ListProps & { step: Step; first: boolean; last: boolean }) {
           ) : null}
         </span>
         {(s.kind === "email" || s.kind === "meeting_email") && p.thumbs?.[s.id] ? (
-          <span aria-hidden="true" className="relative h-[92px] w-[66px] shrink-0 overflow-hidden rounded-[5px] bg-white shadow-[0_1px_3px_rgb(0_0_0/0.12),0_0_0_1px_rgb(0_0_0/0.05)]">
+          <span aria-hidden="true" className="relative h-[92px] w-[66px] shrink-0 overflow-hidden bg-white shadow-rest">
             <iframe title="" tabIndex={-1} loading="lazy" srcDoc={p.thumbs[s.id]} sandbox="" className="pointer-events-none absolute top-0 left-0 h-[840px] w-[600px] origin-top-left scale-[0.11] border-0 bg-white" />
           </span>
         ) : null}
@@ -165,7 +165,7 @@ function Card(p: ListProps & { step: Step; first: boolean; last: boolean }) {
         {s.kind === "email" && p.changedSinceLive?.has(s.id) ? <Badge tone="violet">Changed since publish</Badge> : null}
       </button>
       {!p.readOnly ? (
-        <span className="absolute top-1/2 -right-11 hidden -translate-y-1/2 flex-col rounded-full bg-card shadow-chip shadow-soft group-hover:flex group-focus-within:flex">
+        <span className="absolute top-1/2 -right-11 hidden -translate-y-1/2 flex-col bg-card shadow-menu group-hover:flex group-focus-within:flex">
           <MiniButton label="Move up" disabled={p.first} onClick={() => p.onNudge(s.id, -1)}>
             <ArrowUp size={12} />
           </MiniButton>
@@ -186,7 +186,7 @@ function Card(p: ListProps & { step: Step; first: boolean; last: boolean }) {
 
 function MiniButton({ label, disabled, onClick, children }: { label: string; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink disabled:opacity-30">
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-ink disabled:opacity-30">
       {children}
     </button>
   );
@@ -219,17 +219,17 @@ function Joint({ words, onAdd, onDrop, readOnly, end = false }: { words: string 
       }}
     >
       <span className={`h-3 w-px ${over ? "bg-signal" : "bg-line-strong"}`} />
-      {words && !end ? <span className="py-0.5 text-[11.5px] text-faint">{words}</span> : null}
+      {words && !end ? <span className="py-0.5 font-mono text-[10.5px] tracking-[0.04em] text-faint uppercase">{words}</span> : null}
       {/* The + stays in place while a card is over it (swapping it out would lose the drop); the green line shows. */}
       {!readOnly ? (
         <span className="relative flex items-center justify-center">
-        {over ? <span data-drop-line="" className="pointer-events-none absolute h-[3px] w-40 rounded-full bg-signal" /> : null}
+        {over ? <span data-drop-line="" className="pointer-events-none absolute h-[3px] w-40 bg-signal" /> : null}
         <button
           type="button"
           aria-label="Add a step"
           title="Add a step"
           onClick={(e) => setAnchor(e.currentTarget)}
-          className={`press flex size-6 items-center justify-center rounded-full bg-card shadow-outline text-muted transition-[opacity,color] duration-[140ms] hover:shadow-input-hover hover:text-ink ${over ? "opacity-0" : end ? "opacity-100" : "opacity-40 hover:opacity-100 focus-visible:opacity-100"}`}
+          className={`press flex size-6 items-center justify-center bg-card shadow-outline text-muted transition-[opacity,color] duration-[140ms] hover:shadow-input-hover hover:text-ink ${over ? "opacity-0" : end ? "opacity-100" : "opacity-40 hover:opacity-100 focus-visible:opacity-100"}`}
         >
           <Plus size={12} />
         </button>
@@ -271,23 +271,23 @@ function AddMenu({ onPick }: { onPick: (k: StepKind) => void }) {
         }}
         placeholder="Search steps"
         aria-label="Search steps"
-        className="mb-1 h-8 w-full rounded-md bg-card px-2.5 text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
+        className="mb-1 h-8 w-full bg-card px-2.5 text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
       />
       <div className="flex max-h-[380px] flex-col overflow-y-auto">
         {GROUPS.filter((g) => shown.some((k) => k.group === g)).map((g) => (
           <div key={g} className="flex flex-col">
-            <span className="px-2.5 pt-2 pb-1 text-[11.5px] font-medium text-faint">{g}</span>
+            <span className="label-mono px-2.5 pt-2 pb-1 text-faint">{g}</span>
             {shown
               .filter((k) => k.group === g)
               .map((k) => {
                 const Icon = ICON[k.kind];
                 return (
-                  <button key={k.kind} type="button" role="menuitem" onClick={() => onPick(k.kind)} className="flex items-start gap-2.5 rounded-md px-2.5 py-1.5 text-left hover:bg-hover">
-                    <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-paper-deep text-muted">
+                  <button key={k.kind} type="button" role="menuitem" onClick={() => onPick(k.kind)} className="flex items-start gap-2.5 px-2.5 py-1.5 text-left hover:bg-hover">
+                    <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center bg-paper-deep text-muted">
                       <Icon size={12} />
                     </span>
                     <span className="flex min-w-0 flex-col">
-                      <span className="text-[13px] font-medium text-ink">{k.label}</span>
+                      <span className="text-[13px] text-ink">{k.label}</span>
                       <span className="text-[12px] text-muted">{STEP_LINE[k.kind]}</span>
                     </span>
                   </button>

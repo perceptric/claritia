@@ -75,7 +75,7 @@ export function RoutedBy({ sb, session, ws, role, navigate, contact }: Pick<View
   return (
     <span className="mt-0.5 flex flex-wrap items-center gap-1.5 px-2 text-[12px] text-faint">
       <span className="truncate">{routedBy(r)}</span>
-      <button type="button" onClick={() => setOpen(r.id)} className="shrink-0 font-medium text-muted underline decoration-line underline-offset-2 hover:text-ink hover:decoration-ink">
+      <button type="button" onClick={() => setOpen(r.id)} className="shrink-0 font-normal text-muted underline decoration-line underline-offset-2 hover:text-ink hover:decoration-ink">
         Why?
       </button>
       {t?.status === "open" ? (
@@ -208,7 +208,7 @@ export function RunPanel({ sb, session, ws, role, navigate, runId, onClose, onRo
                 placeholder="Give to"
                 plainPlaceholder
                 disabled={busy}
-                className="h-8 rounded-full border border-line px-3 text-[12.5px]"
+                className="h-8 border border-line px-3 text-[12.5px]"
               />
             ) : null}
             <Button size="sm" onClick={again} busy={busy}>

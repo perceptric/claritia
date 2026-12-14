@@ -46,7 +46,7 @@ const ICON: Record<string, Icon> = {
 export function AddTiles({ components, onAdd, onPress }: { components: { id: string; name: string }[]; onAdd: (item: AddItem) => void; onPress: (item: AddItem, e: React.PointerEvent) => void }) {
   const group = (title: string, items: AddItem[]) => (
     <section className="flex flex-col gap-2">
-      <h3 className="text-[12px] text-muted">{title}</h3>
+      <h3 className="label-mono">{title}</h3>
       <div className="grid grid-cols-2 gap-2">
         {items.map((it) => {
           const Ico: Icon = it.kind === "block" ? (ICON[it.type] ?? AlignLeft) : it.kind === "columns" ? Columns : Layers;
@@ -61,7 +61,7 @@ export function AddTiles({ components, onAdd, onPress }: { components: { id: str
               }}
               // Mouse clicks come through onPress (a press without a drag); Enter and Space come here.
               onClick={(e) => e.detail === 0 && onAdd(it)}
-              className="flex min-h-[72px] min-w-0 cursor-grab flex-col items-center justify-center gap-1.5 rounded-[10px] bg-card px-2 py-2 text-center shadow-rest outline-none transition-colors duration-[140ms] hover:bg-hover focus-visible:shadow-focus"
+              className="flex min-h-[72px] min-w-0 cursor-grab flex-col items-center justify-center gap-1.5 bg-card px-2 py-2 text-center shadow-rest outline-none transition-colors duration-[140ms] hover:bg-hover focus-visible:shadow-focus"
             >
               <Ico size={18} className="text-body" />
               <span className="min-w-0 text-[12.5px] leading-tight break-words text-ink">{it.label}</span>

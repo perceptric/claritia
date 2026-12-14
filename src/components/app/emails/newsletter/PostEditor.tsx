@@ -39,7 +39,7 @@ const HAS_SCHEME = /^[a-z]+:/i;
 const NEWLINES = /\n/g;
 const FULL_WIDTH = 100;
 const DOUBLE_CLICK = 2;
-const TOOL_TEXT: Record<string, string> = { B: "font-bold", I: "italic" };
+const TOOL_TEXT: Record<string, string> = { B: "font-normal", I: "italic" };
 
 /** A link people typed, as one the email can carry: "example.com" becomes https://example.com. */
 const toHref = (typed: string) => safeHref(HAS_SCHEME.test(typed) ? typed : `https://${typed}`);
@@ -152,9 +152,9 @@ function ToolButton({ t }: { t: Tool }) {
       aria-pressed={t.on ? on : undefined}
       onMouseDown={(e) => e.preventDefault()}
       onClick={t.run}
-      className={`press inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full px-2 text-[13px] ${on ? "bg-hover text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
+      className={`press inline-flex h-8 min-w-8 shrink-0 items-center justify-center px-2 text-[13px] ${on ? "bg-hover text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
     >
-      {t.icon ?? <span className={TOOL_TEXT[t.text ?? ""] ?? "font-semibold"}>{t.text}</span>}
+      {t.icon ?? <span className={TOOL_TEXT[t.text ?? ""] ?? "font-normal"}>{t.text}</span>}
     </button>
   );
 }
@@ -373,7 +373,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
           t.style.height = "auto";
           t.style.height = `${t.scrollHeight}px`;
         }}
-        className="w-full resize-none overflow-hidden bg-transparent text-[32px] leading-tight font-semibold tracking-[-0.025em] text-ink outline-none placeholder:text-faint"
+        className="w-full resize-none overflow-hidden bg-transparent text-[32px] leading-tight font-normal tracking-[-0.025em] text-ink outline-none placeholder:text-faint"
       />
       <textarea
         aria-label={props.subtitleLabel ?? "Subtitle"}
@@ -388,7 +388,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
         }}
         className="w-full resize-none overflow-hidden bg-transparent text-[18px] leading-snug text-muted outline-none placeholder:text-faint"
       />
-      <div role="toolbar" aria-label="Formatting" className="sticky top-0 z-10 -mx-2 mt-2 flex flex-wrap items-center gap-0.5 rounded-full bg-card px-2 py-1 shadow-chip">
+      <div role="toolbar" aria-label="Formatting" className="sticky top-0 z-10 -mx-2 mt-2 flex flex-wrap items-center gap-0.5 bg-card px-2 py-1 shadow-chip">
         {tools.map((t, i) => (t === "|" ? <span key={i} aria-hidden="true" className="mx-1 h-4 w-px bg-line" /> : <ToolButton key={t.label} t={t} />))}
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-line" />
         <span className="flex flex-wrap items-center gap-0.5">
@@ -402,7 +402,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
               disabled={tia.busy}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => void rewrite(h.how)}
-              className="press inline-flex h-8 shrink-0 items-center rounded-full px-2.5 text-[12.5px] text-lilac hover:bg-lilac-wash disabled:opacity-50"
+              className="press inline-flex h-8 shrink-0 items-center px-2.5 text-[12.5px] text-lilac hover:bg-lilac-wash disabled:opacity-50"
             >
               {h.label}
             </button>
@@ -423,8 +423,8 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
         </p>
       ) : null}
       {suggestion ? (
-        <section aria-label="Tia's version" className="flex flex-col gap-3 rounded-xl bg-card p-4 shadow-pop">
-          <p className="flex items-center gap-1.5 text-[12px] font-medium text-lilac">
+        <section aria-label="Tia's version" className="flex flex-col gap-3 bg-card p-4 shadow-pop">
+          <p className="flex items-center gap-1.5 text-[12px] font-normal text-lilac">
             <AiMark size={13} /> Tia&apos;s version
           </p>
           <p className="text-[15px] leading-relaxed break-words whitespace-pre-wrap text-ink">{suggestion.text}</p>
@@ -461,14 +461,14 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
           className={[
             "min-h-[50vh] pb-24 text-[17px] leading-[1.7] text-ink outline-none",
             "[&_p]:my-4 [&_a]:text-ink [&_a]:underline [&_a]:decoration-line-strong [&_a]:underline-offset-2",
-            "[&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:text-[24px] [&_h2]:leading-snug [&_h2]:font-semibold [&_h2]:tracking-[-0.02em]",
-            "[&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:text-[19px] [&_h3]:font-semibold",
+            "[&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:text-[24px] [&_h2]:leading-snug [&_h2]:font-normal [&_h2]:tracking-[-0.02em]",
+            "[&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:text-[19px] [&_h3]:font-normal",
             "[&_blockquote]:my-5 [&_blockquote]:pl-5 [&_blockquote]:text-body [&_blockquote]:italic [&_blockquote]:shadow-[inset_3px_0_0_var(--color-line-strong)]",
             "[&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_li]:my-1",
             "[&_hr]:my-8 [&_hr]:border-0 [&_hr]:h-px [&_hr]:bg-line",
-            "[&_figure]:my-6 [&_figure_img]:mx-auto [&_figure_img]:max-w-full [&_figure_img]:rounded-lg",
-            "[&_[data-kind=button]]:my-5 [&_[data-kind=button]]:flex [&_[data-kind=button]]:cursor-pointer [&_[data-kind=button]_span]:rounded-full [&_[data-kind=button]_span]:bg-brand [&_[data-kind=button]_span]:px-5 [&_[data-kind=button]_span]:py-2.5 [&_[data-kind=button]_span]:text-[15px] [&_[data-kind=button]_span]:font-medium [&_[data-kind=button]_span]:text-on-brand",
-            "[&_[data-kind=locked]]:my-5 [&_[data-kind=locked]]:rounded-lg [&_[data-kind=locked]]:bg-paper-deep [&_[data-kind=locked]]:px-4 [&_[data-kind=locked]]:py-3 [&_[data-kind=locked]]:text-[13px] [&_[data-kind=locked]]:text-muted",
+            "[&_figure]:my-6 [&_figure_img]:mx-auto [&_figure_img]:max-w-full",
+            "[&_[data-kind=button]]:my-5 [&_[data-kind=button]]:flex [&_[data-kind=button]]:cursor-pointer [&_[data-kind=button]_span]:bg-brand [&_[data-kind=button]_span]:px-5 [&_[data-kind=button]_span]:py-2.5 [&_[data-kind=button]_span]:text-[15px] [&_[data-kind=button]_span]:font-normal [&_[data-kind=button]_span]:text-on-brand",
+            "[&_[data-kind=locked]]:my-5 [&_[data-kind=locked]]:bg-paper-deep [&_[data-kind=locked]]:px-4 [&_[data-kind=locked]]:py-3 [&_[data-kind=locked]]:text-[13px] [&_[data-kind=locked]]:text-muted",
           ].join(" ")}
         />
       </div>

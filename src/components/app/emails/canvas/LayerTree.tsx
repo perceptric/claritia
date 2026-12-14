@@ -250,11 +250,11 @@ export function LayerTree({
               e.preventDefault();
               setMenu({ anchor: e.currentTarget, row: r });
             }}
-            className={`group flex min-h-7 min-w-0 cursor-default items-start gap-1.5 rounded-md py-1 pr-1 text-[12.5px] outline-none select-none focus-visible:shadow-focus ${on ? "bg-signal-pale text-ink" : "text-body hover:bg-hover"} ${drag?.on && drag.row.key === r.key ? "opacity-50" : ""}`}
+            className={`group flex min-h-7 min-w-0 cursor-default items-start gap-1.5 py-1 pr-1 text-[12.5px] outline-none select-none focus-visible:shadow-focus ${on ? "bg-signal-soft text-ink" : "text-body hover:bg-hover"} ${drag?.on && drag.row.key === r.key ? "opacity-50" : ""}`}
             style={{ paddingLeft: 4 + r.depth * 14 }}
           >
             {l.children.length ? (
-              <button type="button" tabIndex={-1} aria-label={open ? `Close ${name}` : `Open ${name}`} onClick={() => toggle(r.key)} className="flex size-5 shrink-0 items-center justify-center rounded text-muted hover:text-ink">
+              <button type="button" tabIndex={-1} aria-label={open ? `Close ${name}` : `Open ${name}`} onClick={() => toggle(r.key)} className="flex size-5 shrink-0 items-center justify-center text-muted hover:text-ink">
                 <ChevronDown size={11} className={`transition-transform duration-[140ms] motion-reduce:transition-none ${open ? "" : "-rotate-90"}`} />
               </button>
             ) : (
@@ -263,7 +263,7 @@ export function LayerTree({
             <span className="mt-0.5 shrink-0 text-muted">
               <Icon size={13} />
             </span>
-            <span className="shrink-0 font-medium text-ink">{name}</span>
+            <span className="shrink-0 font-normal text-ink">{name}</span>
             {words ? (
               <span title={words} className="line-clamp-2 min-w-0 flex-1 break-words text-muted">
                 {words}
@@ -271,18 +271,18 @@ export function LayerTree({
             ) : (
               <span className="flex-1" />
             )}
-            {l.only ? <span className="mt-0.5 shrink-0 rounded-sm bg-paper-deep px-1 text-[11px] text-muted">{l.only === "phone" ? "Phone" : "Desktop"}</span> : null}
-            {l.when ? <span className="mt-0.5 shrink-0 rounded-sm bg-paper-deep px-1 text-[11px] text-muted">If</span> : null}
-            {fill ? <span aria-hidden="true" className="mt-1 size-2.5 shrink-0 rounded-full shadow-chip" style={{ background: fill }} /> : null}
+            {l.only ? <span className="mt-0.5 shrink-0 bg-paper-deep px-1 font-mono text-[10px] tracking-[0.06em] text-muted uppercase">{l.only === "phone" ? "Phone" : "Desktop"}</span> : null}
+            {l.when ? <span className="mt-0.5 shrink-0 bg-paper-deep px-1 font-mono text-[10px] tracking-[0.06em] text-muted uppercase">If</span> : null}
+            {fill ? <span aria-hidden="true" className="mt-1 size-2.5 shrink-0 shadow-chip" style={{ background: fill }} /> : null}
             {movable(r) ? (
-              <button type="button" tabIndex={-1} aria-label={`More for ${name}`} onClick={(e) => setMenu({ anchor: e.currentTarget, row: r })} className="flex size-5 shrink-0 items-center justify-center rounded-full text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 hover:text-ink">
+              <button type="button" tabIndex={-1} aria-label={`More for ${name}`} onClick={(e) => setMenu({ anchor: e.currentTarget, row: r })} className="flex size-5 shrink-0 items-center justify-center text-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 hover:text-ink">
                 <MoreHorizontal size={12} />
               </button>
             ) : null}
           </div>
         );
       })}
-      {drag?.on && drag.drop ? <div aria-hidden="true" className="pointer-events-none absolute right-2 h-0.5 rounded-full bg-signal" style={{ top: drag.lineY - 1, left: 8 + drag.lineX }} /> : null}
+      {drag?.on && drag.drop ? <div aria-hidden="true" className="pointer-events-none absolute right-2 h-0.5 bg-signal" style={{ top: drag.lineY - 1, left: 8 + drag.lineX }} /> : null}
       {menu ? (
         <Popover anchor={menu.anchor} onClose={() => setMenu(null)} width={200}>
           <div role="menu" className="flex flex-col p-1">
@@ -296,7 +296,7 @@ export function LayerTree({
                   setMenu(null);
                   i.run();
                 }}
-                className={`flex min-h-8 items-center rounded-md px-2.5 text-left text-[13px] hover:bg-hover disabled:pointer-events-none disabled:opacity-40 ${"danger" in i && i.danger ? "text-rose" : "text-ink"}`}
+                className={`flex min-h-8 items-center px-2.5 text-left text-[13px] hover:bg-hover disabled:pointer-events-none disabled:opacity-40 ${"danger" in i && i.danger ? "text-rose" : "text-ink"}`}
               >
                 {i.label}
               </button>

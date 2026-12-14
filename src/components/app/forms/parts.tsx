@@ -1,6 +1,6 @@
 "use client";
 
-// The small parts every Forms screen is drawn with, the same sizes as Calendar's: pill buttons, the gray pill switch
+// The small parts every Forms screen is drawn with, the same sizes as Calendar's: square buttons, the gray switch
 // (Seg), the field picker (Dd, in its own layer so no panel cuts it off), cards with rows, a dialog, notes in a box,
 // and the one-line note at the bottom of the screen.
 
@@ -11,33 +11,33 @@ import { toast } from "../Toaster";
 
 // Class strings ------------------------------------------------------------------------------------------------------
 
-/** The one primary action: a black pill. */
-export const BTN = "press inline-flex h-[32px] shrink-0 items-center gap-[6px] rounded-full bg-brand px-[14px] text-[13px] font-medium whitespace-nowrap text-on-brand shadow-primary transition-[background-color,opacity] duration-[150ms] hover:bg-brand-hover disabled:pointer-events-none disabled:opacity-30";
-/** A secondary action: a white pill on a hairline. */
-export const GHOST = "press inline-flex h-[30px] shrink-0 items-center gap-[6px] rounded-full bg-card px-[12px] text-[12.5px] whitespace-nowrap text-body shadow-outline transition-[color,background-color] duration-[150ms] hover:bg-paper hover:text-ink disabled:pointer-events-none disabled:opacity-45";
-export const GHOST_SM = "press inline-flex h-[26px] shrink-0 items-center gap-[6px] rounded-full bg-card px-[10px] text-[12px] whitespace-nowrap text-body shadow-chip transition-colors duration-[120ms] hover:shadow-input-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45";
-/** A round icon button. */
-export const IB = "press inline-flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35";
-export const IB_SM = "press inline-flex size-[24px] shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35";
-/** A text box: 34 px, 6 px corners. */
-export const IN = "h-[34px] w-full min-w-0 rounded-md bg-card shadow-input px-[10px] text-[13px] text-ink outline-none placeholder:text-faint";
-export const IN_SM = "h-[30px] w-full min-w-0 rounded-md bg-card shadow-input px-[10px] text-[12.5px] text-ink outline-none placeholder:text-faint";
+/** The one primary action: a black button that rises like a key. */
+export const BTN = "key inline-flex h-[32px] shrink-0 items-center gap-[6px] bg-brand px-[14px] text-[13px] font-normal tracking-[0.01em] whitespace-nowrap text-on-brand hover:bg-brand-hover disabled:pointer-events-none disabled:opacity-30";
+/** A secondary action: white on a flat edge. */
+export const GHOST = "press inline-flex h-[30px] shrink-0 items-center gap-[6px] bg-card px-[12px] text-[12.5px] whitespace-nowrap text-body shadow-outline transition-[color,background-color] duration-[150ms] hover:bg-paper hover:text-ink disabled:pointer-events-none disabled:opacity-45";
+export const GHOST_SM = "press inline-flex h-[26px] shrink-0 items-center gap-[6px] bg-card px-[10px] text-[12px] whitespace-nowrap text-body shadow-chip transition-colors duration-[120ms] hover:shadow-input-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45";
+/** A square icon button. */
+export const IB = "press inline-flex size-[30px] shrink-0 items-center justify-center text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35";
+export const IB_SM = "press inline-flex size-[24px] shrink-0 items-center justify-center text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35";
+/** A text box: 34 px, square. */
+export const IN = "h-[34px] w-full min-w-0 bg-card shadow-input px-[10px] text-[13px] text-ink outline-none placeholder:text-faint";
+export const IN_SM = "h-[30px] w-full min-w-0 bg-card shadow-input px-[10px] text-[12.5px] text-ink outline-none placeholder:text-faint";
 /** A small text box with its own width (set beside it). */
 export const IN_FIT = IN_SM.replace("w-full ", "");
-export const AREA = "w-full min-w-0 resize-y rounded-md bg-card shadow-input px-[10px] py-[8px] text-[13px] leading-normal text-ink outline-none placeholder:text-faint";
-export const EYEBROW = "font-mono text-[10.5px] tracking-[0.06em] text-muted uppercase";
-export const CARD = "rounded-[10px] bg-card shadow-rest";
+export const AREA = "w-full min-w-0 resize-y bg-card shadow-input px-[10px] py-[8px] text-[13px] leading-normal text-ink outline-none placeholder:text-faint";
+export const EYEBROW = "font-mono text-[11px] font-normal tracking-[0.04em] text-muted uppercase";
+export const CARD = "bg-card shadow-rest";
 /** A row in a card: what it is on the left, the control on the right. */
 export const CROW = "flex min-h-[52px] items-center gap-[12px] border-t border-line px-[16px] py-[12px] first:border-t-0 max-[860px]:flex-wrap";
 /** A stacked row in a card: a small label over the control. */
 export const CSTACK = "flex flex-col gap-[8px] border-t border-line px-[16px] py-[12px] first:border-t-0";
-export const LINK = "inline-flex items-center gap-[5px] self-start text-[12.5px] font-medium text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink";
+export const LINK = "inline-flex items-center gap-[5px] self-start text-[12.5px] font-normal text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink";
 
 /** A card row's words: a bold line and a gray one under it. */
 export function RowText({ title, sub, tone }: { title: React.ReactNode; sub?: React.ReactNode; tone?: "bad" }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col max-[860px]:min-w-[60%]">
-      <span className="font-medium text-ink">{title}</span>
+      <span className="font-normal text-ink">{title}</span>
       {sub ? <span className={`text-[12px] ${tone === "bad" ? "text-rose" : "text-muted"}`}>{sub}</span> : null}
     </span>
   );
@@ -47,10 +47,10 @@ export function RowText({ title, sub, tone }: { title: React.ReactNode; sub?: Re
 
 export type SegOption<T extends string> = { value: T; label: React.ReactNode; title?: string; disabled?: boolean };
 
-/** One of a few, as pills in a gray track: the picked one is black. `icons` makes square-ish icon pills. */
+/** One of a few, in a gray track: the picked one is black. `icons` makes square icon buttons. */
 export function Seg<T extends string>({ value, options, onChange, label, icons = false }: { value: T; options: SegOption<T>[]; onChange: (v: T) => void; label: string; icons?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full shrink-0 gap-[2px] overflow-x-auto rounded-full bg-paper-deep p-[3px] [scrollbar-width:none]">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full shrink-0 gap-[2px] overflow-x-auto bg-paper-deep p-[3px] [scrollbar-width:none]">
       {options.map((o) => (
         <button
           key={o.value}
@@ -61,7 +61,7 @@ export function Seg<T extends string>({ value, options, onChange, label, icons =
           title={o.title}
           disabled={o.disabled}
           onClick={() => o.value !== value && onChange(o.value)}
-          className={`inline-flex h-[26px] items-center gap-[6px] rounded-full text-[12.5px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-40 ${icons ? "w-[30px] justify-center" : "px-[12px]"} ${o.value === value ? "bg-ink text-card" : "text-muted hover:text-ink"}`}
+          className={`inline-flex h-[26px] items-center gap-[6px] text-[12.5px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-40 ${icons ? "w-[30px] justify-center" : "px-[12px]"} ${o.value === value ? "bg-ink text-card" : "text-muted hover:text-ink"}`}
         >
           {o.label}
         </button>
@@ -70,7 +70,7 @@ export function Seg<T extends string>({ value, options, onChange, label, icons =
   );
 }
 
-/** A count inside a Seg pill, at 60%. */
+/** A count inside a Seg button, at 60%. */
 export const SegN = ({ n }: { n: number | string }) => <span className="opacity-60 tabular-nums">{n}</span>;
 
 // Dd: the picker -----------------------------------------------------------------------------------------------------
@@ -146,7 +146,7 @@ export function Dd({ label, items, sm = false, search, onSearch, ariaLabel, sear
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => (open ? close() : setOpen(true))}
-        className={`flex w-full min-w-0 items-center justify-between gap-[8px] rounded-sm border bg-card pr-[8px] pl-[10px] text-left font-normal text-ink transition-colors duration-[120ms] hover:border-ink ${sm ? "h-[30px] text-[12.5px]" : "h-[34px] text-[13px]"} ${open ? "border-ink" : "border-line-strong"}`}
+        className={`flex w-full min-w-0 items-center justify-between gap-[8px] border bg-card pr-[8px] pl-[10px] text-left font-normal text-ink transition-colors duration-[120ms] hover:border-ink ${sm ? "h-[30px] text-[12.5px]" : "h-[34px] text-[13px]"} ${open ? "border-ink" : "border-line-strong"}`}
       >
         <span className="inline-flex min-w-0 items-center gap-[7px] truncate">{label}</span>
         <Ic n="chev" className="text-muted" />
@@ -158,12 +158,12 @@ export function Dd({ label, items, sm = false, search, onSearch, ariaLabel, sear
               role="listbox"
               aria-label={ariaLabel}
               style={{ position: "fixed", left: pos.left, top: pos.top, width: Math.max(pos.width, 180), maxHeight: pos.max }}
-              className="anim-rise-sm z-[100] flex flex-col overflow-y-auto rounded-[10px] bg-card shadow-rest p-[4px] text-[13px] text-ink shadow-float"
+              className="anim-rise-sm z-[100] flex flex-col overflow-y-auto bg-card p-[4px] text-[13px] text-ink shadow-menu"
             >
               {onSearch ? <input autoFocus value={search ?? ""} onChange={(e) => onSearch(e.target.value)} placeholder="Search fields" aria-label={searchLabel} className={`${IN_SM} mb-[4px] shrink-0`} /> : null}
               {list.map((i, n) =>
                 i.kind === "group" ? (
-                  <div key={`g${n}`} className="flex items-center gap-[6px] px-[8px] pt-[8px] pb-[2px] text-[11.5px] text-faint">
+                  <div key={`g${n}`} className="flex items-center gap-[6px] px-[8px] pt-[8px] pb-[2px] font-mono text-[11px] tracking-[0.04em] text-muted uppercase">
                     {i.label}
                   </div>
                 ) : i.kind === "add" ? (
@@ -174,7 +174,7 @@ export function Dd({ label, items, sm = false, search, onSearch, ariaLabel, sear
                       close();
                       i.onPick();
                     }}
-                    className="mt-[4px] flex min-h-[30px] items-center gap-[7px] rounded-b-md border-t border-line px-[8px] pt-[8px] pb-[4px] text-left hover:bg-hover"
+                    className="mt-[4px] flex min-h-[30px] items-center gap-[7px] border-t border-line px-[8px] pt-[8px] pb-[4px] text-left hover:bg-hover"
                   >
                     <Ic n="plus" />
                     <span className="min-w-0 truncate">{i.label}</span>
@@ -191,7 +191,7 @@ export function Dd({ label, items, sm = false, search, onSearch, ariaLabel, sear
                       close();
                       i.onPick();
                     }}
-                    className={`flex min-h-[30px] shrink-0 items-center justify-between gap-[8px] rounded-md px-[8px] py-[4px] text-left enabled:hover:bg-hover disabled:cursor-default disabled:text-faint ${i.on ? "font-medium" : ""}`}
+                    className={`flex min-h-[30px] shrink-0 items-center justify-between gap-[8px] px-[8px] py-[4px] text-left enabled:hover:bg-hover disabled:cursor-default disabled:text-faint ${i.on ? "bg-hover" : ""}`}
                   >
                     <span className="inline-flex min-w-0 items-center gap-[7px] truncate">{i.label}</span>
                     {i.hint ? <span className="ml-auto text-[12px] whitespace-nowrap text-muted">{i.hint}</span> : null}
@@ -214,8 +214,8 @@ export function Dd({ label, items, sm = false, search, onSearch, ariaLabel, sear
 export function Box({ tone, title, children, row = false }: { tone: "warn" | "bad" | "info"; title?: React.ReactNode; children?: React.ReactNode; row?: boolean }) {
   const look = tone === "warn" ? "bg-butter-wash text-butter" : tone === "bad" ? "bg-rose-wash text-rose" : "border border-line bg-paper text-body";
   return (
-    <div className={`flex gap-[6px] rounded-lg px-[12px] py-[10px] text-[12.5px] ${row ? "w-full flex-row items-center gap-[10px]" : "flex-col items-start"} ${look}`}>
-      {title ? <b className="inline-flex items-center gap-[6px] font-medium">{title}</b> : null}
+    <div className={`flex gap-[6px] px-[12px] py-[10px] text-[12.5px] ${row ? "w-full flex-row items-center gap-[10px]" : "flex-col items-start"} ${look}`}>
+      {title ? <b className="inline-flex items-center gap-[6px] font-normal">{title}</b> : null}
       {children}
     </div>
   );
@@ -240,7 +240,7 @@ export function Dialog({ label, onClose, wide = false, alert = false, children }
         role={alert ? "alertdialog" : "dialog"}
         aria-modal="true"
         aria-label={label}
-        className={`anim-pop absolute top-1/2 left-1/2 z-[61] flex max-h-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-[12px] overflow-auto rounded-2xl bg-card p-[20px] text-[13px] shadow-float ${wide ? "w-[min(720px,calc(100%-32px))]" : "w-[min(440px,calc(100%-32px))]"}`}
+        className={`anim-pop absolute top-1/2 left-1/2 z-[61] flex max-h-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-[12px] overflow-auto bg-card p-[20px] text-[13px] shadow-modal ${wide ? "w-[min(720px,calc(100%-32px))]" : "w-[min(440px,calc(100%-32px))]"}`}
       >
         {children}
       </div>
@@ -267,11 +267,11 @@ export async function copyText(text: string): Promise<boolean> {
 /** A form's thumbnail: three gray lines and its button, in the form's own button color. */
 export function Thumb({ accent }: { accent?: string }) {
   return (
-    <span aria-hidden="true" className="flex h-[48px] w-[40px] shrink-0 flex-col gap-[4px] rounded-[6px] border border-line bg-card px-[6px] py-[7px]">
-      <i className="block h-[3px] rounded-[2px] bg-line-strong" />
-      <i className="block h-[3px] w-3/5 rounded-[2px] bg-line-strong" />
-      <i className="block h-[3px] rounded-[2px] bg-line-strong" />
-      <em className="mt-auto block h-[6px] rounded-full bg-ink" style={accent ? { background: accent } : undefined} />
+    <span aria-hidden="true" className="flex h-[48px] w-[40px] shrink-0 flex-col gap-[4px] border border-line bg-card px-[6px] py-[7px]">
+      <i className="block h-[3px] bg-line-strong" />
+      <i className="block h-[3px] w-3/5 bg-line-strong" />
+      <i className="block h-[3px] bg-line-strong" />
+      <em className="mt-auto block h-[6px] bg-ink" style={accent ? { background: accent } : undefined} />
     </span>
   );
 }
@@ -280,13 +280,13 @@ export function Thumb({ accent }: { accent?: string }) {
 export const Dots = ({ className = "" }: { className?: string }) => (
   <span className={`inline-flex gap-[3px] ${className}`} aria-hidden="true">
     {[0, 150, 300].map((d) => (
-      <i key={d} className="fm-blink size-[4px] rounded-full bg-current" style={{ animationDelay: `${d}ms` }} />
+      <i key={d} className="fm-blink size-[4px] bg-current" style={{ animationDelay: `${d}ms` }} />
     ))}
   </span>
 );
 
-/** A small secondary action that removes something: red words on the same pill. */
-export const GHOST_SM_RED = GHOST_SM.replace("text-body hover:border-line-strong hover:text-ink", "text-rose hover:border-line-strong");
+/** A small secondary action that removes something: red words on the same button. */
+export const GHOST_SM_RED = GHOST_SM.replace("text-body", "text-rose").replace(" hover:text-ink", "");
 
 /** An on/off switch: 34 by 20, the thumb springs across. */
 export function Tg({ on, onChange, label, disabled = false }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
@@ -298,9 +298,9 @@ export function Tg({ on, onChange, label, disabled = false }: { on: boolean; onC
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={`relative inline-flex h-[20px] w-[34px] shrink-0 rounded-full transition-colors duration-[200ms] disabled:opacity-40 ${on ? "bg-ink" : "bg-line-strong"}`}
+      className={`relative inline-flex h-[20px] w-[34px] shrink-0 transition-colors duration-[200ms] disabled:opacity-40 ${on ? "bg-ink" : "bg-line-strong"}`}
     >
-      <span className={`absolute top-[2px] left-[2px] size-[16px] rounded-full bg-card transition-transform duration-[200ms] ease-out ${on ? "translate-x-[14px]" : ""}`} />
+      <span className={`absolute top-[2px] left-[2px] size-[16px] bg-card transition-transform duration-[200ms] ease-out ${on ? "translate-x-[14px]" : ""}`} />
     </button>
   );
 }

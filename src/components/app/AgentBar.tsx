@@ -82,7 +82,7 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="press absolute right-4 bottom-4 z-30 inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-[13px] text-ink shadow-chip hover:shadow-hover focus-visible:shadow-focus"
+        className="press absolute right-4 bottom-4 z-30 inline-flex items-center gap-2 bg-card px-4 py-2 text-[13px] text-ink shadow-outline hover:bg-paper focus-visible:shadow-focus"
       >
         <AiMark size={14} /> Ask Tia anything
       </button>
@@ -93,11 +93,11 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
     <aside
       aria-label="Ask Tia"
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
-      className="anim-rise-sm absolute inset-y-0 right-0 z-40 flex w-full min-w-0 flex-col bg-card shadow-hover sm:w-[400px] md:rounded-r-xl"
+      className="anim-rise-sm absolute inset-y-0 right-0 z-40 flex w-full min-w-0 flex-col bg-card shadow-modal sm:w-[400px]"
     >
       <header className="flex min-w-0 items-center gap-2.5 border-b border-line px-4 py-3">
         <AiAvatar size={26} working={busy === "ask"} />
-        <span className="min-w-0 flex-1 text-[14px] font-medium text-ink">Tia</span>
+        <span className="min-w-0 flex-1 text-[15px] font-normal tracking-[-0.01em] text-ink">Tia</span>
         {messages.length ? (
           <Button variant="ghost" size="sm" onClick={fresh} disabled={!!busy}>
             New chat
@@ -113,27 +113,27 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
             {messages.map((m, i) => (
               <li key={i} className={`flex min-w-0 gap-2.5 ${m.role === "user" ? "justify-end" : ""}`}>
                 {m.role === "assistant" ? <AiAvatar size={22} /> : null}
-                <p className={`min-w-0 text-[13.5px] leading-relaxed break-words whitespace-pre-wrap ${m.role === "user" ? "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 text-ink shadow-chip" : "flex-1 text-body"}`}>{m.text}</p>
+                <p className={`min-w-0 text-[13.5px] leading-relaxed break-words whitespace-pre-wrap ${m.role === "user" ? "max-w-[85%] bg-paper px-3.5 py-2 text-ink shadow-chip" : "flex-1 text-body"}`}>{m.text}</p>
               </li>
             ))}
             {busy === "ask" ? (
               <li className="flex items-center gap-2.5">
                 <AiAvatar size={22} working />
-                <span className="anim-shimmer h-3 w-24 rounded-full bg-paper-deep" />
+                <span className="anim-shimmer h-3 w-24 bg-paper-deep" />
               </li>
             ) : null}
           </ul>
         ) : (
           <div className="flex min-w-0 flex-col gap-2">
             {IDEAS.map((q) => (
-              <button key={q} type="button" onClick={() => void ask(q)} className="press w-fit max-w-full rounded-full bg-paper px-3.5 py-1.5 text-left text-[13px] text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus">
+              <button key={q} type="button" onClick={() => void ask(q)} className="press w-fit max-w-full bg-paper px-3.5 py-1.5 text-left text-[13px] text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus">
                 {q}
               </button>
             ))}
           </div>
         )}
         {chat?.pending ? (
-          <section aria-label="Confirm" className="mt-4 flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4 shadow-rest">
+          <section aria-label="Confirm" className="mt-4 flex min-w-0 flex-col gap-3 bg-paper p-4 shadow-rest">
             <p className="min-w-0 text-[13px] break-words text-ink">{chat.pending.summary}</p>
             <div className="flex min-w-0 flex-wrap gap-2">
               <Button size="sm" onClick={() => void post({ confirm: chat.pending!.token }, "confirm")} busy={busy === "confirm"} disabled={!!busy}>
@@ -168,7 +168,7 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
           rows={2}
           placeholder="Ask Tia anything"
           aria-label="Ask Tia"
-          className="min-w-0 flex-1 resize-none rounded-lg bg-paper px-3 py-2 text-[13.5px] text-ink shadow-input outline-none placeholder:text-faint"
+          className="min-w-0 flex-1 resize-none bg-paper px-3 py-2 text-[13.5px] text-ink shadow-input outline-none placeholder:text-faint"
         />
         <IconButton label="Send" type="submit" disabled={!text.trim() || !!busy} className="bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand">
           <Send size={14} />

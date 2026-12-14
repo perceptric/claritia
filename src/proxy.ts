@@ -3,14 +3,15 @@ import { appShellPath } from "./lib/appPaths";
 import { hostKind, linkPath, plainHost } from "./lib/domains/hosts";
 import { domainSlug } from "./lib/domains/resolve";
 
-// One app on two domains: the marketing site on tryclaritia.com and the app on app.tryclaritia.com. A workspace's own
+// One app on two domains: the app on app.tryclaritia.com, and on tryclaritia.com only the embed guide and booking
+// pages (the marketing site itself is static, perceptric/claritia-site). A workspace's own
 // link hosts (docs/sharing-plan.md step 4), its subdomain acme.tryclaritia.com (with LINK_SUBDOMAINS=1, once the
 // wildcard DNS and certificate are set up) and an active custom domain, answer with its links only, never the app
 // (src/lib/domains/hosts.ts). Any other host (localhost, the onrender.com address) serves every page, as before.
 
 const SITE = process.env.SITE_HOST?.trim() || "tryclaritia.com";
 const APP = process.env.APP_HOST?.trim() || "app.tryclaritia.com";
-const MARKETING = new Set(["/", "/developers/embed"]);
+const MARKETING = new Set(["/developers/embed"]);
 // Booking pages answer on the site's short address: tryclaritia.com/booking/<handle> and tryclaritia.com/book/....
 const SHARED = (path: string) => path === "/booking" || path.startsWith("/booking/") || path.startsWith("/book/");
 

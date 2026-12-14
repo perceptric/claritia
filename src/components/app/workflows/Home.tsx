@@ -157,11 +157,11 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void)
                     e.preventDefault();
                     navigate("workflows", r.id);
                   }}
-                  className="group flex h-full flex-col gap-2.5 rounded-xl bg-card p-3 shadow-rest transition-[box-shadow,transform] duration-[150ms] ease-out hover:-translate-y-0.5 hover:shadow-hover motion-reduce:transform-none"
+                  className="group flex h-full flex-col gap-2.5 lift bg-card p-3 shadow-rest"
                 >
                   <Stack minis={minis[r.id] ?? []} kits={kits} />
                   <span className="flex flex-wrap items-center gap-1.5 px-0.5 pr-8">
-                    <span className="min-w-0 font-medium break-words text-ink">{r.name}</span>
+                    <span className="min-w-0 text-[15px] tracking-[-0.01em] break-words text-ink">{r.name}</span>
                     {isRequiredFlow(r.meeting_kind) ? <Badge tone="violet">Always on</Badge> : null}
                   </span>
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1 px-0.5 text-[12.5px] text-muted">
@@ -185,7 +185,7 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void)
             );
           })}
           <li>
-            <button type="button" onClick={() => newIn(folder?.id ?? null)} className="flex h-full min-h-[214px] w-full flex-col items-center justify-center gap-1.5 rounded-xl text-[13px] text-muted shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors duration-[140ms] hover:bg-hover hover:text-ink">
+            <button type="button" onClick={() => newIn(folder?.id ?? null)} className="flex h-full min-h-[214px] w-full flex-col items-center justify-center gap-1.5 border border-dashed border-line-strong text-[13px] text-muted transition-colors duration-[140ms] hover:border-ink hover:text-ink">
               <Plus size={14} /> New workflow
             </button>
           </li>
@@ -224,12 +224,12 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void)
                   e.preventDefault();
                   navigate("workflows", `folder/${g.id}`);
                 }}
-                className="group flex h-full flex-col gap-2.5 rounded-xl bg-card p-3 shadow-rest transition-[box-shadow,transform] duration-[150ms] ease-out hover:-translate-y-0.5 hover:shadow-hover motion-reduce:transform-none"
+                className="group flex h-full flex-col gap-2.5 lift bg-card p-3 shadow-rest"
               >
                 <Stack minis={all} kits={kits} />
                 <span className="flex items-center gap-1.5 px-0.5 pr-8">
                   <Folder size={14} className="shrink-0 text-muted" />
-                  <span className="min-w-0 font-medium break-words text-ink">{g.name}</span>
+                  <span className="min-w-0 text-[15px] tracking-[-0.01em] break-words text-ink">{g.name}</span>
                 </span>
                 <span className="px-0.5 text-[12.5px] text-muted">
                   {g.count === 1 ? "1 workflow" : `${g.count} workflows`}
@@ -267,7 +267,7 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void)
           );
         })}
         <li>
-          <button type="button" onClick={() => void newFolder()} className="flex h-full min-h-[214px] w-full flex-col items-center justify-center gap-1.5 rounded-xl text-[13px] text-muted shadow-[inset_0_0_0_1px_var(--color-line)] transition-colors duration-[140ms] hover:bg-hover hover:text-ink">
+          <button type="button" onClick={() => void newFolder()} className="flex h-full min-h-[214px] w-full flex-col items-center justify-center gap-1.5 border border-dashed border-line-strong text-[13px] text-muted transition-colors duration-[140ms] hover:border-ink hover:text-ink">
             <Plus size={14} /> New folder
           </button>
         </li>
@@ -290,20 +290,20 @@ function Stack({ minis, kits }: { minis: Mini[]; kits: CanvasKit[] }) {
   );
   if (!shown.length)
     return (
-      <div aria-hidden="true" className="flex h-[150px] items-center justify-center rounded-lg bg-paper-deep text-faint">
+      <div aria-hidden="true" className="flex h-[150px] items-center justify-center bg-paper-deep text-faint">
         <Folder size={22} />
       </div>
     );
   const k = shown.length;
   return (
-    <div className="relative h-[150px] overflow-hidden rounded-lg bg-paper-deep">
+    <div className="relative h-[150px] overflow-hidden bg-paper-deep">
       {shown.map((m, i) => {
         const turn = k === 1 ? 0 : (i - (k - 1) / 2) * 6;
         return (
           <div
             key={m.id}
             aria-hidden="true"
-            className="absolute top-[18px] left-1/2 h-[140px] w-24 overflow-hidden rounded-[4px] bg-white shadow-[0_2px_6px_rgb(0_0_0/0.12),0_0_0_1px_rgb(0_0_0/0.05)] transition-transform duration-[220ms] ease-out motion-reduce:transition-none"
+            className="absolute top-[18px] left-1/2 h-[140px] w-24 overflow-hidden bg-white shadow-rest transition-transform duration-[220ms] ease-out motion-reduce:transition-none"
             style={{ transform: `translateX(-50%) rotate(${turn}deg)`, zIndex: i === Math.floor(k / 2) ? 2 : 1 }}
           >
             {htmls[i] ? <iframe title="" tabIndex={-1} loading="lazy" srcDoc={htmls[i]} sandbox="" className="pointer-events-none absolute top-0 left-0 h-[875px] w-[600px] origin-top-left scale-[0.16] border-0 bg-white" /> : null}

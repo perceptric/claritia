@@ -118,7 +118,7 @@ export function EmailInPanel({
       });
       // Parts that type show it under the pointer.
       const style = d.createElement("style");
-      style.textContent = "[data-eid]{cursor:default}[contenteditable='true']{outline:2px solid #0c8c5e!important;outline-offset:2px;border-radius:2px}";
+      style.textContent = "[data-eid]{cursor:default}[contenteditable='true']{outline:2px solid #000!important;outline-offset:2px}";
       d.head.appendChild(style);
       for (const el of d.querySelectorAll<HTMLElement>("[data-eid]")) {
         const b = findEl(latest.current, el.getAttribute("data-eid")!)?.block;
@@ -131,7 +131,7 @@ export function EmailInPanel({
   return (
     <div className="flex flex-col gap-2">
       {typing ? <Bar mode={typing.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} fields={fields} /> : null}
-      <div ref={box} data-email-in-panel="" className="relative overflow-hidden rounded-[10px] bg-paper-deep shadow-rest" style={{ height: h * zoom }}>
+      <div ref={box} data-email-in-panel="" className="relative overflow-hidden bg-paper-deep shadow-rest" style={{ height: h * zoom }}>
         {html ? (
           <iframe
             ref={(f) => {
@@ -154,9 +154,9 @@ export function EmailInPanel({
 function Bar({ mode, marks, onExec, onLink, onInsert, fields }: { mode: TypeMode; marks: { bold: boolean; italic: boolean; link: boolean }; onExec: (c: "bold" | "italic") => void; onLink: () => void; onInsert: (t: string) => void; fields?: { tag: string; label: string }[] }) {
   const [open, setOpen] = useState<HTMLElement | null>(null);
   const keep = (e: React.MouseEvent) => e.preventDefault();
-  const btn = "flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-[13px] text-muted hover:bg-hover hover:text-ink aria-pressed:bg-hover aria-pressed:text-ink";
+  const btn = "flex h-7 min-w-7 items-center justify-center px-2 text-[13px] text-muted hover:bg-hover hover:text-ink aria-pressed:bg-chip aria-pressed:text-ink";
   return (
-    <div role="toolbar" aria-label="Format" data-typing-keep="" className="flex flex-wrap items-center gap-0.5 self-start rounded-full bg-card p-1 shadow-chip">
+    <div role="toolbar" aria-label="Format" data-typing-keep="" className="flex flex-wrap items-center gap-0.5 self-start bg-card p-1 shadow-chip">
       {mode === "rich" ? (
         <>
           <button type="button" aria-label="Bold" aria-pressed={marks.bold} onMouseDown={keep} onClick={() => onExec("bold")} className={`${btn} font-semibold`}>
@@ -186,7 +186,7 @@ function Bar({ mode, marks, onExec, onLink, onInsert, fields }: { mode: TypeMode
                   setOpen(null);
                   onInsert(fields ? `{{${f.tag}}}` : `{{${f.tag}|}}`);
                 }}
-                className="flex min-h-8 items-center rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover"
+                className="flex min-h-8 items-center px-2.5 text-left text-[13px] text-ink hover:bg-hover"
               >
                 {f.label}
               </button>

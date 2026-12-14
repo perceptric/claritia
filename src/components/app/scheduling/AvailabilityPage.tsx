@@ -127,7 +127,7 @@ export function AvailabilityPage(props: ViewProps & { tab: string; back?: { labe
       <div className="h-full min-h-0 overflow-y-auto md:grid md:grid-cols-[220px_minmax(0,1fr)_300px] md:overflow-hidden">
         <div className="flex flex-col gap-3 p-4 md:min-h-0 md:overflow-y-auto">
           <div>{switcher}</div>
-          <h2 className="text-[13.5px] font-semibold text-ink">Schedules</h2>
+          <h2 className="label-mono text-ink">Schedules</h2>
           <div className="flex flex-col gap-0.5">
             <ScheduleButton on={sel === "default"} onClick={() => setSel("default")}>
               Working hours
@@ -138,7 +138,7 @@ export function AvailabilityPage(props: ViewProps & { tab: string; back?: { labe
                 <span className="truncate">{n.name}</span>
               </ScheduleButton>
             ))}
-            <button type="button" onClick={() => void add()} className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink">
+            <button type="button" onClick={() => void add()} className="flex h-9 items-center gap-1.5 px-2.5 text-[13px] text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink">
               <Plus size={13} />
               New schedule
             </button>
@@ -191,7 +191,7 @@ function ScheduleButton({ on, onClick, children }: { on: boolean; onClick: () =>
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`flex h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13px] transition-colors duration-[120ms] ${on ? "bg-paper-deep font-medium text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
+      className={`flex h-9 w-full items-center justify-between gap-2 px-2.5 text-left text-[13px] transition-colors duration-[120ms] ${on ? "bg-chip text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
     >
       {children}
     </button>
@@ -279,7 +279,7 @@ function WeekColumn({
   return (
     <>
       <div className="mb-1.5 flex min-h-8 items-center gap-2">
-        <h2 className="min-w-0 truncate text-[13.5px] font-semibold text-ink">{name}</h2>
+        <h2 className="min-w-0 truncate text-[16px] tracking-[-0.02em] text-ink">{name}</h2>
         {menu(draft)}
         <span role="status" className={`text-[12px] ${error ? "text-warning" : "text-muted"}`}>
           {error ? "Not saved" : state === "saving" ? "Saving" : state === "saved" ? "Saved" : ""}
@@ -448,11 +448,11 @@ function DaysOffDialog({ sb, session, ws, onClose, onSaved }: ViewProps & { onCl
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-end gap-2.5">
           <span className="flex flex-col gap-1">
-            <span className="text-[12px] text-muted">From</span>
+            <span className="label-mono">From</span>
             <DatePick label="From" value={from} min={today} onChange={(d) => (setFrom(d), d > to && setTo(d))} />
           </span>
           <span className="flex flex-col gap-1">
-            <span className="text-[12px] text-muted">To</span>
+            <span className="label-mono">To</span>
             <DatePick label="To" value={to} min={from} onChange={setTo} />
           </span>
           <Button onClick={() => void add()} busy={busy} disabled={!from || !to}>
@@ -463,7 +463,7 @@ function DaysOffDialog({ sb, session, ws, onClose, onSaved }: ViewProps & { onCl
         {!data.data ? (
           <Loading />
         ) : list.length ? (
-          <ul className="flex flex-col divide-y divide-line rounded-lg shadow-rest">
+          <ul className="flex flex-col divide-y divide-line shadow-rest">
             {list.map((d) => (
               <li key={`${d.from}-${d.to}`} className="flex items-center gap-3 py-1.5 pr-1.5 pl-3.5 text-[13px]">
                 <span className="flex-1 text-ink">{d.from === d.to ? words(d.from) : `${words(d.from)} to ${words(d.to)}`}</span>
@@ -532,7 +532,7 @@ function Calendars({ sb, session, ws }: ViewProps) {
   return (
     <>
       <div className="mb-2.5 flex min-h-8 items-center gap-2">
-        <h2 className="flex-1 text-[13.5px] font-semibold text-ink">Calendars</h2>
+        <h2 className="label-mono flex-1 text-ink">Calendars</h2>
         {note ? (
           <Badge tone="green" dot>
             {note}
@@ -583,18 +583,18 @@ function Calendars({ sb, session, ws }: ViewProps) {
                 </div>
                 {a.provider !== "zoom" && lists.length ? (
                   <>
-                    <span className="text-[12px] text-muted">Check for conflicts</span>
+                    <span className="label-mono">Check for conflicts</span>
                     <ul className="-mt-1 flex flex-col">
                       {lists.map((l) => (
                         <li key={l.calendar_id}>
                           <button type="button" role="checkbox" aria-checked={l.busy} onClick={() => void saveLists(a, lists, l.calendar_id, { busy: !l.busy })} className="flex h-[30px] w-full min-w-0 items-center gap-2.5 text-left text-[13px] text-ink">
-                            <span className={`flex size-4 shrink-0 items-center justify-center rounded-[4px] border-[1.5px] transition-colors duration-[120ms] ${l.busy ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{l.busy ? <Check size={11} /> : null}</span>
+                            <span className={`flex size-4 shrink-0 items-center justify-center border-[1.5px] transition-colors duration-[120ms] ${l.busy ? "border-ink bg-ink text-paper" : "border-line-strong"}`}>{l.busy ? <Check size={11} /> : null}</span>
                             <span className="truncate">{l.name}</span>
                           </button>
                         </li>
                       ))}
                     </ul>
-                    <span className="text-[12px] text-muted">Add new bookings to</span>
+                    <span className="label-mono">Add new bookings to</span>
                     {lists.length <= 3 && lists.every((l) => l.name.length <= 14) ? (
                       <Segmented<string> size="sm" label="Add new bookings to" value={writing} options={lists.map((l) => ({ value: l.calendar_id, label: l.name }))} onChange={(id) => void saveLists(a, lists, id, { write: true })} />
                     ) : (
@@ -603,7 +603,7 @@ function Calendars({ sb, session, ws }: ViewProps) {
                         options={lists.map((l) => ({ value: l.calendar_id, label: l.name }))}
                         onChange={(id) => void saveLists(a, lists, id, { write: true })}
                         ariaLabel="Add new bookings to"
-                        className="h-[34px] w-full rounded-md bg-card shadow-input px-2.5 text-[13px] text-ink"
+                        className="h-[34px] w-full bg-card shadow-input px-2.5 text-[13px] text-ink"
                       />
                     )}
                   </>
@@ -642,11 +642,11 @@ function HealthLine({ session, ws, version }: { session: ViewProps["session"]; w
       return { n: 0, why: errorText(e) };
     }
   });
-  if (!q.data) return <span className="anim-shimmer mb-3 h-8 w-64 rounded-full bg-paper-deep" />;
+  if (!q.data) return <span className="anim-shimmer mb-3 h-8 w-64 bg-paper-deep" />;
   const low = q.data.why || q.data.n < 5;
   return (
-    <div role="status" className={`mb-3 flex min-h-8 items-center gap-2 self-start rounded-full px-3 text-[12.5px] font-medium ${low ? "bg-butter-wash text-butter" : "bg-signal-soft text-signal-text"}`}>
-      <span aria-hidden="true" className={`size-1.5 rounded-full ${low ? "bg-butter" : "bg-signal"}`} />
+    <div role="status" className={`mb-3 flex min-h-8 items-center gap-2 self-start px-3 text-[12.5px] ${low ? "bg-butter-wash text-butter" : "bg-signal-soft text-signal-text"}`}>
+      <span aria-hidden="true" className={`size-1.5 ${low ? "bg-butter" : "bg-signal"}`} />
       {q.data.why || `Your page shows ${q.data.n} open ${q.data.n === 1 ? "time" : "times"} next week`}
     </div>
   );

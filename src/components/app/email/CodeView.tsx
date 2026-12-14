@@ -47,10 +47,10 @@ export function CodeView({
         role="dialog"
         aria-modal="true"
         aria-label="HTML code"
-        className="anim-rise-sm fixed inset-x-2 top-1/2 z-[95] mx-auto flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[860px] -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-card shadow-float"
+        className="anim-rise-sm fixed inset-x-2 top-1/2 z-[95] mx-auto flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[860px] -translate-y-1/2 flex-col overflow-hidden bg-card shadow-float"
       >
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-5 py-3.5">
-          <h2 className="min-w-0 flex-1 text-[15px] font-medium text-ink">
+          <h2 className="min-w-0 flex-1 text-[15px] font-normal text-ink">
             HTML code
           </h2>
           <span className="text-[12px] text-muted tabular-nums">{kb} KB</span>
@@ -65,7 +65,7 @@ export function CodeView({
           <a
             href={url}
             download={file}
-            className="inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-medium text-ink shadow-chip hover:bg-hover"
+            className="inline-flex h-8 items-center px-3.5 text-[13px] font-normal text-ink shadow-chip hover:bg-hover"
           >
             Download
           </a>

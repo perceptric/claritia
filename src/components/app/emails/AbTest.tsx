@@ -40,8 +40,8 @@ const BY: { value: AbState["by"]; label: string }[] = [
   { value: "opens", label: "Opens" },
 ];
 const inputCls =
-  "h-9 w-full min-w-0 rounded-md bg-card px-3 text-[13px] text-ink shadow-input outline-none";
-const label = "text-[12.5px] font-medium text-muted";
+  "h-9 w-full min-w-0 bg-card px-3 text-[13px] text-ink shadow-input outline-none";
+const label = "label-mono";
 const n = (x: number) => x.toLocaleString("en-US");
 
 export const abStart = (): AbState => ({
@@ -133,17 +133,17 @@ export function AbTest({
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2.5">
         <Toggle on={ab.on} onChange={(on) => set({ on })} label="A/B test" />
-        <span className="font-medium text-ink">A/B test</span>
+        <span className="font-normal text-ink">A/B test</span>
       </div>
       {ab.on ? (
-        <div className="flex flex-col gap-3 rounded-[10px] bg-card px-3.5 py-3 shadow-rest">
+        <div className="flex flex-col gap-3 bg-card px-3.5 py-3 shadow-rest">
           {ab.versions.map((v, i) => (
             <div key={KEYS[i]} className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-paper-deep text-[12px] font-semibold text-ink">
+                <span className="grid size-6 shrink-0 place-items-center bg-paper-deep text-[12px] font-normal text-ink">
                   {KEYS[i]}
                 </span>
-                <span className="min-w-0 flex-1 text-[12.5px] font-medium text-muted">
+                <span className="min-w-0 flex-1 text-[12.5px] font-normal text-muted">
                   Version {KEYS[i]}
                 </span>
                 {ab.versions.length > 1 ? (
@@ -186,7 +186,7 @@ export function AbTest({
                       group: "From this group",
                     })),
                   ]}
-                  className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+                  className="h-9 w-full bg-card px-3 text-[13px] text-ink shadow-input"
                 />
               ) : null}
             </div>
@@ -220,7 +220,7 @@ export function AbTest({
                   value: s,
                   label: `${s}% of people`,
                 }))}
-                className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+                className="h-9 w-full bg-card px-3 text-[13px] text-ink shadow-input"
               />
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
@@ -233,7 +233,7 @@ export function AbTest({
                   value: h,
                   label: `${h} ${h === 1 ? "hour" : "hours"}`,
                 }))}
-                className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+                className="h-9 w-full bg-card px-3 text-[13px] text-ink shadow-input"
               />
             </div>
           </div>

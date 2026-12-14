@@ -244,7 +244,7 @@ function DomainCard({ d, owner, canMove, sb, onChange, onError }: { d: Domain; o
   return (
     <div className="flex flex-col gap-3 px-5 py-5">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[13px] font-medium">{d.domain}</span>
+        <span className="font-mono text-[13px]">{d.domain}</span>
         <Badge tone={tone}>{label}</Badge>
         {onSes && d.provider_id ? <Badge tone="brand">New sending</Badge> : null}
         <span className="ml-auto flex flex-wrap items-center gap-2">
@@ -292,7 +292,7 @@ function DomainCard({ d, owner, canMove, sb, onChange, onError }: { d: Domain; o
       {moving ? (
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-medium">New sending</span>
+            <span className="text-[13px]">New sending</span>
             <Badge tone={DOMAIN[d.ses_status!][1]}>{DOMAIN[d.ses_status!][0]}</Badge>
           </div>
           <ErrorNote message={domainNote(d.ses_error)} />
@@ -416,7 +416,7 @@ function LinkTracking({ sb, ws, owner, saved, onSaved }: Pick<ViewProps, "sb" | 
       <div className="flex flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center gap-3">
           <Toggle on={on} onChange={setOn} label="Add UTM tags" disabled={!owner} />
-          <span className="text-[13px] font-medium">Add UTM tags</span>
+          <span className="text-[13px]">Add UTM tags</span>
         </div>
         {on ? (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -427,7 +427,7 @@ function LinkTracking({ sb, ws, owner, saved, onSaved }: Pick<ViewProps, "sb" | 
               <Input value={medium} onChange={(e) => setMedium(e.target.value)} placeholder="email" maxLength={80} disabled={!owner} />
             </Field>
             <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
-              <span className="text-[12.5px] font-medium text-body">Which links</span>
+              <span className="label-mono">Which links</span>
               <div className="flex flex-wrap">{owner ? <Segmented value={scope} options={UTM_SCOPES} onChange={setScope} label="Which links" /> : <span className="text-[13px]">{UTM_SCOPES.find((o) => o.value === scope)?.label}</span>}</div>
             </div>
           </div>
@@ -489,7 +489,7 @@ function Topics({ sb, ws, owner, onError }: Pick<ViewProps, "sb" | "ws"> & { own
         <ul className="divide-y divide-line">
           {list.data.map((t) => (
             <li key={t.id} className="flex items-center gap-3 px-5 py-3 text-[13px]">
-              <span className="font-medium">{t.name}</span>
+              <span>{t.name}</span>
               <Badge tone={t.default_on ? "green" : "gray"}>{t.default_on ? "On by default" : "Opt-in"}</Badge>
               {owner ? (
                 <span className="ml-auto flex items-center gap-1">

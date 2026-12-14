@@ -31,7 +31,7 @@ export function WebsiteTab(props: ShellProps) {
   const site = `${origin()}${homePath(pub.slug)}`;
   return (
     <>
-      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Website</h2>
+      <h2 className="text-[22px] font-normal tracking-[-0.02em] text-ink">Website</h2>
       <Card title="Address">
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink" title={site}>
@@ -157,7 +157,7 @@ function QuestionCard(props: ShellProps & { question: Question | null }) {
             <Input value={q.q} maxLength={QUESTION_MAX} placeholder="What do you do?" onChange={(e) => setQ((o) => ({ ...o, q: e.target.value }))} />
           </Field>
           <div className="flex flex-col gap-2">
-            <span className="text-[12.5px] font-medium text-body">Answers</span>
+            <span className="text-[12.5px] font-normal text-body">Answers</span>
             {q.options.map((x, i) => (
               <div key={i} className="flex min-w-0 items-center gap-2">
                 <Input value={x} maxLength={ANSWER_MAX} aria-label={`Answer ${i + 1}`} onChange={(e) => setAnswer(i, e.target.value)} />

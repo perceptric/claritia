@@ -80,7 +80,7 @@ export function Transactional({ sb, ws, navigate, tx }: ViewProps & { tx?: strin
       {tab === "logs" ? (
         <Logs sb={sb} wsId={ws.id} emails={list.data} />
       ) : (
-        <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
+        <div className="overflow-x-auto bg-card shadow-rest">
           <table className="w-full min-w-[720px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
             <thead>
               <tr>
@@ -97,7 +97,7 @@ export function Transactional({ sb, ws, navigate, tx }: ViewProps & { tx?: strin
               {list.data.map((e) => (
                 <tr key={e.id}>
                   <Td className="pl-5">
-                    <div className="min-w-0 font-medium text-ink wrap-break-word">{e.name}</div>
+                    <div className="min-w-0 font-normal text-ink wrap-break-word">{e.name}</div>
                     <div className="text-[12px] text-muted">Edited {timeAgo(e.updated_at)}</div>
                   </Td>
                   <Td>
@@ -138,7 +138,7 @@ function EmailMenu({ email, onUpdate }: { email: TxEmail; onUpdate: (p: { name?:
       plainPlaceholder
       placeholder="More"
       align="right"
-      className="h-7 rounded-full px-3 text-[12.5px] shadow-outline"
+      className="h-7 px-3 text-[12.5px] shadow-outline"
       options={[
         { value: "rename", label: "Rename" },
         { value: "slug", label: "Change ID", hint: "Calls with the old ID stop working" },
@@ -198,14 +198,14 @@ function Logs({ sb, wsId, emails }: { sb: ViewProps["sb"]; wsId: string; emails:
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Select<string> value={only} ariaLabel="Email" className="h-9 rounded-full px-3 shadow-outline" options={[{ value: ALL, label: "Every email" }, ...emails.map((e) => ({ value: e.id, label: e.name }))]} onChange={setOnly} />
+        <Select<string> value={only} ariaLabel="Email" className="h-9 px-3 shadow-outline" options={[{ value: ALL, label: "Every email" }, ...emails.map((e) => ({ value: e.id, label: e.name }))]} onChange={setOnly} />
       </div>
       {!logs.data ? (
         <Loading />
       ) : !logs.data.length ? (
         <p className="text-[13px] text-muted">No sends yet.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
+        <div className="overflow-x-auto bg-card shadow-rest">
           <table className="w-full min-w-[760px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
             <thead>
               <tr>

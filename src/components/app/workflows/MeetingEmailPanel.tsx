@@ -19,7 +19,7 @@ import { toast } from "../Toaster";
 
 export type SystemRow = { id: string; name: string; system_key: string; subject: string; preheader: string | null; doc: unknown };
 
-const label = "text-[12.5px] font-medium text-muted";
+const label = "label-mono";
 const fill = (h: string) => sampleFill(h);
 
 export function MeetingEmailPanel({ sb, ws, keyName, row, kits, readOnly, onRemove, onOpenFull, onSaved }: { sb: SupabaseClient; ws: string; keyName: SystemKey; row: SystemRow | undefined; kits: CanvasKit[] | undefined; readOnly: boolean; onRemove?: () => void; onOpenFull?: () => void; onSaved: (r: SystemRow) => void }) {
@@ -75,7 +75,7 @@ export function MeetingEmailPanel({ sb, ws, keyName, row, kits, readOnly, onRemo
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2">
-        <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink">Send email</span>
+        <span className="text-[15px] tracking-[-0.02em] text-ink">Send email</span>
         <Badge tone="gray">{meta.to === "guest" ? "To the guest" : "To the host"}</Badge>
         {onRemove && !readOnly ? (
           <IconButton label="Delete" onClick={onRemove} className="ml-auto">
@@ -85,7 +85,7 @@ export function MeetingEmailPanel({ sb, ws, keyName, row, kits, readOnly, onRemo
       </div>
       <p className="-mt-3 text-[12.5px] text-muted">{meta.required ? `${meta.name}, with the calendar invite` : meta.name}</p>
       {!row ? (
-        <div className="h-40 rounded-[10px] bg-paper-deep" />
+        <div className="h-40 bg-paper-deep" />
       ) : (
         <>
           <div className="flex flex-col gap-1.5">
@@ -104,7 +104,7 @@ export function MeetingEmailPanel({ sb, ws, keyName, row, kits, readOnly, onRemo
                 </IconButton>
               ) : null}
             </div>
-            {doc && kits ? <EmailInPanel doc={doc} kits={kits} onChange={(d) => change({ doc: d })} readOnly={readOnly} fill={fill} fields={fields} footer={false} /> : <div className="h-40 rounded-[10px] bg-paper-deep" />}
+            {doc && kits ? <EmailInPanel doc={doc} kits={kits} onChange={(d) => change({ doc: d })} readOnly={readOnly} fill={fill} fields={fields} footer={false} /> : <div className="h-40 bg-paper-deep" />}
           </div>
           {tries > 2 ? <ErrorNote message="The email hasn't saved yet. Retrying." /> : null}
         </>

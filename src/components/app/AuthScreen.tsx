@@ -199,9 +199,9 @@ function MicrosoftLogo() {
   );
 }
 
-const ssoClass = "press flex h-11 w-full items-center justify-center gap-3 rounded-full bg-card shadow-outline text-[13.5px] font-medium text-ink hover:bg-hover disabled:opacity-50";
+const ssoClass = "press flex h-11 w-full items-center justify-center gap-3 bg-paper text-[14px] font-normal tracking-[0.01em] text-ink hover:bg-chip disabled:opacity-50";
 // Open Gmail and Open Outlook on the Check your inbox screen.
-const mailLink = "press flex h-10 min-w-0 items-center justify-center rounded-full bg-card px-4 text-center text-[13px] font-medium text-ink shadow-outline hover:bg-hover";
+const mailLink = "press flex h-10 min-w-0 items-center justify-center bg-card px-4 text-center text-[13px] font-normal text-ink shadow-outline hover:bg-paper";
 
 /** Split screen: the form on the left, and Claritia's flow (form, meeting, follow-up emails) on the right. */
 function Frame({ children }: { children: React.ReactNode }) {
@@ -213,9 +213,9 @@ function Frame({ children }: { children: React.ReactNode }) {
         </a>
         <div className="anim-rise my-auto w-full max-w-sm space-y-6 self-center py-10">{children}</div>
       </div>
-      <div className="relative m-2 hidden overflow-hidden rounded-2xl border border-line bg-paper md:block">
+      <div className="wash relative hidden overflow-hidden border-l border-line md:block">
         <div className="relative flex h-full flex-col items-center justify-center gap-8 p-10">
-          <p className="max-w-md text-center text-[36px] leading-[1.05] font-medium tracking-[-0.04em] text-ink">
+          <p className="max-w-md text-center text-[44px] leading-[1.05] font-normal tracking-[-0.03em] text-ink">
             Catch every lead.
             <span className="block text-faint">Book the meeting.</span>
           </p>
@@ -379,9 +379,9 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
     return (
       <Frame>
         <div className="space-y-2">
-          <h1 className="font-semibold tracking-[-0.02em] text-[28px] leading-tight">Check your inbox</h1>
-          <p className="text-sm text-muted">
-            We sent a sign-in link and code to <span className="font-medium wrap-anywhere text-ink">{sentTo}</span>. Click the link, or type the code here.
+          <h1 className="text-[32px] leading-tight font-normal tracking-[-0.03em]">Check your inbox</h1>
+          <p className="text-sm text-body">
+            We sent a sign-in link and code to <span className="wrap-anywhere text-ink">{sentTo}</span>. Click the link, or type the code here.
           </p>
         </div>
         <form
@@ -399,7 +399,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
             autoFocus
             placeholder="Code"
             aria-label="Sign-in code"
-            className="h-11 min-w-0 flex-1 rounded-md bg-card px-3 text-center text-[16px] tracking-[0.3em] tabular-nums shadow-input outline-none placeholder:tracking-normal"
+            className="h-11 min-w-0 flex-1 bg-card px-3 text-center text-[16px] tracking-[0.3em] tabular-nums shadow-input outline-none placeholder:tracking-normal"
           />
           <Button type="submit" className="h-11 shrink-0" disabled={busy || code.length < 6} busy={pending === "code"}>
             {pending === "code" ? "Checking…" : "Sign in"}
@@ -419,7 +419,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
           <button type="button" className="text-muted hover:text-ink" onClick={() => (setSentTo(""), setError(""), setCode(""))}>
             Use a different email
           </button>
-          <button type="button" className="font-medium text-ink underline-offset-4 hover:underline disabled:text-muted disabled:no-underline" disabled={busy || wait > 0} onClick={() => sendLink(sentTo)}>
+          <button type="button" className="text-ink underline underline-offset-4 disabled:text-muted disabled:no-underline" disabled={busy || wait > 0} onClick={() => sendLink(sentTo)}>
             {pending === "email" ? "Sending…" : wait > 0 ? `Send again in ${wait}s` : "Send again"}
           </button>
         </div>
@@ -432,21 +432,21 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
       <div>
         {invite ? (
           <>
-            <h1 className="font-semibold tracking-[-0.02em] text-[31px] leading-[1.05] wrap-break-word">
+            <h1 className="text-[36px] leading-[1.05] font-normal tracking-[-0.03em] wrap-break-word">
               Join {invite.workspace}
               <span className="text-muted"> on Claritia</span>
             </h1>
             <p className="mt-2 text-sm text-ink">
-              {invite.inviter ? `${invite.inviter} invited you. ` : ""}Use <span className="font-medium wrap-anywhere">{invite.email}</span> to join.
+              {invite.inviter ? `${invite.inviter} invited you. ` : ""}Use <span className="wrap-anywhere">{invite.email}</span> to join.
             </p>
           </>
         ) : mode === "signup" ? (
-          <h1 className="font-semibold tracking-[-0.02em] text-[31px] leading-[1.05]">
+          <h1 className="text-[36px] leading-[1.05] font-normal tracking-[-0.03em]">
             Create
             <span className="text-muted"> your account</span>
           </h1>
         ) : (
-          <h1 className="font-semibold tracking-[-0.02em] text-[31px] leading-[1.05]">
+          <h1 className="text-[36px] leading-[1.05] font-normal tracking-[-0.03em]">
             Welcome
             <span className="text-muted"> back</span>
           </h1>
@@ -454,7 +454,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
         {mode === "signup" && !invite ? <p className="mt-2 text-sm text-ink">Free for one seat. No card needed.</p> : null}
         <p className={`mt-1 text-sm text-muted ${invite ? "hidden" : ""}`}>
           {mode === "signup" ? "Already have an account? " : "New to Claritia? "}
-          <button type="button" onClick={() => go(mode === "signup" ? "signin" : "signup")} className="font-medium text-ink underline-offset-4 hover:underline">
+          <button type="button" onClick={() => go(mode === "signup" ? "signin" : "signup")} className="text-ink underline underline-offset-4">
             {mode === "signup" ? "Sign in" : "Create an account"}
           </button>
         </p>
@@ -475,7 +475,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
           </button>
         ) : null}
       </div>
-      <div className="flex items-center gap-3 text-xs text-muted">
+      <div className="flex items-center gap-3 font-mono text-[11px] tracking-[0.04em] text-muted uppercase">
         <span className="h-px flex-1 bg-line" />
         or use your email
         <span className="h-px flex-1 bg-line" />
@@ -495,12 +495,12 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@company.com"
           aria-label="Email"
-          className="h-11 w-full rounded-md bg-card shadow-input px-3.5 text-[14px] outline-none"
+          className="h-11 w-full bg-card shadow-input px-3.5 text-[14px] outline-none"
         />
         {typo ? (
           <p className="text-sm text-muted">
             Did you mean{" "}
-            <button type="button" className="font-medium wrap-anywhere text-ink underline-offset-4 hover:underline" onClick={() => setEmail(typo)}>
+            <button type="button" className="wrap-anywhere text-ink underline underline-offset-4" onClick={() => setEmail(typo)}>
               {typo}
             </button>
             ?
@@ -513,7 +513,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
       </form>
       {check}
       {note ? (
-        <p role="status" className="rounded-lg bg-signal-pale px-3.5 py-2.5 text-[13px] text-signal-text">
+        <p role="status" className="bg-signal-soft px-3.5 py-2.5 text-[13px] text-signal-black">
           {note}
         </p>
       ) : null}

@@ -43,10 +43,10 @@ export function FillsFrom({ sb, ws, list }: { sb: SupabaseClient; ws: string; li
   const off = forms.data.filter((f) => !linked.data!.includes(f.id));
   return (
     <div className="mb-3 flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2 rounded-lg bg-card px-3.5 py-2.5 shadow-rest">
-        <span className="mr-1 text-[12.5px] font-medium text-muted">Fills from</span>
+      <div className="flex flex-wrap items-center gap-2 bg-card px-3.5 py-2.5 shadow-rest">
+        <span className="mr-1 text-[12.5px] font-normal text-muted">Fills from</span>
         {on.map((f) => (
-          <span key={f.id} className="inline-flex min-h-7 items-center gap-1 rounded-full bg-card py-0.5 pr-1 pl-3 text-[12.5px] font-medium text-ink shadow-chip">
+          <span key={f.id} className="inline-flex min-h-7 items-center gap-1 bg-card py-0.5 pr-1 pl-3 text-[12.5px] font-normal text-ink shadow-chip">
             <span className="min-w-0 break-words">{f.name}</span>
             <IconButton label={`Stop adding fills of ${f.name}`} onClick={() => void set(f.id, false)} className="size-5">
               <X size={11} />
@@ -62,7 +62,7 @@ export function FillsFrom({ sb, ws, list }: { sb: SupabaseClient; ws: string; li
             onChange={(id) => void set(id, true)}
             options={off.map((f) => ({ value: f.id, label: f.name }))}
             menuWidth={240}
-            className="h-7 rounded-full bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+            className="h-7 bg-card px-3 text-[12.5px] font-normal text-ink shadow-chip"
           />
         ) : null}
       </div>
@@ -80,13 +80,13 @@ export function ImportHistory({ sb, ws }: { sb: SupabaseClient; ws: string }) {
   if (!log.data?.length) return null;
   return (
     <section aria-label="Imports" className="mt-6 flex flex-col gap-2">
-      <h2 className="text-[13.5px] font-medium text-ink">Imports</h2>
-      <ul className="overflow-hidden rounded-lg bg-card shadow-rest">
+      <h2 className="text-[13.5px] font-normal text-ink">Imports</h2>
+      <ul className="overflow-hidden bg-card shadow-rest">
         {log.data.map((r) => {
           const left = r.skipped + r.disposable;
           return (
             <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2.5 last:border-b-0">
-              <span className="min-w-0 font-medium wrap-anywhere text-ink">{r.file_name || "Pasted"}</span>
+              <span className="min-w-0 font-normal wrap-anywhere text-ink">{r.file_name || "Pasted"}</span>
               <span className="text-muted">{r.list_name}</span>
               {r.held ? <Badge tone="amber">{n(r.held)} waiting for an owner</Badge> : <Badge tone="green">{n(r.added)} added</Badge>}
               {left ? <span className="text-[12.5px] text-muted">{n(left)} left out</span> : null}

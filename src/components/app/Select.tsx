@@ -153,11 +153,11 @@ export function Select<T extends string | number>({
               aria-label={ariaLabel}
               aria-multiselectable={many ? true : undefined}
               style={{ position: "fixed", left: pos.left, top: pos.top, minWidth: pos.width, maxHeight: 300 }}
-              className="anim-rise-sm z-[100] overflow-y-auto rounded-lg bg-card p-1.5 text-[13px] shadow-float"
+              className="anim-rise-sm z-[100] overflow-y-auto bg-card p-1 text-[13px] shadow-menu"
             >
               {options.map((o, i) => [
                 o.group && o.group !== options[i - 1]?.group ? (
-                  <li key={`g-${o.group}`} role="presentation" className="px-2.5 pt-2 pb-1 text-[11.5px] text-muted">
+                  <li key={`g-${o.group}`} role="presentation" className="label-mono px-2.5 pt-2 pb-1">
                     {o.group}
                   </li>
                 ) : null,
@@ -169,7 +169,7 @@ export function Select<T extends string | number>({
                   onMouseEnter={() => setActive(i)}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => pickAt(i)}
-                  className={`flex cursor-pointer gap-2 rounded-sm px-2.5 ${o.hint ? "items-start py-1.5" : "h-8 items-center whitespace-nowrap"} ${i === active ? "bg-hover" : ""}`}
+                  className={`flex cursor-pointer gap-2 px-2.5 ${o.hint ? "items-start py-1.5" : "h-8 items-center whitespace-nowrap"} ${i === active ? "bg-hover" : ""}`}
                 >
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="whitespace-nowrap text-ink">{o.label}</span>

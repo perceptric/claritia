@@ -44,7 +44,7 @@ function CopyRow({ label, text }: { label: string; text: string }) {
   return (
     <div className="flex items-center gap-2">
       <span className="label-mono w-24 shrink-0">{label}</span>
-      <code className="min-w-0 flex-1 truncate rounded-sm border border-line bg-paper px-2.5 py-1.5 font-mono text-[12.5px]">
+      <code className="min-w-0 flex-1 truncate border border-line bg-paper px-2.5 py-1.5 font-mono text-[12.5px]">
         {text}
       </code>
       <CopyButton text={text} label="Copy" />
@@ -98,7 +98,7 @@ function TipsPanel({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
     <Panel>
       <CardHead label="Emails" />
       <div className="flex items-center gap-3 px-5 py-4">
-        <span className="min-w-0 flex-1 text-[13.5px] font-medium">
+        <span className="min-w-0 flex-1 text-[13.5px]">
           Getting-started tips
         </span>
         <Toggle
@@ -199,7 +199,7 @@ function KeysPanel({
       </CardHead>
       {fresh ? (
         <div className="anim-rise-sm flex flex-col gap-2 border-b border-line px-5 py-4">
-          <span className="text-[13px] font-medium">
+          <span className="text-[13px]">
             Copy {fresh.name} now. It won&apos;t show again.
           </span>
           <CopyRow label="Key" text={fresh.key} />
@@ -225,7 +225,7 @@ function KeysPanel({
           {keys.data.map((k) => (
             <li key={k.id} className="flex items-center gap-3 px-5 py-3.5">
               <Key size={13} />
-              <span className="min-w-0 truncate text-[13.5px] font-medium">
+              <span className="min-w-0 truncate text-[13.5px]">
                 {k.name}
               </span>
               <span className="font-mono text-[12px] text-faint">
@@ -385,7 +385,7 @@ export function SettingsView({
           ) : null}
         </CardHead>
         <div className="flex items-center gap-2 px-5 py-4">
-          <span className="text-[15px] font-medium">{ws.name}</span>
+          <span className="text-[16px] tracking-[-0.01em]">{ws.name}</span>
           <Badge>{role}</Badge>
         </div>
       </Panel>
@@ -435,7 +435,7 @@ export function SettingsView({
           >
             {groups.map((g) => (
               <div key={g.label} className="flex flex-col gap-0.5">
-                <span className="px-2.5 pb-1.5 text-[12px] font-medium text-faint">
+                <span className="label-mono px-2.5 pb-1.5">
                   {g.label}
                 </span>
                 {g.tabs.map((t) => (
@@ -444,7 +444,7 @@ export function SettingsView({
                     type="button"
                     aria-current={current.id === t.id ? "page" : undefined}
                     onClick={() => pick(t.id)}
-                    className={`flex h-8 items-center rounded-md px-2.5 text-left text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] ${current.id === t.id ? "bg-card font-medium text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
+                    className={`flex h-8 items-center px-2.5 text-left text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] ${current.id === t.id ? "bg-chip text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
                   >
                     {t.label}
                   </button>
@@ -456,10 +456,10 @@ export function SettingsView({
         <div className="min-w-0 flex-1 px-5 py-6 md:px-10 md:py-8">
           <div className="flex w-full max-w-[860px] flex-col gap-5">
             <header className="flex flex-col gap-1">
-              <h2 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+              <h2 className="text-[28px] leading-tight font-normal tracking-[-0.03em] text-ink">
                 {current.label}
               </h2>
-              <p className="text-[13px] text-muted">{current.line}</p>
+              <p className="text-[13.5px] text-body">{current.line}</p>
             </header>
             <ErrorNote message={error} />
             {pages[current.id]}

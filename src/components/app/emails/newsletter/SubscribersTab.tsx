@@ -67,7 +67,7 @@ export function SubscribersTab(props: ShellProps) {
   return (
     <>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Subscribers</h2>
+        <h2 className="text-[22px] font-normal tracking-[-0.02em] text-ink">Subscribers</h2>
         <span className="text-[15px] text-muted tabular-nums">{list.data ? n(total) : ""}</span>
         <span className="flex-1" />
         <Button variant="ghost" size="sm" onClick={() => void exportAll()} busy={exporting} disabled={!total}>
@@ -83,9 +83,9 @@ export function SubscribersTab(props: ShellProps) {
       </div>
       {list.error ? <ErrorNote message={list.error} onRetry={list.reload} /> : null}
       {!list.loaded ? <Loading /> : null}
-      {list.loaded && !rows.length ? <p className="rounded-xl bg-card px-5 py-6 text-[13.5px] text-muted shadow-rest">{query ? "Nobody matches that." : EMPTY[filter]}</p> : null}
+      {list.loaded && !rows.length ? <p className="bg-card px-5 py-6 text-[13.5px] text-muted shadow-rest">{query ? "Nobody matches that." : EMPTY[filter]}</p> : null}
       {rows.length ? (
-        <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
+        <div className="min-w-0 overflow-x-auto bg-card shadow-rest">
           <table className="w-full min-w-[640px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
             <thead>
               <tr>
@@ -101,7 +101,7 @@ export function SubscribersTab(props: ShellProps) {
                 <tr key={r.contact_id} onClick={() => setOpen(r.contact_id)} className="cursor-pointer hover:bg-paper">
                   <Td className="pl-5">
                     <button type="button" onClick={() => setOpen(r.contact_id)} className="flex min-w-0 flex-col text-left">
-                      <span className="text-[13.5px] font-medium break-words text-ink">{r.name || r.email}</span>
+                      <span className="text-[13.5px] font-normal break-words text-ink">{r.name || r.email}</span>
                       {r.name ? <span className="max-w-[260px] truncate text-[12.5px] text-muted" title={r.email}>{r.email}</span> : null}
                     </button>
                   </Td>
@@ -138,7 +138,7 @@ function Engagement({ value }: { value: number | null }) {
   return (
     <span className="flex items-center gap-1" role="img" aria-label={`Opened ${value} of the last ${ENGAGEMENT_DOTS} posts`}>
       {Array.from({ length: ENGAGEMENT_DOTS }, (_, i) => (
-        <span key={i} className={`size-2 rounded-full ${i < value ? "bg-signal" : "bg-line"}`} />
+        <span key={i} className={`size-2 ${i < value ? "bg-signal" : "bg-line"}`} />
       ))}
     </span>
   );
@@ -208,7 +208,7 @@ function Drawer({ sb, pub, contact, onClose, onChanged }: ShellProps & { contact
           <div className="flex min-w-0 items-center gap-3">
             <Avatar label={d.name || d.email} size={36} />
             <span className="flex min-w-0 flex-col">
-              <span className="text-[15px] font-semibold break-words text-ink">{d.name || d.email}</span>
+              <span className="text-[15px] font-normal break-words text-ink">{d.name || d.email}</span>
               {d.name ? <span className="text-[12.5px] break-all text-muted">{d.email}</span> : null}
             </span>
           </div>
@@ -250,7 +250,7 @@ function Drawer({ sb, pub, contact, onClose, onChanged }: ShellProps & { contact
             {d.paid ? <Row label="Plan" value={planWords(d.paid)} /> : null}
           </dl>
           <section className="flex flex-col gap-1">
-            <h3 className="text-[12.5px] font-medium text-muted">Activity</h3>
+            <h3 className="label-mono">Activity</h3>
             {d.events.length ? (
               <ul className="flex flex-col">
                 {d.events.map((e, i) => (
@@ -281,9 +281,9 @@ function planWords(p: NonNullable<Reader["paid"]>): string {
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-[10px] bg-paper px-3 py-2.5">
-      <span className="text-[12px] text-muted">{label}</span>
-      <span className="text-[17px] font-semibold text-ink tabular-nums">{value}</span>
+    <div className="flex min-w-0 flex-col gap-0.5 bg-paper px-3 py-2.5">
+      <span className="label-mono">{label}</span>
+      <span className="text-[17px] font-normal text-ink tabular-nums">{value}</span>
     </div>
   );
 }

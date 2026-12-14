@@ -77,7 +77,7 @@ export function AiPanel({
       <div className="flex flex-1 flex-col gap-3 px-3 py-3">
         {log.map((l, i) =>
           l.role === "user" ? (
-            <p key={i} className="self-end rounded-2xl bg-paper-deep px-3 py-2 text-[12.5px] text-ink">
+            <p key={i} className="self-end bg-paper-deep px-3 py-2 text-[12.5px] text-ink">
               {l.text}
             </p>
           ) : (
@@ -107,7 +107,7 @@ export function AiPanel({
         ) : null}
         {ask ? (
           <div className="flex flex-col gap-1.5">
-            <p className="text-[12.5px] font-medium text-ink">{ask.question}</p>
+            <p className="text-[12.5px] font-normal text-ink">{ask.question}</p>
           </div>
         ) : null}
         <ErrorNote message={error} onClose={() => setError("")} />
@@ -131,7 +131,7 @@ export function AiPanel({
           rows={3}
           aria-label="What to change"
           placeholder="Make the intro shorter and add a booking button"
-          className="w-full resize-none rounded-md bg-card shadow-input px-2 py-1.5 text-[12.5px] text-ink outline-none placeholder:text-faint"
+          className="w-full resize-none bg-card shadow-input px-2 py-1.5 text-[12.5px] text-ink outline-none placeholder:text-faint"
         />
         <div className="flex flex-wrap items-center gap-1.5">
           <Button type="submit" busy={busy === "one"} disabled={!!busy || !text.trim()}>
@@ -189,7 +189,7 @@ function Variants({ variants, system, tokens, onPick, onClose }: { variants: AiO
     <div role="dialog" aria-modal="true" aria-label="Three versions" className="anim-fade fixed inset-0 z-[95] flex flex-col bg-paper-deep">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-card px-4">
         <AiMark size={14} />
-        <span className="text-[13px] font-semibold tracking-[-0.01em] text-ink">Three versions</span>
+        <span className="text-[13px] font-normal tracking-[-0.01em] text-ink">Three versions</span>
         <span className="flex-1" />
         <IconButton label="Close" onClick={onClose}>
           <X size={15} />
@@ -206,10 +206,10 @@ function Variants({ variants, system, tokens, onPick, onClose }: { variants: AiO
           return (
             <div key={i} className="flex min-h-0 flex-col gap-2">
               <div className="flex items-center gap-2">
-                <span className="flex-1 truncate text-[12.5px] font-medium text-ink">{v.subject || `Version ${i + 1}`}</span>
+                <span className="flex-1 truncate text-[12.5px] font-normal text-ink">{v.subject || `Version ${i + 1}`}</span>
                 <Button onClick={() => onPick(v)}>Use this</Button>
               </div>
-              <iframe title={`Version ${i + 1}`} srcDoc={html} sandbox="" className="min-h-[560px] w-full flex-1 rounded-lg bg-card shadow-rest" />
+              <iframe title={`Version ${i + 1}`} srcDoc={html} sandbox="" className="min-h-[560px] w-full flex-1 bg-card shadow-rest" />
             </div>
           );
         })}

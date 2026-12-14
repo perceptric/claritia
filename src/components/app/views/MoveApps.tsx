@@ -154,11 +154,11 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
   const total = (found ?? []).filter((f) => picked.has(f.id)).reduce((n, f) => n + f.size, 0);
 
   return (
-    <li className="flex min-w-0 flex-col gap-4 rounded-xl bg-card p-4 shadow-rest">
+    <li className="flex min-w-0 flex-col gap-4 bg-card p-4 shadow-rest">
       <div className="flex min-w-0 flex-wrap items-center gap-3">
         <BrandLogo domain={tool.domain} name={tool.name} size={36} />
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <span className="text-[14px] font-medium text-ink">{tool.name}</span>
+          <span className="text-[14px] text-ink">{tool.name}</span>
           {badge}
         </span>
         {action}
@@ -168,7 +168,7 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
       {found ? (
         found.length ? (
           <div className="flex min-w-0 flex-col gap-3">
-            <ul className="flex min-w-0 flex-col overflow-hidden rounded-lg bg-paper shadow-input">
+            <ul className="flex min-w-0 flex-col overflow-hidden bg-paper shadow-input">
               {found.map((f) => (
                 <li key={f.id} className="flex min-w-0 items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0">
                   <Checkbox
@@ -219,8 +219,8 @@ function Progress({ move, onRetry }: { move: Move; onRetry?: () => void }) {
                 <span className="min-w-0 text-[13px] text-ink">{p.name}</span>
                 <span className="text-[12px] text-muted tabular-nums">{p.finished ? people(p.done) : `${num(p.done)} of ${num(p.size)}`}</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-label={p.name} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={pct}>
-                <div className={`h-full rounded-full ${p.finished ? "bg-signal" : "bg-ink/40"}`} style={{ width: `${pct}%` }} />
+              <div className="h-1.5 overflow-hidden bg-paper-deep" role="progressbar" aria-label={p.name} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={pct}>
+                <div className={`h-full ${p.finished ? "bg-signal" : "bg-ink/40"}`} style={{ width: `${pct}%` }} />
               </div>
             </li>
           );

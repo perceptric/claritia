@@ -55,10 +55,10 @@ export function Share(props: Props) {
 /** A row in a tab's left list: an icon tile, a title and, where it helps, one gray line. */
 export function LeftItem({ on, onClick, icon, title, sub, sub2, right, subTone }: { on: boolean; onClick: () => void; icon: React.ReactNode; title: string; sub?: string; sub2?: string; right?: React.ReactNode; subTone?: "bad" }) {
   return (
-    <button type="button" onClick={onClick} aria-current={on ? "true" : undefined} className={`flex w-full items-center gap-[10px] rounded-[10px] px-[10px] text-left transition-colors duration-[120ms] max-[860px]:min-h-[40px] max-[860px]:w-auto max-[860px]:shrink-0 ${sub || sub2 ? "min-h-[52px] py-[8px]" : "min-h-[44px] py-[6px]"} ${on ? "bg-paper-deep" : "hover:bg-paper"}`}>
-      <span className={`inline-flex size-[28px] shrink-0 items-center justify-center rounded-lg transition-colors duration-[120ms] ${on ? "bg-ink text-card" : "bg-paper-deep text-body"}`}>{icon}</span>
+    <button type="button" onClick={onClick} aria-current={on ? "true" : undefined} className={`flex w-full items-center gap-[10px] px-[10px] text-left transition-colors duration-[120ms] max-[860px]:min-h-[40px] max-[860px]:w-auto max-[860px]:shrink-0 ${sub || sub2 ? "min-h-[52px] py-[8px]" : "min-h-[44px] py-[6px]"} ${on ? "bg-chip" : "hover:bg-paper"}`}>
+      <span className={`inline-flex size-[28px] shrink-0 items-center justify-center transition-colors duration-[120ms] ${on ? "bg-ink text-card" : "bg-paper-deep text-body"}`}>{icon}</span>
       <span className="min-w-0 flex-1">
-        <b className="block font-medium whitespace-nowrap text-ink">{title}</b>
+        <b className="block font-normal whitespace-nowrap text-ink">{title}</b>
         {sub ? <span className={`block truncate text-[12px] max-[860px]:hidden ${subTone === "bad" ? "text-rose" : "text-muted"}`}>{sub}</span> : null}
         {sub2 ? <span className="block truncate text-[12px] text-muted max-[860px]:hidden">{sub2}</span> : null}
       </span>
@@ -67,7 +67,7 @@ export function LeftItem({ on, onClick, icon, title, sub, sub2, right, subTone }
   );
 }
 
-const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 text-[15px] font-semibold tracking-[-0.01em] text-ink">{children}</h3>;
+const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 text-[15px] font-normal tracking-[-0.01em] text-ink">{children}</h3>;
 
 type LinkParts = { ws: string; slug: string | null };
 /** A database piece that isn't there yet (a migration not run): its part of the screen hides. */
@@ -132,7 +132,7 @@ function LinkPane({ sb, session, ws, role, navigate, form, row, apply }: Props) 
     <>
       <H3>Link</H3>
       <div className="flex flex-wrap items-center gap-[8px]">
-        <div data-share-link={link} className="flex h-[40px] min-w-0 flex-1 basis-[300px] items-center overflow-hidden rounded-[10px] border border-line-strong bg-card">
+        <div data-share-link={link} className="flex h-[40px] min-w-0 flex-1 basis-[300px] items-center overflow-hidden border border-line-strong bg-card">
           {endings && (cur || editing) ? (
             <>
               <span className="max-w-[60%] shrink-0 truncate pl-[12px] font-mono text-[13px] text-muted" title={prefix}>
@@ -236,7 +236,7 @@ function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props, "sessi
   const shownTitle = (title ?? share.title ?? "").trim() || form.title || row.name;
   return (
     <>
-      <div aria-label="Link preview" className="relative w-full max-w-[460px] overflow-hidden rounded-[10px] bg-card shadow-rest">
+      <div aria-label="Link preview" className="relative w-full max-w-[460px] overflow-hidden bg-card shadow-rest">
         <button
           type="button"
           aria-label={share.image ? "Change the picture" : "Add a picture"}
@@ -254,23 +254,23 @@ function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props, "sessi
             /* eslint-disable-next-line @next/next/no-img-element -- the team's own uploaded picture, any size */
             <img src={share.image} alt="" className="size-full object-cover" />
           ) : (
-            <span className="flex size-full items-center justify-center px-[24px] text-center text-[17px] font-semibold tracking-[-0.01em] text-ink">{shownTitle}</span>
+            <span className="flex size-full items-center justify-center px-[24px] text-center text-[17px] font-normal tracking-[-0.01em] text-ink">{shownTitle}</span>
           )}
-          <span className={`absolute inset-0 flex items-center justify-center gap-[6px] text-[12.5px] font-medium text-card transition-[opacity,background-color] duration-[120ms] ${busy || over ? "bg-ink/45 opacity-100" : "bg-ink/0 opacity-0 group-hover:bg-ink/45 group-hover:opacity-100 group-focus-visible:bg-ink/45 group-focus-visible:opacity-100"}`}>
+          <span className={`absolute inset-0 flex items-center justify-center gap-[6px] text-[12.5px] font-normal text-card transition-[opacity,background-color] duration-[120ms] ${busy || over ? "bg-ink/45 opacity-100" : "bg-ink/0 opacity-0 group-hover:bg-ink/45 group-hover:opacity-100 group-focus-visible:bg-ink/45 group-focus-visible:opacity-100"}`}>
             {busy ? <Spinner size={12} /> : <Ic n="plus" />}
             {busy ? "Uploading" : share.image ? "Change picture" : "Add a picture"}
           </span>
         </button>
         <input ref={file} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" tabIndex={-1} onChange={(e) => void upload(e.target.files?.[0])} />
         {share.image ? (
-          <button type="button" aria-label="Remove the picture" title="Remove the picture" onClick={() => apply({ op: "set_share", share: { image: "" } }, "Removed the link's picture")} className={`${IB_SM} absolute top-[8px] right-[8px] bg-card shadow-sm`}>
+          <button type="button" aria-label="Remove the picture" title="Remove the picture" onClick={() => apply({ op: "set_share", share: { image: "" } }, "Removed the link's picture")} className={`${IB_SM} absolute top-[8px] right-[8px] bg-card shadow-outline`}>
             <Ic n="x" />
           </button>
         ) : null}
         <div className="flex flex-col gap-[2px] px-[12px] py-[10px]">
           <span className="truncate font-mono text-[10.5px] text-muted">{host}</span>
-          <input aria-label="Title" value={title ?? share.title ?? ""} placeholder={form.title || row.name} maxLength={90} onChange={(e) => setTitle(e.target.value)} onBlur={(e) => (keep("title", e.target.value, "Changed the link's title"), setTitle(null))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="-mx-[4px] rounded-[4px] bg-transparent px-[4px] py-[1px] text-[13.5px] font-semibold text-ink outline-none placeholder:text-ink hover:bg-hover focus:bg-paper" />
-          <textarea aria-label="Line" rows={2} value={line ?? share.description ?? ""} placeholder="Add a line" maxLength={200} onChange={(e) => setLine(e.target.value)} onBlur={(e) => (keep("description", e.target.value, "Changed the link's line"), setLine(null))} className="-mx-[4px] resize-none rounded-[4px] bg-transparent px-[4px] py-[1px] text-[12.5px] leading-[1.45] text-body outline-none placeholder:text-faint hover:bg-hover focus:bg-paper" />
+          <input aria-label="Title" value={title ?? share.title ?? ""} placeholder={form.title || row.name} maxLength={90} onChange={(e) => setTitle(e.target.value)} onBlur={(e) => (keep("title", e.target.value, "Changed the link's title"), setTitle(null))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} className="-mx-[4px] bg-transparent px-[4px] py-[1px] text-[13.5px] font-normal text-ink outline-none placeholder:text-ink hover:bg-hover focus:bg-paper" />
+          <textarea aria-label="Line" rows={2} value={line ?? share.description ?? ""} placeholder="Add a line" maxLength={200} onChange={(e) => setLine(e.target.value)} onBlur={(e) => (keep("description", e.target.value, "Changed the link's line"), setLine(null))} className="-mx-[4px] resize-none bg-transparent px-[4px] py-[1px] text-[12.5px] leading-[1.45] text-body outline-none placeholder:text-faint hover:bg-hover focus:bg-paper" />
         </div>
       </div>
       <ErrorNote message={err} />
@@ -311,9 +311,9 @@ const MAILS: { v: "send" | "inside"; l: string; draw: React.ReactNode }[] = [
     l: "Send the link",
     draw: (
       <>
-        <i className="absolute top-[22%] left-[14%] h-[6px] w-[46%] rounded-[3px] bg-line-strong" />
-        <i className="absolute top-[40%] left-[14%] h-[6px] w-[62%] rounded-[3px] bg-line" />
-        <i className="absolute top-[62%] left-[14%] h-[14%] w-[34%] rounded-full bg-ink" />
+        <i className="absolute top-[22%] left-[14%] h-[6px] w-[46%] bg-line-strong" />
+        <i className="absolute top-[40%] left-[14%] h-[6px] w-[62%] bg-line" />
+        <i className="absolute top-[62%] left-[14%] h-[14%] w-[34%] bg-ink" />
       </>
     ),
   },
@@ -322,9 +322,9 @@ const MAILS: { v: "send" | "inside"; l: string; draw: React.ReactNode }[] = [
     l: "The form in an email",
     draw: (
       <>
-        <i className="absolute top-[22%] left-[14%] h-[6px] w-[50%] rounded-[3px] bg-line-strong" />
+        <i className="absolute top-[22%] left-[14%] h-[6px] w-[50%] bg-line-strong" />
         {[14, 36, 58].map((x) => (
-          <i key={x} className="absolute top-[50%] h-[22%] w-[18%] rounded-[4px] bg-ink" style={{ left: `${x}%` }} />
+          <i key={x} className="absolute top-[50%] h-[22%] w-[18%] bg-ink" style={{ left: `${x}%` }} />
         ))}
       </>
     ),
@@ -346,7 +346,7 @@ function EmailPane(props: Props) {
       ) : q ? (
         <>
           <div className={`${CARD} bg-paper p-[16px]`}>
-            <div className="rounded-[6px] border border-line bg-card p-[16px]" dangerouslySetInnerHTML={{ __html: html }} />
+            <div className="border border-line bg-card p-[16px]" dangerouslySetInnerHTML={{ __html: html }} />
           </div>
           <div className="flex flex-wrap gap-[8px]">
             <button
@@ -396,11 +396,11 @@ function Tiles<T extends string>({ value, onChange, items, cols }: { value: T; o
   return (
     <div role="radiogroup" className={`grid gap-[10px] ${cols}`}>
       {items.map((m) => (
-        <button key={m.v} type="button" role="radio" aria-checked={value === m.v} onClick={() => onChange(m.v)} className={`flex flex-col gap-[8px] rounded-[10px] border p-[8px] text-left transition-colors duration-[120ms] ${value === m.v ? "border-ink ring-1 ring-ink" : "border-line hover:border-line-strong"}`}>
-          <span aria-hidden="true" className="relative h-[56px] overflow-hidden rounded-[6px] border border-line bg-paper">
+        <button key={m.v} type="button" role="radio" aria-checked={value === m.v} onClick={() => onChange(m.v)} className={`flex flex-col gap-[8px] border p-[8px] text-left transition-colors duration-[120ms] ${value === m.v ? "border-ink ring-1 ring-ink" : "border-line hover:border-line-strong"}`}>
+          <span aria-hidden="true" className="relative h-[56px] overflow-hidden border border-line bg-paper">
             <span className="absolute inset-0 opacity-85">{m.draw}</span>
           </span>
-          <b className="truncate text-[12px] font-medium text-ink">{m.l}</b>
+          <b className="truncate text-[12px] font-normal text-ink">{m.l}</b>
         </button>
       ))}
     </div>
@@ -410,17 +410,17 @@ function Tiles<T extends string>({ value, onChange, items, cols }: { value: T; o
 /** The six ways on a site, each drawn as a small page with the form where it shows. */
 const page = (
   <>
-    <i className="absolute top-[12%] right-[10%] left-[10%] h-[5px] rounded-[3px] bg-line-strong" />
-    <i className="absolute top-[calc(12%+10px)] right-[10%] left-[10%] h-[5px] rounded-[3px] bg-line" />
+    <i className="absolute top-[12%] right-[10%] left-[10%] h-[5px] bg-line-strong" />
+    <i className="absolute top-[calc(12%+10px)] right-[10%] left-[10%] h-[5px] bg-line" />
   </>
 );
 const MODES: { v: FormMode; l: string; draw: React.ReactNode }[] = [
-  { v: "inline", l: "In the page", draw: <>{page}<i className="absolute top-[40%] right-[18%] bottom-[10%] left-[18%] rounded-[3px] bg-ink" /></> },
-  { v: "full", l: "Full page", draw: <i className="absolute inset-[8%] rounded-[3px] bg-ink" /> },
-  { v: "popup", l: "Popup", draw: <>{page}<i className="absolute inset-0 bg-ink/15" /><i className="absolute top-[18%] right-[26%] bottom-[18%] left-[26%] rounded-[3px] bg-ink" /></> },
+  { v: "inline", l: "In the page", draw: <>{page}<i className="absolute top-[40%] right-[18%] bottom-[10%] left-[18%] bg-ink" /></> },
+  { v: "full", l: "Full page", draw: <i className="absolute inset-[8%] bg-ink" /> },
+  { v: "popup", l: "Popup", draw: <>{page}<i className="absolute inset-0 bg-ink/15" /><i className="absolute top-[18%] right-[26%] bottom-[18%] left-[26%] bg-ink" /></> },
   { v: "slider", l: "Slider", draw: <>{page}<i className="absolute inset-0 bg-ink/15" /><i className="absolute top-0 right-0 bottom-0 w-[38%] bg-ink" /></> },
-  { v: "popover", l: "Popover", draw: <>{page}<i className="absolute right-[8%] bottom-[34%] h-[42%] w-[34%] rounded-[3px] bg-ink" /><i className="absolute right-[8%] bottom-[8%] size-[16%] rounded-full bg-ink" /></> },
-  { v: "sidetab", l: "Side tab", draw: <>{page}<i className="absolute top-[30%] right-0 h-[40%] w-[7%] rounded-l-[2px] bg-ink" /></> },
+  { v: "popover", l: "Popover", draw: <>{page}<i className="absolute right-[8%] bottom-[34%] h-[42%] w-[34%] bg-ink" /><i className="absolute right-[8%] bottom-[8%] size-[16%] bg-ink" /></> },
+  { v: "sidetab", l: "Side tab", draw: <>{page}<i className="absolute top-[30%] right-0 h-[40%] w-[7%] bg-ink" /></> },
 ];
 
 function EmbedPane({ form, row }: Props) {
@@ -433,7 +433,7 @@ function EmbedPane({ form, row }: Props) {
   const opener = o.mode === "popup" || o.mode === "slider" ? `var f=document.querySelector("claritia-form");f&&f.open&&f.open();` : "";
   const opensOn = o.mode === "popup" || o.mode === "slider";
   const textBox = (label: string, value: string, onChange: (v: string) => void, placeholder?: string) => (
-    <input value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} placeholder={placeholder} maxLength={60} className="h-[30px] w-[200px] rounded-md bg-card shadow-input px-[10px] text-[12.5px] text-ink outline-none" />
+    <input value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} placeholder={placeholder} maxLength={60} className="h-[30px] w-[200px] bg-card shadow-input px-[10px] text-[12.5px] text-ink outline-none" />
   );
   return (
     <>
@@ -454,7 +454,7 @@ function EmbedPane({ form, row }: Props) {
                 <Seg label={title} value={o[k] ? "fixed" : "auto"} onChange={(v: "auto" | "fixed") => set({ [k]: v === "fixed" ? start : null })} options={[{ value: "auto", label: auto }, { value: "fixed", label: "Fixed" }]} />
                 {o[k] ? (
                   <span className="inline-flex items-center gap-[6px] text-[12.5px] text-muted">
-                    <input type="number" inputMode="numeric" min={k === "width" ? 280 : 200} max={k === "width" ? 2000 : 4000} value={o[k] ?? ""} onChange={(e) => set({ [k]: Number(e.target.value) || start })} aria-label={`${title} in pixels`} className="h-[30px] w-[84px] rounded-md bg-card px-[10px] text-[12.5px] text-ink shadow-input outline-none" />
+                    <input type="number" inputMode="numeric" min={k === "width" ? 280 : 200} max={k === "width" ? 2000 : 4000} value={o[k] ?? ""} onChange={(e) => set({ [k]: Number(e.target.value) || start })} aria-label={`${title} in pixels`} className="h-[30px] w-[84px] bg-card px-[10px] text-[12.5px] text-ink shadow-input outline-none" />
                     px
                   </span>
                 ) : null}

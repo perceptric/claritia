@@ -552,10 +552,10 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       ) : null}
       {saving === "offline" ? (
         <div className="flex min-h-[44px] shrink-0 flex-wrap items-center gap-[10px] border-b border-line bg-paper py-[6px] pr-[12px] pl-[16px] text-[12.5px]">
-          <span className="inline-flex size-[24px] shrink-0 items-center justify-center rounded-[7px] bg-butter-wash text-butter">
+          <span className="inline-flex size-[24px] shrink-0 items-center justify-center bg-butter-wash text-butter">
             <Ic n="warn" s={13} />
           </span>
-          <b className="font-semibold text-ink">Not saved</b>
+          <b className="font-normal text-ink">Not saved</b>
           <span className="min-w-0 flex-1 text-body">{error || "Your changes are kept here and save when the connection comes back"}</span>
           <button type="button" className={GHOST_SM} onClick={() => void save()}>
             Try now
@@ -594,15 +594,15 @@ function PublishDialog({ checks, live, onClose, onPublish, onGo, error }: { chec
   return (
     <Dialog label={live ? "Publish changes" : "Publish"} onClose={onClose}>
       <span className={EYEBROW}>{live ? "Publish changes" : "Publish"}</span>
-      <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">{bad.length ? `${bad.length} ${bad.length === 1 ? "thing" : "things"} to look at` : "Ready to go live"}</h2>
+      <h2 className="text-[16px] font-normal tracking-[-0.01em] text-ink">{bad.length ? `${bad.length} ${bad.length === 1 ? "thing" : "things"} to look at` : "Ready to go live"}</h2>
       <div className="flex flex-col gap-[8px]">
         {checks.map((c, i) => (
-          <div key={`${c.t}${i}`} className="flex items-start gap-[10px] rounded-lg shadow-rest px-[12px] py-[10px]">
-            <span className={`inline-flex size-[24px] shrink-0 items-center justify-center rounded-[7px] ${c.lvl === "ok" ? "bg-signal-soft text-signal" : c.lvl === "warn" ? "bg-butter-wash text-butter" : "bg-rose-wash text-rose"}`}>
+          <div key={`${c.t}${i}`} className="flex items-start gap-[10px] shadow-rest px-[12px] py-[10px]">
+            <span className={`inline-flex size-[24px] shrink-0 items-center justify-center ${c.lvl === "ok" ? "bg-signal-soft text-ink" : c.lvl === "warn" ? "bg-butter-wash text-butter" : "bg-rose-wash text-rose"}`}>
               <Ic n={c.lvl === "ok" ? "check" : "warn"} s={12} />
             </span>
             <span className="min-w-0 flex-1">
-              <b className="block font-medium text-ink">{c.t}</b>
+              <b className="block font-normal text-ink">{c.t}</b>
               {c.s ? <span className="text-[12.5px] text-muted">{c.s}</span> : null}
             </span>
             {c.q ? (

@@ -93,7 +93,7 @@ export function ReplayPanel({
               ]}
               onChange={setDays}
               ariaLabel="Range"
-              className="h-9 w-full rounded-md bg-card shadow-input px-3 text-[13px] text-ink hover:shadow-input-hover"
+              className="h-9 w-full bg-card shadow-input px-3 text-[13px] text-ink hover:shadow-input-hover"
             />
           </span>
           <Button variant="ghost" onClick={() => void run()} busy={busy}>
@@ -102,8 +102,8 @@ export function ReplayPanel({
         </div>
 
         {busy ? (
-          <div className="h-1.5 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-label="Replaying">
-            <div className="anim-shimmer h-full w-full rounded-full bg-ink/40" />
+          <div className="h-1.5 overflow-hidden bg-paper-deep" role="progressbar" aria-label="Replaying">
+            <div className="anim-shimmer h-full w-full bg-ink/40" />
           </div>
         ) : null}
 
@@ -146,7 +146,7 @@ export function ReplayPanel({
                             <ul className="anim-rise-sm flex flex-col pb-2 pl-6">
                               {g.runs.map((r) => (
                                 <li key={r.run}>
-                                  <button type="button" onClick={() => setLead(r)} className="flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-[13px] text-body hover:bg-hover hover:text-ink">
+                                  <button type="button" onClick={() => setLead(r)} className="flex h-8 w-full items-center gap-2 px-2 text-left text-[13px] text-body hover:bg-hover hover:text-ink">
                                     <span className="flex-1 truncate">{r.name}</span>
                                     <ChevronRight size={12} className="text-faint" />
                                   </button>
@@ -174,7 +174,7 @@ export function ReplayPanel({
 function Num({ label, value }: { label: string; value: number }) {
   return (
     <div className="flex flex-col gap-1">
-      <dd className="text-[24px] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums">
+      <dd className="text-[24px] leading-none font-normal tracking-[-0.03em] text-ink tabular-nums">
         <CountUp value={value} />
       </dd>
       <dt className="text-[12px] text-muted">{label}</dt>
@@ -187,11 +187,11 @@ function LeadCompare({ lead, onBack }: { lead: Lead; onBack: () => void }) {
   return (
     <div className="anim-rise-sm flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onBack} className="press inline-flex h-7 items-center gap-1 rounded-full pr-2.5 pl-1.5 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
+        <button type="button" onClick={onBack} className="press inline-flex h-7 items-center gap-1 pr-2.5 pl-1.5 text-[12.5px] font-normal text-body hover:bg-hover hover:text-ink">
           <ArrowLeft size={13} />
           Changes
         </button>
-        <span className="truncate text-[13.5px] font-medium text-ink">{lead.name}</span>
+        <span className="truncate text-[13.5px] font-normal text-ink">{lead.name}</span>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         <section className="flex flex-col gap-1.5">

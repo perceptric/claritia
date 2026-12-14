@@ -64,7 +64,7 @@ export function ActivityTab({ session, ws, navigate, screen, sub }: ViewProps & 
         {!list.data ? (
           list.error ? null : <Loading />
         ) : (
-          <div className="overflow-x-auto rounded-[10px] bg-card shadow-rest">
+          <div className="overflow-x-auto bg-card shadow-rest">
             <table className="w-full border-collapse">
               <thead>
                 <tr>
@@ -78,7 +78,7 @@ export function ActivityTab({ session, ws, navigate, screen, sub }: ViewProps & 
                     ["Booking", ""],
                     ["Time", "max-md:hidden"],
                   ].map(([h, c]) => (
-                    <th key={h} className={`border-b border-line px-4 py-2.5 text-left text-[11.5px] font-medium whitespace-nowrap text-muted ${c}`}>
+                    <th key={h} className={`border-b border-line px-4 py-2.5 text-left font-mono text-[11px] font-normal tracking-[0.04em] uppercase whitespace-nowrap text-muted ${c}`}>
                       {h}
                     </th>
                   ))}
@@ -91,7 +91,7 @@ export function ActivityTab({ session, ws, navigate, screen, sub }: ViewProps & 
                   const b = bookingBadge(r.booking_state, r.booking_reason);
                   return (
                     <tr key={r.id} onClick={() => navigate("routing", `activity/${r.id}`)} className="cursor-pointer hover:[&_td]:bg-paper">
-                      <td className="border-b border-line px-4 py-3 font-medium text-ink">{r.lead.name || r.lead.email || "Lead"}</td>
+                      <td className="border-b border-line px-4 py-3 font-normal text-ink">{r.lead.name || r.lead.email || "Lead"}</td>
                       <td className="border-b border-line px-4 py-3 text-muted max-md:hidden">{r.source ?? (r.reason === "form" ? "Form" : r.reason === "manual" ? "By hand" : "Other")}</td>
                       <td className="border-b border-line px-4 py-3 whitespace-nowrap text-muted max-md:hidden">
                         {r.policy ?? "Routing"} {r.version ? `v${r.version}` : ""}
@@ -124,7 +124,7 @@ export function ActivityTab({ session, ws, navigate, screen, sub }: ViewProps & 
                 {!rows.length ? (
                   <tr>
                     <td colSpan={8} className="px-4 py-10 text-center">
-                      <span className="font-medium text-ink">No runs yet</span>
+                      <span className="font-normal text-ink">No runs yet</span>
                     </td>
                   </tr>
                 ) : null}

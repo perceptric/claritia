@@ -102,8 +102,8 @@ function Home(props: ViewProps & { pubs: Pub[] }) {
         </>
       }
     >
-      <div className="mx-auto w-full max-w-5xl min-w-0 overflow-hidden rounded-xl bg-card shadow-rest">
-        <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 border-b border-line px-5 py-2.5 text-[12.5px] text-muted sm:grid-cols-[minmax(0,1fr)_120px_140px]">
+      <div className="mx-auto w-full max-w-5xl min-w-0 overflow-hidden bg-card shadow-rest">
+        <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 border-b border-line px-5 py-2.5 label-mono sm:grid-cols-[minmax(0,1fr)_120px_140px]">
           <span>Name</span>
           <span className="text-right">Subscribers</span>
           <span className="hidden text-right sm:block">Last issue</span>
@@ -119,7 +119,7 @@ function Home(props: ViewProps & { pubs: Pub[] }) {
                 <span className="flex min-w-0 items-center gap-3">
                   <Logo pub={p} size={32} />
                   <span className="flex min-w-0 flex-col">
-                    <span className="text-[14px] font-medium break-words text-ink">{p.name}</span>
+                    <span className="text-[14px] font-normal break-words text-ink">{p.name}</span>
                     {p.description ? <span className="text-[12.5px] break-words text-muted">{p.description}</span> : null}
                   </span>
                 </span>
@@ -225,7 +225,7 @@ export function Newsletter(props: ViewProps & { pub: Pub; reload: () => void }) 
         <ErrorNote message={error} onClose={() => setError("")} />
         <section className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-[30px] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums">
+            <p className="text-[30px] leading-none font-normal tracking-[-0.03em] text-ink tabular-nums">
               {n(g?.subscribers ?? pub.subscribers)} <span className="text-[15px] font-normal tracking-normal text-muted">{(g?.subscribers ?? pub.subscribers) === 1 ? "subscriber" : "subscribers"}</span>
             </p>
             {g ? (
@@ -267,7 +267,7 @@ export function Newsletter(props: ViewProps & { pub: Pub; reload: () => void }) 
           </>
         ) : null}
         {pub.drafts ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-card px-5 py-3.5 shadow-rest">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-card px-5 py-3.5 shadow-rest">
             <span className="text-[13.5px] text-ink">
               {n(pub.drafts)} {pub.drafts === 1 ? "draft" : "drafts"} not sent yet
             </span>
@@ -343,7 +343,7 @@ function GetStarted({ pub, archive, welcomeLive, busy, onWelcome, onIssue }: Vie
         {steps.map((s, i) => (
           <li key={s.title} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0">
             <span className="flex min-w-0 items-center gap-3">
-              <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-medium tabular-nums ${s.done ? "bg-signal text-white" : "bg-paper-deep text-muted"}`}>
+              <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center text-[12px] font-normal tabular-nums ${s.done ? "bg-signal text-black" : "bg-paper-deep text-muted"}`}>
                 {s.done ? <Check size={13} /> : i + 1}
               </span>
               <span className={`text-[13.5px] ${s.done ? "text-muted line-through decoration-line-strong" : "text-ink"}`}>
@@ -370,8 +370,8 @@ function Sources({ sources, period }: { sources: { source: string; n: number }[]
             <span className="text-ink">{SOURCE[s.source] ?? s.source}</span>
             <span className="text-muted tabular-nums">{n(s.n)}</span>
           </span>
-          <span aria-hidden="true" className="h-1.5 rounded-full bg-paper-deep">
-            <span className="block h-full rounded-full bg-ink/70" style={{ width: `${(s.n / max) * 100}%` }} />
+          <span aria-hidden="true" className="h-1.5 bg-paper-deep">
+            <span className="block h-full bg-ink/70" style={{ width: `${(s.n / max) * 100}%` }} />
           </span>
         </li>
       ))}
@@ -401,13 +401,13 @@ function Issues({ sb, pub, issues, reload, navigate }: ViewProps & { pub: Pub; i
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-[13.5px] font-medium text-ink">
+        <h3 className="text-[13.5px] font-normal text-ink">
           Issues <span className="ml-1 text-muted tabular-nums">{n(issues.length)}</span>
         </h3>
         <Segmented label="Sort issues" size="sm" value={sort} onChange={setSort} options={[{ value: "best", label: "Best" }, { value: "newest", label: "Newest" }]} />
       </div>
       <ErrorNote message={error} onClose={() => setError("")} />
-      <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
+      <div className="overflow-x-auto bg-card shadow-rest">
         <table className="w-full min-w-[760px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
           <thead>
             <tr>
@@ -424,7 +424,7 @@ function Issues({ sb, pub, issues, reload, navigate }: ViewProps & { pub: Pub; i
             {rows.map((i) => (
               <tr key={i.id} className="group hover:bg-paper/60">
                 <Td className={`${sticky} max-w-[340px] pl-5 whitespace-normal group-hover:bg-paper`}>
-                  <button type="button" onClick={() => report(i)} className="flex min-w-0 flex-col items-start text-left focus-visible:shadow-focus rounded-sm">
+                  <button type="button" onClick={() => report(i)} className="flex min-w-0 flex-col items-start text-left focus-visible:shadow-focus">
                     <span className="break-words text-ink group-hover:underline">{i.subject}</span>
                     <span className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
                       {shortDay(i.at)}
@@ -488,10 +488,10 @@ export function GrowCard({ pub }: { pub: Pub }) {
         <CopyRow label="API address" value={hostOf(api)} copy={api} mono />
         {pub.archive_on && pub.rss_on ? <CopyRow label="RSS feed" value={hostOf(`${base}${rssPath(pub.slug)}`)} copy={`${base}${rssPath(pub.slug)}`} /> : null}
       </ul>
-      <button type="button" aria-expanded={code} onClick={() => setCode((v) => !v)} className="self-start rounded-sm text-[12.5px] font-medium text-muted underline decoration-line-strong underline-offset-[3px] hover:text-ink focus-visible:shadow-focus">
+      <button type="button" aria-expanded={code} onClick={() => setCode((v) => !v)} className="self-start text-[12.5px] font-normal text-muted underline decoration-line-strong underline-offset-[3px] hover:text-ink focus-visible:shadow-focus">
         {code ? "Hide code" : "Show code"}
       </button>
-      {code ? <pre className="max-h-48 overflow-auto rounded-md bg-paper p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap break-all text-body">{snippet}</pre> : null}
+      {code ? <pre className="max-h-48 overflow-auto bg-paper p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap break-all text-body">{snippet}</pre> : null}
     </Card>
   );
 }
@@ -579,7 +579,7 @@ export function LogoUpload({ session, ws, value, name, onChange, onError }: { se
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex flex-col gap-4 border-t border-line pt-5 first:border-t-0 first:pt-0">
-      <h3 className="text-[13px] font-medium text-ink">{title}</h3>
+      <h3 className="text-[13px] font-normal text-ink">{title}</h3>
       {children}
     </section>
   );
@@ -594,7 +594,7 @@ export function SwitchRow({ label, on, onChange }: { label: string; on: boolean;
   );
 }
 
-export const TEXTAREA = "min-h-24 w-full resize-y rounded-md bg-card px-3 py-2 text-[13.5px] text-ink shadow-input outline-none placeholder:text-faint";
+export const TEXTAREA = "min-h-24 w-full resize-y bg-card px-3 py-2 text-[13.5px] text-ink shadow-input outline-none placeholder:text-faint";
 
 function Settings({ sb, ws, pub, session, navigate, onClose, onSaved }: ViewProps & { pub: Pub; onClose: () => void; onSaved: () => void }) {
   const after = pub.after_signup ?? { kind: "message" };
@@ -684,7 +684,7 @@ function Settings({ sb, ws, pub, session, navigate, onClose, onSaved }: ViewProp
             <textarea value={v.description} maxLength={500} rows={2} onChange={(e) => set("description", e.target.value)} className={TEXTAREA} />
           </Field>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[12.5px] font-medium text-body">Logo</span>
+            <span className="text-[12.5px] font-normal text-body">Logo</span>
             <LogoUpload session={session} ws={ws.id} value={v.logo_url} name={v.name} onChange={(u) => set("logo_url", u)} onError={setError} />
           </div>
         </Group>
@@ -699,7 +699,7 @@ function Settings({ sb, ws, pub, session, navigate, onClose, onSaved }: ViewProp
         </Group>
         <Group title="Signup">
           <div className="flex flex-col gap-2">
-            <span className="text-[12.5px] font-medium text-body">After signup</span>
+            <span className="text-[12.5px] font-normal text-body">After signup</span>
             <Segmented label="After signup" size="sm" value={v.after_kind} onChange={(x) => set("after_kind", x)} options={[{ value: "message", label: "Show a message" }, { value: "redirect", label: "Go to a page" }]} />
             {v.after_kind === "message" ? (
               <Input value={v.after_text} maxLength={300} placeholder={`You'll get ${v.name || pub.name} by email.`} aria-label="Message after signup" onChange={(e) => set("after_text", e.target.value)} />
@@ -709,7 +709,7 @@ function Settings({ sb, ws, pub, session, navigate, onClose, onSaved }: ViewProp
           </div>
           <SwitchRow label="Double opt-in" on={v.double_opt_in} onChange={(x) => set("double_opt_in", x)} />
           {v.double_opt_in ? (
-            <div className="flex flex-col gap-3 rounded-lg bg-paper p-3.5">
+            <div className="flex flex-col gap-3 bg-paper p-3.5">
               <Field label="Confirm email subject">
                 <Input value={v.confirm_subject} maxLength={200} placeholder={confirmSubjectDefault(v.name || pub.name)} onChange={(e) => set("confirm_subject", e.target.value)} />
               </Field>
@@ -722,7 +722,7 @@ function Settings({ sb, ws, pub, session, navigate, onClose, onSaved }: ViewProp
               {preview ? (
                 <div className="flex flex-col gap-1.5">
                   <span className="text-[12.5px] text-muted">{mail.subject}</span>
-                  <iframe title="Confirm email preview" sandbox="" srcDoc={mail.html} className="h-80 w-full rounded-md bg-card shadow-rest" />
+                  <iframe title="Confirm email preview" sandbox="" srcDoc={mail.html} className="h-80 w-full bg-card shadow-rest" />
                 </div>
               ) : null}
             </div>
@@ -776,7 +776,7 @@ function PreferenceSettings({ sb, ws, session, onClose }: ViewProps & { onClose:
           <textarea value={shown.intro} maxLength={500} rows={3} onChange={(e) => set("intro", e.target.value)} className={TEXTAREA} />
         </Field>
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12.5px] font-medium text-body">Logo</span>
+          <span className="text-[12.5px] font-normal text-body">Logo</span>
           <LogoUpload session={session} ws={ws.id} value={shown.logo_url} name={ws.name} onChange={(u) => set("logo_url", u)} onError={setError} />
         </div>
       </div>

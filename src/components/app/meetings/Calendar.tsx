@@ -217,7 +217,7 @@ export function MeetingsCalendar(props: ViewProps) {
           <DatePick label="Pick a day" value={day} on={preset === "day"} onChange={(d) => (setDay(d), setPreset("day"))} />
           <label className="relative flex w-full items-center sm:w-56">
             <Search size={14} className="pointer-events-none absolute left-3 text-faint" />
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search meetings" aria-label="Search meetings" className="h-9 rounded-full pl-8" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search meetings" aria-label="Search meetings" className="h-9 pl-8" />
           </label>
           <PillFilters
             values={f}
@@ -232,7 +232,7 @@ export function MeetingsCalendar(props: ViewProps) {
           />
           <span className="ml-auto flex items-center gap-3">
             {count ? (
-              <span className="text-[12.5px] text-muted tabular-nums">
+              <span className="font-mono text-[11px] tracking-[0.04em] text-muted uppercase tabular-nums">
                 {count} {count === 1 ? "meeting" : "meetings"}
               </span>
             ) : null}
@@ -269,12 +269,12 @@ export function MeetingsCalendar(props: ViewProps) {
               const nowAt = isToday ? g.rows.findIndex((x) => x.at > now) : -1;
               return (
                 <section key={g.key} className="flex flex-col gap-2">
-                  <h2 className="flex items-center gap-2 text-[13.5px] font-semibold text-ink">
+                  <h2 className="section-head self-start">
                     {g.date.toLocaleDateString("en-US", { weekday: "short" })}
-                    <span className="font-medium text-muted">{g.date.toLocaleDateString("en-US", { day: "numeric", month: "short" })}</span>
+                    <span className="text-muted">{g.date.toLocaleDateString("en-US", { day: "numeric", month: "short" })}</span>
                     {isToday ? <Badge tone="sky">Today</Badge> : null}
                   </h2>
-                  <ul className="flex flex-col overflow-hidden rounded-lg bg-card shadow-rest">
+                  <ul className="flex flex-col overflow-hidden bg-card shadow-rest">
                     {g.rows.map((it, i) => (
                       <li key={it.kind === "meeting" ? it.m.id : `b-${it.b.start}-${i}`} className="border-line [contain-intrinsic-size:auto_56px] [content-visibility:auto] not-first:border-t">
                         {i === nowAt ? <NowLine /> : null}
@@ -315,14 +315,14 @@ export function MeetingsCalendar(props: ViewProps) {
 /** Upcoming's numbers in one slim row. */
 function Strip({ cells }: { cells: { label: string; value: string | null; warn?: boolean }[] }) {
   return (
-    <div className="grid grid-cols-2 overflow-hidden rounded-lg bg-card shadow-rest md:grid-cols-4">
+    <div className="grid grid-cols-2 overflow-hidden bg-card shadow-rest md:grid-cols-4">
       {cells.map((c, i) => (
         <div key={c.label} className={`flex min-w-0 flex-col gap-1 border-line px-4 py-3 ${i % 2 ? "border-l" : ""} ${i >= 2 ? "max-md:border-t md:border-l" : ""}`}>
-          <span className="truncate text-[12px] text-muted">{c.label}</span>
+          <span className="label-mono truncate">{c.label}</span>
           {c.value === null ? (
-            <span className="anim-shimmer h-5 w-12 rounded-full bg-paper-deep" />
+            <span className="anim-shimmer h-5 w-12 bg-paper-deep" />
           ) : (
-            <span className={`truncate text-[18px] leading-tight font-semibold tracking-[-0.02em] tabular-nums ${c.warn ? "text-rose" : "text-ink"}`}>{c.value}</span>
+            <span className={`truncate text-[18px] leading-tight tracking-[-0.02em] tabular-nums ${c.warn ? "text-rose" : "text-ink"}`}>{c.value}</span>
           )}
         </div>
       ))}
@@ -333,7 +333,7 @@ function Strip({ cells }: { cells: { label: string; value: string | null; warn?:
 function NowLine() {
   return (
     <div className="relative flex items-center" aria-label="Now">
-      <span className="size-2 rounded-full bg-rose" />
+      <span className="size-2 bg-rose" />
       <span className="h-px flex-1 bg-rose" />
     </div>
   );
@@ -381,11 +381,11 @@ const MeetingRow = memo(function MeetingRow({
       onKeyDown={(e) => (e.key === "Enter" ? onOpen() : null)}
       className={`group relative flex min-h-14 cursor-pointer items-center gap-4 py-2 pr-3 pl-5 transition-colors duration-[120ms] outline-none focus-visible:bg-hover ${current ? "bg-hover" : live ? "bg-clay-wash/30" : "hover:bg-hover"} ${m.status === "canceled" ? "opacity-60" : ""}`}
     >
-      <span aria-hidden="true" className={`absolute inset-y-2 left-0 w-1 rounded-r-full ${current ? "bg-ink" : (EDGE[tone] ?? "bg-sky")}`} />
+      <span aria-hidden="true" className={`absolute inset-y-2 left-0 w-1 ${current ? "bg-ink" : (EDGE[tone] ?? "bg-sky")}`} />
       <span className="w-[120px] shrink-0 text-[12.5px] whitespace-nowrap text-ink tabular-nums sm:w-[150px] sm:text-[13px]">{timeRange(m.start_at, m.end_at)}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-[13.5px] text-ink">
-          <span className="font-semibold">{typeName ?? SOURCES[m.source]}</span> <span className="text-muted">with {guestName(m)}</span>
+          <span className="font-medium">{typeName ?? SOURCES[m.source]}</span> <span className="text-muted">with {guestName(m)}</span>
         </span>
         {company || domain ? (
           <span className="flex items-center gap-1.5 truncate text-[12px] text-muted">
@@ -398,7 +398,7 @@ const MeetingRow = memo(function MeetingRow({
         <AvatarStack ids={m.hosts} people={people} />
       </span>
       {join ? (
-        <a href={join} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[12.5px] font-medium text-paper hover:opacity-90">
+        <a href={join} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="press inline-flex h-8 shrink-0 items-center gap-1.5 bg-brand px-3.5 text-[13px] text-on-brand hover:bg-brand-hover">
           <Video size={13} />
           Join
         </a>
@@ -431,21 +431,21 @@ function WeekGrid({ from, items, typeOf, now, onOpen, cursorId }: { from: number
   const hours = Array.from({ length: h1 - h0 }, (_, i) => h0 + i);
   const top = (t: number, d: Date) => ((t - d.getTime()) / 3_600_000 - h0) * HOUR;
   return (
-    <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
+    <div className="overflow-x-auto bg-card shadow-rest">
       <div className="grid min-w-[760px] grid-cols-[52px_repeat(7,minmax(0,1fr))]">
         <span className="border-b border-line" />
         {days.map((d) => {
           const today = d.toDateString() === new Date(now).toDateString();
           return (
             <div key={d.toDateString()} className="flex h-11 items-center justify-center gap-1.5 border-b border-l border-line text-[12.5px]">
-              <span className="text-muted">{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
-              <span className={`inline-flex size-6 items-center justify-center rounded-full font-semibold tabular-nums ${today ? "bg-ink text-paper" : "text-ink"}`}>{d.getDate()}</span>
+              <span className="font-mono text-[11px] tracking-[0.04em] text-muted uppercase">{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
+              <span className={`inline-flex size-6 items-center justify-center tabular-nums ${today ? "bg-ink text-paper" : "text-ink"}`}>{d.getDate()}</span>
             </div>
           );
         })}
         <div className="relative" style={{ height: hours.length * HOUR }}>
           {hours.map((h, i) => (
-            <span key={h} className="absolute right-2 -translate-y-1/2 text-[11px] text-faint tabular-nums" style={{ top: i * HOUR }}>
+            <span key={h} className="absolute right-2 -translate-y-1/2 font-mono text-[10.5px] text-faint tabular-nums" style={{ top: i * HOUR }}>
               {i ? new Date(2000, 0, 1, h).toLocaleTimeString("en-US", { hour: "numeric" }) : ""}
             </span>
           ))}
@@ -464,7 +464,7 @@ function WeekGrid({ from, items, typeOf, now, onOpen, cursorId }: { from: number
                 if (it.kind === "busy") {
                   const s = Date.parse(it.b.start);
                   const e = Date.parse(it.b.end);
-                  return <span key={`b${i}`} aria-hidden="true" className="absolute inset-x-1 rounded-md bg-paper-deep/70" style={{ top: top(s, d), height: Math.max(12, ((e - s) / 3_600_000) * HOUR - 2) }} />;
+                  return <span key={`b${i}`} aria-hidden="true" className="absolute inset-x-1 bg-paper-deep/70" style={{ top: top(s, d), height: Math.max(12, ((e - s) / 3_600_000) * HOUR - 2) }} />;
                 }
                 const m = it.m;
                 const s = Date.parse(m.start_at);
@@ -479,11 +479,11 @@ function WeekGrid({ from, items, typeOf, now, onOpen, cursorId }: { from: number
                     data-meeting={m.id}
                     onClick={() => onOpen(m.id)}
                     title={`${timeRange(m.start_at, m.end_at)}, ${t?.name ?? SOURCES[m.source]} with ${guestName(m)}`}
-                    className={`absolute inset-x-1 flex overflow-hidden rounded-md border bg-card px-2 text-left text-[11.5px] leading-tight transition-colors duration-[120ms] hover:border-ink ${h < 36 ? "items-center gap-1.5" : "flex-col py-1"} ${cursorId === m.id ? "border-ink" : "border-line-strong"} ${m.status === "canceled" ? "opacity-50" : ""}`}
+                    className={`absolute inset-x-1 flex overflow-hidden border bg-card px-2 text-left text-[11.5px] leading-tight transition-colors duration-[120ms] hover:border-ink ${h < 36 ? "items-center gap-1.5" : "flex-col py-1"} ${cursorId === m.id ? "border-ink" : "border-line-strong"} ${m.status === "canceled" ? "opacity-50" : ""}`}
                     style={{ top: top(s, d) + 1, height: h }}
                   >
-                    <span aria-hidden="true" className={`absolute inset-y-1 left-0 w-0.5 rounded-r-full ${EDGE[tone] ?? "bg-sky"}`} />
-                    <span className="truncate font-semibold text-ink">{guestName(m)}</span>
+                    <span aria-hidden="true" className={`absolute inset-y-1 left-0 w-0.5 ${EDGE[tone] ?? "bg-sky"}`} />
+                    <span className="truncate text-ink">{guestName(m)}</span>
                     <span className="shrink-0 truncate text-muted tabular-nums">{h < 36 ? new Date(s).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : timeRange(m.start_at, m.end_at)}</span>
                   </button>
                 );

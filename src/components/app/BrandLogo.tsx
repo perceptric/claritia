@@ -8,7 +8,7 @@ export function BrandLogo({ domain, name, size = 20 }: { domain: string; name: s
   const box = { width: size, height: size };
   if (!domain || failed)
     return (
-      <span role="img" aria-label={name} className="inline-flex shrink-0 items-center justify-center rounded-full bg-paper-deep font-medium text-ink" style={{ ...box, fontSize: Math.max(9, size * 0.45) }}>
+      <span role="img" aria-label={name} className="inline-flex shrink-0 items-center justify-center bg-chip font-normal text-ink" style={{ ...box, fontSize: Math.max(9, size * 0.45) }}>
         {name.slice(0, 1)}
       </span>
     );

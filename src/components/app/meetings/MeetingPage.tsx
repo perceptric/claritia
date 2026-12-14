@@ -117,7 +117,7 @@ export function useMeetingScreen(props: ViewProps, id: string, layout: "page" | 
   const actions = (
     <>
       {join && joinOpen(m, now) ? (
-        <a href={join} target="_blank" rel="noreferrer" className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-paper hover:opacity-90">
+        <a href={join} target="_blank" rel="noreferrer" className="press key inline-flex h-9 items-center gap-1.5 bg-brand px-4 text-[13px] text-on-brand hover:bg-brand-hover">
           <Video size={14} />
           Join
         </a>
@@ -163,7 +163,7 @@ export function useMeetingScreen(props: ViewProps, id: string, layout: "page" | 
       <div className={`wash flex flex-wrap items-end gap-4 ${sheet ? "px-5 py-5" : "px-6 py-6"}`}>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span className="label-mono">{start.toLocaleDateString("en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</span>
-          <span className={`${sheet ? "text-[26px]" : "text-[31px]"} leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums`}>
+          <span className={`${sheet ? "text-[26px]" : "text-[31px]"} leading-none tracking-[-0.03em] text-ink tabular-nums`}>
             {start.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
             <span className="text-muted"> {minutesText(minutes)}</span>
           </span>
@@ -240,7 +240,7 @@ export function useMeetingScreen(props: ViewProps, id: string, layout: "page" | 
   );
   const answerPanel = answers.length ? (
     <Panel className="anim-rise-sm">
-      <div className="flex h-11 items-center border-b border-line px-5 text-[13px] font-medium">Answers</div>
+      <div className="card-head">Answers</div>
       <dl className="divide-y divide-line px-5">
         {answers.map(([k, v]) => (
           <div key={k} className="flex flex-col gap-1 py-3">
@@ -253,12 +253,12 @@ export function useMeetingScreen(props: ViewProps, id: string, layout: "page" | 
   ) : null;
   const history = !data.data.events.length ? null : (
     <Panel className={`anim-rise-sm ${sheet ? "" : "self-start"}`}>
-      <div className="flex h-11 items-center border-b border-line px-5 text-[13px] font-medium">History</div>
+      <div className="card-head">History</div>
       <ol className="relative flex flex-col px-5 py-4">
         {data.data.events.map((e, i) => (
           <li key={e.id} className="relative flex gap-3 pb-4 last:pb-0">
             {i < data.data!.events.length - 1 ? <span aria-hidden="true" className="absolute top-3 bottom-0 left-[3.5px] w-px bg-line" /> : null}
-            <span aria-hidden="true" className={`relative mt-1.5 size-2 shrink-0 rounded-full ${i === 0 ? "bg-clay" : "bg-line-strong"}`} />
+            <span aria-hidden="true" className={`relative mt-1.5 size-2 shrink-0 ${i === 0 ? "bg-clay" : "bg-line-strong"}`} />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-[13px] font-medium text-ink">{eventLabel(e.kind)}</span>
               {e.kind === "moved" && typeof e.detail.from === "string" ? (
@@ -361,14 +361,14 @@ function CancelDialog({ paid, busy, error, onClose, onCancel }: { paid: boolean;
     >
       <ErrorNote message={error} className="mb-3" />
       <label className="flex flex-col gap-1.5">
-        <span className="text-[12px] font-medium text-muted">Reason for the guest</span>
+        <span className="label-mono">Reason for the guest</span>
         <textarea
           autoFocus
           value={reason}
           maxLength={500}
           rows={3}
           onChange={(e) => setReason(e.target.value)}
-          className="w-full resize-y rounded-md bg-card shadow-input px-3 py-2 text-[13.5px] text-ink outline-none placeholder:text-faint"
+          className="w-full resize-y bg-card shadow-input px-3 py-2 text-[13.5px] text-ink outline-none placeholder:text-faint"
         />
       </label>
     </Modal>

@@ -70,7 +70,7 @@ export function Sync(props: Props) {
         on: !!d && !d.paused,
       };
     }),
-    { key: "webhook", logo: <span className="inline-flex size-[28px] items-center justify-center rounded-lg bg-paper-deep text-body"><Ic n="code" /></span>, title: "Webhook", sub: hooks.length ? `${hooks.filter((h) => !h.paused).length} on` : "Off", on: hooks.some((h) => !h.paused) },
+    { key: "webhook", logo: <span className="inline-flex size-[28px] items-center justify-center bg-paper-deep text-body"><Ic n="code" /></span>, title: "Webhook", sub: hooks.length ? `${hooks.filter((h) => !h.paused).length} on` : "Off", on: hooks.some((h) => !h.paused) },
     ...OFFER.filter((e) => !tools.some((s) => s.kind === e.kind)).map((e) => ({ key: `connect:${e.kind}`, logo: <BrandLogo domain={e.domain} name={e.label} size={28} />, title: e.label, sub: "Not connected", group: groupLabel(e.kind) })),
   ];
   const [pick, setPick] = useState<string>(() => crmDests[0]?.source_id ?? items[0]!.key);
@@ -83,7 +83,7 @@ export function Sync(props: Props) {
       <div className="flex flex-col gap-[2px] overflow-y-auto border-r border-line px-[8px] py-[12px] max-[860px]:flex-row max-[860px]:overflow-x-auto max-[860px]:border-r-0 max-[860px]:border-b max-[860px]:p-[8px]">
         {items.map((i, n) => (
           <Fragment key={i.key}>
-            {i.group && i.group !== items[n - 1]?.group ? <span className="px-[10px] pt-[14px] pb-[4px] text-[11.5px] font-medium text-muted max-[860px]:hidden">{i.group}</span> : null}
+            {i.group && i.group !== items[n - 1]?.group ? <span className="px-[10px] pt-[14px] pb-[4px] font-mono text-[11px] tracking-[0.04em] uppercase text-muted max-[860px]:hidden">{i.group}</span> : null}
             <LeftItem
               on={pick === i.key}
               onClick={() => setPick(i.key)}
@@ -132,7 +132,7 @@ export function Sync(props: Props) {
   );
 }
 
-const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 flex-1 text-[15px] font-semibold tracking-[-0.01em] text-ink">{children}</h3>;
+const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 flex-1 text-[15px] font-normal tracking-[-0.01em] text-ink">{children}</h3>;
 const Sub = ({ children }: { children: React.ReactNode }) => <p className="-mt-[10px] mb-0 text-[12.5px] text-muted">{children}</p>;
 
 /** What a tool that isn't sending this form's leads yet is, and what people do with it (src/lib/sources/details.ts). */
@@ -208,9 +208,9 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
         {d.paused ? <Badge tone="amber">Paused</Badge> : <Badge tone="green" dot>{d.config.host ? `Connected to ${d.config.host}` : "Connected"}</Badge>}
       </div>
       {list.length ? (
-        <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[12.5px]">
+        <div className="flex w-full flex-wrap items-center gap-[10px] bg-warning-soft px-[12px] py-[10px] text-[12.5px]">
           <span className="min-w-0 flex-1 text-body [overflow-wrap:anywhere]">
-            <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "lead didn't" : "leads didn't"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
+            <b className="font-normal text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "lead didn't" : "leads didn't"} reach ${source.name}${week ? "this week" : ""}.`}</b> {list[0]!.error ?? ""}
           </span>
           <button type="button" className={GHOST_SM} disabled={busy} onClick={() => void run(async () => must(await sb.rpc("deliveries_replay", { p_ids: list.filter((x) => !x.error?.startsWith(DUPLICATE)).map((x) => x.id) })), "Sent again")}>
             Send again
@@ -256,8 +256,8 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
         <table className="w-full border-collapse border-t border-line text-[13px]">
           <thead>
             <tr>
-              <th className="border-b border-line bg-paper px-[12px] py-[9px] text-left text-[12px] font-medium text-muted">Question</th>
-              <th className="border-b border-line bg-paper px-[12px] py-[9px] text-left text-[12px] font-medium text-muted">{`${source.name} field`}</th>
+              <th className="border-b border-line bg-paper px-[12px] py-[9px] text-left font-mono text-[11px] font-normal tracking-[0.04em] uppercase text-muted">Question</th>
+              <th className="border-b border-line bg-paper px-[12px] py-[9px] text-left font-mono text-[11px] font-normal tracking-[0.04em] uppercase text-muted">{`${source.name} field`}</th>
               <th className="border-b border-line bg-paper px-[12px] py-[9px]" />
             </tr>
           </thead>
@@ -272,7 +272,7 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
                   <td className="border-b border-line px-[12px] py-[9px]">{link ? (p?.label ?? link.label ?? link.property) : <span className="text-faint">Not sent</span>}</td>
                   <td className="border-b border-line px-[12px] py-[9px] text-right">
                     {issue ? (
-                      <button type="button" onClick={() => onFix(f.id)} className={`inline-flex h-[22px] items-center rounded-full px-[10px] text-[11.5px] font-medium ${issue.lvl === "bad" ? "bg-rose-wash text-rose" : "bg-butter-wash text-butter"}`}>
+                      <button type="button" onClick={() => onFix(f.id)} className={`inline-flex h-[22px] items-center px-[10px] text-[11.5px] font-normal ${issue.lvl === "bad" ? "bg-rose-wash text-rose" : "bg-butter-wash text-butter"}`}>
                         {issue.lvl === "bad" ? "Fix" : "Check choices"}
                       </button>
                     ) : link ? (
@@ -351,7 +351,7 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
       ariaLabel={word}
       placeholder={lists.data ? `Pick a ${word.toLowerCase()}` : "Reading…"}
       disabled={!lists.data || busy}
-      className="h-[32px] min-w-[200px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input"
+      className="h-[32px] min-w-[200px] bg-card px-[10px] text-[13px] text-ink shadow-input"
       onChange={(id) => onPick({ id, name: lists.data?.find((l) => l.id === id)?.name ?? id })}
     />
   );
@@ -396,9 +396,9 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
         {d.paused ? <Badge tone="amber">Paused</Badge> : <Badge tone="green" dot>Connected</Badge>}
       </div>
       {list.length ? (
-        <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[12.5px]">
+        <div className="flex w-full flex-wrap items-center gap-[10px] bg-warning-soft px-[12px] py-[10px] text-[12.5px]">
           <span className="min-w-0 flex-1 text-body [overflow-wrap:anywhere]">
-            <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "lead didn't" : "leads didn't"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
+            <b className="font-normal text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "lead didn't" : "leads didn't"} reach ${source.name}${week ? "this week" : ""}.`}</b> {list[0]!.error ?? ""}
           </span>
           <button type="button" className={GHOST_SM} disabled={busy || !pick.list} onClick={() => void run(async () => must(await sb.rpc("deliveries_replay", { p_ids: list.map((x) => x.id) })), "Sent again")}>
             Send again
@@ -416,9 +416,9 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
             <RowText title="Tags" />
             <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-[6px]">
               {pick.tags.map((t) => (
-                <span key={t} className="inline-flex h-[26px] items-center gap-[4px] rounded-full bg-paper-deep pr-[4px] pl-[10px] text-[12px] text-ink">
+                <span key={t} className="inline-flex h-[26px] items-center gap-[4px] bg-paper-deep pr-[4px] pl-[10px] text-[12px] text-ink">
                   <span className="[overflow-wrap:anywhere]">{t}</span>
-                  <button type="button" aria-label={`Remove ${t}`} title={`Remove ${t}`} disabled={busy} onClick={() => setTags(pick.tags.filter((x) => x !== t))} className="inline-flex size-[18px] items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
+                  <button type="button" aria-label={`Remove ${t}`} title={`Remove ${t}`} disabled={busy} onClick={() => setTags(pick.tags.filter((x) => x !== t))} className="inline-flex size-[18px] items-center justify-center text-muted hover:bg-hover hover:text-ink">
                     <Ic n="x" />
                   </button>
                 </span>
@@ -437,7 +437,7 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
                     }
                   }}
                   onBlur={addTag}
-                  className="h-[28px] w-[140px] rounded-[8px] bg-card px-[10px] text-[12.5px] text-ink shadow-input outline-none placeholder:text-faint"
+                  className="h-[28px] w-[140px] bg-card px-[10px] text-[12.5px] text-ink shadow-input outline-none placeholder:text-faint"
                 />
               ) : null}
             </div>
@@ -529,7 +529,7 @@ function DocPane({ sb, session, ws, formId, dests, failed, reload, patchDests, s
                     takeLink();
                   }
                 }}
-                className="h-[32px] min-w-0 flex-1 rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
+                className="h-[32px] min-w-0 flex-1 bg-card px-[10px] text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
               />
               <button type="button" className={GHOST_SM} disabled={busy || !link.trim()} onClick={takeLink}>
                 Use
@@ -545,7 +545,7 @@ function DocPane({ sb, session, ws, formId, dests, failed, reload, patchDests, s
               ariaLabel="Template"
               placeholder={templates.data ? "Pick a template" : "Reading…"}
               disabled={!templates.data || busy}
-              className="h-[32px] min-w-[200px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input"
+              className="h-[32px] min-w-[200px] bg-card px-[10px] text-[13px] text-ink shadow-input"
               onChange={(id) => {
                 const t = templates.data?.find((x) => x.id === id);
                 if (t) void run(() => save(t), `Each fill gets ${t.name} now`);
@@ -648,7 +648,7 @@ function FilesPane({ sb, session, ws, form, formId, dests, failed, reload, patch
                   ariaLabel="Folder"
                   placeholder={folders.data ? "Pick a folder" : "Reading…"}
                   disabled={!folders.data || busy}
-                  className="h-[32px] min-w-[200px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input"
+                  className="h-[32px] min-w-[200px] bg-card px-[10px] text-[13px] text-ink shadow-input"
                   onChange={(id) => {
                     const t = folders.data?.find((x) => x.id === id);
                     if (t) void run(() => save(t), `Files go to ${t.name} now`);
@@ -820,7 +820,7 @@ function AlertPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
               ariaLabel="Channel"
               placeholder={channels.data ? "Pick a channel" : "Reading…"}
               disabled={!channels.data || busy}
-              className="h-[32px] min-w-[200px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input"
+              className="h-[32px] min-w-[200px] bg-card px-[10px] text-[13px] text-ink shadow-input"
               onChange={(id) => {
                 const t = channels.data?.find((x) => x.id === id);
                 if (t) void run(() => save(t), `Alerts go to ${t.name} now`);
@@ -954,7 +954,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
       ariaLabel={word}
       placeholder={targets.data ? `Pick a ${word.toLowerCase()}` : "Reading…"}
       disabled={!targets.data || busy}
-      className="h-[32px] min-w-[200px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input"
+      className="h-[32px] min-w-[200px] bg-card px-[10px] text-[13px] text-ink shadow-input"
       onChange={(id) => {
         const t = targets.data?.find((x) => x.id === id);
         if (t) void run(() => save(t), `${goes} to ${t.name} now`);
@@ -977,7 +977,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
               takeLink();
             }
           }}
-          className="h-[32px] min-w-0 flex-1 rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
+          className="h-[32px] min-w-0 flex-1 bg-card px-[10px] text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
         />
         <button type="button" className={GHOST_SM} disabled={busy || !link.trim()} onClick={takeLink}>
           Use
@@ -998,7 +998,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
           takeTable();
         }
       }}
-      className="h-[32px] min-w-0 flex-1 rounded-[8px] bg-card px-[10px] font-mono text-[12.5px] text-ink shadow-input outline-none placeholder:text-faint"
+      className="h-[32px] min-w-0 flex-1 bg-card px-[10px] font-mono text-[12.5px] text-ink shadow-input outline-none placeholder:text-faint"
     />
   );
 
@@ -1054,9 +1054,9 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
         {d.paused ? <Badge tone="amber">Paused</Badge> : <Badge tone="green" dot>Connected</Badge>}
       </div>
       {list.length ? (
-        <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[12.5px]">
+        <div className="flex w-full flex-wrap items-center gap-[10px] bg-warning-soft px-[12px] py-[10px] text-[12.5px]">
           <span className="min-w-0 flex-1 text-body [overflow-wrap:anywhere]">
-            <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "fill didn't" : "fills didn't"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
+            <b className="font-normal text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "fill didn't" : "fills didn't"} reach ${source.name}${week ? "this week" : ""}.`}</b> {list[0]!.error ?? ""}
           </span>
           <button type="button" className={GHOST_SM} disabled={busy} onClick={() => void run(async () => must(await sb.rpc("deliveries_replay", { p_ids: list.map((x) => x.id) })), "Sent again")}>
             Send again

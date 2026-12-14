@@ -21,15 +21,15 @@ export function ToolCard({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={`relative flex min-w-0 flex-col gap-3 rounded-xl bg-card p-5 text-[13px] shadow-rest ${onOpen ? "transition-shadow duration-[150ms] ease-out hover:shadow-hover" : ""}`}>
-      {onOpen ? <button type="button" aria-label={`About ${name}`} onClick={onOpen} className="absolute inset-0 cursor-pointer rounded-xl focus-visible:shadow-focus" /> : null}
+    <div className={`relative flex min-w-0 flex-col gap-3 bg-card p-5 text-[13px] shadow-rest ${onOpen ? "transition-shadow duration-[150ms] ease-out hover:shadow-hover" : ""}`}>
+      {onOpen ? <button type="button" aria-label={`About ${name}`} onClick={onOpen} className="absolute inset-0 cursor-pointer focus-visible:shadow-focus" /> : null}
       <div className="pointer-events-none relative flex min-w-0 items-start justify-between gap-2">
         {logo}
         {status}
       </div>
       <div className="pointer-events-none relative flex min-w-0 flex-col gap-1">
-        <span className="text-[15px] font-semibold text-ink wrap-break-word">{name}</span>
-        <span className="leading-snug text-muted">{blurb}</span>
+        <span className="text-[16px] font-normal tracking-[-0.01em] text-ink wrap-break-word">{name}</span>
+        <span className="leading-snug text-body">{blurb}</span>
         {account ? (
           <span className="truncate font-mono text-[11px] text-faint" title={account}>
             {account}

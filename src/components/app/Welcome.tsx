@@ -63,8 +63,8 @@ function backError(raw: string | null): string {
   return t.length <= 200 && /^[A-Z][^{}<>[\]_=:;|\\]*[.!)]$/.test(t) ? t : "Couldn't connect the calendar. Try again.";
 }
 
-const big = "font-semibold tracking-[-0.02em] text-[28px] leading-tight text-ink";
-const pick = "press flex min-h-11 w-full min-w-0 items-center gap-3 rounded-full bg-card px-4 text-left text-[13.5px] font-medium text-ink shadow-outline hover:bg-hover disabled:opacity-50";
+const big = "text-[32px] leading-tight font-normal tracking-[-0.03em] text-ink";
+const pick = "press flex min-h-11 w-full min-w-0 items-center gap-3 bg-paper px-4 text-left text-[14px] font-normal text-ink hover:bg-chip disabled:opacity-50";
 const quiet = "text-sm text-muted hover:text-ink disabled:opacity-50";
 
 type Props = Pick<ViewProps, "sb" | "session" | "navigate"> & {
@@ -108,7 +108,7 @@ export function Welcome(props: Props) {
         {/* Signed in with the wrong account: sign out here, before anything is set up under it. */}
         <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
           <span className="wrap-anywhere">{session.user.email}</span>
-          <button type="button" className="font-medium text-ink underline-offset-4 hover:underline" onClick={() => void sb.auth.signOut()}>
+          <button type="button" className="text-ink underline underline-offset-4" onClick={() => void sb.auth.signOut()}>
             Sign out
           </button>
         </p>
@@ -116,7 +116,7 @@ export function Welcome(props: Props) {
       <div className={`anim-rise my-auto w-full space-y-6 self-center py-10 ${step === "tools" ? "max-w-2xl" : "max-w-md"}`}>
         <div className="flex gap-1.5" role="progressbar" aria-label="Setup" aria-valuemin={1} aria-valuemax={SETUP_STEPS.length} aria-valuenow={at + 1}>
           {SETUP_STEPS.map((s, i) => (
-            <span key={s} className={`h-1 flex-1 rounded-full ${i <= at ? "bg-brand" : "bg-line"}`} />
+            <span key={s} className={`h-1 flex-1 ${i <= at ? "bg-brand" : "bg-line"}`} />
           ))}
         </div>
         {step === "team" ? <TeamStep {...props} next={next} /> : null}
@@ -225,7 +225,7 @@ function CalendarStep({ sb, session, ws, next }: StepProps) {
           {connected.map((a) => {
             const p = CALENDARS.find((x) => x.id === a.provider);
             return (
-              <div key={a.id} className="flex min-h-11 flex-wrap items-center gap-3 rounded-xl px-4 py-2 shadow-rest">
+              <div key={a.id} className="flex min-h-11 flex-wrap items-center gap-3 px-4 py-2 shadow-rest">
                 {p ? <BrandLogo domain={p.domain} name={p.name} size={18} /> : null}
                 <span className="min-w-0 flex-1 text-[13.5px] wrap-anywhere text-ink">{a.account_email}</span>
                 <Badge tone="green">Connected</Badge>
@@ -300,11 +300,11 @@ function ToolsStep({ sb, session, ws, next }: StepProps) {
         <h1 className={big}>Connect the tools your customers come through</h1>
         <p className="mt-1 text-sm text-muted">Pick every one you use. You connect them after setup.</p>
       </div>
-      <div className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+      <div className="flex min-w-0 flex-col overflow-hidden bg-card shadow-rest">
         <div className="flex min-w-0 flex-col gap-3 border-b border-line p-3">
           <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="Tool groups">
             {SETUP_GROUPS.map((g) => (
-              <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className={`press rounded-full px-3 py-1 text-[12.5px] focus-visible:shadow-focus ${group === g.id ? "bg-brand text-on-brand" : "bg-card text-body shadow-chip hover:bg-hover"}`}>
+              <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className={`press px-2.5 py-1 font-mono text-[11px] tracking-[0.04em] uppercase focus-visible:shadow-focus ${group === g.id ? "bg-brand text-on-brand" : "bg-paper text-body hover:bg-chip"}`}>
                 {g.label}
               </button>
             ))}
@@ -322,10 +322,10 @@ function ToolsStep({ sb, session, ws, next }: StepProps) {
                 <button type="button" aria-pressed={on} onClick={() => flip(t.kind)} className="press flex w-full min-w-0 items-center gap-3 px-4 py-2.5 text-left hover:bg-paper focus-visible:shadow-focus">
                   <BrandLogo domain={t.domain} name={t.label} size={32} />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-[14px] font-medium text-ink">{t.label}</span>
+                    <span className="text-[14px] text-ink">{t.label}</span>
                     <span className="text-[12.5px] text-muted">{GROUP_LABEL[t.group] ?? ""}</span>
                   </span>
-                  <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center rounded-full ${on ? "bg-brand text-on-brand" : "shadow-chip"}`}>
+                  <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center ${on ? "bg-brand text-on-brand" : "shadow-input-hover"}`}>
                     {on ? <Check size={12} /> : null}
                   </span>
                 </button>
@@ -336,7 +336,7 @@ function ToolsStep({ sb, session, ws, next }: StepProps) {
         </ul>
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[12.5px] text-muted">
           <span>{picked.length ? `${picked.length} picked` : "Pick as many as you use."}</span>
-          <button type="button" className="font-medium text-ink underline-offset-2 hover:underline" onClick={() => setAsking(true)}>
+          <button type="button" className="text-ink underline underline-offset-2" onClick={() => setAsking(true)}>
             Don&apos;t see yours?
           </button>
         </div>
@@ -413,7 +413,7 @@ function DomainStep({ sb, ws, next }: StepProps) {
       {d ? (
         <div className="space-y-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="font-mono text-[13px] font-medium wrap-anywhere text-ink">{d.domain}</span>
+            <span className="font-mono text-[13px] wrap-anywhere text-ink">{d.domain}</span>
             <Badge tone={d.status === "verified" ? "green" : "gray"}>{d.status === "verified" ? "Verified" : "Waiting for records"}</Badge>
           </div>
           {d.records.length ? (

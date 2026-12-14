@@ -44,9 +44,9 @@ export function PostList(props: ShellProps & { rows: PostRow[]; empty: string })
     <ul className="flex flex-col divide-y divide-line">
       {props.rows.map((p) => (
         <li key={p.id}>
-          <button type="button" onClick={() => openPost(props, p)} className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-1 py-3 text-left hover:bg-paper">
+          <button type="button" onClick={() => openPost(props, p)} className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-1 py-3 text-left hover:bg-paper">
             <span className="flex min-w-[200px] flex-1 flex-col gap-0.5">
-              <span className={`text-[14px] font-medium break-words ${p.subject.trim() ? "text-ink" : "text-muted"}`}>{postTitle(p)}</span>
+              <span className={`text-[14px] font-normal break-words ${p.subject.trim() ? "text-ink" : "text-muted"}`}>{postTitle(p)}</span>
               {p.preheader ? <span className="text-[13px] break-words text-muted">{p.preheader}</span> : null}
               <span className="text-[12.5px] text-muted">
                 <Facts p={p} />
@@ -85,7 +85,7 @@ export function PostsTab(props: ShellProps) {
           <Input aria-label="Search posts" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} className="pl-8" />
         </label>
       </div>
-      <div className="rounded-xl bg-card px-4 py-1 shadow-rest">{posts.loaded ? <PostList {...props} rows={rows} empty={words ? "No posts match." : "No posts yet."} /> : <p className="py-3 text-[13.5px] text-muted">Loading</p>}</div>
+      <div className="bg-card px-4 py-1 shadow-rest">{posts.loaded ? <PostList {...props} rows={rows} empty={words ? "No posts match." : "No posts yet."} /> : <p className="py-3 text-[13.5px] text-muted">Loading</p>}</div>
     </section>
   );
 }

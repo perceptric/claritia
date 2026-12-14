@@ -73,18 +73,18 @@ export function Inspector({
     <aside
       data-canvas-ui=""
       aria-label="Element"
-      className="z-[6] flex min-h-0 shrink-0 flex-col bg-card max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:max-h-[55%] max-lg:rounded-t-2xl max-lg:shadow-float lg:w-[400px] lg:shadow-[-1px_0_0_var(--color-line)]"
+      className="z-[6] flex min-h-0 shrink-0 flex-col bg-card max-lg:absolute max-lg:inset-x-0 max-lg:bottom-0 max-lg:max-h-[55%] max-lg:shadow-float lg:w-[400px] lg:shadow-[-1px_0_0_var(--color-line)]"
     >
       <div className="flex shrink-0 items-center gap-1 px-3 pt-3 pb-2">
-        <div role="tablist" aria-label="Panel" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
+        <div role="tablist" aria-label="Panel" className="flex items-center gap-0.5 bg-paper-deep p-0.5">
           {(["element", "layout"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTab(t)} className={`h-7 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${tab === t ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTab(t)} className={`h-7 px-3 text-[12.5px] font-normal transition-colors duration-[140ms] ${tab === t ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
               {t === "element" ? "Element" : "Layout"}
             </button>
           ))}
         </div>
         <span className="flex-1" />
-        <button type="button" aria-label="Close the panel" title="Close" onClick={onClose} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
+        <button type="button" aria-label="Close the panel" title="Close" onClick={onClose} className="flex size-7 items-center justify-center text-muted hover:bg-hover hover:text-ink">
           <X size={14} />
         </button>
       </div>
@@ -151,7 +151,7 @@ function ElementTab({
     <div className="flex flex-col">
       <div className="flex flex-col gap-2.5 px-3 pb-3">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-          <h2 className="text-[14px] font-semibold text-ink">{title}</h2>
+          <h2 className="text-[14px] font-normal text-ink">{title}</h2>
           {where ? (
             <span className="text-[12.5px] text-muted">
               in{" "}
@@ -161,11 +161,11 @@ function ElementTab({
             </span>
           ) : null}
         </div>
-        {draft.readOnly ? <p className="rounded-md bg-paper-deep px-2.5 py-2 text-[12.5px] text-body">{draft.locked ? "Tia is changing this email" : "Sent emails can't change. Duplicate to edit."}</p> : null}
+        {draft.readOnly ? <p className="bg-paper-deep px-2.5 py-2 text-[12.5px] text-body">{draft.locked ? "Tia is changing this email" : "Sent emails can't change. Duplicate to edit."}</p> : null}
         {ctx && !draft.readOnly ? (
           <>
             <div className="grid items-center gap-2" style={{ gridTemplateColumns: "72px minmax(0,1fr)" }}>
-              <span className="text-[12px] text-muted">Style for</span>
+              <span className="label-mono">Style for</span>
               <Select<string>
                 value={level.kind === "class" ? `c:${level.id}` : level.kind}
                 options={[
@@ -183,7 +183,7 @@ function ElementTab({
             </div>
             {level.kind !== "element" ? <p className="text-[12px] text-signal-text">Changes every email that uses it.</p> : null}
             <div className="flex flex-wrap items-center gap-2">
-              <div role="radiogroup" aria-label="Screen" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
+              <div role="radiogroup" aria-label="Screen" className="flex items-center gap-0.5 bg-paper-deep p-0.5">
                 {([false, true] as const).map((v) => (
                   <button
                     key={String(v)}
@@ -191,7 +191,7 @@ function ElementTab({
                     role="radio"
                     aria-checked={phone === v}
                     onClick={() => onPhone(v)}
-                    className={`flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium transition-colors duration-[140ms] ${phone === v ? (v ? "bg-signal text-white" : "bg-card text-ink shadow-chip") : "text-muted hover:text-ink"}`}
+                    className={`flex h-7 items-center gap-1 px-2.5 text-[12px] font-normal transition-colors duration-[140ms] ${phone === v ? (v ? "bg-signal text-black" : "bg-card text-ink shadow-chip") : "text-muted hover:text-ink"}`}
                   >
                     {v ? <Phone size={12} /> : <Monitor size={12} />}
                     {v ? "Phone" : "Desktop"}
@@ -216,7 +216,7 @@ function ElementTab({
           <div className="-mx-3 -my-3">
             {kind === "email" ? (
               <div className="flex flex-col gap-1.5 px-3 pt-3">
-                <label className="text-[12px] text-muted" htmlFor="canvas-subject">
+                <label className="label-mono" htmlFor="canvas-subject">
                   Subject
                 </label>
                 <input id="canvas-subject" value={draft.subject} onChange={(e) => draft.apply({ subject: e.target.value }, "subject")} className={INPUT} />
@@ -279,11 +279,11 @@ function Group({ label, ctx, props, open, onOpen, children }: { label: string; c
       <div className="flex min-h-10 items-center gap-1.5 px-3">
         <button type="button" aria-expanded={open} onClick={() => onOpen(!open)} className="flex flex-1 items-center gap-1.5 py-2 text-left">
           <ChevronDown size={12} className={`text-muted transition-transform duration-[140ms] motion-reduce:transition-none ${open ? "" : "-rotate-90"}`} />
-          <h3 className="text-[12.5px] font-medium text-ink">{label}</h3>
-          {set ? <span aria-label="Has styles" className="size-1.5 rounded-full bg-signal" /> : null}
+          <h3 className="text-[12.5px] font-normal text-ink">{label}</h3>
+          {set ? <span aria-label="Has styles" className="size-1.5 bg-signal" /> : null}
         </button>
         {set && ctx ? (
-          <button type="button" aria-label={`Reset ${label}`} title="Reset" onClick={() => ctx.write(props.filter((p) => ctx.own(p) !== undefined), "")} className="flex size-6 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
+          <button type="button" aria-label={`Reset ${label}`} title="Reset" onClick={() => ctx.write(props.filter((p) => ctx.own(p) !== undefined), "")} className="flex size-6 items-center justify-center text-muted hover:bg-hover hover:text-ink">
             <Refresh size={11} />
           </button>
         ) : null}
@@ -301,7 +301,7 @@ const shown = (ctx: StyleCtx, p: Prop) => {
 /** A row of pill segments; `value` may match none. */
 function Pills<T extends string>({ label, value, options, onChange }: { label: string; value: T | null; options: { value: T; label: React.ReactNode; title?: string }[]; onChange: (v: T) => void }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex min-w-0 flex-wrap items-center gap-0.5 bg-paper-deep p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -310,7 +310,7 @@ function Pills<T extends string>({ label, value, options, onChange }: { label: s
           aria-checked={value === o.value}
           title={o.title}
           onClick={() => onChange(o.value)}
-          className={`h-6 flex-auto rounded-full px-2 text-[12px] font-medium whitespace-nowrap transition-colors duration-[140ms] ${value === o.value ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}
+          className={`h-6 flex-auto px-2 text-[12px] font-normal whitespace-nowrap transition-colors duration-[140ms] ${value === o.value ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}
         >
           {o.label}
         </button>
@@ -322,7 +322,7 @@ function Pills<T extends string>({ label, value, options, onChange }: { label: s
 function Labeled({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid items-center gap-2" style={{ gridTemplateColumns: "88px minmax(0,1fr)" }}>
-      <span className="text-[12px] text-muted">{label}</span>
+      <span className="label-mono">{label}</span>
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -333,7 +333,7 @@ function TextGroup({ ctx }: { ctx: StyleCtx }) {
   const italic = shown(ctx, "font-style") === "italic";
   const deco = shown(ctx, "text-decoration-line");
   const toggle = (on: boolean, label: React.ReactNode, title: string, run: () => void) => (
-    <button key={title} type="button" aria-pressed={on} aria-label={title} title={title} onClick={run} className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-full text-[12.5px] transition-colors duration-[140ms] ${on ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
+    <button key={title} type="button" aria-pressed={on} aria-label={title} title={title} onClick={run} className={`flex h-6 min-w-0 flex-1 items-center justify-center text-[12.5px] transition-colors duration-[140ms] ${on ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
       {label}
     </button>
   );
@@ -360,7 +360,7 @@ function TextGroup({ ctx }: { ctx: StyleCtx }) {
       <PropRow ctx={ctx} prop="line-height" label="Line height" />
       <PropRow ctx={ctx} prop="letter-spacing" label="Letter spacing" />
       <Labeled label="Format">
-        <div role="group" aria-label="Format" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
+        <div role="group" aria-label="Format" className="flex items-center gap-0.5 bg-paper-deep p-0.5">
           {toggle(weight >= 600, <b>B</b>, "Bold", () => ctx.write(["font-weight"], weight >= 600 ? "400" : "700"))}
           {toggle(italic, <i>I</i>, "Italic", () => ctx.write(["font-style"], italic ? "normal" : "italic"))}
           {toggle(deco === "underline", <u>U</u>, "Underline", () => ctx.write(["text-decoration-line"], deco === "underline" ? "none" : "underline"))}
@@ -445,13 +445,13 @@ function CornersGroup({ ctx }: { ctx: StyleCtx }) {
   const [each, setEach] = useState(() => new Set(all.map((p) => shown(ctx, p))).size > 1);
   const radius = ctx.vars.find((v) => v.id === "radius") ?? ctx.vars.find((v) => v.kind === "length" && /radius/.test(v.id));
   const own = ctx.own("border-top-left-radius");
-  const now = own === "0px" || own === "0" ? "none" : own === ROUND ? "round" : radius && own === `$${radius.id}` ? "rounded" : null;
+  const now = own === "0px" || own === "0" ? "none" : own === ROUND ? "round" : radius && own === `$${radius.id}` ? "" : null;
   return (
     <>
       <Pills<string>
         label="Corners"
         value={now}
-        options={[{ value: "none", label: "None" }, ...(radius ? [{ value: "rounded", label: "Rounded" }] : []), { value: "round", label: "Round" }]}
+        options={[{ value: "none", label: "None" }, ...(radius ? [{ value: "", label: "Rounded" }] : []), { value: "round", label: "Round" }]}
         onChange={(v) => ctx.write(all, v === "none" ? "0px" : v === "round" ? ROUND : `$${radius!.id}`)}
       />
       {each ? all.map((p, i) => <PropRow key={p} ctx={ctx} prop={p} label={["Top left", "Top right", "Bottom right", "Bottom left"][i]} />) : <PropRow ctx={ctx} prop="border-top-left-radius" linked={all} label="Radius" />}
@@ -467,7 +467,7 @@ function SpacingGroup({ ctx }: { ctx: StyleCtx }) {
   }));
   const block = (k: "padding" | "margin") => (
     <div key={k} className="flex flex-col gap-1.5">
-      <span className="text-[12px] font-medium text-body">{k === "padding" ? "Padding" : "Margin"}</span>
+      <span className="text-[12px] font-normal text-body">{k === "padding" ? "Padding" : "Margin"}</span>
       {each[k] ? (
         SIDES.map((s) => <PropRow key={s} ctx={ctx} prop={`${k}-${s}`} label={`${s[0]!.toUpperCase()}${s.slice(1)}`} />)
       ) : (
@@ -489,7 +489,7 @@ function SpacingGroup({ ctx }: { ctx: StyleCtx }) {
 
 function EachToggle({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" aria-pressed={on} onClick={() => onChange(!on)} className={`self-start rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors duration-[140ms] ${on ? "bg-signal-pale text-signal-text" : "text-muted hover:bg-hover hover:text-ink"}`}>
+    <button type="button" aria-pressed={on} onClick={() => onChange(!on)} className={`self-start px-2.5 py-1 text-[12px] font-normal transition-colors duration-[140ms] ${on ? "bg-signal-soft text-ink" : "text-muted hover:bg-hover hover:text-ink"}`}>
       {label}
     </button>
   );

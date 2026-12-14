@@ -38,14 +38,14 @@ export function Avatars({ peers }: { peers: Peer[] }) {
         <span
           key={p.user}
           title={p.name}
-          className="-ml-1.5 grid size-7 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-white shadow-[0_0_0_2px_var(--color-card)] first:ml-0"
+          className="-ml-1.5 grid size-7 shrink-0 place-items-center text-[12px] font-normal text-card shadow-[0_0_0_2px_var(--color-card)] first:ml-0"
           style={{ background: colorOf(p) }}
         >
           {initial(p.name)}
         </span>
       ))}
       {people.length > shown.length ? (
-        <span className="-ml-1.5 grid size-7 place-items-center rounded-full bg-paper-deep text-[11.5px] font-medium text-ink shadow-[0_0_0_2px_var(--color-card)]">
+        <span className="-ml-1.5 grid size-7 place-items-center bg-paper-deep text-[11.5px] font-normal text-ink shadow-[0_0_0_2px_var(--color-card)]">
           +{people.length - shown.length}
         </span>
       ) : null}
@@ -97,7 +97,7 @@ export function Cursors({
               />
             </svg>
             <span
-              className="mt-3 rounded-full px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap text-white"
+              className="mt-3 px-2 py-0.5 text-[11.5px] font-normal whitespace-nowrap text-card"
               style={{ background: colorOf(p) }}
             >
               {p.name}
@@ -137,7 +137,7 @@ export function HeldMark({
         }}
       />
       <span
-        className="pointer-events-none absolute rounded-full px-2.5 py-0.5 text-[12px] font-medium whitespace-nowrap text-white"
+        className="pointer-events-none absolute px-2.5 py-0.5 text-[12px] font-normal whitespace-nowrap text-card"
         style={{
           left: left + width,
           top: top - CHIP_ABOVE,

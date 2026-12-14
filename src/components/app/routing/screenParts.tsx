@@ -37,7 +37,7 @@ export function useToast() {
   const node = (
     <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-[90] flex justify-center px-4">
       {toast ? (
-        <div key={toast.id} role="status" className="anim-rise-sm pointer-events-auto flex max-w-full items-center gap-3 rounded-full bg-ink py-1.5 pr-1.5 pl-4 text-[13px] text-paper shadow-float">
+        <div key={toast.id} role="status" className="anim-rise-sm pointer-events-auto flex max-w-full items-center gap-3 bg-ink py-1.5 pr-1.5 pl-4 text-[13px] text-paper shadow-float">
           <span className="truncate">{toast.text}</span>
           {toast.action ? (
             <button
@@ -46,7 +46,7 @@ export function useToast() {
                 toast.action!.run();
                 hide();
               }}
-              className="press h-7 shrink-0 rounded-full bg-paper px-3 text-[12.5px] font-medium text-ink hover:opacity-85"
+              className="press h-7 shrink-0 bg-paper px-3 text-[12.5px] font-normal text-ink hover:opacity-85"
             >
               {toast.action.label}
             </button>
@@ -76,7 +76,7 @@ export function PersonPicker({ anchor, people, value, onPick, onClose, none }: {
       <ul className="max-h-64 overflow-y-auto p-1" role="listbox" aria-label="Teammates">
         {none ? (
           <li>
-            <button type="button" role="option" aria-selected={!value} onClick={() => onPick(null)} className="flex h-9 w-full items-center gap-2 rounded-sm px-2.5 text-left text-muted hover:bg-hover">
+            <button type="button" role="option" aria-selected={!value} onClick={() => onPick(null)} className="flex h-9 w-full items-center gap-2 px-2.5 text-left text-muted hover:bg-hover">
               <span className="flex-1">{none}</span>
               {!value ? <Check size={13} className="text-ink" /> : null}
             </button>
@@ -84,7 +84,7 @@ export function PersonPicker({ anchor, people, value, onPick, onClose, none }: {
         ) : null}
         {shown.map((p) => (
           <li key={p.id}>
-            <button type="button" role="option" aria-selected={value === p.id} onClick={() => onPick(p.id)} className="flex h-9 w-full items-center gap-2 rounded-sm px-2.5 text-left hover:bg-hover">
+            <button type="button" role="option" aria-selected={value === p.id} onClick={() => onPick(p.id)} className="flex h-9 w-full items-center gap-2 px-2.5 text-left hover:bg-hover">
               <PersonAvatar person={p} size={20} />
               <span className="flex-1 truncate">{p.name}</span>
               {value === p.id ? <Check size={13} className="text-ink" /> : null}
@@ -126,7 +126,7 @@ export function FilterChip({ label, value, options, onChange }: { label: string;
                     onChange(o.value);
                     setAnchor(null);
                   }}
-                  className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-left hover:bg-hover"
+                  className="flex h-8 w-full items-center gap-2 px-2.5 text-left hover:bg-hover"
                 >
                   <span className="flex-1 truncate">{o.label}</span>
                   {o.value === value ? <Check size={13} className="text-ink" /> : null}
