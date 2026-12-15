@@ -2,8 +2,7 @@ import { isUuid } from "@/lib/uuid";
 import { fillHookBody, isApiEvent, itemOf, sampleItem, type HookBody, type HookFill } from "@/lib/hooks/api";
 import { bad, formsCaller } from "@/lib/hooks/v1";
 import { logged } from "@/lib/api/log";
-import { apiError } from "@/lib/api/tbShim";
-import { jsonBody, keyed } from "@/lib/api/v1";
+import { apiError, jsonBody, keyed } from "@/lib/api/v1";
 import { checkEvent, eventRefusal } from "@/lib/workflows/apiEvents";
 
 /**
@@ -39,15 +38,15 @@ async function post(request: Request) {
   const c = await keyed(request, "events:write");
   if ("denied" in c) return c.denied;
   const b = await jsonBody(request);
-  if (!b) return apiError(400, "invalid_json", "Send a JSON object.");
+  if (!b) return apiError(c.rid, 400, "invalid_json", "Send a JSON object.");
   const e = checkEvent(b, request.headers.get("idempotency-key"));
-  if ("code" in e) return apiError(e.status, e.code, e.message, e.field ? { errors: [{ field: e.field, message: e.message }] } : {});
+  if ("code" in e) return apiError(c.rid, e.status, e.code, e.message, e.field ? { errors: [{ field: e.field, message: e.message }] } : {});
   const { data, error } = await c.sb.rpc("api_event_add", {
     p_ws: c.workspaceId, p_name: e.event, p_email: e.email, p_props: e.properties, p_fields: e.fields, p_add: e.addContact, p_key: e.key,
   });
   if (error) {
     const r = eventRefusal(error.message);
-    return apiError(r.status, r.code, r.message, r.field ? { errors: [{ field: r.field, message: r.message }] } : {});
+    return apiError(c.rid, r.status, r.code, r.message, r.field ? { errors: [{ field: r.field, message: r.message }] } : {});
   }
   const ans = data as { repeat?: boolean };
   return Response.json(ans, { status: 202, headers: ans.repeat ? { "Idempotent-Replay": "true" } : undefined });

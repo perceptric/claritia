@@ -1,13 +1,12 @@
 import { logged } from "@/lib/api/log";
-import { apiError } from "@/lib/api/tbShim";
-import { jsonBody, keyed } from "@/lib/api/v1";
+import { apiError, jsonBody, keyed } from "@/lib/api/v1";
 import { changeHook, deleteHook, getHook, HookError } from "@/lib/webhooks/api";
 
 // One webhook endpoint (T4). GET (webhooks:read); PATCH { url?, events?, description?, active?, transactional_only?,
 // roll_secret? } and DELETE (webhooks:write). Turning an endpoint back on (active: true) starts its failure count again.
 
 type Ctx = { params: Promise<{ id: string }> };
-const fail = (e: unknown) => (e instanceof HookError ? apiError(e.status, e.code, e.message) : apiError(500, "server_error", "Something went wrong. Try again."));
+const fail = (e: unknown, rid: string) => (e instanceof HookError ? apiError(rid, e.status, e.code, e.message) : apiError(rid, 500, "server_error", "Something went wrong. Try again."));
 
 async function get(request: Request, { params }: Ctx) {
   const c = await keyed(request, "webhooks:read");
@@ -15,7 +14,7 @@ async function get(request: Request, { params }: Ctx) {
   try {
     return Response.json(await getHook(c.sb, c.workspaceId, (await params).id));
   } catch (e) {
-    return fail(e);
+    return fail(e, c.rid);
   }
 }
 
@@ -23,11 +22,11 @@ async function patch(request: Request, { params }: Ctx) {
   const c = await keyed(request, "webhooks:write");
   if ("denied" in c) return c.denied;
   const b = await jsonBody(request);
-  if (!b) return apiError(400, "invalid_json", "Send a JSON object.");
+  if (!b) return apiError(c.rid, 400, "invalid_json", "Send a JSON object.");
   try {
     return Response.json(await changeHook(c.sb, c.workspaceId, (await params).id, b));
   } catch (e) {
-    return fail(e);
+    return fail(e, c.rid);
   }
 }
 
@@ -37,7 +36,7 @@ async function del(request: Request, { params }: Ctx) {
   try {
     return Response.json(await deleteHook(c.sb, c.workspaceId, (await params).id));
   } catch (e) {
-    return fail(e);
+    return fail(e, c.rid);
   }
 }
 

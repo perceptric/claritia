@@ -4,9 +4,8 @@ import { BillingSettings } from "./BillingSettings";
 import { BrandSettings } from "./BrandSettings";
 import { LinkDomainSettings } from "./LinkDomainSettings";
 import { useEffect, useState } from "react";
-import { Key, LogOut, Plus, Settings } from "../../Icons";
-import { APP_URL } from "@/lib/site";
-import { askConfirm, askText } from "../Dialogs";
+import { LogOut, Settings } from "../../Icons";
+import { askText } from "../Dialogs";
 import { SendingSettings } from "./SendingSettings";
 import {
   SETTINGS_GROUPS,
@@ -18,6 +17,7 @@ import { MyCalendar } from "../meetings/MyCalendar";
 import { Payments } from "../meetings/Payments";
 import { TeamCalendars } from "../meetings/TeamCalendars";
 import { SourcesSettings } from "./SourcesSettings";
+import { KeysPanel } from "./ApiKeys";
 import { WebhooksPage } from "../scheduling/WebhooksPage";
 import {
   Avatar,
@@ -26,31 +26,13 @@ import {
   CardHead,
   ErrorNote,
   errorText,
-  Loading,
   must,
   Page,
   Panel,
-  postJson,
-  timeAgo,
   Toggle,
   useQuery,
   type ViewProps,
 } from "../ui";
-import { CopyButton } from "../CopyButton";
-import { ToolIntro } from "../ToolIntro";
-
-/** A label, a line to copy, and the shared copy button. */
-function CopyRow({ label, text }: { label: string; text: string }) {
-  return (
-    <div className="flex items-center gap-2">
-      <span className="label-mono w-24 shrink-0">{label}</span>
-      <code className="min-w-0 flex-1 truncate rounded-sm border border-line bg-paper px-2.5 py-1.5 font-mono text-[12.5px]">
-        {text}
-      </code>
-      <CopyButton text={text} label="Copy" />
-    </div>
-  );
-}
 
 /**
  * Getting-started emails (170_getting_started.sql, src/lib/tips/send.ts): your own switch for this workspace. Hidden
@@ -108,161 +90,6 @@ function TipsPanel({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
           onChange={(v) => void flip(v)}
         />
       </div>
-      {error ? (
-        <div className="px-5 pb-4">
-          <ErrorNote message={error} />
-        </div>
-      ) : null}
-    </Panel>
-  );
-}
-
-type ApiKey = {
-  id: string;
-  name: string;
-  prefix: string;
-  created_at: string;
-  last_used_at: string | null;
-};
-
-/** The workspace's API keys, for the REST API and the CLI. A new key shows once. */
-function KeysPanel({
-  sb,
-  session,
-  ws,
-}: Pick<ViewProps, "sb" | "session" | "ws">) {
-  const keys = useQuery(
-    `api_keys:${ws.id}`,
-    async () =>
-      must(
-        await sb
-          .from("api_keys")
-          .select("id, name, prefix, created_at, last_used_at")
-          .eq("workspace_id", ws.id)
-          .is("revoked_at", null)
-          .order("created_at"),
-      ) as ApiKey[],
-  );
-  const [fresh, setFresh] = useState<{ name: string; key: string } | null>(
-    null,
-  );
-  const [error, setError] = useState("");
-  const act = async (fn: () => Promise<unknown>) => {
-    setError("");
-    try {
-      await fn();
-    } catch (e) {
-      setError(errorText(e));
-    }
-  };
-
-  const create = () =>
-    act(async () => {
-      const name = await askText("Key name", {
-        placeholder: "GitHub Actions",
-        ok: "Create key",
-      });
-      if (!name) return;
-      const { key } = await postJson<{ key: string }>(session, "/api/keys", {
-        workspaceId: ws.id,
-        name,
-      });
-      setFresh({ name, key });
-      keys.reload();
-    });
-
-  if (keys.data && !keys.data.length && !fresh)
-    return (
-      <>
-        <ToolIntro
-          sketch="key"
-          title={"Connect\nyour own code"}
-          lead="Use a key with the REST API, the CLI or Claude Code."
-          action={
-            <Button onClick={create}>
-              <Plus size={13} />
-              New key
-            </Button>
-          }
-        />
-        <ErrorNote message={error} />
-      </>
-    );
-
-  return (
-    <Panel>
-      <CardHead label="API keys" count={keys.data?.length}>
-        <Button variant="plain" className="h-7 px-2" onClick={create}>
-          <Plus size={13} />
-          New key
-        </Button>
-      </CardHead>
-      {fresh ? (
-        <div className="anim-rise-sm flex flex-col gap-2 border-b border-line px-5 py-4">
-          <span className="text-[13px] font-medium">
-            Copy {fresh.name} now. It won&apos;t show again.
-          </span>
-          <CopyRow label="Key" text={fresh.key} />
-          <CopyRow
-            label="Claude Code"
-            text={`claude mcp add --transport http claritia ${APP_URL}/api/mcp --header "Authorization: Bearer ${fresh.key}"`}
-          />
-          <div>
-            <Button variant="plain" onClick={() => setFresh(null)}>
-              Done
-            </Button>
-          </div>
-        </div>
-      ) : null}
-      {keys.error ? (
-        <div className="p-4">
-          <ErrorNote message={keys.error} onRetry={keys.reload} />
-        </div>
-      ) : !keys.data ? (
-        <Loading />
-      ) : keys.data.length ? (
-        <ul className="divide-y divide-line">
-          {keys.data.map((k) => (
-            <li key={k.id} className="flex items-center gap-3 px-5 py-3.5">
-              <Key size={13} />
-              <span className="min-w-0 truncate text-[13.5px] font-medium">
-                {k.name}
-              </span>
-              <span className="font-mono text-[12px] text-faint">
-                {k.prefix}…
-              </span>
-              <span className="ml-auto hidden text-[12px] text-muted sm:inline">
-                {k.last_used_at
-                  ? `Used ${timeAgo(k.last_used_at)}`
-                  : "Never used"}
-              </span>
-              <Button
-                variant="plain"
-                className="h-7 px-2"
-                onClick={() =>
-                  act(async () => {
-                    if (
-                      !(await askConfirm(`Revoke ${k.name}?`, {
-                        body: "Anything using this key stops working.",
-                        ok: "Revoke key",
-                        danger: true,
-                      }))
-                    )
-                      return;
-                    await keys.mutate(
-                      (l) => l.filter((x) => x.id !== k.id),
-                      async () =>
-                        must(await sb.rpc("revoke_api_key", { p_key: k.id })),
-                    );
-                  })
-                }
-              >
-                Revoke
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
       {error ? (
         <div className="px-5 pb-4">
           <ErrorNote message={error} />

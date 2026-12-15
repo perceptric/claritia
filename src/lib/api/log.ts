@@ -4,18 +4,12 @@
 // and the request id; for a 4xx or 5xx, the error's code and message. Bodies are never kept. Every answer carries
 // X-Request-Id: the caller's own (up to 100 characters) or a new one.
 
-import { after } from "next/server";
 import { hashKey, keyFromHeader } from "../apiKeys.ts";
 import { serviceClient } from "../serviceClient.ts";
-import { apiError } from "./tbShim.ts";
+import { apiError, requestId } from "./errors.ts";
 
-const ID_MAX = 100;
-
-/** The caller's X-Request-Id when it's usable, or a new req_ id. */
-export function requestIdOf(request: Request): string {
-  const raw = request.headers.get("x-request-id")?.trim() ?? "";
-  return raw && raw.length <= ID_MAX && /^[\x21-\x7e]+$/.test(raw) ? raw : `req_${crypto.randomUUID().replace(/-/g, "")}`;
-}
+/** The caller's X-Request-Id when it's usable, or a new req_ id (T-A's rule). */
+export const requestIdOf = (request: Request) => requestId(request);
 
 /** An error answer's code and message, from T-A's shape ({ error: { code, message } }) or the older { error: "..." }. */
 export function errorOf(body: unknown): { code: string | null; message: string | null } {
@@ -41,11 +35,13 @@ const writeRow = async (r: LogRow) => {
 
 /** Run after the answer went; outside a request (tests, scripts) run now. */
 const afterAnswer = (fn: () => Promise<void>) => {
-  try {
-    after(fn);
-  } catch {
-    void fn().catch(() => {});
-  }
+  void (async () => {
+    try {
+      (await import("next/server")).after(fn);
+    } catch {
+      await fn().catch(() => {});
+    }
+  })();
 };
 
 /** Wrap a route handler so its calls are logged and answered with X-Request-Id. `route`: the path pattern. */
@@ -58,7 +54,7 @@ export function logged<A extends unknown[]>(route: string, handler: (request: Re
     try {
       res = await handler(request, ...rest);
     } catch {
-      res = apiError(500, "server_error", "Something went wrong. Try again.");
+      res = apiError("api_error", "server_error", "Something went wrong. Try again.", { requestId: incoming });
     }
     const requestId = res.headers.get("x-request-id") ?? incoming;
     // Answers made with Response.json have open headers; a copy covers any that don't.

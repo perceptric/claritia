@@ -38,7 +38,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
 
 /** The page for an address: old names land on their new pages, unknown ones on the first. */
 export function settingsTab(id: string): SettingsTab {
-  const moved: Record<string, SettingsTab> = { domains: "sending" };
+  const moved: Record<string, SettingsTab> = { domains: "sending", api: "keys", developers: "keys" };
   const all = SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.id));
   return (all as string[]).includes(id) ? (id as SettingsTab) : (moved[id] ?? "workspace");
 }

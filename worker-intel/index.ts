@@ -25,6 +25,7 @@ import { meetingWebhook, webhookDeliver, webhookOff } from "./jobs/webhooks.ts";
 import { trackSend } from "./jobs/track.ts";
 import { textSend } from "./jobs/texts.ts";
 import { inviteSend, welcomeSend } from "./jobs/team.ts";
+import { txLimitNote } from "./jobs/txLimit.ts";
 import { ctxFor } from "./jobs/ctx.ts";
 import { appBackfill, appCheckout, movePage, sourceHook } from "./jobs/sources.ts";
 import { recheckDomains } from "./jobs/linkDomains.ts";
@@ -102,6 +103,8 @@ const handlers = {
   track_send: trackSend(rpc, { clean: (ws) => ctxFor(pool, ws) }),
   text_send: textSend(rpc, { base: meetings.base, mailer: meetings.mailer, from: meetings.from }),
   invite_email: inviteSend(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
+  // Transactional sends at 80% and 100% of the month (199, T9): one email to the owners.
+  tx_limit_note: txLimitNote(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
   welcome_email: welcomeSend(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from, covered: (ws) => tipsCover(pool, ws) }),
 };
 const stop = new AbortController();

@@ -5,7 +5,7 @@ import { readEmailDoc } from "../design/email/doc.ts";
 import { fillData, neededData } from "../workflows/merge.ts";
 import { isUuid } from "../uuid.ts";
 import { buildForSend } from "./server.ts";
-import { sendTransactional, txStatus, TxError, type TxResult } from "./transactional.ts";
+import { sendTests, sendTransactional, txStatus, TxError, type TxResult } from "./transactional.ts";
 
 // Transactional emails on the MCP server (docs/transactional-newsletter-v4-plan.md T12): preview one, list and read
 // sends, and send a test. A send from an agent with no person behind it waits for approval: the answer holds a preview
@@ -23,7 +23,6 @@ export const APPROVAL_MINUTES = 15;
 const NOT_FOUND = 404;
 const TOO_MANY = 429;
 const FAILED = 500;
-const BASE36 = 36;
 
 /** The stored form of an approval token: its SHA-256, in hex. */
 export const tokenHash = (token: string) => createHash("sha256").update(token).digest("hex");
@@ -78,12 +77,10 @@ export function testAddresses(raw: unknown): string[] {
   return [...new Set(list.map((x) => x.toLowerCase()))];
 }
 
-/** A test send: the email with the data passed (or its sample event) to each address, each a new send. */
+/** A test send (T6, marked test and not counted): the email with the data passed, or its sample event, to each address. */
 export async function sendTestTx(db: SupabaseClient, ws: string, args: { email: unknown; to: unknown; data?: unknown }): Promise<TxResult[]> {
   const row = await findTx(db, ws, args.email);
-  const data = dataOf(args.data, row.sample_data);
-  const stamp = Date.now().toString(BASE36);
-  return testAddresses(args.to).reduce<Promise<TxResult[]>>(async (acc, to, i) => [...(await acc), await sendTransactional(db, ws, { email: row.id, to, data, key: `test:${stamp}:${i}` })], Promise.resolve([]));
+  return sendTests(db, ws, row.id, testAddresses(args.to), dataOf(args.data, row.sample_data));
 }
 
 /** Store an approval and give back its link. The token itself is never kept. */
