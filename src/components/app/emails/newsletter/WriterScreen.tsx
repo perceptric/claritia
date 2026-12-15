@@ -15,6 +15,7 @@ import { Button, ErrorNote, errorText, invalidate, Loading, must, Page, postJson
 import { origin, overviewKey } from "../newsletterParts";
 import { PostEditor, SaveNote, type Draft, type SaveState } from "./PostEditor";
 import { postsKey } from "./data";
+import { writerAdds } from "./writerAdds";
 import type { ShellProps } from "./Shell";
 
 type Row = { id: string; name: string; subject: string; preheader: string | null; doc: unknown; status: string; draft_rev: number | null; group_id: string | null };
@@ -91,6 +92,7 @@ export function WriterScreen(props: ShellProps & { post: string }) {
           onState={onState}
           onReady={onReady}
           dirtyOnOpen={draft.subject !== r.subject}
+          adds={() => writerAdds(sb, pub.topic_id, pub.slug)}
         />
       ) : (
         <Canvased props={props} row={r} />

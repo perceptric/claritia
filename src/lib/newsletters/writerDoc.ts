@@ -4,7 +4,8 @@
 // block's id so its styles stay. Blocks the writer can't edit (a video, a product) sit on the page as locked cards
 // and come back as they were. No DOM here: the browser turns its page into WNodes, so this runs in tests the same way.
 
-import { newEmailId, newSection, type Block, type EmailDoc } from "../design/email/doc.ts";
+import { newEmailId, newSection, readBlock, type Block, type EmailDoc } from "../design/email/doc.ts";
+import { NL_LABEL } from "../design/email/newsletterBlocks.ts";
 import { cleanHtml, escapeAttr, escapeText, safeHref } from "../design/email/html.ts";
 
 export type WNode = { text: string } | { tag: string; attrs: Record<string, string>; children: WNode[] };
@@ -85,7 +86,16 @@ const BLOCK_HTML: { [T in Block["type"]]?: (b: Of<T>) => string } = {
     `<figure contenteditable="false" data-kind="image" data-id="${b.id}"${dataAttrs({ src: b.src, alt: b.alt, url: b.url, width: b.width, align: b.align })}>${b.src ? `<img src="${escapeAttr(b.src)}" alt="${escapeAttr(b.alt)}">` : ""}</figure>`,
   button: (b) => `<div contenteditable="false" data-kind="button" data-id="${b.id}"${dataAttrs({ label: b.label, url: b.url, align: b.align, full: b.full })}><span>${escapeText(b.label)}</span></div>`,
   footer: () => "",
+  newsletter: (b) => carried(b, NL_LABEL[b.kind], b.title),
+  product: (b) => carried(b, "Product", b.title),
 };
+
+/**
+ * A block the writer inserts but doesn't edit in place (a Sponsor, a Paywall line, a Product): a card that carries
+ * the whole block, so one added on this page (with no copy in the doc it opened from) comes back on save.
+ */
+export const carried = (b: Block, label: string, title?: string) =>
+  `<div contenteditable="false" data-kind="block" data-id="${b.id}" data-block="${escapeAttr(JSON.stringify(b))}"><span>${escapeText(title ? `${label}: ${title}` : label)}</span></div>`;
 
 function blockHtml(b: Block): string {
   const make = BLOCK_HTML[b.type] as ((x: Block) => string) | undefined;
@@ -179,6 +189,18 @@ export function pageToBlocks(nodes: WNode[], was: EmailDoc): Block[] {
       endRun();
       const align = (["left", "center", "right"] as const).find((a) => a === n.attrs["data-align"]) ?? "left";
       out.push({ id: claim(id), type: "button", label: n.attrs["data-label"] ?? "", url: safeHref(n.attrs["data-url"] ?? "") ?? "", align, ...(n.attrs["data-full"] === "true" ? { full: true } : {}) });
+      return;
+    }
+    if (kind === "block") {
+      endRun();
+      const read = (() => {
+        try {
+          return readBlock({ ...(JSON.parse(n.attrs["data-block"] ?? "") as object), id: claim(id) }, new Set(), false);
+        } catch {
+          return null;
+        }
+      })();
+      if (read) out.push(read);
       return;
     }
     if (kind === "locked") {

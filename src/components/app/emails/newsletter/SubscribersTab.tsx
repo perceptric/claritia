@@ -42,6 +42,8 @@ export function SubscribersTab(props: ShellProps) {
   const list = useQuery(subscribersKey(pub.topic_id, query, filter, limit), async () =>
     must(await sb.rpc("publication_subscribers", { p_topic: pub.topic_id, p_q: query, p_filter: filter, p_limit: limit, p_offset: 0 })) as Page,
   );
+  // Readers whose last payment failed (204): a red tag in place of Paid until Stripe's retries go through.
+  const failed = useQuery(`publication_failed_payments:${pub.topic_id}`, async () => new Set(must(await sb.rpc("publication_failed_payments", { p_topic: pub.topic_id })) as string[]));
   const reload = () => (invalidate(`publication_subscribers:${pub.topic_id}`), invalidate(homeKey(pub.topic_id)), props.reload());
 
   const exportAll = async () => {
@@ -112,7 +114,15 @@ export function SubscribersTab(props: ShellProps) {
                   <Td>
                     <Engagement value={r.engagement} />
                   </Td>
-                  <Td className="pr-5">{r.paid ? <Badge tone="green">{r.plan === "gift" ? "Gift" : "Paid"}</Badge> : <span className="text-[13px] text-faint">Free</span>}</Td>
+                  <Td className="pr-5">
+                    {failed.data?.has(r.contact_id) ? (
+                      <Badge tone="red">Payment failed</Badge>
+                    ) : r.paid ? (
+                      <Badge tone="green">{r.plan === "gift" ? "Gift" : "Paid"}</Badge>
+                    ) : (
+                      <span className="text-[13px] text-faint">Free</span>
+                    )}
+                  </Td>
                 </tr>
               ))}
             </tbody>

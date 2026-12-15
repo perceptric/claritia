@@ -214,19 +214,28 @@ export const POST_STYLE = `<style>
 .clr-end a:focus-visible,.clr-end button:focus-visible,.clr-end summary:focus-visible,.clr-end textarea:focus-visible{outline:2px solid #1f8a5b;outline-offset:2px}
 </style>`;
 
-export type UpgradePlan = { plan: string; label: string; price: string; every: string };
+export type UpgradePlan = { plan: string; label: string; price: string; every: string; perks?: string[] };
 
-/** The upgrade page: one form, a button per plan that opens Stripe Checkout; an email box for someone not signed in. */
-export function upgradePage(base: string, pub: PublicPub, o: { plans: UpgradePlan[]; key: string; next: string; askEmail: boolean }): string {
+/**
+ * The upgrade page: one form, a button per plan (the base plan, then each tier) that opens Stripe Checkout; an email
+ * box for someone not signed in. `trial` and `code` show as one line each under the title (204's trials and codes).
+ */
+export function upgradePage(base: string, pub: PublicPub, o: { plans: UpgradePlan[]; key: string; next: string; askEmail: boolean; trial?: string; code?: { code: string; words: string } | null }): string {
   const rows = o.plans
-    .map((p) => `<div class="plan"><span class="pt"><span class="t">${esc(p.label)}</span><span class="p">${esc(p.price)} a ${esc(p.every)}</span></span><button type="submit" name="plan" value="${esc(p.plan)}">Subscribe</button></div>`)
+    .map(
+      (p) =>
+        `<div class="plan"><span class="pt"><span class="t">${esc(p.label)}</span><span class="p">${esc(p.price)} a ${esc(p.every)}</span>${
+          p.perks?.length ? `<ul class="perks">${p.perks.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""
+        }</span><button type="submit" name="plan" value="${esc(p.plan)}">${o.trial ? "Start trial" : "Subscribe"}</button></div>`,
+    )
     .join("");
   const email = o.askEmail
     ? `<input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" class="trap"><input type="email" name="email" required placeholder="you@example.com" aria-label="Email address" autocomplete="email" class="mail">`
     : "";
-  const style = `<style>.plans{display:flex;flex-direction:column;gap:8px;margin:16px 0}.plans .mail{width:100%}.plan{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;box-shadow:0 0 0 1px var(--line)}.plan .pt{display:flex;flex-direction:column;flex:1;min-width:0}.plan .t{font-weight:600;overflow-wrap:anywhere}.plan .p{color:var(--muted);font-size:14px}</style>`;
-  const form = `<form method="post" action="${esc(`${base}/n/${pub.slug}/upgrade`)}" class="plans">${hidden("k", o.key)}${hidden("next", o.next)}${email}${rows}</form>`;
-  return notePage(`Support ${pub.name}`, "Get every post and keep the writing going.", `${style}${form}`, { name: pub.name, logo_url: pub.logo_url, home: `${base}${homePath(pub.slug)}` });
+  const lines = [o.trial ? `<p class="deal">${esc(o.trial)}</p>` : "", o.code ? `<p class="deal">${esc(o.code.code)}: ${esc(o.code.words)}</p>` : ""].join("");
+  const style = `<style>.plans{display:flex;flex-direction:column;gap:8px;margin:16px 0}.plans .mail{width:100%}.plan{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;box-shadow:0 0 0 1px var(--line)}.plan .pt{display:flex;flex-direction:column;flex:1;min-width:0}.plan .t{font-weight:600;overflow-wrap:anywhere}.plan .p{color:var(--muted);font-size:14px}.perks{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--muted)}.perks li{overflow-wrap:anywhere}.deal{margin:0 0 6px;font-size:14px;font-weight:500;color:var(--focus);overflow-wrap:anywhere}</style>`;
+  const form = `<form method="post" action="${esc(`${base}/n/${pub.slug}/upgrade`)}" class="plans">${hidden("k", o.key)}${hidden("next", o.next)}${o.code ? hidden("code", o.code.code) : ""}${email}${rows}</form>`;
+  return notePage(`Support ${pub.name}`, "Get every post and keep the writing going.", `${style}${lines}${form}`, { name: pub.name, logo_url: pub.logo_url, home: `${base}${homePath(pub.slug)}` });
 }
 
 /** For a reader who pays already: a link to manage or cancel their plan. */

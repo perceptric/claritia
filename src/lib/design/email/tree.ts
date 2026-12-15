@@ -49,6 +49,7 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   signature: "Signature",
   footer: "Footer",
   html: "HTML",
+  newsletter: "Newsletter",
 };
 
 const fileName = (url: string) => decodeURIComponent(url.split(/[?#]/)[0]!.split("/").pop() ?? "");
@@ -78,6 +79,8 @@ export function blockWords(b: Block): string {
     case "product":
     case "event":
       return b.title;
+    case "newsletter":
+      return b.title ?? "";
     case "signature":
       return b.name;
     case "footer":

@@ -57,4 +57,7 @@ export function cleanEmail(raw: unknown, ws: { own_domains?: string[]; partner_d
 }
 
 
+/** Whether an address is at a throwaway domain (the same list cleanEmail refuses), e.g. a referred friend (204). */
+export const isDisposable = (email: string) => DISPOSABLE.has((email.split("@").pop() ?? "").trim().toLowerCase().replace(/\.$/, ""));
+
 export const isRejected = (c: Cleaned | Rejected): c is Rejected => "rejected" in c;

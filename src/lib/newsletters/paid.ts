@@ -4,6 +4,7 @@
 // Stripe's objects into what the database takes; it calls nothing, so it's tested without Stripe.
 
 import type { Rpc } from "../jobs.ts";
+import { cleanEmail } from "../email/address.ts";
 
 export type Plan = "monthly" | "yearly" | "founding";
 export const PLANS: Plan[] = ["monthly", "yearly", "founding"];
@@ -28,8 +29,16 @@ export const priceOf = (plans: Plans, plan: Plan): string | null => ({ monthly: 
 export const offered = (plans: Plans | null): Plan[] => (plans?.paid_on ? PLANS.filter((p) => !!centsOf(plans, p)) : []);
 export const isPlan = (v: unknown): v is Plan => typeof v === "string" && (PLANS as string[]).includes(v);
 
-/** What the Checkout session and the subscription carry, so its events find the reader again. */
-export const paidMeta = (topic: string, contact: string, plan: Plan) => ({ topic_id: topic, contact_id: contact, plan, kind: "newsletter" });
+/** What the Checkout session and the subscription carry, so its events find the reader again. A tier above the base
+ * plan (204) and a discount code ride along when there is one. */
+export const paidMeta = (topic: string, contact: string, plan: Plan, extra: { tier?: string | null; code?: string | null } = {}) => ({
+  topic_id: topic,
+  contact_id: contact,
+  plan,
+  kind: "newsletter",
+  ...(extra.tier ? { tier_id: extra.tier } : {}),
+  ...(extra.code ? { code: extra.code } : {}),
+});
 
 type Meta = Record<string, string> | null | undefined;
 type SubLike = {
@@ -39,6 +48,7 @@ type SubLike = {
   metadata?: Meta;
   canceled_at?: number | null;
   ended_at?: number | null;
+  trial_end?: number | null;
   current_period_end?: number | null;
   items?: { data?: { current_period_end?: number | null; price?: { unit_amount?: number | null } | null }[] } | null;
 };
@@ -71,6 +81,8 @@ export function subscriptionValues(s: SubLike): Record<string, unknown> | null {
     stripe_customer: typeof s.customer === "string" ? s.customer : (s.customer?.id ?? null),
     current_period_end: iso(item?.current_period_end ?? s.current_period_end),
     canceled_at: iso(s.canceled_at ?? s.ended_at),
+    ...(s.metadata.tier_id ? { tier_id: s.metadata.tier_id } : {}),
+    ...(s.metadata.code ? { code: s.metadata.code } : {}),
   };
 }
 
@@ -81,10 +93,73 @@ export function invoiceValues(i: InvoiceLike): Record<string, unknown> | null {
   return { stripe_id: i.id, topic_id: meta.topic_id, contact_id: meta.contact_id, amount_cents: i.amount_paid, currency: i.currency, at: iso(i.created) };
 }
 
-export const PAID_EVENTS = ["customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted", "invoice.paid"] as const;
+/** A failed invoice as paid_failed takes it, or null when it isn't a newsletter's. */
+export function failedValues(i: InvoiceLike): Record<string, unknown> | null {
+  const meta = i.parent?.subscription_details?.metadata ?? i.subscription_details?.metadata ?? i.metadata;
+  return isNewsletter(meta) ? { topic_id: meta.topic_id, contact_id: meta.contact_id, at: iso(i.created) } : null;
+}
+
+// One-time payments on Checkout (204): a gift, a tip or a digital product. Their session carries what was bought.
+type SessionLike = {
+  id: string;
+  mode?: string | null;
+  payment_status?: string | null;
+  amount_total?: number | null;
+  currency?: string | null;
+  customer_details?: { email?: string | null; name?: string | null } | null;
+  customer_email?: string | null;
+  metadata?: Meta;
+};
+export const ONE_TIME_KINDS = ["newsletter_gift", "newsletter_tip", "newsletter_product"] as const;
+export type OneTimeKind = (typeof ONE_TIME_KINDS)[number];
+const isOneTime = (m: Meta): m is Record<string, string> => !!m && (ONE_TIME_KINDS as readonly string[]).includes(m.kind ?? "");
+
+/** A paid one-time session as the database takes it: which function and its values, or null when it isn't one of a
+ * newsletter's or hasn't been paid. */
+export function sessionValues(s: SessionLike): { fn: "gift_paid" | "tip_add" | "product_sold"; values: Record<string, unknown> } | null {
+  if (!isOneTime(s.metadata) || s.mode !== "payment" || s.payment_status !== "paid") return null;
+  const m = s.metadata;
+  const amount = s.amount_total ?? 0;
+  const currency = s.currency ?? "usd";
+  const typed = s.customer_details?.email ?? s.customer_email ?? "";
+  const email = typed ? cleanEmail(typed) : null;
+  const buyer = email && !("rejected" in email) ? { email: email.raw, email_clean: email.clean, email_class: email.class, first_name: s.customer_details?.name?.split(" ")[0] ?? null } : null;
+  if (m.kind === "newsletter_gift" && m.gift_id) return { fn: "gift_paid", values: { gift_id: m.gift_id, stripe_id: s.id, amount_cents: amount } };
+  if (m.kind === "newsletter_tip" && m.topic_id) return { fn: "tip_add", values: { topic_id: m.topic_id, stripe_id: s.id, amount_cents: amount, currency, email: buyer?.email_clean ?? null } };
+  if (m.kind === "newsletter_product" && m.product_id && buyer) return { fn: "product_sold", values: { product_id: m.product_id, stripe_id: s.id, amount_cents: amount, currency, buyer } };
+  return null;
+}
+
+export const PAID_EVENTS = [
+  "customer.subscription.created",
+  "customer.subscription.updated",
+  "customer.subscription.deleted",
+  "customer.subscription.trial_will_end",
+  "invoice.paid",
+  "invoice.payment_failed",
+] as const;
 export type PaidDid = "applied" | "counted" | "skipped";
 
+async function run(rpc: Rpc, fn: string, args: Record<string, unknown>, did: PaidDid): Promise<PaidDid> {
+  const { error } = await rpc(fn, args);
+  if (error) throw new Error(error.message);
+  return did;
+}
+
 const HANDLERS: Record<string, (rpc: Rpc, account: string, object: unknown) => Promise<PaidDid>> = {
+  "customer.subscription.trial_will_end": async (rpc, account, o) => {
+    const s = o as SubLike;
+    const v = subscriptionValues(s);
+    return v ? run(rpc, "paid_trial_ending", { p_account: account, p_values: { ...v, trial_end: iso(s.trial_end) } }, "counted") : "skipped";
+  },
+  "invoice.payment_failed": async (rpc, account, o) => {
+    const v = failedValues(o as InvoiceLike);
+    return v ? run(rpc, "paid_failed", { p_account: account, p_values: v }, "applied") : "skipped";
+  },
+  "checkout.session.completed": async (rpc, account, o) => {
+    const v = sessionValues(o as SessionLike);
+    return v ? run(rpc, v.fn, { p_account: account, p_values: v.values }, "counted") : "skipped";
+  },
   "customer.subscription.created": (rpc, account, o) => applySub(rpc, account, o as SubLike),
   "customer.subscription.updated": (rpc, account, o) => applySub(rpc, account, o as SubLike),
   "customer.subscription.deleted": (rpc, account, o) => applySub(rpc, account, o as SubLike),
@@ -107,6 +182,7 @@ async function applySub(rpc: Rpc, account: string, s: SubLike): Promise<PaidDid>
 
 /** Whether an event is one of a paid newsletter's (the webhook sends the rest to meetings and forms). */
 export function isPaidEvent(e: EventLike): boolean {
+  if (e.type === "checkout.session.completed") return isOneTime((e.data.object as SessionLike).metadata);
   if (!(PAID_EVENTS as readonly string[]).includes(e.type)) return false;
   const o = e.data.object as SubLike & InvoiceLike;
   return e.type.startsWith("invoice.") ? !!invoiceValues({ ...o, amount_paid: 1 }) : !!subscriptionValues(o);

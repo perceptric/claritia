@@ -40,6 +40,14 @@ const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
 
 export const READER_LIKE = 0;
 export const READER_COMMENT = 1;
+/** The share token's link number for a Recommendations block's Join (the /j route); 0 is the post's Share. */
+export const SHARE_JOIN = 2;
+// A Recommendations block's Join link (newsletterBlocks.ts): "{{join.0a1b…}}" with 32 hex digits matches; "{{join.x}}" doesn't.
+// https://regex101.com/?regex=%5C%7B%5C%7Bjoin%5C.(%5B0-9a-f%5D%7B32%7D)%5C%7D%5C%7D&testString=%7B%7Bjoin.0123456789abcdef0123456789abcdef%7D%7D
+const JOIN_TAG = /\{\{join\.([0-9a-f]{32})\}\}/g;
+// A Referral block's link: "{{referral_link}}" matches; "{{referral_count}}" doesn't.
+// https://regex101.com/?regex=%5C%7B%5C%7Breferral_link%5C%7D%5C%7D&testString=%7B%7Breferral_link%7D%7D
+const REFERRAL_TAG = /\{\{referral_link\}\}/g;
 
 export const linkBase = (env: NodeJS.ProcessEnv = process.env) => env.APP_URL?.trim().replace(/\/+$/, "") || "https://app.tryclaritia.com";
 
@@ -71,6 +79,16 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
       .replace(/\{\{like_url\}\}/g, reader(READER_LIKE))
       .replace(/\{\{comment_url\}\}/g, reader(READER_COMMENT))
       .replace(/\{\{share_url\}\}/g, `${o.base}/s/${makeToken({ kind: "share", message: m.id, link: 0 }, o.secret)}`);
+  }
+  // A newsletter's own blocks (newsletterBlocks.ts): the reader's referral link (its path from 204's email_messages
+  // trigger), and each recommended newsletter's Join, signed with this message so the /j page knows who joins.
+  const referral = `${o.base}${typeof vars.referral_path === "string" && vars.referral_path.startsWith("/n/") ? vars.referral_path : ""}`;
+  html = html.replace(REFERRAL_TAG, esc(referral));
+  text = text.replace(REFERRAL_TAG, referral);
+  if (html.includes("{{join.") || text.includes("{{join.")) {
+    const join = `${o.base}/j/${makeToken({ kind: "share", message: m.id, link: SHARE_JOIN }, o.secret)}`;
+    html = html.replace(JOIN_TAG, (_, hex: string) => `${join}/${hex}`);
+    text = text.replace(JOIN_TAG, (_, hex: string) => `${join}/${hex}`);
   }
   // A transactional email's {{fields}} are the API call's data; every other email's are the contact's merge fields.
   const fill = m.kind === "transactional" ? fillData : fillMerge;

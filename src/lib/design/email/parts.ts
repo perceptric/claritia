@@ -45,7 +45,7 @@ export const emailPartDef = (p: EmailPartKey): EmailPartDef => EMAIL_PARTS[p] as
 export const isEmailPart = (p: unknown): p is EmailPartKey => typeof p === "string" && Object.prototype.hasOwnProperty.call(EMAIL_PARTS, p);
 
 /** The block types (Part 4.1): 17 blocks; columns are a section's layout. */
-export const BLOCK_TYPES = ["heading", "text", "button", "image", "logo", "divider", "spacer", "list", "quote", "social", "video", "product", "event", "meeting", "signature", "footer", "html"] as const;
+export const BLOCK_TYPES = ["heading", "text", "button", "image", "logo", "divider", "spacer", "list", "quote", "social", "video", "product", "event", "meeting", "signature", "footer", "html", "newsletter"] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
 /** The parts each kind of element has, first the one a click picks. */
@@ -81,6 +81,7 @@ export function emailPartsOf(kind: BlockType | "section" | "column" | "email"): 
     case "product":
       return ["card", "image", "card-title", "text", "muted", "button"];
     case "event":
+    case "newsletter":
       return ["card", "card-title", "muted", "text", "button"];
     case "signature":
       return ["text", "muted", "image"];

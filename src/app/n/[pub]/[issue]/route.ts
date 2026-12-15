@@ -37,7 +37,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
   ]);
   if (!looksLikeScanner(request.method, request.headers.get("user-agent"))) await db.rpc("post_view", { p_email: post.id });
 
-  const locked = post.web_read === "paid" && !reader?.paid;
+  // A post for a tier and up (204) counts only readers of that tier or higher; its Paywall line reads the same.
+  const paidFor = reader ? !!(await db.rpc("reader_paid_for", { p_email: post.id, p_contact: reader.contact_id })).data : false;
+  const locked = post.web_read === "paid" && !paidFor;
   const doc = locked ? (await db.from("emails").select("doc").eq("id", post.id).maybeSingle()).data : null;
   const foot = postFoot(base, p, post, {
     reader,
@@ -51,5 +53,5 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
   });
   const html = locked ? lockedHtml(teaserOf((doc as { doc: unknown } | null)?.doc)) : undefined;
   const robots: Record<string, string> = p.noindex ? { "X-Robots-Tag": "noindex" } : {};
-  return new Response(issuePage(base, p, post, { foot, head: POST_STYLE, html, top: postHead(p, post) }), { headers: { ...PAGE_HEADERS, ...robots, "Cache-Control": "private, no-store" } });
+  return new Response(issuePage(base, p, post, { foot, head: POST_STYLE, html, top: postHead(p, post), paid: paidFor }), { headers: { ...PAGE_HEADERS, ...robots, "Cache-Control": "private, no-store" } });
 }
