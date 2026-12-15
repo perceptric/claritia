@@ -314,7 +314,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
   ];
 
   return (
-    <div className="flex h-screen min-h-0 flex-col bg-paper-deep md:flex-row">
+    <div className="flex h-screen min-h-0 flex-col bg-shell md:flex-row">
       <DialogHost />
       {searching ? <CommandBar onClose={() => setSearching(false)} commands={commands} /> : null}
       {/* Side rail on wide screens, a top bar on phones */}
@@ -337,7 +337,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
         onPreload={preloadView}
         create={create}
       />
-      <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-paper md:my-2 md:mr-2 md:rounded-xl md:shadow-rest">
+      <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-card md:my-2 md:mr-2 md:rounded-xl md:shadow-rest">
         {error ? (
           <div className="border-b border-line p-3">
             <ErrorNote message={error} />

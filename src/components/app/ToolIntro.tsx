@@ -1,16 +1,43 @@
 "use client";
 
 import { Sketch, type SketchName } from "../sketches/Sketch";
+import { Drawing, type DrawingKind } from "./Drawing";
 
 // The first screen of a tool, before there's anything to show. Like Omniscient's (and Twenty's): the page stays blank,
-// with the tool's animated scene in the middle, a short two-tone title, one line under it and the button that makes
-// the first one. The one place in the app that explains; working screens hold labels, buttons and real errors only.
-// `features` is kept for older callers and no longer shown.
+// with the tool's tile drawing in the middle (`drawing`, docs/redesign-plan.md), a short title, one line under it and
+// the button that makes the first one. The one place in the app that explains; working screens hold labels, buttons
+// and real errors only. `sketch` is the older animated scene, kept for callers not moved yet. `features` is kept for
+// older callers and no longer shown.
 
 type Feature = { title: string; text: string; visual?: React.ReactNode };
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function ToolIntro({ title, lead, action, features, sketch = "cards" }: { title: string; lead?: string; action?: React.ReactNode; features?: Feature[]; sketch?: SketchName }) {
+export function ToolIntro({
+  title,
+  lead,
+  action,
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  features,
+  sketch = "cards",
+  drawing,
+  mini,
+}: {
+  title: string;
+  lead?: string;
+  action?: React.ReactNode;
+  features?: Feature[];
+  sketch?: SketchName;
+  drawing?: DrawingKind;
+  mini?: DrawingKind;
+}) {
+  if (drawing)
+    return (
+      <section className="anim-rise flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center px-6 py-12 text-center">
+        <Drawing kind={drawing} mini={mini} size={220} />
+        <h2 className="mt-6 max-w-md text-[16px] leading-6 font-medium tracking-[-0.01em] break-words text-ink">{title.replace("\n", " ")}</h2>
+        {lead ? <p className="mt-1 max-w-sm text-[13px] leading-5 break-words text-muted">{lead}</p> : null}
+        {action ? <div className="mt-5 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
+      </section>
+    );
   // A line break in the title turns the rest gray.
   const [first, rest = ""] = title.split("\n");
   return (

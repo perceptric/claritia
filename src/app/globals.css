@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
-/* Brand (docs/brand.md and the Claritia design system): the calm style, after zite.com. Inter for every word, a light
-   gray shell with a white page panel, soft ring shadows in place of borders, a dark gray primary button and Claritia
-   green as the one signal. Buttons, chips and toggles are pills, status tags 6px, inputs 8px, cards 10px to 12px, the
+/* Brand (docs/brand.md, version 5, docs/redesign-plan.md): Omniscient's black and white. Inter for every word, a white
+   shell with the page as one white raised panel, soft ring shadows in place of borders, black for the one primary
+   button, the open sidebar link, picked tabs and focus, and Claritia green only for the mark and live states. Buttons, chips and toggles are pills, status tags 6px, inputs 8px, cards 10px to 12px, the
    page panel and dialogs 16px. Screens use these tokens, never a hex. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -10,7 +10,7 @@
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Surfaces and text: gray shell, white panel, near-black ink, plain grays */
+  /* Surfaces and text: white shell, white panel, near-black ink, plain grays */
   --color-paper: #fafafa;
   --color-paper-deep: #f5f5f5;
   --color-card: #ffffff;
@@ -25,6 +25,8 @@
   --color-line-light: #f2f2f2;
   --color-hover: rgb(15 15 15 / 0.04);
   --color-scrim: rgb(23 23 23 / 0.24);
+  /* The shell under the sidebar and the page panel: white, like Omniscient (docs/redesign-plan.md) */
+  --color-shell: #ffffff;
 
   /* Older names, kept so every screen follows along */
   --color-panel: var(--color-card);
@@ -55,8 +57,8 @@
   --color-rose: #b42318;
   --color-rose-wash: #fdecea;
 
-  /* The primary action: a dark gray pill with a crisp ring */
-  --color-brand: #333333;
+  /* The primary action, the open link, picked tabs and focus: black */
+  --color-brand: #0a0a0a;
   --color-brand-hover: #262626;
   --color-on-brand: #ffffff;
   --color-brand-soft: var(--color-paper-deep);
@@ -89,10 +91,10 @@
   --shadow-chip: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.06);
   --shadow-pill: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.08);
   --shadow-outline: 0 0 0 1px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.16);
-  --shadow-primary: 0 0 0 1px rgb(0 0 0 / 0.8), 0 1px 3px rgb(0 0 0 / 0.4), 1px 4px 8px rgb(0 0 0 / 0.12);
+  --shadow-primary: 0 0 0 1px #0a0a0a, 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 10px -2px rgb(0 0 0 / 0.18);
   --shadow-input: 0 0 0 1px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.16);
   --shadow-input-hover: 0 0 0 1px rgb(0 0 0 / 0.18), 0 1px 3px rgb(0 0 0 / 0.16);
-  --shadow-focus: 0 0 0 1px #0c8c5e, 0 1px 3px rgb(0 0 0 / 0.16), 0 0 0 3px rgb(12 140 94 / 0.18);
+  --shadow-focus: 0 0 0 1px #0a0a0a, 0 1px 3px rgb(0 0 0 / 0.16), 0 0 0 3px rgb(10 10 10 / 0.12);
   --shadow-error: 0 0 0 1px rgb(220 38 38 / 0.6), 0 1px 3px rgb(0 0 0 / 0.16), 0 0 0 3px rgb(220 38 38 / 0.12);
   --shadow-menu: 0 12px 32px -6px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(111 107 107 / 0.1), 0 1px 3px rgb(63 70 75 / 0.1);
   --shadow-modal: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 6px 6px -3px rgb(0 0 0 / 0.04), 0 12px 12px -6px rgb(0 0 0 / 0.03), 0 24px 24px -12px rgb(0 0 0 / 0.02), 0 32px 64px -16px rgb(0 0 0 / 0.18);
@@ -154,7 +156,8 @@
   --shadow-primary: 0 0 0 1px rgb(255 255 255 / 0.9), 0 1px 3px rgb(0 0 0 / 0.5);
   --shadow-input: 0 0 0 1px rgb(255 255 255 / 0.14), 0 1px 3px rgb(0 0 0 / 0.5);
   --shadow-input-hover: 0 0 0 1px rgb(255 255 255 / 0.24), 0 1px 3px rgb(0 0 0 / 0.5);
-  --shadow-focus: 0 0 0 1px #0c8c5e, 0 0 0 3px rgb(12 140 94 / 0.35);
+  --shadow-focus: 0 0 0 1px #f5f5f0, 0 0 0 3px rgb(245 245 240 / 0.25);
+  --color-shell: #161614;
   --shadow-error: 0 0 0 1px rgb(248 113 113 / 0.7), 0 0 0 3px rgb(248 113 113 / 0.18);
   --shadow-menu: 0 12px 32px -6px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.1);
   --shadow-modal: 0 24px 48px -12px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.1);
@@ -162,7 +165,7 @@
 
 html,
 body {
-  background: var(--color-paper-deep);
+  background: var(--color-shell);
   color: var(--color-text);
   font-size: 14px;
   letter-spacing: -0.006em;
@@ -190,9 +193,9 @@ body {
 
 @layer base {
   :focus-visible {
-    outline: 1px solid var(--color-signal);
+    outline: 1px solid var(--color-brand);
     outline-offset: 1px;
-    box-shadow: 0 0 0 4px rgb(12 140 94 / 0.18);
+    box-shadow: 0 0 0 4px rgb(10 10 10 / 0.1);
   }
   /* Fill-in fields keep their resting look while typing: no ring or outline. Buttons, links and other controls keep
      the ring above. :where() keeps this at zero weight, so the booking page and customers' forms keep their own. */

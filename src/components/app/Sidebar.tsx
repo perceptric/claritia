@@ -203,7 +203,7 @@ export function Sidebar(p: SidebarProps) {
     <div className={`relative shrink-0 transition-[width] duration-200 md:h-full ${pinned ? "md:w-60" : "md:w-[68px]"}`}>
     <aside
       {...peekOn}
-      className={`flex flex-col gap-2.5 p-3 transition-[width] duration-200 md:absolute md:inset-y-0 md:left-0 md:z-40 md:py-4 ${wide ? "md:w-60" : "md:w-[68px]"} ${peek && !pinned ? "bg-paper-deep md:border-r md:border-line" : ""}`}
+      className={`flex flex-col gap-2.5 p-3 transition-[width] duration-200 md:absolute md:inset-y-0 md:left-0 md:z-40 md:py-4 ${wide ? "md:w-60" : "md:w-[68px]"} ${peek && !pinned ? "bg-shell md:shadow-[1px_0_0_var(--color-line)]" : ""}`}
     >
       {/* The mark and the name, never cut; the workspace on its own line, in full. Folded to icons: the mark alone. */}
       <div className={`flex flex-col gap-1 px-2 ${md("md:items-center")}`}>
@@ -260,9 +260,9 @@ export function Sidebar(p: SidebarProps) {
                 aria-label={rail ? SECTION_LABEL[sec] : undefined}
                 title={rail ? SECTION_LABEL[sec] : undefined}
                 onClick={() => toggleSection(sec)}
-                className={`hidden h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] md:flex ${md("md:justify-center")} ${lit ? "bg-card font-medium text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
+                className={`hidden h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] md:flex ${md("md:justify-center")} ${lit ? "bg-card font-medium text-ink shadow-chip" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
               >
-                <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center ${lit ? "text-signal" : "text-muted"}`}>
+                <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center ${lit ? "text-ink" : "text-muted"}`}>
                   {sec === "meetings" ? <CalendarIcon size={14} /> : <Mail size={14} />}
                 </span>
                 <span className={`whitespace-nowrap ${md("md:hidden")}`}>{SECTION_LABEL[sec]}</span>
@@ -270,7 +270,7 @@ export function Sidebar(p: SidebarProps) {
                   <ChevronDown size={13} />
                 </span>
               </button>
-              <span className={`contents ${shut ? "md:hidden" : rail ? "" : "md:ml-[18px] md:flex md:flex-col md:gap-[1px] md:border-l md:border-line md:pl-[6px]"}`}>{items.map(link)}</span>
+              <span className={`contents ${shut ? "md:hidden" : rail ? "" : "md:flex md:flex-col md:gap-[1px] md:[&>a]:pl-[38px]"}`}>{items.map(link)}</span>
             </span>
           );
         })}
@@ -320,9 +320,9 @@ function NavLink({ n, on, count, dot, navigate, icon, preload, rail }: { n: NavI
       onFocus={preload ? () => preload(n.route as Route) : undefined}
       aria-current={on ? "page" : undefined}
       title={n.label}
-      className={`flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-card font-medium text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
+      className={`flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-brand font-medium text-on-brand" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
     >
-      <span aria-hidden="true" className={`relative flex size-5 shrink-0 items-center justify-center ${on ? "text-signal" : "text-muted"}`}>
+      <span aria-hidden="true" className={`relative flex size-5 shrink-0 items-center justify-center ${on ? "text-on-brand" : "text-muted"}`}>
         {glyph}
         {dot && rail ? <span className="absolute -top-0.5 -right-0.5 hidden size-1.5 rounded-full bg-butter md:block" /> : null}
       </span>
