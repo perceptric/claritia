@@ -64,6 +64,9 @@ export const FEATURES = {
   // Integrations: the tools leads go to and come from (Settings › Integrations, form › Sync), Slack included
   integrations: "starter",
   salesforce: "business",
+  // Newsletter posts (207): each reader's time zone, and content A/B tests
+  post_local_time: "starter",
+  post_content_test: "pro",
 } as const satisfies Record<string, PlanId>;
 export type Feature = keyof typeof FEATURES;
 
@@ -87,6 +90,8 @@ const LOCK_WORDS: Record<Feature, { name: string; many?: boolean }> = {
   routing: { name: "Routing by answer" },
   integrations: { name: "Integrations", many: true },
   salesforce: { name: "Salesforce" },
+  post_local_time: { name: "Sending in each reader's time zone" },
+  post_content_test: { name: "Content tests", many: true },
 };
 
 /** The one line for a locked feature: "Meeting polls are on Starter and up.", "Salesforce is on Business." */

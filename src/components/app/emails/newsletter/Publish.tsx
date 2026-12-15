@@ -17,10 +17,13 @@ import { DatePick, isoDay } from "../../DatePick";
 import { Select } from "../../Select";
 import { toast } from "../../Toaster";
 import { Button, ErrorNote, errorText, Input, invalidate, Loading, must, Page, postJson, Segmented, useQuery } from "../../ui";
+import { usePlan } from "../../PlanLock";
+import { localTimeReady } from "@/lib/newsletters/postTest";
 import { buildDoc, filled, type CanvasKit } from "../canvas/preview";
 import { IssueChecks } from "../IssueChecks";
 import { copyText, n, overviewKey } from "../newsletterParts";
 import { homeKey, postsKey, whenWords, type HomeNumbers } from "./data";
+import { LocalTimeBox, startTest, testBody, testProblem, TestRow, useContentCopy, type TestState } from "./PostTest";
 import type { ShellProps } from "./Shell";
 
 type Row = { id: string; subject: string; preheader: string | null; doc: unknown; status: string; html: string | null };
@@ -92,6 +95,11 @@ export function PublishScreen(props: ShellProps & { post: string }) {
   const [day, setDay] = useState(() => isoDay(new Date(Date.now() + DAY_MS)));
   const [time, setTime] = useState("09:00");
   const [fromName, setFromName] = useState<string | null>(null);
+  const [test, setTest] = useState<TestState>(startTest);
+  const [local, setLocal] = useState(false);
+  const plan = usePlan(sb, ws.id).data ?? null;
+  const copy = useContentCopy(props).data ?? null;
+  const zone = useQuery(`send_zone:${ws.id}`, async () => (must(await sb.from("send_settings").select("timezone").eq("workspace_id", ws.id).maybeSingle()) as { timezone?: string | null } | null)?.timezone || "UTC");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const r = row.data;
@@ -112,11 +120,14 @@ export function PublishScreen(props: ShellProps & { post: string }) {
   const name = fromName ?? sender.data?.from_name ?? pub.name;
   const check = sendCheck(doc, r.subject);
   const sendAt = !web && when === "later" ? new Date(`${day}T${time}:00`) : null;
+  const localTime = sendAt && local && !test.on ? `${day}T${time}` : null;
   const problems = [
     !r.subject.trim() && "Add a title first.",
     check.stops[0],
     !web && sender.loaded && !domains.length && "Add a verified domain in Settings › Sending first, or publish to the site only.",
     sendAt && sendAt.getTime() < Date.now() + SOON_MS && "Pick a time in the future.",
+    !web && testProblem(test, r.subject, copy),
+    localTime && !localTimeReady(localTime, zone.data ?? "UTC") && "Pick a time at least 30 hours ahead.",
   ];
   const problem = problems.find((p): p is string => !!p) ?? "";
   const back = { label: "Edit", onClick: () => navigate("emails", `${base}/write/${r.id}`) };
@@ -161,6 +172,8 @@ export function PublishScreen(props: ShellProps & { post: string }) {
         sendAt: sendAt ? sendAt.toISOString() : null,
         fromName: name.trim(),
         fromEmail,
+        test: web ? null : testBody(test, copy),
+        localTime,
       });
       invalidate(postsKey(pub.topic_id));
       invalidate(homeKey(pub.topic_id));
@@ -218,7 +231,20 @@ export function PublishScreen(props: ShellProps & { post: string }) {
                   <Select<string> ariaLabel="Time" value={time} onChange={setTime} options={TIMES.map((t) => ({ value: t, label: timeWords(t) }))} menuWidth={140} className="h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input" />
                 </div>
               ) : null}
+              {when === "later" ? <LocalTimeBox on={local} onChange={setLocal} plan={plan} testOn={test.on} /> : null}
             </Group>
+          ) : null}
+          {!web ? (
+            <TestRow
+              {...props}
+              title={r.subject}
+              readers={pick.audience === "paid" ? (h?.paid ?? 0) : (h?.subscribers ?? pub.subscribers)}
+              plan={plan}
+              local={!!localTime}
+              value={test}
+              onChange={setTest}
+              copy={copy}
+            />
           ) : null}
           {!web && domains.length ? (
             <Group title="From">
