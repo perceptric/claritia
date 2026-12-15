@@ -1,5 +1,6 @@
 // Email round 3, E1 and E2, in a real browser (docs/email-unify-plan.md; scripts/emails/entry.tsx): the import panel's
-// padding and checkbox, Audiences' columns, sorting, editing in place, the Columns menu and Add person; the
+// padding and checkbox, Audiences' column of views, columns, sorting, editing in place, the Columns menu, the
+// nomatch search and Add person; the
 // automation editor's deleted-form trigger, problems in words on the cards, the Delay's number fields and time picker.
 //   node scripts/emails-check.ts   (SHOTS=<dir> saves screenshots)
 
@@ -42,43 +43,49 @@ try {
   await p.goto(`${base}/?view=audiences`);
   await p.locator("tr[data-person]").first().waitFor();
   const heads = await p.locator("thead th").allInnerTexts();
-  check(["First name", "Last name", "Email", "Phone", "Email status", "Came from", "Lists", "Added", "Last email"].every((h) => heads.some((x) => x.trim().startsWith(h))), `the table has its columns (${heads.map((h) => h.trim()).filter(Boolean).join(", ")})`);
-  check((await p.locator('tr[data-person="lee@acme.com"]').innerText()).includes("+1 415 555 0142"), "phone shows in its own column");
+  check(["Name", "Status", "Tags", "Source", "Added"].every((h) => heads.some((x) => x.trim().startsWith(h))), `the table has the demo's columns (${heads.map((h) => h.trim()).filter(Boolean).join(", ")})`);
   check((await p.locator('input[type="checkbox"]').count()) === 0, "no browser checkboxes on the page");
-  // Sorting.
-  await p.locator("thead button", { hasText: "First name" }).click();
-  await p.waitForTimeout(200);
-  const firsts = await p.locator("tbody tr [data-edit-cell='first_name']").allInnerTexts();
-  check(firsts.join(",") === "Ana,Lee,Add", `First name sorts A to Z with empty last (${firsts.join(",")})`);
-  const sorted = (await calls()).filter((c) => c.fn === "audience_people").at(-1)!;
-  check(sorted.body.p_sort === "first" && sorted.body.p_desc === false, "the sort goes to the database");
-  // Edit in place.
-  await p.locator('tr[data-person="ben@ortiz.dev"] [data-edit-cell="first_name"]').click();
-  await p.keyboard.type("Ben");
-  await p.keyboard.press("Enter");
-  await p.waitForTimeout(250);
-  const upd = (await calls()).filter((c) => c.fn === "audience_person_update").at(-1);
-  check(!!upd && (upd.body.p_patch as Record<string, string>).first_name === "Ben", "Enter saves the first name");
-  check((await p.locator('tr[data-person="ben@ortiz.dev"] [data-edit-cell="first_name"]').innerText()) === "Ben", "the new name shows in the row");
-  await p.locator('tr[data-person="lee@acme.com"] [data-edit-cell="phone"]').click();
-  await p.keyboard.type("999");
-  await p.keyboard.press("Escape");
-  check((await p.locator('tr[data-person="lee@acme.com"] [data-edit-cell="phone"]').innerText()) === "+1 415 555 0142", "Escape leaves without saving");
+  check((await p.getByRole("navigation", { name: "Views" }).getByRole("button", { name: /Test/ }).count()) === 1, "lists sit in the column of views");
   // Columns menu.
   await p.getByRole("button", { name: "Columns" }).click();
   await p.getByRole("checkbox", { name: "Phone" }).click();
   await p.getByRole("checkbox", { name: "Title" }).click();
+  check((await p.getByRole("menuitem", { name: "Manage fields" }).count()) === 1, "the Columns menu ends with Manage fields");
   await p.keyboard.press("Escape");
   const heads2 = (await p.locator("thead th").allInnerTexts()).map((h) => h.trim());
-  check(!heads2.includes("Phone") && heads2.some((h) => h.startsWith("Title")), "Columns hides Phone and shows Title");
+  check(heads2.some((h) => h.startsWith("Phone")) && heads2.some((h) => h.startsWith("Title")), "Columns shows Phone and Title");
+  check((await p.locator('tr[data-person="lee@acme.com"]').innerText()).includes("+1 415 555 0142"), "phone shows in its own column");
   await p.reload();
   await p.locator("tr[data-person]").first().waitFor();
   check((await p.locator("thead th").allInnerTexts()).some((h) => h.trim().startsWith("Title")), "the columns picked are kept after a reload");
+  // Sorting.
+  await p.locator("thead button", { hasText: "Name" }).click();
+  await p.waitForTimeout(200);
+  const names = await p.locator("tbody tr td:nth-child(2) button").allInnerTexts();
+  check(names.join(",") === "Ana Diaz,Lee Park,Ortiz", `Name sorts A to Z by first name with empty last (${names.join(",")})`);
+  const sorted = (await calls()).filter((c) => c.fn === "audience_people").at(-1)!;
+  check(sorted.body.p_sort === "first" && sorted.body.p_desc === false, "the sort goes to the database");
+  // Edit in place.
+  await p.locator('tr[data-person="ben@ortiz.dev"] [data-edit-cell="title"]').click();
+  await p.keyboard.type("Founder");
+  await p.keyboard.press("Enter");
+  await p.waitForTimeout(250);
+  const upd = (await calls()).filter((c) => c.fn === "audience_person_update").at(-1);
+  check(!!upd && (upd.body.p_patch as Record<string, string>).title === "Founder", "Enter saves the title");
+  check((await p.locator('tr[data-person="ben@ortiz.dev"] [data-edit-cell="title"]').innerText()) === "Founder", "the new title shows in the row");
+  await p.locator('tr[data-person="lee@acme.com"] [data-edit-cell="phone"]').click();
+  await p.keyboard.type("999");
+  await p.keyboard.press("Escape");
+  check((await p.locator('tr[data-person="lee@acme.com"] [data-edit-cell="phone"]').innerText()) === "+1 415 555 0142", "Escape leaves without saving");
   // Search by phone.
   await p.getByLabel("Search people").fill("(415) 555");
   await p.waitForTimeout(300);
   check((await p.locator("tr[data-person]").count()) === 1, "search finds a person by phone");
-  await p.getByLabel("Search people").fill("");
+  await p.getByLabel("Search people").fill("nobody-matches-this");
+  await p.getByText("No matches", { exact: true }).waitFor();
+  check((await p.getByText("No one in Everyone fits these filters.").count()) === 1, "a search with no results says no one fits");
+  if (shots) await p.screenshot({ path: `${shots}/emails-audiences-nomatch.png` });
+  await p.getByRole("button", { name: "Clear filters" }).click();
   // Add person.
   await p.getByRole("button", { name: "Add person" }).click();
   const sheet = p.getByRole("dialog");
@@ -96,7 +103,7 @@ try {
   check((await p.getByRole("status").innerText()).includes("Person added"), "a line says the person was added");
   check((await p.locator('tr[data-person="mai@lotus.vn"]').count()) === 1, "the new person shows in the table");
   // Edit sheet from the email.
-  await p.locator('tr[data-person="ana@northwind.io"] td button', { hasText: "ana@northwind.io" }).click();
+  await p.locator('tr[data-person="ana@northwind.io"] td button', { hasText: "Ana Diaz" }).click();
   await p.getByRole("dialog").getByLabel("Country").fill("1x");
   await p.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   check((await p.getByRole("dialog").getByRole("alert").innerText()).includes("two-letter"), "a country that isn't a code says so");
@@ -104,9 +111,8 @@ try {
   if (shots) await p.screenshot({ path: `${shots}/emails-audiences.png` });
 
   // Import panel: padding and its checkbox.
-  await p.getByLabel("Show", { exact: true }).click();
-  await p.getByRole("option", { name: /Test/ }).click();
-  await p.getByRole("button", { name: "Import CSV" }).click();
+  await p.getByRole("navigation", { name: "Views" }).getByRole("button", { name: /Test/ }).click();
+  await p.getByRole("button", { name: "Import", exact: true }).click();
   const imSheet = p.getByRole("dialog");
   // Measured once the panel has finished sliding in.
   await p.waitForTimeout(600);

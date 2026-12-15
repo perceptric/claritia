@@ -1,12 +1,14 @@
 "use client";
 
-// Audiences' columns (docs/email-unify-plan.md, E2): First name, Last name and Email always show; Phone, Title, Country,
-// Lists, Added and Last email can be hidden (kept on this computer). A click on a name, phone, title or country edits
-// it in place (Enter saves, Escape leaves); the person's sheet edits them all, and adds one person by hand.
+// Audiences' columns (docs/redesign-plan.md R2): Name (the person's name over their email) always shows; Status,
+// Tags, Source and Added show to start with; Email check, Lists, Phone, Title, Country, Last email and each custom
+// field can be shown too (kept on this computer). The Columns menu ends with Manage fields (Settings › Fields). A
+// click on a phone, title or country edits it in place (Enter saves, Escape leaves); the person's sheet edits them
+// all, and adds one person by hand.
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
-import { Settings } from "../../Icons";
+import { Columns, Search, Settings } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { Sheet } from "../Sheet";
 import {
@@ -14,38 +16,49 @@ import {
   Checkbox,
   ErrorNote,
   errorText,
+  IconButton,
   Input,
   must,
   postJson,
 } from "../ui";
 
-export type ColKey =
+type BuiltIn =
+  | "status"
+  | "tags"
+  | "source"
+  | "added"
+  | "check"
+  | "lists"
   | "phone"
   | "title"
   | "country"
-  | "lists"
-  | "added"
   | "last_email";
-export const OPTIONAL: { key: ColKey; label: string }[] = [
+/** A built-in column, or a custom field's (`f:` and its key). */
+export type ColKey = BuiltIn | `f:${string}`;
+export const OPTIONAL: { key: BuiltIn; label: string }[] = [
+  { key: "status", label: "Status" },
+  { key: "tags", label: "Tags" },
+  { key: "source", label: "Source" },
+  { key: "added", label: "Added" },
+  { key: "check", label: "Email check" },
+  { key: "lists", label: "Lists" },
   { key: "phone", label: "Phone" },
   { key: "title", label: "Title" },
   { key: "country", label: "Country" },
-  { key: "lists", label: "Lists" },
-  { key: "added", label: "Added" },
   { key: "last_email", label: "Last email" },
 ];
-const DEFAULT: ColKey[] = ["phone", "lists", "added", "last_email"];
-const KEY = "claritia:audience-cols";
+const DEFAULT: ColKey[] = ["status", "tags", "source", "added"];
+const KEY = "claritia:audience-columns";
+const isCol = (k: unknown): k is ColKey =>
+  typeof k === "string" &&
+  (k.startsWith("f:") || OPTIONAL.some((o) => o.key === k));
 
 /** The optional columns shown, kept on this computer. */
 export function useColumns(): [Set<ColKey>, (k: ColKey) => void] {
   const [on, setOn] = useState<Set<ColKey>>(() => {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as unknown;
-      if (Array.isArray(raw))
-        return new Set(
-          raw.filter((k): k is ColKey => OPTIONAL.some((o) => o.key === k)),
-        );
+      if (Array.isArray(raw)) return new Set(raw.filter(isCol));
     } catch {}
     return new Set(DEFAULT);
   });
@@ -62,41 +75,79 @@ export function useColumns(): [Set<ColKey>, (k: ColKey) => void] {
   return [on, toggle];
 }
 
+/** The search box over a table: a magnifier, then the words. */
+export function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
+  return (
+    <label className="flex h-8 min-w-0 flex-[0_1_240px] items-center gap-2 rounded-md bg-card px-2.5 text-muted shadow-input">
+      <Search size={14} />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={label}
+        aria-label={label}
+        className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
+      />
+    </label>
+  );
+}
+
+/** The Columns button and its menu: built-in columns, then custom fields, then Manage fields. */
 export function ColumnsMenu({
   on,
   toggle,
+  fields,
+  onManage,
 }: {
   on: Set<ColKey>;
   toggle: (k: ColKey) => void;
+  fields: { key: string; label: string }[];
+  onManage: () => void;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const all: { key: ColKey; label: string }[] = [
+    ...OPTIONAL,
+    ...fields.map((f) => ({ key: `f:${f.key}` as const, label: f.label })),
+  ];
   return (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
+      <IconButton
+        label="Columns"
         aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        className="rounded-sm"
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
       >
-        <Settings size={13} /> Columns
-      </Button>
+        <Columns size={16} />
+      </IconButton>
       {anchor ? (
-        <Popover anchor={anchor} onClose={() => setAnchor(null)} width={200}>
-          <div
-            role="menu"
-            aria-label="Columns"
-            className="flex flex-col gap-0.5 p-1.5"
-          >
-            {OPTIONAL.map((o) => (
+        <Popover anchor={anchor} onClose={() => setAnchor(null)} width={232}>
+          <div role="menu" aria-label="Columns" className="flex flex-col p-1">
+            <span className="px-2 py-1.5 text-[12px] font-medium text-muted">
+              Columns
+            </span>
+            {all.map((o) => (
               <Checkbox
                 key={o.key}
                 on={on.has(o.key)}
                 onChange={() => toggle(o.key)}
-                className="w-full rounded-md px-2 py-1.5 hover:bg-hover"
+                className="min-h-8 w-full rounded-md px-2 py-1.5 hover:bg-hover"
               >
                 {o.label}
               </Checkbox>
             ))}
+            <hr className="mx-1 my-1 border-0 border-t border-line" />
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAnchor(null);
+                onManage();
+              }}
+              className="flex min-h-8 items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-ink hover:bg-hover"
+            >
+              <Settings size={14} /> Manage fields
+            </button>
           </div>
         </Popover>
       ) : null}
