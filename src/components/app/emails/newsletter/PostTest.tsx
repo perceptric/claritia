@@ -53,7 +53,7 @@ export function TestRow(
   const set = (p: Partial<TestState>) => onChange({ ...t, ...p });
   const max = maxSubjects(plan ?? "business");
   const versions = t.kind === "content" ? MIN_VERSIONS : t.subjects.length + 1;
-  const contentOk = !plan || allows(plan, "post_content_test");
+  const contentOk = !plan || allows(plan, "ab_content");
   const writeB = async () => {
     setBusy(true);
     setError("");
@@ -109,7 +109,7 @@ export function TestRow(
               </Button>
             </div>
           ) : null}
-          {t.kind === "content" && !contentOk ? <PlanLock feature="post_content_test" /> : null}
+          {t.kind === "content" && !contentOk ? <PlanLock feature="ab_content" /> : null}
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[13px] text-ink">Pick the winner after</span>
             <Select<number> ariaLabel="Test time" value={t.minutes} onChange={(minutes) => set({ minutes })} options={MINUTE_OPTIONS} menuWidth={160} className="h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input" />
@@ -127,13 +127,13 @@ export function TestRow(
 
 /** "At this time in each reader's time zone", under When › Later. */
 export function LocalTimeBox({ on, onChange, plan, testOn }: { on: boolean; onChange: (v: boolean) => void; plan: string | null; testOn: boolean }) {
-  const locked = !!plan && !allows(plan, "post_local_time");
+  const locked = !!plan && !allows(plan, "local_time");
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <Checkbox on={on && !locked && !testOn} onChange={onChange} disabled={locked || testOn}>
         At this time in each reader&apos;s time zone
       </Checkbox>
-      {locked ? <PlanLock feature="post_local_time" /> : null}
+      {locked ? <PlanLock feature="local_time" /> : null}
       {!locked && testOn ? <p className="text-[12.5px] text-muted">Not with an A/B test.</p> : null}
     </div>
   );

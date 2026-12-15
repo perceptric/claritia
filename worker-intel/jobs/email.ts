@@ -122,6 +122,16 @@ export async function sendRound(sender: Sender, batch: Claimed[], render: (m: Cl
   return [...results, ...(await alone)];
 }
 
+// An active tracking domain's address: "https://t.acme.com" matches; "https://t.acme.com/x" and "http://t.acme.com" don't.
+// https://regex101.com/?regex=%5Ehttps%3A%5C%2F%5C%2F%5Ba-z0-9.-%5D%2B%24&testString=https%3A%2F%2Ft.acme.com%0Ahttps%3A%2F%2Ft.acme.com%2Fx
+const TRACKING_BASE = /^https:\/\/[a-z0-9.-]+$/;
+
+/** The workspace's active tracking domain (K20, tracking_base in 205), else the app's address; a failed read too. */
+export async function trackingBase(rpc: Rpc, ws: string, fallback: string): Promise<string> {
+  const b = await call<string | null>(rpc, "tracking_base", { p_ws: ws }).catch(() => null);
+  return typeof b === "string" && TRACKING_BASE.test(b) ? b : fallback;
+}
+
 export const send =
   (rpc: Rpc, o: SendOpts): Handler =>
   async (job, signal) => {
@@ -129,6 +139,8 @@ export const send =
     if (!ws) throw new JobError("send needs a workspace", { retry: false });
     if (!o.sender) throw new JobError(NOT_SET, { retry: false });
     const sender = o.sender;
+    // Links and the open pixel on the workspace's tracking domain while it's active (read once a job).
+    const base = await trackingBase(rpc, ws, o.base);
     const sleep = o.sleep ?? ((ms: number) => sleepFor(ms));
     const until = Date.now() + (o.roundMs ?? 50_000);
     let limit = 14;
@@ -144,7 +156,7 @@ export const send =
       if (!batch?.length) return;
       limit = batch[0].per_second || limit;
       // A failure to record an answer leaves the message 'sending'; send_claim turns it 'unknown', never resent.
-      const render = (m: Claimed) => renderMessage(m, { base: o.base, secret: o.secret });
+      const render = (m: Claimed) => renderMessage(m, { base, secret: o.secret });
       const own = await mailboxRound(rpc, ws, batch, render, o);
       const results = [...own.results, ...(own.rest.length ? await sendRound(sender, own.rest, render) : [])];
       await call(rpc, "send_done_many", { p_rows: results.map((r) => ({ id: r.id, outcome: r.outcome, provider_id: r.providerId, error: r.error, delay_s: r.delayS ?? 60 })) });

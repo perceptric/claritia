@@ -7,6 +7,7 @@ import { notePage, PAGE_HEADERS, esc } from "@/lib/newsletters/archive";
 import { homePath, subscribePath } from "@/lib/newsletters/paths";
 import { makeJoined } from "@/lib/newsletters/reader";
 import { cleanCode, seeOther, sendConfirm, type SubscribeAnswer } from "@/lib/newsletters/readerRoutes";
+import { cameFrom } from "@/lib/newsletters/cameFrom";
 import { isUuid } from "@/lib/uuid";
 
 // Signing up to a newsletter (docs/newsletter-plan.md N3, docs/newsletter-v2-plan.md W2.2), from the archive's box,
@@ -84,6 +85,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ pub
   });
   if (error) return error.message.includes("not found") ? reply(404, "Not found", "This newsletter isn't here.", false) : reply(500, "Something went wrong", "Try again in a minute.", false);
   const r = data as SubscribeAnswer;
+  // Where they came from (Stats): the form's page address, else the Referer; our own host isn't a site. Best effort.
+  const from = cameFrom(fields.page || request.headers.get("referer"));
+  if (r.contact_id && (from.site || Object.keys(from.utm).length)) {
+    const site = from.site && from.site !== new URL(base).hostname ? from.site : null;
+    await db.rpc("newsletter_came_from", { p_slug: pub, p_contact: r.contact_id, p_site: site, p_utm: from.utm });
+  }
   if (!(await sendConfirm(db, base, r, info))) return reply(500, "Something went wrong", "Try again in a minute.", false);
   // After signup: the owner's page, for a form on a site (the JSON answer names it for scripts).
   const after = info.after_signup;

@@ -64,9 +64,16 @@ export const FEATURES = {
   // Integrations: the tools leads go to and come from (Settings › Integrations, form › Sync), Slack included
   integrations: "starter",
   salesforce: "business",
-  // Newsletter posts (207): each reader's time zone, and content A/B tests
-  post_local_time: "starter",
-  post_content_test: "pro",
+  // Newsletters v4 (docs/transactional-newsletter-v4-plan.md K21; plan_feature_rank in 205)
+  rss: "starter",
+  local_time: "starter",
+  newsletter_domain: "starter",
+  ab_content: "pro",
+  stats_cohorts: "pro",
+  custom_css: "pro",
+  link_edit: "pro",
+  tracking_domain: "pro",
+  inbox_health: "pro",
 } as const satisfies Record<string, PlanId>;
 export type Feature = keyof typeof FEATURES;
 
@@ -90,9 +97,25 @@ const LOCK_WORDS: Record<Feature, { name: string; many?: boolean }> = {
   routing: { name: "Routing by answer" },
   integrations: { name: "Integrations", many: true },
   salesforce: { name: "Salesforce" },
-  post_local_time: { name: "Sending in each reader's time zone" },
-  post_content_test: { name: "Content tests", many: true },
+  rss: { name: "RSS to email" },
+  local_time: { name: "Sending in each reader's time zone" },
+  newsletter_domain: { name: "A custom domain for your newsletter" },
+  ab_content: { name: "Content A/B tests", many: true },
+  stats_cohorts: { name: "Engagement groups and cohorts", many: true },
+  custom_css: { name: "Custom CSS" },
+  link_edit: { name: "Editing links after sending" },
+  tracking_domain: { name: "A custom tracking domain" },
+  inbox_health: { name: "Inbox health" },
 };
+
+/** Newsletter amounts by plan (K21; newsletter_caps in 205). welcomeEmails null means no limit. */
+export const NEWSLETTER_CAPS: Record<PlanId, { subjectVersions: number; welcomeEmails: number | null }> = {
+  free: { subjectVersions: 2, welcomeEmails: 1 },
+  starter: { subjectVersions: 4, welcomeEmails: 5 },
+  pro: { subjectVersions: 5, welcomeEmails: null },
+  business: { subjectVersions: 5, welcomeEmails: null },
+};
+export const newsletterCaps = (plan: string | null | undefined) => NEWSLETTER_CAPS[planById(plan).id];
 
 /** The one line for a locked feature: "Meeting polls are on Starter and up.", "Salesforce is on Business." */
 export function lockLine(f: Feature): string {

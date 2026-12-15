@@ -60,11 +60,11 @@ test("each version's share and the suggested audience follow Kit's numbers", () 
 test("titles per plan match post_test_max: Free 2, Starter 4, Pro and up 5", () => {
   assert.deepEqual(["free", "starter", "pro", "team", "business", null].map(maxSubjects), [TWO, FOUR, FIVE, FIVE, FIVE, TWO]);
   assert.ok(SQL.includes("case plan_rank(p_plan) when 0 then 2 when 1 then 4 else 5 end"), "post_test_max holds the same");
-  assert.equal(allows("starter", "post_local_time"), true);
-  assert.equal(allows("free", "post_local_time"), false);
-  assert.equal(allows("starter", "post_content_test"), false);
-  assert.equal(allows("pro", "post_content_test"), true);
-  assert.equal(lockLine("post_content_test"), "Content tests are on Pro and up.");
+  assert.equal(allows("starter", "local_time"), true);
+  assert.equal(allows("free", "local_time"), false);
+  assert.equal(allows("starter", "ab_content"), false);
+  assert.equal(allows("pro", "ab_content"), true);
+  assert.equal(lockLine("ab_content"), "Content A/B tests are on Pro and up.");
   assert.ok(SQL.includes("Content tests are on Pro and up"), "the database says the same");
 });
 

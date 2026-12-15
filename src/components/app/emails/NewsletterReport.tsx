@@ -9,9 +9,11 @@
 import { useState } from "react";
 import { X } from "../../Icons";
 import { Select } from "../Select";
-import { Badge, Button, ErrorNote, errorText, Input, Loading, must, Page, Segmented, Td, Th, useDebounced, useQuery, type ViewProps } from "../ui";
-import { Card, n, pct, type Pub } from "./newsletterParts";
+import { Badge, Button, ErrorNote, errorText, Input, invalidate, Loading, must, Page, Segmented, Td, Th, useDebounced, useQuery, type ViewProps } from "../ui";
+import { useNow } from "../meetings/parts";
+import { Card, n, overviewKey, pct, shortDay, type Pub } from "./newsletterParts";
 import { PostExtras } from "./newsletter/PostReport";
+import { ReportLinks, ReportPeople } from "./ReportMore";
 
 type Kind = "delivered" | "opened" | "clicked" | "unsubscribed" | "complained" | "bounced";
 type Counts = Record<Kind | "sent" | "bot_opened", number>;
@@ -82,13 +84,13 @@ export function IssueReport(props: ViewProps & { pub: Pub; issue: string }) {
         </div>
         <ErrorNote message={error} onClose={() => setError("")} />
         {tab === "overview" ? <PostExtras {...props} issue={r.id} subject={r.subject} isResend={!!r.resend_of} /> : null}
-        {tab === "overview" ? <Overview r={r} onOpen={open} /> : <ActivityView {...props} r={r} filter={filter} setFilter={setFilter} />}
+        {tab === "overview" ? <Overview r={r} onOpen={open} view={props} reload={report.reload} /> : <ActivityView {...props} r={r} filter={filter} setFilter={setFilter} />}
       </div>
     </Page>
   );
 }
 
-function Overview({ r, onOpen }: { r: Report; onOpen: (f: Partial<Filter>) => void }) {
+function Overview({ r, onOpen, view, reload }: { r: Report; onOpen: (f: Partial<Filter>) => void; view: ViewProps; reload: () => void }) {
   const c = r.counts;
   const cto = pct(c.clicked, c.opened);
   return (
@@ -112,27 +114,9 @@ function Overview({ r, onOpen }: { r: Report; onOpen: (f: Partial<Filter>) => vo
         <Card title="First 7 days" aside={<Legend />}>
           <Series series={r.series} />
         </Card>
-        <Card title="Links">
-          {r.links.length ? (
-            <ul className="flex flex-col">
-              {r.links.map((l) => (
-                <li key={l.i} className="border-t border-line first:border-t-0">
-                  <button type="button" onClick={() => onOpen({ kind: "clicked", link: l.i })} className="flex w-full min-w-0 items-center justify-between gap-3 py-2.5 text-left hover:underline focus-visible:shadow-focus rounded-sm">
-                    <span title={l.url} className="min-w-0 truncate text-[13px] text-ink">
-                      {l.url.replace(/^https?:\/\//, "")}
-                    </span>
-                    <span className="shrink-0 text-[12.5px] text-muted tabular-nums">
-                      {n(l.people)} {l.people === 1 ? "person" : "people"}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[13px] text-muted">No links in this issue</p>
-          )}
-        </Card>
+        <ReportLinks sb={view.sb} ws={view.ws} id={r.id} links={r.links} counts={c} onChanged={reload} />
       </div>
+      <ReportPeople sb={view.sb} ws={view.ws} id={r.id} counts={c} />
     </>
   );
 }
