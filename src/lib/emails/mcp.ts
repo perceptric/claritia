@@ -13,6 +13,7 @@ import { isUuid } from "../uuid.ts";
 import { dbError } from "../errors.ts";
 import { addWebLink, issueUrl } from "../newsletters/archive.ts";
 import { sendTransactional, TxError } from "./transactional.ts";
+import { approvalText, askApproval, getSend, listSends, previewTx, sendTestTx } from "./mcpSends.ts";
 
 // Emails on the MCP server (docs/email-studio-plan.md Part 9), so ChatGPT, Claude and other agents can write a
 // campaign with Tia, test it, schedule it and read what it led to. The same rules as the app: drafts change, sent
@@ -219,6 +220,11 @@ export const emailTools: Tool<ApiCaller>[] = [
     },
     async run(ctx, args) {
       try {
+        // An agent with no person behind it asks first (T12): a preview and a link that sends it once approved.
+        if (!ctx.userId) {
+          const a = await askApproval(ctx.sb, ctx.workspaceId, ctx.keyId, APP_URL, "send_email", args);
+          return { text: approvalText("send_email", a.preview, a.url), data: { approval: a.url, preview: a.preview } };
+        }
         const r = await sendTransactional(ctx.sb, ctx.workspaceId, { email: args.email, to: args.to, data: args.data, key: args.idempotency_key });
         const line = r.status === "skipped" ? "Not sent: this address bounced, complained or was blocked." : r.repeat ? "Already sent with this key; nothing new went out." : "Queued.";
         return { text: `${line} Send ${r.id}.\n${APP_URL}/emails/transactional/logs`, data: r };
@@ -246,7 +252,75 @@ export const emailTools: Tool<ApiCaller>[] = [
       };
     },
   },
+  ...txTools(),
 ];
+
+/** Transactional emails for agents (docs/transactional-newsletter-v4-plan.md T12). TxError becomes the tool's error. */
+function txTools(): Tool<ApiCaller>[] {
+  const told = async <T,>(f: () => Promise<T>): Promise<T> => {
+    try {
+      return await f();
+    } catch (e) {
+      if (e instanceof TxError) throw new ToolError(e.message);
+      throw e;
+    }
+  };
+  return [
+    {
+      name: "preview_email",
+      title: "Preview a transactional email",
+      description: "The transactional email as it would go with this data: subject, preview text and plain text, the fields it still needs, and a link to it in the app. data defaults to the email's sample event.",
+      inputSchema: { type: "object", properties: { email: { type: "string" }, data: { type: "object" } }, required: ["email"] },
+      readOnly: true,
+      run: (ctx, args) =>
+        told(async () => {
+          const p = await previewTx(ctx.sb, ctx.workspaceId, args.email, args.data);
+          const missing = p.missing.length ? `\nMissing data: ${p.missing.join(", ")}.` : "";
+          return { text: `Subject: ${p.subject}\nPreview: ${p.preheader}\n\n${p.text}${missing}\n${APP_URL}/emails/transactional`, data: { email: p.email, subject: p.subject, preheader: p.preheader, text: p.text, missing: p.missing } };
+        }),
+    },
+    {
+      name: "list_sends",
+      title: "List transactional sends",
+      description: "The newest transactional sends, with each one's status. Filter by email ID, to address or status (queued, sent, delivered, bounced, complained, failed, skipped). limit is 1 to 100, 20 by default.",
+      inputSchema: { type: "object", properties: { email: { type: "string" }, to: { type: "string" }, status: { type: "string" }, limit: { type: "number" } } },
+      readOnly: true,
+      run: (ctx, args) =>
+        told(async () => {
+          const rows = await listSends(ctx.sb, ctx.workspaceId, args);
+          return { text: rows.length ? rows.map((r) => `${r.id} ${r.email ?? ""} to ${r.to}: ${r.status}${r.reason ? ` (${r.reason})` : ""}, ${r.created_at}`).join("\n") : "No sends.", data: rows };
+        }),
+    },
+    {
+      name: "get_send",
+      title: "Get one send",
+      description: "One transactional send by its id: status, why it wasn't sent, and when it was sent, delivered, opened and clicked.",
+      inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
+      readOnly: true,
+      run: (ctx, args) =>
+        told(async () => {
+          const s = await getSend(ctx.sb, ctx.workspaceId, typeof args.id === "string" ? args.id : "");
+          if (!s) throw new ToolError("Send not found.");
+          return { text: `${s.id} ${s.email ?? ""} to ${s.to}: ${s.status}${s.reason ? ` (${s.reason})` : ""}.\n${APP_URL}/emails/transactional/logs/${s.id}`, data: s };
+        }),
+    },
+    {
+      name: "send_test_email",
+      title: "Send a test of a transactional email",
+      description: "Send a test of one transactional email to up to 5 addresses. data defaults to the email's sample event. Waits for approval in the app unless a person is asking.",
+      inputSchema: { type: "object", properties: { email: { type: "string" }, to: { type: "array", items: { type: "string" } }, data: { type: "object" } }, required: ["email", "to"] },
+      run: (ctx, args) =>
+        told(async () => {
+          if (!ctx.userId) {
+            const a = await askApproval(ctx.sb, ctx.workspaceId, ctx.keyId, APP_URL, "send_test_email", args);
+            return { text: approvalText("send_test_email", a.preview, a.url), data: { approval: a.url, preview: a.preview } };
+          }
+          const sent = await sendTestTx(ctx.sb, ctx.workspaceId, { email: args.email, to: args.to, data: args.data });
+          return { text: `Test sent to ${sent.length} ${sent.length === 1 ? "address" : "addresses"}.\n${APP_URL}/emails/transactional/logs`, data: sent };
+        }),
+    },
+  ];
+}
 
 const AB_MAX_SUBJECTS = 3;
 const AB_SUBJECT_MAX = 300;

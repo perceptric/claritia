@@ -1,4 +1,4 @@
-import { addWebhook, changeWebhook, deleteWebhook, listWebhooks, resendWebhook, rollSecret, testWebhook, webhookSends } from "../_lib/hooks";
+import { addWebhook, changeWebhook, deleteWebhook, listWebhooks, resendWebhook, rollSecret, testWebhook, txOnlyWebhook, webhookSends } from "../_lib/hooks";
 import { handle } from "../_lib/route";
 
 // The Webhooks tab (docs/scheduling-plan.md Part 5). POST { workspaceId, action, ... }; owners change things:
@@ -10,6 +10,7 @@ import { handle } from "../_lib/route";
 //   sends    { id }: its last 50 sends
 //   test     { id, event }: send a sample now and say how it went
 //   resend   { send }: send one again
+//   tx_only  { id, on }: email events only for transactional emails (206)
 export function POST(request: Request) {
   return handle(request, async ({ rpc, actor, body }) => {
     switch (body.action) {
@@ -29,6 +30,8 @@ export function POST(request: Request) {
         return testWebhook(rpc, actor, body.id, body.event);
       case "resend":
         return resendWebhook(rpc, actor, body.send);
+      case "tx_only":
+        return txOnlyWebhook(rpc, actor, body.id, body.on);
       default:
         return Promise.reject(new Error("Unknown action."));
     }

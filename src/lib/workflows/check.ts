@@ -29,6 +29,7 @@ export function problems(body: Body): Problem[] {
   };
   if (t.kind === "meeting") need(t.events.length > 0, "Pick the meeting events that start it");
   if (t.kind === "product") need(t.events.length > 0, "Pick the app events that start it");
+  if (t.kind === "event") need(!!t.name, "Name the event that starts it");
   if (!body.steps.length) out.push({ step: null, text: "Add a step" });
   if (countSteps(body.steps) > LIMITS.steps) out.push({ step: null, text: `Up to ${LIMITS.steps} steps` });
   if (maxDepth(body.steps) > LIMITS.depth) out.push({ step: null, text: `Paths can go ${LIMITS.depth} levels deep` });
@@ -174,6 +175,13 @@ function cleanTrigger(t: Record<string, unknown>): Body["trigger"] | null {
     case "product": {
       const known = new Set<string>(APP_EVENTS.map((e) => e.id));
       return { kind: "product", events: ids(t.events).filter((e) => known.has(e)) as AppEvent[] };
+    }
+    case "event": {
+      const name = typeof t.name === "string" && /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/.test(t.name.trim()) ? t.name.trim() : "";
+      const where = (Array.isArray(t.where) ? t.where : [])
+        .slice(0, 10)
+        .filter((c): c is Cond => !!c && typeof c === "object" && typeof (c as Cond).field === "string" && /^[A-Za-z0-9_]{1,60}$/.test((c as Cond).field) && typeof (c as Cond).op === "string");
+      return { kind: "event", name, ...(where.length ? { where } : {}) };
     }
     default:
       return null;

@@ -88,6 +88,8 @@ export type Names = {
   events?: { id: string; name: string; kind: string }[];
   /** Emails › Audiences lists, for the Joined a list trigger. */
   lists?: { id: string; name: string }[];
+  /** Events the API saw in the last 30 days, with the last call's properties (206), for the API event trigger. */
+  apiEvents?: { name: string; properties: Record<string, unknown> | null }[];
 };
 
 export const byId = (xs: { id: string; name: string }[]) => Object.fromEntries(xs.map((x) => [x.id, x.name]));

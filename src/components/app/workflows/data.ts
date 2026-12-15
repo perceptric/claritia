@@ -23,7 +23,7 @@ export type Loaded = { wf: Workflow; draft: Body; live: Body | null; versions: V
 export const loadNames = (sb: SupabaseClient, ws: string): Promise<Names> => cached(`workflow_names:${ws}`, () => readNames(sb, ws));
 
 async function readNames(sb: SupabaseClient, ws: string): Promise<Names> {
-  const [forms, typeRows, people, profiles, chats, events, lists] = await Promise.all([
+  const [forms, typeRows, people, profiles, chats, events, lists, apiEvents] = await Promise.all([
     sb.from("forms").select("id, name").eq("workspace_id", ws).order("name"),
     meetingTypes(sb, ws),
     workspacePeople(sb, ws),
@@ -32,6 +32,8 @@ async function readNames(sb: SupabaseClient, ws: string): Promise<Names> {
     sb.from("sources").select("id, name, kind").eq("workspace_id", ws).in("kind", ["segment", "posthog", "mixpanel", "amplitude"]).neq("status", "disconnected").order("created_at"),
     // Before 151 there are no lists: none to pick.
     sb.from("lists").select("id, name").eq("workspace_id", ws).order("name"),
+    // Before 206 there are none.
+    sb.rpc("api_event_names", { p_ws: ws }),
   ]);
   const types = { data: [...typeRows].sort((a, b) => a.name.localeCompare(b.name)).map((t) => ({ id: t.id, name: t.name })), error: null };
   const named = new Map(((profiles.data ?? []) as { user_id: string; name: string }[]).map((p) => [p.user_id, p.name]));
@@ -42,6 +44,7 @@ async function readNames(sb: SupabaseClient, ws: string): Promise<Names> {
     events: ((events.data ?? []) as { id: string; name: string; kind: string }[]).map((c) => ({ id: c.id, kind: c.kind, name: c.name })),
     chats: ((chats.data ?? []) as { id: string; name: string; kind: string; account: string | null }[]).map((c) => ({ id: c.id, kind: c.kind, name: c.name })),
     lists: (lists.data ?? []) as { id: string; name: string }[],
+    apiEvents: ((apiEvents.data ?? []) as { name: string; properties: Record<string, unknown> | null }[]).map((e) => ({ name: e.name, properties: e.properties })),
   };
 }
 

@@ -525,6 +525,7 @@ export function WorkflowEditor({
                 onEditEmail={mail.copies.has(selStep.id) ? () => void editEmail(selStep.id) : undefined}
                 changedSinceLive={changedSinceLive.has(selStep.id)}
                 kits={kits.data ?? undefined}
+                trigger={body.trigger}
               />
             ) : (
               <TriggerPanel body={body} names={data.names} problems={gone.map((x) => x.text)} onChange={(b, key) => edit(b, key ? `trigger:${key}` : undefined)} readOnly={false} />

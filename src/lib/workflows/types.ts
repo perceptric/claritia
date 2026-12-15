@@ -10,7 +10,7 @@ import type { SystemKey } from "../meetings/systemEmails.ts";
  * What starts a workflow: a form, a meeting, a form with no booking after it, routing, a click on its email, joining a
  * list, or an App event from a connected store, payment, sign-in or website tool (186, src/lib/sources/apps.ts).
  */
-export type TriggerKind = "form" | "meeting" | "not_booked" | "routed" | "clicked" | "list" | "product";
+export type TriggerKind = "form" | "meeting" | "not_booked" | "routed" | "clicked" | "list" | "product" | "event";
 
 /** The App events a connected tool sends (app_intake, 186). workflow_scan matches them by data.name. */
 export const APP_EVENTS = [
@@ -33,7 +33,9 @@ export type Trigger =
   /** Someone joins one of these lists, or any list when empty (153). */
   | { kind: "list"; lists: string[] }
   /** One of these App events; at least one. */
-  | { kind: "product"; events: AppEvent[] };
+  | { kind: "product"; events: AppEvent[] }
+  /** An event sent to POST /api/v1/events with this name (T10, 206), when every test on its properties passes. */
+  | { kind: "event"; name: string; where?: Cond[] };
 
 /**
  * One email in a workflow: the step form's words (src/lib/nurture/email.ts), approved before it can go. With `doc`
@@ -98,6 +100,7 @@ export const TRIGGERS: { kind: TriggerKind; label: string }[] = [
   { kind: "clicked", label: "Link clicked" },
   { kind: "list", label: "Added to list" },
   { kind: "product", label: "App event" },
+  { kind: "event", label: "API event" },
 ];
 
 export const LIMITS = { steps: 50, depth: 3, workflows: 100, runsPerContact: 20 };

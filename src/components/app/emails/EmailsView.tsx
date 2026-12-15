@@ -49,7 +49,7 @@ export function EmailsView(props: ViewProps) {
       ) : p.page === "brand" ? (
         <Brand {...props} />
       ) : p.page === "transactional" ? (
-        <Transactional {...props} tx={p.tx} />
+        <Transactional {...props} tx={p.tx} open={p.open} />
       ) : p.page === "analytics" ? (
         <AnalyticsPage {...props} />
       ) : p.group ? (

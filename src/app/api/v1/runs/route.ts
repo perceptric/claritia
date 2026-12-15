@@ -3,13 +3,14 @@ import { isUuid } from "@/lib/uuid";
 import { startRuns, type StartInput } from "@/lib/apiRuns";
 import { loadOutcomes } from "@/lib/runOutcomes";
 import { fail } from "@/lib/http";
+import { logged } from "@/lib/api/log";
 
 /**
  * Start runs: POST /api/v1/runs { project, environment?, tests?: [id or name], use_case?, base_url? }.
  * With no tests and no use case, runs every test in the project that has steps. base_url runs them on another
  * address, such as a preview deploy, with the environment's secrets.
  */
-export async function POST(request: Request) {
+async function post(request: Request) {
   const caller = await requireKey(request);
   if ("denied" in caller) return caller.denied;
   const body = (await request.json().catch(() => ({}))) as StartInput;
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
 }
 
 /** Where runs stand: GET /api/v1/runs?ids=<id>,<id>. A flaky failure's outcome is its re-run's. */
-export async function GET(request: Request) {
+async function get(request: Request) {
   const caller = await requireKey(request);
   if ("denied" in caller) return caller.denied;
   const ids = [...new Set((new URL(request.url).searchParams.get("ids") ?? "").split(",").map((s) => s.trim()).filter(Boolean))];
@@ -35,3 +36,6 @@ export async function GET(request: Request) {
   if (missing) return Response.json({ error: `Run ${missing} not found.` }, { status: 404 });
   return Response.json({ done: runs.every((r) => r.done), runs });
 }
+
+export const POST = logged("/api/v1/runs", post);
+export const GET = logged("/api/v1/runs", get);

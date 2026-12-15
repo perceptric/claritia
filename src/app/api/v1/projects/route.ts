@@ -1,8 +1,9 @@
 import { requireKey } from "@/lib/apiAuth";
 import { fail } from "@/lib/http";
+import { logged } from "@/lib/api/log";
 
 /** The workspace's projects and their environments. */
-export async function GET(request: Request) {
+async function get(request: Request) {
   const caller = await requireKey(request);
   if ("denied" in caller) return caller.denied;
   const { sb, workspaceId } = caller;
@@ -21,3 +22,5 @@ export async function GET(request: Request) {
     })),
   });
 }
+
+export const GET = logged("/api/v1/projects", get);

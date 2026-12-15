@@ -1,12 +1,13 @@
 import { checkHook } from "@/lib/hooks/api";
 import { bad, formsCaller } from "@/lib/hooks/v1";
 import { newSecret, sealEndpoint } from "@/lib/meetings/webhooks";
+import { logged } from "@/lib/api/log";
 
 /**
  * Subscribe a hook (REST hooks, as Zapier, Make and Activepieces use them): { url, event, form? }. Answers the hook's
  * id, to send to DELETE /api/v1/hooks/<id> on unsubscribe, and its signing secret.
  */
-export async function POST(request: Request) {
+async function post(request: Request) {
   const c = await formsCaller(request);
   if ("denied" in c) return c.denied;
   const h = checkHook(await request.json().catch(() => null));
@@ -25,3 +26,5 @@ export async function POST(request: Request) {
   }
   return Response.json({ id: data as string, secret, events: h.events, forms: h.forms }, { status: 201 });
 }
+
+export const POST = logged("/api/v1/hooks", post);
