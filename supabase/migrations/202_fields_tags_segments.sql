@@ -672,8 +672,8 @@ begin
   end loop;
   merged := merged || jsonb_build_object(
     'added', coalesce((f.counts->>'added')::int, 0) + cardinality(ids),
-    'created', coalesce((f.counts->>'created')::int, 0) + coalesce((up->>'created')::int, 0),
-    'joined', coalesce((f.counts->>'joined')::int, 0) + joined);
+    'created', coalesce((f.counts->>'created')::int, 0) + coalesce((up->>'created')::int, 0))
+    || case when f.topic_id is not null then jsonb_build_object('joined', coalesce((f.counts->>'joined')::int, 0) + joined) else '{}'::jsonb end;
   update contact_files set status = 'running', rows_done = p_to, bytes_done = greatest(bytes_done, least(coalesce(p_bytes, 0), size)),
     counts = merged where id = p_id;
   return jsonb_build_object('applied', true, 'rows_done', p_to);
