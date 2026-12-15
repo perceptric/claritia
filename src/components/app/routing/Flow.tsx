@@ -70,7 +70,7 @@ export function Flow(p: FlowProps) {
     <div className="relative min-h-full">
       <Dots />
       <div className="relative flex flex-col items-center px-5 py-8 md:px-8">
-        <div className="flex h-9 items-center gap-2 rounded-full border border-ink bg-ink px-4 text-[13px] font-medium text-paper">
+        <div className="flex h-9 items-center gap-2 rounded-sm border border-ink bg-ink px-4 text-[13px] font-medium text-paper">
           New lead
           {counts ? <span className="text-paper/70 tabular-nums">{fmt(counts.total)}</span> : null}
         </div>
@@ -185,7 +185,7 @@ function Connector({ label, dashed = false, lit, runKey }: { label?: string; das
         <path d="M6 0V44M3 41l3 3 3-3" stroke="var(--color-line-strong)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" strokeDasharray={dashed ? "3 4" : undefined} />
         {lit ? <path key={runKey} d="M6 0V44M3 41l3 3 3-3" pathLength={1} stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" style={{ strokeDasharray: 1, animation: "draw 700ms var(--ease-out) both" }} /> : null}
       </svg>
-      {label ? <span className="absolute top-1/2 left-1/2 ml-3 -translate-y-1/2 rounded-full bg-card shadow-chip px-2 py-0.5 text-[11px] font-medium text-muted">{label}</span> : null}
+      {label ? <span className="absolute top-1/2 left-1/2 ml-3 -translate-y-1/2 rounded-sm bg-card shadow-chip px-2 py-0.5 text-[11px] font-medium text-muted">{label}</span> : null}
     </div>
   );
 }
@@ -275,9 +275,9 @@ function Branch({ text, count, lit, runKey }: { text: string; count?: number; li
           <path d="M0 4H60M57 1l3 3-3 3" stroke="var(--color-line-strong)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
           {lit ? <path key={runKey} d="M0 4H60M57 1l3 3-3 3" pathLength={1} stroke="var(--color-ink)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" style={{ strokeDasharray: 1, animation: "draw 700ms var(--ease-out) both" }} /> : null}
         </svg>
-        <span className="absolute -top-5 rounded-full bg-card shadow-chip px-2 py-0.5 text-[11px] font-medium text-muted">Yes</span>
+        <span className="absolute -top-5 rounded-sm bg-card shadow-chip px-2 py-0.5 text-[11px] font-medium text-muted">Yes</span>
       </span>
-      <span className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-[12.5px] whitespace-nowrap ${lit ? "border-ink font-medium text-ink" : "border-line-strong text-ink"}`}>
+      <span className={`flex h-8 shrink-0 items-center gap-1.5 rounded-sm border bg-card px-3 text-[12.5px] whitespace-nowrap ${lit ? "border-ink font-medium text-ink" : "border-line-strong text-ink"}`}>
         {text}
         {count ? <span className="text-muted tabular-nums">{fmt(count)}</span> : null}
       </span>
@@ -337,7 +337,7 @@ function RulesCard(p: FlowProps & { faded: boolean; problemFor: (k: Problem["whe
               edit((b) => addRule(b, id));
               onSelect({ kind: "rule", id });
             }}
-            className="press inline-flex h-7 items-center gap-1 rounded-full px-2 text-[12.5px] font-medium text-ink hover:bg-hover"
+            className="press inline-flex h-7 items-center gap-1 rounded-sm px-2 text-[12.5px] font-medium text-ink hover:bg-hover"
           >
             <Plus size={12} />
             Add a rule
@@ -470,7 +470,7 @@ function MenuItem({ icon, label, onClick, disabled = false, danger = false }: { 
 
 function Queues({ body, sel, onSelect, edit, path, problemFor }: FlowProps & { problemFor: (k: Problem["where"]["kind"], id?: string) => Problem | undefined }) {
   return (
-    <div className="mt-10 flex max-w-[560px] flex-wrap items-center justify-center gap-1.5 rounded-full bg-card/80 px-2 py-1">
+    <div className="mt-10 flex max-w-[560px] flex-wrap items-center justify-center gap-1.5 rounded-sm bg-card/80 px-2 py-1">
       <span className="mr-1.5 text-[12px] text-muted">Teams</span>
       {body.queues.map((q) => {
         const on = sameSelection(sel, { kind: "queue", id: q.id });
@@ -482,7 +482,7 @@ function Queues({ body, sel, onSelect, edit, path, problemFor }: FlowProps & { p
             aria-pressed={on}
             title={problem?.text}
             onClick={() => onSelect({ kind: "queue", id: q.id })}
-            className={`press inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : path?.queue === q.id ? "border-sage bg-sage-wash text-ink" : "border-line-strong bg-card text-ink hover:bg-paper"}`}
+            className={`press inline-flex h-8 items-center gap-1.5 rounded-sm border px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : path?.queue === q.id ? "border-sage bg-sage-wash text-ink" : "border-line-strong bg-card text-ink hover:bg-paper"}`}
           >
             {problem ? <span className="size-1.5 rounded-full bg-warning" aria-label={problem.text} /> : null}
             {q.name}
@@ -498,7 +498,7 @@ function Queues({ body, sel, onSelect, edit, path, problemFor }: FlowProps & { p
             edit((b) => addQueue(b, id));
             onSelect({ kind: "queue", id });
           }}
-          className="press inline-flex h-8 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:border-ink/40 hover:text-ink"
+          className="press inline-flex h-8 items-center gap-1 rounded-sm border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:border-ink/40 hover:text-ink"
         >
           <Plus size={12} />
           Team

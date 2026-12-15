@@ -355,7 +355,7 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
         </Button>
       ) : null
     ) : (
-      <a href={a.url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-7 shrink-0 items-center rounded-full bg-card px-3 text-[12.5px] font-medium text-ink shadow-outline hover:bg-paper">
+      <a href={a.url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-7 shrink-0 items-center rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-outline hover:bg-paper">
         Connect
       </a>
     );

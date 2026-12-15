@@ -645,7 +645,7 @@ function HealthLine({ session, ws, version }: { session: ViewProps["session"]; w
   if (!q.data) return <span className="anim-shimmer mb-3 h-8 w-64 rounded-full bg-paper-deep" />;
   const low = q.data.why || q.data.n < 5;
   return (
-    <div role="status" className={`mb-3 flex min-h-8 items-center gap-2 self-start rounded-full px-3 text-[12.5px] font-medium ${low ? "bg-butter-wash text-butter" : "bg-signal-soft text-signal-text"}`}>
+    <div role="status" className={`mb-3 flex min-h-8 items-center gap-2 self-start rounded-sm px-3 text-[12.5px] font-medium ${low ? "bg-butter-wash text-butter" : "bg-signal-soft text-signal-text"}`}>
       <span aria-hidden="true" className={`size-1.5 rounded-full ${low ? "bg-butter" : "bg-signal"}`} />
       {q.data.why || `Your page shows ${q.data.n} open ${q.data.n === 1 ? "time" : "times"} next week`}
     </div>

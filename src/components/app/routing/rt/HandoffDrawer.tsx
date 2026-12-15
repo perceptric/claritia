@@ -342,7 +342,7 @@ function Handoff({ session, ws, d, contact, onClose, onDone }: Pick<ViewProps, "
                     aria-pressed={slot === s}
                     disabled={blocked}
                     onClick={() => setSlot(s)}
-                    className={`press h-8 rounded-full border text-[12.5px] transition-colors duration-[120ms] ${slot === s ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:bg-hover"}`}
+                    className={`press h-8 rounded-sm border text-[12.5px] transition-colors duration-[120ms] ${slot === s ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:bg-hover"}`}
                   >
                     {slotWords(s, tz)}
                   </button>

@@ -46,7 +46,7 @@ export function FillsFrom({ sb, ws, list }: { sb: SupabaseClient; ws: string; li
       <div className="flex flex-wrap items-center gap-2 rounded-lg bg-card px-3.5 py-2.5 shadow-rest">
         <span className="mr-1 text-[12.5px] font-medium text-muted">Fills from</span>
         {on.map((f) => (
-          <span key={f.id} className="inline-flex min-h-7 items-center gap-1 rounded-full bg-card py-0.5 pr-1 pl-3 text-[12.5px] font-medium text-ink shadow-chip">
+          <span key={f.id} className="inline-flex min-h-7 items-center gap-1 rounded-sm bg-card py-0.5 pr-1 pl-3 text-[12.5px] font-medium text-ink shadow-chip">
             <span className="min-w-0 break-words">{f.name}</span>
             <IconButton label={`Stop adding fills of ${f.name}`} onClick={() => void set(f.id, false)} className="size-5">
               <X size={11} />
@@ -62,7 +62,7 @@ export function FillsFrom({ sb, ws, list }: { sb: SupabaseClient; ws: string; li
             onChange={(id) => void set(id, true)}
             options={off.map((f) => ({ value: f.id, label: f.name }))}
             menuWidth={240}
-            className="h-7 rounded-full bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+            className="h-7 rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
           />
         ) : null}
       </div>

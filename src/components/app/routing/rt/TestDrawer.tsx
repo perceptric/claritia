@@ -192,7 +192,7 @@ export function TestDrawer({ session, ws, d, row, body, flush, onClose }: Pick<V
         </div>
         <div className="flex flex-wrap gap-1.5">
           {(["Enterprise", "Returning lead", "No slots", "Needs review"] as const).map((k) => (
-            <button key={k} type="button" onClick={() => scenario(k)} className="press h-[26px] rounded-full border border-line px-2.5 text-[12px] text-ink hover:border-line-strong">
+            <button key={k} type="button" onClick={() => scenario(k)} className="press h-[26px] rounded-sm border border-line px-2.5 text-[12px] text-ink hover:border-line-strong">
               {k}
             </button>
           ))}

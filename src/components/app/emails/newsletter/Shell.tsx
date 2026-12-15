@@ -92,7 +92,7 @@ export function Shell(props: ShellProps & { actions?: React.ReactNode; children:
                     type="button"
                     aria-current={on ? "page" : undefined}
                     onClick={() => navigate("emails", tabPath(pub, t))}
-                    className={`press flex h-9 w-full min-w-0 items-center gap-2.5 rounded-full px-3 text-[13.5px] transition-colors duration-[120ms] ${on ? "bg-card font-medium text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
+                    className={`press flex h-9 w-full min-w-0 items-center gap-2.5 rounded-sm px-3 text-[13.5px] transition-colors duration-[120ms] ${on ? "bg-card font-medium text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
                   >
                     <span className="flex shrink-0 text-muted">
                       <Icon size={15} />

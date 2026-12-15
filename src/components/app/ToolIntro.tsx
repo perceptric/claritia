@@ -79,7 +79,7 @@ export function SampleTags({ rows }: { rows: [string, string][] }) {
       {rows.map(([label, tag]) => (
         <span key={label} className="flex items-center justify-between gap-2 text-[12px]">
           <span className="truncate text-ink">{label}</span>
-          <span className="rounded-full bg-paper-deep px-2 py-0.5 text-[11px] font-medium text-body">{tag}</span>
+          <span className="rounded-sm bg-paper-deep px-2 py-0.5 text-[11px] font-medium text-body">{tag}</span>
         </span>
       ))}
     </span>

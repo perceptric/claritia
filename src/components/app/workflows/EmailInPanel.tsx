@@ -154,9 +154,9 @@ export function EmailInPanel({
 function Bar({ mode, marks, onExec, onLink, onInsert, fields }: { mode: TypeMode; marks: { bold: boolean; italic: boolean; link: boolean }; onExec: (c: "bold" | "italic") => void; onLink: () => void; onInsert: (t: string) => void; fields?: { tag: string; label: string }[] }) {
   const [open, setOpen] = useState<HTMLElement | null>(null);
   const keep = (e: React.MouseEvent) => e.preventDefault();
-  const btn = "flex h-7 min-w-7 items-center justify-center rounded-full px-2 text-[13px] text-muted hover:bg-hover hover:text-ink aria-pressed:bg-hover aria-pressed:text-ink";
+  const btn = "flex h-7 min-w-7 items-center justify-center rounded-sm px-2 text-[13px] text-muted hover:bg-hover hover:text-ink aria-pressed:bg-hover aria-pressed:text-ink";
   return (
-    <div role="toolbar" aria-label="Format" data-typing-keep="" className="flex flex-wrap items-center gap-0.5 self-start rounded-full bg-card p-1 shadow-chip">
+    <div role="toolbar" aria-label="Format" data-typing-keep="" className="flex flex-wrap items-center gap-0.5 self-start rounded-sm bg-card p-1 shadow-chip">
       {mode === "rich" ? (
         <>
           <button type="button" aria-label="Bold" aria-pressed={marks.bold} onMouseDown={keep} onClick={() => onExec("bold")} className={`${btn} font-semibold`}>

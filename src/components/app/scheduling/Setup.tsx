@@ -57,7 +57,7 @@ export function SetupLine(props: Pick<ViewProps, "sb" | "session" | "ws" | "navi
           type="button"
           onClick={s.go}
           disabled={s.done}
-          className={`press inline-flex h-8 items-center gap-2 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${s.done ? "bg-signal-soft text-signal-text" : "bg-card text-ink shadow-chip hover:shadow-outline"}`}
+          className={`press inline-flex h-8 items-center gap-2 rounded-sm px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${s.done ? "bg-signal-soft text-signal-text" : "bg-card text-ink shadow-chip hover:shadow-outline"}`}
         >
           <span aria-hidden="true" className={`inline-flex size-4 items-center justify-center rounded-full text-[10px] tabular-nums ${s.done ? "bg-signal text-paper" : "bg-paper-deep text-muted"}`}>
             {s.done ? <Check size={10} /> : i + 1}

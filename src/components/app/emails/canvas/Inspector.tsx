@@ -78,7 +78,7 @@ export function Inspector({
       <div className="flex shrink-0 items-center gap-1 px-3 pt-3 pb-2">
         <div role="tablist" aria-label="Panel" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
           {(["element", "layout"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTab(t)} className={`h-7 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${tab === t ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTab(t)} className={`h-7 rounded-sm px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${tab === t ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
               {t === "element" ? "Element" : "Layout"}
             </button>
           ))}
@@ -183,7 +183,7 @@ function ElementTab({
             </div>
             {level.kind !== "element" ? <p className="text-[12px] text-signal-text">Changes every email that uses it.</p> : null}
             <div className="flex flex-wrap items-center gap-2">
-              <div role="radiogroup" aria-label="Screen" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
+              <div role="radiogroup" aria-label="Screen" className="flex items-center gap-0.5 rounded-sm bg-paper-deep p-0.5">
                 {([false, true] as const).map((v) => (
                   <button
                     key={String(v)}
@@ -191,7 +191,7 @@ function ElementTab({
                     role="radio"
                     aria-checked={phone === v}
                     onClick={() => onPhone(v)}
-                    className={`flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium transition-colors duration-[140ms] ${phone === v ? (v ? "bg-signal text-white" : "bg-card text-ink shadow-chip") : "text-muted hover:text-ink"}`}
+                    className={`flex h-7 items-center gap-1 rounded-sm px-2.5 text-[12px] font-medium transition-colors duration-[140ms] ${phone === v ? (v ? "bg-signal text-white" : "bg-card text-ink shadow-chip") : "text-muted hover:text-ink"}`}
                   >
                     {v ? <Phone size={12} /> : <Monitor size={12} />}
                     {v ? "Phone" : "Desktop"}
@@ -301,7 +301,7 @@ const shown = (ctx: StyleCtx, p: Prop) => {
 /** A row of pill segments; `value` may match none. */
 function Pills<T extends string>({ label, value, options, onChange }: { label: string; value: T | null; options: { value: T; label: React.ReactNode; title?: string }[]; onChange: (v: T) => void }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-sm bg-paper-deep p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -310,7 +310,7 @@ function Pills<T extends string>({ label, value, options, onChange }: { label: s
           aria-checked={value === o.value}
           title={o.title}
           onClick={() => onChange(o.value)}
-          className={`h-6 flex-auto rounded-full px-2 text-[12px] font-medium whitespace-nowrap transition-colors duration-[140ms] ${value === o.value ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}
+          className={`h-6 flex-auto rounded-sm px-2 text-[12px] font-medium whitespace-nowrap transition-colors duration-[140ms] ${value === o.value ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}
         >
           {o.label}
         </button>
@@ -333,7 +333,7 @@ function TextGroup({ ctx }: { ctx: StyleCtx }) {
   const italic = shown(ctx, "font-style") === "italic";
   const deco = shown(ctx, "text-decoration-line");
   const toggle = (on: boolean, label: React.ReactNode, title: string, run: () => void) => (
-    <button key={title} type="button" aria-pressed={on} aria-label={title} title={title} onClick={run} className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-full text-[12.5px] transition-colors duration-[140ms] ${on ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
+    <button key={title} type="button" aria-pressed={on} aria-label={title} title={title} onClick={run} className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-sm text-[12.5px] transition-colors duration-[140ms] ${on ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
       {label}
     </button>
   );
@@ -489,7 +489,7 @@ function SpacingGroup({ ctx }: { ctx: StyleCtx }) {
 
 function EachToggle({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) {
   return (
-    <button type="button" aria-pressed={on} onClick={() => onChange(!on)} className={`self-start rounded-full px-2.5 py-1 text-[12px] font-medium transition-colors duration-[140ms] ${on ? "bg-signal-pale text-signal-text" : "text-muted hover:bg-hover hover:text-ink"}`}>
+    <button type="button" aria-pressed={on} onClick={() => onChange(!on)} className={`self-start rounded-sm px-2.5 py-1 text-[12px] font-medium transition-colors duration-[140ms] ${on ? "bg-signal-pale text-signal-text" : "text-muted hover:bg-hover hover:text-ink"}`}>
       {label}
     </button>
   );

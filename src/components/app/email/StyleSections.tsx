@@ -238,7 +238,7 @@ function TextValue({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; props: P
   const nudges = kind === "length" || kind === "number" || kind === "integer" || kind === "time";
   if (own?.startsWith("$") && draft === null)
     return (
-      <span className="flex h-7 min-w-0 flex-1 items-center gap-1 rounded-full bg-lilac-wash pr-1 pl-2.5 text-[12px] font-medium text-lilac">
+      <span className="flex h-7 min-w-0 flex-1 items-center gap-1 rounded-sm bg-lilac-wash pr-1 pl-2.5 text-[12px] font-medium text-lilac">
         <span className="truncate">{name(own)}</span>
         <button
           type="button"

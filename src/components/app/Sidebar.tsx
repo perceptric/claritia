@@ -361,7 +361,7 @@ function CreateButton({ items, rail }: { items: CreateItem[]; rail?: boolean }) 
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="press flex h-8 items-center justify-center gap-1.5 rounded-full bg-brand px-3.5 text-[13px] font-medium text-on-brand shadow-primary transition-colors duration-[150ms] hover:bg-brand-hover"
+        className="press flex h-8 items-center justify-center gap-1.5 rounded-sm bg-brand px-3.5 text-[13px] font-medium text-on-brand shadow-primary transition-colors duration-[150ms] hover:bg-brand-hover"
       >
         <Plus size={14} />
         <span className={rail ? "md:hidden" : ""}>Create</span>

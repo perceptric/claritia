@@ -78,7 +78,7 @@ export function Chip({ on, onClick, disabled, children, label }: { on: boolean; 
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={`press inline-flex h-[30px] items-center gap-[6px] rounded-full border px-[11px] text-[12.5px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-45 ${on ? "border-ink bg-paper-deep font-medium text-ink" : "border-line text-body hover:border-line-strong"}`}
+      className={`press inline-flex h-[30px] items-center gap-[6px] rounded-sm border px-[11px] text-[12.5px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-45 ${on ? "border-ink bg-paper-deep font-medium text-ink" : "border-line text-body hover:border-line-strong"}`}
     >
       {children}
     </button>
@@ -112,7 +112,7 @@ export function PanelFooter({ children }: { children: React.ReactNode }) {
 /** A pill pair of icon buttons, one picked. */
 export function IconSeg<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string; icon: React.ReactNode }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex h-[32px] shrink-0 items-center gap-[2px] rounded-full bg-paper-deep p-[3px]">
+    <div role="radiogroup" aria-label={label} className="inline-flex h-[32px] shrink-0 items-center gap-[2px] rounded-sm bg-paper-deep p-[3px]">
       {options.map((o) => (
         <button
           key={o.value}
@@ -122,7 +122,7 @@ export function IconSeg<T extends string>({ value, options, onChange, label }: {
           aria-label={o.label}
           title={o.label}
           onClick={() => onChange(o.value)}
-          className={`inline-flex h-[26px] w-[38px] items-center justify-center rounded-full transition-colors duration-[200ms] [&_svg]:size-[14px] ${value === o.value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
+          className={`inline-flex h-[26px] w-[38px] items-center justify-center rounded-sm transition-colors duration-[200ms] [&_svg]:size-[14px] ${value === o.value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
         >
           {o.icon}
         </button>

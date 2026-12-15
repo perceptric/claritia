@@ -368,7 +368,7 @@ export function EmailBuilder({
             options={[{ value: "", label: "Every mail app" }, ...(Object.keys(CLIENT_LABEL) as Client[]).map((c) => ({ value: c, label: CLIENT_LABEL[c] }))]}
             onChange={(v) => setClient(v as Client | "")}
             ariaLabel="Client view"
-            className="h-8 w-full rounded-full px-2.5 text-[12.5px] font-medium text-ink hover:bg-hover"
+            className="h-8 w-full rounded-sm px-2.5 text-[12.5px] font-medium text-ink hover:bg-hover"
           />
         </span>
         {stylesChanged ? (
@@ -492,7 +492,7 @@ export function EmailBuilder({
         <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-line bg-card">
           <div role="tablist" aria-label="Inspector" className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-2">
             {(["settings", "style", "ai"] as const).map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={side === k} onClick={() => setSide(k)} className={`press inline-flex h-7 items-center gap-1 rounded-full px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${side === k ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+              <button key={k} type="button" role="tab" aria-selected={side === k} onClick={() => setSide(k)} className={`press inline-flex h-7 items-center gap-1 rounded-sm px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${side === k ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
                 {k === "ai" ? <AiMark size={12} /> : null}
                 {k === "settings" ? "Settings" : k === "style" ? "Style" : "AI"}
               </button>

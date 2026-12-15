@@ -494,7 +494,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
       actions={
         <>
           {saving ? <span className="text-[12.5px] text-muted">{saving === "saving" ? "Saving" : "Saved"}</span> : null}
-          <span className="flex h-8 min-w-0 items-center gap-0.5 rounded-full bg-paper-deep pl-3 pr-0.5">
+          <span className="flex h-8 min-w-0 items-center gap-0.5 rounded-sm bg-paper-deep pl-3 pr-0.5">
             <span className="min-w-0 max-w-[260px] truncate text-[12.5px] text-muted" title={address}>
               {address.replace("https://", "")}
             </span>

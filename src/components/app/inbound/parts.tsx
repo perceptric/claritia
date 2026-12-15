@@ -77,7 +77,7 @@ export function Who({ person, name, after, line, size = 28 }: { person?: Person 
 }
 
 /** The green "Next" tag on whoever gets the next lead. */
-export const NextTag = () => <span className="inline-flex h-[18px] shrink-0 items-center rounded-full bg-signal-soft px-[7px] text-[10.5px] font-semibold text-signal-text">Next</span>;
+export const NextTag = () => <span className="inline-flex h-[18px] shrink-0 items-center rounded-sm bg-signal-soft px-[7px] text-[10.5px] font-semibold text-signal-text">Next</span>;
 
 const LOOK = {
   field: "h-[30px] gap-1.5 rounded-md bg-card shadow-input pr-1.5 pl-2.5 text-[13px] text-ink transition-colors duration-[140ms] hover:shadow-input-hover aria-expanded:shadow-focus disabled:opacity-60",

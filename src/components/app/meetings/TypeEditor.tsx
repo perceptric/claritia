@@ -440,7 +440,7 @@ export function TypeEditor(props: ViewProps) {
                           type="button"
                           aria-pressed={on}
                           onClick={() => set({ locked: on ? draft.locked.filter((k) => k !== l.key) : [...draft.locked, l.key] })}
-                          className={`inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium transition-colors duration-[140ms] ${on ? "bg-ink text-paper" : "bg-paper-deep text-body hover:text-ink"}`}
+                          className={`inline-flex h-6 items-center gap-1 rounded-sm px-2.5 text-[11.5px] font-medium transition-colors duration-[140ms] ${on ? "bg-ink text-paper" : "bg-paper-deep text-body hover:text-ink"}`}
                         >
                           {on ? <Lock size={10} /> : null}
                           {l.label}
@@ -626,7 +626,7 @@ function Hosts({ draft, people, list, readOnly, onChange }: { draft: Draft; peop
           ariaLabel="Add host"
           placeholder="Add host"
           plainPlaceholder
-          className="h-8 self-start rounded-full border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:border-ink/40 hover:text-ink"
+          className="h-8 self-start rounded-sm border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:border-ink/40 hover:text-ink"
         />
       ) : null}
     </div>
@@ -647,7 +647,7 @@ function Lengths({ value, disabled, onChange }: { value: number[]; disabled: boo
             aria-pressed={on}
             disabled={disabled || (on && value.length === 1)}
             onClick={() => onChange(on ? value.filter((x) => x !== n) : [...value, n].sort((a, b) => a - b))}
-            className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12px] font-medium tabular-nums transition-colors duration-[140ms] disabled:cursor-default ${on ? "bg-ink text-paper" : "bg-paper-deep text-body hover:text-ink"} ${disabled ? "opacity-60" : ""}`}
+            className={`inline-flex h-7 items-center gap-1 rounded-sm px-2.5 text-[12px] font-medium tabular-nums transition-colors duration-[140ms] disabled:cursor-default ${on ? "bg-ink text-paper" : "bg-paper-deep text-body hover:text-ink"} ${disabled ? "opacity-60" : ""}`}
           >
             {on ? <Check size={11} /> : null}
             {minutesText(n)}

@@ -309,15 +309,15 @@ export function TypesPage(props: ViewProps & { open: string }) {
                   );
                 })}
                 <div className="flex min-h-[148px] flex-col items-center justify-center gap-2.5 rounded-[10px] border border-dashed border-line-strong p-4 text-muted">
-                  <button type="button" onClick={() => setPicking(true)} className="press inline-flex items-center gap-1.5 rounded-full px-2 py-1 text-[13px] font-medium hover:text-ink">
+                  <button type="button" onClick={() => setPicking(true)} className="press inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-[13px] font-medium hover:text-ink">
                     <Plus size={15} />
                     New meeting type
                   </button>
                   <span className="flex flex-wrap justify-center gap-1.5">
-                    <button type="button" onClick={() => setPicking(true)} className="press inline-flex h-7 items-center rounded-full border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink">
+                    <button type="button" onClick={() => setPicking(true)} className="press inline-flex h-7 items-center rounded-sm border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink">
                       From a template
                     </button>
-                    <button type="button" onClick={() => startWith(null)} className="press inline-flex h-7 items-center rounded-full border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink">
+                    <button type="button" onClick={() => startWith(null)} className="press inline-flex h-7 items-center rounded-sm border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink">
                       Start blank
                     </button>
                   </span>

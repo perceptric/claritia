@@ -154,7 +154,7 @@ export function Overrides({ value, onChange, bare = false }: { value: Availabili
     <div className={`flex flex-col gap-2 ${bare ? "" : "border-t border-line pt-5"}`}>
       <div className="flex items-center gap-2">
         <span className="flex-1 text-[13px] font-semibold tracking-[-0.01em] text-ink">{bare ? "" : "Date changes"}</span>
-        <button ref={anchor} type="button" onClick={() => setOpen((o) => !o)} className="press inline-flex h-8 items-center gap-1.5 rounded-full bg-card shadow-outline px-3 text-[12.5px] font-medium text-ink hover:bg-hover">
+        <button ref={anchor} type="button" onClick={() => setOpen((o) => !o)} className="press inline-flex h-8 items-center gap-1.5 rounded-sm bg-card shadow-outline px-3 text-[12.5px] font-medium text-ink hover:bg-hover">
           <Plus size={13} />
           Add a date
         </button>

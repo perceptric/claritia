@@ -172,7 +172,7 @@ export function ChipList({
   return (
     <div className="flex min-h-8 w-full min-w-0 flex-wrap items-center gap-1 rounded-md bg-card shadow-input px-1 py-1">
       {values.map((v) => (
-        <span key={v} className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-paper-deep pr-1 pl-2.5 text-[12px] text-ink">
+        <span key={v} className="inline-flex h-6 max-w-full items-center gap-1 rounded-sm bg-paper-deep pr-1 pl-2.5 text-[12px] text-ink">
           <span className="truncate">{v}</span>
           {!disabled ? (
             <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((x) => x !== v))} className="flex size-4 items-center justify-center rounded-full text-faint hover:text-ink">
@@ -248,7 +248,7 @@ export function ChoiceChips({
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1">
       {values.map((v) => (
-        <span key={v} className="inline-flex h-6 max-w-full items-center gap-1 rounded-full bg-paper-deep pr-1 pl-2.5 text-[12px] text-ink">
+        <span key={v} className="inline-flex h-6 max-w-full items-center gap-1 rounded-sm bg-paper-deep pr-1 pl-2.5 text-[12px] text-ink">
           <span className="truncate">{name(v)}</span>
           {!disabled ? (
             <button type="button" aria-label={`Remove ${name(v)}`} onClick={() => onChange(values.filter((x) => x !== v))} className="flex size-4 items-center justify-center rounded-full text-faint hover:text-ink">
@@ -263,7 +263,7 @@ export function ChoiceChips({
           aria-label={`Add to ${label}`}
           aria-expanded={!!anchor}
           onClick={(e) => (anchor ? close() : setAnchor(e.currentTarget))}
-          className="inline-flex h-6 items-center gap-1 rounded-full border border-dashed border-line-strong px-2 text-[12px] font-medium text-body hover:border-ink/40 hover:text-ink"
+          className="inline-flex h-6 items-center gap-1 rounded-sm border border-dashed border-line-strong px-2 text-[12px] font-medium text-body hover:border-ink/40 hover:text-ink"
         >
           <Plus size={11} />
           Add

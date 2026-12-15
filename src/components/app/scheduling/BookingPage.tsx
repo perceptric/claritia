@@ -328,7 +328,7 @@ export function BookingPage(props: ViewProps) {
             />
             <span className="flex-1" />
             {savedHandle ? (
-              <a href={bookingUrl(origin, savedHandle)} target="_blank" rel="noreferrer" className="press inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong px-3 text-[12.5px] font-medium text-ink hover:bg-hover md:hidden">
+              <a href={bookingUrl(origin, savedHandle)} target="_blank" rel="noreferrer" className="press inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-[12.5px] font-medium text-ink hover:bg-hover md:hidden">
                 Preview
                 <ExternalLink size={12} />
               </a>
@@ -611,7 +611,7 @@ function Styling(p: { brands: BrandRow[]; home: string | null; picked: string | 
         <>
           {others.length ? (
             <div className="flex flex-col gap-2">
-              <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex items-center gap-1.5 self-start rounded-full px-1 text-[12.5px] font-medium text-body hover:text-ink">
+              <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex items-center gap-1.5 self-start rounded-sm px-1 text-[12.5px] font-medium text-body hover:text-ink">
                 <ChevronDown size={12} className={`transition-transform duration-[200ms] ${more ? "rotate-180" : ""}`} />
                 Other brands
                 <span className="text-faint tabular-nums">{others.length}</span>

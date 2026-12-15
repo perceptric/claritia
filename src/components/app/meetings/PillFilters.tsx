@@ -18,7 +18,7 @@ export function PillFilters({ fields, values, onChange }: { fields: PillField[];
   return (
     <>
       {used.map((f) => (
-        <span key={f.key} className="inline-flex h-9 shrink-0 items-center rounded-full border border-ink bg-card text-[13px]">
+        <span key={f.key} className="inline-flex h-9 shrink-0 items-center rounded-sm border border-ink bg-card text-[13px]">
           <button type="button" aria-haspopup="menu" onClick={(e) => setMenu({ anchor: e.currentTarget, field: f.key })} className="inline-flex h-full items-center gap-1.5 rounded-l-full pr-1 pl-3.5 hover:bg-hover">
             <span className="text-muted">{f.label}</span>
             <span className="max-w-[160px] truncate font-medium text-ink">{f.options.find((o) => o.value === values[f.key])?.label ?? values[f.key]}</span>
@@ -30,7 +30,7 @@ export function PillFilters({ fields, values, onChange }: { fields: PillField[];
         </span>
       ))}
       {free.length ? (
-        <button type="button" aria-haspopup="menu" onClick={(e) => setMenu({ anchor: e.currentTarget, field: null })} className="press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-dashed border-line-strong px-3.5 text-[13px] font-medium text-muted hover:border-ink/40 hover:text-ink">
+        <button type="button" aria-haspopup="menu" onClick={(e) => setMenu({ anchor: e.currentTarget, field: null })} className="press inline-flex h-9 shrink-0 items-center gap-1.5 rounded-sm border border-dashed border-line-strong px-3.5 text-[13px] font-medium text-muted hover:border-ink/40 hover:text-ink">
           <Plus size={13} />
           Filter
         </button>

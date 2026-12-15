@@ -397,7 +397,7 @@ export function CreateTeam({ people, teams, onClose, onCreate }: { people: Perso
                   type="button"
                   aria-pressed={i >= 0}
                   onClick={() => setMembers(i >= 0 ? members.filter((x) => x !== p.id) : [...members, p.id])}
-                  className={`press inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] ${i >= 0 ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:bg-hover"}`}
+                  className={`press inline-flex h-8 items-center gap-1.5 rounded-sm border px-3 text-[12.5px] ${i >= 0 ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:bg-hover"}`}
                 >
                   {i >= 0 ? <span className="tabular-nums opacity-70">{i + 1}</span> : null}
                   {p.name}

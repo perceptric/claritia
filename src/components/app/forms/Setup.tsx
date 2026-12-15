@@ -176,7 +176,7 @@ function Alerts({ form, apply, routing }: Props) {
               <Label>Send to</Label>
               <div className="flex flex-wrap items-center gap-[6px]">
                 {n.to.map((e) => (
-                  <span key={e} className="inline-flex h-[26px] max-w-full items-center gap-[4px] rounded-full bg-paper-deep pr-[4px] pl-[10px] text-[12.5px]">
+                  <span key={e} className="inline-flex h-[26px] max-w-full items-center gap-[4px] rounded-sm bg-paper-deep pr-[4px] pl-[10px] text-[12.5px]">
                     {e}
                     <button type="button" aria-label={`Remove ${e}`} onClick={() => set({ to: n.to.filter((x) => x !== e) })} className="inline-flex size-[18px] items-center justify-center rounded-full text-muted hover:bg-card hover:text-ink">
                       <Ic n="x" s={11} />
@@ -225,7 +225,7 @@ function Tags({ tags, onTag }: { tags: string[]; onTag: (t: string) => void }) {
   return (
     <div className="flex flex-wrap gap-[4px]">
       {tags.map((t) => (
-        <button key={t} type="button" onClick={() => onTag(t)} className="h-[22px] rounded-full border border-line px-[8px] font-mono text-[11.5px] text-body hover:border-line-strong">
+        <button key={t} type="button" onClick={() => onTag(t)} className="h-[22px] rounded-sm border border-line px-[8px] font-mono text-[11.5px] text-body hover:border-line-strong">
           {t.split("|")[0]}
         </button>
       ))}
@@ -374,7 +374,7 @@ function Spam({ sb, form, apply, formId, onReview }: Props) {
           <Label>Only from these sites</Label>
           <div className="flex flex-wrap items-center gap-[6px]">
             {sites.map((x) => (
-              <span key={x} className="inline-flex h-[26px] items-center gap-[4px] rounded-full bg-paper-deep pr-[4px] pl-[10px] font-mono text-[12px]">
+              <span key={x} className="inline-flex h-[26px] items-center gap-[4px] rounded-sm bg-paper-deep pr-[4px] pl-[10px] font-mono text-[12px]">
                 {x}
                 <button type="button" aria-label={`Remove ${x}`} onClick={() => apply({ op: "set_spam", sites: sites.filter((y) => y !== x) })} className="inline-flex size-[18px] items-center justify-center rounded-full text-muted hover:bg-card hover:text-ink">
                   <Ic n="x" s={11} />

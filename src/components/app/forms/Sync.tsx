@@ -272,7 +272,7 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
                   <td className="border-b border-line px-[12px] py-[9px]">{link ? (p?.label ?? link.label ?? link.property) : <span className="text-faint">Not sent</span>}</td>
                   <td className="border-b border-line px-[12px] py-[9px] text-right">
                     {issue ? (
-                      <button type="button" onClick={() => onFix(f.id)} className={`inline-flex h-[22px] items-center rounded-full px-[10px] text-[11.5px] font-medium ${issue.lvl === "bad" ? "bg-rose-wash text-rose" : "bg-butter-wash text-butter"}`}>
+                      <button type="button" onClick={() => onFix(f.id)} className={`inline-flex h-[22px] items-center rounded-sm px-[10px] text-[11.5px] font-medium ${issue.lvl === "bad" ? "bg-rose-wash text-rose" : "bg-butter-wash text-butter"}`}>
                         {issue.lvl === "bad" ? "Fix" : "Check choices"}
                       </button>
                     ) : link ? (
@@ -416,7 +416,7 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
             <RowText title="Tags" />
             <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-[6px]">
               {pick.tags.map((t) => (
-                <span key={t} className="inline-flex h-[26px] items-center gap-[4px] rounded-full bg-paper-deep pr-[4px] pl-[10px] text-[12px] text-ink">
+                <span key={t} className="inline-flex h-[26px] items-center gap-[4px] rounded-sm bg-paper-deep pr-[4px] pl-[10px] text-[12px] text-ink">
                   <span className="[overflow-wrap:anywhere]">{t}</span>
                   <button type="button" aria-label={`Remove ${t}`} title={`Remove ${t}`} disabled={busy} onClick={() => setTags(pick.tags.filter((x) => x !== t))} className="inline-flex size-[18px] items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
                     <Ic n="x" />

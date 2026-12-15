@@ -203,7 +203,7 @@ function RulesInspector({ body, edit, readOnly, onSelect, counts }: InspectorPro
               edit((b) => addRule(b, id));
               onSelect({ kind: "rule", id });
             }}
-            className="press inline-flex h-7 items-center gap-1 self-start rounded-full px-2 text-[12.5px] font-medium text-ink hover:bg-hover"
+            className="press inline-flex h-7 items-center gap-1 self-start rounded-sm px-2 text-[12.5px] font-medium text-ink hover:bg-hover"
           >
             <Plus size={12} />
             Rule
@@ -389,7 +389,7 @@ function RuleInspector({ body, edit, rule, fields, forms, meetings, readOnly, co
           ))}
         </ul>
         {!readOnly && rule.conds.length < 30 ? (
-          <button type="button" onClick={() => set({ conds: [...rule.conds, newCond(first)] })} className="press inline-flex h-7 items-center gap-1 self-start rounded-full px-2 text-[12.5px] font-medium text-ink hover:bg-hover">
+          <button type="button" onClick={() => set({ conds: [...rule.conds, newCond(first)] })} className="press inline-flex h-7 items-center gap-1 self-start rounded-sm px-2 text-[12.5px] font-medium text-ink hover:bg-hover">
             <Plus size={12} />
             Condition
           </button>
@@ -429,7 +429,7 @@ function RuleInspector({ body, edit, rule, fields, forms, meetings, readOnly, co
               edit((b) => removeRule(b, rule.id));
               onSelect({ kind: "rules" });
             }}
-            className="press mt-1 inline-flex h-7 items-center gap-1.5 self-start rounded-full px-2 text-[12.5px] font-medium text-rose hover:bg-rose-wash"
+            className="press mt-1 inline-flex h-7 items-center gap-1.5 self-start rounded-sm px-2 text-[12.5px] font-medium text-rose hover:bg-rose-wash"
           >
             <Trash size={12} />
             Delete rule
@@ -629,7 +629,7 @@ function QueueInspector({ body, edit, id, members, readOnly, counts, onSelect }:
               ariaLabel="Add team member"
               placeholder="Add team member"
               plainPlaceholder
-              className="h-7 rounded-full border border-dashed border-line-strong px-2.5 text-[12px] font-medium text-body hover:border-ink/40 hover:text-ink"
+              className="h-7 rounded-sm border border-dashed border-line-strong px-2.5 text-[12px] font-medium text-body hover:border-ink/40 hover:text-ink"
             />
           </span>
         ) : null}
@@ -642,7 +642,7 @@ function QueueInspector({ body, edit, id, members, readOnly, counts, onSelect }:
         {usedBy.length ? (
           <div className="flex flex-wrap items-center gap-1.5">
             {usedBy.map((r) => (
-              <button key={r.id} type="button" onClick={() => onSelect({ kind: "rule", id: r.id })} className="rounded-full">
+              <button key={r.id} type="button" onClick={() => onSelect({ kind: "rule", id: r.id })} className="rounded-sm">
                 <Badge>{r.name}</Badge>
               </button>
             ))}
@@ -656,7 +656,7 @@ function QueueInspector({ body, edit, id, members, readOnly, counts, onSelect }:
               edit((b) => removeQueue(b, q.id));
               onSelect({ kind: "rules" });
             }}
-            className="press mt-1 inline-flex h-7 items-center gap-1.5 self-start rounded-full px-2 text-[12.5px] font-medium text-rose hover:bg-rose-wash"
+            className="press mt-1 inline-flex h-7 items-center gap-1.5 self-start rounded-sm px-2 text-[12.5px] font-medium text-rose hover:bg-rose-wash"
           >
             <Trash size={12} />
             Delete team

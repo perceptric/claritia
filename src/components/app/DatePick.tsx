@@ -59,7 +59,7 @@ export function DatePick({
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className={`press inline-flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-[13px] font-medium tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"} ${className}`}
+        className={`press inline-flex h-9 shrink-0 items-center gap-2 rounded-sm border px-3.5 text-[13px] font-medium tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"} ${className}`}
       >
         <CalendarIcon size={13} />
         {placeholder ?? (value ? dayWords(value) : "Pick a day")}

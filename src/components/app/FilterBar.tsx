@@ -262,8 +262,8 @@ export function FilterBar({
         className="h-9 w-44 rounded-md bg-card shadow-input px-3 text-[13px]"
       />
       {filters.map((f, i) => (
-        <span key={i} className="anim-pop inline-flex h-8 items-center gap-0.5 rounded-full bg-card shadow-outline pr-1 text-[12.5px] transition-[translate,box-shadow] duration-[320ms] ease-out hover:-translate-y-px hover:shadow-soft">
-          <button type="button" onClick={(e) => setEditing({ index: i, anchor: e.currentTarget })} className="h-full max-w-[320px] truncate rounded-full pr-1.5 pl-3 hover:text-ink">
+        <span key={i} className="anim-pop inline-flex h-8 items-center gap-0.5 rounded-sm bg-card shadow-outline pr-1 text-[12.5px] transition-[translate,box-shadow] duration-[320ms] ease-out hover:-translate-y-px hover:shadow-soft">
+          <button type="button" onClick={(e) => setEditing({ index: i, anchor: e.currentTarget })} className="h-full max-w-[320px] truncate rounded-sm pr-1.5 pl-3 hover:text-ink">
             {describe(f, fields.find((x) => x.key === f.field))}
           </button>
           <button type="button" aria-label="Remove filter" onClick={() => onChange(filters.filter((_, j) => j !== i))} className="flex size-6 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">

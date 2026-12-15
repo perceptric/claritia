@@ -325,7 +325,7 @@ export function ConnectButton({ session, ws, onError, again, look = "button" }: 
           aria-expanded={!!anchor}
           disabled={busy}
           onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-          className="press inline-flex h-5 items-center gap-1.5 rounded-full bg-butter-wash px-2 text-[11px] font-medium whitespace-nowrap text-butter"
+          className="press inline-flex h-5 items-center gap-1.5 rounded-sm bg-butter-wash px-2 text-[11px] font-medium whitespace-nowrap text-butter"
         >
           {busy ? <Spinner size={9} /> : <span className="size-[5px] rounded-full bg-butter" />}
           {words}

@@ -255,7 +255,7 @@ function ActivityView({ sb, r, filter, setFilter }: ViewProps & { pub: Pub; r: R
       {chips.length ? (
         <div className="flex flex-wrap gap-2">
           {chips.map((c) => (
-            <button key={c.label} type="button" onClick={() => setFilter({ ...filter, ...c.clear })} className="press inline-flex max-w-full items-center gap-1.5 rounded-full bg-card px-3 py-1 text-[12.5px] text-ink shadow-chip hover:bg-paper focus-visible:shadow-focus" aria-label={`Remove filter ${c.label}`}>
+            <button key={c.label} type="button" onClick={() => setFilter({ ...filter, ...c.clear })} className="press inline-flex max-w-full items-center gap-1.5 rounded-sm bg-card px-3 py-1 text-[12.5px] text-ink shadow-chip hover:bg-paper focus-visible:shadow-focus" aria-label={`Remove filter ${c.label}`}>
               <span className="truncate">{c.label}</span>
               <X size={12} />
             </button>

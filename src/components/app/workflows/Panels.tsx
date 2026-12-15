@@ -158,7 +158,7 @@ export function TryPanel({ sb, session, ws, body, names, onPath, onClose }: { sb
                             {p}
                           </p>
                         ))}
-                        {l.email.cta ? <span className="self-start rounded-full bg-ink px-3.5 py-1.5 text-[12.5px] font-medium text-paper">{l.email.cta}</span> : null}
+                        {l.email.cta ? <span className="self-start rounded-sm bg-ink px-3.5 py-1.5 text-[12.5px] font-medium text-paper">{l.email.cta}</span> : null}
                       </div>
                     ) : null}
                   </li>

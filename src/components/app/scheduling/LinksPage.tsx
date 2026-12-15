@@ -270,7 +270,7 @@ function Times({ link }: { link: LinkRow }) {
   return (
     <ul className="anim-rise-sm flex flex-wrap gap-2 px-4 py-3">
       {link.offered.map((o) => (
-        <li key={o.start} className="rounded-full bg-card shadow-chip px-3 py-1 text-[12.5px] text-ink tabular-nums">
+        <li key={o.start} className="rounded-sm bg-card shadow-chip px-3 py-1 text-[12.5px] text-ink tabular-nums">
           {new Date(o.start).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
         </li>
       ))}

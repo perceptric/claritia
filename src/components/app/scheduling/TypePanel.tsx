@@ -482,7 +482,7 @@ export function TypePanel({
                     ariaLabel="Add team member"
                     placeholder="Add team member"
                     plainPlaceholder
-                    className="h-8 self-start rounded-full border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:text-ink"
+                    className="h-8 self-start rounded-sm border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:text-ink"
                   />
                 ) : null}
               </Labeled>
@@ -506,7 +506,7 @@ export function TypePanel({
                     <Select<string> value={dyn!.otherwise ? destValue(dyn!.otherwise) : ""} options={destOptions} placeholder="Pick who" onChange={(v) => setDyn({ ...dyn!, otherwise: destFrom(v) })} ariaLabel="Otherwise" className="h-[30px] min-w-0 flex-1 rounded-md bg-card shadow-input px-2.5 text-[12.5px] text-ink" />
                   </div>
                   {firstField ? (
-                    <button type="button" className="inline-flex h-7 items-center gap-1.5 self-start rounded-full border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink" onClick={() => setDyn({ ...dyn!, rules: [...dyn!.rules, { id: newRowId("m"), conds: [blankCond(firstField)], to: dyn!.otherwise ?? { kind: "user", id: draft.hosts[0]?.user_id ?? me } }] })}>
+                    <button type="button" className="inline-flex h-7 items-center gap-1.5 self-start rounded-sm border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink" onClick={() => setDyn({ ...dyn!, rules: [...dyn!.rules, { id: newRowId("m"), conds: [blankCond(firstField)], to: dyn!.otherwise ?? { kind: "user", id: draft.hosts[0]?.user_id ?? me } }] })}>
                       <Plus size={12} />
                       Add rule
                     </button>
@@ -540,7 +540,7 @@ export function TypePanel({
         <PanelSection icon={<ListIcon />} title="Booking questions" summary={questionsWords(s.questions)} open={open === "qs"} onToggle={() => toggle("qs")} locked={isLocked("questions")}>
           <div className="flex flex-wrap gap-1.5">
             {["Name", "Email"].map((q) => (
-              <span key={q} className="inline-flex h-[26px] items-center rounded-full border border-line px-2.5 text-[12px] text-body">
+              <span key={q} className="inline-flex h-[26px] items-center rounded-sm border border-line px-2.5 text-[12px] text-body">
                 {q}
               </span>
             ))}
@@ -657,7 +657,7 @@ function Lengths({ value, onChange }: { value: number[]; onChange: (v: number[])
         );
       })}
       {other ? (
-        <span className="inline-flex h-[30px] items-center gap-1 rounded-full border border-ink pr-1 pl-3">
+        <span className="inline-flex h-[30px] items-center gap-1 rounded-sm border border-ink pr-1 pl-3">
           <input
             autoFocus
             aria-label="Other length"

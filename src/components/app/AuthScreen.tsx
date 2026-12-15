@@ -199,9 +199,9 @@ function MicrosoftLogo() {
   );
 }
 
-const ssoClass = "press flex h-11 w-full items-center justify-center gap-3 rounded-full bg-card shadow-outline text-[13.5px] font-medium text-ink hover:bg-hover disabled:opacity-50";
+const ssoClass = "press flex h-11 w-full items-center justify-center gap-3 rounded-sm bg-card shadow-outline text-[13.5px] font-medium text-ink hover:bg-hover disabled:opacity-50";
 // Open Gmail and Open Outlook on the Check your inbox screen.
-const mailLink = "press flex h-10 min-w-0 items-center justify-center rounded-full bg-card px-4 text-center text-[13px] font-medium text-ink shadow-outline hover:bg-hover";
+const mailLink = "press flex h-10 min-w-0 items-center justify-center rounded-sm bg-card px-4 text-center text-[13px] font-medium text-ink shadow-outline hover:bg-hover";
 
 /** Split screen: the form on the left, and Claritia's flow (form, meeting, follow-up emails) on the right. */
 function Frame({ children }: { children: React.ReactNode }) {

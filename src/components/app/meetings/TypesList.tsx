@@ -147,7 +147,7 @@ export function TypesList(props: ViewProps) {
                     </span>
                   </div>
                   {url ? (
-                    <div className="relative z-10 -mt-1 flex items-center gap-1 rounded-full border border-line bg-paper py-0.5 pr-0.5 pl-3">
+                    <div className="relative z-10 -mt-1 flex items-center gap-1 rounded-sm border border-line bg-paper py-0.5 pr-0.5 pl-3">
                       <span className="min-w-0 flex-1 truncate font-mono text-[11.5px] text-body">{url.replace(/^https?:\/\//, "")}</span>
                       <CopyButton text={url} size={13} />
                     </div>

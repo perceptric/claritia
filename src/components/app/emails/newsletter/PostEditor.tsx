@@ -152,7 +152,7 @@ function ToolButton({ t }: { t: Tool }) {
       aria-pressed={t.on ? on : undefined}
       onMouseDown={(e) => e.preventDefault()}
       onClick={t.run}
-      className={`press inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full px-2 text-[13px] ${on ? "bg-hover text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
+      className={`press inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-sm px-2 text-[13px] ${on ? "bg-hover text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
     >
       {t.icon ?? <span className={TOOL_TEXT[t.text ?? ""] ?? "font-semibold"}>{t.text}</span>}
     </button>
@@ -388,7 +388,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
         }}
         className="w-full resize-none overflow-hidden bg-transparent text-[18px] leading-snug text-muted outline-none placeholder:text-faint"
       />
-      <div role="toolbar" aria-label="Formatting" className="sticky top-0 z-10 -mx-2 mt-2 flex flex-wrap items-center gap-0.5 rounded-full bg-card px-2 py-1 shadow-chip">
+      <div role="toolbar" aria-label="Formatting" className="sticky top-0 z-10 -mx-2 mt-2 flex flex-wrap items-center gap-0.5 rounded-sm bg-card px-2 py-1 shadow-chip">
         {tools.map((t, i) => (t === "|" ? <span key={i} aria-hidden="true" className="mx-1 h-4 w-px bg-line" /> : <ToolButton key={t.label} t={t} />))}
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-line" />
         <span className="flex flex-wrap items-center gap-0.5">
@@ -402,7 +402,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
               disabled={tia.busy}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => void rewrite(h.how)}
-              className="press inline-flex h-8 shrink-0 items-center rounded-full px-2.5 text-[12.5px] text-lilac hover:bg-lilac-wash disabled:opacity-50"
+              className="press inline-flex h-8 shrink-0 items-center rounded-sm px-2.5 text-[12.5px] text-lilac hover:bg-lilac-wash disabled:opacity-50"
             >
               {h.label}
             </button>

@@ -398,7 +398,7 @@ const MeetingRow = memo(function MeetingRow({
         <AvatarStack ids={m.hosts} people={people} />
       </span>
       {join ? (
-        <a href={join} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 text-[12.5px] font-medium text-paper hover:opacity-90">
+        <a href={join} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm bg-ink px-3.5 text-[12.5px] font-medium text-paper hover:opacity-90">
           <Video size={13} />
           Join
         </a>

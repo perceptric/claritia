@@ -147,7 +147,7 @@ export function TeamCalendars({ sb, session, ws, role, onFix }: Pick<ViewProps, 
                           ) : (
                             <a
                               href={`mailto:${p.email}?subject=${encodeURIComponent("Connect your calendar in Claritia")}&body=${encodeURIComponent(`Hi ${p.name.split(/\s+/)[0] || p.name}, please ${cal.length ? "reconnect" : "connect"} your calendar in Claritia (Meetings, Availability) so leads can book time with you.`)}`}
-                              className="press inline-flex h-7 items-center rounded-full border border-line-strong px-2.5 text-[12px] font-medium text-ink hover:border-ink/40"
+                              className="press inline-flex h-7 items-center rounded-sm border border-line-strong px-2.5 text-[12px] font-medium text-ink hover:border-ink/40"
                             >
                               Ask
                             </a>

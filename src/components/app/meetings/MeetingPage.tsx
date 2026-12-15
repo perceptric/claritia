@@ -117,7 +117,7 @@ export function useMeetingScreen(props: ViewProps, id: string, layout: "page" | 
   const actions = (
     <>
       {join && joinOpen(m, now) ? (
-        <a href={join} target="_blank" rel="noreferrer" className="press inline-flex h-9 items-center gap-1.5 rounded-full bg-ink px-4 text-[13px] font-medium text-paper hover:opacity-90">
+        <a href={join} target="_blank" rel="noreferrer" className="press inline-flex h-9 items-center gap-1.5 rounded-sm bg-ink px-4 text-[13px] font-medium text-paper hover:opacity-90">
           <Video size={14} />
           Join
         </a>

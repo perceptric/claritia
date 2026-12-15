@@ -208,7 +208,7 @@ export function RunPanel({ sb, session, ws, role, navigate, runId, onClose, onRo
                 placeholder="Give to"
                 plainPlaceholder
                 disabled={busy}
-                className="h-8 rounded-full border border-line px-3 text-[12.5px]"
+                className="h-8 rounded-sm border border-line px-3 text-[12.5px]"
               />
             ) : null}
             <Button size="sm" onClick={again} busy={busy}>

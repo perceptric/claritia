@@ -189,7 +189,7 @@ export function TimePicker({ session, ws, typeId, length, picked, onChange, max 
               type="button"
               aria-pressed={on}
               onClick={() => toggle(s)}
-              className={`press h-9 rounded-full border text-[12.5px] font-medium tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"}`}
+              className={`press h-9 rounded-sm border text-[12.5px] font-medium tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"}`}
             >
               {new Date(s).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}
             </button>

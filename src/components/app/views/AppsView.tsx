@@ -111,7 +111,7 @@ export function AppsView(props: ViewProps) {
                 type="button"
                 aria-pressed={on}
                 onClick={() => pick(g.id)}
-                className={`press flex min-w-0 items-center justify-between gap-3 rounded-full px-3 py-1.5 text-left text-[13px] focus-visible:shadow-focus md:rounded-md ${on ? "bg-card text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
+                className={`press flex min-w-0 items-center justify-between gap-3 rounded-sm px-3 py-1.5 text-left text-[13px] focus-visible:shadow-focus md:rounded-md ${on ? "bg-card text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
               >
                 <span className="min-w-0">{g.label}</span>
                 <span className="text-[12px] text-faint tabular-nums">{counts[g.id]}</span>

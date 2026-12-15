@@ -565,7 +565,7 @@ const EmptyLine = ({ title }: { title: string }) => (
 /** One channel in the Came from row: its fills and the meetings they booked, and a click to see only those. */
 function ChannelChip({ label, n, booked, on, onClick }: { label: string; n?: number; booked?: number; on: boolean; onClick: () => void }) {
   return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`press inline-flex min-h-[26px] items-center gap-[6px] rounded-full px-[10px] text-[12.5px] ${on ? "bg-card text-ink shadow-focus" : "bg-card text-body shadow-chip hover:text-ink"}`}>
+    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`press inline-flex min-h-[26px] items-center gap-[6px] rounded-sm px-[10px] text-[12.5px] ${on ? "bg-card text-ink shadow-focus" : "bg-card text-body shadow-chip hover:text-ink"}`}>
       {label}
       {n !== undefined ? <span className="text-faint tabular-nums">{n.toLocaleString("en-US")}</span> : null}
       {booked ? <span className="text-signal-text tabular-nums">{`${booked.toLocaleString("en-US")} booked`}</span> : null}
@@ -583,7 +583,7 @@ function Check({ on, label, onClick }: { on: boolean; label: string; onClick: (e
 
 function BulkBtn({ children, onClick, label }: { children: React.ReactNode; onClick: () => void; label?: string }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="press h-[28px] rounded-full border border-card/20 px-[12px] text-[12.5px] text-card hover:bg-card/10">
+    <button type="button" aria-label={label} onClick={onClick} className="press h-[28px] rounded-sm border border-card/20 px-[12px] text-[12.5px] text-card hover:bg-card/10">
       {children}
     </button>
   );

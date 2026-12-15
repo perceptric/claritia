@@ -65,7 +65,7 @@ export function CodeView({
           <a
             href={url}
             download={file}
-            className="inline-flex h-8 items-center rounded-full px-3.5 text-[13px] font-medium text-ink shadow-chip hover:bg-hover"
+            className="inline-flex h-8 items-center rounded-sm px-3.5 text-[13px] font-medium text-ink shadow-chip hover:bg-hover"
           >
             Download
           </a>

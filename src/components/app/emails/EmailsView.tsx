@@ -740,7 +740,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
           }}
           options={[{ value: "everyone", label: "Everyone", hint: `${n(total.data)} ${total.data === 1 ? "person" : "people"}` }, ...lists.data.map((l) => ({ value: l.id, label: l.name, hint: `${n(l.members)} ${l.members === 1 ? "person" : "people"}`, group: "Lists" }))]}
           menuWidth={260}
-          className="h-8 min-w-[200px] rounded-full bg-card px-3.5 text-[12.5px] font-medium text-ink shadow-chip"
+          className="h-8 min-w-[200px] rounded-sm bg-card px-3.5 text-[12.5px] font-medium text-ink shadow-chip"
         />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, email or phone" aria-label="Search people" className="h-8 w-full max-w-xs min-w-0 rounded-md bg-card px-3 text-[13px] text-ink shadow-input outline-none" />
         <span className="flex-1" />
@@ -773,7 +773,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
               onChange={(id) => void addTo(id)}
               options={lists.data.filter((l) => l.id !== listId).map((l) => ({ value: l.id, label: l.name }))}
               menuWidth={220}
-              className="h-7 rounded-full bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+              className="h-7 rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
             />
           ) : null}
           {listId ? (

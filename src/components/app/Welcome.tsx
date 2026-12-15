@@ -64,7 +64,7 @@ function backError(raw: string | null): string {
 }
 
 const big = "font-semibold tracking-[-0.02em] text-[28px] leading-tight text-ink";
-const pick = "press flex min-h-11 w-full min-w-0 items-center gap-3 rounded-full bg-card px-4 text-left text-[13.5px] font-medium text-ink shadow-outline hover:bg-hover disabled:opacity-50";
+const pick = "press flex min-h-11 w-full min-w-0 items-center gap-3 rounded-sm bg-card px-4 text-left text-[13.5px] font-medium text-ink shadow-outline hover:bg-hover disabled:opacity-50";
 const quiet = "text-sm text-muted hover:text-ink disabled:opacity-50";
 
 type Props = Pick<ViewProps, "sb" | "session" | "navigate"> & {
@@ -304,7 +304,7 @@ function ToolsStep({ sb, session, ws, next }: StepProps) {
         <div className="flex min-w-0 flex-col gap-3 border-b border-line p-3">
           <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="Tool groups">
             {SETUP_GROUPS.map((g) => (
-              <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className={`press rounded-full px-3 py-1 text-[12.5px] focus-visible:shadow-focus ${group === g.id ? "bg-brand text-on-brand" : "bg-card text-body shadow-chip hover:bg-hover"}`}>
+              <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className={`press rounded-sm px-3 py-1 text-[12.5px] focus-visible:shadow-focus ${group === g.id ? "bg-brand text-on-brand" : "bg-card text-body shadow-chip hover:bg-hover"}`}>
                 {g.label}
               </button>
             ))}

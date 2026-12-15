@@ -93,7 +93,7 @@ export function Pills<T extends string>({ value, options, onChange, label }: { v
           role="tab"
           aria-selected={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`press inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[12.5px] font-medium transition-colors duration-[120ms] ${o.value === value ? "bg-ink text-paper" : "border border-line-strong bg-card text-ink hover:bg-hover"}`}
+          className={`press inline-flex h-8 items-center gap-1.5 rounded-sm px-3.5 text-[12.5px] font-medium transition-colors duration-[120ms] ${o.value === value ? "bg-ink text-paper" : "border border-line-strong bg-card text-ink hover:bg-hover"}`}
         >
           {o.label}
           {o.count !== undefined ? <span className="opacity-60 tabular-nums">{o.count}</span> : null}

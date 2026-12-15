@@ -38,7 +38,7 @@ export function FormPreview({ form, logo, step = 0, done = false, answers }: { f
     return (
       <div role="alert" className="flex flex-col items-start gap-[8px] text-[13px] text-muted">
         Claritia was just updated. Refresh to see the preview.
-        <button type="button" className="press inline-flex h-[28px] items-center rounded-full bg-card shadow-outline px-[12px] text-[12.5px] font-medium text-ink" onClick={() => location.reload()}>
+        <button type="button" className="press inline-flex h-[28px] items-center rounded-sm bg-card shadow-outline px-[12px] text-[12.5px] font-medium text-ink" onClick={() => location.reload()}>
           Refresh
         </button>
       </div>

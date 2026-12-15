@@ -71,7 +71,7 @@ export function EmailStylePanel({
     if (c) setLevel({ kind: "class", id: c.id });
   };
   const chip = (active: boolean, tone: "ink" | "sky" | "muted") =>
-    `press inline-flex h-6 max-w-full items-center gap-1 rounded-full px-2.5 text-[12px] font-medium transition-colors duration-[140ms] ${
+    `press inline-flex h-6 max-w-full items-center gap-1 rounded-sm px-2.5 text-[12px] font-medium transition-colors duration-[140ms] ${
       active ? (tone === "sky" ? "bg-sky text-paper" : "bg-ink text-paper") : tone === "sky" ? "bg-sky-wash text-sky" : "bg-paper-deep text-body hover:text-ink"
     }`;
   return (
@@ -124,7 +124,7 @@ export function EmailStylePanel({
               })
             : null}
           {hasKit ? (
-            <button type="button" aria-label="Add a class" title="Add a class" onClick={() => void add()} className="press inline-flex h-6 items-center gap-1 rounded-full border border-dashed border-line-strong px-2 text-[12px] text-muted hover:border-ink hover:text-ink">
+            <button type="button" aria-label="Add a class" title="Add a class" onClick={() => void add()} className="press inline-flex h-6 items-center gap-1 rounded-sm border border-dashed border-line-strong px-2 text-[12px] text-muted hover:border-ink hover:text-ink">
               <Plus size={11} />
               Class
             </button>

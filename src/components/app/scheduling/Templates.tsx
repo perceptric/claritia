@@ -44,10 +44,10 @@ export function FeaturedTemplates({ onPick, onAll }: { onPick: (id: string | nul
         ))}
       </span>
       <span className="flex flex-wrap items-center justify-center gap-2">
-        <button type="button" onClick={onAll} className="press inline-flex h-9 items-center rounded-full bg-card px-3.5 text-[13px] font-medium text-ink shadow-outline hover:shadow-input-hover">
+        <button type="button" onClick={onAll} className="press inline-flex h-9 items-center rounded-sm bg-card px-3.5 text-[13px] font-medium text-ink shadow-outline hover:shadow-input-hover">
           See all templates
         </button>
-        <button type="button" onClick={() => onPick(null)} className="press inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium text-muted hover:text-ink">
+        <button type="button" onClick={() => onPick(null)} className="press inline-flex h-9 items-center gap-1.5 rounded-sm px-3.5 text-[13px] font-medium text-muted hover:text-ink">
           <Plus size={14} />
           Start blank
         </button>
@@ -60,7 +60,7 @@ export function FeaturedTemplates({ onPick, onAll }: { onPick: (id: string | nul
 export function TemplatePicker({ onPick, onClose }: { onPick: (id: string | null) => void; onClose: () => void }) {
   const [group, setGroup] = useState<TemplateGroup | "all">("all");
   const shown = MEETING_TEMPLATES.filter((t) => group === "all" || t.group === group);
-  const pill = (on: boolean) => `press inline-flex h-8 items-center rounded-full px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${on ? "bg-ink text-card" : "bg-card text-body shadow-outline hover:text-ink"}`;
+  const pill = (on: boolean) => `press inline-flex h-8 items-center rounded-sm px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${on ? "bg-ink text-card" : "bg-card text-body shadow-outline hover:text-ink"}`;
   return (
     <Modal title="New meeting type" onClose={onClose} wide>
       <div className="flex flex-col gap-4">

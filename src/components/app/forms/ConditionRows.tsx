@@ -145,7 +145,7 @@ export function ConditionRows({ conds, onChange, fields, readOnly = false }: { c
         );
       })}
       {readOnly || !next ? null : (
-        <button type="button" className="ml-[30px] h-[22px] self-start rounded-full px-[8px] text-[12px] font-medium text-muted hover:bg-hover hover:text-ink" onClick={() => onChange([...conds, blankCond(next)])}>
+        <button type="button" className="ml-[30px] h-[22px] self-start rounded-sm px-[8px] text-[12px] font-medium text-muted hover:bg-hover hover:text-ink" onClick={() => onChange([...conds, blankCond(next)])}>
           + and
         </button>
       )}

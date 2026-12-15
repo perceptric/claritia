@@ -187,7 +187,7 @@ function LeadCompare({ lead, onBack }: { lead: Lead; onBack: () => void }) {
   return (
     <div className="anim-rise-sm flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={onBack} className="press inline-flex h-7 items-center gap-1 rounded-full pr-2.5 pl-1.5 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
+        <button type="button" onClick={onBack} className="press inline-flex h-7 items-center gap-1 rounded-sm pr-2.5 pl-1.5 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
           <ArrowLeft size={13} />
           Changes
         </button>

@@ -215,7 +215,7 @@ export function PublishScreen(props: ShellProps & { post: string }) {
               {when === "later" ? (
                 <div className="flex flex-wrap items-center gap-2">
                   <DatePick label="Day" value={day} onChange={setDay} min={isoDay(new Date())} />
-                  <Select<string> ariaLabel="Time" value={time} onChange={setTime} options={TIMES.map((t) => ({ value: t, label: timeWords(t) }))} menuWidth={140} className="h-9 rounded-full bg-card px-3.5 text-[13px] text-ink shadow-input" />
+                  <Select<string> ariaLabel="Time" value={time} onChange={setTime} options={TIMES.map((t) => ({ value: t, label: timeWords(t) }))} menuWidth={140} className="h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input" />
                 </div>
               ) : null}
             </Group>

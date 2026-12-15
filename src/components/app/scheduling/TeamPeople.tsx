@@ -192,7 +192,7 @@ export function TeamPeople(props: ViewProps & { onFix: () => void }) {
                   const t = d.teams.find((x) => x.id === id);
                   if (t) void addTo(t, p.id);
                 }}
-                className="h-6 rounded-full border border-dashed border-line-strong px-2 text-[12px] font-medium text-muted transition-colors duration-[120ms] hover:border-ink/40 hover:text-ink"
+                className="h-6 rounded-sm border border-dashed border-line-strong px-2 text-[12px] font-medium text-muted transition-colors duration-[120ms] hover:border-ink/40 hover:text-ink"
               />
             ) : null}
             {!theirTeams.length && !(owner && !team) ? <span className="text-faint">None</span> : null}
@@ -224,7 +224,7 @@ export function TeamPeople(props: ViewProps & { onFix: () => void }) {
               ) : (
                 <a
                   href={`mailto:${p.email}?subject=${encodeURIComponent("Connect your calendar in Claritia")}&body=${encodeURIComponent(`Hi ${p.name.split(/\s+/)[0] || p.name}, please ${cals.length ? "reconnect" : "connect"} your calendar in Claritia (Meetings, Availability) so people can book time with you.`)}`}
-                  className="press inline-flex h-7 items-center rounded-full border border-line-strong px-2.5 text-[12px] font-medium text-ink hover:border-ink/40"
+                  className="press inline-flex h-7 items-center rounded-sm border border-line-strong px-2.5 text-[12px] font-medium text-ink hover:border-ink/40"
                 >
                   Ask
                 </a>
@@ -311,7 +311,7 @@ export function TeamPeople(props: ViewProps & { onFix: () => void }) {
           options={[{ value: "all", label: "Everyone", hint: `${everyone.length} ${everyone.length === 1 ? "person" : "people"}` }, ...d.teams.map((t) => ({ value: t.id, label: teamName(t), hint: `${METHOD_WORDS[(t.method in METHOD_WORDS ? t.method : "rr") as Method]}, ${t.members.length} ${t.members.length === 1 ? "member" : "members"}`, group: "Teams" }))]}
           onChange={setSel}
           menuWidth={260}
-          className="h-8 min-w-[200px] max-w-full rounded-full bg-card px-3.5 text-[12.5px] font-medium text-ink shadow-chip hover:bg-hover"
+          className="h-8 min-w-[200px] max-w-full rounded-sm bg-card px-3.5 text-[12.5px] font-medium text-ink shadow-chip hover:bg-hover"
         />
         {team && owner && !team.keys.includes("q_everyone") ? (
           <IconButton label={`Delete ${teamName(team)}`} onClick={() => void deleteTeam(team)}>

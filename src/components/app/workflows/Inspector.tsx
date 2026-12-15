@@ -65,7 +65,7 @@ export function InsertData({ onInsert, disabled, fields }: { onInsert: (tag: str
         disabled={disabled}
         aria-haspopup="menu"
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="press inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-medium text-muted hover:bg-hover hover:text-ink disabled:opacity-45"
+        className="press inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-2.5 text-[12.5px] font-medium text-muted hover:bg-hover hover:text-ink disabled:opacity-45"
       >
         <Plus size={12} /> Insert data
       </button>
@@ -113,7 +113,7 @@ function Pills({ options, value, onChange, disabled }: { options: { value: strin
             aria-pressed={on}
             disabled={disabled}
             onClick={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])}
-            className={`press inline-flex h-7 items-center rounded-full border px-2.5 text-[12px] font-medium transition-colors duration-[140ms] disabled:opacity-60 ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-body hover:text-ink"}`}
+            className={`press inline-flex h-7 items-center rounded-sm border px-2.5 text-[12px] font-medium transition-colors duration-[140ms] disabled:opacity-60 ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-body hover:text-ink"}`}
           >
             {o.label}
           </button>
@@ -189,7 +189,7 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
             {t.forms
               .filter((id) => !names.forms.some((f) => f.id === id))
               .map((id) => (
-                <span key={id} className="inline-flex h-7 items-center gap-1 rounded-full bg-butter-wash pr-1 pl-2.5 text-[12px] font-medium text-butter">
+                <span key={id} className="inline-flex h-7 items-center gap-1 rounded-sm bg-butter-wash pr-1 pl-2.5 text-[12px] font-medium text-butter">
                   Deleted form
                   <button type="button" aria-label="Remove the deleted form" disabled={readOnly} onClick={() => set({ forms: t.forms.filter((x) => x !== id) })} className="flex size-5 items-center justify-center rounded-full hover:bg-hover">
                     <X size={11} />
@@ -226,7 +226,7 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
           </Group>
           <Group name="Meeting types">
             {t.types.some((id) => !names.types.some((x) => x.id === id)) ? (
-              <button type="button" disabled={readOnly} onClick={() => set({ types: t.types.filter((id) => names.types.some((x) => x.id === id)) })} className="inline-flex h-7 items-center gap-1 self-start rounded-full bg-butter-wash px-2.5 text-[12px] font-medium text-butter">
+              <button type="button" disabled={readOnly} onClick={() => set({ types: t.types.filter((id) => names.types.some((x) => x.id === id)) })} className="inline-flex h-7 items-center gap-1 self-start rounded-sm bg-butter-wash px-2.5 text-[12px] font-medium text-butter">
                 Deleted meeting type <X size={11} />
               </button>
             ) : null}
@@ -334,7 +334,7 @@ export function Conditions({ conds, onChange, readOnly }: { conds: Cond[]; onCha
         );
       })}
       {!readOnly ? (
-        <button type="button" onClick={() => onChange([...conds, { field: "contact.title", op: "contains", value: "" }])} className="press inline-flex h-8 w-fit items-center gap-1 rounded-full border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:text-ink">
+        <button type="button" onClick={() => onChange([...conds, { field: "contact.title", op: "contains", value: "" }])} className="press inline-flex h-8 w-fit items-center gap-1 rounded-sm border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:text-ink">
           <Plus size={13} /> Condition
         </button>
       ) : null}
@@ -407,7 +407,7 @@ export function EmailForm({ email, onChange, readOnly, builder, noSubject = fals
               const last = email.paragraphs.length - 1;
               onChange({ ...email, paragraphs: email.paragraphs.map((p, i) => (i === last ? `${p}{{${k}|}}` : p)) }, "body");
             }}
-            className="press inline-flex h-7 items-center rounded-full bg-card shadow-outline px-2.5 font-mono text-[11.5px] text-body hover:text-ink disabled:opacity-60"
+            className="press inline-flex h-7 items-center rounded-sm bg-card shadow-outline px-2.5 font-mono text-[11.5px] text-body hover:text-ink disabled:opacity-60"
           >
             {`{{${k}}}`}
           </button>

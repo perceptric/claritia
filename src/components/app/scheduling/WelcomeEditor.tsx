@@ -75,7 +75,7 @@ export function WelcomeEditor({ value, disabled, placeholder, onChange }: { valu
   };
 
   const btn = (picked: boolean) =>
-    `press inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 text-[13px] transition-colors duration-[140ms] disabled:opacity-45 ${picked ? "bg-signal-soft text-signal-text" : "text-muted hover:bg-hover hover:text-ink"}`;
+    `press inline-flex h-7 min-w-7 items-center justify-center rounded-sm px-1.5 text-[13px] transition-colors duration-[140ms] disabled:opacity-45 ${picked ? "bg-signal-soft text-signal-text" : "text-muted hover:bg-hover hover:text-ink"}`;
 
   return (
     <div className={`flex flex-col overflow-hidden rounded-md bg-card shadow-input ${disabled ? "opacity-60" : ""}`}>

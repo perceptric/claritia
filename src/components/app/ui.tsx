@@ -527,7 +527,7 @@ export function Button({ variant = "primary", size = "md", className = "", busy 
       {...props}
       disabled={props.disabled || busy}
       aria-busy={busy || undefined}
-      className={`press inline-flex max-w-full min-w-0 items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-[background-color,box-shadow,transform] duration-[150ms] disabled:pointer-events-none ${busy ? "cursor-progress" : "disabled:opacity-45"} ${size === "sm" ? "h-7 px-3 text-[12.5px]" : "h-[34px] px-4 text-[13.5px]"} ${look} ${className}`}
+      className={`press inline-flex max-w-full min-w-0 items-center justify-center gap-1.5 rounded-sm font-medium whitespace-nowrap transition-[background-color,box-shadow,transform] duration-[150ms] disabled:pointer-events-none ${busy ? "cursor-progress" : "disabled:opacity-45"} ${size === "sm" ? "h-7 px-3 text-[12.5px]" : "h-[34px] px-4 text-[13.5px]"} ${look} ${className}`}
     >
       {busy ? <Spinner size={size === "sm" ? 12 : 14} /> : null}
       {children}
@@ -731,8 +731,8 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
   );
   const sm = size === "sm";
   return (
-    <div ref={box} role="radiogroup" aria-label={label} className={`relative inline-flex max-w-full shrink-0 items-center gap-0.5 rounded-full bg-paper-deep shadow-[inset_0_0_0_1px_var(--color-line)] ${sm ? "h-8 p-[3px]" : "h-9 p-1"}`}>
-      {at ? <span aria-hidden="true" className={`absolute rounded-full bg-card shadow-chip transition-[transform,width] duration-[320ms] ease-out ${sm ? "top-[3px] bottom-[3px]" : "top-1 bottom-1"}`} style={{ left: 0, width: at.width, transform: `translateX(${at.left}px)` }} /> : null}
+    <div ref={box} role="radiogroup" aria-label={label} className={`relative inline-flex max-w-full shrink-0 items-center gap-0.5 rounded-sm bg-paper-deep shadow-[inset_0_0_0_1px_var(--color-line)] ${sm ? "h-8 p-[3px]" : "h-9 p-1"}`}>
+      {at ? <span aria-hidden="true" className={`absolute rounded-sm bg-card shadow-chip transition-[transform,width] duration-[320ms] ease-out ${sm ? "top-[3px] bottom-[3px]" : "top-1 bottom-1"}`} style={{ left: 0, width: at.width, transform: `translateX(${at.left}px)` }} /> : null}
       {options.map((o) => (
         <button
           key={o.value}
@@ -742,7 +742,7 @@ export function Segmented<T extends string>({ value, options, onChange, label, s
           aria-checked={value === o.value}
           disabled={o.disabled}
           onClick={() => onChange(o.value)}
-          className={`relative inline-flex items-center rounded-full px-3 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-[320ms] disabled:cursor-default disabled:opacity-45 ${sm ? "h-[26px]" : "h-7"} ${value === o.value ? "text-ink" : "text-muted hover:text-ink"} ${at ? "" : value === o.value ? "bg-card shadow-chip" : ""}`}
+          className={`relative inline-flex items-center rounded-sm px-3 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-[320ms] disabled:cursor-default disabled:opacity-45 ${sm ? "h-[26px]" : "h-7"} ${value === o.value ? "text-ink" : "text-muted hover:text-ink"} ${at ? "" : value === o.value ? "bg-card shadow-chip" : ""}`}
         >
           {o.label}
         </button>

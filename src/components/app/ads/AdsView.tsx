@@ -283,7 +283,7 @@ function ConnectButton({ platform, ready, onConnect }: { platform: AdPlatform; r
   const p = PLATFORM[platform];
   if (!ready) {
     return (
-      <span className="inline-flex h-[34px] max-w-full min-w-0 items-center gap-2 rounded-full px-4 text-[13px] text-faint shadow-outline">
+      <span className="inline-flex h-[34px] max-w-full min-w-0 items-center gap-2 rounded-sm px-4 text-[13px] text-faint shadow-outline">
         <BrandLogo domain={p.domain} name={p.name} size={16} />
         <span className="min-w-0">{p.name} isn&apos;t set up yet</span>
       </span>

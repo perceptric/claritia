@@ -92,11 +92,11 @@ export function ImagePicker({ label, value, onChange, ctx, placeholder }: { labe
               if (f) void upload(f);
             }}
           />
-          <button type="button" disabled={busy} onClick={() => file.current?.click()} className="press inline-flex h-7 items-center gap-1 rounded-full border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => file.current?.click()} className="press inline-flex h-7 items-center gap-1 rounded-sm border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink disabled:opacity-50">
             {busy ? <Spinner size={11} /> : <Upload size={11} />}
             {busy ? "Uploading…" : "Upload"}
           </button>
-          <button ref={lib} type="button" aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className="press inline-flex h-7 items-center rounded-full border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink">
+          <button ref={lib} type="button" aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className="press inline-flex h-7 items-center rounded-sm border border-line-strong px-2.5 text-[12px] text-ink hover:border-ink">
             Library
           </button>
           <Popover anchor={lib} open={open} onClose={() => setOpen(false)} label="Images" width={288}>

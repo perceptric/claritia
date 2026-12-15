@@ -6,7 +6,7 @@ system: https://claude.ai/artifact/2ZKbX3ATfS3Fr7LnEVTUkA. tryclaritia.com follo
 its `BRAND.md`).
 
 In short: Inter for every word, a light gray shell with a white page panel, soft ring shadows in place of borders, a
-dark gray pill for the one primary action and Claritia green as the one signal.
+dark gray button for the one primary action and Claritia green as the one signal.
 
 The mark is the **Slot**: a green tile of six time slots with one booked. The corner bracket stays Claritia's motif (the
 Catch in `src/components/app/Catch.tsx`).
@@ -59,8 +59,8 @@ Inter for every word. Mono only for code, keys and ids; numbers use Inter with t
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `rounded-full` | 9999px | Buttons, chips, toggles, avatars, segmented controls |
-| `rounded-sm` | 6px | Status tags (`Badge`) |
+| `rounded-full` | 9999px | Avatars, dots, on/off switches, round icon buttons |
+| `rounded-sm` | 6px | Buttons, chips, segmented controls, status tags (`Badge`) |
 | `rounded-md` | 8px | Inputs, tabs, small controls |
 | `rounded-lg`, `rounded-xl` | 10px, 12px | Cards, tables, menus |
 | `rounded-2xl` | 16px | Dialogs and first-screen frames |
@@ -100,13 +100,13 @@ Things arrive with a short rise (opacity and 6px). Everything stops under `prefe
 
 | Part | Look |
 | --- | --- |
-| `Button` | Pill, 34px (28px small). Primary: `brand` fill with `shadow-primary`. Ghost and danger: `card` with `shadow-outline`. |
+| `Button` | 6px corners, 34px (28px small). Primary: `brand` fill with `shadow-primary`. Ghost and danger: `card` with `shadow-outline`. |
 | `IconButton` | 32px circle with a tooltip. |
 | `Badge` | 6px tag, 20px tall, soft fill and deep text, optional dot. |
 | `Input` | 36px, 8px corners, `shadow-input`; it keeps that look while typing, with no focus ring or outline (text fields, text areas and number fields across the app). |
 | `Panel` | `card`, 12px corners, `shadow-rest`. |
 | `Tabs` | Small 8px chips with `shadow-chip`; the open one is `signal-soft` with green text. Inside a section they sit beside the page title. |
-| `Segmented` | Gray pill track with a white thumb on `shadow-chip`. |
+| `Segmented` | Gray 6px track with a white 6px thumb on `shadow-chip`. |
 | `Toggle` | Pill; green (`signal-strong`) when on. |
 | `Th`, `Td` | 13px cells, ink headers, hairlines between cells. |
 
@@ -116,7 +116,7 @@ The gray shell (`paper-deep`) holds the side rail and the page panel (12px corne
 edges). Each page has a white header bar: the title, the section's tabs beside it, actions on the right; the work
 area under it is `paper`, so cards read as white on light gray. The rail has no group titles: Forms, Meetings and
 Workflows at the top, Settings at the very bottom above the account row. The open item is a white chip on
-`shadow-chip` with a green icon. "Create" is the rail's one dark pill.
+`shadow-chip` with a green icon. "Create" is the rail's one dark button.
 
 ## 4. Mark and pictures
 
@@ -139,9 +139,9 @@ pages and emails a customer builds use the customer's design system instead.
 
 - Use the tokens in `src/app/globals.css`, never a hex.
 - Inter for every word.
-- Buttons, chips and toggles are pills. Status tags 6px, inputs 8px, cards 10 to 12px, dialogs 16px.
+- Buttons, chips and segmented controls have 6px corners, like status tags. Round icon buttons, on/off switches and avatars stay round. Status tags 6px, inputs 8px, cards 10 to 12px, dialogs 16px.
 - Raised things use ring shadows; dividers inside them stay hairlines.
-- The dark gray pill is the one primary action. Green is the signal, about 5% of a view. No gradients. No emoji.
+- The dark gray button is the one primary action. Green is the signal, about 5% of a view. No gradients. No emoji.
 - The sparkle marks AI. Anything AI made gets the "AI" tag.
 - Nothing spills out of its box at any width: rows of buttons wrap, long words truncate (`tests/overflow.test.ts`).
 - Kept: no `<select>` or browser pop-ups, minimal copy, the `ToolIntro` pattern, running cost on every build.

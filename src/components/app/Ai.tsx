@@ -20,7 +20,7 @@ export function AiAvatar({ size = 28, working = false }: { size?: number; workin
 /** A tag on anything AI made. */
 export function AiTag() {
   return (
-    <span className="inline-flex h-[22px] items-center gap-1 rounded-full bg-lilac-wash px-2 text-[11.5px] font-medium whitespace-nowrap text-lilac">
+    <span className="inline-flex h-[22px] items-center gap-1 rounded-sm bg-lilac-wash px-2 text-[11.5px] font-medium whitespace-nowrap text-lilac">
       <Sparkle size={12} />
       AI
     </span>

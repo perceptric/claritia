@@ -49,7 +49,7 @@ export function AppListPick({ sb, wsId, sourceId, owner }: { sb: Sb; wsId: strin
         value={current}
         ariaLabel="List"
         disabled={!owner}
-        className="h-7 rounded-full px-3 text-[12.5px] shadow-outline"
+        className="h-7 rounded-sm px-3 text-[12.5px] shadow-outline"
         options={[{ value: NO_LIST, label: "No list" }, ...q.data.lists.map((l) => ({ value: l.id, label: l.name }))]}
         shown={<span className="min-w-0 wrap-break-word">{q.data.lists.find((l) => l.id === current)?.name ?? "Add to a list"}</span>}
         onChange={(v) => void save(v)}

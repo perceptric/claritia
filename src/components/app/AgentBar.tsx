@@ -95,7 +95,7 @@ export function TiaThread({ t, ideas = IDEAS, size = "sm" }: { t: TiaChat; ideas
       ) : (
         <div className={`flex min-w-0 flex-wrap gap-2 ${big ? "justify-center" : "flex-col"}`}>
           {ideas.map((q) => (
-            <button key={q} type="button" onClick={() => void t.ask(q)} className={`press w-fit max-w-full rounded-full bg-paper px-3.5 py-1.5 text-left text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus ${big ? "text-[13.5px]" : "text-[13px]"}`}>
+            <button key={q} type="button" onClick={() => void t.ask(q)} className={`press w-fit max-w-full rounded-sm bg-paper px-3.5 py-1.5 text-left text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus ${big ? "text-[13.5px]" : "text-[13px]"}`}>
               {q}
             </button>
           ))}
@@ -171,7 +171,7 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="press absolute right-4 bottom-4 z-30 inline-flex items-center gap-2 rounded-full bg-card px-4 py-2 text-[13px] text-ink shadow-chip hover:shadow-hover focus-visible:shadow-focus"
+        className="press absolute right-4 bottom-4 z-30 inline-flex items-center gap-2 rounded-sm bg-card px-4 py-2 text-[13px] text-ink shadow-chip hover:shadow-hover focus-visible:shadow-focus"
       >
         <AiMark size={14} /> Ask Tia anything
       </button>

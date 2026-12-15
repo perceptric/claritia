@@ -242,7 +242,7 @@ function Describe({ ws, session, navigate, onPick, seed }: Pick<ViewProps, "ws" 
       {picks.length ? (
         <div className="flex flex-wrap items-center gap-[6px]">
           {picks.map((t) => (
-            <button key={t.id} type="button" onClick={() => onPick(t)} className="press inline-flex h-[28px] items-center gap-[6px] rounded-full bg-card shadow-chip px-[12px] text-[12.5px] text-body hover:shadow-input-hover hover:text-ink">
+            <button key={t.id} type="button" onClick={() => onPick(t)} className="press inline-flex h-[28px] items-center gap-[6px] rounded-sm bg-card shadow-chip px-[12px] text-[12.5px] text-body hover:shadow-input-hover hover:text-ink">
               Start from {t.name}
             </button>
           ))}
@@ -340,7 +340,7 @@ function useBrandKits(sb: ViewProps["sb"], ws: string) {
   return kits;
 }
 
-const CHIP = "press inline-flex min-h-[26px] items-center gap-[6px] rounded-full px-[10px] text-[12.5px]";
+const CHIP = "press inline-flex min-h-[26px] items-center gap-[6px] rounded-sm px-[10px] text-[12.5px]";
 const chipOn = (on: boolean) => (on ? "bg-card text-ink shadow-focus" : "bg-card text-body shadow-chip hover:text-ink");
 
 function BrandChip({ name, on, onClick, children }: { name: string; on: boolean; onClick: () => void; children?: React.ReactNode }) {
@@ -524,7 +524,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                     type="button"
                     onClick={() => setPicks(toggle(picks, x.m, x.v))}
                     aria-label={`Remove ${x.label}`}
-                    className="press inline-flex h-[28px] items-center gap-[6px] rounded-full border border-ink bg-ink pr-[8px] pl-[12px] text-[12.5px] text-card"
+                    className="press inline-flex h-[28px] items-center gap-[6px] rounded-sm border border-ink bg-ink pr-[8px] pl-[12px] text-[12.5px] text-card"
                   >
                     {x.label}
                     <Ic n="x" />
@@ -552,7 +552,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                 <p className={EYEBROW}>In season</p>
                 <div className="flex flex-wrap gap-[6px]">
                   {season.map((t) => (
-                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center rounded-full bg-card shadow-chip px-[12px] text-[12.5px] text-body hover:shadow-input-hover hover:text-ink">
+                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center rounded-sm bg-card shadow-chip px-[12px] text-[12.5px] text-body hover:shadow-input-hover hover:text-ink">
                       {t.name}
                     </button>
                   ))}
@@ -564,12 +564,12 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                 <p className={EYEBROW}>Multi-page</p>
                 <div className="flex flex-wrap gap-[6px]">
                   {LONG.map((t) => (
-                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center gap-[6px] rounded-full bg-card px-[12px] text-[12.5px] text-body shadow-chip hover:text-ink">
+                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center gap-[6px] rounded-sm bg-card px-[12px] text-[12.5px] text-body shadow-chip hover:text-ink">
                       {t.name}
                       <span className="text-faint tabular-nums">{t.schema.pages.length}</span>
                     </button>
                   ))}
-                  <button type="button" onClick={() => setPicks({ layout: ["steps"] })} className="press inline-flex h-[28px] items-center rounded-full px-[10px] text-[12.5px] text-muted hover:text-ink">
+                  <button type="button" onClick={() => setPicks({ layout: ["steps"] })} className="press inline-flex h-[28px] items-center rounded-sm px-[10px] text-[12.5px] text-muted hover:text-ink">
                     See all
                   </button>
                 </div>
@@ -669,7 +669,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                       <Ic n="chev" />
                     </span>
                   ) : null}
-                  <span className="inline-flex h-[24px] items-center rounded-full bg-card shadow-chip px-[10px]">{x}</span>
+                  <span className="inline-flex h-[24px] items-center rounded-sm bg-card shadow-chip px-[10px]">{x}</span>
                 </span>
               ))}
             </div>
@@ -715,7 +715,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                         <Ic n="chev" />
                       </span>
                     ) : null}
-                    <span className="inline-flex h-[24px] items-center gap-[6px] rounded-full bg-card px-[10px] shadow-chip">
+                    <span className="inline-flex h-[24px] items-center gap-[6px] rounded-sm bg-card px-[10px] shadow-chip">
                       <span className="text-faint tabular-nums">{i + 1}</span>
                       {p.title ?? `Page ${i + 1}`}
                     </span>

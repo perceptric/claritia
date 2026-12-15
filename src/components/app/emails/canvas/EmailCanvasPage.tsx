@@ -1497,7 +1497,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   )}
                   {row.doc ? <VersionPill sb={sb} ws={ws.id} email={r.id} viewing={viewing?.email === r.id ? viewing.v : null} onHover={(v) => hoverVersion(r.id, v)} onPick={(v) => pickVersion(r.id, v)} /> : null}
                   {openCount(r.id) ? (
-                    <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-paper-deep px-1.5 text-[11.5px] text-muted">
+                    <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-sm bg-paper-deep px-1.5 text-[11.5px] text-muted">
                       <Message size={11} />
                       {openCount(r.id)}
                     </span>
@@ -1616,7 +1616,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               const at = toScreen(c0, r.x, r.y);
               const sent = editor.readOnly(viewing.email) && !editor.locked.includes(viewing.email);
               return (
-                <div data-canvas-ui="" data-version-bar="" className="pointer-events-auto absolute flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-full bg-card p-1 pl-3 text-[12.5px] font-medium text-ink shadow-float" style={{ left: at.x + (r.w * z) / 2, top: at.y + 10 }}>
+                <div data-canvas-ui="" data-version-bar="" className="pointer-events-auto absolute flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-sm bg-card p-1 pl-3 text-[12.5px] font-medium text-ink shadow-float" style={{ left: at.x + (r.w * z) / 2, top: at.y + 10 }}>
                   Version from {versionTime(viewing.v.created_at)}
                   {!sent ? (
                     <Button size="sm" onClick={restoreVersion}>
@@ -1683,7 +1683,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               <AiMark size={13} /> Add to chat
             </Button>
             {r!.id === editId ? (
-              <button type="button" aria-label={`Check${checks.length ? `, ${checks.length} to fix` : ""}`} title="Check" onClick={(e) => checkMenu(e.currentTarget)} className={`flex h-7 items-center gap-1 rounded-full px-2 text-[12.5px] font-medium hover:bg-hover ${checks.length ? "text-warning" : "text-muted hover:text-ink"}`}>
+              <button type="button" aria-label={`Check${checks.length ? `, ${checks.length} to fix` : ""}`} title="Check" onClick={(e) => checkMenu(e.currentTarget)} className={`flex h-7 items-center gap-1 rounded-sm px-2 text-[12.5px] font-medium hover:bg-hover ${checks.length ? "text-warning" : "text-muted hover:text-ink"}`}>
                 {checks.length ? <Warn size={13} /> : <Check size={13} />}
                 {checks.length ? checks.length : null}
               </button>

@@ -327,7 +327,7 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
         <ToolButton label="Zoom out" keys="⌘−" onClick={() => zoomStep(-1)}>
           <Minus size={14} />
         </ToolButton>
-        <button type="button" aria-label="Zoom options" aria-haspopup="menu" onClick={(e) => setZoomMenu(zoomMenu ? null : e.currentTarget)} className="h-8 min-w-16 rounded-full px-2 text-[13px] font-medium text-ink tabular-nums hover:bg-hover">
+        <button type="button" aria-label="Zoom options" aria-haspopup="menu" onClick={(e) => setZoomMenu(zoomMenu ? null : e.currentTarget)} className="h-8 min-w-16 rounded-sm px-2 text-[13px] font-medium text-ink tabular-nums hover:bg-hover">
           {Math.round(c.z * 100)}%
         </button>
         <ToolButton label="Zoom in" keys="⌘+" onClick={() => zoomStep(1)}>
@@ -359,7 +359,7 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
         </Popover>
       ) : null}
       {away ? (
-        <button data-canvas-ui="" type="button" onClick={fit} className="anim-rise-sm absolute bottom-4 left-1/2 z-[4] h-8 -translate-x-1/2 rounded-full bg-card px-3.5 text-[13px] font-medium text-ink shadow-float hover:bg-hover">
+        <button data-canvas-ui="" type="button" onClick={fit} className="anim-rise-sm absolute bottom-4 left-1/2 z-[4] h-8 -translate-x-1/2 rounded-sm bg-card px-3.5 text-[13px] font-medium text-ink shadow-float hover:bg-hover">
           Back to emails
         </button>
       ) : null}

@@ -287,7 +287,7 @@ export function SendPanel({
                 "Schedule",
                 <span className="flex flex-wrap items-center gap-2">
                   <DatePick label="Day" value={day} min={isoDay(new Date(now))} onChange={setDay} />
-                  <Select<string> ariaLabel="Time" value={time} onChange={setTime} options={TIMES.map((t) => ({ value: t, label: timeWords(t) }))} menuWidth={140} className="h-9 rounded-full bg-card px-3.5 text-[13px] text-ink shadow-input" />
+                  <Select<string> ariaLabel="Time" value={time} onChange={setTime} options={TIMES.map((t) => ({ value: t, label: timeWords(t) }))} menuWidth={140} className="h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input" />
                 </span>,
               )}
               {ab.on ? null : option(
@@ -307,7 +307,7 @@ export function SendPanel({
                 "Gradual Send",
                 <span className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
                   <span>Over</span>
-                  <Select<number> ariaLabel="Hours" value={hours} onChange={setHours} options={HOURS.map((h) => ({ value: h, label: `${h} hours` }))} menuWidth={140} className="h-8 rounded-full bg-card px-3 text-[13px] text-ink shadow-input" />
+                  <Select<number> ariaLabel="Hours" value={hours} onChange={setHours} options={HOURS.map((h) => ({ value: h, label: `${h} hours` }))} menuWidth={140} className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input" />
                   {p ? (
                     <span className="break-words">
                       About {n(perHour)} an hour, done by {hours >= 24 ? `${dayWords(done)}, ` : ""}

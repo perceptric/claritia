@@ -201,7 +201,7 @@ export function NumRow({
 /** Small segmented pills. Options may be icons, named by `title`. */
 export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: React.ReactNode; title?: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex h-7 min-w-0 flex-1 items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
+    <div role="radiogroup" aria-label={label} className="flex h-7 min-w-0 flex-1 items-center gap-0.5 rounded-sm bg-paper-deep p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -211,7 +211,7 @@ export function Seg<T extends string>({ value, options, onChange, label }: { val
           aria-label={o.title}
           title={o.title}
           onClick={() => onChange(o.value)}
-          className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-full px-1.5 text-[12px] font-medium whitespace-nowrap transition-colors duration-[140ms] ${value === o.value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
+          className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-sm px-1.5 text-[12px] font-medium whitespace-nowrap transition-colors duration-[140ms] ${value === o.value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
         >
           {o.label}
         </button>
@@ -346,7 +346,7 @@ export function TagInput({
   return (
     <div className="flex min-h-7 w-full min-w-0 flex-wrap items-center gap-1 rounded-md bg-card shadow-input px-1 py-0.5">
       {values.map((v) => (
-        <span key={v} className="inline-flex h-5 items-center gap-1 rounded-full bg-paper-deep pr-1 pl-2 text-[11.5px] text-ink">
+        <span key={v} className="inline-flex h-5 items-center gap-1 rounded-sm bg-paper-deep pr-1 pl-2 text-[11.5px] text-ink">
           {v}
           <button type="button" aria-label={`Remove ${v}`} onClick={() => onChange(values.filter((x) => x !== v))} className="text-faint hover:text-ink">
             <X size={10} />

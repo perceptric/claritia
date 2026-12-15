@@ -72,7 +72,7 @@ export function FormatBar({
           <span className="mx-0.5 h-4 w-px bg-line" />
         </>
       ) : null}
-      <button type="button" aria-label="Merge value" title="Merge value" aria-haspopup="menu" onMouseDown={keep} onClick={(e) => setOpen(open ? null : e.currentTarget)} className="flex h-7 items-center gap-1 rounded-full px-2 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
+      <button type="button" aria-label="Merge value" title="Merge value" aria-haspopup="menu" onMouseDown={keep} onClick={(e) => setOpen(open ? null : e.currentTarget)} className="flex h-7 items-center gap-1 rounded-sm px-2 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
         <User size={13} />
         Merge value
       </button>

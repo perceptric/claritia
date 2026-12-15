@@ -102,7 +102,7 @@ function Steps({ step }: { step: number }) {
         <span key={name} className="flex min-w-0 items-center gap-2">
           {i > 0 ? <span className={`h-px w-6 transition-colors duration-[280ms] ${i <= step ? "bg-muted" : "bg-line-strong"}`} /> : null}
           <span
-            className={`inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-medium transition-[background-color,color] duration-[280ms] ease-calm ${
+            className={`inline-flex h-7 items-center gap-1.5 rounded-sm px-3 text-[12.5px] font-medium transition-[background-color,color] duration-[280ms] ease-calm ${
               i === step ? "bg-signal-soft text-signal-text shadow-chip" : i < step ? "bg-card text-ink shadow-chip" : "bg-card text-muted shadow-chip"
             }`}
           >
@@ -138,7 +138,7 @@ function FormStep({ t }: { t: number }) {
       </div>
       <div className="mt-auto flex min-w-0 flex-wrap justify-end">
         <span
-          className={`inline-flex h-[34px] items-center gap-1.5 rounded-full bg-brand px-4 text-[13.5px] font-medium text-on-brand shadow-primary transition-transform duration-[150ms] ease-out ${pressed ? "scale-[0.94]" : "scale-100"}`}
+          className={`inline-flex h-[34px] items-center gap-1.5 rounded-sm bg-brand px-4 text-[13.5px] font-medium text-on-brand shadow-primary transition-transform duration-[150ms] ease-out ${pressed ? "scale-[0.94]" : "scale-100"}`}
         >
           {sent ? <Check size={14} /> : null}
           {sent ? "Sent" : "Send"}
@@ -192,7 +192,7 @@ function MeetingStep({ t }: { t: number }) {
       <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
         <span className={`text-[13px] ${time ? "text-text" : "text-faint"}`}>{time ? "Thu 19 Nov, 10:30" : day ? "Pick a time" : "Pick a day"}</span>
         <span
-          className={`inline-flex h-[34px] items-center rounded-full bg-brand px-4 text-[13.5px] font-medium text-on-brand shadow-primary transition-[transform,opacity] duration-[150ms] ease-out ${time ? "opacity-100" : "opacity-45"} ${pressed ? "scale-[0.94]" : "scale-100"}`}
+          className={`inline-flex h-[34px] items-center rounded-sm bg-brand px-4 text-[13.5px] font-medium text-on-brand shadow-primary transition-[transform,opacity] duration-[150ms] ease-out ${time ? "opacity-100" : "opacity-45"} ${pressed ? "scale-[0.94]" : "scale-100"}`}
         >
           Confirm
         </span>
@@ -212,11 +212,11 @@ function Booked() {
         <span className="text-[13px] text-muted">Ana Lima and Sam Reed</span>
       </div>
       <div className="flex min-w-0 flex-wrap items-center justify-center gap-2">
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-card px-3 text-[12.5px] text-body shadow-chip">
+        <span className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-card px-3 text-[12.5px] text-body shadow-chip">
           <CalendarIcon size={13} className="text-muted" />
           Thu 19 Nov, 10:30
         </span>
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-card px-3 text-[12.5px] text-body shadow-chip">
+        <span className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-card px-3 text-[12.5px] text-body shadow-chip">
           <Clock size={13} className="text-muted" />
           30 min
         </span>

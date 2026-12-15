@@ -84,7 +84,7 @@ export function BuilderPick({ value, onChange }: { value: Plat; onChange: (v: Pl
       ariaLabel="Site builder"
       down
       menuWidth={320}
-      className="h-[28px] rounded-full border border-line px-[8px] text-[12.5px] text-ink hover:border-line-strong"
+      className="h-[28px] rounded-sm border border-line px-[8px] text-[12.5px] text-ink hover:border-line-strong"
       shown={
         <span className="inline-flex h-[26px] items-center gap-[7px] align-middle leading-none">
           <PlatMark p={cur} />

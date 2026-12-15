@@ -138,7 +138,7 @@ function EmailMenu({ email, onUpdate }: { email: TxEmail; onUpdate: (p: { name?:
       plainPlaceholder
       placeholder="More"
       align="right"
-      className="h-7 rounded-full px-3 text-[12.5px] shadow-outline"
+      className="h-7 rounded-sm px-3 text-[12.5px] shadow-outline"
       options={[
         { value: "rename", label: "Rename" },
         { value: "slug", label: "Change ID", hint: "Calls with the old ID stop working" },
@@ -198,7 +198,7 @@ function Logs({ sb, wsId, emails }: { sb: ViewProps["sb"]; wsId: string; emails:
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Select<string> value={only} ariaLabel="Email" className="h-9 rounded-full px-3 shadow-outline" options={[{ value: ALL, label: "Every email" }, ...emails.map((e) => ({ value: e.id, label: e.name }))]} onChange={setOnly} />
+        <Select<string> value={only} ariaLabel="Email" className="h-9 rounded-sm px-3 shadow-outline" options={[{ value: ALL, label: "Every email" }, ...emails.map((e) => ({ value: e.id, label: e.name }))]} onChange={setOnly} />
       </div>
       {!logs.data ? (
         <Loading />

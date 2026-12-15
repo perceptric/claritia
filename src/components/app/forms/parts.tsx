@@ -12,10 +12,10 @@ import { toast } from "../Toaster";
 // Class strings ------------------------------------------------------------------------------------------------------
 
 /** The one primary action: a black pill. */
-export const BTN = "press inline-flex h-[32px] shrink-0 items-center gap-[6px] rounded-full bg-brand px-[14px] text-[13px] font-medium whitespace-nowrap text-on-brand shadow-primary transition-[background-color,opacity] duration-[150ms] hover:bg-brand-hover disabled:pointer-events-none disabled:opacity-30";
+export const BTN = "press inline-flex h-[32px] shrink-0 items-center gap-[6px] rounded-sm bg-brand px-[14px] text-[13px] font-medium whitespace-nowrap text-on-brand shadow-primary transition-[background-color,opacity] duration-[150ms] hover:bg-brand-hover disabled:pointer-events-none disabled:opacity-30";
 /** A secondary action: a white pill on a hairline. */
-export const GHOST = "press inline-flex h-[30px] shrink-0 items-center gap-[6px] rounded-full bg-card px-[12px] text-[12.5px] whitespace-nowrap text-body shadow-outline transition-[color,background-color] duration-[150ms] hover:bg-paper hover:text-ink disabled:pointer-events-none disabled:opacity-45";
-export const GHOST_SM = "press inline-flex h-[26px] shrink-0 items-center gap-[6px] rounded-full bg-card px-[10px] text-[12px] whitespace-nowrap text-body shadow-chip transition-colors duration-[120ms] hover:shadow-input-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45";
+export const GHOST = "press inline-flex h-[30px] shrink-0 items-center gap-[6px] rounded-sm bg-card px-[12px] text-[12.5px] whitespace-nowrap text-body shadow-outline transition-[color,background-color] duration-[150ms] hover:bg-paper hover:text-ink disabled:pointer-events-none disabled:opacity-45";
+export const GHOST_SM = "press inline-flex h-[26px] shrink-0 items-center gap-[6px] rounded-sm bg-card px-[10px] text-[12px] whitespace-nowrap text-body shadow-chip transition-colors duration-[120ms] hover:shadow-input-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45";
 /** A round icon button. */
 export const IB = "press inline-flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35";
 export const IB_SM = "press inline-flex size-[24px] shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35";
@@ -50,7 +50,7 @@ export type SegOption<T extends string> = { value: T; label: React.ReactNode; ti
 /** One of a few, as pills in a gray track: the picked one is black. `icons` makes square-ish icon pills. */
 export function Seg<T extends string>({ value, options, onChange, label, icons = false }: { value: T; options: SegOption<T>[]; onChange: (v: T) => void; label: string; icons?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full shrink-0 gap-[2px] overflow-x-auto rounded-full bg-paper-deep p-[3px] [scrollbar-width:none]">
+    <div role="radiogroup" aria-label={label} className="inline-flex max-w-full shrink-0 gap-[2px] overflow-x-auto rounded-sm bg-paper-deep p-[3px] [scrollbar-width:none]">
       {options.map((o) => (
         <button
           key={o.value}
@@ -61,7 +61,7 @@ export function Seg<T extends string>({ value, options, onChange, label, icons =
           title={o.title}
           disabled={o.disabled}
           onClick={() => o.value !== value && onChange(o.value)}
-          className={`inline-flex h-[26px] items-center gap-[6px] rounded-full text-[12.5px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-40 ${icons ? "w-[30px] justify-center" : "px-[12px]"} ${o.value === value ? "bg-ink text-card" : "text-muted hover:text-ink"}`}
+          className={`inline-flex h-[26px] items-center gap-[6px] rounded-sm text-[12.5px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-40 ${icons ? "w-[30px] justify-center" : "px-[12px]"} ${o.value === value ? "bg-ink text-card" : "text-muted hover:text-ink"}`}
         >
           {o.label}
         </button>
