@@ -5,10 +5,12 @@
 // Add tab of the canvas's left panel (LeftPanel.tsx).
 
 import type { BlockType } from "@/lib/design/email/parts";
+import { WIDGETS } from "@/lib/design/email/widgets";
+import * as Icons from "../../../Icons";
 import { AlignLeft, CalendarIcon, CircleDot, Code, Columns, Footer, Globe, ImageIcon, Layers, ListIcon, LogoIcon, Minus, QuoteIcon, Spacer, Star, TypeIcon, User, Video } from "../../../Icons";
 
 export type AddItem =
-  | { kind: "block"; key: string; label: string; type: BlockType }
+  | { kind: "block"; key: string; label: string; type: BlockType; widget?: string }
   | { kind: "columns"; key: string; label: string; widths: number[] }
   | { kind: "component"; key: string; label: string; componentId: string };
 
@@ -22,6 +24,12 @@ export const COLUMNS: AddItem[] = [
   { kind: "columns", key: "c21", label: "2:1", widths: [67, 33] },
 ];
 export const MORE: AddItem[] = [block("logo", "Logo"), block("social", "Social links"), block("video", "Video"), block("product", "Product"), block("event", "Event"), block("meeting", "Meeting link"), block("signature", "Signature"), block("footer", "Footer"), block("html", "HTML")];
+/** Every widget (src/lib/design/email/widgets.ts) but snippets, which are picked in the writer. */
+export const WIDGET_ITEMS: AddItem[] = Object.values(WIDGETS)
+  .filter((w) => w.kind !== "snippet" && !w.ownerOnly)
+  .map((w) => ({ kind: "block", key: `w:${w.kind}`, label: w.label, type: "widget", widget: w.kind }));
+/** A widget's icon, by its name in Icons.tsx. */
+export const widgetIcon = (name: string): Icon => ((Icons as unknown as Record<string, Icon>)[name] ?? AlignLeft);
 const ICON: Record<string, Icon> = {
   heading: TypeIcon,
   text: AlignLeft,
@@ -49,7 +57,7 @@ export function AddTiles({ components, onAdd, onPress }: { components: { id: str
       <h3 className="text-[12px] text-muted">{title}</h3>
       <div className="grid grid-cols-2 gap-2">
         {items.map((it) => {
-          const Ico: Icon = it.kind === "block" ? (ICON[it.type] ?? AlignLeft) : it.kind === "columns" ? Columns : Layers;
+          const Ico: Icon = it.kind === "block" ? (it.widget ? widgetIcon(WIDGETS[it.widget]?.icon ?? "") : (ICON[it.type] ?? AlignLeft)) : it.kind === "columns" ? Columns : Layers;
           return (
             <button
               key={it.key}
@@ -76,6 +84,7 @@ export function AddTiles({ components, onAdd, onPress }: { components: { id: str
       {group("Basics", BASICS)}
       {group("Columns", COLUMNS)}
       {group("More", MORE)}
+      {group("Newsletter", WIDGET_ITEMS)}
       {components.length ? group("Components", components.map((c) => ({ kind: "component" as const, key: `cmp:${c.id}`, label: c.name, componentId: c.id }))) : null}
     </div>
   );

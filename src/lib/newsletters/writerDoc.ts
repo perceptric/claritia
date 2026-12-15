@@ -2,9 +2,12 @@
 // paragraphs and lists, headings, quotes, lines, pictures and buttons. A post is one section of blocks ending in the
 // Footer. Opening a post turns its blocks into the page's HTML; saving reads the page back into blocks, keeping each
 // block's id so its styles stay. Blocks the writer can't edit (a video, a product) sit on the page as locked cards
-// and come back as they were. No DOM here: the browser turns its page into WNodes, so this runs in tests the same way.
+// and come back as they were. Widgets (docs/v4-kb.md), videos and HTML sit as cards whose props ride in data-props and
+// are edited in a box; a widget's slots (a caption's words, a Show to's inside) are typed in place. Inline snippets
+// are chips that save as {{snippet:<id>}}. No DOM here: the browser turns its page into WNodes, so this runs in tests the same way.
 
-import { newEmailId, newSection, type Block, type EmailDoc } from "../design/email/doc.ts";
+import { newEmailId, newSection, readBlock, type Block, type EmailDoc } from "../design/email/doc.ts";
+import { widgetDef } from "../design/email/widgets.ts";
 import { cleanHtml, escapeAttr, escapeText, safeHref } from "../design/email/html.ts";
 
 export type WNode = { text: string } | { tag: string; attrs: Record<string, string>; children: WNode[] };
@@ -14,17 +17,16 @@ const HEADING_TOP = 2;
 const HEADING_SUB = 3;
 const ID_MAX = 24;
 const FULL_WIDTH = 100;
+const HTML_PREVIEW = 140;
 /** Block types with no place on the writer's page, by the name their locked card shows. */
 const LOCKED_LABEL: Partial<Record<Block["type"], string>> = {
   logo: "Logo",
   spacer: "Space",
   social: "Social links",
-  video: "Video",
   product: "Product",
   event: "Event",
   meeting: "Meeting link",
   signature: "Signature",
-  html: "HTML",
 };
 const INLINE = new Set(["b", "strong", "i", "em", "u", "s", "a", "br", "span", "code", "font", "sub", "sup", "small", "mark"]);
 const KEEP_INLINE = new Set(["b", "strong", "i", "em", "u", "s", "a", "br"]);
@@ -69,11 +71,35 @@ const multiline = (s: string) => escapeText(s).split("\n").join("<br>");
 
 const headingTag = (level: number) => (level <= HEADING_TOP ? "h2" : "h3");
 const keptLevel = (level: number) => (level === HEADING_TOP || level === HEADING_SUB ? "" : ` data-level="${level}"`);
+/** A card's props as the page carries them: the block without its id and type. */
+const propsOf = (b: Block) => {
+  const { id: _id, type: _type, ...rest } = b as Block & Record<string, unknown>;
+  return JSON.stringify(rest);
+};
+const widgetCard = (b: Of<"widget">) => {
+  const def = widgetDef(b.kind);
+  const inner = def ? def.writer(def.read(b.props)) : "";
+  return `<div contenteditable="false" data-kind="widget" data-id="${b.id}" data-widget="${escapeAttr(b.kind)}" data-props="${escapeAttr(JSON.stringify(b.props))}"><span class="w-label">${escapeText(def?.label ?? "Block")}</span>${inner}</div>`;
+};
+const blockCard = (b: Of<"video"> | Of<"html">, inner: string) =>
+  `<div contenteditable="false" data-kind="block" data-id="${b.id}" data-type="${b.type}" data-props="${escapeAttr(propsOf(b))}"><span class="w-label">${b.type === "video" ? "Video" : "HTML"}</span>${inner}</div>`;
+const videoInner = (b: Of<"video">) =>
+  b.thumb ? `<span class="w-video"><img src="${escapeAttr(b.thumb)}" alt="${escapeAttr(b.alt)}"><i aria-hidden="true"></i></span>` : `<p class="w-muted">${escapeText(b.url || "Add the video's address")}</p>`;
+
+// An inline snippet's token in a text block, its id in group 1: "{{snippet:6f0c…}}" matches; "{{first_name}}" doesn't.
+// https://regex101.com/?regex=%5C%7B%5C%7Bsnippet%3A(%5B0-9a-f-%5D%7B36%7D)%5C%7D%5C%7D&testString=%7B%7Bsnippet%3A6f0c2d4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f%7D%7D
+const SNIPPET_TOKEN = /\{\{snippet:([0-9a-f-]{36})\}\}/g;
+// A snippet chip's id: a uuid matches; "x" doesn't. https://regex101.com/?regex=%5E%5B0-9a-f-%5D%7B36%7D%24&testString=6f0c2d4e-1a2b-4c3d-8e9f-0a1b2c3d4e5f
+const SNIPPET_ID = /^[0-9a-f-]{36}$/;
+/** The chip an inline snippet shows as; the writer puts each snippet's name in it once the list loads. */
+export const snippetChip = (id: string, name = "Snippet") => `<span contenteditable="false" data-snippet="${id}">${escapeText(name)}</span>`;
+const withChips = (html: string) => html.replace(SNIPPET_TOKEN, (_, id: string) => snippetChip(id));
+
 const lockedCard = (b: Block) => `<div contenteditable="false" data-kind="locked" data-id="${b.id}"><span>${escapeText(LOCKED_LABEL[b.type] ?? b.type)}</span></div>`;
 
 type Of<T extends Block["type"]> = Extract<Block, { type: T }>;
 const BLOCK_HTML: { [T in Block["type"]]?: (b: Of<T>) => string } = {
-  text: (b) => textHtml(b.id, b.html),
+  text: (b) => textHtml(b.id, withChips(b.html)),
   heading: (b) => `<${headingTag(b.level)} data-id="${b.id}"${keptLevel(b.level)}>${escapeText(b.text)}</${headingTag(b.level)}>`,
   quote: (b) => `<blockquote data-id="${b.id}"${dataAttrs({ cite: b.cite })}>${multiline(b.text)}</blockquote>`,
   list: (b) => {
@@ -85,12 +111,18 @@ const BLOCK_HTML: { [T in Block["type"]]?: (b: Of<T>) => string } = {
     `<figure contenteditable="false" data-kind="image" data-id="${b.id}"${dataAttrs({ src: b.src, alt: b.alt, url: b.url, width: b.width, align: b.align })}>${b.src ? `<img src="${escapeAttr(b.src)}" alt="${escapeAttr(b.alt)}">` : ""}</figure>`,
   button: (b) => `<div contenteditable="false" data-kind="button" data-id="${b.id}"${dataAttrs({ label: b.label, url: b.url, align: b.align, full: b.full })}><span>${escapeText(b.label)}</span></div>`,
   footer: () => "",
+  widget: widgetCard,
+  video: (b) => blockCard(b, videoInner(b)),
+  html: (b) => blockCard(b, `<p class="w-muted">${escapeText(b.html.replace(TAG, " ").replace(SPACES, " ").trim().slice(0, HTML_PREVIEW) || "Empty")}</p>`),
 };
 
 function blockHtml(b: Block): string {
   const make = BLOCK_HTML[b.type] as ((x: Block) => string) | undefined;
   return make ? make(b) : lockedCard(b);
 }
+
+/** One block as the writer's page shows it (a new card from the / menu, or a card after its edit box saves). */
+export const blockToPage = blockHtml;
 
 /** The writer's page for a doc. Its footer stays out of the page and comes back on save. */
 export function docToPage(doc: EmailDoc): string {
@@ -107,6 +139,8 @@ function inline(n: WNode): string {
   if (!isEl(n)) return escapeText(n.text);
   const inner = n.children.map(inline).join("");
   if (n.tag === "br") return "<br>";
+  const snip = n.attrs["data-snippet"];
+  if (snip && SNIPPET_ID.test(snip)) return `{{snippet:${snip}}}`;
   if (!KEEP_INLINE.has(n.tag)) return inner;
   if (n.tag === "a") {
     const href = safeHref(n.attrs.href ?? "");
@@ -124,6 +158,37 @@ type Level = 1 | 2 | 3 | 4 | 5 | 6;
 const HEADINGS = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
 const TOP_LEVELS: Level[] = [1, 2];
 const SUB_LEVELS: Level[] = [3, 4, 5, 6];
+const parseProps = (raw: string | undefined): Record<string, unknown> => {
+  try {
+    const v: unknown = JSON.parse(raw ?? "{}");
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+};
+const findSlots = (n: WNode): WEl[] => (isEl(n) ? (n.attrs["data-slot"] ? [n] : n.children.flatMap(findSlots)) : []);
+/** A slot's words: plain text for a one-line slot (a p), rich HTML for a box (a div). */
+function slotValue(n: WEl): string {
+  if (n.tag === "p") return flat(textOf(n));
+  const parts = n.children.map((c) => (isEl(c) && (c.tag === "ul" || c.tag === "ol") ? listHtml(c) : `<p>${isEl(c) && !INLINE.has(c.tag) ? c.children.map(inline).join("") : inline(c)}</p>`));
+  return cleanHtml(parts.filter((h) => !isBlank(h)).join(""), "rich");
+}
+
+/**
+ * A widget, video or HTML card read back: its props from data-props, its slots from the page. An HTML block stays
+ * only when it was on the post already with this id, or `allowHtml` (an owner) says so.
+ */
+function cardBlock(n: WEl, id: string, old: Map<string, Block>, allowHtml: boolean): Block | null {
+  const props = parseProps(n.attrs["data-props"]);
+  if (n.attrs["data-kind"] === "widget") {
+    const slots = Object.fromEntries(findSlots(n).map((el) => [el.attrs["data-slot"]!, slotValue(el)]));
+    return readBlock({ id, type: "widget", kind: n.attrs["data-widget"] ?? "", props: { ...props, ...slots } }, new Set(), allowHtml);
+  }
+  const type = n.attrs["data-type"] === "html" ? "html" : "video";
+  const was = old.get(n.attrs["data-id"] ?? "");
+  return readBlock({ ...props, id, type }, new Set(), allowHtml || was?.type === "html");
+}
+
 /** h2 is a heading, h3 a smaller one; a level the page kept (an h1, an h4) stays when the tag still fits it. */
 function headingLevel(tag: string, kept: number): Level {
   const top = tag === "h1" || tag === "h2";
@@ -135,7 +200,7 @@ function headingLevel(tag: string, kept: number): Level {
  * The blocks on the writer's page. `was` is the doc it opened from: locked cards come back from it by id. Ids stay
  * unless two parts claim one (a pasted copy), then the second gets a new one.
  */
-export function pageToBlocks(nodes: WNode[], was: EmailDoc): Block[] {
+export function pageToBlocks(nodes: WNode[], was: EmailDoc, opts: { allowHtml?: boolean } = {}): Block[] {
   const old = new Map(blocksOf(was).map((b) => [b.id, b]));
   const seen = new Set<string>();
   const out: Block[] = [];
@@ -181,6 +246,12 @@ export function pageToBlocks(nodes: WNode[], was: EmailDoc): Block[] {
       out.push({ id: claim(id), type: "button", label: n.attrs["data-label"] ?? "", url: safeHref(n.attrs["data-url"] ?? "") ?? "", align, ...(n.attrs["data-full"] === "true" ? { full: true } : {}) });
       return;
     }
+    if (kind === "widget" || kind === "block") {
+      endRun();
+      const b = cardBlock(n, claim(id), old, !!opts.allowHtml);
+      if (b) out.push(b);
+      return;
+    }
     if (kind === "locked") {
       endRun();
       const b = id ? old.get(id) : undefined;
@@ -222,8 +293,8 @@ export function pageToBlocks(nodes: WNode[], was: EmailDoc): Block[] {
 }
 
 /** The doc to save: the page's blocks in one section, the footer last, and the doc's settings and styles kept. */
-export function pageToDoc(nodes: WNode[], was: EmailDoc, preheader: string): EmailDoc {
-  const blocks = pageToBlocks(nodes, was);
+export function pageToDoc(nodes: WNode[], was: EmailDoc, preheader: string, opts: { allowHtml?: boolean } = {}): EmailDoc {
+  const blocks = pageToBlocks(nodes, was, opts);
   const footer = blocksOf(was).find((b) => b.type === "footer") ?? { id: newEmailId(), type: "footer" as const };
   const first = was.sections[0];
   const section = first ? { ...first, columns: [{ ...first.columns[0]!, width: FULL_WIDTH, blocks: [...blocks, footer] }] } : newSection([...blocks, footer]);
@@ -233,4 +304,19 @@ export function pageToDoc(nodes: WNode[], was: EmailDoc, preheader: string): Ema
 /** Words on the page, for the word count and reading time. */
 export function pageWords(nodes: WNode[]): number {
   return nodes.map(textOf).join(" ").split(SPACES).filter(Boolean).length;
+}
+
+// Line breaks between parts: "a\nb" matches; "ab" doesn't. https://regex101.com/?regex=%5Cn&testString=a%0Ab
+const LINE_BREAKS = /\n/g;
+const PARAGRAPH_TAGS = new Set(["p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"]);
+function paragraphs(n: WNode): number {
+  if (!isEl(n)) return 0;
+  if (PARAGRAPH_TAGS.has(n.tag) && flat(textOf(n))) return 1;
+  return n.children.map(paragraphs).reduce((a, b) => a + b, 0);
+}
+
+/** The word count's detail: characters (without line breaks), words and paragraphs with words in them. */
+export function pageStats(nodes: WNode[]): { characters: number; words: number; paragraphs: number } {
+  const text = nodes.map(textOf).join("\n");
+  return { characters: text.replace(LINE_BREAKS, "").length, words: pageWords(nodes), paragraphs: nodes.map(paragraphs).reduce((a, b) => a + b, 0) };
 }

@@ -6,6 +6,7 @@ import { fromHeader, type Outgoing } from "./provider.ts";
 import { fillData, fillMerge } from "../workflows/merge.ts";
 import { makeToken, rewriteLinks } from "./track.ts";
 import { applyConditions } from "../design/email/compile.ts";
+import { fillValues } from "../emails/snippets.ts";
 
 /** What send_claim hands the worker for each message (supabase/migrations/039_email.sql). */
 export type Claimed = {
@@ -40,6 +41,11 @@ const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
 
 export const READER_LIKE = 0;
 export const READER_COMMENT = 1;
+/** A poll answer's reader link: this plus the answer's number (0 to 4). */
+export const READER_POLL = 8;
+// A Poll block's answer address, the block in group 1 and the answer in group 2: "{{poll_url:ab12cd34:1}}" matches;
+// "{{poll_url}}" doesn't. https://regex101.com/?regex=%5C%7B%5C%7Bpoll_url%3A(%5Ba-z0-9%5D%7B1%2C24%7D)%3A(%5B0-4%5D)%5C%7D%5C%7D&testString=%7B%7Bpoll_url%3Aab12cd34%3A1%7D%7D
+const POLL_URL = /\{\{poll_url:([a-z0-9]{1,24}):([0-4])\}\}/g;
 
 export const linkBase = (env: NodeJS.ProcessEnv = process.env) => env.APP_URL?.trim().replace(/\/+$/, "") || "https://app.tryclaritia.com";
 
@@ -55,6 +61,9 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
   let text = m.text;
   html = applyConditions(html, vars);
   text = applyConditions(text, vars);
+  // Values from inline snippets (src/lib/emails/snippets.ts): this reader's, or the snippet's fallback.
+  html = fillValues(html, vars, true);
+  text = fillValues(text, vars, false);
   // An email built with blocks carries its own footer: its unsubscribe link and the sender's address go in here. If
   // this person's copy has none (a condition left it out), the fixed footer below is added as for any email.
   const ownFooter = html.includes("{{unsubscribe_url}}");
@@ -65,6 +74,9 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
   text = text.replace(/\{\{unsubscribe_url\}\}/g, unsub).replace(/\{\{company_address\}\}/g, address);
   // A post's Like, Comment and Share line (docs/newsletter-v3-plan.md): the like and comment links sign the reader in
   // to the post's page, the share link carries their referral code.
+  // A Poll block's answers (docs/v4-kb.md): each opens /r with this reader's signed token and records the answer.
+  html = html.replace(POLL_URL, (_, block: string, answer: string) => `${o.base}/r/${makeToken({ kind: "reader", message: m.id, link: READER_POLL + Number(answer) }, o.secret)}?b=${block}`);
+  text = text.replace(POLL_URL, (_, block: string, answer: string) => `${o.base}/r/${makeToken({ kind: "reader", message: m.id, link: READER_POLL + Number(answer) }, o.secret)}?b=${block}`);
   if (html.includes("{{like_url}}") || html.includes("{{share_url}}")) {
     const reader = (link: number) => `${o.base}/r/${makeToken({ kind: "reader", message: m.id, link }, o.secret)}`;
     html = html

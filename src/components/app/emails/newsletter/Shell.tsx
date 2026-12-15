@@ -13,6 +13,7 @@ import { toast } from "../../Toaster";
 import { Logo, n, origin, overviewKey, type Pub } from "../newsletterParts";
 import { MENU, TAB_LABEL } from "./data";
 import { blankPost } from "./doc";
+import { PostPicker } from "./Templates";
 
 export type ShellProps = ViewProps & { pub: Pub; tab: NewsletterTab; reload: () => void };
 
@@ -34,6 +35,21 @@ export const tabPath = (pub: Pub, tab: NewsletterTab) => (tab === "home" ? `news
 /** Make a draft post and open it in the writer; `title` fills its title (a Tia idea). */
 export function useNewPost({ sb, ws, pub, navigate }: ViewProps & { pub: Pub }) {
   const [busy, setBusy] = useState(false);
+  // The New post picker (docs/transactional-newsletter-v4-plan.md K3): Blank, the team's templates and the starters.
+  const [choosing, setChoosing] = useState(false);
+  const picker = choosing ? (
+    <PostPicker
+      sb={sb}
+      ws={ws}
+      topicId={pub.topic_id}
+      onClose={() => setChoosing(false)}
+      onMade={(id) => {
+        setChoosing(false);
+        invalidate(overviewKey(ws.id));
+        navigate("emails", `newsletters/${pub.topic_id}/write/${id}`);
+      }}
+    />
+  ) : null;
   const start = async (title?: string) => {
     if (busy) return;
     setBusy(true);
@@ -46,14 +62,16 @@ export function useNewPost({ sb, ws, pub, navigate }: ViewProps & { pub: Pub }) 
       setBusy(false);
     }
   };
-  return { start, busy };
+  return { start, busy, choose: () => setChoosing(true), picker };
 }
 
 export function Shell(props: ShellProps & { actions?: React.ReactNode; children: React.ReactNode }) {
   const { pub, tab, navigate } = props;
   const site = `${origin()}${homePath(pub.slug)}`;
-  const { start, busy } = useNewPost(props);
+  const { choose, picker } = useNewPost(props);
   return (
+    <>
+    {picker}
     <Page
       title={pub.name}
       back={{ label: "Newsletters", onClick: () => navigate("emails", "newsletters") }}
@@ -65,7 +83,7 @@ export function Shell(props: ShellProps & { actions?: React.ReactNode; children:
               View site <ExternalLink size={13} />
             </Button>
           ) : null}
-          <Button onClick={() => start()} busy={busy}>
+          <Button onClick={choose}>
             <Pencil size={14} /> New post
           </Button>
         </>
@@ -108,5 +126,6 @@ export function Shell(props: ShellProps & { actions?: React.ReactNode; children:
         <div className="flex min-w-0 flex-1 flex-col gap-6">{props.children}</div>
       </div>
     </Page>
+    </>
   );
 }

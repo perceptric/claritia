@@ -28,6 +28,7 @@ import { WorkflowsView } from "../workflows/WorkflowsView";
 import { Newsletters } from "./Newsletters";
 import { Transactional } from "./Transactional";
 import { AnalyticsPage } from "./Analytics";
+import { SnippetsPage } from "./Snippets";
 import { isRoleAddress } from "@/lib/emails/role";
 import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Section, Segmented, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
@@ -46,6 +47,8 @@ export function EmailsView(props: ViewProps) {
         <Newsletters {...props} pub={p.pub} issue={p.issue} tab={p.tab} post={p.post} />
       ) : p.page === "audiences" ? (
         <Audiences {...props} />
+      ) : p.page === "brand" && p.sub === "snippets" ? (
+        <SnippetsPage {...props} />
       ) : p.page === "brand" ? (
         <Brand {...props} />
       ) : p.page === "transactional" ? (
@@ -875,9 +878,14 @@ function Brand(props: ViewProps) {
     <Page
       title="Brand"
       actions={
-        <Button variant="ghost" onClick={() => props.navigate("settings", "sending")}>
-          Sending settings
-        </Button>
+        <>
+          <Button variant="ghost" onClick={() => props.navigate("emails", "brand/snippets")}>
+            Snippets
+          </Button>
+          <Button variant="ghost" onClick={() => props.navigate("settings", "sending")}>
+            Sending settings
+          </Button>
+        </>
       }
     >
       <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4">

@@ -4,17 +4,27 @@
 // toolbar (bold, italic, link, headings, quote, lists, line, picture, button, subscribe) and Tia, who rewrites the
 // words you select. Saves 800 ms after the last change through email_draft_save, with the draft's revision so a save
 // from someone else is never overwritten. Used for posts and for the welcome email.
+// v4 (docs/transactional-newsletter-v4-plan.md K1, K2, docs/v4-kb.md): `/` on an empty line or the + opens the block
+// menu; cards (widgets, videos, HTML) open their edit box on a click; /snippet adds a saved snippet; ⌘⇧F is Focus mode;
+// the word count sits at the bottom right; a paste from Google Docs, Notion or Word is cleaned and its pictures uploaded;
+// the sparkle beside the title gives 5 title ideas.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { readEmailDoc, type EmailDoc } from "@/lib/design/email/doc";
+import { newEmailId, newWidget, readEmailDoc, type Block, type EmailDoc } from "@/lib/design/email/doc";
+import { widgetDef } from "@/lib/design/email/widgets";
 import { escapeAttr, escapeText, safeHref } from "@/lib/design/email/html";
-import { docToPage, pageToBlocks, pageToDoc, pageWords, type WNode } from "@/lib/newsletters/writerDoc";
+import { blockToPage, docToPage, pageStats, pageToBlocks, pageToDoc, pageWords, snippetChip, type WNode } from "@/lib/newsletters/writerDoc";
+import type { MenuItem } from "@/lib/newsletters/blockMenu";
+import { cleanPasteNodes, outsidePictures, PASTE_ATTRS } from "@/lib/newsletters/paste";
 import type { RewriteHow } from "@/lib/newsletters/tia";
 import { UserError } from "@/lib/errors";
-import { AlignLeft, ImageIcon, Link, ListIcon, Minus, QuoteIcon, Upload } from "../../../Icons";
+import { AlignLeft, ImageIcon, Link, ListIcon, Minus, Plus, QuoteIcon, Upload } from "../../../Icons";
 import { AiMark } from "../../Ai";
 import { askText } from "../../Dialogs";
 import { Button, errorText, postJson, type ViewProps } from "../../ui";
+import { BlockMenu } from "./BlockMenu";
+import { CardDialog } from "./CardDialog";
+import { SnippetPicker, SubjectIdeas, WordCount, type SnippetRowLite } from "./WriterExtras";
 
 export type SaveState = "saved" | "saving" | "failed" | "conflict" | "sent";
 export type Draft = { id: string; name: string; subject: string; preheader: string; doc: EmailDoc; rev: number | null };
@@ -22,7 +32,8 @@ export type Draft = { id: string; name: string; subject: string; preheader: stri
 const SAVE_DELAY_MS = 800;
 const RETRY_MS = 3000;
 const WORDS_PER_MINUTE = 230;
-const KEEP_ATTRS = new Set(["href", "data-id", "data-kind", "data-level", "data-cite", "data-src", "data-alt", "data-url", "data-width", "data-align", "data-label", "data-full"]);
+const KEEP_ATTRS = new Set(["href", "data-id", "data-kind", "data-level", "data-cite", "data-src", "data-alt", "data-url", "data-width", "data-align", "data-label", "data-full", "data-widget", "data-props", "data-slot", "data-snippet", "data-type"]);
+const FOCUS_WIDTH = 680;
 // "Changed elsewhere" from the database when someone else saved first; any other words don't match.
 // https://regex101.com/?regex=Changed%20elsewhere&testString=Changed%20elsewhere
 const CONFLICT = /Changed elsewhere/i;
@@ -55,10 +66,21 @@ export function domNodes(root: Node): WNode[] {
   });
 }
 
+/** Pasted HTML as WNodes, keeping the few attributes paste cleanup reads (and never a card's data). */
+function pasteNodes(root: Node): WNode[] {
+  return Array.from(root.childNodes).flatMap((n): WNode[] => {
+    if (n.nodeType === Node.TEXT_NODE) return [{ text: n.textContent ?? "" }];
+    if (n.nodeType !== Node.ELEMENT_NODE) return [];
+    const el = n as Element;
+    const attrs = Object.fromEntries(Array.from(el.attributes).filter((a) => PASTE_ATTRS.has(a.name)).map((a) => [a.name, a.value]));
+    return [{ tag: el.tagName.toLowerCase(), attrs, children: pasteNodes(el) }];
+  });
+}
+
 /** Pasted HTML made into the writer's own parts, so a paste from a doc brings its words and headings, not its styles. */
 function cleanPaste(html: string): string {
   const parsed = new DOMParser().parseFromString(html, "text/html");
-  const blocks = pageToBlocks(domNodes(parsed.body), readEmailDoc({}));
+  const blocks = pageToBlocks(cleanPasteNodes(pasteNodes(parsed.body)), readEmailDoc({}));
   return docToPage(readEmailDoc({ v: 1, sections: [{ id: "paste", columns: [{ id: "col", width: FULL_WIDTH, blocks }] }] }));
 }
 
@@ -168,7 +190,28 @@ const HOW_LABEL: { how: RewriteHow; label: string }[] = [
   { how: "ask", label: "Ask Tia" },
 ];
 
-export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
+/** Where the caret is, for the block menu: its own box, or its paragraph's when the line is empty. */
+function caretPoint(r: Range | null): { x: number; y: number } {
+  const box = r?.getBoundingClientRect();
+  if (box && (box.width || box.height)) return { x: box.left, y: box.bottom };
+  const host = r?.startContainer instanceof Element ? r.startContainer : r?.startContainer.parentElement;
+  const b = host?.getBoundingClientRect();
+  return b ? { x: b.left, y: b.bottom } : { x: 0, y: 0 };
+}
+
+/** The top-level part of the page the caret is in. */
+function topPart(root: HTMLElement | null, r: Range | null): HTMLElement | null {
+  const at = r?.startContainer ?? null;
+  if (!root || !at || !root.contains(at)) return null;
+  return Array.from(root.children).find((c): c is HTMLElement => c instanceof HTMLElement && c.contains(at)) ?? null;
+}
+const emptyLine = (el: HTMLElement | null) => !!el && !el.dataset.kind && !(el.textContent ?? "").trim() && !el.querySelector("img,hr,[data-kind],[data-snippet]");
+
+export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & Partial<Pick<ViewProps, "role" | "navigate">> & {
+  /** The newsletter, for Tia's title ideas (none without it). */
+  topicId?: string;
+  /** "Make A/B test" in the title ideas hands 2 to 5 titles here (K4's A/B row); hidden when not given. */
+  onAbTest?: (titles: string[]) => void;
   draft: Draft;
   subscribeUrl?: string;
   titleLabel?: string;
@@ -192,6 +235,14 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
   const [picking, setPicking] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const saver = useDraftSave(props, draft, props.onSent);
+  const [menu, setMenu] = useState<{ at: { x: number; y: number }; range: Range | null } | null>(null);
+  const [card, setCard] = useState<{ block: Block; el: HTMLElement | null; range: Range | null } | null>(null);
+  const [snippets, setSnippets] = useState<SnippetRowLite[] | null>(null);
+  const [picker, setPicker] = useState<Range | null | false>(false);
+  const [focus, setFocus] = useState(false);
+  const [stats, setStats] = useState({ characters: 0, words: 0, paragraphs: 0 });
+  const [plusTop, setPlusTop] = useState<number | null>(null);
+  const owner = props.role === "owner";
   const fields = useRef({ subject, preheader });
   fields.current = { subject, preheader };
   const { onState, onReady } = props;
@@ -201,6 +252,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
 
   const measure = () => {
     const nodes = page.current ? domNodes(page.current) : [];
+    setStats(pageStats(nodes));
     setWords(pageWords(nodes) + (fields.current.subject.trim() ? fields.current.subject.trim().split(" ").length : 0));
     setEmpty(!page.current?.textContent?.trim() && !page.current?.querySelector("figure,[data-kind],hr"));
   };
@@ -220,7 +272,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
     saver.change(() => {
       const nodes = page.current ? domNodes(page.current) : [];
       const s = fields.current.subject.trim();
-      const doc = pageToDoc(nodes, draft.doc, fields.current.preheader.trim());
+      const doc = pageToDoc(nodes, draft.doc, fields.current.preheader.trim(), { allowHtml: owner });
       return { name: s || draft.name, subject: s, preheader: fields.current.preheader.trim(), doc };
     });
   };
@@ -318,7 +370,10 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
   };
 
   const onClickPage = async (e: React.MouseEvent) => {
-    const card = (e.target as HTMLElement).closest<HTMLElement>("[data-kind=button]");
+    const target = e.target as HTMLElement;
+    const cardEl = target.closest<HTMLElement>("[data-kind=widget],[data-kind=block]");
+    if (cardEl && !target.closest("[data-slot]")) return openCard(cardEl);
+    const card = target.closest<HTMLElement>("[data-kind=button]");
     if (!card || e.detail < DOUBLE_CLICK) return;
     const label = (await askText("Button words", { initial: card.dataset.label ?? "", ok: "Next" }))?.trim();
     if (!label) return;
@@ -331,7 +386,156 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
     changed();
   };
 
+  // Snippets: loaded once, for the picker and the chips' names.
+  const loadSnippets = useCallback(async () => {
+    const r = await props.sb.rpc("snippet_list", { p_ws: ws.id });
+    const list = (r.error ? [] : (r.data as SnippetRowLite[])) ?? [];
+    setSnippets(list);
+    return list;
+  }, [props.sb, ws.id]);
+  useEffect(() => {
+    void loadSnippets().then((list) => {
+      const names = new Map(list.map((x) => [x.id, x.name]));
+      page.current?.querySelectorAll<HTMLElement>("[data-snippet]").forEach((chip) => {
+        const name = names.get(chip.dataset.snippet ?? "");
+        if (name) chip.textContent = name;
+      });
+    });
+  }, [loadSnippets, draft.id]);
+
+  // Focus mode: ⌘⇧F (Ctrl+Shift+F) turns it on and off, Esc leaves it.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "f") {
+        e.preventDefault();
+        setFocus((f) => !f);
+      } else if (e.key === "Escape" && focus && !menu && !card && picker === false) setFocus(false);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [focus, menu, card, picker]);
+
+  const placePlus = () => {
+    const part = topPart(page.current, saveRange());
+    setPlusTop(part && emptyLine(part) && page.current ? part.offsetTop : null);
+  };
+  const openMenu = (r: Range | null) => setMenu({ at: caretPoint(r), range: r });
+
+  const insertCard = (b: Block, r: Range | null) => {
+    restore(r);
+    insert(`${blockToPage(b)}<p><br></p>`);
+  };
+  const newCard = (b: Block, r: Range | null) => {
+    const def = b.type === "widget" ? widgetDef(b.kind) : null;
+    if (b.type === "widget" && !def?.fields.length) return insertCard(b, r);
+    setCard({ block: b, el: null, range: r });
+  };
+  const ACTIONS: Record<MenuItem["action"]["kind"], (a: MenuItem["action"], r: Range | null) => void> = {
+    format: (a, r) => {
+      restore(r);
+      if (a.kind === "format") exec("formatBlock", a.tag);
+    },
+    list: (a, r) => {
+      restore(r);
+      if (a.kind === "list") exec(a.ordered ? "insertOrderedList" : "insertUnorderedList");
+    },
+    insert: (a, r) => {
+      if (a.kind !== "insert") return;
+      const runs: Record<typeof a.what, () => void> = {
+        line: () => {
+          restore(r);
+          insert("<hr><p><br></p>");
+        },
+        picture: () => {
+          pickedRange.current = r;
+          fileInput.current?.click();
+        },
+        button: () => {
+          restore(r);
+          void addButton();
+        },
+        video: () => newCard({ id: newEmailId(), type: "video", url: "", thumb: "", alt: "" }, r),
+        html: () => newCard({ id: newEmailId(), type: "html", html: "" }, r),
+      };
+      runs[a.what]();
+    },
+    widget: (a, r) => {
+      if (a.kind === "widget") newCard(newWidget(a.widget), r);
+    },
+    snippet: (_a, r) => {
+      setPicker(r);
+      void loadSnippets();
+    },
+  };
+  const pick = (item: MenuItem) => {
+    const r = menu?.range ?? null;
+    setMenu(null);
+    ACTIONS[item.action.kind](item.action, r);
+  };
+  const pickSnippet = (x: SnippetRowLite) => {
+    const r = picker || null;
+    setPicker(false);
+    if (x.kind === "block") return insertCard({ id: newEmailId(), type: "widget", kind: "snippet", props: { snippetId: x.id, name: x.name } }, r);
+    restore(r);
+    insert(`${snippetChip(x.id, x.name)}&nbsp;`);
+  };
+  const saveCard = (b: Block) => {
+    const c = card;
+    setCard(null);
+    if (!c) return;
+    if (!c.el) return insertCard(b, c.range);
+    c.el.outerHTML = blockToPage(b);
+    changed();
+  };
+  const openCard = (el: HTMLElement) => {
+    const wrap = document.createElement("div");
+    wrap.appendChild(el.cloneNode(true));
+    const b = pageToBlocks(domNodes(wrap), draft.doc, { allowHtml: true })[0];
+    if (!b) return;
+    if (b.type === "widget" && !widgetDef(b.kind)?.fields.length) return;
+    setCard({ block: b, el, range: null });
+  };
+
+  // Pictures pasted from Google Docs, Notion or Word: each one from outside Claritia's storage is uploaded and swapped.
+  const uploadPasted = async () => {
+    const root = page.current;
+    if (!root) return;
+    const storage = props.sb.storage.from("assets").getPublicUrl("").data.publicUrl;
+    const figures = Array.from(root.querySelectorAll<HTMLElement>("figure[data-kind=image]"));
+    const outside = outsidePictures(figures.map((f) => f.dataset.src ?? ""), storage);
+    if (!outside.length) return;
+    setPicking(true);
+    const one = async (src: string) => {
+      const body = new FormData();
+      body.append("workspaceId", ws.id);
+      if (src.startsWith("data:")) body.append("file", await (await fetch(src)).blob(), "pasted");
+      else body.append("url", src);
+      const res = await fetch("/api/assets", { method: "POST", headers: { Authorization: `Bearer ${session.access_token}` }, body });
+      const out = (await res.json().catch(() => ({}))) as { url?: string };
+      const swap = (f: HTMLElement) => {
+        if (out.url) {
+          f.dataset.src = out.url;
+          f.querySelector("img")?.setAttribute("src", out.url);
+        } else if (src.startsWith("data:")) f.remove();
+      };
+      figures.filter((f) => f.dataset.src === src).forEach(swap);
+    };
+    await Promise.all(outside.map((src) => one(src).catch(() => undefined)));
+    setPicking(false);
+    changed();
+  };
+
+  const onPageKey = (e: React.KeyboardEvent) => {
+    if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+    const r = saveRange();
+    if (!emptyLine(topPart(page.current, r)) && !(page.current && !page.current.textContent?.trim() && !page.current.querySelector("[data-kind]"))) return;
+    e.preventDefault();
+    openMenu(r);
+  };
+
   const tools: (Tool | "|")[] = [
+    { label: "Add a block", icon: <Plus size={15} />, run: () => openMenu(saveRange()) },
+    "|",
     { label: "Bold", text: "B", run: () => exec("bold"), on: () => typeof document !== "undefined" && document.queryCommandState("bold") },
     { label: "Italic", text: "I", run: () => exec("italic"), on: () => typeof document !== "undefined" && document.queryCommandState("italic") },
     { label: "Link", icon: <Link size={15} />, run: () => void addLink() },
@@ -356,7 +560,14 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
   ];
 
   return (
-    <div className="mx-auto flex w-full max-w-[720px] flex-col gap-2">
+    <div className={focus ? "fixed inset-0 z-[70] overflow-y-auto bg-card px-5 pt-16" : "contents"}>
+    <div className={`mx-auto flex w-full flex-col gap-2 ${focus ? "max-w-[680px]" : "max-w-[720px]"}`}>
+      {focus ? (
+        <Button variant="plain" size="sm" className="fixed top-4 right-4" onClick={() => setFocus(false)}>
+          Leave focus
+        </Button>
+      ) : null}
+      <div className="flex min-w-0 items-start gap-2">
       <textarea
         aria-label={props.titleLabel ?? "Title"}
         placeholder={props.titleLabel ?? "Title"}
@@ -373,8 +584,23 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
           t.style.height = "auto";
           t.style.height = `${t.scrollHeight}px`;
         }}
-        className="w-full resize-none overflow-hidden bg-transparent text-[32px] leading-tight font-semibold tracking-[-0.025em] text-ink outline-none placeholder:text-faint"
+        className="w-full min-w-0 resize-none overflow-hidden bg-transparent text-[32px] leading-tight font-semibold tracking-[-0.025em] text-ink outline-none placeholder:text-faint"
       />
+      {props.topicId ? (
+        <SubjectIdeas
+          session={session}
+          topicId={props.topicId}
+          title={subject}
+          readWords={() => page.current?.innerText ?? ""}
+          onUse={(t) => {
+            setSubject(t);
+            fields.current.subject = t;
+            changed();
+          }}
+          onAbTest={props.onAbTest}
+        />
+      ) : null}
+      </div>
       <textarea
         aria-label={props.subtitleLabel ?? "Subtitle"}
         placeholder={props.subtitleLabel ?? "Add a subtitle"}
@@ -388,7 +614,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
         }}
         className="w-full resize-none overflow-hidden bg-transparent text-[18px] leading-snug text-muted outline-none placeholder:text-faint"
       />
-      <div role="toolbar" aria-label="Formatting" className="sticky top-0 z-10 -mx-2 mt-2 flex flex-wrap items-center gap-0.5 rounded-sm bg-card px-2 py-1 shadow-chip">
+      <div role="toolbar" aria-label="Formatting" hidden={focus} className="sticky top-0 z-10 -mx-2 mt-2 flex flex-wrap items-center gap-0.5 rounded-sm bg-card px-2 py-1 shadow-chip">
         {tools.map((t, i) => (t === "|" ? <span key={i} aria-hidden="true" className="mx-1 h-4 w-px bg-line" /> : <ToolButton key={t.label} t={t} />))}
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-line" />
         <span className="flex flex-wrap items-center gap-0.5">
@@ -439,7 +665,20 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
         </section>
       ) : null}
       <div className="relative mt-2">
-        {empty ? <p className="pointer-events-none absolute top-0 left-0 text-[17px] text-faint">Start writing</p> : null}
+        {plusTop !== null && !focus ? (
+          <button
+            type="button"
+            aria-label="Add a block"
+            title="Add a block"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => openMenu(saveRange())}
+            style={{ top: plusTop }}
+            className="press absolute -left-10 hidden size-7 items-center justify-center rounded-sm text-faint hover:bg-hover hover:text-ink md:inline-flex"
+          >
+            <Plus size={15} />
+          </button>
+        ) : null}
+        {empty ? <p className="pointer-events-none absolute top-0 left-0 text-[17px] text-faint">Start writing, or type / for blocks</p> : null}
         <div
           ref={page}
           contentEditable
@@ -448,14 +687,24 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
           aria-multiline="true"
           aria-label="Post"
           onInput={changed}
-          onKeyUp={() => setTick((t) => t + 1)}
-          onMouseUp={() => setTick((t) => t + 1)}
+          onKeyDown={onPageKey}
+          onKeyUp={() => {
+            setTick((t) => t + 1);
+            placePlus();
+          }}
+          onMouseUp={() => {
+            setTick((t) => t + 1);
+            placePlus();
+          }}
           onClick={(e) => void onClickPage(e)}
           onPaste={(e) => {
             const html = e.clipboardData.getData("text/html");
             const text = e.clipboardData.getData("text/plain");
             e.preventDefault();
-            if (html) insert(cleanPaste(html));
+            if (html) {
+              insert(cleanPaste(html));
+              void uploadPasted();
+            }
             else if (text) insert(paragraphsHtml(text));
           }}
           className={[
@@ -468,11 +717,47 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
             "[&_hr]:my-8 [&_hr]:border-0 [&_hr]:h-px [&_hr]:bg-line",
             "[&_figure]:my-6 [&_figure_img]:mx-auto [&_figure_img]:max-w-full [&_figure_img]:rounded-lg",
             "[&_[data-kind=button]]:my-5 [&_[data-kind=button]]:flex [&_[data-kind=button]]:cursor-pointer [&_[data-kind=button]_span]:rounded-full [&_[data-kind=button]_span]:bg-brand [&_[data-kind=button]_span]:px-5 [&_[data-kind=button]_span]:py-2.5 [&_[data-kind=button]_span]:text-[15px] [&_[data-kind=button]_span]:font-medium [&_[data-kind=button]_span]:text-on-brand",
+            "[&_[data-kind=widget]]:my-5 [&_[data-kind=widget]]:cursor-pointer [&_[data-kind=widget]]:rounded-lg [&_[data-kind=widget]]:bg-paper [&_[data-kind=widget]]:p-4 [&_[data-kind=widget]]:shadow-rest [&_[data-kind=block]]:my-5 [&_[data-kind=block]]:cursor-pointer [&_[data-kind=block]]:rounded-lg [&_[data-kind=block]]:bg-paper [&_[data-kind=block]]:p-4 [&_[data-kind=block]]:shadow-rest",
+            "[&_.w-label]:mb-2 [&_.w-label]:block [&_.w-label]:text-[11.5px] [&_.w-label]:font-medium [&_.w-label]:text-faint [&_.w-muted]:text-muted [&_.w-q]:font-semibold [&_.w-btn]:mt-2 [&_.w-btn]:block [&_.w-btn]:rounded-sm [&_.w-btn]:bg-card [&_.w-btn]:px-3 [&_.w-btn]:py-2 [&_.w-btn]:text-[15px] [&_.w-btn]:shadow-outline",
+            "[&_.w-cols]:grid [&_.w-cols]:grid-cols-1 [&_.w-cols]:gap-4 sm:[&_.w-cols]:grid-flow-col sm:[&_.w-cols]:auto-cols-fr [&_.w-cols_img]:rounded-md [&_.w-count]:text-center [&_.w-count_b]:block [&_.w-count_b]:text-[28px] [&_.w-count_b]:tabular-nums [&_.w-rule]:mb-2 [&_.w-rule]:text-[12.5px] [&_.w-rule]:text-muted",
+            "[&_.w-snip]:rounded-md [&_.w-snip]:border [&_.w-snip]:border-dashed [&_.w-snip]:border-line-strong [&_.w-snip]:px-3 [&_.w-snip]:py-2 [&_.w-snip]:text-[14px] [&_.w-video]:relative [&_.w-video]:block [&_.w-video_img]:w-full [&_.w-video_img]:rounded-md [&_.w-video_i]:absolute [&_.w-video_i]:top-1/2 [&_.w-video_i]:left-1/2 [&_.w-video_i]:size-12 [&_.w-video_i]:-translate-x-1/2 [&_.w-video_i]:-translate-y-1/2 [&_.w-video_i]:rounded-full [&_.w-video_i]:bg-ink/70 [&_.w-card_img]:mt-2 [&_.w-card_img]:max-w-full [&_.w-card_img]:rounded-md",
+            "[&_[data-slot]]:outline-none [&_[data-slot]]:cursor-text [&_[data-snippet]]:rounded-sm [&_[data-snippet]]:bg-lilac-wash [&_[data-snippet]]:px-1.5 [&_[data-snippet]]:py-0.5 [&_[data-snippet]]:text-[15px] [&_[data-snippet]]:text-lilac [&_[data-snippet]]:outline-dashed [&_[data-snippet]]:outline-1 [&_[data-snippet]]:outline-lilac/40",
             "[&_[data-kind=locked]]:my-5 [&_[data-kind=locked]]:rounded-lg [&_[data-kind=locked]]:bg-paper-deep [&_[data-kind=locked]]:px-4 [&_[data-kind=locked]]:py-3 [&_[data-kind=locked]]:text-[13px] [&_[data-kind=locked]]:text-muted",
           ].join(" ")}
         />
       </div>
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void upload(e.target.files?.[0])} />
+      <WordCount stats={stats} />
+      {menu ? (
+        <BlockMenu
+          at={menu.at}
+          owner={owner}
+          onPick={pick}
+          onClose={() => {
+            const r = menu.range;
+            setMenu(null);
+            restore(r);
+          }}
+        />
+      ) : null}
+      {card ? (
+        <CardDialog
+          block={card.block}
+          allowHtml={owner}
+          snippets={(snippets ?? []).filter((x) => !x.archived_at)}
+          onSave={saveCard}
+          onClose={() => setCard(null)}
+        />
+      ) : null}
+      {picker !== false ? (
+        <SnippetPicker
+          snippets={snippets}
+          onPick={pickSnippet}
+          onManage={() => props.navigate?.("emails", "brand/snippets")}
+          onClose={() => setPicker(false)}
+        />
+      ) : null}
+    </div>
     </div>
   );
 }

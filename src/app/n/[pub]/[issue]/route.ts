@@ -6,6 +6,8 @@ import { issueKey } from "@/lib/newsletters/paths";
 import { lockedHtml, postFoot, postHead, POST_STYLE, teaserOf, type MorePost, type PostIssue } from "@/lib/newsletters/postPage";
 import { formKey } from "@/lib/newsletters/reader";
 import { cleanCode, currentReader, MOVED, NOT_FOUND, noteFor, paidOn } from "@/lib/newsletters/readerRoutes";
+import { postWebFor } from "@/lib/newsletters/postWeb";
+import { needsWebPass, playsVideo, VIDEO_CSP, WEB_STYLE } from "@/lib/newsletters/webBlocks";
 
 // One post as a web page (docs/newsletter-plan.md N2, docs/newsletter-v3-plan.md Public pages). A draft, a hidden or
 // scheduled post, or a newsletter with its site off is a 404. An old address (the title changed) moves to the current
@@ -49,7 +51,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
     note: noteFor(asked.searchParams.get("n")),
     paidOn: paid,
   });
-  const html = locked ? lockedHtml(teaserOf((doc as { doc: unknown } | null)?.doc)) : undefined;
+  // Blocks that differ on the web (a poll, a video, a countdown) and Show to for this reader (docs/v4-kb.md).
+  const web = !locked && needsWebPass(post.html) ? await postWebFor(db, { base, slug: p.slug, topic: p.topic_id, postUrl: url, formKey: signed ? formKey(signed.session) : "", contact: reader?.contact_id ?? null }, post) : undefined;
+  const html = locked ? lockedHtml(teaserOf((doc as { doc: unknown } | null)?.doc)) : web;
   const robots: Record<string, string> = p.noindex ? { "X-Robots-Tag": "noindex" } : {};
-  return new Response(issuePage(base, p, post, { foot, head: POST_STYLE, html, top: postHead(p, post) }), { headers: { ...PAGE_HEADERS, ...robots, "Cache-Control": "private, no-store" } });
+  const video: Record<string, string> = web && playsVideo(web) ? { "Content-Security-Policy": VIDEO_CSP } : {};
+  return new Response(issuePage(base, p, post, { foot, head: `${POST_STYLE}${web ? WEB_STYLE : ""}`, html, top: postHead(p, post) }), { headers: { ...PAGE_HEADERS, ...robots, ...video, "Cache-Control": "private, no-store" } });
 }

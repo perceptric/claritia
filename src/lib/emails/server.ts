@@ -8,6 +8,7 @@ import { compileWithKit, loadKits } from "../design/email/server.ts";
 import { readSystem } from "../design/model.ts";
 import { extractLinks } from "../email/track.ts";
 import { sendCheck } from "./sendCheck.ts";
+import { expandBlockSnippets, fillInlineSnippets, markReaderVars, snippetIds, type SnippetRow } from "./snippets.ts";
 import { bookingUrl } from "../meetings/links.ts";
 import { viaLink } from "../share/channels.ts";
 import { emailTokens } from "../design/email/look.ts";
@@ -65,14 +66,33 @@ export async function buildForSend(db: SupabaseClient, ws: string, doc: EmailDoc
     const stop = sendCheck(doc, final.subject).stops[0];
     if (stop) return { error: stop };
   }
+  const snippets = await loadSnippets(db, ws, doc);
+  if ("error" in snippets) return snippets;
+  const expanded = expandBlockSnippets(doc, snippets.rows);
+  if ("error" in expanded) return expanded;
   const kits = await loadKits(db, ws, [doc.kitId]);
   let built;
   try {
-    built = compileWithKit(doc, kits, "draft");
+    built = compileWithKit(expanded.doc, kits, "draft");
   } catch {
     return { error: "This email couldn't be built." };
   }
   const blocked = built.notes.find((n) => n.level === "block");
   if (blocked) return { error: blocked.text };
-  return { html: built.html, text: built.text, links: extractLinks(built.html), preheader: doc.settings.preheader ?? "" };
+  // Inline snippets become markers the send fills per reader; the mark asks the send for each reader's values.
+  const html = fillInlineSnippets(built.html, snippets.rows, true);
+  if ("error" in html) return html;
+  const text = fillInlineSnippets(built.text, snippets.rows, false);
+  if ("error" in text) return text;
+  const out = markReaderVars(html.body);
+  return { html: out, text: text.body, links: extractLinks(out), preheader: doc.settings.preheader ?? "" };
+}
+
+/** The workspace's snippets an email uses (docs/v4-kb.md), by id; archived ones are missing, and the build says so. */
+async function loadSnippets(db: SupabaseClient, ws: string, doc: EmailDoc): Promise<{ rows: Map<string, SnippetRow> } | { error: string }> {
+  const ids = snippetIds(doc);
+  if (!ids.length) return { rows: new Map() };
+  const { data, error } = await db.rpc("snippets_for", { p_ws: ws, p_ids: ids });
+  if (error) return { error: "The email's snippets didn't load. Try again." };
+  return { rows: new Map(((data ?? []) as SnippetRow[]).map((r) => [r.id, r])) };
 }

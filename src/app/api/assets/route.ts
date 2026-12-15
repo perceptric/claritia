@@ -5,11 +5,13 @@ import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
 import { bad, fail } from "@/lib/http";
 import { dbError } from "@/lib/errors";
+import { pictureFile } from "@/lib/studio/site";
 
 // Images for emails and forms (docs/design-system.md Part 6). POST multipart { workspaceId, file } → { id, url,
 // width, height }: the file is checked by its bytes (PNG, JPEG, GIF or WebP, up to 5 MB), photo metadata is taken
 // out, and it's stored in the public "assets" bucket, with WebP copies at 640, 1280 and 1920 wide for forms' photos
-// (docs/forms-media-plan.md). DELETE ?id= removes one from the list, its file and its copies.
+// (docs/forms-media-plan.md). In place of `file`, `url` (https) fetches a picture from the web first, for pictures
+// pasted into the writer from Google Docs, Notion or Word (docs/transactional-newsletter-v4-plan.md K1). DELETE ?id= removes one from the list, its file and its copies.
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
@@ -18,7 +20,9 @@ export async function POST(request: Request) {
   if (len > MAX_ASSET_BYTES + 100_000) return bad("Images can be up to 5 MB.", 413);
   const form = await request.formData().catch(() => null);
   const ws = form?.get("workspaceId");
-  const file = form?.get("file");
+  const from = form?.get("url");
+  const fetched = typeof from === "string" && from.startsWith("https://") && !form?.get("file") ? await pictureFile(from) : null;
+  const file = fetched ? new Blob([new Uint8Array(fetched.bytes)], { type: fetched.type }) : form?.get("file");
   if (!(await isMember(auth, ws))) return bad("Workspace not found.", 404);
   if (!(file instanceof Blob) || !file.size) return bad("Pick an image.");
   if (file.size > MAX_ASSET_BYTES) return bad("Images can be up to 5 MB.", 413);

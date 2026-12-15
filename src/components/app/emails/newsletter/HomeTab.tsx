@@ -49,12 +49,13 @@ export function HomeTab(props: ShellProps) {
 
 function StartWriting(props: ShellProps) {
   const { session, pub } = props;
-  const { start, busy } = useNewPost(props);
+  const { start, busy, choose, picker } = useNewPost(props);
   const ideas = useQuery(`newsletter_ideas:${pub.topic_id}`, async () => (await postJson<{ ideas: Idea[] }>(session, "/api/newsletters/ideas", { topicId: pub.topic_id })).ideas, { staleMs: IDEAS_STALE_MS });
   const list = ideas.data ?? [];
   return (
     <section className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
-      <button type="button" onClick={() => start()} disabled={busy} className="press flex min-w-0 items-center gap-3 px-5 py-5 text-left hover:bg-paper disabled:opacity-60">
+      {picker}
+      <button type="button" onClick={choose} disabled={busy} className="press flex min-w-0 items-center gap-3 px-5 py-5 text-left hover:bg-paper disabled:opacity-60">
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand text-on-brand">
           <Pencil size={16} />
         </span>

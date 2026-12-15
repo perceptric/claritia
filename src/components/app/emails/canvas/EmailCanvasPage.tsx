@@ -17,7 +17,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { boundsOf, dropSlot, firstView, nearView, rowLayout, snapWidth, toolbarSpot, toScreen, toWorld, type Box, type Camera, type Size } from "@/lib/canvas/view";
 import { literal } from "@/lib/design/cascade";
-import { newBlock, newEmailId, readBlock, readEmailDoc, type Block, type EmailDoc } from "@/lib/design/email/doc";
+import { newBlock, newEmailId, newWidget, readBlock, readEmailDoc, type Block, type EmailDoc } from "@/lib/design/email/doc";
 import { addBlock, duplicateEl, findEl, removeEl, updateBlock, updateSection, type Place } from "@/lib/design/email/ops";
 import { insertComponent } from "@/lib/design/email/components";
 import { pastePlace, transferEl } from "@/lib/design/email/clip";
@@ -510,7 +510,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     })();
     if (item.kind === "block") {
       const kitRow = kitList.find((k) => k.id === editor.kitNow(doc).kitId);
-      const b = item.type === "social" && kitRow?.social?.length ? (readBlock({ ...newBlock("social"), links: kitRow.social }, new Set(), false) ?? newBlock("social")) : newBlock(item.type);
+      const b = item.type === "social" && kitRow?.social?.length ? (readBlock({ ...newBlock("social"), links: kitRow.social }, new Set(), false) ?? newBlock("social")) : item.widget ? newWidget(item.widget) : newBlock(item.type);
       const next = addBlock(doc, b, at);
       return next === doc ? null : { doc: next, id: b.id };
     }
