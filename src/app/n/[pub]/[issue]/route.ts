@@ -6,14 +6,20 @@ import { issueKey } from "@/lib/newsletters/paths";
 import { lockedHtml, postFoot, postHead, POST_STYLE, teaserOf, type MorePost, type PostIssue } from "@/lib/newsletters/postPage";
 import { formKey } from "@/lib/newsletters/reader";
 import { cleanCode, currentReader, MOVED, NOT_FOUND, noteFor, paidOn } from "@/lib/newsletters/readerRoutes";
+import { firstPicture, seoFor, type Seo } from "@/lib/newsletters/site";
+import { postSiteParts } from "@/lib/newsletters/siteRender";
+import { countVisit, loadSite, siteBase } from "@/lib/newsletters/siteServer";
 
 // One post as a web page (docs/newsletter-plan.md N2, docs/newsletter-v3-plan.md Public pages). A draft, a hidden or
 // scheduled post, or a newsletter with its site off is a 404. An old address (the title changed) moves to the current
 // one. Under the post: Like, Share and comments for signed-in readers; a paid post shows its opening and the cut to
-// anyone not paying. The page differs per reader, so nothing caches it.
+// anyone not paying, a subscribers-only post (v4 K12) to anyone not subscribed. The address uses the post's SEO slug
+// (an old slug still works: the address carries the post's id, so it moves here). The page differs per reader, so
+// nothing caches it.
 
 const notFound = () => new Response(notePage("Not found", "This post isn't here."), { status: NOT_FOUND, headers: { ...PAGE_HEADERS, "Cache-Control": "no-store" } });
 type Found = { publication: PublicPub & { topic_id: string; byline?: string | null }; issue: PostIssue; more: MorePost[] };
+type IssueSite = { seo: Seo; web_read: PostIssue["web_read"]; categories: { slug: string; name: string }[] };
 
 export async function GET(request: Request, { params }: { params: Promise<{ pub: string; issue: string }> }) {
   const { pub, issue } = await params;
@@ -23,9 +29,11 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
   const { data } = await db.rpc("newsletter_issue_public", { p_slug: pub, p_issue: key });
   const found = data as Found | null;
   if (!found) return notFound();
-  const base = linkBase();
-  const { publication: p, issue: post } = found;
-  const url = issueUrl(base, p.slug, post.subject, post.id);
+  const [site, extra] = await Promise.all([loadSite(db, pub), db.rpc("newsletter_issue_site", { p_email: found.issue.id }).then((r) => r.data as IssueSite | null)]);
+  const base = site ? siteBase(request, site) : linkBase();
+  const { publication: p } = found;
+  const post: PostIssue = { ...found.issue, web_read: extra?.web_read ?? found.issue.web_read };
+  const url = issueUrl(base, p.slug, extra?.seo?.slug || post.subject, post.id);
   const asked = new URL(request.url);
   if (new URL(url).pathname !== asked.pathname) return Response.redirect(`${url}${asked.search}`, MOVED);
 
@@ -36,9 +44,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
     paidOn(db, p.topic_id),
   ]);
   if (!looksLikeScanner(request.method, request.headers.get("user-agent"))) await db.rpc("post_view", { p_email: post.id });
+  await countVisit(db, p.slug, request);
 
-  const locked = post.web_read === "paid" && !reader?.paid;
-  const doc = locked ? (await db.from("emails").select("doc").eq("id", post.id).maybeSingle()).data : null;
+  const locked = (post.web_read === "paid" && !reader?.paid) || (post.web_read === "subscribers" && !reader?.subscribed && !reader?.paid);
+  const doc = (await db.from("emails").select("doc").eq("id", post.id).maybeSingle()).data as { doc: unknown } | null;
   const foot = postFoot(base, p, post, {
     reader,
     liked,
@@ -49,7 +58,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
     note: noteFor(asked.searchParams.get("n")),
     paidOn: paid,
   });
-  const html = locked ? lockedHtml(teaserOf((doc as { doc: unknown } | null)?.doc)) : undefined;
+  const html = locked ? lockedHtml(teaserOf(doc?.doc)) : undefined;
   const robots: Record<string, string> = p.noindex ? { "X-Robots-Tag": "noindex" } : {};
-  return new Response(issuePage(base, p, post, { foot, head: POST_STYLE, html, top: postHead(p, post) }), { headers: { ...PAGE_HEADERS, ...robots, "Cache-Control": "private, no-store" } });
+  const seo = seoFor(extra?.seo, { subject: post.subject, preheader: post.preheader, image: firstPicture(doc?.doc) });
+  const parts = site ? postSiteParts(base, p, site, extra?.categories ?? []) : { head: "", top: "" };
+  const page = issuePage(base, p, post, { foot, head: `${POST_STYLE}${parts.head}`, html, top: `${parts.top}${postHead(p, post)}`, seo: { title: seo.title, description: seo.description, image: seo.image ?? p.logo_url, url } });
+  return new Response(page, { headers: { ...PAGE_HEADERS, ...robots, "Cache-Control": "private, no-store" } });
 }

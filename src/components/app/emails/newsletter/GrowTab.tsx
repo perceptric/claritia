@@ -13,6 +13,7 @@ import { GrowCard } from "../Newsletters";
 import { Card, Logo, n } from "../newsletterParts";
 import { homeKey, money } from "./data";
 import type { ShellProps } from "./Shell";
+import { SignupForms } from "./SignupForms";
 
 type Rec = { topic_id: string; slug: string; name: string; description?: string | null; logo_url: string | null; on?: boolean; sent_you: number; you_sent?: number; recommends_you?: boolean; you_recommend?: boolean };
 type Recs = { recommendable: boolean; mine: Rec[]; theirs: Rec[] };
@@ -43,6 +44,7 @@ export function GrowTab(props: ShellProps) {
       <ReferralsCard {...props} />
       <PaidCard {...props} />
       <GrowCard pub={props.pub} />
+      <SignupForms {...props} />
       <Card title="Move from another tool">
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-[13px] text-muted">Mailchimp, Kit and beehiiv.</p>

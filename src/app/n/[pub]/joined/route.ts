@@ -3,6 +3,7 @@ import { serviceClient } from "@/lib/serviceClient";
 import { linkBase } from "@/lib/email/render";
 import { joinedPage, type Recommended } from "@/lib/newsletters/postPage";
 import { readJoined, type Joined } from "@/lib/newsletters/reader";
+import { makeDownload } from "@/lib/newsletters/formSign";
 import { notice, readForm, seeOther, sendConfirm, NO_STORE, NOT_FOUND, type SignupInfo, type SubscribeAnswer } from "@/lib/newsletters/readerRoutes";
 
 // The page right after a signup (docs/newsletter-v3-plan.md): the newsletters this one recommends, each ticked, and
@@ -33,6 +34,14 @@ async function answered(db: SupabaseClient, j: Joined): Promise<boolean> {
 
 const gone = () => notice(NOT_FOUND, "This page has expired", "You're all set.");
 
+// The download from the form they joined through (v4 K11), once they're subscribed (confirmed).
+async function downloadLink(db: SupabaseClient, base: string, slug: string, j: Joined): Promise<string | undefined> {
+  if (j.pending) return undefined;
+  const { data } = await db.rpc("newsletter_form_download", { p_topic: j.topic, p_contact: j.contact });
+  const f = data as { form_id: string } | null;
+  return f ? `${base}/n/${slug}/download?t=${encodeURIComponent(makeDownload({ form: f.form_id, topic: j.topic, contact: j.contact }))}` : undefined;
+}
+
 export async function GET(request: Request, { params }: { params: Promise<{ pub: string }> }) {
   const { pub } = await params;
   const q = new URL(request.url).searchParams;
@@ -45,6 +54,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
     pending: j.pending,
     recs: recs.slice(0, MAX_RECS),
     answered: await answered(db, j),
+    download: await downloadLink(db, linkBase(), p.slug, j),
   });
   return new Response(page, { headers: NO_STORE });
 }

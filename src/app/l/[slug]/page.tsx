@@ -19,7 +19,7 @@ import { dbError } from "@/lib/errors";
 export const dynamic = "force-dynamic";
 
 type Props = { params: Promise<{ slug: string }> };
-type Public = { id: string; name: string; slug: string; team: string; doc: PageDoc; forms: string[]; booking: string | null; meetings: Record<string, string> };
+type Public = { id: string; name: string; slug: string; team: string; doc: PageDoc; forms: string[]; booking: string | null; meetings: Record<string, string>; signups: string[] };
 
 // The theme before the first paint: the computer's.
 const THEME = `try{document.documentElement.dataset.theme=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}catch(e){}`;
@@ -32,8 +32,11 @@ const load = cache(async (slug: string): Promise<Public | null> => {
   // The error page (error.tsx) shows people a plain line; the server log keeps the database's words.
   if (error) throw dbError(error);
   if (!data) return null;
-  const p = data as Omit<Public, "doc"> & { doc: unknown };
-  return { ...p, doc: readDoc(p.doc), forms: (p.forms ?? []).map(String), meetings: p.meetings ?? {} };
+  const p = data as Omit<Public, "doc" | "signups"> & { doc: unknown };
+  const doc = readDoc(p.doc);
+  // Newsletter signup blocks (docs/v4-kd.md): only the workspace's own forms that aren't archived.
+  const signups = doc.blocks.some((b) => b.type === "newsletter") ? ((await db.rpc("newsletter_forms_on_page", { p_slug: slug.toLowerCase() })).data ?? []) : [];
+  return { ...p, doc, forms: (p.forms ?? []).map(String), meetings: p.meetings ?? {}, signups: (signups as unknown[]).map(String) };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -59,11 +62,14 @@ export default async function LandingPage({ params }: Props) {
     });
   }
   const forms = new Set(p.forms);
+  const signups = new Set(p.signups);
   const ctx: RenderCtx = {
     mode: "live",
     team: p.team,
     year: new Date().getFullYear(),
     form: (b) => (forms.has(b.formId) ? <div dangerouslySetInnerHTML={{ __html: `<claritia-form form-id="${b.formId}"></claritia-form>` }} /> : null),
+    // The id is a uuid (readDoc keeps only those) and one of the page's own forms, so it's safe in the attribute.
+    newsletter: (b) => (signups.has(b.formId) ? <div dangerouslySetInnerHTML={{ __html: `<claritia-newsletter form="${b.formId}"></claritia-newsletter>` }} /> : null),
     bookingHref: (b) => {
       const type = p.meetings[b.meetingTypeId];
       return p.booking && type ? `/book/${encodeURIComponent(p.booking)}/${encodeURIComponent(type)}` : "";
@@ -77,6 +83,7 @@ export default async function LandingPage({ params }: Props) {
         <PageBody doc={p.doc} ctx={ctx} />
       </main>
       {hasForm ? <script src={await formsScriptPath()} async /> : null}
+      {p.signups.length ? <script src="/api/newsletter-forms/script" async /> : null}
     </>
   );
 }

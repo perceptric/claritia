@@ -28,6 +28,7 @@ import { inviteSend, welcomeSend } from "./jobs/team.ts";
 import { ctxFor } from "./jobs/ctx.ts";
 import { appBackfill, appCheckout, movePage, sourceHook } from "./jobs/sources.ts";
 import { recheckDomains } from "./jobs/linkDomains.ts";
+import { checkNewsletterDomains } from "./jobs/newsletterDomains.ts";
 import { domainMoves } from "./jobs/domainMoves.ts";
 import { pgRpc } from "./rpc.ts";
 import { runTips, tipsCover } from "../src/lib/tips/send.ts";
@@ -187,6 +188,12 @@ const domains = every("link domains", 30 * 60_000, async () => {
   if (n) log("link domains checked", { domains: n });
 });
 
+// Newsletter custom domains (docs/v4-kd.md): pending ones checked every 10 minutes for 48 hours.
+const newsletterDomains = every("newsletter domains", 10 * 60_000, async () => {
+  const r = await checkNewsletterDomains(pool);
+  if (r.checked) log("newsletter domains checked", r);
+});
+
 // Getting-started emails (src/lib/tips/send.ts, docs/getting-started-emails.md): every 15 minutes, one worker at a
 // time (an advisory lock); tips_log stops a second send. TIPS_OFF=1 stops them.
 const tips = every("getting-started emails", 15 * 60_000, async () => {
@@ -199,6 +206,7 @@ const shutdown = async (sig: string) => {
   stop.abort();
   clearInterval(recover);
   clearInterval(domains);
+  clearInterval(newsletterDomains);
   clearInterval(moves);
   clearInterval(tips);
   await Promise.race([Promise.all(running), new Promise((r) => setTimeout(r, 25_000))]);

@@ -134,13 +134,13 @@ body{margin:0}
 </style>`;
 
 /** One issue as a web page: a slim line with the newsletter and the date, the issue as sent, then a subscribe card. */
-export function issuePage(base: string, pub: PublicPub, issue: PublicIssue, custom?: { foot: string; head: string; html?: string; top?: string }): string {
+export function issuePage(base: string, pub: PublicPub, issue: PublicIssue, custom?: { foot: string; head: string; html?: string; top?: string; seo?: { title: string; description: string; image: string | null; url: string } }): string {
   const home = `${base}${homePath(pub.slug)}`;
-  const url = issueUrl(base, pub.slug, issue.subject, issue.id);
+  const url = custom?.seo?.url ?? issueUrl(base, pub.slug, issue.subject, issue.id);
   const body = custom?.html ?? publicIssueHtml(issue.html, home, issue.address);
-  const description = (issue.preheader || pub.description || `${issue.subject}, from ${pub.name}`).slice(0, 300);
+  const description = (custom?.seo?.description || issue.preheader || pub.description || `${issue.subject}, from ${pub.name}`).slice(0, 300);
   const rss = pub.rss_on === false ? null : `${base}${rssPath(pub.slug)}`;
-  const head = metaTags({ title: `${issue.subject} · ${pub.name}`, description, url, image: pub.logo_url, type: "article", noindex: pub.noindex, rss }) + `<meta property="article:published_time" content="${esc(issue.at)}">${ISSUE_STYLE}${custom?.head ?? ""}`;
+  const head = metaTags({ title: `${custom?.seo?.title || issue.subject} · ${pub.name}`, description, url, image: custom?.seo?.image ?? pub.logo_url, type: "article", noindex: pub.noindex, rss }) + `<meta property="article:published_time" content="${esc(issue.at)}">${ISSUE_STYLE}${custom?.head ?? ""}`;
   const bar = `<div class="clr-top"><div class="clr-top-in"><a class="clr-home" href="${esc(home)}">${logoTag(pub, 24)}<span>${esc(pub.name)}</span></a><time class="clr-date" datetime="${esc(issue.at)}">${esc(dateWords(issue.at))}</time></div></div>`;
   const foot = custom?.foot ?? `<div class="clr-end"><div class="clr-card"><h2>Get the next issue</h2><p>${esc(pub.description || `New issues of ${pub.name} by email.`)}</p>${subscribeBox(base, pub)}</div><a class="clr-more" href="${esc(home)}">More issues</a></div>`;
   const withHead = HEAD_CLOSE.test(body) ? body.replace(HEAD_CLOSE, `${head}</head>`) : `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body></html>`;

@@ -9,7 +9,7 @@ import { homePath } from "./paths.ts";
 
 export type PublicComment = { id: string; who: string; team: boolean; body: string; at: string; replies?: PublicComment[] };
 export type Reader = { contact_id: string; first_name: string; subscribed: boolean; paid: boolean } | null;
-export type PostIssue = PublicIssue & { web_read: "everyone" | "paid"; comments_mode: "everyone" | "paid" | "off"; likes: number; comments: PublicComment[] };
+export type PostIssue = PublicIssue & { web_read: "everyone" | "subscribers" | "paid"; comments_mode: "everyone" | "paid" | "off"; likes: number; comments: PublicComment[] };
 export type MorePost = { id: string; subject: string; preheader: string; at: string };
 export type PostContext = { reader: Reader; liked: boolean; key: string; locked: boolean; more: MorePost[]; ref: string; note?: string; paidOn: boolean };
 
@@ -100,10 +100,14 @@ export function postFoot(base: string, pub: PublicPub, issue: PostIssue, ctx: Po
   const talk = mode === "off" ? "" : `<a class="clr-btn" href="#comments">${BUBBLE}<span>${commentsCount}</span></a>`;
   const actions = `<div class="clr-actions" id="like">${like}${talk}${shareLinks(url, issue.subject)}</div>`;
   const note = ctx.note ? `<p class="clr-note" role="status">${esc(ctx.note)}</p>` : "";
-  const upgrade = ctx.locked
+  // Subscribers only (v4 K12): the opening, then the subscribe box and a sign-in link for readers who already are.
+  const forSubscribers = ctx.locked && issue.web_read === "subscribers"
+    ? `<div class="clr-card clr-cut"><h2>Subscribe to keep reading</h2><p>This post is for subscribers of ${esc(pub.name)}.</p>${subscribeBox(base, pub, { post: issue.id, ref: ctx.ref })}${reader ? "" : `<p class="clr-muted"><a href="${esc(signinHref(base, pub.slug, path))}">Sign in</a> if you're subscribed.</p>`}</div>`
+    : "";
+  const upgrade = forSubscribers ? forSubscribers : ctx.locked
     ? `<div class="clr-card clr-cut"><h2>This post is for paid subscribers</h2><p>Subscribe to ${esc(pub.name)} to read the rest and support the writing.</p><div class="clr-row">${ctx.paidOn ? `<a class="clr-primary" href="${esc(`${base}/n/${pub.slug}/upgrade?next=${encodeURIComponent(path)}`)}">Upgrade</a>` : ""}${reader ? "" : `<a class="clr-btn" href="${esc(signinHref(base, pub.slug, path))}">Sign in</a>`}</div></div>`
     : "";
-  const subscribe = reader?.subscribed
+  const subscribe = reader?.subscribed || forSubscribers
     ? ""
     : `<div class="clr-card"><h2>Get the next post</h2><p>${esc(pub.description || `New posts of ${pub.name} by email.`)}</p>${subscribeBox(base, pub, { post: issue.id, ref: ctx.ref })}</div>`;
   const list = issue.comments.map((c) => `<li class="clr-c">${commentHtml(c, { base, path, canWrite: canComment, key: ctx.key, reply: true })}</li>`).join("");
@@ -134,7 +138,7 @@ export function signinPage(base: string, pub: PublicPub, next: string, note = ""
 export type Recommended = { topic_id: string; slug: string; name: string; description: string | null; logo_url: string | null; readers: number };
 
 /** After a signup: the newsletters this one recommends, each with a box ticked, and its one question. */
-export function joinedPage(base: string, pub: PublicPub & { signup_question?: { q: string; options: string[] } | null }, o: { token: string; pending: boolean; recs: Recommended[]; answered: boolean }): string {
+export function joinedPage(base: string, pub: PublicPub & { signup_question?: { q: string; options: string[] } | null }, o: { token: string; pending: boolean; recs: Recommended[]; answered: boolean; download?: string }): string {
   const title = o.pending ? "Check your inbox" : "You're subscribed";
   const words = o.pending ? `Click the link we sent to confirm your subscription to ${pub.name}.` : `You'll get ${pub.name} by email.`;
   const recs = o.recs.length
@@ -149,7 +153,8 @@ export function joinedPage(base: string, pub: PublicPub & { signup_question?: { 
     ? `<form method="post" action="${esc(`${base}/n/${pub.slug}/joined`)}" class="ask">${hidden("j", o.token)}<p class="label">${esc(pub.signup_question.q)}</p><div class="row">${pub.signup_question.options.map((a) => `<button type="submit" name="answer" value="${esc(a)}" class="ghost">${esc(a)}</button>`).join("")}</div></form>`
     : "";
   const home = `<p class="feed"><a href="${esc(`${base}${homePath(pub.slug)}`)}">Read past posts</a></p>`;
-  return notePage(title, words, `<style>${JOINED_STYLE}</style>${recs}${q}${home}`, { name: pub.name, logo_url: pub.logo_url, home: `${base}${homePath(pub.slug)}` });
+  const download = o.download ? `<p class="row"><a class="btn" href="${esc(o.download)}">Download</a></p>` : "";
+  return notePage(title, words, `<style>${JOINED_STYLE}</style>${download}${recs}${q}${home}`, { name: pub.name, logo_url: pub.logo_url, home: `${base}${homePath(pub.slug)}` });
 }
 
 const JOINED_STYLE = `
