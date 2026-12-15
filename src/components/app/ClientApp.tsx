@@ -11,7 +11,8 @@ import { Logo } from "../Logo";
 import { AuthScreen, isAuthPath, takeNext } from "./AuthScreen";
 import { OAuthApprove } from "./OAuthApprove";
 import { ClaimForm } from "./ClaimForm";
-import { AiMark, Dots } from "./Ai";
+import { AiMark } from "./Ai";
+import { Throbber } from "./Throbber";
 import { CommandBar, type Command } from "./CommandBar";
 import { DialogHost, tell } from "./Dialogs";
 import { bookingOrigin, bookingUrl } from "@/lib/meetings/handles";
@@ -112,7 +113,7 @@ const savePicked = (id: string) => {
 function Splash() {
   return (
     <main className="flex min-h-screen items-center justify-center">
-      <Dots />
+      <Throbber size={28} />
     </main>
   );
 }

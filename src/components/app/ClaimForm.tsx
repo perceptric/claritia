@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Mark } from "../Logo";
-import { Dots } from "./Ai";
+import { Throbber } from "./Throbber";
 import { ErrorNote, errorText, postJson } from "./ui";
 
 // The claim link from a form made in ChatGPT or Claude (/claim/<key>, src/app/api/forms/claim): once signed in, the
@@ -36,7 +36,7 @@ export function ClaimForm({ session, pick }: { session: Session; pick: (id: stri
             </Link>
           </>
         ) : (
-          <Dots />
+          <Throbber size={28} />
         )}
       </div>
     </main>

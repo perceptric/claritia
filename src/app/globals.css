@@ -376,6 +376,31 @@ body {
 .dot-bounce {
   animation: bounce-dot 1.1s var(--ease-out) infinite;
 }
+/* The throbber (src/components/app/Throbber.tsx): the mark's six slots in faint ink, each booked in turn. One slot
+   fills, holds, and fades as the next one fills, so the booking walks through the week. */
+@keyframes slot-step {
+  0%, 100% {
+    opacity: 0.14;
+  }
+  10%, 28% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 0.14;
+  }
+}
+.slot-step {
+  opacity: 0.14;
+  animation: slot-step 1.8s var(--ease-calm) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slot-step {
+    animation: none;
+  }
+  .slot-booked {
+    opacity: 1;
+  }
+}
 /* A button or row that's working (Spinner in src/components/app/ui.tsx). Stands still under reduced motion. */
 @keyframes spin {
   to {

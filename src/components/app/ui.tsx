@@ -4,7 +4,7 @@ import { Drawing, type DrawingKind } from "./Drawing";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { Component, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cache, type Snap } from "@/lib/queryCache";
-import { Dots } from "./Ai";
+import { Throbber } from "./Throbber";
 import { Check, Minus, Plus } from "../Icons";
 
 import type { Route } from "@/lib/nav";
@@ -515,11 +515,11 @@ export function Spinner({ size = 14, className = "" }: { size?: number; classNam
   return <span aria-hidden="true" className={`anim-spin inline-block shrink-0 rounded-full border-2 border-current border-r-transparent opacity-70 ${className}`} style={{ width: size, height: size }} />;
 }
 
-/** Loading: dots over soft rows that shimmer. */
+/** Loading: the throbber (the mark's slots, booked in turn) over soft rows that shimmer. */
 export function Loading() {
   return (
-    <div className="space-y-2.5 p-5" aria-label="Loading">
-      <Dots className="mb-1 ml-1" />
+    <div className="space-y-2.5 p-5">
+      <Throbber className="mb-1.5 ml-1" />
       {[0, 1, 2, 3, 4].map((i) => (
         <div key={i} className="anim-shimmer h-10 rounded-md bg-paper-deep" style={{ opacity: 1 - i * 0.16, animationDelay: `${i * 0.1}s` }} />
       ))}
