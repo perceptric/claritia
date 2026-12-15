@@ -3,15 +3,15 @@
 // One sent issue's report (docs/newsletter-v2-plan.md W2.4), at newsletters/<topic>/issues/<email>. Overview: the six
 // counts with their rates (by people), each opening Activity filtered to it; opens and clicks over the first 7 days;
 // each link's clicks. Activity: one row per event with filters, a search and a CSV of what's shown. Opens by Apple's
-// privacy proxy and scanners are counted apart (183). "Send to people who didn't open" makes one draft per issue.
+// privacy proxy and scanners are counted apart (183). The A/B test, time zone slots and the resend to people who didn't
+// open (207) are in newsletter/PostReport.tsx.
 
 import { useState } from "react";
 import { X } from "../../Icons";
-import { askText } from "../Dialogs";
 import { Select } from "../Select";
-import { Badge, Button, ErrorNote, errorText, Input, invalidate, Loading, must, Page, Segmented, Td, Th, useDebounced, useQuery, type ViewProps } from "../ui";
-import { useNow } from "../meetings/parts";
-import { Card, n, overviewKey, pct, shortDay, type Pub } from "./newsletterParts";
+import { Badge, Button, ErrorNote, errorText, Input, Loading, must, Page, Segmented, Td, Th, useDebounced, useQuery, type ViewProps } from "../ui";
+import { Card, n, pct, type Pub } from "./newsletterParts";
+import { PostExtras } from "./newsletter/PostReport";
 
 type Kind = "delivered" | "opened" | "clicked" | "unsubscribed" | "complained" | "bounced";
 type Counts = Record<Kind | "sent" | "bot_opened", number>;
@@ -52,13 +52,11 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "sh
 const csvCell = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
 export function IssueReport(props: ViewProps & { pub: Pub; issue: string }) {
-  const { sb, ws, pub, issue, navigate } = props;
+  const { sb, pub, issue, navigate } = props;
   const report = useQuery(`newsletter_issue_report:${issue}`, async () => must(await sb.rpc("newsletter_issue_report", { p_email: issue })) as Report);
   const [tab, setTab] = useState<"overview" | "activity">("overview");
   const [filter, setFilter] = useState<Filter>({ kind: "", link: null, q: "" });
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const now = useNow();
   const back = () => navigate("emails", `newsletters/${pub.topic_id}`);
   if (!report.loaded) return <Loading />;
   const r = report.data;
@@ -72,43 +70,18 @@ export function IssueReport(props: ViewProps & { pub: Pub; issue: string }) {
     setFilter({ kind: "", link: null, q: "", ...f });
     setTab("activity");
   };
-  const ready = new Date(r.resend_after).getTime() <= now;
-  const resend = async () => {
-    const subject = (await askText("Subject for people who didn't open", { initial: r.subject, ok: "Make draft" }))?.trim();
-    if (!subject) return;
-    setBusy(true);
-    setError("");
-    try {
-      const made = must(await sb.rpc("newsletter_issue_resend", { p_email: r.id, p_subject: subject })) as { id: string; group_id: string };
-      invalidate(overviewKey(ws.id));
-      navigate("emails", `campaigns/group/${made.group_id}`, `pick=${made.id}`);
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  const action = r.resend_of ? null : r.resend ? (
-    <Button variant="ghost" onClick={() => navigate("emails", `campaigns/group/${r.resend!.group_id}`, `pick=${r.resend!.id}`)}>
-      Open the resend
-    </Button>
-  ) : (
-    <Button variant="ghost" onClick={() => void resend()} busy={busy} disabled={!ready || !r.nonopeners} title={!ready ? `From ${shortDay(r.resend_after)}` : undefined}>
-      Send to people who didn&apos;t open{ready && r.nonopeners ? ` (${n(r.nonopeners)})` : ""}
-    </Button>
-  );
   return (
-    <Page title={r.subject || "No subject"} back={{ label: pub.name, onClick: back }} actions={action}>
+    <Page title={r.subject || "No subject"} back={{ label: pub.name, onClick: back }}>
       <div className="mx-auto flex w-full max-w-[1040px] flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
             Sent {when(r.at)}
             {r.resend_of ? <Badge tone="gray">Resend</Badge> : null}
-            {!ready && !r.resend_of && !r.resend ? <span>· Resend to people who didn&apos;t open from {shortDay(r.resend_after)}</span> : null}
           </p>
           <Segmented label="Report" size="sm" value={tab} onChange={setTab} options={[{ value: "overview", label: "Overview" }, { value: "activity", label: "Activity" }]} />
         </div>
         <ErrorNote message={error} onClose={() => setError("")} />
+        {tab === "overview" ? <PostExtras {...props} issue={r.id} subject={r.subject} isResend={!!r.resend_of} /> : null}
         {tab === "overview" ? <Overview r={r} onOpen={open} /> : <ActivityView {...props} r={r} filter={filter} setFilter={setFilter} />}
       </div>
     </Page>

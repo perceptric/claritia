@@ -29,8 +29,8 @@ export function GroupCards({ sb, ws, me, onOpen, show = "all" }: { sb: SupabaseC
     const cols = "id, status, doc, html, updated_at, updated_by";
     const [groups, loose, looseCount, flows, system] = await Promise.all([
       sb.from("email_groups").select(`id, name, created_at, emails(${cols}, group_position)`).eq("workspace_id", ws).order("created_at"),
-      sb.from("emails").select(cols).eq("workspace_id", ws).eq("kind", "broadcast").is("group_id", null).neq("status", "archived").order("updated_at", { ascending: false }).limit(3),
-      sb.from("emails").select("id", { count: "exact", head: true }).eq("workspace_id", ws).eq("kind", "broadcast").is("group_id", null).neq("status", "archived"),
+      sb.from("emails").select(cols).eq("workspace_id", ws).eq("kind", "broadcast").is("group_id", null).neq("status", "archived").is("ab_of", null).order("updated_at", { ascending: false }).limit(3),
+      sb.from("emails").select("id", { count: "exact", head: true }).eq("workspace_id", ws).eq("kind", "broadcast").is("group_id", null).neq("status", "archived").is("ab_of", null),
       sb.from("workflows").select(`*, emails!emails_workflow_id_fkey(${cols}, group_position, step_id)`).eq("workspace_id", ws).order("created_at"),
       sb.from("emails").select(`${cols}, group_position, system_key`).eq("workspace_id", ws).eq("kind", "system").order("group_position"),
     ]);

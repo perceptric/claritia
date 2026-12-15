@@ -364,6 +364,15 @@ const TOUCH = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_cont
 type Touch = { utm: Record<string, string>; first: Record<string, string>; page: string; referrer: string };
 
 /** Inside the frame /f/embed.js draws: it passes the page around it as ?c=. */
+/** The visitor's time zone, as the browser knows it (newsletters send in each reader's zone, 207). */
+const browserZone = (): string | undefined => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 const embedFrame = () => {
   try {
     return window.parent !== window && new URLSearchParams(location.search).has("c");
@@ -537,7 +546,7 @@ export function startCapture(formId: string, base: string) {
     sentKeys.add(sig);
     const key = idemKey();
     const t = touch();
-    const body = JSON.stringify({ v: 1, version: data.version, key, answers, hidden: hiddenValues(form, t), consent: {}, page: t.page, referrer: t.referrer, utm: t.utm, first: t.first, ms: Date.now() - started, trap: "" });
+    const body = JSON.stringify({ v: 1, version: data.version, key, answers, hidden: hiddenValues(form, t), consent: {}, page: t.page, referrer: t.referrer, utm: t.utm, first: t.first, ms: Date.now() - started, trap: "", tz: browserZone() });
     const url = `${base}/api/forms/${formId}/submit`;
     pend({ url, body, form: formId, at: Date.now() });
     const r = await post(url, body);
@@ -2626,6 +2635,7 @@ export class ClaritiaForm extends Base {
       first: t.first,
       ms: Date.now() - this.started,
       trap: (this.root.querySelector('input[name="company_url"]') as HTMLInputElement | null)?.value ?? "",
+      tz: browserZone(),
       turnstile: this.turnstileToken || undefined,
       // The daily form check opens the form with its token; the fill is then marked as a test.
       qa: new URLSearchParams(location.search).get("clr_qa") || undefined,

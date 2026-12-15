@@ -5,6 +5,7 @@ import { notReady, sendReady } from "@/lib/email/ready";
 import { linkBase } from "@/lib/email/render";
 import { addWebLink, issueUrl } from "@/lib/newsletters/archive";
 import { readPublish, sendList } from "@/lib/newsletters/publish";
+import { knownPostError, readLocalTime, readPostTest } from "@/lib/newsletters/postTest";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { bad, fail } from "@/lib/http";
@@ -14,6 +15,8 @@ import { bad, fail } from "@/lib/http";
 // save first (post_settings_save, as the member). A web-only post is built and goes live now without a send
 // (post_publish_web). An emailed one goes through email_campaign_send to the newsletter's list, or to its paid
 // readers' list, with the newsletter's topic so people who left it are skipped; it shows on the site from its send time.
+// K4 and K6 (docs/v4-kc.md): `test` ({ kind, minutes, subjects | contentEmail }) and `localTime` ("2026-12-20T09:00")
+// go to post_send, which wraps email_campaign_send; a content test's version B is built from its copy (emails.ab_of).
 
 const NOT_FOUND = 404;
 const SERVER = 500;
@@ -23,8 +26,13 @@ type Pub = { workspace_id: string; slug: string; list_id: string | null; archive
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const ask = readPublish((await request.json().catch(() => ({}))) as Record<string, unknown>);
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const ask = readPublish(body);
   if ("error" in ask) return bad(ask.error);
+  const test = readPostTest(body.test);
+  if (test && "error" in test) return bad(test.error);
+  const localTime = readLocalTime(body.localTime);
+  if (body.localTime && !localTime) return bad("Pick a day and a time.");
   // Read through the person's own client: no row means not their newsletter.
   const pub = await auth.sb.from("publications").select("workspace_id, slug, list_id, archive_on").eq("topic_id", ask.topic).maybeSingle();
   if (pub.error || !pub.data) return bad("Newsletter not found.", NOT_FOUND);
@@ -57,18 +65,35 @@ export async function POST(request: Request) {
   if (paid?.error) return fail(paid.error, SERVER);
   const list = sendList(ask.audience, { free: p.list_id, paid: (paid?.data as string | null) ?? null });
   if (!list) return bad("This newsletter has no subscriber list.");
-  const html = p.archive_on ? addWebLink(built.html, url, { comments: ask.comments !== "off" }) : built.html;
-  const sent = await db.rpc("email_campaign_send", {
+  const withLink = (h: string) => (p.archive_on ? addWebLink(h, url, { comments: ask.comments !== "off" }) : h);
+  const html = withLink(built.html);
+  let versions: Record<string, unknown>[] = [];
+  if (test?.kind === "subject") versions = test.subjects.map((s) => ({ subject: s, preheader: built.preheader, html, text: built.text, links: built.links }));
+  if (test?.kind === "content") {
+    const b = await db.from("emails").select("id, subject, doc, ab_of").eq("id", test.contentEmail).eq("workspace_id", ws).maybeSingle();
+    if (b.error) return fail(b.error, SERVER);
+    if (!b.data || b.data.ab_of !== ask.email) return bad("Write version B first.");
+    const bBuilt = await buildForSend(db, ws, readEmailDoc(b.data.doc ?? {}, { allowHtml: true }), { subject });
+    if ("error" in bBuilt) return bad(bBuilt.error);
+    versions = [{ subject, preheader: bBuilt.preheader, html: withLink(bBuilt.html), text: bBuilt.text, links: bBuilt.links, source_email: b.data.id }];
+  }
+  const sent = await db.rpc("post_send", {
     p_ws: ws,
     p_user: auth.user.id,
     p_email: ask.email,
-    p_values: { subject, preheader: built.preheader, html, text: built.text, links: built.links, lists: [list], everyone: false, topic_id: ask.topic, send_at: ask.at, from_name: ask.fromName, from_email: ask.fromEmail, reply_to: "", spread_hours: null, smart: false, ab: null },
+    p_values: {
+      subject, preheader: built.preheader, html, text: built.text, links: built.links, lists: [list], everyone: false, topic_id: ask.topic,
+      send_at: localTime ? null : ask.at, from_name: ask.fromName, from_email: ask.fromEmail, reply_to: "", spread_hours: null, smart: false,
+      test: test ? { kind: test.kind, minutes: test.minutes, versions } : null,
+      local_time: localTime,
+    },
   });
   if (sent.error) {
-    const known = knownSendError(sent.error.message);
+    const known = knownPostError(sent.error.message) ?? knownSendError(sent.error.message);
     return known ? bad(known) : fail(sent.error, SERVER);
   }
-  const marked = await db.rpc("post_mark_published", { p_email: ask.email, p_at: ask.at ?? new Date().toISOString() });
+  const at = (sent.data as { send_at?: string | null } | null)?.send_at ?? ask.at ?? new Date().toISOString();
+  const marked = await db.rpc("post_mark_published", { p_email: ask.email, p_at: at });
   if (marked.error) return fail(marked.error, SERVER);
-  return Response.json({ at: ask.at ?? new Date().toISOString(), url, queued: sent.data });
+  return Response.json({ at, url, queued: sent.data });
 }

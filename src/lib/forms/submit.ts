@@ -49,6 +49,8 @@ export type Incoming = {
   first?: unknown;
   ms?: unknown;
   trap?: unknown;
+  /** The browser's time zone (an IANA name), kept as hidden.tz for the reader's zone (207). */
+  tz?: unknown;
   turnstile?: unknown;
   /** The daily form check's token: its fills are marked as tests. */
   qa?: unknown;
@@ -179,6 +181,8 @@ export function prepareSubmit(
   const channel = form.capture ? "own" : opts.personal && said !== "email" ? "personal" : said;
   if (channel) meta.channel = channel;
   if (opts.personal) meta.personal = "yes";
+  const tz = zoneName(raw.tz);
+  if (tz) meta.tz = tz;
   for (const f of allFields(form)) if (f.type === "hidden" && typeof checked.values[f.key] === "string") meta[f.key] = checked.values[f.key] as string;
 
   // The wording saved is the form's own, never what the browser says it showed.
@@ -228,6 +232,13 @@ export function prepareSubmit(
     },
   };
 }
+
+// An IANA zone name: accepts "Europe/Paris" and "America/Argentina/Buenos_Aires", rejects "Paris; drop" and "GMT+2".
+// https://regex101.com/?regex=%5E%5BA-Za-z%5D%5BA-Za-z0-9_%2B-%5D*%28%2F%5BA-Za-z0-9_%2B-%5D%2B%29%7B1%2C2%7D%24&testString=Europe%2FParis
+const ZONE = /^[A-Za-z][A-Za-z0-9_+-]*(\/[A-Za-z0-9_+-]+){1,2}$/;
+const ZONE_MAX = 60;
+/** The browser's zone when it looks like an IANA name; the database checks it against the zones it knows. */
+export const zoneName = (v: unknown): string | null => (typeof v === "string" && v.length <= ZONE_MAX && ZONE.test(v) ? v : null);
 
 /** Whether the consent box shows for a visitor from this country (unknown counts as strict). */
 export const consentShown = (form: Form, country: string | null | undefined) =>
