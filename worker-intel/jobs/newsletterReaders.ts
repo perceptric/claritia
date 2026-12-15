@@ -5,7 +5,7 @@
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { isUuid } from "../../src/lib/uuid.ts";
 
-type ColdResult = { cold: number; unsubscribed: number } | null;
+type ColdResult = { marked: number; unsubscribed: number } | null;
 
 export const newsletterCold =
   (rpc: Rpc): Handler =>

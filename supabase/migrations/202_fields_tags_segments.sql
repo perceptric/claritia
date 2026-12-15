@@ -729,7 +729,10 @@ begin
       from contacts c
       left join subscriptions s on s.contact_id = c.id and s.topic_id = p_topic
       where c.workspace_id = p_ws and c.deleted_at is null and (p_after is null or c.id > p_after)
-        and (p_topic is null or (s.contact_id is not null and (st = 'all' or (st = 'active' and s.status = 'subscribed') or reader_status(s.status, s.cold_at) = st)))
+        and (p_topic is null
+             or (st = 'pending' and c.id in (select n.contact_id from newsletter_unconfirmed_rows(p_topic) n))
+             or (s.contact_id is not null and (st = 'all' or (st = 'active' and s.status = 'subscribed')
+                 or (st = 'paid' and s.status = 'subscribed' and reader_paid_now(p_topic, c.id)) or reader_status(s.status, s.cold_at) = st)))
         and (seg is null or c.id in (select audience_rule_ids(p_ws, seg)))
       order by c.id
       limit least(greatest(coalesce(p_limit, 1000), 1), 5000)
