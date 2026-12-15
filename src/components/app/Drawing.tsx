@@ -183,7 +183,7 @@ export function Drawing({ kind, mini, size = DEFAULT_SIZE }: { kind: DrawingKind
   const [x0, y0, x1, y1] = mini ? PLATE_WITH_MINI : [-h - PLATE_MARGIN, -h - PLATE_MARGIN, h + PLATE_MARGIN, h + PLATE_MARGIN];
   const [vx, vy, vw, vh] = mini ? VIEW_WITH_MINI : VIEW_ALONE;
   return (
-    <svg width={size} height={(size * vh) / vw} viewBox={`${vx} ${vy} ${vw} ${vh}`} fill="none" aria-hidden="true" className="max-w-full shrink-0">
+    <svg data-drawing={kind} width={size} height={(size * vh) / vw} viewBox={`${vx} ${vy} ${vw} ${vh}`} fill="none" aria-hidden="true" className="max-w-full shrink-0">
       <defs>
         <pattern id={dots} width="3" height="3" patternUnits="userSpaceOnUse">
           <circle cx="1.5" cy="1.5" r="0.55" fill="var(--color-text)" opacity="0.45" />
