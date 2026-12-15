@@ -1,26 +1,29 @@
 "use client";
 
-// Apps (docs/audienceful-gaps-plan.md G2): every tool Claritia connects to, on its own page in the sidebar. Groups on the
-// left with their counts (a row of chips on a phone), a search with the count, and Request app. Installed apps first,
-// then the Native apps (API, Claude, ChatGPT, Stripe, Shopify, Zapier, Make), then every app. The connecting itself is
-// Settings › Integrations' code (SourcesSettings in apps mode). AI assistants open a sheet with the MCP address and the
-// steps for each; Move from another tool holds the imports (G7).
+// Apps (docs/audienceful-gaps-plan.md G2, docs/redesign-plan.md R2): every tool Claritia connects to, on its own page
+// in the sidebar. All, Connected and Move from another tool tabs with a search, then groups of app cards on the well,
+// each a logo, the name and Connect or Connected (Finish connecting first, for the tools picked in setup). The
+// connecting itself is Settings › Integrations' code (SourcesSettings in apps mode). AI assistants and the API are a
+// group of their own: an assistant opens a sheet with the MCP address and the steps for each. Move from another tool
+// holds the imports (G7). Request app is in the header.
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { APP_URL } from "@/lib/site";
 import { BrandLogo } from "../BrandLogo";
 import { CopyButton } from "../CopyButton";
 import { Sheet } from "../Sheet";
-import { Button, Field, Input, Page, useLoad, must, type ViewProps } from "../ui";
-import { Search } from "../../Icons";
-import { appCounts, CATS, SourcesSettings } from "./SourcesSettings";
-import { MoveApps, MOVE_TOOLS } from "./MoveApps";
+import { Button, Field, Input, Page, Tabs, useLoad, must, type ViewProps } from "../ui";
+import { Code, Search } from "../../Icons";
+import { AppGroup, AppTile } from "./AppPieces";
+import { SourcesSettings } from "./SourcesSettings";
+import { MoveApps } from "./MoveApps";
 import { RequestApp } from "./RequestApp";
 
 const MCP = `${APP_URL}/api/mcp`;
 const JSON_INDENT = 2;
 
 type Assistant = { id: "claude" | "chatgpt" | "claude_code" | "cursor" | "codex"; name: string; domain: string; line: string };
+const API = { id: "api", name: "API", domain: "", line: "" } as const;
 export const ASSISTANTS: Assistant[] = [
   { id: "claude", name: "Claude", domain: "claude.ai", line: "Draft emails, build lists and check results from Claude" },
   { id: "chatgpt", name: "ChatGPT", domain: "chatgpt.com", line: "Work on your emails and lists from ChatGPT" },
@@ -76,92 +79,89 @@ function AssistantSheet({ a, onClose }: { a: Assistant; onClose: () => void }) {
   );
 }
 
-const GROUPS = [{ id: "recommended", label: "Recommended" }, ...CATS.filter((c) => c.id !== "other"), { id: "ai", label: "AI assistants" }, { id: "move", label: "Move from another tool" }];
+type Tab = "all" | "connected" | "move";
 
 export function AppsView(props: ViewProps) {
   const { sb, session, ws, role, navigate } = props;
   const [q, setQ] = useState("");
-  const [cat, setCat] = useState(props.id === "move" ? "move" : "all");
+  const [tab, setTab] = useState<Tab>(props.id === "move" ? "move" : "all");
   const [assistant, setAssistant] = useState<Assistant | null>(null);
   const [asking, setAsking] = useState(false);
+  const [connected, setConnected] = useState<number | undefined>(undefined);
   const picked = useLoad(async () => ((must(await sb.from("workspaces").select("picked_tools").eq("id", ws.id).maybeSingle()) as { picked_tools?: string[] } | null)?.picked_tools ?? []), ws.id);
-  const counts = useMemo<Record<string, number>>(() => ({ ...appCounts(), ai: ASSISTANTS.length, move: MOVE_TOOLS.length }), []);
-  const total = useMemo(() => CATS.reduce((n, c) => n + (counts[c.id] ?? 0), 0) + ASSISTANTS.length, [counts]);
-  const groups = GROUPS.filter((g) => counts[g.id]);
   const words = q.trim().toLowerCase();
-  const shownAssistants = ASSISTANTS.filter((a) => (cat === "ai" || (cat === "all" && words)) && (!words || a.name.toLowerCase().includes(words)));
-  const pick = (id: string) => setCat(cat === id ? "all" : id);
+  // Claude, ChatGPT and the coding tools connect from their side; the API takes a key from Settings.
+  const ai = tab === "all" ? [...ASSISTANTS.filter((a) => !words || a.name.toLowerCase().includes(words)), ...(!words || "api".includes(words) ? [API] : [])] : [];
+  const aiGroup = ai.length ? (
+    <AppGroup label="AI and API">
+      {ai.map((a) =>
+        a.id === "api" ? (
+          <AppTile key={a.id} logo={<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-paper text-ink shadow-chip"><Code size={15} /></span>} name="API" onOpen={() => navigate("settings", "keys")}>
+            <Button variant="ghost" size="sm" onClick={() => navigate("settings", "keys")}>
+              API keys
+            </Button>
+          </AppTile>
+        ) : (
+          <AppTile key={a.id} logo={<BrandLogo domain={a.domain} name={a.name} size={32} />} name={a.name} onOpen={() => setAssistant(a)}>
+            <Button variant="ghost" size="sm" onClick={() => setAssistant(a)}>
+              Set up
+            </Button>
+          </AppTile>
+        ),
+      )}
+    </AppGroup>
+  ) : null;
 
   return (
     <Page
       title="Apps"
+      well
+      flush
       actions={
-        <Button variant="ghost" size="sm" onClick={() => setAsking(true)}>
+        <Button variant="ghost" onClick={() => setAsking(true)}>
           Request app
         </Button>
       }
     >
-      <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-5 md:flex-row md:items-start md:gap-8">
-        <nav aria-label="App groups" className="flex min-w-0 flex-wrap gap-1.5 md:sticky md:top-0 md:w-56 md:shrink-0 md:flex-col md:flex-nowrap md:gap-0.5">
-          {groups.map((g) => {
-            const on = cat === g.id;
-            return (
-              <button
-                key={g.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => pick(g.id)}
-                className={`press flex min-w-0 items-center justify-between gap-3 rounded-sm px-3 py-1.5 text-left text-[13px] focus-visible:shadow-focus md:rounded-md ${on ? "bg-card text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
-              >
-                <span className="min-w-0">{g.label}</span>
-                <span className="text-[12px] text-faint tabular-nums">{counts[g.id]}</span>
-              </button>
-            );
-          })}
-        </nav>
-        <div className="flex min-w-0 flex-1 flex-col gap-5">
-          <label className="relative flex min-w-0 items-center">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-line bg-card px-4 py-2">
+        <Tabs<Tab>
+          inline
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: "all", label: "All" },
+            { value: "connected", label: "Connected", count: connected || undefined },
+            { value: "move", label: "Move from another tool" },
+          ]}
+        />
+        {tab !== "move" ? (
+          <label className="relative ml-auto flex w-full items-center sm:w-60">
             <Search size={14} className="pointer-events-none absolute left-3 text-faint" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${total} apps`} aria-label="Search apps" className="pl-8" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search apps" aria-label="Search apps" className="h-8 pl-8" />
           </label>
-          {cat === "move" ? <MoveApps {...props} /> : null}
-          {cat !== "move" && (cat === "ai" || shownAssistants.length) ? (
-            <section aria-label="AI assistants" className="flex min-w-0 flex-col gap-3">
-              {cat !== "ai" ? <h2 className="text-[14px] font-medium text-ink">AI assistants</h2> : null}
-              <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
-                {shownAssistants.map((a) => (
-                  <li key={a.id} className="border-b border-line last:border-b-0">
-                    <button type="button" onClick={() => setAssistant(a)} className="press flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-paper focus-visible:shadow-focus">
-                      <BrandLogo domain={a.domain} name={a.name} size={36} />
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="text-[14px] font-medium text-ink">{a.name}</span>
-                        <span className="text-[12.5px] text-muted">{a.line}</span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-          {cat === "ai" || cat === "move" ? null : (
-            <SourcesSettings
-              sb={sb}
-              session={session}
-              ws={ws}
-              role={role}
-              onBilling={() => navigate("settings", "billing")}
-              apps={{ q, cat, picked: picked.data ?? [], onAssistant: (id) => setAssistant(ASSISTANTS.find((a) => a.id === id)!), onApi: () => navigate("settings", "keys") }}
-            />
-          )}
-          {words && cat !== "move" ? (
-            <p className="text-[13px] text-muted">
-              Don&apos;t see yours?{" "}
-              <button type="button" onClick={() => setAsking(true)} className="font-medium text-ink underline-offset-2 hover:underline">
-                Request it
-              </button>
-            </p>
-          ) : null}
-        </div>
+        ) : null}
+      </div>
+      <div className="flex min-w-0 flex-col gap-6 px-4 pt-4 pb-8">
+        {tab === "move" ? (
+          <MoveApps {...props} />
+        ) : (
+          <SourcesSettings
+            sb={sb}
+            session={session}
+            ws={ws}
+            role={role}
+            onBilling={() => navigate("settings", "billing")}
+            apps={{ q, cat: tab, picked: picked.data ?? [], tail: { node: aiGroup, count: ai.length }, onConnected: setConnected, onClear: () => setQ("") }}
+          />
+        )}
+        {words && tab !== "move" ? (
+          <p className="text-[13px] text-muted">
+            Don&apos;t see yours?{" "}
+            <button type="button" onClick={() => setAsking(true)} className="rounded-sm font-medium text-ink underline-offset-2 hover:underline focus-visible:shadow-focus">
+              Request it
+            </button>
+          </p>
+        ) : null}
       </div>
       {assistant ? <AssistantSheet a={assistant} onClose={() => setAssistant(null)} /> : null}
       {asking ? <RequestApp session={session} wsId={ws.id} initial={q.trim()} onClose={() => setAsking(false)} /> : null}

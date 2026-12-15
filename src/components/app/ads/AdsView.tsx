@@ -1,9 +1,10 @@
 "use client";
 
-// Ads (docs/conversion-layout-plan.md Part 6): every ad account in one place. A card for each platform (connect, its
-// last sync, what its sign-in lacks), the totals and each campaign's spend, clicks, conversions and cost per lead over
-// 7, 30 or 90 days, and lists sent up as ad audiences. Leads are the team's own form fills whose utm_campaign is the
-// campaign's name or id. The ads_sync and ads_audience_sync jobs (worker-intel/jobs/ads.ts) fill the tables in
+// Ads (docs/conversion-layout-plan.md Part 6, docs/redesign-plan.md R2): every ad account in one place. The totals in
+// one strip, each campaign's spend, clicks, conversions, sign-ups and cost per sign-up over 7, 30 or 90 days (one ad
+// account or all), lists sent up as ad audiences, and each connection (its last sync, what its sign-in lacks). Add
+// account connects another platform; with none connected, the first screen offers each. Sign-ups (leads) are the
+// team's own form fills whose utm_campaign is the campaign's name or id. The ads_sync and ads_audience_sync jobs (worker-intel/jobs/ads.ts) fill the tables in
 // supabase/migrations/198_ads.sql; Google Ads and LinkedIn sign in through /api/sources/connect, Meta takes a token.
 
 import { useState } from "react";
@@ -11,6 +12,7 @@ import { AD_PLATFORMS, NEEDS, type AdPlatform } from "@/lib/ads/types";
 import { Plus, Warn } from "../../Icons";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
+import { Popover } from "../FilterBar";
 import { Select } from "../Select";
 import { Sheet } from "../Sheet";
 import { StatCards, type StatCard } from "../StatCards";
@@ -45,11 +47,14 @@ const PERIODS: { value: Days; label: string }[] = [
   { value: "90", label: "90 days" },
 ];
 
-const PLATFORM: Record<AdPlatform, { name: string; domain: string; signIn: boolean }> = {
-  google_ads: { name: "Google Ads", domain: "ads.google.com", signIn: true },
-  meta_ads: { name: "Meta Ads", domain: "meta.com", signIn: false },
-  linkedin_ads: { name: "LinkedIn Ads", domain: "linkedin.com", signIn: true },
+const PLATFORM: Record<AdPlatform, { name: string; short: string; domain: string; signIn: boolean }> = {
+  google_ads: { name: "Google Ads", short: "Google Ads", domain: "ads.google.com", signIn: true },
+  meta_ads: { name: "Meta Ads", short: "Meta", domain: "meta.com", signIn: false },
+  linkedin_ads: { name: "LinkedIn Ads", short: "LinkedIn", domain: "linkedin.com", signIn: true },
 };
+
+/** The order the page offers them in. */
+const AD_ORDER: AdPlatform[] = ["meta_ads", "google_ads", "linkedin_ads"];
 
 /** What each permission a sign-in lacks means for the team. */
 const LACKS: Record<string, string> = {
@@ -108,15 +113,15 @@ function spendWords(rows: Campaign[]): string {
 }
 
 function totals(r: Report | null): StatCard[] {
-  if (!r) return ["Spend", "Clicks", "Conversions", "Leads", "Cost per lead"].map((label) => ({ label, value: null }));
+  if (!r) return ["Spent", "Clicks", "Conversions", "Sign-ups", "Cost per sign-up"].map((label) => ({ label, value: null }));
   const currency = oneCurrency(r.campaigns);
   const spend = sum(r.campaigns, (c) => c.spend_micros);
   return [
-    { label: "Spend", value: spendWords(r.campaigns) },
+    { label: "Spent", value: spendWords(r.campaigns) },
     { label: "Clicks", value: sum(r.campaigns, (c) => c.clicks) },
     { label: "Conversions", value: Math.round(sum(r.campaigns, (c) => c.conversions)) },
-    { label: "Leads", value: r.leads },
-    { label: "Cost per lead", value: currency !== undefined && r.leads ? money(spend / r.leads, currency) : "–" },
+    { label: "Sign-ups", value: r.leads },
+    { label: "Cost per sign-up", value: currency !== undefined && r.leads ? money(spend / r.leads, currency) : "–" },
   ];
 }
 
@@ -194,10 +199,18 @@ export function AdsView({ sb, session, ws, role }: ViewProps) {
   };
 
   const empty = !!d && !d.sources.length && !report.data?.campaigns.length;
+  const unconnected = d ? AD_ORDER.filter((p) => !d.sources.some((x) => x.kind === p)) : [];
+  const actions =
+    d && !empty ? (
+      <>
+        <Segmented label="Period" size="sm" value={days} onChange={setDays} options={PERIODS} />
+        {owner && unconnected.length ? <AddAccount platforms={unconnected} ready={setup.data} onConnect={connect} /> : null}
+      </>
+    ) : null;
 
   return (
-    <Page title="Ads" actions={d && !empty ? <Segmented label="Period" size="sm" value={days} onChange={setDays} options={PERIODS} /> : null}>
-      <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-4">
+    <Page title="Ads" well={!!d && !empty} actions={actions}>
+      <div className="flex w-full min-w-0 flex-col gap-4">
         <ErrorNote message={note} onClose={() => setNote("")} />
         <ErrorNote message={data.error || report.error} onRetry={reload} />
         <Body d={d} empty={empty} owner={owner} ready={setup.data} report={report.data} onConnect={connect} onLink={() => setLinking(true)} onUnlink={unlink} />
@@ -229,6 +242,45 @@ export function AdsView({ sb, session, ws, role }: ViewProps) {
   );
 }
 
+/** Add account: a menu of the platforms not connected yet. */
+function AddAccount({ platforms, ready, onConnect }: { platforms: AdPlatform[]; ready: Record<AdPlatform, boolean> | null; onConnect: (p: AdPlatform) => void }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <Button variant="ghost" aria-haspopup="menu" aria-expanded={!!anchor} onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}>
+        <Plus size={14} />
+        Add account
+      </Button>
+      {anchor ? (
+        <Popover anchor={anchor} onClose={() => setAnchor(null)} width={240}>
+          <div role="menu" className="flex flex-col p-1">
+            {platforms.map((k) => {
+              const p = PLATFORM[k];
+              const on = ready?.[k] ?? true;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  role="menuitem"
+                  disabled={!on}
+                  onClick={() => {
+                    setAnchor(null);
+                    onConnect(k);
+                  }}
+                  className="flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1 text-left text-[13px] text-ink hover:bg-hover disabled:text-faint disabled:hover:bg-transparent"
+                >
+                  <BrandLogo domain={p.domain} name={p.name} size={16} />
+                  <span className="min-w-0">{on ? p.name : `${p.name} isn't set up yet`}</span>
+                </button>
+              );
+            })}
+          </div>
+        </Popover>
+      ) : null}
+    </>
+  );
+}
+
 type BodyProps = {
   d: AdsData | null;
   empty: boolean;
@@ -245,25 +297,18 @@ function Body({ d, empty, owner, ready, report, onConnect, onLink, onUnlink }: B
   if (empty) {
     return (
       <ToolIntro
-        title={"See what your ads bring in.\nSpend, leads and cost per lead from Google, Meta and LinkedIn on one page."}
-        sketch="megaphone"
-        action={owner ? AD_PLATFORMS.map((p) => <ConnectButton key={p} platform={p} ready={ready?.[p] ?? true} onConnect={onConnect} />) : null}
+        drawing="ads"
+        mini="target"
+        title="Connect an ad account"
+        lead="See what each ad brings in, down to each sign-up."
+        action={owner ? AD_ORDER.map((p) => <ConnectButton key={p} platform={p} ready={ready?.[p] ?? true} onConnect={onConnect} />) : null}
       />
     );
   }
-  const campaigns = report?.campaigns ?? [];
   return (
     <>
-      <section aria-label="Ad accounts" className="grid min-w-0 gap-3 md:grid-cols-3">
-        {AD_PLATFORMS.map((p) => (
-          <PlatformCard key={p} platform={p} d={d} owner={owner} ready={ready?.[p] ?? true} onConnect={onConnect} />
-        ))}
-      </section>
       <StatCards cards={totals(report)} />
-      <Panel className="min-w-0 overflow-hidden">
-        <CardHead label="Campaigns" count={campaigns.length || undefined} />
-        <Campaigns rows={campaigns} loaded={!!report} />
-      </Panel>
+      <CampaignsCard report={report} />
       <Panel className="min-w-0 overflow-hidden">
         <CardHead label="Audiences" count={d.audiences.length || undefined}>
           {owner && d.accounts.length && d.lists.length ? (
@@ -275,6 +320,16 @@ function Body({ d, empty, owner, ready, report, onConnect, onLink, onUnlink }: B
         </CardHead>
         <Audiences d={d} owner={owner} onUnlink={onUnlink} />
       </Panel>
+      {d.sources.length ? (
+        <Panel className="min-w-0 overflow-hidden">
+          <CardHead label="Accounts" count={d.sources.length} />
+          <ul className="flex min-w-0 flex-col divide-y divide-line">
+            {d.sources.map((source) => (
+              <AccountRow key={source.id} source={source} d={d} owner={owner} onConnect={onConnect} />
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
     </>
   );
 }
@@ -283,95 +338,115 @@ function ConnectButton({ platform, ready, onConnect }: { platform: AdPlatform; r
   const p = PLATFORM[platform];
   if (!ready) {
     return (
-      <span className="inline-flex h-[34px] max-w-full min-w-0 items-center gap-2 rounded-sm px-4 text-[13px] text-faint shadow-outline">
+      <span className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-sm px-3.5 text-[13px] text-faint shadow-outline">
         <BrandLogo domain={p.domain} name={p.name} size={16} />
-        <span className="min-w-0">{p.name} isn&apos;t set up yet</span>
+        <span className="min-w-0">{p.short} isn&apos;t set up yet</span>
       </span>
     );
   }
   return (
     <Button variant="ghost" onClick={() => onConnect(platform)}>
       <BrandLogo domain={p.domain} name={p.name} size={16} />
-      Connect {p.name}
+      Connect {p.short}
     </Button>
   );
 }
 
-function PlatformCard({ platform, d, owner, ready, onConnect }: { platform: AdPlatform; d: AdsData; owner: boolean; ready: boolean; onConnect: (p: AdPlatform) => void }) {
+/** A connected platform: its name, how many ad accounts it reaches, its last sync, what its sign-in lacks. */
+function AccountRow({ source, d, owner, onConnect }: { source: Source; d: AdsData; owner: boolean; onConnect: (p: AdPlatform) => void }) {
+  const platform = source.kind;
   const p = PLATFORM[platform];
-  const source = d.sources.find((s) => s.kind === platform) ?? null;
-  return (
-    <Panel className="flex min-w-0 flex-col gap-3 p-4">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <BrandLogo domain={p.domain} name={p.name} size={20} />
-        <h2 className="min-w-0 text-[14px] font-semibold tracking-[-0.01em] break-words text-ink">{p.name}</h2>
-      </div>
-      {source ? <Connected platform={platform} source={source} d={d} owner={owner} onConnect={onConnect} /> : <NotConnected platform={platform} owner={owner} ready={ready} onConnect={onConnect} />}
-    </Panel>
-  );
-}
-
-function NotConnected({ platform, owner, ready, onConnect }: { platform: AdPlatform; owner: boolean; ready: boolean; onConnect: (p: AdPlatform) => void }) {
-  if (!ready) return <p className="text-[13px] text-muted">Not set up yet.</p>;
-  if (!owner) return <p className="text-[13px] text-muted">Not connected</p>;
-  return (
-    <div>
-      <Button variant="ghost" size="sm" onClick={() => onConnect(platform)}>
-        Connect
-      </Button>
-    </div>
-  );
-}
-
-function Connected({ platform, source, d, owner, onConnect }: { platform: AdPlatform; source: Source; d: AdsData; owner: boolean; onConnect: (p: AdPlatform) => void }) {
   const y = d.syncs.find((s) => s.source_id === source.id);
   const accounts = d.accounts.filter((a) => a.source_id === source.id).length;
-  const lines = lackLines(y);
-  const fix = owner && (lines.length > 0 || !!y?.error);
+  const lines = [y?.error ?? "", ...lackLines(y)].filter(Boolean);
+  const fix = owner && lines.length > 0;
   return (
-    <div className="flex min-w-0 flex-col gap-2 text-[13px]">
-      <p className="min-w-0 break-words text-body">{source.name}</p>
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
-        <span>{accounts === 1 ? "1 ad account" : `${count(accounts)} ad accounts`}</span>
-        <SyncState y={y} />
+    <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3">
+      <BrandLogo domain={p.domain} name={p.name} size={20} />
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="min-w-0 text-[13px] font-medium break-words text-ink">{p.name}</span>
+        <span className="min-w-0 text-[13px] break-words text-muted">
+          {source.name !== p.name ? `${source.name}, ` : ""}
+          {accounts === 1 ? "1 ad account" : `${count(accounts)} ad accounts`}
+        </span>
+        {lines.map((line) => (
+          <span key={line} className="flex min-w-0 items-start gap-1.5 text-[12.5px] leading-snug text-body">
+            <Warn size={13} className="mt-0.5 shrink-0 text-butter" />
+            <span className="min-w-0 break-words">{line}</span>
+          </span>
+        ))}
       </div>
-      {[y?.error ?? "", ...lines].filter(Boolean).map((line) => (
-        <p key={line} className="flex min-w-0 items-start gap-1.5 text-[12.5px] leading-snug text-body">
-          <Warn size={13} className="mt-0.5 text-butter" />
-          <span className="min-w-0 break-words">{line}</span>
-        </p>
-      ))}
+      <SyncState y={y} />
       {fix ? (
-        <div>
-          <Button variant="ghost" size="sm" onClick={() => onConnect(platform)}>
-            {PLATFORM[platform].signIn ? "Reconnect" : "New token"}
-          </Button>
-        </div>
+        <Button variant="ghost" size="sm" onClick={() => onConnect(platform)}>
+          {p.signIn ? "Reconnect" : "New token"}
+        </Button>
       ) : null}
-    </div>
+    </li>
   );
 }
 
 function SyncState({ y }: { y: Sync | undefined }) {
   if (isSyncing(y)) return <Badge tone="sky" dot>Syncing</Badge>;
   if (!y?.synced_at) return null;
-  return <span>Synced {timeAgo(y.synced_at)}</span>;
+  return <span className="text-[12.5px] text-muted">Synced {timeAgo(y.synced_at)}</span>;
 }
+
+const ALL = "";
+const accountKey = (c: Pick<Campaign, "platform" | "account_id">) => `${c.platform}:${c.account_id}`;
+
+/** The campaigns, with a pick of one ad account when there's more than one. */
+function CampaignsCard({ report }: { report: Report | null }) {
+  const [pick, setAccount] = useState(ALL);
+  const all = report?.campaigns ?? [];
+  const accounts = [...new Map(all.map((c) => [accountKey(c), c])).values()];
+  // An account with no spend in a new period drops out of the pick: show them all.
+  const chosen = accounts.find((c) => accountKey(c) === pick);
+  const account = chosen ? pick : ALL;
+  const rows = account === ALL ? all : all.filter((c) => accountKey(c) === account);
+  const platforms = [...new Set(accounts.map((c) => c.platform))];
+  return (
+    <Panel className="min-w-0 overflow-hidden">
+      <CardHead label="Campaigns" count={rows.length || undefined}>
+        {accounts.length > 1 ? (
+          <Select<string>
+            value={account}
+            onChange={setAccount}
+            ariaLabel="Ad account"
+            align="right"
+            menuWidth={220}
+            className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-outline"
+            shown={
+              <span className="flex min-w-0 items-center gap-1.5">
+                {account === ALL ? platforms.map((k) => <BrandLogo key={k} domain={PLATFORM[k].domain} name={PLATFORM[k].name} size={14} />) : null}
+                <span className="min-w-0">{chosen ? accountName(chosen) : "All accounts"}</span>
+              </span>
+            }
+            options={[{ value: ALL, label: "All accounts" }, ...accounts.map((c) => ({ value: accountKey(c), label: accountName(c), group: PLATFORM[c.platform].name }))]}
+          />
+        ) : null}
+      </CardHead>
+      <Campaigns rows={rows} loaded={!!report} />
+    </Panel>
+  );
+}
+
+const accountName = (c: Pick<Campaign, "account_name" | "account_id">) => c.account_name || c.account_id;
 
 function Campaigns({ rows, loaded }: { rows: Campaign[]; loaded: boolean }) {
   if (!loaded) return <Loading />;
   if (!rows.length) return <p className="px-5 py-6 text-[13px] text-muted">No ad spend in this period.</p>;
   return (
     <div className="min-w-0 overflow-x-auto">
-      <table className="w-full border-collapse">
+      <table className="w-full min-w-[640px] border-separate border-spacing-0">
         <thead>
           <tr>
             <Th>Campaign</Th>
-            <Th className="text-right">Spend</Th>
+            <Th className="text-right">Spent</Th>
             <Th className="text-right">Clicks</Th>
             <Th className="text-right">Conversions</Th>
-            <Th className="text-right">Leads</Th>
-            <Th className="text-right">Cost per lead</Th>
+            <Th className="text-right">Sign-ups</Th>
+            <Th className="text-right">Per sign-up</Th>
           </tr>
         </thead>
         <tbody>
@@ -379,12 +454,15 @@ function Campaigns({ rows, loaded }: { rows: Campaign[]; loaded: boolean }) {
             const p = PLATFORM[r.platform];
             const name = r.name || r.campaign_id;
             return (
-              <tr key={`${r.platform}:${r.account_id}:${r.campaign_id}`}>
-                <Td>
-                  <span className="flex min-w-0 items-center gap-2">
-                    <BrandLogo domain={p.domain} name={p.name} size={14} />
-                    <span className="max-w-[360px] truncate" title={`${name}, ${r.account_name || r.account_id}`}>
-                      {name}
+              <tr key={`${r.platform}:${r.account_id}:${r.campaign_id}`} className="hover:bg-hover">
+                <Td className="whitespace-normal">
+                  <span className="flex min-w-0 items-center gap-2.5 py-1.5">
+                    <BrandLogo domain={p.domain} name={p.name} size={20} />
+                    <span className="flex min-w-0 flex-col">
+                      <span className="font-medium break-words text-ink">{name}</span>
+                      <span className="break-words text-muted">
+                        {p.short}, {accountName(r)}
+                      </span>
                     </span>
                   </span>
                 </Td>

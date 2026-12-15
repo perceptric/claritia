@@ -19,16 +19,16 @@
 import { useEffect, useState } from "react";
 import { entryOf, type Entry } from "@/lib/sources/catalog";
 import { CATS, catOf, type Cat } from "@/lib/sources/appGroups";
-import { AppListPick, SiteGuide } from "./AppPieces";
+import { AppGroup, AppListPick, AppTile, SiteGuide } from "./AppPieces";
 export { CATS };
 import { detailsOf, PAGE_TOOLS } from "@/lib/sources/details";
 import { AUTOMATION_APPS } from "@/lib/oauth/apps";
 import { CopyButton } from "../CopyButton";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
-import { Badge, Button, ErrorNote, errorText, Field, getJson, Input, must, postJson, useLoad, type ViewProps } from "../ui";
+import { Badge, Button, Empty, ErrorNote, errorText, Field, getJson, Input, must, postJson, useLoad, type ViewProps } from "../ui";
 import { Select } from "../Select";
-import { ChevronRight, Code, Search } from "../../Icons";
+import { Search } from "../../Icons";
 import { StripeButtons, StripeCard, StripeStatus, useStripe } from "../meetings/Payments";
 import { ToolCard } from "../ToolCard";
 import { ToolSheet } from "../ToolSheet";
@@ -170,7 +170,8 @@ export function appCounts(): Record<string, number> {
  * On the Apps page the search and the group are the page's own, and the page adds Installed apps (with the tools picked
  * in setup that aren't connected yet, under Finish connecting) and the Native apps rows above every app.
  */
-export type AppsMode = { q: string; cat: string; picked: string[]; onAssistant: (id: "claude" | "chatgpt") => void; onApi: () => void };
+/** `tail`: the page's own group (AI and API) after the tools, with how many it shows. `onConnected`: how many are connected, for the Connected tab. */
+export type AppsMode = { q: string; cat: string; picked: string[]; tail?: { node: React.ReactNode; count: number }; onConnected?: (n: number) => void; onClear?: () => void };
 
 export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick<ViewProps, "sb" | "session" | "ws" | "role"> & { onBilling?: () => void; apps?: AppsMode }) {
   const sources = useLoad(async () => must(await sb.from("sources").select("id, kind, name, account, status").eq("workspace_id", ws.id).neq("status", "disconnected").order("created_at")) as Source[], ws.id);
@@ -236,8 +237,11 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
       setBusy(null);
       if (r.id) {
         sources.reload();
-        // A webhook tool: its address to paste into the tool, at once.
-        if (e.hook) void showHook({ id: r.id });
+        // A webhook tool: its address to paste into the tool, at once (on the Apps page, in its sheet).
+        if (e.hook) {
+          void showHook({ id: r.id });
+          if (apps) setOpen({ kind: e.kind, form: false });
+        }
       }
     } catch (err) {
       setBusy(null);
@@ -382,15 +386,47 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
   // Apps page: what's connected, and the tools picked in setup that aren't yet (docs/audienceful-gaps-plan.md G1, G2).
   const installed = SENDS.filter((e) => connected.has(e.kind));
   const finish = apps ? apps.picked.map((k) => SENDS.find((e) => e.kind === k)).filter((e): e is Entry => !!e && !connected.has(e.kind)) : [];
-  const natives: { id: string; name: string; line: string; logo: React.ReactNode; on: boolean; open: () => void }[] = apps
-    ? [
-        { id: "api", name: "API", line: "Build your own integration", logo: <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-paper text-ink shadow-chip"><Code size={16} /></span>, on: !!appKeys.data?.some((k) => !AUTOMATION_APPS.some((a) => a.name === k.name)), open: apps.onApi },
-        { id: "claude", name: "Claude", line: "Draft emails, build lists and check results from Claude or Claude Code", logo: <BrandLogo domain="claude.ai" name="Claude" size={36} />, on: false, open: () => apps.onAssistant("claude") },
-        { id: "chatgpt", name: "ChatGPT", line: "Work on your emails and lists from ChatGPT", logo: <BrandLogo domain="chatgpt.com" name="ChatGPT" size={36} />, on: false, open: () => apps.onAssistant("chatgpt") },
-        { id: "stripe", name: "Stripe", line: "Take payments for meetings", logo: <BrandLogo domain="stripe.com" name="Stripe" size={36} />, on: !!pay.a, open: () => setOpen({ kind: "stripe", form: false }) },
-        ...(entryOf("shopify") ? [{ id: "shopify", name: "Shopify", line: "Add customers to a list and start workflows from orders", logo: <BrandLogo domain="shopify.com" name="Shopify" size={36} />, on: connected.has("shopify"), open: () => setOpen({ kind: "shopify", form: false }) }] : []),
-        ...AUTOMATION_APPS.map((a) => ({ id: a.id, name: a.name, line: ABOUT[a.id]!, logo: <BrandLogo domain={a.domain} name={a.name} size={36} />, on: appOn(a.name), open: () => setOpen({ kind: a.id, form: false }) })),
-      ]
+  const connectedCount = installed.length + AUTOMATION_APPS.filter((a) => appOn(a.name)).length + (pay.a ? 1 : 0);
+  const onConnected = apps?.onConnected;
+  useEffect(() => {
+    if (sources.data && appKeys.data) onConnected?.(connectedCount);
+  }, [connectedCount, onConnected, sources.data, appKeys.data]);
+
+  // The Apps page's cards: a logo, the name, and Connect or Connected; the rest of a tool's buttons are in its sheet.
+  const openSheet = (kind: string) => {
+    setFormNote("");
+    setOpen({ kind, form: false });
+  };
+  const sendTile = (e: Entry) => {
+    const on = connected.get(e.kind);
+    return (
+      <AppTile key={e.kind} logo={<BrandLogo domain={e.domain} name={e.label} size={32} />} name={e.label} account={on?.account && on.account !== e.label ? on.account : null} onOpen={() => openSheet(e.kind)}>
+        {on ? statusOf(on) : buttonsOf(e)}
+      </AppTile>
+    );
+  };
+  const groups = apps
+    ? CATS.map((c) => ({
+        id: c.id,
+        label: c.label,
+        tiles: [
+          ...(c.id === "pay" && showStripe
+            ? [
+                <AppTile key="stripe" logo={<BrandLogo domain="stripe.com" name="Stripe" size={32} />} name="Stripe" account={pay.a?.stripe_account ?? null} onOpen={() => openSheet("stripe")}>
+                  {pay.a ? <StripeStatus pay={pay} /> : <StripeButtons pay={pay} />}
+                </AppTile>,
+              ]
+            : []),
+          ...shownSends.filter((e) => catOf(e) === c.id).map(sendTile),
+          ...(c.id === "automation"
+            ? shownApps.map((a) => (
+                <AppTile key={a.id} logo={<BrandLogo domain={a.domain} name={a.name} size={32} />} name={a.name} onOpen={() => openSheet(a.id)}>
+                  {appOn(a.name) ? <Badge tone="green" dot>Connected</Badge> : appButtons(a)}
+                </AppTile>
+              ))
+            : []),
+        ],
+      })).filter((g) => g.tiles.length)
     : [];
 
   // The open sheet ----------------------------------------------------------------------------------------------
@@ -507,65 +543,50 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
         />
       </div>
       )}
-      {apps && !words && (cat === "all" || cat === "recommended") ? (
+      {apps ? (
         <>
-          <section aria-label="Installed apps" className="flex min-w-0 flex-col gap-3">
-            <h2 className="text-[14px] font-medium text-ink">Installed apps</h2>
-            {installed.length ? (
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">{installed.map(sendCard)}</div>
-            ) : finish.length ? (
-              <>
-                <p className="text-[13px] text-muted">Finish connecting the tools you picked.</p>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">{finish.map(sendCard)}</div>
-              </>
-            ) : (
-              <p className="rounded-xl bg-card px-5 py-4 text-[13px] text-muted shadow-rest">No apps connected yet.</p>
-            )}
-            {installed.length && finish.length ? (
-              <>
-                <h3 className="pt-1 text-[13px] font-medium text-ink">Finish connecting</h3>
-                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">{finish.map(sendCard)}</div>
-              </>
-            ) : null}
-          </section>
-          <section aria-label="Native apps" className="flex min-w-0 flex-col gap-3">
-            <h2 className="text-[14px] font-medium text-ink">Native apps</h2>
-            <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
-              {natives.map((r) => (
-                <li key={r.id} className="border-b border-line last:border-b-0">
-                  <button type="button" onClick={r.open} className="press flex w-full min-w-0 items-center gap-3 px-4 py-3 text-left hover:bg-paper focus-visible:shadow-focus">
-                    {r.logo}
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-[14px] font-medium text-ink">{r.name}</span>
-                      <span className="text-[12.5px] text-muted">{r.line}</span>
-                    </span>
-                    {r.on ? <Badge tone="green" dot>Connected</Badge> : null}
-                    <ChevronRight size={14} className="shrink-0 text-faint" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <h2 className="text-[14px] font-medium text-ink">All apps</h2>
+          {!words && cat === "all" && finish.length ? <AppGroup label="Finish connecting">{finish.map(sendTile)}</AppGroup> : null}
+          {groups.map((g) => (
+            <AppGroup key={g.id} label={g.label}>
+              {g.tiles}
+            </AppGroup>
+          ))}
+          {apps.tail?.node ?? null}
+          {nothing && !apps.tail?.count ? (
+            <Empty
+              drawing="nomatch"
+              title="No matches"
+              action={
+                apps.onClear && words ? (
+                  <Button variant="ghost" onClick={apps.onClear}>
+                    Clear search
+                  </Button>
+                ) : null
+              }
+            />
+          ) : null}
         </>
-      ) : null}
-      {nothing ? <p className="text-[13px] text-muted">{apps ? "No apps match." : "No integrations match."}</p> : null}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">
-        {showStripe ? <StripeCard pay={pay} onOpen={() => setOpen({ kind: "stripe", form: false })} /> : null}
-        {shownSends.map(sendCard)}
-        {shownApps.map((a) => (
-          <ToolCard
-            key={a.id}
-            logo={<BrandLogo domain={a.domain} name={a.name} size={40} />}
-            name={a.name}
-            blurb={ABOUT[a.id]!}
-            status={appOn(a.name) ? <Badge tone="green" dot>Connected</Badge> : null}
-            onOpen={() => setOpen({ kind: a.id, form: false })}
-          >
-            {appButtons(a)}
-          </ToolCard>
-        ))}
-      </div>
+      ) : (
+        <>
+          {nothing ? <p className="text-[13px] text-muted">No integrations match.</p> : null}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">
+            {showStripe ? <StripeCard pay={pay} onOpen={() => setOpen({ kind: "stripe", form: false })} /> : null}
+            {shownSends.map(sendCard)}
+            {shownApps.map((a) => (
+              <ToolCard
+                key={a.id}
+                logo={<BrandLogo domain={a.domain} name={a.name} size={40} />}
+                name={a.name}
+                blurb={ABOUT[a.id]!}
+                status={appOn(a.name) ? <Badge tone="green" dot>Connected</Badge> : null}
+                onOpen={() => setOpen({ kind: a.id, form: false })}
+              >
+                {appButtons(a)}
+              </ToolCard>
+            ))}
+          </div>
+        </>
+      )}
       {sheet}
     </div>
   );
