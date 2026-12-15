@@ -55,6 +55,11 @@ function Meter({ label, used, cap }: { label: string; used: number; cap: number 
 
 export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" | "session" | "ws"> & { role: Role }) {
   const q = useQuery(planStatusKey(ws.id), async () => must(await sb.rpc("plan_status", { p_ws: ws.id })) as PlanStatus, { staleMs: 0 });
+  // Transactional sends this month (199): their own count beside the plan's other limits; hidden before 199.
+  const tx = useQuery(`tx_usage:${ws.id}`, async () => {
+    const r = await sb.rpc("transactional_usage", { p_ws: ws.id });
+    return r.error ? null : (r.data as { sends: number; cap: number });
+  });
   const [picked, setPeriod] = useState<Interval | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -135,6 +140,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
           <Meter label="Submissions" used={s.submissions} cap={s.submissions_cap} />
           <Meter label="AI credits" used={s.ai_credits} cap={s.ai_credits_cap} />
           {s.sends_cap !== undefined ? <Meter label="Workflow emails" used={s.sends ?? 0} cap={s.sends_cap} /> : null}
+          {tx.data ? <Meter label="Transactional emails" used={tx.data.sends} cap={tx.data.cap} /> : null}
           <Meter label="Seats" used={s.hosts} cap={s.plan === "free" ? 1 : null} />
         </div>
       </Panel>

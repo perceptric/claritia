@@ -150,9 +150,11 @@ export function sesClient(o: { region: string; creds: Creds; configSet?: string 
       const utf8 = (Data: string) => ({ Data, Charset: "UTF-8" });
       return sendBody({
         FromEmailAddress: m.from,
-        Destination: { ToAddresses: Array.isArray(m.to) ? m.to : [m.to] },
+        Destination: { ToAddresses: Array.isArray(m.to) ? m.to : [m.to], ...(m.cc?.length ? { CcAddresses: m.cc } : {}), ...(m.bcc?.length ? { BccAddresses: m.bcc } : {}) },
         ...(m.replyTo ? { ReplyToAddresses: [m.replyTo] } : {}),
-        Content: { Simple: { Subject: utf8(m.subject), Body: { Html: utf8(m.html), Text: utf8(m.text) }, ...(m.headers.length ? { Headers: m.headers.map((h) => ({ Name: h.name, Value: h.value })) } : {}) } },
+        Content: { Simple: { Subject: utf8(m.subject), Body: { Html: utf8(m.html), Text: utf8(m.text) }, ...(m.headers.length ? { Headers: m.headers.map((h) => ({ Name: h.name, Value: h.value })) } : {}),
+          // SESv2 Simple content takes attachments (check: confirm on AWS's SendEmail page before relying on it).
+          ...(m.attachments?.length ? { Attachments: m.attachments.map((a) => ({ FileName: a.filename, RawContent: a.content, ContentType: a.type ?? "application/octet-stream", ContentDisposition: "ATTACHMENT", ContentTransferEncoding: "BASE64" })) } : {}) } },
         EmailTags: tags(m.tags),
       });
     },

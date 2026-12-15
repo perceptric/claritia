@@ -1,45 +1,118 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { hashKey, keyFromHeader } from "./apiKeys.ts";
+import { hashKey, isScope, keyFromHeader, type Scope } from "./apiKeys.ts";
+import { apiError, ERROR_STATUS, type ApiErrorType } from "./api/errors.ts";
 import { serviceClient } from "./serviceClient.ts";
 import { publicMessage } from "./http.ts";
 
 /**
  * Who calls: a key's server client and workspace. `userId` is set when a signed-in person calls through Ask Tia (the
  * agent bar, docs/audienceful-gaps-plan.md G10): tools then act for that person, with their role, in place of the
- * key's maker.
+ * key's maker. `scopes` null (or left out) is full access; `test` marks a test key (T6); `legacy422` marks a key made
+ * before 199, which still gets 422 for a blocked address (T1).
  */
-export type ApiCaller = { sb: SupabaseClient; keyId: string; workspaceId: string; userId?: string };
+export type ApiCaller = {
+  sb: SupabaseClient;
+  keyId: string;
+  workspaceId: string;
+  userId?: string;
+  scopes?: Scope[] | null;
+  test?: boolean;
+  legacy422?: boolean;
+  plan?: string;
+  keyName?: string;
+  keyPrefix?: string;
+};
+
+/** How a refusal reads: the old `{ error }` (the default, for older routes and CLIs) or the v1 error shape (T1). */
+export type KeyOpts = { shape?: "v2"; requestId?: string };
+
+type KeyRow = {
+  key_id: string;
+  workspace_id: string;
+  name: string;
+  prefix: string;
+  scopes: string[] | null;
+  expired: boolean;
+  test: boolean;
+  legacy_422: boolean;
+  plan: string;
+};
+type Kept = Omit<ApiCaller, "sb"> & { until: number; expired: boolean };
+
+const callerOf = (sb: SupabaseClient, k: Kept): ApiCaller => ({
+  sb,
+  keyId: k.keyId,
+  workspaceId: k.workspaceId,
+  scopes: k.scopes ?? null,
+  test: k.test ?? false,
+  legacy422: k.legacy422 ?? false,
+  plan: k.plan,
+  keyName: k.keyName,
+  keyPrefix: k.keyPrefix,
+});
 
 /**
  * Check a request carries a working API key. Returns a server client and the key's workspace; every query a route
- * makes with it must filter by that workspace. Or a Response to send back.
+ * makes with it must filter by that workspace. Or a Response to send back: 401 for a missing, wrong, revoked or
+ * expired key (`key_expired`).
  */
-export async function requireKey(request: Request): Promise<ApiCaller | { denied: Response }> {
-  const deny = (error: string, status: number) => ({ denied: Response.json({ error }, { status }) });
+export async function requireKey(request: Request, o: KeyOpts = {}): Promise<ApiCaller | { denied: Response }> {
+  const deny = (type: ApiErrorType, code: string, error: string) =>
+    o.shape === "v2"
+      ? { denied: apiError(type, code, error, { requestId: o.requestId }) }
+      : { denied: Response.json({ error }, { status: ERROR_STATUS[type] }) };
   const key = keyFromHeader(request.headers.get("authorization"));
-  if (!key) return deny("Send an API key as 'Authorization: Bearer clr_...'. Make one in Settings.", 401);
+  if (!key) return deny("authentication_error", "missing_key", "Send an API key as 'Authorization: Bearer clr_...'. Make one in Settings.");
   const sb = serviceClient();
-  if (!sb) return deny("The server is not set up for API keys.", 500);
+  if (!sb) return deny("api_error", "not_configured", "The server is not set up for API keys.");
   const hash = hashKey(key);
-  const hit = keys.get(hash);
-  if (hit && hit.until > Date.now()) return { sb, keyId: hit.keyId, workspaceId: hit.workspaceId };
-  const { data, error } = await sb.rpc("api_key_auth", { p_hash: hash });
-  if (error) return deny(error.message, 500);
-  const row = (data as { key_id: string; workspace_id: string }[] | null)?.[0];
-  if (!row) {
-    keys.delete(hash);
-    return deny("This API key is wrong or was revoked.", 401);
+  let kept = keys.get(hash);
+  if (!kept || kept.until <= Date.now()) {
+    const { data, error } = await sb.rpc("api_key_check", { p_hash: hash });
+    if (error) return deny("api_error", "internal_error", publicMessage(error));
+    const row = (data as KeyRow[] | null)?.[0];
+    if (!row) {
+      keys.delete(hash);
+      return deny("authentication_error", "invalid_key", "This API key is wrong or was revoked.");
+    }
+    if (keys.size >= MAX_KEPT) keys.delete(keys.keys().next().value!);
+    kept = {
+      keyId: row.key_id,
+      workspaceId: row.workspace_id,
+      scopes: row.scopes?.filter(isScope) ?? null,
+      test: row.test,
+      legacy422: row.legacy_422,
+      plan: row.plan,
+      keyName: row.name,
+      keyPrefix: row.prefix,
+      expired: row.expired,
+      until: Date.now() + KEY_TTL_MS,
+    };
+    keys.set(hash, kept);
   }
-  if (keys.size >= 2000) keys.delete(keys.keys().next().value!);
-  keys.set(hash, { keyId: row.key_id, workspaceId: row.workspace_id, until: Date.now() + KEY_TTL_MS });
-  return { sb, keyId: row.key_id, workspaceId: row.workspace_id };
+  if (kept.expired) return deny("authentication_error", "key_expired", "This API key has expired. Make a new one in Settings.");
+  return callerOf(sb, kept);
 }
 
-// A working key's workspace, kept a minute by its hash so a script's calls don't each look it up. A revoked key
-// stops within that minute (or at once when this process revokes it: forgetKey). Wrong keys are never kept.
+/**
+ * A 403 `permission_denied` when the key lacks `scope`, or null when it may go on. A key with no scopes (every key
+ * made before 199, and Ask Tia) has full access. `write` doesn't include `read`.
+ */
+export function requireScope(caller: ApiCaller, scope: Scope, o: KeyOpts = {}): Response | null {
+  if (!caller.scopes || caller.scopes.includes(scope)) return null;
+  const message = `This key can't do that. It needs the ${scope} scope.`;
+  return o.shape === "v2"
+    ? apiError("permission_error", "permission_denied", message, { requestId: o.requestId, errors: [{ field: "scope", message: scope }] })
+    : Response.json({ error: message }, { status: ERROR_STATUS.permission_error });
+}
+
+// A working key, kept a minute by its hash so a script's calls don't each look it up. A revoked key stops within that
+// minute (or at once when this process revokes it: forgetKey). Wrong keys are never kept; an expired one is, so it
+// keeps answering key_expired without a read.
 const KEY_TTL_MS = 60_000;
-const keys = new Map<string, { keyId: string; workspaceId: string; until: number }>();
+const MAX_KEPT = 2000;
+const keys = new Map<string, Kept>();
 
 /** Drop kept keys: one by its id, or all. */
 export function forgetKey(keyId?: string) {

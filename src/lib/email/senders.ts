@@ -56,7 +56,7 @@ export function routedSender(o: { resend: Resend | null; ses: Ses | null; onSes:
     },
     ...(o.resend ? { batch: (items: { out: Outgoing; key: string }[]) => o.resend!.batch(items) } : {}),
     keyed: (m) => !viaSes(m),
-    batchable: (m) => !viaSes(m) && !!o.resend,
+    batchable: (m) => !viaSes(m) && !!o.resend && !m.attachments?.length,
   };
 }
 

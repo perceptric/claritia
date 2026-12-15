@@ -33,6 +33,12 @@ export type Claimed = {
   attempts?: number;
   /** Merge values for {{first_name|there}} and the rest (069_workflows.sql). */
   vars?: Record<string, string | null> | null;
+  /** A transactional send's own copies, X- headers, tags and files (199_transactional_v2.sql). */
+  cc?: string[] | null;
+  bcc?: string[] | null;
+  headers?: Record<string, string> | null;
+  tags?: { name: string; value: string }[] | null;
+  attachments?: { filename: string; type: string | null; content: string }[] | null;
 };
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -102,6 +108,9 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
     html = /<\/body>/i.test(html) ? html.replace(/<\/body>(?![\s\S]*<\/body>)/i, `${pixel}</body>`) : `${html}${pixel}`;
   }
 
+  // A transactional send's own X- headers and tags (T13); ours keep their names.
+  for (const [name, value] of Object.entries(m.headers ?? {})) if (/^X-/i.test(name)) headers.push({ name, value: oneLine(String(value)) });
+  const own = Object.fromEntries((m.tags ?? []).map((t) => [t.name, t.value]));
   return {
     from: fromHeader(m.from_name, m.from_email),
     to: m.to,
@@ -110,7 +119,10 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
     html,
     text,
     headers,
-    tags: { message: m.id, email: m.email_id },
+    tags: { ...own, message: m.id, email: m.email_id },
+    ...(m.cc?.length ? { cc: m.cc } : {}),
+    ...(m.bcc?.length ? { bcc: m.bcc } : {}),
+    ...(m.attachments?.length ? { attachments: m.attachments } : {}),
     ...(m.provider === "ses" ? { via: "ses" as const } : {}),
   };
 }

@@ -27,6 +27,10 @@ function body(m: Outgoing) {
     from: m.from,
     to: [m.to],
     ...(m.replyTo ? { reply_to: m.replyTo } : {}),
+    ...(m.cc?.length ? { cc: m.cc } : {}),
+    ...(m.bcc?.length ? { bcc: m.bcc } : {}),
+    // Files ride only on a single send: Resend's batch call takes none (senders.ts batchable).
+    ...(m.attachments?.length ? { attachments: m.attachments.map((a) => ({ filename: a.filename, content: a.content, ...(a.type ? { content_type: a.type } : {}) })) } : {}),
     subject: m.subject,
     html: m.html,
     text: m.text,

@@ -28,6 +28,7 @@ import { WorkflowsView } from "../workflows/WorkflowsView";
 import { Newsletters } from "./Newsletters";
 import { Transactional } from "./Transactional";
 import { AnalyticsPage } from "./Analytics";
+import { Blocked } from "./Blocked";
 import { isRoleAddress } from "@/lib/emails/role";
 import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Section, Segmented, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
@@ -523,7 +524,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
   const [cols, toggleCol] = useColumns();
   const [sheet, setSheet] = useState<{ person: Person | null } | null>(null);
   const term = q.trim();
-  const listId = view === "everyone" ? null : view;
+  const listId = view === "everyone" || view === BLOCKED ? null : view;
   const total = useQuery(`audience_count:${ws.id}`, async () => must(await sb.rpc("audience_count", { p_ws: ws.id })) as number);
   const lists = useQuery(`lists:${ws.id}`, async () => (must(await sb.rpc("lists_overview", { p_ws: ws.id })) ?? []) as ListRow[]);
   const people = useQuery(`audience_people:${ws.id}:${view}:${term}:${limit}:${sort.key}:${sort.desc}`, async () => (must(await sb.rpc("audience_people", { p_ws: ws.id, p_q: term || null, p_limit: limit, p_list: listId, p_sort: sort.key, p_desc: sort.desc })) ?? []) as Person[]);
@@ -738,7 +739,11 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
             setPicked(new Set());
             setLimit(50);
           }}
-          options={[{ value: "everyone", label: "Everyone", hint: `${n(total.data)} ${total.data === 1 ? "person" : "people"}` }, ...lists.data.map((l) => ({ value: l.id, label: l.name, hint: `${n(l.members)} ${l.members === 1 ? "person" : "people"}`, group: "Lists" }))]}
+          options={[
+            { value: "everyone", label: "Everyone", hint: `${n(total.data)} ${total.data === 1 ? "person" : "people"}` },
+            ...lists.data.map((l) => ({ value: l.id, label: l.name, hint: `${n(l.members)} ${l.members === 1 ? "person" : "people"}`, group: "Lists" })),
+            { value: BLOCKED, label: "Blocked", group: "Not emailed" },
+          ]}
           menuWidth={260}
           className="h-8 min-w-[200px] rounded-sm bg-card px-3.5 text-[12.5px] font-medium text-ink shadow-chip"
         />
@@ -787,7 +792,8 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
           </Button>
         </div>
       ) : null}
-      <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
+      {view === BLOCKED ? <Blocked sb={sb} ws={ws} q={q} /> : null}
+      <div className={`overflow-x-auto rounded-lg bg-card shadow-rest ${view === BLOCKED ? "hidden" : ""}`}>
         <table className="w-full min-w-[860px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
           <thead>
             <tr>
@@ -837,7 +843,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
           </tbody>
         </table>
       </div>
-      {people.data.length >= limit && limit < 200 ? (
+      {view !== BLOCKED && people.data.length >= limit && limit < 200 ? (
         <div className="mt-3 flex justify-center">
           <Button variant="ghost" size="sm" onClick={() => setLimit((l) => Math.min(l + 50, 200))}>
             Show more
@@ -865,6 +871,9 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
     </Page>
   );
 }
+
+/** Audiences' view of blocked addresses (T8), beside Everyone and the lists. */
+const BLOCKED = "blocked";
 
 type HeldImport = { id: string; list_id: string; people: { email: string }[]; created_at: string };
 

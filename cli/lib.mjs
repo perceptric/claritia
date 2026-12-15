@@ -159,7 +159,7 @@ function client(env, fetchFn) {
       body: body ? JSON.stringify(body) : undefined,
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new ApiError(data.error ?? `The API answered ${res.status}.`, res.status);
+    if (!res.ok) throw new ApiError((typeof data.error === "string" ? data.error : data.error?.message) ?? `The API answered ${res.status}.`, res.status);
     return data;
   };
 }

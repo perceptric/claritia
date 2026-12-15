@@ -1,0 +1,114 @@
+"use client";
+
+// Audiences › Blocked (docs/transactional-newsletter-v4-plan.md T8): every address that gets no email at all,
+// transactional included: hard bounces, spam complaints, three soft bounces in a row, and addresses blocked by hand.
+// Add takes one address or a pasted list; Remove unblocks one. An unsubscribe is the person's own choice: it shows,
+// and stays.
+
+import { useState } from "react";
+import { Plus, Trash } from "../../Icons";
+import { askConfirm, askText } from "../Dialogs";
+import { Badge, Button, ErrorNote, errorText, IconButton, Loading, must, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
+
+type Row = { email_clean: string; reason: string; source: string | null; at: string };
+const REASON: Record<string, { label: string; tone: Tone }> = {
+  bounced: { label: "Bounced", tone: "red" },
+  complained: { label: "Marked as spam", tone: "red" },
+  cleaned: { label: "Cleaned", tone: "amber" },
+  manual: { label: "Blocked", tone: "gray" },
+  unsubscribed: { label: "Unsubscribed", tone: "gray" },
+};
+const SHOWN = 200;
+// Addresses in pasted text, split on commas, semicolons, spaces and new lines. Matches the gaps in "a@x.com, b@y.com";
+// rejects nothing else. https://regex101.com/?regex=%5B%5Cs%2C%3B%5D%2B
+const SPLIT = /[\s,;]+/;
+
+export function Blocked({ sb, ws, q }: Pick<ViewProps, "sb" | "ws"> & { q: string }) {
+  const term = q.trim().toLowerCase();
+  const rows = useQuery(`blocked:${ws.id}:${term}`, async () => {
+    let query = sb.from("suppressions").select("email_clean, reason, source, at").eq("workspace_id", ws.id);
+    if (term) query = query.ilike("email_clean", `%${term.replace(/[%_]/g, "")}%`);
+    return (must(await query.order("at", { ascending: false }).limit(SHOWN)) ?? []) as Row[];
+  });
+  const [error, setError] = useState("");
+  const run = async (fn: () => Promise<unknown>) => {
+    setError("");
+    try {
+      await fn();
+      rows.reload();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  const add = () =>
+    run(async () => {
+      const text = await askText("Block addresses", { placeholder: "ana@example.com, ben@example.com", ok: "Block" });
+      const list = (text ?? "").split(SPLIT).filter(Boolean);
+      if (list.length) must(await sb.rpc("suppressions_add", { p_ws: ws.id, p_emails: list }));
+    });
+  const remove = (r: Row) =>
+    run(async () => {
+      if (!(await askConfirm(`Unblock ${r.email_clean}?`, { body: "Emails can go to this address again.", ok: "Unblock" }))) return;
+      must(await sb.rpc("suppressions_remove", { p_ws: ws.id, p_email: r.email_clean }));
+    });
+
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button size="sm" variant="ghost" onClick={() => void add()}>
+          <Plus size={13} />
+          Block addresses
+        </Button>
+      </div>
+      <ErrorNote message={error || rows.error} onRetry={rows.error ? rows.reload : undefined} />
+      {!rows.data ? (
+        <Loading />
+      ) : (
+        <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
+          <table className="w-full min-w-[560px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
+            <thead>
+              <tr>
+                <Th className="pl-5">Email</Th>
+                <Th>Why</Th>
+                <Th>Since</Th>
+                <Th className="pr-5 text-right">{""}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.data.map((r) => {
+                const why = REASON[r.reason] ?? { label: r.reason, tone: "gray" as Tone };
+                return (
+                  <tr key={r.email_clean}>
+                    <Td className="pl-5">
+                      <span className="wrap-anywhere text-ink">{r.email_clean}</span>
+                    </Td>
+                    <Td>
+                      <Badge tone={why.tone}>{why.label}</Badge>
+                    </Td>
+                    <Td className="text-muted">{timeAgo(r.at)}</Td>
+                    <Td className="pr-5">
+                      <div className="flex justify-end">
+                        {r.reason === "unsubscribed" ? null : (
+                          <IconButton label={`Unblock ${r.email_clean}`} onClick={() => void remove(r)}>
+                            <Trash size={13} />
+                          </IconButton>
+                        )}
+                      </div>
+                    </Td>
+                  </tr>
+                );
+              })}
+              {!rows.data.length ? (
+                <tr>
+                  <td colSpan={4} className="px-5 py-6 text-center text-[13px] text-muted">
+                    {term ? "No matches" : "No blocked addresses"}
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -10,6 +10,11 @@ export type Outgoing = {
   text: string;
   headers: { name: string; value: string }[];
   tags: Record<string, string>;
+  /** A transactional send's copies and files (199, docs/transactional-newsletter-v4-plan.md T13). */
+  cc?: string[];
+  bcc?: string[];
+  /** content is base64. */
+  attachments?: { filename: string; content: string; type?: string | null }[];
   /** "ses": the sending domain has moved to Amazon SES (docs/ses-plan.md). Unset: the domain list decides. */
   via?: "ses";
 };

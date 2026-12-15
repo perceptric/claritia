@@ -1,0 +1,61 @@
+// A transactional send's body, checked (src/lib/emails/txInput.ts, docs/transactional-newsletter-v4-plan.md T1, T13):
+// Audienceful's names are read too, every bad field is named at once, and the limits hold.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { base64Bytes, LIMITS, parseSend } from "../src/lib/emails/txInput.ts";
+
+const NOW = Date.parse("2026-12-15T12:00:00Z");
+const ok = (b: object) => {
+  const r = parseSend(b, { now: NOW });
+  assert.ok("input" in r, JSON.stringify(r));
+  return r.input;
+};
+const fields = (b: unknown) => {
+  const r = parseSend(b, { now: NOW });
+  assert.ok("errors" in r, "expected errors");
+  return r.errors.map((e) => e.field);
+};
+
+test("draft and event_properties are read as email and data; the header key is used when the body has none", () => {
+  const i = ok({ draft: "receipt", to: " Ana@Example.com ", event_properties: { order: 1042 } });
+  assert.deepEqual([i.email, i.to, i.data, i.key], ["receipt", "ana@example.com", { order: "1042" }, null]);
+  const fromHeader = parseSend({ email: "r", to: "a@b.co" }, { headerKey: "k-1" });
+  assert.ok("input" in fromHeader);
+  assert.equal(fromHeader.input.key, "k-1");
+  assert.equal(ok({ email: "r", to: "a@b.co", idempotency_key: "body" }).key, "body");
+});
+
+test("every bad field is named at once", () => {
+  assert.deepEqual(fields({ to: "nope", data: [] }), ["email", "to", "data"]);
+  assert.deepEqual(fields(null), ["body"]);
+  assert.deepEqual(fields({ email: "r", to: "a@b.co", subject: "x".repeat(LIMITS.subject + 1), add_contact: "yes", fields: [1] }), ["subject", "fields", "add_contact"]);
+});
+
+test("cc and bcc: up to 5 checked addresses, duplicates dropped", () => {
+  const i = ok({ email: "r", to: "a@b.co", cc: ["x@y.co", "X@Y.co"], bcc: "z@y.co" });
+  assert.deepEqual(i.cc, ["x@y.co"]);
+  assert.deepEqual(i.bcc, ["z@y.co"]);
+  assert.deepEqual(fields({ email: "r", to: "a@b.co", cc: ["bad"] }), ["cc[0]"]);
+  assert.deepEqual(fields({ email: "r", to: "a@b.co", bcc: Array.from({ length: 6 }, (_, k) => `p${k}@y.co`) }), ["bcc"]);
+});
+
+test("headers must be X- and one line; tags are letters, digits, _ and -", () => {
+  assert.deepEqual(ok({ email: "r", to: "a@b.co", headers: { "X-Order": 1042 } }).headers, { "X-Order": "1042" });
+  assert.deepEqual(fields({ email: "r", to: "a@b.co", headers: { "Reply-To": "x", "X-Bad": "a\r\nBcc: evil@x.co" } }), ["headers.Reply-To", "headers.X-Bad"]);
+  assert.deepEqual(ok({ email: "r", to: "a@b.co", tags: [{ name: "plan", value: "pro" }] }).tags, [{ name: "plan", value: "pro" }]);
+  assert.deepEqual(fields({ email: "r", to: "a@b.co", tags: [{ name: "plan", value: "pro plus" }] }), ["tags[0]"]);
+});
+
+test("attachments: base64 or an https address, a name with no slashes, up to 5", () => {
+  const i = ok({ email: "r", to: "a@b.co", attachments: [{ filename: "r.pdf", content: "aGk=\n" }, { filename: "b.pdf", url: "https://files.example.com/b.pdf" }] });
+  assert.deepEqual(i.attachments?.map((a) => [a.filename, a.content ?? a.url]), [["r.pdf", "aGk="], ["b.pdf", "https://files.example.com/b.pdf"]]);
+  assert.deepEqual(fields({ email: "r", to: "a@b.co", attachments: [{ filename: "../x", content: "aGk=" }, { filename: "a", url: "http://x.co/a" }, { filename: "a", content: "not base64!" }, { filename: "a" }] }), ["attachments[0].filename", "attachments[1].url", "attachments[2].content", "attachments[3]"]);
+  assert.equal(base64Bytes("aGk="), 2);
+});
+
+test("scheduled_at: up to 7 days ahead; a time already passed sends now", () => {
+  assert.equal(ok({ email: "r", to: "a@b.co", scheduled_at: "2026-12-16T12:00:00Z" }).sendAt, "2026-12-16T12:00:00.000Z");
+  assert.equal(ok({ email: "r", to: "a@b.co", scheduled_at: "2026-12-15T11:00:00Z" }).sendAt, undefined);
+  assert.deepEqual(fields({ email: "r", to: "a@b.co", scheduled_at: "2026-12-23T12:01:00Z" }), ["scheduled_at"]);
+  assert.deepEqual(fields({ email: "r", to: "a@b.co", scheduled_at: "tomorrow" }), ["scheduled_at"]);
+});
