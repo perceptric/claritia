@@ -155,6 +155,7 @@ export function EditCell({
       <input
         ref={box}
         value={text}
+        size={1}
         maxLength={MAX[field]}
         disabled={busy}
         aria-label={label}
@@ -167,7 +168,7 @@ export function EditCell({
             setEditing(false);
           }
         }}
-        className="-mx-2 h-8 w-[calc(100%+16px)] min-w-24 rounded-md bg-card px-2 text-[13px] text-ink shadow-focus outline-none"
+        className="-mx-2 h-8 w-[calc(100%+16px)] min-w-24 bg-transparent px-2 text-[13px] text-ink outline-none"
       />
     );
   return (
@@ -179,7 +180,7 @@ export function EditCell({
         setEditing(true);
       }}
       aria-label={`${label}: ${value || "empty"}. Edit`}
-      className="group -mx-2 flex min-h-8 w-[calc(100%+16px)] items-center rounded-md px-2 text-left text-[13px] break-words text-ink hover:shadow-input"
+      className="group -mx-2 flex min-h-8 w-[calc(100%+16px)] cursor-text items-center px-2 text-left text-[13px] break-words text-ink"
     >
       {value || <span className="text-faint opacity-0 transition-opacity duration-[120ms] group-hover:opacity-100 group-focus-visible:opacity-100">Add</span>}
     </button>
