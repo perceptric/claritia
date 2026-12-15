@@ -1,7 +1,7 @@
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
-import { bad } from "@/lib/http";
+import { bad, fail } from "@/lib/http";
 import { sendTransactional, TxError } from "@/lib/emails/transactional";
 import { runApproved, tokenHash } from "@/lib/emails/mcpSends";
 
@@ -20,7 +20,7 @@ const FAILED = 500;
 // A token from the approve link: "Ab3_x-…" (20 to 100 letters, digits, - and _) passes; "abc" or "a b" fails.
 const TOKEN = /^[A-Za-z0-9_-]{20,100}$/;
 
-const txFail = (e: unknown) => (e instanceof TxError ? bad(e.message, e.status) : bad("Couldn't send it. Try again.", FAILED));
+const txFail = (e: unknown) => fail(e, e instanceof TxError ? e.status : FAILED);
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
       await db.rpc("mcp_approval_result", { p_id: a.id, p_result: { sent } });
       return Response.json({ sent });
     } catch (e) {
-      await db.rpc("mcp_approval_result", { p_id: a.id, p_result: { error: e instanceof TxError ? e.message : "failed" } });
+      await db.rpc("mcp_approval_result", { p_id: a.id, p_result: { error: e instanceof TxError ? "refused" : "failed" } });
       return txFail(e);
     }
   }

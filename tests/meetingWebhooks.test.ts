@@ -51,7 +51,7 @@ const body = (): Body => sampleBody("meeting.booked", "ws1", new Date("2026-10-2
 test("answers: 2xx done; 5xx, 429 and timeouts retry; redirects and other 4xx fail; private and http never send", async () => {
   const send = (fetcher: typeof fetch, url = "https://hooks.example.com/in") => sendWebhook({ url, secret: "s", delivery: ID, body: body() }, { fetcher, resolve, now: () => 1_700_000_000_000 });
   const ok = answers(new Response(null, { status: 204 }));
-  assert.deepEqual(await send(ok.fetcher), { status: "done", code: 204 });
+  assert.deepEqual(await send(ok.fetcher), { status: "done", code: 204, head: "" });
   const h = ok.calls[0]!.init.headers as Record<string, string>;
   assert.equal(h["x-claritia-event"], "meeting.booked");
   assert.equal(h["x-claritia-delivery"], ID);
@@ -59,13 +59,13 @@ test("answers: 2xx done; 5xx, 429 and timeouts retry; redirects and other 4xx fa
   assert.equal(ok.calls[0]!.init.redirect, "manual");
 
   assert.equal((await send(answers(new Response("", { status: 503 })).fetcher)).status, "retry");
-  assert.deepEqual(await send(answers(new Response("", { status: 429, headers: { "retry-after": "120" } })).fetcher), { status: "retry", code: 429, error: "It answered 429.", retryAfterS: 120 });
+  assert.deepEqual(await send(answers(new Response("", { status: 429, headers: { "retry-after": "120" } })).fetcher), { status: "retry", code: 429, error: "It answered 429.", retryAfterS: 120, head: "" });
   const timeout = Object.assign(new Error("timed out"), { name: "TimeoutError" });
   assert.deepEqual(await send(answers(timeout).fetcher), { status: "retry", code: null, error: "No answer within 15 seconds." });
   assert.equal((await send(answers(new TypeError("fetch failed")).fetcher)).status, "retry");
   assert.equal((await send(answers(new Response("", { status: 302 })).fetcher)).status, "failed");
   const gone = await send(answers(new Response("no such hook", { status: 410 })).fetcher);
-  assert.deepEqual(gone, { status: "failed", code: 410, error: "It answered 410: no such hook" });
+  assert.deepEqual(gone, { status: "failed", code: 410, error: "It answered 410: no such hook", head: "no such hook" });
 
   const never = answers();
   assert.equal((await send(never.fetcher, "https://localhost/x")).status, "failed");
@@ -115,13 +115,13 @@ function fakeDb(o: { active?: boolean; event?: string; status?: string } = {}) {
   };
   return { rpc, row, freezes };
 }
-const deps = (fetcher: typeof fetch) => ({ fetcher, resolve, base: "https://claritia.com", secret: KEY });
+const deps = (fetcher: typeof fetch) => ({ fetcher, resolve, base: "https://claritia.com", secret: KEY, rand: () => 0.5 });
 
 test("flaky: a 503 then a 200 sends the same bytes and id twice, with the video and manage links from the first try", async () => {
   const db = fakeDb();
   const net = answers(new Response("", { status: 503 }), new Response("ok", { status: 200 }));
   const first = await webhookOnce(db.rpc, deps(net.fetcher), ID, false);
-  assert.deepEqual(first, { retry: { error: "It answered 503.", retryAfterS: undefined } });
+  assert.deepEqual(first, { retry: { error: "It answered 503.", retryAfterS: 30 } });
   assert.equal(db.row.status, "retrying");
   assert.equal(db.row.frozen, true);
   const second = await webhookOnce(db.rpc, deps(net.fetcher), ID, false);
