@@ -1,19 +1,21 @@
 "use client";
 
-// Inbound › Forms (docs/forms.md): one list of forms as 72 px rows, like Calendar's meeting types. Each row has its
-// thumbnail, where it lives, its last fill and send rate, the last 7 days as bars, this week's count and its state; the
-// more menu opens, copies, pauses and deletes. With no forms yet, Form Studio is the first screen, and New form
-// opens it too (docs/forms-chat-plan.md).
+// Forms (docs/forms.md, docs/redesign-plan.md R2): a quiet table of forms with All, Live and Drafts, a search box, and
+// per form its state, views, fills, rate, the meeting it books and when it changed. Rows can be picked to pause or
+// delete them together; each row's more menu opens, copies, pauses and deletes. With no forms yet the page is the
+// tool's first screen, and New form opens Form Studio (docs/forms-chat-plan.md). Import and the template gallery
+// sit beside New form.
 
 import { useEffect, useState } from "react";
-import type { Tokens } from "@/lib/forms/brand";
 import type { Form } from "@/lib/forms/schema";
-import { Studio } from "./studio/Studio";
+import { SCHEDULERS } from "@/lib/forms/schedule";
 import { askConfirm, askLines, tell } from "../Dialogs";
-import { Badge, ErrorNote, errorText, invalidate, Loading, must, postJson, Spinner, useKept, useQuery, type ViewProps } from "../ui";
-import { ago, whereWords } from "./formModel";
+import { ToolIntro } from "../ToolIntro";
+import { Badge, Button, Checkbox, Empty, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Spinner, Tabs, Td, Th, useKept, useQuery, type ViewProps } from "../ui";
+import { meetingTypes } from "../meetings/TypesList";
+import { whereWords } from "./formModel";
 import { Ic } from "./ic";
-import { BTN, copyText, GHOST, IB, Seg, SegN, Thumb, useNote } from "./parts";
+import { copyText, useNote } from "./parts";
 import { Menu } from "./Menu";
 import { confirmPause } from "./pause";
 import { formLink } from "@/lib/forms/linkImport";
@@ -41,29 +43,46 @@ export type ListRow = {
 };
 /** Where a Google Form's link waits while its first import signs in to Google. */
 const GIMPORT = "clr-gimport-link";
-type KitLite = { id: string; tokens: Partial<Tokens>; source_url: string | null; scan_status: string | null; logo_url?: string | null; logo_svg?: string | null };
+type Filter = "all" | "live" | "draft";
+/** What a form books after its submit: a meeting type, an outside scheduler, or nothing. */
+type Books = { tool?: string; meetingTypeId?: string } | null;
+/** The longest error kept from Google's sign-in, and the longest name a copy gets. */
+const ERROR_MAX = 200;
+const NAME_MAX = 120;
 
-export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
+/** The meeting type's name for Claritia's calendar, the scheduler's name for an outside one, else "". */
+function bookedName(s: Books, names: Map<string, string>): string {
+  if (!s?.tool) return "";
+  if (s.tool === "claritia") return (s.meetingTypeId && names.get(s.meetingTypeId)) || "";
+  return SCHEDULERS.find((x) => x.value === s.tool)?.label ?? "";
+}
+
+export function FormHome(props: ViewProps) {
   const { sb, session, ws, navigate } = props;
   const list = useQuery(`forms:${ws.id}:home`, async () => {
-    const [rows, kits, w] = await Promise.all([sb.rpc("forms_list", { p_ws: ws.id }), sb.from("brand_kits").select("*").eq("workspace_id", ws.id), sb.from("workspaces").select("brand_kit_id").eq("id", ws.id).maybeSingle()]);
-    // The workspace's brand first (docs/brand-capture.md), so everything that picks "a kit" picks it.
-    const brand = (w.data as { brand_kit_id: string | null } | null)?.brand_kit_id ?? null;
-    const all = (kits.data ?? []) as KitLite[];
-    return { rows: must(rows) as ListRow[], kits: [...all.filter((k) => k.id === brand), ...all.filter((k) => k.id !== brand)] };
+    const [rows, books, types] = await Promise.all([
+      sb.rpc("forms_list", { p_ws: ws.id }),
+      // The meeting each form books, read from its draft's ending (only that part of the draft comes back).
+      sb.from("forms").select("id, books:draft->after->schedule").eq("workspace_id", ws.id),
+      meetingTypes(sb, ws.id).catch(() => []),
+    ]);
+    const names = new Map((types as { id: string; name: string }[]).map((t) => [t.id, t.name]));
+    const booked = ((books.data ?? []) as { id: string; books: Books }[]).map((b) => [b.id, bookedName(b.books, names)] as const).filter(([, name]) => name);
+    return { rows: (must(rows) ?? []) as ListRow[], booked: Object.fromEntries(booked) as Record<string, string> };
   });
   // Back from a Google sign-in that didn't work: its words.
-  const [error, setError] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("gimport_error") ?? "").slice(0, 200)));
-  const [filter, setFilter] = useKept<"all" | "live" | "draft">(`forms:${ws.id}:filter`, "all");
+  const [error, setError] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("gimport_error") ?? "").slice(0, ERROR_MAX)));
+  const [filter, setFilter] = useKept<Filter>(`forms:${ws.id}:filter`, "all");
   const [q, setQ] = useKept(`forms:${ws.id}:q`, "");
   const [menu, setMenu] = useState<{ id: string; at: HTMLElement } | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const [busy, setBusy] = useState(false);
   const note = useNote();
 
   const rows = list.data?.rows;
-  const kitOf = (id?: string | null) => list.data?.kits.find((k) => k.id === id);
   const live = (rows ?? []).filter((r) => r.status !== "draft").length;
   const shown = (rows ?? []).filter((r) => (filter === "all" || (filter === "live" ? r.status !== "draft" : r.status === "draft")) && (!q.trim() || r.name.toLowerCase().includes(q.trim().toLowerCase())));
-  const week = (rows ?? []).reduce((n, r) => n + (r.week ?? 0), 0);
+  const chosen = shown.filter((r) => picked.has(r.id));
   const origin = typeof window === "undefined" ? "" : window.location.origin;
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -78,7 +97,7 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
     act(async () => {
       const f = must(await sb.from("forms").select("draft, brand_kit_id").eq("id", r.id).maybeSingle()) as { draft: Form; brand_kit_id: string | null } | null;
       if (!f) throw new UserError("That form is gone.");
-      must(await sb.rpc("form_create", { p_ws: ws.id, p_name: `${r.name} (copy)`.slice(0, 120), p_draft: f.draft, p_brand_kit: f.brand_kit_id, p_kind: r.kind }));
+      must(await sb.rpc("form_create", { p_ws: ws.id, p_name: `${r.name} (copy)`.slice(0, NAME_MAX), p_draft: f.draft, p_brand_kit: f.brand_kit_id, p_kind: r.kind }));
       list.reload();
       note.show("Duplicated as a draft");
     });
@@ -101,6 +120,33 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
       note.show(`${r.name} deleted`);
     });
 
+  // The picked rows, together: pause the live ones, resume the paused ones, or delete them all.
+  const takes: Record<"pause" | "resume" | "delete", (r: ListRow) => boolean> = { pause: (r) => r.status === "live", resume: (r) => r.status === "paused", delete: () => true };
+  const done: Record<"pause" | "resume" | "delete", string> = { pause: "Paused", resume: "Resumed", delete: "deleted" };
+  const bulk = async (what: "pause" | "resume" | "delete") => {
+    const ids = chosen.filter(takes[what]).map((r) => r.id);
+    if (!ids.length) return;
+    const n = ids.length;
+    const word = n === 1 ? "form" : "forms";
+    if (what === "delete" && !(await askConfirm(`Delete ${n} ${word}?`, { body: "Drafts go away; live forms come off every page they're on. Their submissions stay on your contacts.", ok: "Delete", danger: true }))) return;
+    if (what === "pause" && !(await askConfirm(`Pause ${n} ${word}?`, { body: "They stop taking submissions until you resume them.", ok: "Pause" }))) return;
+    setBusy(true);
+    setError("");
+    // One at a time, so a long list never floods the database.
+    const failed = await ids.reduce<Promise<string[]>>(async (prev, id) => {
+      const errs = await prev;
+      const r = await (what === "delete" ? sb.rpc("form_delete", { p_id: id }) : sb.rpc("form_set_status", { p_id: id, p_status: what === "pause" ? "paused" : "live" }));
+      return r.error ? [...errs, r.error.message] : errs;
+    }, Promise.resolve([]));
+    setBusy(false);
+    setPicked(new Set());
+    list.reload();
+    invalidate(`form_names:${ws.id}`);
+    invalidate("app_counts");
+    if (failed.length) setError(failed[0]!);
+    else note.show(what === "delete" ? `${n} ${word} ${done.delete}` : done[what]);
+  };
+
   // Import a form from Google Forms, Typeform or Tally (docs/integrations-plan.md, Next step 13 and "Import from
   // Typeform and Tally"): the form read from its link, saved the way a new form is saved, opened as a draft. A first
   // Google import signs in to Google, then picks up here with the same link; Typeform and Tally need no sign-in.
@@ -116,8 +162,10 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
     const typed = resume ?? (await askLines("Import a form", { placeholder: "Paste a Google Forms, Typeform or Tally link, or paste the questions", ok: "Import" }));
     const link = typed?.trim() ?? "";
     if (!link) return;
+    // Any space: pasted questions, not a link ("Name? Email?" matches, "https://tally.so/r/abc" doesn't).
     const tool = /\s/.test(link) ? undefined : formLink(link)?.tool;
     if (!tool) {
+      // A web address with no spaces: "https://example.com/form" matches, "Name? Email?" doesn't.
       if (/^https?:\/\/\S+$/i.test(link)) return setError("Paste a Google Forms, Typeform or Tally link.");
       setImporting(true);
       setError("");
@@ -160,97 +208,172 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
       sessionStorage.removeItem(GIMPORT);
     } catch {}
     // A sign-in that failed shows its words (the error's first value reads them); one that worked goes on.
-    if (!p.get("gimport_error") && link) void Promise.resolve().then(() => importGoogle(link));
+    if (!p.get("gimport_error") && link) queueMicrotask(() => void importGoogle(link));
     // Once, on the way back.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const copyLink = async (r: ListRow) => note.show((await copyText(`${origin}/f/${r.id}`)) ? "Link copied" : "Couldn't copy the link");
   const startNew = () => navigate("forms", "new");
-  const header = (
-    <div className="flex min-h-[48px] shrink-0 flex-wrap items-center gap-[8px] border-b border-line pr-[12px] pl-[16px] text-[14px] font-medium">
-      <h1 className="text-ink">Forms</h1>
-      {rows?.length ? <span className="font-normal text-faint tabular-nums">{rows.length}</span> : null}
-      <span className="flex-1" />
+  const actions = (
+    <>
+      <IconButton label={importing ? "Importing" : "Import a form"} disabled={importing} onClick={() => void importGoogle()}>
+        {importing ? <Spinner size={12} /> : <Ic n="down" />}
+      </IconButton>
+      <IconButton label="Form templates" onClick={() => navigate("forms", "templates")}>
+        <Ic n="form" />
+      </IconButton>
       {rows?.length ? (
-        <button type="button" className={GHOST} disabled={importing} onClick={() => void importGoogle()}>
-          {importing ? <Spinner size={12} /> : <Ic n="down" />}
-          {importing ? "Importing" : "Import a form"}
-        </button>
-      ) : null}
-      {rows?.length ? (
-        <button type="button" className={GHOST} onClick={() => navigate("forms", "templates")}>
-          <Ic n="form" />
-          Form templates
-        </button>
-      ) : null}
-      {rows?.length ? (
-        <button type="button" className={BTN} onClick={startNew}>
+        <Button onClick={startNew}>
           <Ic n="plus" />
           New form
-        </button>
+        </Button>
       ) : null}
-    </div>
+    </>
   );
 
-  // No forms yet: Form Studio is the first screen, with its header (name, Preview, Publish).
-  if (list.data && !rows?.length) return props.studio ?? <Studio {...props} />;
+  if (!list.data)
+    return (
+      <Page title="Forms" flush>
+        {list.error ? (
+          <div className="p-4">
+            <ErrorNote message={list.error} onRetry={list.reload} />
+          </div>
+        ) : (
+          <Loading />
+        )}
+      </Page>
+    );
 
-  const body = !list.data ? (
-    list.error ? (
-      <div className="p-[16px]">
-        <ErrorNote message={list.error} onRetry={list.reload} />
-      </div>
-    ) : (
-      <Loading />
-    )
-  ) : (
-    <div className="min-h-0 flex-1 overflow-y-auto px-[16px] pt-[16px] pb-[24px] sm:px-[clamp(16px,2.5vw,28px)]">
-      <div className="mb-[14px] flex flex-wrap items-center gap-[10px]">
-        <label className="flex h-[32px] w-[260px] max-w-full items-center gap-[8px] rounded-sm border border-line bg-card px-[10px] text-muted">
-          <Ic n="search" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search forms" aria-label="Search forms" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted" />
-        </label>
-        <Seg
-          label="Show"
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: "all", label: <>All <SegN n={rows!.length} /></> },
-            { value: "live", label: <>Live <SegN n={live} /></> },
-            { value: "draft", label: <>Drafts <SegN n={rows!.length - live} /></> },
-          ]}
+  // No forms yet: the tool's first screen, and New form opens Form Studio.
+  if (!rows?.length)
+    return (
+      <Page title="Forms" actions={actions} flush>
+        {error ? (
+          <div className="px-4 pt-4">
+            <ErrorNote message={error} onClose={() => setError("")} />
+          </div>
+        ) : null}
+        <ToolIntro
+          drawing="forms"
+          title="Make your first form"
+          lead="Collect sign-ups and book meetings in one step."
+          action={
+            <Button onClick={startNew}>
+              <Ic n="plus" />
+              New form
+            </Button>
+          }
         />
-        <span className="flex-1" />
-        <span className="text-[12.5px] text-muted">{`${week.toLocaleString("en-US")} ${week === 1 ? "submission" : "submissions"} this week`}</span>
-      </div>
-      <ErrorNote message={error} />
-      {shown.length ? (
-        <ul className="rounded-[10px] shadow-rest">
-          {shown.map((r) => (
-            <FormRowView
-              key={r.id}
-              r={r}
-              accent={kitOf(r.brand_kit_id)?.tokens.buttonBg || kitOf(r.brand_kit_id)?.tokens.accent}
-              open={menu?.id === r.id}
-              onOpen={() => navigate("forms", r.id)}
-              onMenu={(at) => setMenu(menu?.id === r.id ? null : { id: r.id, at })}
-            />
-          ))}
-        </ul>
-      ) : (
-        <div className="flex flex-col items-center gap-[4px] px-[16px] py-[56px] text-center">
-          <b className="font-medium text-ink">No matches</b>
-          <span className="text-muted">Try another name</span>
-        </div>
-      )}
-    </div>
-  );
+      </Page>
+    );
 
-  const open = menu ? rows?.find((r) => r.id === menu.id) : null;
+  const allOn = shown.length > 0 && chosen.length === shown.length;
+  const booked = list.data.booked;
+  const open = menu ? rows.find((r) => r.id === menu.id) : null;
   return (
-    <div className="relative flex h-full min-h-0 flex-col bg-card">
-      {header}
-      {body}
+    <Page title="Forms" count={rows.length} actions={actions} flush>
+      <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-line py-2 pr-3 pl-4">
+        {chosen.length ? (
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <span className="text-[13px] font-medium text-ink tabular-nums">{chosen.length} selected</span>
+            {chosen.some((r) => r.status === "live") ? (
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void bulk("pause")}>
+                Pause
+              </Button>
+            ) : null}
+            {chosen.some((r) => r.status === "paused") ? (
+              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void bulk("resume")}>
+                Resume
+              </Button>
+            ) : null}
+            <Button variant="danger" size="sm" busy={busy} onClick={() => void bulk("delete")}>
+              Delete
+            </Button>
+            <IconButton label="Clear selection" onClick={() => setPicked(new Set())}>
+              <Ic n="x" />
+            </IconButton>
+          </div>
+        ) : (
+          <Tabs<Filter>
+            inline
+            value={filter}
+            onChange={(v) => (setFilter(v), setPicked(new Set()))}
+            tabs={[
+              { value: "all", label: "All", count: rows.length },
+              { value: "live", label: "Live", count: live },
+              { value: "draft", label: "Drafts", count: rows.length - live },
+            ]}
+          />
+        )}
+        <span className="flex-1" />
+        <label className="flex h-8 w-[240px] max-w-full items-center gap-2 rounded-md bg-card px-2.5 text-muted shadow-input">
+          <Ic n="search" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search forms" aria-label="Search forms" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
+        </label>
+      </div>
+      {error ? (
+        <div className="px-4 pt-3">
+          <ErrorNote message={error} onClose={() => setError("")} />
+        </div>
+      ) : null}
+      {shown.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse">
+            <thead>
+              <tr>
+                <Th className="w-9">
+                  <Checkbox on={allOn} label={allOn ? "Clear selection" : "Select all"} onChange={(on) => setPicked(new Set(on ? shown.map((r) => r.id) : []))} />
+                </Th>
+                <Th>Form</Th>
+                <Th>Status</Th>
+                <Th className="text-right">Views</Th>
+                <Th className="text-right">Fills</Th>
+                <Th className="text-right">Rate</Th>
+                <Th>Books</Th>
+                <Th>Changed</Th>
+                <Th className="w-10">
+                  <span className="sr-only">More</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <FormRowView
+                  key={r.id}
+                  r={r}
+                  books={booked[r.id] ?? ""}
+                  on={picked.has(r.id)}
+                  onPick={(on) =>
+                    setPicked((s) => {
+                      const n = new Set(s);
+                      if (on) n.add(r.id);
+                      else n.delete(r.id);
+                      return n;
+                    })
+                  }
+                  menuOpen={menu?.id === r.id}
+                  onOpen={() => navigate("forms", r.id)}
+                  onMenu={(at) => setMenu(menu?.id === r.id ? null : { id: r.id, at })}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <Empty
+          drawing="nomatch"
+          title="No matches"
+          action={
+            <Button variant="ghost" onClick={() => (setQ(""), setFilter("all"))}>
+              <Ic n="x" />
+              Clear filters
+            </Button>
+          }
+        >
+          No form fits this search.
+        </Empty>
+      )}
       {open && menu ? (
         <Menu
           anchor={menu.at}
@@ -258,7 +381,7 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
           items={[
             { icon: "build", label: "Open", run: () => navigate("forms", open.id) },
             { icon: "dup", label: "Duplicate", run: () => void duplicate(open) },
-            { icon: "link", label: "Copy link", disabled: !open.version, run: () => void copyText(`${origin}/f/${open.id}`).then((ok) => note.show(ok ? "Link copied" : "Couldn't copy the link")) },
+            { icon: "link", label: "Copy link", disabled: !open.version, run: () => void copyLink(open) },
             open.status === "paused"
               ? { icon: "eye", label: "Resume the form", run: () => void offline(open, true) }
               : { icon: "eye", label: "Pause the form", disabled: open.status === "draft", run: () => void offline(open, false) },
@@ -268,40 +391,66 @@ export function FormHome(props: ViewProps & { studio?: React.ReactNode }) {
         />
       ) : null}
       {note.node}
-    </div>
+    </Page>
   );
 }
 
-/** One form in the list. */
-function FormRowView({ r, accent, open, onOpen, onMenu }: { r: ListRow; accent?: string; open: boolean; onOpen: () => void; onMenu: (at: HTMLElement) => void }) {
-  const spark = r.spark?.length === 7 ? r.spark : [0, 0, 0, 0, 0, 0, 0];
-  const max = Math.max(1, ...spark);
-  const rate = r.views ? Math.min(100, Math.round((r.fills / r.views) * 100)) : null;
-  const where = whereWords({ ...r, pages: r.pages ?? 0, page: r.page ?? null, hosted: !!r.hosted });
-  const last = r.last_fill ? ago(r.last_fill) : `Edited ${ago(r.updated_at).replace(/^Just now$/, "just now").replace(/^Yesterday$/, "yesterday")}`;
-  const badge =
-    r.status === "draft" ? (
-      <Badge>Draft</Badge>
-    ) : r.status === "paused" ? (
-      <Badge>Paused</Badge>
-    ) : r.edited ? (
+const PERCENT = 100;
+const DAY = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+const DAY_YEAR = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+/** "Dec 10", with the year when it isn't this one. */
+function changedOn(iso: string) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return (d.getFullYear() === new Date().getFullYear() ? DAY : DAY_YEAR).format(d);
+}
+
+/** A form's state, in one tag. */
+function StateTag({ r }: { r: ListRow }) {
+  if (r.status === "draft")
+    return (
+      <Badge dot>
+        Draft
+      </Badge>
+    );
+  if (r.status === "paused")
+    return (
+      <Badge tone="amber" dot>
+        Paused
+      </Badge>
+    );
+  if (r.edited)
+    return (
       <span title="Live, with changes not published yet">
         <Badge tone="amber" dot>
           Live, edited
         </Badge>
       </span>
-    ) : (
-      <Badge tone="green" dot>
-        Live
-      </Badge>
     );
   return (
-    <li className="relative flex h-[72px] items-center gap-[14px] border-t border-line pr-[10px] pl-[14px] transition-colors duration-[120ms] first:rounded-t-[10px] first:border-t-0 last:rounded-b-[10px] hover:bg-paper">
-      {open ? <CatchCorners /> : null}
-      <Thumb accent={accent} />
-      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 flex-col gap-[5px] text-left after:absolute after:inset-0">
-        <span className="flex min-w-0 items-center gap-[8px] text-[13.5px] font-medium text-ink">
-          <span className="truncate">{r.name}</span>
+    <Badge tone="green" dot>
+      Live
+    </Badge>
+  );
+}
+
+/** One form in the table: the whole row opens it; the box picks it and the more button opens its menu. */
+function FormRowView({ r, books, on, onPick, menuOpen, onOpen, onMenu }: { r: ListRow; books: string; on: boolean; onPick: (on: boolean) => void; menuOpen: boolean; onOpen: () => void; onMenu: (at: HTMLElement) => void }) {
+  const views = r.views ?? 0;
+  const rate = views ? `${((Math.min(r.fills, views) / views) * PERCENT).toFixed(1)}%` : "";
+  const stop = (e: React.SyntheticEvent) => e.stopPropagation();
+  return (
+    <tr onClick={onOpen} className={`cursor-pointer transition-colors duration-[120ms] hover:bg-paper ${on || menuOpen ? "bg-paper" : ""}`}>
+      <Td className="w-9">
+        <span onClick={stop} className="inline-flex">
+          <Checkbox on={on} label={`Select ${r.name}`} onChange={onPick} />
+        </span>
+      </Td>
+      <Td className="min-w-[200px] py-2 whitespace-normal">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <button type="button" onClick={(e) => (stop(e), onOpen())} className="text-left font-medium break-words text-ink hover:underline">
+            {r.name}
+          </button>
           {r.failed ? (
             <span title={`${r.failed} ${r.failed === 1 ? "lead didn't" : "leads didn't"} reach their CRM`}>
               <Badge tone="red">{`${r.failed} not synced`}</Badge>
@@ -309,50 +458,37 @@ function FormRowView({ r, accent, open, onOpen, onMenu }: { r: ListRow; accent?:
           ) : null}
           {r.check === "failed" ? <Badge tone="red">Check failed</Badge> : null}
         </span>
-        <span className="flex items-center gap-[14px] overflow-hidden text-[12.5px] whitespace-nowrap text-muted">
-          <span className="inline-flex items-center gap-[5px]">
-            <Ic n="globe" />
-            {where}
+      </Td>
+      <Td>
+        <StateTag r={r} />
+      </Td>
+      <Td className="text-right tabular-nums">{views ? views.toLocaleString("en-US") : <span className="text-faint">None yet</span>}</Td>
+      <Td className="text-right tabular-nums">{views || r.fills ? r.fills.toLocaleString("en-US") : null}</Td>
+      <Td className="text-right tabular-nums">{rate}</Td>
+      <Td>
+        {books ? (
+          <span className="inline-flex items-center gap-1.5 text-muted">
+            <Ic n="cal" />
+            {books}
           </span>
-          <span className="inline-flex items-center gap-[5px] max-md:hidden">
-            <Ic n="clock" />
-            {last}
-          </span>
-          {r.fills && rate !== null ? <span className="max-md:hidden">{`${rate}% of visitors send it`}</span> : null}
-        </span>
-      </button>
-      <span aria-hidden="true" className="flex h-[22px] w-[64px] shrink-0 items-end gap-[2px] max-md:hidden">
-        {spark.map((v, i) => (
-          <i key={i} className={`block min-h-[2px] flex-1 rounded-[1px] ${i === 6 ? "bg-ink" : "bg-line-strong"}`} style={{ height: `${Math.round((v / max) * 100)}%` }} />
-        ))}
-      </span>
-      <span className="flex w-[120px] shrink-0 flex-col items-end gap-[2px] max-[1100px]:hidden">
-        <b className="font-medium text-ink tabular-nums">{r.week ? r.week.toLocaleString("en-US") : "None"}</b>
-        <span className="text-[11.5px] text-muted">this week</span>
-      </span>
-      <span className="flex w-[88px] shrink-0 justify-end max-md:hidden">{badge}</span>
-      <button
-        type="button"
-        aria-label={`More for ${r.name}`}
-        title="More"
-        onClick={(e) => {
-          e.stopPropagation();
-          onMenu(e.currentTarget);
-        }}
-        className={`${IB} relative z-10`}
-      >
-        <Ic n="more" />
-      </button>
-    </li>
-  );
-}
-
-/** The corner bracket from the mark, on the row whose menu is open. */
-export function CatchCorners({ r = 10, inset = "-1px" }: { r?: number; inset?: string }) {
-  return (
-    <>
-      <span aria-hidden="true" className="anim-fade pointer-events-none absolute z-[1] size-[12px] border-t-[1.5px] border-l-[1.5px] border-ink" style={{ top: inset, left: inset, borderTopLeftRadius: r }} />
-      <span aria-hidden="true" className="anim-fade pointer-events-none absolute z-[1] size-[12px] border-r-[1.5px] border-b-[1.5px] border-ink" style={{ bottom: inset, right: inset, borderBottomRightRadius: r }} />
-    </>
+        ) : (
+          <span className="text-faint">None</span>
+        )}
+      </Td>
+      <Td className="text-muted">{changedOn(r.updated_at)}</Td>
+      <Td className="w-10 pr-2 text-right">
+        <IconButton
+          label={`More for ${r.name}`}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={(e) => {
+            e.stopPropagation();
+            onMenu(e.currentTarget);
+          }}
+        >
+          <Ic n="more" />
+        </IconButton>
+      </Td>
+    </tr>
   );
 }

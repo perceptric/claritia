@@ -4,8 +4,8 @@
 // under it and the panel on the right. The screen itself is plain DOM in a shadow root (studio.ts); this part hands it the
 // workspace: its brands with their real logos and CSS, its meeting types, its forms' chats (form_chats, 112), each
 // form's chats with Tia (studio_threads, 166) and the calls to
-// /api/studio. Until 112 is applied, chats and brand CSS are kept in this browser. The app's sidebar folds to icons
-// while the Studio is open and comes back as it was after.
+// /api/studio. Until 112 is applied, chats and brand CSS are kept in this browser. The app's sidebar stays as it was;
+// the Studio's three columns fit the room beside it.
 
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { logoOf, logosOf, type KitLite } from "./brandKit";
@@ -72,11 +72,8 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
     stateRef.current = onState;
   }, [session, navigate, onState]);
 
-  // The sidebar folds to icons while the Studio is open (Sidebar.tsx listens).
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent("claritia:studio", { detail: true }));
-    return () => void window.dispatchEvent(new CustomEvent("claritia:studio", { detail: false }));
-  }, []);
+  // The app's sidebar stays as the person left it: the Studio's columns shrink to fit beside it (docs/redesign-plan.md
+  // R2), so its panels never sit under the sidebar when it opens.
 
   useEffect(() => {
     const el = hostRef.current;
