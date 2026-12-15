@@ -76,13 +76,17 @@ try {
   const form = p.locator("#studio").locator("#host");
   // The views: the editor (always), Preview from the page's header, and On submission as the last step.
   const previewing = () => p.evaluate(() => !!(window as unknown as { studioState: { previewing?: boolean } | null }).studioState?.previewing);
-  // Logic opens from its button and closes from Back to form, which takes its place while Logic is open.
-  const logic = async () => { if (await $("#logicBack").isVisible()) await $("#logicBack").click(); else await $("#logicBtn").click(); };
+  // Logic opens from the page header's Logic tab (docs/redesign-plan.md R2), which drives the Studio's own Logic and Back
+  // to form buttons; those stay in the Studio but hidden, so the check presses them the way the tab does.
+  const press = (id: string) => $(id).evaluate((el) => (el as HTMLElement).click());
+  const shown = (id: string) => $(id).evaluate((el) => !(el as HTMLElement).hidden);
+  const logic = async () => press((await shown("#logicBack")) ? "#logicBack" : "#logicBtn");
   const toPreview = async () => { if (!(await previewing())) await p.locator("#hdrPreview").click(); };
   const toEdit = async () => { if (await previewing()) await p.locator("#hdrPreview").click(); };
   // The Ending page holds what happens after the send: Ending type in the sidebar, Team meeting's rules in the center.
   const toAfter = async () => { await toEdit(); if (await $("#thread").isVisible()) await $("#thFold").click(); await $("#stepBar .pg.end .sp").click(); };
-  const addField = async () => { if (await $("#adds").isHidden()) await $("#addFieldBtn").click(); };
+  // Add field is the last row under the open page in the pages list (docs/redesign-plan.md R2).
+  const addField = async () => { if (await $("#adds").isHidden()) await $("[data-adds]").first().click(); };
   const addPageNow = async () => { await $("#pageTools [data-add-page]").click(); await $(".menu .mi").filter({ hasText: /^Page$/ }).click(); };
 
   // 0. While the form loads, the canvas is blank: the templates never flash before a form
@@ -244,7 +248,7 @@ try {
   await $("#chatTab").click();
   check((await $("#thread").isVisible()) && (await $("#panel").isHidden()), "the panel's Chat button opens the chat");
   await $("#thFold").click();
-  check((await $("#askBox #askIn").count()) === 1 && (await $("#tools #addFieldBtn").count()) === 1 && (await $("#tools #designBtn").count()) === 1, "Add field and Design sit over the form, the Tia box under it");
+  check((await $("#askBox #askIn").count()) === 1 && (await $("[data-adds]").count()) >= 1 && (await $("#tools #designBtn").count()) === 1, "Add field sits in the pages list and Design over the form, the Tia box under it");
   // Pages as tabs: one at a time, the Ending, or all with dividers
   const tabs = async () => (await $("#stepBar .pg .sp span:last-child").allTextContents()).map((x) => x.trim());
   check(JSON.stringify(await tabs()) === JSON.stringify(["Page 1", "Page 2", "Booking page"]) && (await $("#stepBar .psep").textContent()) === "Ending", "the sidebar lists each page as a page, then the Ending");
@@ -307,7 +311,7 @@ try {
   const order = () => p.evaluate(() => [...document.querySelector("#studio")!.shadowRoot!.querySelector("#host")!.shadowRoot!.querySelectorAll("[data-k]")].map((e) => (e.getAttribute("name") || e.getAttribute("data-cl-error-for") ? `${e.tagName.toLowerCase()}:${e.getAttribute("name") || `err-${e.getAttribute("data-cl-error-for")}`}` : e.id ? `#${e.id}` : e.tagName.toLowerCase())));
   const builtHtml = () => p.evaluate(() => Object.values((window as unknown as { saved: Record<string, { body?: { html: string; css: string } }> }).saved).map((c) => `${c.body?.html ?? ""}\n${c.body?.css ?? ""}`).find((x) => x.includes('id="title"')) ?? "");
   await $("#stepBar .sp").nth(0).click();
-  await $("#addFieldBtn").click();
+  await $("[data-adds]").first().click();
   check((await $("#adds").isVisible()) && (await $("#addList button[data-add]").count()) >= 20, "Add field opens the list, every question type in it");
   await $("#addQ").fill("check");
   check((await $("#addList button[data-add]").count()) === 1, "the Add list finds a type as you type");
@@ -560,9 +564,9 @@ try {
   check(graph.includes("Page 1") && graph.includes("Page 2") && graph.includes("Booking page") && graph.includes("Otherwise"), "Logic shows the pages, the Ending and its routing in order");
   await $("#lgraph .lnode").first().click();
   check((await $("#ltitle").textContent()) === "After Page 1" && (await $("#flow").isHidden()), "picking a page in Logic shows what comes after it");
-  check((await $("#logicBack").isVisible()) && (await $("#logicBtn").isHidden()), "in Logic, Back to form takes the Logic button's place");
-  await $("#logicBack").click();
-  check((await $("#canvas").isVisible()) && (await $("#logicView").isHidden()) && (await $("#logicBtn").isVisible()), "Back to form closes Logic back to the form");
+  check((await shown("#logicBack")) && !(await shown("#logicBtn")), "in Logic, Back to form takes the Logic button's place");
+  await press("#logicBack");
+  check((await $("#canvas").isVisible()) && (await $("#logicView").isHidden()) && (await shown("#logicBtn")), "Back to form closes Logic back to the form");
   await $("#stepBar .pg.end .sp").click();
   await $("#pscroll button[aria-label='Show confetti']").click();
   check((await form.locator("[data-cl-thanks][data-cl-confetti]").count()) === 1 && (await form.locator(".cl-conf i").count()) > 20, "Confetti turns on for the thank-you, and shows once on the canvas");
@@ -1062,7 +1066,7 @@ try {
   check(!(await form.locator("[data-cl-cover]").getAttribute("data-cl-media")) && (await form.locator("[data-cl-cover] [data-cl-start]").count()) === 1, "the photo's bar removes the photo, not the screen");
   await p.locator("#undo").click();
   check(((await form.locator("[data-cl-cover]").getAttribute("data-cl-media")) ?? "").endsWith("bb.png"), "and undo puts it back");
-  await $("#addFieldBtn").click();
+  await $("[data-adds]").first().click();
   await $("#addList [data-add='text']").click();
   check((await form.locator("[data-cl-cover] [data-cl-start]").evaluate((b) => !!b.previousElementSibling && !b.previousElementSibling.matches("p.text"))) || (await form.locator("[data-cl-cover] > *").count()) > 3, "Add puts words on the Welcome screen, above Start");
   await p.locator("#undo").click();
