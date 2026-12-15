@@ -80,7 +80,7 @@ test("the request log: X-Request-Id on every answer, one row per keyed call afte
   const boom = logged("/api/v1/me", async () => { throw new Error("db down"); }, deps);
   const crashed = await boom(new Request("https://a.co/api/v1/me"));
   assert.equal(crashed.status, 500);
-  assert.match(crashed.headers.get("x-request-id") ?? "", /^req_[0-9a-f]{32}$/);
+  assert.match(crashed.headers.get("x-request-id") ?? "", /^req_[\w-]{16}$/);
   assert.equal(later.length, 1, "a call with no key is answered but not logged");
 });
 

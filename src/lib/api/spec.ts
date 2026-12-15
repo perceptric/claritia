@@ -85,13 +85,21 @@ export const API_ROUTES: ApiRoute[] = [
     answer: { status: HTTP.accepted, example: { data: [SEND_ANSWER] } },
   },
   {
+    method: "GET", path: "/api/v1/suppressions", group: "Emails", scope: "people:read", summary: "List blocked addresses",
+    params: [
+      { name: "cursor", in: "query", type: "string", description: "The next_cursor of the page before." },
+      { name: "limit", in: "query", type: "integer", description: "1 to 500." },
+    ],
+    answer: { status: HTTP.ok, example: { data: [{ email: "ana@example.com", reason: "bounced", source: "provider", created_at: "2026-12-15T10:00:00Z" }], next_cursor: null } },
+  },
+  {
     method: "POST", path: "/api/v1/suppressions", group: "Emails", scope: "people:write", summary: "Block addresses",
     body: [{ name: "emails", type: "array", required: true, description: "Addresses to block." }],
     answer: { status: HTTP.ok, example: { added: 1 } },
   },
   {
-    method: "DELETE", path: "/api/v1/suppressions", group: "Emails", scope: "people:write", summary: "Unblock addresses",
-    body: [{ name: "emails", type: "array", required: true, description: "Addresses to unblock." }],
+    method: "DELETE", path: "/api/v1/suppressions", group: "Emails", scope: "people:write", summary: "Unblock an address",
+    params: [{ name: "email", in: "query", type: "string", required: true, description: "The address to unblock. An unsubscribe stays." }],
     answer: { status: HTTP.ok, example: { removed: 1 } },
   },
   // Events

@@ -123,8 +123,8 @@ begin
     if ev is not null then evs := evs || ev; end if;
   end if;
   if tg_op = 'UPDATE' then
-    if new.first_open_at is not null and old.first_open_at is null and not new.bot_open then evs := evs || 'email.opened'; end if;
-    if new.first_click_at is not null and old.first_click_at is null then evs := evs || 'email.clicked'; end if;
+    if new.first_open_at is not null and old.first_open_at is null and not new.bot_open then evs := evs || 'email.opened'::text; end if;
+    if new.first_click_at is not null and old.first_click_at is null then evs := evs || 'email.clicked'::text; end if;
   end if;
   if cardinality(evs) = 0 then return null; end if;
   if not exists (select 1 from webhook_endpoints x where x.workspace_id = new.workspace_id and x.active and x.events && evs) then return null; end if;
