@@ -134,10 +134,12 @@ test("email events: each status change once; Transactional only leaves campaigns
   await q(`update email_messages set first_open_at = now(), bot_open = true where id = $1`, [camp]);
   await q(`update email_messages set first_open_at = now(), first_click_at = now() where id = $1`, [tx]);
   const a = await sends(txOnly);
-  assert.deepEqual(a.map((d) => d.event), ["email.sent", "email.delivered", "email.opened", "email.clicked"]);
-  assert.equal(a[0].body.data.transactional, true);
-  assert.equal(a[0].body.data.id, tx);
-  assert.match(a[0].body.id, /^evt_[0-9a-f]{32}$/);
+  // An open and a click in one update are written in the same moment, so the order between them is not fixed.
+  assert.deepEqual(a.map((d) => d.event).sort(), ["email.clicked", "email.delivered", "email.opened", "email.sent"]);
+  const sent = a.find((d) => d.event === "email.sent")!;
+  assert.equal(sent.body.data.transactional, true);
+  assert.equal(sent.body.data.id, tx);
+  assert.match(sent.body.id, /^evt_[0-9a-f]{32}$/);
   const b = await sends(every);
   assert.deepEqual(b.map((d) => d.event).sort(), ["email.clicked", "email.delivered", "email.delivered", "email.opened", "email.sent", "email.sent"]);
 });
