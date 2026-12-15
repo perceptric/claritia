@@ -46,7 +46,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
   if (!looksLikeScanner(request.method, request.headers.get("user-agent"))) await db.rpc("post_view", { p_email: post.id });
   await countVisit(db, p.slug, request);
 
-  const locked = (post.web_read === "paid" && !reader?.paid) || (post.web_read === "subscribers" && !reader?.subscribed && !reader?.paid);
+  // A post for a tier and up (204) counts only readers of that tier or higher; its Paywall line reads the same.
+  const paidFor = reader ? !!(await db.rpc("reader_paid_for", { p_email: post.id, p_contact: reader.contact_id })).data : false;
+  const locked = (post.web_read === "paid" && !paidFor) || (post.web_read === "subscribers" && !reader?.subscribed && !paidFor);
   const doc = (await db.from("emails").select("doc").eq("id", post.id).maybeSingle()).data as { doc: unknown } | null;
   const foot = postFoot(base, p, post, {
     reader,
@@ -62,6 +64,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
   const robots: Record<string, string> = p.noindex ? { "X-Robots-Tag": "noindex" } : {};
   const seo = seoFor(extra?.seo, { subject: post.subject, preheader: post.preheader, image: firstPicture(doc?.doc) });
   const parts = site ? postSiteParts(base, p, site, extra?.categories ?? []) : { head: "", top: "" };
-  const page = issuePage(base, p, post, { foot, head: `${POST_STYLE}${parts.head}`, html, top: `${parts.top}${postHead(p, post)}`, seo: { title: seo.title, description: seo.description, image: seo.image ?? p.logo_url, url } });
+  const page = issuePage(base, p, post, { foot, head: `${POST_STYLE}${parts.head}`, html, top: `${parts.top}${postHead(p, post)}`, paid: paidFor, seo: { title: seo.title, description: seo.description, image: seo.image ?? p.logo_url, url } });
   return new Response(page, { headers: { ...PAGE_HEADERS, ...robots, "Cache-Control": "private, no-store" } });
 }

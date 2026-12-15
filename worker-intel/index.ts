@@ -37,6 +37,7 @@ import { pgRpc } from "./rpc.ts";
 import { runTips, tipsCover } from "../src/lib/tips/send.ts";
 import { abPick } from "./jobs/abPick.ts";
 import { postResend, sendSlot } from "./jobs/postSend.ts";
+import { newsletterNotice, referralSettle } from "./jobs/newsletters.ts";
 import { listCheck } from "./jobs/listCheck.ts";
 import { adsAudienceSync, adsSync } from "./jobs/ads.ts";
 import { systemLookup } from "../src/lib/email/check.ts";
@@ -90,6 +91,9 @@ const handlers = {
   post_resend: postResend(rpc),
   // RSS to email (docs/transactional-newsletter-v4-plan.md K18): one feed read, its new items kept, due posts made.
   rss_check: rssCheck(rpc, { mailer: meetings.mailer, from: meetings.from, base: linkBase(), log }),
+  // Newsletters v4 (204): reward, gift, download and trial emails, and referral checks 7 days after each join.
+  newsletter_notice: newsletterNotice(rpc, { base: linkBase() }),
+  referral_settle: referralSettle(rpc),
   // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Settings › Sending offers the move (docs/ses-plan.md).
   domain_check: domainCheck(rpc, resend, undefined, { ses, sesNew: sesMoveOn() }),
   domain_remove: domainRemove(pool, resend, { ses }),

@@ -9,6 +9,7 @@ import type { Tokens } from "../../forms/brand.ts";
 import { cleanHtml, safeHref } from "./html.ts";
 import { BLOCK_TYPES, type BlockType } from "./parts.ts";
 import { isUuid } from "../../uuid.ts";
+import { readNl, NL_START, type NlFields } from "./newsletterBlocks.ts";
 
 export const EMAIL_LIMITS = { sections: 40, columns: 4, blocks: 200, text: 20_000, html: 50_000 };
 
@@ -16,8 +17,10 @@ export const EMAIL_LIMITS = { sections: 40, columns: 4, blocks: 200, text: 20_00
 export const COND_FIELDS = ["first_name", "last_name", "company", "title"] as const;
 /** What a meeting's System email knows (src/lib/meetings/systemEmails.ts): its parts can show only when one is known. */
 export const MEETING_COND_FIELDS = ["meeting_link", "reschedule_link", "about", "answers", "old_time", "cancel_reason", "book_link", "open_times"] as const;
-export type CondField = (typeof COND_FIELDS)[number] | (typeof MEETING_COND_FIELDS)[number];
-const ALL_COND_FIELDS: readonly CondField[] = [...COND_FIELDS, ...MEETING_COND_FIELDS];
+/** What a newsletter issue knows about each reader (204's email_messages trigger): `paid` is "yes" for a paying reader. */
+export const NEWSLETTER_COND_FIELDS = ["paid", "referral_count", "referred_by"] as const;
+export type CondField = (typeof COND_FIELDS)[number] | (typeof MEETING_COND_FIELDS)[number] | (typeof NEWSLETTER_COND_FIELDS)[number];
+const ALL_COND_FIELDS: readonly CondField[] = [...COND_FIELDS, ...MEETING_COND_FIELDS, ...NEWSLETTER_COND_FIELDS];
 export type EmailCond = { field: CondField; op: "is" | "is_not" | "contains" | "is_set" | "is_not_set"; value?: string };
 export const COND_OPS: EmailCond["op"][] = ["is", "is_not", "contains", "is_set", "is_not_set"];
 
@@ -45,6 +48,7 @@ export type Block = Base &
     | { type: "signature"; name: string; title?: string; company?: string; image?: string }
     | { type: "footer"; text?: string; address?: string }
     | { type: "html"; html: string }
+    | ({ type: "newsletter" } & NlFields)
   );
 
 export type Column = { id: string; width: number; blocks: Block[] };
@@ -167,6 +171,8 @@ export function readBlock(raw: unknown, seen: Set<string>, allowHtml: boolean): 
     }
     case "meeting":
       return { ...base, type, label: line(r.label, 80) || "Book a time", url: href(r.url), align };
+    case "newsletter":
+      return { ...base, type, ...readNl(r, { obj, line, href, img }) };
     case "signature": {
       const title = line(r.title, 120);
       const company = line(r.company, 120);
@@ -323,6 +329,7 @@ export function newBlock(type: BlockType, id = newEmailId()): Block {
     signature: { name: "Your name", title: "Your title" },
     footer: {},
     html: { html: "" },
+    newsletter: { kind: "paywall", ...NL_START.paywall },
   };
   return { id, type, ...raw[type] } as Block;
 }

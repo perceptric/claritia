@@ -3,7 +3,8 @@ import { stripeClient } from "@/lib/billing";
 import { linkBase } from "@/lib/email/render";
 import { money } from "@/components/app/emails/newsletter/data";
 import { isPlan, offered, PLAN_EVERY, PLAN_WORDS, priceOf, centsOf, type Plans } from "@/lib/newsletters/paid";
-import { manageLink, upgradeCheckout } from "@/lib/newsletters/paidServer";
+import { manageLink, upgradeCheckout, type Tier } from "@/lib/newsletters/paidServer";
+import { cleanCode, couponWords, readPlanPick, tierPick, type Coupon } from "@/lib/newsletters/growth";
 import { paidAlreadyPage, upgradePage } from "@/lib/newsletters/postPage";
 import { esc } from "@/lib/newsletters/archive";
 import { formKey, safeNext } from "@/lib/newsletters/reader";
@@ -18,7 +19,35 @@ type Db = NonNullable<ReturnType<typeof serviceClient>>;
 // own account, and the webhook moves the reader to paid. A paying reader gets Stripe's page to manage their plan.
 
 const STRIPE_DOWN = 502;
-type Info = { topic_id: string; workspace_id: string; slug: string; name: string; logo_url: string | null; account: string | null; plans: Plans | null };
+type Info = {
+  topic_id: string;
+  workspace_id: string;
+  slug: string;
+  name: string;
+  logo_url: string | null;
+  account: string | null;
+  plans: (Plans & { tier?: string; perks?: string[]; trial_days?: number }) | null;
+  tiers?: Tier[];
+};
+type Promo = Coupon & { stripe_promo: string };
+
+const codeOf = async (db: Db, slug: string, raw: string | null) => {
+  const code = cleanCode(raw ?? "");
+  return code ? ((await db.rpc("paid_coupon_for", { p_slug: slug, p_code: code })).data as Promo | null) : null;
+};
+const trialWords = (days: number | undefined) => (days ? `${days} days free, then pay as you go.` : "");
+
+/** The base plan's buttons, then each tier's monthly and yearly ones. */
+function planRows(info: Info) {
+  const p = info.plans!;
+  const base = offered(p).map((plan) => ({ plan, label: info.tiers?.length ? `${p.tier ?? "Paid"}, ${PLAN_WORDS[plan].toLowerCase()}` : PLAN_WORDS[plan], price: money(centsOf(p, plan) ?? 0, p.currency), every: PLAN_EVERY[plan], perks: p.perks ?? [] }));
+  const tiers = (info.tiers ?? []).flatMap((t) =>
+    (["monthly", "yearly"] as const)
+      .filter((every) => (every === "monthly" ? t.monthly_cents : t.yearly_cents))
+      .map((every) => ({ plan: tierPick(t.id, every), label: `${t.name}, ${every}`, price: money((every === "monthly" ? t.monthly_cents : t.yearly_cents) ?? 0, p.currency), every: PLAN_EVERY[every], perks: t.perks })),
+  );
+  return [...base, ...tiers];
+}
 
 async function load(slug: string) {
   const db = serviceClient();
@@ -44,9 +73,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
     const canManage = !!(sub.data as { stripe_customer: string | null } | null)?.stripe_customer;
     return new Response(paidAlreadyPage(base, pubOf(info), { key, next, canManage }), { headers: NO_STORE });
   }
-  const p = info.plans!;
-  const list = plans.map((plan) => ({ plan, label: PLAN_WORDS[plan], price: money(centsOf(p, plan) ?? 0, p.currency), every: PLAN_EVERY[plan] }));
-  return new Response(upgradePage(base, pubOf(info), { plans: list, key, next, askEmail: !signed }), { headers: NO_STORE });
+  const promo = await codeOf(db, info.slug, new URL(request.url).searchParams.get("code"));
+  const code = promo ? { code: promo.code, words: couponWords(promo, (c) => money(c, info.plans!.currency)) } : null;
+  return new Response(upgradePage(base, pubOf(info), { plans: planRows(info), key, next, askEmail: !signed, trial: trialWords(info.plans!.trial_days), code }), { headers: NO_STORE });
 }
 
 type Who = { email: string; contact_id: string };
@@ -91,10 +120,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ pub
       const customer = (sub.data as { stripe_customer: string | null } | null)?.stripe_customer;
       return customer ? seeOther(await manageLink(stripe, account, customer, `${base}${next}`)) : seeOther(back);
     }
-    const plan = form.get("plan");
-    const price = isPlan(plan) ? priceOf(prices, plan) : null;
-    if (!isPlan(plan) || !price) return seeOther(back);
-    const url = await upgradeCheckout(stripe, account, { topic: info.topic_id, contact: who.contact_id, plan, price, email: who.email, successUrl: `${base}${withNote(next, "paid")}`, cancelUrl: back });
+    const pick = readPlanPick(form.get("plan"));
+    const tier = pick?.tier ? info.tiers?.find((t) => t.id === pick.tier) : null;
+    const price = !pick ? null : tier ? (pick.plan === "monthly" ? tier.stripe_monthly : tier.stripe_yearly) : isPlan(pick.plan) ? priceOf(prices, pick.plan) : null;
+    if (!pick || !price || (pick.tier && !tier)) return seeOther(back);
+    const promo = await codeOf(db, info.slug, form.get("code"));
+    const url = await upgradeCheckout(stripe, account, {
+      topic: info.topic_id,
+      contact: who.contact_id,
+      plan: pick.plan,
+      price,
+      email: who.email,
+      successUrl: `${base}${withNote(next, "paid")}`,
+      cancelUrl: back,
+      tier: tier?.id ?? null,
+      trialDays: prices.trial_days ?? 0,
+      promo: promo ? { id: promo.stripe_promo, code: promo.code } : null,
+    });
     return seeOther(url);
   } catch {
     return notice(STRIPE_DOWN, "Payments didn't answer", "Try again in a moment.", `<a class="btn" href="${esc(back)}">Back</a>`);

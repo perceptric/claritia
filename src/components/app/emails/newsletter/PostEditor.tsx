@@ -8,13 +8,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readEmailDoc, type EmailDoc } from "@/lib/design/email/doc";
 import { escapeAttr, escapeText, safeHref } from "@/lib/design/email/html";
-import { docToPage, pageToBlocks, pageToDoc, pageWords, type WNode } from "@/lib/newsletters/writerDoc";
+import { carried, docToPage, pageToBlocks, pageToDoc, pageWords, type WNode } from "@/lib/newsletters/writerDoc";
+import { NL_LABEL } from "@/lib/design/email/newsletterBlocks";
 import type { RewriteHow } from "@/lib/newsletters/tia";
 import { UserError } from "@/lib/errors";
 import { AlignLeft, ImageIcon, Link, ListIcon, Minus, QuoteIcon, Upload } from "../../../Icons";
 import { AiMark } from "../../Ai";
 import { askText } from "../../Dialogs";
 import { Button, errorText, postJson, type ViewProps } from "../../ui";
+import { Select } from "../../Select";
+import type { WriterAdd } from "./writerAdds";
 
 export type SaveState = "saved" | "saving" | "failed" | "conflict" | "sent";
 export type Draft = { id: string; name: string; subject: string; preheader: string; doc: EmailDoc; rev: number | null };
@@ -22,7 +25,7 @@ export type Draft = { id: string; name: string; subject: string; preheader: stri
 const SAVE_DELAY_MS = 800;
 const RETRY_MS = 3000;
 const WORDS_PER_MINUTE = 230;
-const KEEP_ATTRS = new Set(["href", "data-id", "data-kind", "data-level", "data-cite", "data-src", "data-alt", "data-url", "data-width", "data-align", "data-label", "data-full"]);
+const KEEP_ATTRS = new Set(["href", "data-id", "data-kind", "data-level", "data-cite", "data-src", "data-alt", "data-url", "data-width", "data-align", "data-label", "data-full", "data-block"]);
 // "Changed elsewhere" from the database when someone else saved first; any other words don't match.
 // https://regex101.com/?regex=Changed%20elsewhere&testString=Changed%20elsewhere
 const CONFLICT = /Changed elsewhere/i;
@@ -184,6 +187,8 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
   dirtyOnOpen?: boolean;
   /** Save through this in place of the email draft (a website page). */
   saveWith?: SaveWith;
+  /** The newsletter's own blocks for the Add menu (writerAdds.ts), read when it opens. */
+  adds?: () => Promise<WriterAdd[]>;
 }) {
   const { draft, session, ws } = props;
   const page = useRef<HTMLDivElement>(null);
@@ -277,6 +282,27 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
     insert(`<div contenteditable="false" data-kind="button" data-label="${escapeAttr(words)}" data-url="${escapeAttr(href)}" data-align="left"><span>${escapeText(words)}</span></div><p><br></p>`);
   };
   const addImage = (src: string) => insert(`<figure contenteditable="false" data-kind="image" data-src="${escapeAttr(src)}" data-alt="" data-align="center"><img src="${escapeAttr(src)}" alt=""></figure><p><br></p>`);
+  const [addMenu, setAddMenu] = useState<WriterAdd[] | null>(null);
+  const addRange = useRef<Range | null>(null);
+  const { adds } = props;
+  const openAdds = async () => {
+    if (!adds) return;
+    addRange.current = saveRange();
+    try {
+      setAddMenu(await adds());
+    } catch (e) {
+      setTia({ busy: false, error: errorText(e) });
+    }
+  };
+  const addBlock = (value: string) => {
+    const pick = addMenu?.find((a) => a.value === value);
+    setAddMenu(null);
+    const b = pick?.make();
+    if (!b) return;
+    restore(addRange.current);
+    if (b.type === "button") insert(`<div contenteditable="false" data-kind="button" data-label="${escapeAttr(b.label)}" data-url="${escapeAttr(b.url)}" data-align="left"><span>${escapeText(b.label)}</span></div><p><br></p>`);
+    else insert(`${carried(b, b.type === "newsletter" ? NL_LABEL[b.kind] : "Product", "title" in b ? b.title : undefined)}<p><br></p>`);
+  };
   const pickedRange = useRef<Range | null>(null);
   const upload = async (file: File | undefined) => {
     if (!file) return;
@@ -358,6 +384,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
     },
     { label: "Button", text: "Button", run: () => void addButton() },
     ...(props.subscribeUrl ? [{ label: "Subscribe button", text: "Subscribe", run: () => void addButton("Subscribe", props.subscribeUrl) }] : []),
+    ...(adds ? [{ label: "Add", text: "Add", run: () => void openAdds() }] : []),
   ];
 
   return (
@@ -395,6 +422,9 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
       />
       <div role="toolbar" aria-label="Formatting" className="sticky top-0 z-10 -mx-2 mt-2 flex flex-wrap items-center gap-0.5 rounded-sm bg-card px-2 py-1 shadow-chip">
         {tools.map((t, i) => (t === "|" ? <span key={i} aria-hidden="true" className="mx-1 h-4 w-px bg-line" /> : <ToolButton key={t.label} t={t} />))}
+        {addMenu ? (
+          <Select<string> value="" options={addMenu.map((a) => ({ value: a.value, label: a.label }))} onChange={addBlock} ariaLabel="Add" placeholder="Add" autoOpen onClose={() => setAddMenu(null)} className="h-8 w-[180px]" />
+        ) : null}
         <span aria-hidden="true" className="mx-1 h-4 w-px bg-line" />
         <span className="flex flex-wrap items-center gap-0.5">
           <span className="flex items-center px-1.5" title="Tia rewrites the words you select">
@@ -473,6 +503,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
             "[&_hr]:my-8 [&_hr]:border-0 [&_hr]:h-px [&_hr]:bg-line",
             "[&_figure]:my-6 [&_figure_img]:mx-auto [&_figure_img]:max-w-full [&_figure_img]:rounded-lg",
             "[&_[data-kind=button]]:my-5 [&_[data-kind=button]]:flex [&_[data-kind=button]]:cursor-pointer [&_[data-kind=button]_span]:rounded-full [&_[data-kind=button]_span]:bg-brand [&_[data-kind=button]_span]:px-5 [&_[data-kind=button]_span]:py-2.5 [&_[data-kind=button]_span]:text-[15px] [&_[data-kind=button]_span]:font-medium [&_[data-kind=button]_span]:text-on-brand",
+            "[&_[data-kind=block]]:my-5 [&_[data-kind=block]]:rounded-lg [&_[data-kind=block]]:bg-paper-deep [&_[data-kind=block]]:px-4 [&_[data-kind=block]]:py-3 [&_[data-kind=block]]:text-[13px] [&_[data-kind=block]]:text-body",
             "[&_[data-kind=locked]]:my-5 [&_[data-kind=locked]]:rounded-lg [&_[data-kind=locked]]:bg-paper-deep [&_[data-kind=locked]]:px-4 [&_[data-kind=locked]]:py-3 [&_[data-kind=locked]]:text-[13px] [&_[data-kind=locked]]:text-muted",
           ].join(" ")}
         />

@@ -67,9 +67,26 @@ export type PublicIssue = { id: string; at: string; subject: string; preheader: 
 
 /** The issue's own html as anyone may see it: no link to the web copy, no condition met, fallbacks for every merge
  * field, and the unsubscribe link pointed at the newsletter's home. */
-export function publicIssueHtml(html: string, home: string, address: string | null): string {
+// A Recommendations block's Join link (newsletterBlocks.ts): "{{join.0a1b…}}" with 32 hex digits matches; "{{join.x}}" doesn't.
+// https://regex101.com/?regex=%5C%7B%5C%7Bjoin%5C.(%5B0-9a-f%5D%7B32%7D)%5C%7D%5C%7D&testString=%7B%7Bjoin.0123456789abcdef0123456789abcdef%7D%7D
+const JOIN_TAG = /\{\{join\.([0-9a-f]{32})\}\}/g;
+// A Referral block's link: "{{referral_link}}" matches; "{{referral_count}}" doesn't.
+// https://regex101.com/?regex=%5C%7B%5C%7Breferral_link%5C%7D%5C%7D&testString=%7B%7Breferral_link%7D%7D
+const REFERRAL_TAG = /\{\{referral_link\}\}/g;
+// The newsletter's home at the end of its address: "/n/news" in "https://x.com/n/news"; nothing in "https://x.com".
+// https://regex101.com/?regex=%5C%2Fn%5C%2F%5B%5E%2F%5D%2B%24&testString=https%3A%2F%2Fx.com%2Fn%2Fnews
+const HOME_PART = /\/n\/[^/]+$/;
+
+/**
+ * The issue as a web page shows it. `vars` holds only `paid` ("yes" for a reader who pays for this post), so the
+ * part under a Paywall line shows to them; nothing else of a reader's is ever on the page. A Join in a
+ * Recommendations block opens that newsletter's page (/j/web), a Referral block's link the newsletter's home.
+ */
+export function publicIssueHtml(html: string, home: string, address: string | null, vars: { paid?: string } = {}): string {
   let out = stripWebLink(html);
-  out = applyConditions(out, {});
+  out = applyConditions(out, { paid: vars.paid === "yes" ? "yes" : "" });
+  const base = home.replace(HOME_PART, "");
+  out = out.replace(JOIN_TAG, (_, hex: string) => esc(`${base}/j/web/${hex}`)).replace(REFERRAL_TAG, esc(home));
   out = out.replace(/\{\{unsubscribe_url\}\}/g, esc(home)).replace(/\{\{company_address\}\}/g, esc((address ?? "").replace(/\s+/g, " ").trim()));
   return fillMerge(out, {});
 }
@@ -134,10 +151,10 @@ body{margin:0}
 </style>`;
 
 /** One issue as a web page: a slim line with the newsletter and the date, the issue as sent, then a subscribe card. */
-export function issuePage(base: string, pub: PublicPub, issue: PublicIssue, custom?: { foot: string; head: string; html?: string; top?: string; seo?: { title: string; description: string; image: string | null; url: string } }): string {
+export function issuePage(base: string, pub: PublicPub, issue: PublicIssue, custom?: { foot: string; head: string; html?: string; top?: string; paid?: boolean; seo?: { title: string; description: string; image: string | null; url: string } }): string {
   const home = `${base}${homePath(pub.slug)}`;
   const url = custom?.seo?.url ?? issueUrl(base, pub.slug, issue.subject, issue.id);
-  const body = custom?.html ?? publicIssueHtml(issue.html, home, issue.address);
+  const body = custom?.html ?? publicIssueHtml(issue.html, home, issue.address, { paid: custom?.paid ? "yes" : "" });
   const description = (custom?.seo?.description || issue.preheader || pub.description || `${issue.subject}, from ${pub.name}`).slice(0, 300);
   const rss = pub.rss_on === false ? null : `${base}${rssPath(pub.slug)}`;
   const head = metaTags({ title: `${custom?.seo?.title || issue.subject} · ${pub.name}`, description, url, image: custom?.seo?.image ?? pub.logo_url, type: "article", noindex: pub.noindex, rss }) + `<meta property="article:published_time" content="${esc(issue.at)}">${ISSUE_STYLE}${custom?.head ?? ""}`;

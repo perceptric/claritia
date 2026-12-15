@@ -13,6 +13,7 @@ import { change, dayWords, money, sourceWords } from "./data";
 import type { ShellProps } from "./Shell";
 import { StatsMore } from "./StatsMore";
 import { StarMix } from "./Stars";
+import { RevenueCard } from "./RevenueCard";
 
 type Span = "7" | "30" | "90";
 type Stats = {
@@ -132,6 +133,7 @@ export function StatsTab(props: ShellProps) {
               <p className="px-5 pb-5 text-[13.5px] text-muted">Nothing published in these {days} days.</p>
             )}
           </section>
+          <RevenueCard sb={sb} pub={pub} />
           <Sources sources={s.sources} />
           <StatsMore {...props} days={days} />
         </>

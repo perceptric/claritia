@@ -93,7 +93,9 @@ export function SubscribersTab(props: ShellProps) {
   const list = useQuery(readersKey(pub.topic_id, [status, stars, sort, limit, query]), async () =>
     must(await sb.rpc("publication_readers", { p_topic: pub.topic_id, p_q: query, p_status: status, p_stars_min: lo, p_stars_max: hi, p_sort: sort, p_limit: limit, p_offset: 0 })) as Page,
   );
-  const reload = () => (invalidate(`publication_readers:${pub.topic_id}`), invalidate(coldKey(pub.topic_id)), invalidate(homeKey(pub.topic_id)), props.reload());
+  // Readers whose last payment failed (204): a red tag in place of Paid until Stripe's retries go through.
+  const failed = useQuery(`publication_failed_payments:${pub.topic_id}`, async () => new Set(must(await sb.rpc("publication_failed_payments", { p_topic: pub.topic_id })) as string[]));
+  const reload = () => (invalidate(`publication_readers:${pub.topic_id}`), invalidate(coldKey(pub.topic_id)), invalidate(`publication_failed_payments:${pub.topic_id}`), invalidate(homeKey(pub.topic_id)), props.reload());
   const [busy, act] = useAct(reload);
   const reset = () => (setLimit(PAGE), setPicked([]));
 
@@ -173,7 +175,7 @@ export function SubscribersTab(props: ShellProps) {
                   <Td>
                     <span className="flex flex-wrap items-center gap-1">
                       <Badge tone={STATUS_TONE[r.status]}>{STATUS_WORDS[r.status]}</Badge>
-                      {r.paid ? <Badge tone="green">{r.plan === "gift" ? "Gift" : "Paid"}</Badge> : null}
+                      {failed.data?.has(r.contact_id) ? <Badge tone="red">Payment failed</Badge> : r.paid ? <Badge tone="green">{r.plan === "gift" ? "Gift" : "Paid"}</Badge> : null}
                     </span>
                   </Td>
                   <Td>

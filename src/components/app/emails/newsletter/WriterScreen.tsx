@@ -15,6 +15,8 @@ import { Button, ErrorNote, errorText, invalidate, Loading, must, Page, postJson
 import { origin, overviewKey } from "../newsletterParts";
 import { PostEditor, SaveNote, type Draft, type SaveState } from "./PostEditor";
 import { postsKey } from "./data";
+import { WelcomeSeries } from "./WelcomeSeries";
+import { writerAdds } from "./writerAdds";
 import type { ShellProps } from "./Shell";
 
 type Row = { id: string; name: string; subject: string; preheader: string | null; doc: unknown; status: string; draft_rev: number | null; group_id: string | null; ab_of?: string | null };
@@ -94,6 +96,7 @@ export function WriterScreen(props: ShellProps & { post: string }) {
           onState={onState}
           onReady={onReady}
           dirtyOnOpen={draft.subject !== r.subject}
+          adds={() => writerAdds(sb, pub.topic_id, pub.slug)}
         />
       ) : (
         <Canvased props={props} row={r} />
@@ -110,8 +113,10 @@ export function WelcomeScreen(props: ShellProps) {
   const { sb, ws, pub, navigate, session } = props;
   const base = `newsletters/${pub.topic_id}`;
   const wf = useQuery(`publication_welcome:${pub.topic_id}:${pub.welcome_workflow ?? ""}`, async () => must(await sb.rpc("publication_welcome", { p_topic: pub.topic_id })) as Welcome);
-  const mail = useQuery(wf.data ? `welcome_email:${wf.data.id}` : null, async () => must(await sb.from("emails").select(COLUMNS).eq("workflow_id", wf.data!.id).eq("kind", "journey").order("created_at").limit(1).maybeSingle()) as Row | null, { staleMs: 0 });
+  const [step, setStep] = useState<string | null>(null);
+  const mail = useQuery(wf.data && step ? `welcome_email:${wf.data.id}:${step}` : null, async () => must(await sb.from("emails").select(COLUMNS).eq("workflow_id", wf.data!.id).eq("step_id", step!).eq("kind", "journey").maybeSingle()) as Row | null, { staleMs: 0 });
   const { save, onState, flush, onReady } = useSaveState();
+  const pick = useCallback((next: string) => void flush.current().then(() => setStep(next)), [flush]);
   const [edited, setEdited] = useState(false);
   const onWelcomeState = useCallback(
     (state: SaveState, words: number) => {
@@ -201,10 +206,22 @@ export function WelcomeScreen(props: ShellProps) {
       }
     >
       <ErrorNote message={error} onClose={() => setError("")} />
-      {!mail.loaded ? <Loading /> : null}
-      {mail.loaded && !r ? <ErrorNote message="This welcome workflow has no email yet. Add one in the workflow." /> : null}
+      <WelcomeSeries
+        sb={sb}
+        ws={ws.id}
+        topic={pub.topic_id}
+        wfId={wf.data.id}
+        picked={step}
+        onPick={pick}
+        onSaved={() => {
+          setEdited(true);
+          mail.reload();
+        }}
+      />
+      {step && !mail.loaded ? <Loading /> : null}
+      {step && mail.loaded && !r ? <ErrorNote message="This welcome workflow has no email yet. Add one in the workflow." /> : null}
       {r && canWrite(readEmailDoc(r.doc)) ? (
-        <PostEditor {...props} draft={toDraft(r)} titleLabel="Subject" subtitleLabel="Preview text" onSent={() => mail.reload()} onState={onWelcomeState} onReady={onReady} />
+        <PostEditor key={r.id} {...props} draft={toDraft(r)} titleLabel="Subject" subtitleLabel="Preview text" onSent={() => mail.reload()} onState={onWelcomeState} onReady={onReady} />
       ) : null}
       {r && !canWrite(readEmailDoc(r.doc)) ? <Canvased props={props} row={r} /> : null}
     </Page>

@@ -5,6 +5,7 @@
 // and share, and a LinkedIn post Tia drafts from it.
 
 import { useEffect, useMemo, useState } from "react";
+import { paywallGate } from "@/lib/design/email/newsletterBlocks";
 import { readEmailDoc } from "@/lib/design/email/doc";
 import { sendCheck } from "@/lib/emails/sendCheck";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
@@ -30,7 +31,7 @@ import { noFilter } from "@/lib/newsletters/readers";
 import { PostSiteSheet } from "./SitePages";
 
 type Row = { id: string; subject: string; preheader: string | null; doc: unknown; status: string; html: string | null };
-type Settings = { audience: Audience; web_read: WebRead; comments: CommentsMode; published_at: string | null } | null;
+type Settings = { audience: Audience; web_read: WebRead; comments: CommentsMode; published_at: string | null; min_tier?: string | null } | null;
 type Sender = { from_name: string | null; from_email: string | null; domains: { domain: string }[] };
 type When = "now" | "later";
 
@@ -87,7 +88,10 @@ export function PublishScreen(props: ShellProps & { post: string }) {
   const { sb, ws, pub, navigate, session, post } = props;
   const base = `newsletters/${pub.topic_id}`;
   const row = useQuery(`post_publish:${post}`, async () => must(await sb.from("emails").select(ROW_COLUMNS).eq("id", post).maybeSingle()) as Row | null, { staleMs: 0 });
-  const settings = useQuery(`post_settings:${post}`, async () => must(await sb.from("posts").select("audience, web_read, comments, published_at").eq("email_id", post).maybeSingle()) as Settings, { staleMs: 0 });
+  const settings = useQuery(`post_settings:${post}`, async () => must(await sb.from("posts").select("audience, web_read, comments, published_at, min_tier").eq("email_id", post).maybeSingle()) as Settings, { staleMs: 0 });
+  // A post for a tier and up (204): the tiers above the base plan, read when the newsletter has any.
+  const tiers = useQuery(`publication_tiers:${pub.topic_id}`, async () => (must(await sb.from("publication_tiers").select("id, name").eq("topic_id", pub.topic_id).order("rank")) ?? []) as { id: string; name: string }[]);
+  const [minTier, setMinTier] = useState<string | null>(null);
   const home = useQuery(homeKey(pub.topic_id), async () => must(await sb.rpc("publication_home", { p_topic: pub.topic_id })) as HomeNumbers);
   const sender = useQuery(`email_sender:${ws.id}`, async () => must(await sb.rpc("email_sender_options", { p_ws: ws.id })) as Sender);
   const kits = useQuery(`email_canvas_kits:${ws.id}`, async () => (must(await kitsBrandFirst(sb, ws.id, "id, tokens, logo_url, design")) ?? []) as CanvasKit[]);
@@ -164,10 +168,12 @@ export function PublishScreen(props: ShellProps & { post: string }) {
   }
   if (r.status !== "draft") return <Moved to={`${base}/live/${r.id}`} navigate={navigate} />;
 
+  const tier = minTier ?? s?.min_tier ?? "";
   const go = async () => {
     setBusy("go");
     setError("");
     try {
+      if (tiers.data?.length) must(await sb.rpc("post_settings_save", { p_email: r.id, p_values: { min_tier: tier } }));
       await postJson(session, "/api/newsletters/publish", {
         topicId: pub.topic_id,
         emailId: r.id,
@@ -215,6 +221,12 @@ export function PublishScreen(props: ShellProps & { post: string }) {
             </div>
             {web ? null : <Narrow {...props} audience={pick.audience} value={filter} onChange={setFilter} />}
           </Group>
+          {paidOn && tiers.data?.length ? (
+            <Group title="Paid tier">
+              <Select<string> ariaLabel="Paid tier" value={tier} onChange={setMinTier} options={[{ value: "", label: "Any paid plan" }, ...tiers.data.map((t) => ({ value: t.id, label: `${t.name} and up` }))]} className="h-9 max-w-[260px] rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input" />
+              {tier && !web && !paywallGate(doc).size ? <p className="text-[12.5px] text-butter">Add a Paywall line, or lower tiers get the whole post.</p> : null}
+            </Group>
+          ) : null}
           {paidOn ? (
             <Group title="Who can read it on the site">
               <Segmented label="Who can read it on the site" size="sm" value={pick.webRead} onChange={setWebRead} options={[{ value: "everyone", label: "Everyone" }, { value: "paid", label: "Paid readers" }]} />
