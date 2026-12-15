@@ -20,6 +20,7 @@ import { ToolIntro } from "../ToolIntro";
 import { BrandSettings } from "../views/BrandSettings";
 import { FillsFrom, ImportHistory } from "./AudienceParts";
 import { ImportSheet } from "./ImportSheet";
+import { AudienceSetup } from "./AudienceSetup";
 import { CheckTag, ListCheckBar } from "./ListCheck";
 import { ColumnsMenu, EditCell, PersonSheet, useColumns, type EditField, type PersonRow } from "./AudienceTable";
 import { EmailCanvasPage, UNGROUPED } from "./canvas/EmailCanvasPage";
@@ -700,6 +701,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
       count={total.data}
       actions={
         <span className="flex flex-wrap items-center gap-2">
+          <AudienceSetup sb={sb} ws={ws.id} />
           <Button variant="ghost" onClick={() => setSheet({ person: null })}>
             <Plus size={14} /> Add person
           </Button>

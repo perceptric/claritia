@@ -1,17 +1,18 @@
 "use client";
 
 // A newsletter's Settings (docs/newsletter-v3-plan.md, Screens): name, address, logo, double opt-in with the confirm
-// email's words, what happens after signup, the preference page, the welcome email, and Remove.
+// email's words, what happens after signup, the preference page, cold readers (v4 K7: after how many days without
+// an open a reader is cold, and Skip cold readers on every send), the welcome email, and Remove.
 
 import { useState } from "react";
 import { confirmEmail, confirmSubjectDefault, confirmTextDefault } from "@/lib/newsletters/confirm";
 import { homePath } from "@/lib/newsletters/paths";
 import { askConfirm } from "../../Dialogs";
 import { toast } from "../../Toaster";
-import { Button, ErrorNote, errorText, Field, Input, invalidate, must, Segmented } from "../../ui";
+import { Button, ErrorNote, errorText, Field, Input, invalidate, must, NumberField, Segmented, useQuery } from "../../ui";
 import { LogoUpload, SwitchRow, TEXTAREA } from "../Newsletters";
 import { Card, origin, overviewKey } from "../newsletterParts";
-import { homeKey } from "./data";
+import { coldKey, homeKey, type ColdInfo } from "./data";
 import { tabPath, type ShellProps } from "./Shell";
 
 const NAME_MAX = 80;
@@ -20,6 +21,8 @@ const AFTER_MAX = 300;
 const URL_MAX = 1000;
 const SUBJECT_MAX = 200;
 const TEXT_MAX = 1000;
+const COLD_MIN = 30;
+const COLD_MAX = 365;
 
 function startValues(pub: ShellProps["pub"]) {
   const after = pub.after_signup ?? { kind: "message" };
@@ -133,6 +136,7 @@ export function SettingsTab(props: ShellProps) {
         ) : null}
         <SwitchRow label="List on the preference page" on={v.on_preferences} onChange={(x) => set("on_preferences", x)} />
       </Card>
+      <ColdSettings {...props} />
       <Card title="Welcome email">
         <div className="flex flex-wrap items-center gap-3">
           <p className="min-w-0 flex-1 text-[13px] text-muted">{pub.welcome_status === "live" ? "On" : "Off"}</p>
@@ -150,5 +154,47 @@ export function SettingsTab(props: ShellProps) {
         </div>
       </Card>
     </>
+  );
+}
+
+/** Cold readers: the window and Skip cold readers, saved on their own (owners). */
+function ColdSettings({ sb, pub }: ShellProps) {
+  const cold = useQuery(coldKey(pub.topic_id), async () => must(await sb.rpc("publication_cold", { p_topic: pub.topic_id })) as ColdInfo);
+  const c = cold.data;
+  const [days, setDays] = useState<number | null>(null);
+  const [skip, setSkip] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (!c) return null;
+  const d = days ?? c.cold_days;
+  const k = skip ?? c.skip_cold;
+  const dirty = d !== c.cold_days || k !== c.skip_cold;
+  const save = async () => {
+    setBusy(true);
+    try {
+      must(await sb.rpc("publication_cold_save", { p_topic: pub.topic_id, p_cold_days: d, p_skip_cold: k }));
+      invalidate(coldKey(pub.topic_id));
+      setDays(null);
+      setSkip(null);
+      toast("Saved");
+    } catch (e) {
+      toast({ text: errorText(e), tone: "error" });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Card title="Cold readers">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-body">
+        <span>Cold after</span>
+        <NumberField value={d} onChange={setDays} min={COLD_MIN} max={COLD_MAX} label="Days without an open" className="w-[110px]" />
+        <span>days without an open</span>
+      </div>
+      <SwitchRow label="Skip cold readers on every send" on={k} onChange={setSkip} />
+      {dirty ? (
+        <Button size="sm" className="self-start" onClick={() => void save()} busy={busy}>
+          Save
+        </Button>
+      ) : null}
+    </Card>
   );
 }

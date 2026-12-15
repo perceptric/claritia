@@ -22,6 +22,8 @@ import { IssueChecks } from "../IssueChecks";
 import { copyText, n, overviewKey } from "../newsletterParts";
 import { homeKey, postsKey, whenWords, type HomeNumbers } from "./data";
 import type { ShellProps } from "./Shell";
+import { Narrow } from "./Narrow";
+import { noFilter } from "@/lib/newsletters/readers";
 
 type Row = { id: string; subject: string; preheader: string | null; doc: unknown; status: string; html: string | null };
 type Settings = { audience: Audience; web_read: WebRead; comments: CommentsMode; published_at: string | null } | null;
@@ -92,6 +94,7 @@ export function PublishScreen(props: ShellProps & { post: string }) {
   const [day, setDay] = useState(() => isoDay(new Date(Date.now() + DAY_MS)));
   const [time, setTime] = useState("09:00");
   const [fromName, setFromName] = useState<string | null>(null);
+  const [filter, setFilter] = useState(noFilter);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const r = row.data;
@@ -161,6 +164,7 @@ export function PublishScreen(props: ShellProps & { post: string }) {
         sendAt: sendAt ? sendAt.toISOString() : null,
         fromName: name.trim(),
         fromEmail,
+        filter: web ? null : filter,
       });
       invalidate(postsKey(pub.topic_id));
       invalidate(homeKey(pub.topic_id));
@@ -194,6 +198,7 @@ export function PublishScreen(props: ShellProps & { post: string }) {
               <Choice on={pick.audience === "paid"} title="Paid readers only" note={paidOn ? `${n(h?.paid ?? 0)} paid` : "Turn on paid posts in Grow"} disabled={!paidOn} onPick={() => setAudience("paid")} />
               <Choice on={web} title="Nobody, publish to the site only" onPick={() => setAudience("web")} />
             </div>
+            {web ? null : <Narrow {...props} audience={pick.audience} value={filter} onChange={setFilter} />}
           </Group>
           {paidOn ? (
             <Group title="Who can read it on the site">
