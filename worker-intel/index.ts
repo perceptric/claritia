@@ -32,6 +32,7 @@ import { domainMoves } from "./jobs/domainMoves.ts";
 import { pgRpc } from "./rpc.ts";
 import { runTips, tipsCover } from "../src/lib/tips/send.ts";
 import { abPick } from "./jobs/abPick.ts";
+import { postResend, sendSlot } from "./jobs/postSend.ts";
 import { listCheck } from "./jobs/listCheck.ts";
 import { adsAudienceSync, adsSync } from "./jobs/ads.ts";
 import { systemLookup } from "../src/lib/email/check.ts";
@@ -76,6 +77,8 @@ const handlers = {
   ads_sync: adsSync(rpc),
   ads_audience_sync: adsAudienceSync(rpc),
   ab_pick: abPick(rpc),
+  send_slot: sendSlot(rpc),
+  post_resend: postResend(rpc),
   // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Settings › Sending offers the move (docs/ses-plan.md).
   domain_check: domainCheck(rpc, resend, undefined, { ses, sesNew: sesMoveOn() }),
   domain_remove: domainRemove(pool, resend, { ses }),

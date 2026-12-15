@@ -173,7 +173,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       : wfId
       ? await q.eq("kind", "journey").eq("workflow_id", wfId).order("group_position")
       : ungrouped
-        ? await q.eq("kind", "broadcast").neq("status", "archived").is("group_id", null).order("updated_at", { ascending: false }).limit(300)
+        ? await q.eq("kind", "broadcast").neq("status", "archived").is("group_id", null).is("ab_of", null).order("updated_at", { ascending: false }).limit(300)
         : await q.eq("kind", "broadcast").neq("status", "archived").eq("group_id", groupId).order("group_position").order("created_at");
     return (must(r) ?? []) as unknown as CanvasRow[];
   }
@@ -1006,7 +1006,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const addMenu = (anchor: HTMLElement) => {
     const loose = ungrouped ? [] : null;
     void (async () => {
-      const others = loose ?? ((must(await sb.from("emails").select("id, name, status").eq("workspace_id", ws.id).eq("kind", "broadcast").is("group_id", null).neq("status", "archived").order("updated_at", { ascending: false }).limit(30)) ?? []) as { id: string; name: string; status: string }[]);
+      const others = loose ?? ((must(await sb.from("emails").select("id, name, status").eq("workspace_id", ws.id).eq("kind", "broadcast").is("group_id", null).neq("status", "archived").is("ab_of", null).order("updated_at", { ascending: false }).limit(30)) ?? []) as { id: string; name: string; status: string }[]);
       setMenu({
         anchor,
         items: [

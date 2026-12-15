@@ -17,8 +17,9 @@ import { PostEditor, SaveNote, type Draft, type SaveState } from "./PostEditor";
 import { postsKey } from "./data";
 import type { ShellProps } from "./Shell";
 
-type Row = { id: string; name: string; subject: string; preheader: string | null; doc: unknown; status: string; draft_rev: number | null; group_id: string | null };
+type Row = { id: string; name: string; subject: string; preheader: string | null; doc: unknown; status: string; draft_rev: number | null; group_id: string | null; ab_of?: string | null };
 const COLUMNS = "id, name, subject, preheader, doc, status, draft_rev, group_id";
+const POST_COLUMNS = `${COLUMNS}, ab_of`;
 
 const toDraft = (r: Row, title = ""): Draft => ({ id: r.id, name: r.name, subject: r.subject || title, preheader: r.preheader ?? "", doc: readEmailDoc(r.doc), rev: r.draft_rev });
 
@@ -51,7 +52,7 @@ function Canvased({ props, row }: { props: ShellProps; row: Row }) {
 export function WriterScreen(props: ShellProps & { post: string }) {
   const { sb, pub, navigate, post } = props;
   const base = `newsletters/${pub.topic_id}`;
-  const row = useQuery(`post_draft:${post}`, async () => must(await sb.from("emails").select(COLUMNS).eq("id", post).maybeSingle()) as Row | null, { staleMs: 0 });
+  const row = useQuery(`post_draft:${post}`, async () => must(await sb.from("emails").select(POST_COLUMNS).eq("id", post).maybeSingle()) as Row | null, { staleMs: 0 });
   const { save, onState, flush, onReady } = useSaveState();
   const [moving, setMoving] = useState(false);
   const title = typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("title") ?? "");
@@ -60,18 +61,20 @@ export function WriterScreen(props: ShellProps & { post: string }) {
   if (!row.loaded) return <Loading />;
   if (row.error) return <ErrorNote message={row.error} onRetry={row.reload} />;
   if (!r) return <ErrorNote message="This post was deleted." />;
-  if (r.status !== "draft") return <Moved to={r.status === "scheduled" ? `${base}/publish/${r.id}` : `${base}/issues/${r.id}`} navigate={navigate} />;
+  // Version B of a content test (207) goes back to its post's Publish step.
+  const publishOf = r.ab_of ?? r.id;
+  if (r.status !== "draft") return <Moved to={r.status === "scheduled" || r.ab_of ? `${base}/publish/${publishOf}` : `${base}/issues/${r.id}`} navigate={navigate} />;
   const draft = toDraft(r, title);
   const next = async () => {
     setMoving(true);
     await flush.current();
     invalidate(postsKey(pub.topic_id));
-    navigate("emails", `${base}/publish/${r.id}`);
+    navigate("emails", `${base}/publish/${publishOf}`);
   };
   return (
     <Page
-      title={r.subject || "New post"}
-      back={back}
+      title={r.ab_of ? "Version B" : r.subject || "New post"}
+      back={r.ab_of ? { label: "Publish", onClick: () => navigate("emails", `${base}/publish/${publishOf}`) } : back}
       actions={
         <>
           <SaveNote state={save.state} words={save.words} />
