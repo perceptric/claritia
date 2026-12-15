@@ -13,7 +13,6 @@ import { askConfirm } from "../../Dialogs";
 import { Sheet } from "../../Sheet";
 import { toast } from "../../Toaster";
 import { Badge, Button, Checkbox, Empty, ErrorNote, errorText, Field, Input, invalidate, Loading, must, NumberField, Segmented, Stat, Toggle, useQuery } from "../../ui";
-import { TEXTAREA } from "../Newsletters";
 import { Card, copyText, origin } from "../newsletterParts";
 import type { ShellProps } from "./Shell";
 
