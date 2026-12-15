@@ -2,7 +2,7 @@
 // <claritia-form> or <claritia-book> element in the mode picked. The element reads these attributes
 // (src/lib/forms/element.ts, src/lib/meetings/bookElement.ts). Runs in the browser and on the server.
 
-export type FormMode = "inline" | "full" | "popup" | "slider" | "popover" | "sidetab";
+export type FormMode = "inline" | "full" | "popup" | "slider" | "popover" | "sidetab" | "sticky";
 export type Opens = "click" | "10" | "30" | "exit";
 
 export type FormEmbed = {
@@ -13,6 +13,8 @@ export type FormEmbed = {
   size?: "s" | "m" | "l";
   /** Slider: which side it comes from. */
   side?: "left" | "right";
+  /** Sticky bar: along the top or the bottom edge (docs/v4-kd.md). */
+  place?: "top" | "bottom";
   /** The button text for a click (popup, slider) and the side tab's text. */
   text?: string;
   /** Popover: its icon and the short note beside it. */
@@ -71,6 +73,11 @@ export function formEmbedCode(origin: string, formId: string, o: FormEmbed): str
       break;
     case "sidetab":
       attrs.push(`side-tab="${safe(o.text || "Contact us", 40)}"`);
+      break;
+    case "sticky":
+      // A bar along an edge: it shows by itself (at once when nothing else is picked) and stays as on a computer.
+      attrs.push(`sticky="${o.place === "top" ? "top" : "bottom"}"`, `popup="${opens === "click" ? "delay:0" : popupAttr}"`);
+      if (o.once) attrs.push("once");
       break;
   }
   if ((o.mode === "popup" || o.mode === "slider") && opens === "click") button = `\n<button data-claritia-open="${id}">${safe(o.text || "Open the form")}</button>`;

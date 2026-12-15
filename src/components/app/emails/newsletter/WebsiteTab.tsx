@@ -1,17 +1,21 @@
 "use client";
 
 // A newsletter's Website (docs/newsletter-v3-plan.md, Screens): the site's address, archive on/off, hide from search,
-// RSS, the about text and byline, and the question readers answer after they sign up.
+// RSS, the about text and byline, and the question readers answer after they sign up. v4 (docs/v4-kd.md) adds
+// Design, Pages, Posts, Domain and Report beside General.
 
 import { useState } from "react";
 import { homePath, rssPath } from "@/lib/newsletters/paths";
 import { Copy, ExternalLink, Plus, X } from "../../../Icons";
 import { toast } from "../../Toaster";
-import { Button, ErrorNote, errorText, Field, Input, invalidate, Loading, must, Toggle, useQuery } from "../../ui";
+import { Button, ErrorNote, errorText, Field, Input, invalidate, Loading, must, Segmented, Toggle, useQuery } from "../../ui";
 import { SwitchRow, TEXTAREA } from "../Newsletters";
 import { Card, copyText, origin, overviewKey } from "../newsletterParts";
 import { homeKey } from "./data";
 import type { ShellProps } from "./Shell";
+import { SiteDesign, siteKey, useSite } from "./SiteDesign";
+import { SiteDomain, SiteReport } from "./SiteDomain";
+import { SitePages, SitePosts } from "./SitePages";
 
 type Question = { q: string; options: string[] };
 type More = { byline: string; signup_question: Question | null };
@@ -25,13 +29,50 @@ const MIN_ANSWERS = 2;
 const MAX_ANSWERS = 8;
 const STARTER: Question = { q: "", options: ["", ""] };
 
+type Part = "general" | "design" | "pages" | "posts" | "domain" | "report";
+const PARTS: { value: Part; label: string }[] = [
+  { value: "general", label: "General" },
+  { value: "design", label: "Design" },
+  { value: "pages", label: "Pages" },
+  { value: "posts", label: "Posts" },
+  { value: "domain", label: "Domain" },
+  { value: "report", label: "Report" },
+];
+
 export function WebsiteTab(props: ShellProps) {
+  const [part, setPart] = useState<Part>("general");
+  const site = useSite(props);
+  const saved = () => {
+    invalidate(siteKey(props.pub.topic_id));
+    site.reload();
+  };
+  const needsSite = part !== "general" && part !== "report";
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Website</h2>
+        <div className="max-w-full overflow-x-auto">
+          <Segmented value={part} options={PARTS} onChange={setPart} label="Website" size="sm" />
+        </div>
+      </div>
+      {part === "general" ? <General {...props} /> : null}
+      {needsSite && site.error ? <ErrorNote message={site.error} onRetry={site.reload} /> : null}
+      {needsSite && !site.data && !site.error ? <Loading /> : null}
+      {part === "design" && site.data ? <SiteDesign {...props} site={site.data} onSaved={saved} /> : null}
+      {part === "pages" && site.data ? <SitePages {...props} site={site.data} onSaved={saved} /> : null}
+      {part === "posts" && site.data ? <SitePosts {...props} site={site.data} onSaved={saved} /> : null}
+      {part === "domain" && site.data ? <SiteDomain {...props} site={site.data} onSaved={saved} /> : null}
+      {part === "report" ? <SiteReport {...props} /> : null}
+    </>
+  );
+}
+
+function General(props: ShellProps) {
   const { sb, pub } = props;
   const more = useQuery(moreKey(pub.topic_id), async () => must(await sb.from("publications").select("byline, signup_question").eq("topic_id", pub.topic_id).single()) as More);
   const site = `${origin()}${homePath(pub.slug)}`;
   return (
     <>
-      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">Website</h2>
       <Card title="Address">
         <div className="flex flex-wrap items-center gap-2">
           <span className="min-w-0 flex-1 truncate text-[13.5px] text-ink" title={site}>

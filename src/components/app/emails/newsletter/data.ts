@@ -14,7 +14,7 @@ export type PostRow = {
   state: PostState;
   at: string | null;
   audience: Audience;
-  web_read: "everyone" | "paid";
+  web_read: "everyone" | "subscribers" | "paid";
   comments: "everyone" | "paid" | "off";
   hidden: boolean;
   views: number;

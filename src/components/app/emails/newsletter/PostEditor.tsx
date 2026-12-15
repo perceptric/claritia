@@ -68,7 +68,10 @@ const paragraphsHtml = (text: string) =>
     .map((p) => `<p>${escapeText(p.trim()).split("\n").join("<br>")}</p>`)
     .join("");
 
-function useDraftSave({ sb, ws }: Pick<ViewProps, "sb" | "ws">, draft: Draft, onSent: () => void) {
+/** Saves somewhere other than an email draft (a website page, v4 K12): the same fields, its own call. */
+export type SaveWith = (now: Omit<Draft, "id" | "rev">) => Promise<{ error: { message: string } | null }>;
+
+function useDraftSave({ sb, ws }: Pick<ViewProps, "sb" | "ws">, draft: Draft, onSent: () => void, saveWith?: SaveWith) {
   const [state, setState] = useState<SaveState>("saved");
   const rev = useRef(draft.rev);
   const timer = useRef(0);
@@ -86,7 +89,7 @@ function useDraftSave({ sb, ws }: Pick<ViewProps, "sb" | "ws">, draft: Draft, on
     const now = latest.current();
     setState("saving");
     flying.current = (async () => {
-      const r = await sb.rpc("email_draft_save", { p_ws: ws.id, p_id: draft.id, p_name: now.name, p_subject: now.subject, p_preheader: now.preheader, p_doc: now.doc, ...(rev.current !== null ? { p_rev: rev.current } : {}) });
+      const r = saveWith ? await saveWith(now) : await sb.rpc("email_draft_save", { p_ws: ws.id, p_id: draft.id, p_name: now.name, p_subject: now.subject, p_preheader: now.preheader, p_doc: now.doc, ...(rev.current !== null ? { p_rev: rev.current } : {}) });
       if (!r.error) {
         if (rev.current !== null) rev.current += 1;
         setState(dirty.current ? "saving" : "saved");
@@ -105,7 +108,7 @@ function useDraftSave({ sb, ws }: Pick<ViewProps, "sb" | "ws">, draft: Draft, on
     await flying.current;
     flying.current = null;
     if (dirty.current) timer.current = window.setTimeout(() => void run(), SAVE_DELAY_MS);
-  }, [sb, ws.id, draft.id, onSent]);
+  }, [sb, ws.id, draft.id, onSent, saveWith]);
   const change = useCallback(
     (read: () => Omit<Draft, "id" | "rev">) => {
       latest.current = read;
@@ -179,6 +182,8 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
   onReady?: (flush: () => Promise<void>) => void;
   /** The draft opened with words not saved yet (a Tia idea's title): save them. */
   dirtyOnOpen?: boolean;
+  /** Save through this in place of the email draft (a website page). */
+  saveWith?: SaveWith;
 }) {
   const { draft, session, ws } = props;
   const page = useRef<HTMLDivElement>(null);
@@ -191,7 +196,7 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & {
   const [suggestion, setSuggestion] = useState<Suggestion>(null);
   const [picking, setPicking] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
-  const saver = useDraftSave(props, draft, props.onSent);
+  const saver = useDraftSave(props, draft, props.onSent, props.saveWith);
   const fields = useRef({ subject, preheader });
   fields.current = { subject, preheader };
   const { onState, onReady } = props;

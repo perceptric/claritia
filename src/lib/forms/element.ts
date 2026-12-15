@@ -106,6 +106,7 @@ const STYLES = `
 .pop.sd.lf{justify-content:flex-start}
 .pop.sd .pbox{max-width:min(520px,100vw);height:100%;max-height:none;border-radius:0;animation:clr-in-r .32s cubic-bezier(.22,1,.36,1)}
 .pop.sd.lf .pbox{animation-name:clr-in-l}
+.pop.st{inset:auto 0 0 0;background:none;padding:0;display:block;overflow:visible}.pop.st.tp{inset:0 0 auto 0}.pop.st .pbox{max-width:none;max-height:min(50vh,360px);padding:14px 48px 14px 20px;box-shadow:0 -8px 24px rgba(0,0,0,.12)}
 .pop.pv{inset:auto 20px 88px auto;background:none;padding:0;display:block;width:min(380px,calc(100vw - 40px));overflow:visible}
 .pop.pv .pbox{border-radius:16px;box-shadow:0 16px 40px rgba(0,0,0,.2);max-height:min(620px,calc(100vh - 120px));padding:24px;animation:clr-up .2s cubic-bezier(.22,1,.36,1)}
 .lc{all:initial;position:fixed;z-index:2147483645;cursor:pointer;font-family:var(--clr-font);background:var(--clr-btn-bg,var(--clr-accent));color:var(--clr-btn-text,#fff);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.18)}
@@ -1426,6 +1427,7 @@ export class ClaritiaForm extends Base {
    *   popover                      a round button in the corner opens a small form above it; icon="chat|calendar|
    *                                form|logo", note="Questions?"
    *   side-tab="Contact us"        a tab on the right edge opens it from the right
+   *   sticky="top|bottom"          a bar along that edge, with popup="delay:0" to show at once (never full screen)
    * On a phone each fills the screen, unless mobile="keep". `full` (no popup) fills the page.
    */
   private opened = false;
@@ -1468,7 +1470,7 @@ export class ClaritiaForm extends Base {
   }
 
   private get floating() {
-    return ["popup", "popover", "slider", "side-tab"].some((a) => this.hasAttribute(a));
+    return ["popup", "popover", "slider", "side-tab", "sticky"].some((a) => this.hasAttribute(a));
   }
   private put(...nodes: Node[]) {
     // The second part's styles stay with every draw once it's loaded.
@@ -1480,9 +1482,10 @@ export class ClaritiaForm extends Base {
     close.addEventListener("click", () => this.toggle(false));
     const box = el("div", { class: "pbox", role: "dialog", "aria-modal": "true" }, close, ...nodes.filter((n) => n !== style));
     const side = this.getAttribute("slider");
-    const kind = this.hasAttribute("popover") ? "pv" : side !== null || this.hasAttribute("side-tab") ? `sd${side === "left" ? " lf" : ""}` : this.hasAttribute("slide") ? "sl" : "";
+    const sticky = this.getAttribute("sticky");
+    const kind = sticky !== null ? `st${sticky === "top" ? " tp" : ""}` : this.hasAttribute("popover") ? "pv" : side !== null || this.hasAttribute("side-tab") ? `sd${side === "left" ? " lf" : ""}` : this.hasAttribute("slide") ? "sl" : "";
     const size = /^[sml]$/.test(this.getAttribute("size") ?? "") ? ` sz-${this.getAttribute("size")}` : "";
-    const phone = this.getAttribute("mobile") === "keep" ? "" : " mf";
+    const phone = this.getAttribute("mobile") === "keep" || sticky !== null ? "" : " mf";
     const pop = el("div", { class: `pop${kind ? ` ${kind}` : ""}${size}${phone}`, ...(this.opened ? {} : { hidden: true }) }, box);
     pop.addEventListener("click", (e) => e.target === pop && this.toggle(false));
     this.root.replaceChildren(...(style ? [style] : []), pop, ...this.launcher());
@@ -2537,7 +2540,7 @@ export class ClaritiaForm extends Base {
     if ((VIA as readonly string[]).includes(via)) return via;
     if (embedFrame()) return "inline";
     if (this.hasAttribute("hosted")) return "link";
-    return ["full", "slider", "popup", "popover", "side-tab"].find((a) => this.hasAttribute(a))?.replace("-", "") ?? "inline";
+    return ["full", "sticky", "slider", "popup", "popover", "side-tab"].find((a) => this.hasAttribute(a))?.replace("-", "") ?? "inline";
   }
 
   /** The first field that needs a code typed before the form sends, and what it was sent to. */

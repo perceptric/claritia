@@ -10,7 +10,7 @@ import { sendCheck } from "@/lib/emails/sendCheck";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
 import type { Audience, CommentsMode, WebRead } from "@/lib/newsletters/publish";
 import { issuePath } from "@/lib/newsletters/paths";
-import { Check, Copy, ExternalLink } from "../../../Icons";
+import { Check, Copy, ExternalLink, Globe } from "../../../Icons";
 import { AiMark, AiTag } from "../../Ai";
 import { askConfirm } from "../../Dialogs";
 import { DatePick, isoDay } from "../../DatePick";
@@ -27,6 +27,7 @@ import { LocalTimeBox, startTest, testBody, testProblem, TestRow, useContentCopy
 import type { ShellProps } from "./Shell";
 import { Narrow } from "./Narrow";
 import { noFilter } from "@/lib/newsletters/readers";
+import { PostSiteSheet } from "./SitePages";
 
 type Row = { id: string; subject: string; preheader: string | null; doc: unknown; status: string; html: string | null };
 type Settings = { audience: Audience; web_read: WebRead; comments: CommentsMode; published_at: string | null } | null;
@@ -93,6 +94,7 @@ export function PublishScreen(props: ShellProps & { post: string }) {
   const [audience, setAudience] = useState<Audience | null>(null);
   const [webRead, setWebRead] = useState<WebRead | null>(null);
   const [comments, setComments] = useState<CommentsMode | null>(null);
+  const [seoOpen, setSeoOpen] = useState(false);
   const [when, setWhen] = useState<When>("now");
   const [day, setDay] = useState(() => isoDay(new Date(Date.now() + DAY_MS)));
   const [time, setTime] = useState("09:00");
@@ -226,6 +228,12 @@ export function PublishScreen(props: ShellProps & { post: string }) {
               onChange={setComments}
               options={[{ value: "everyone", label: "Subscribers" }, ...(paidOn ? [{ value: "paid" as const, label: "Paid readers" }] : []), { value: "off", label: "Off" }]}
             />
+          </Group>
+          <Group title="Search and sharing">
+            <Button variant="ghost" size="sm" className="self-start" onClick={() => setSeoOpen(true)}>
+              <Globe size={13} /> SEO and categories
+            </Button>
+            {seoOpen ? <PostSiteSheet {...props} post={{ id: post, subject: r?.subject ?? "", preheader: r?.preheader ?? "" }} onClose={() => setSeoOpen(false)} /> : null}
           </Group>
           {!web ? (
             <Group title="When">

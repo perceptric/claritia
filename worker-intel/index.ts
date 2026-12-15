@@ -31,6 +31,7 @@ import { appBackfill, appCheckout, movePage, sourceHook } from "./jobs/sources.t
 import { recheckDomains } from "./jobs/linkDomains.ts";
 import { recheckTracking } from "./jobs/trackingDomains.ts";
 import { queueRssChecks, rssCheck } from "./jobs/rss.ts";
+import { checkNewsletterDomains } from "./jobs/newsletterDomains.ts";
 import { domainMoves } from "./jobs/domainMoves.ts";
 import { pgRpc } from "./rpc.ts";
 import { runTips, tipsCover } from "../src/lib/tips/send.ts";
@@ -217,6 +218,12 @@ const rss = every("rss feeds", 15 * 60_000, async () => {
   if (n) log("rss feeds queued", { feeds: n });
 });
 
+// Newsletter custom domains (docs/v4-kd.md): pending ones checked every 10 minutes for 48 hours.
+const newsletterDomains = every("newsletter domains", 10 * 60_000, async () => {
+  const r = await checkNewsletterDomains(pool);
+  if (r.checked) log("newsletter domains checked", r);
+});
+
 // Getting-started emails (src/lib/tips/send.ts, docs/getting-started-emails.md): every 15 minutes, one worker at a
 // time (an advisory lock); tips_log stops a second send. TIPS_OFF=1 stops them.
 const tips = every("getting-started emails", 15 * 60_000, async () => {
@@ -235,6 +242,7 @@ const shutdown = async (sig: string) => {
   stop.abort();
   clearInterval(recover);
   clearInterval(domains);
+  clearInterval(newsletterDomains);
   clearInterval(moves);
   clearInterval(tips);
   clearInterval(tracking);

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { appShellPath } from "./lib/appPaths";
 import { hostKind, linkPath, plainHost } from "./lib/domains/hosts";
 import { domainSlug } from "./lib/domains/resolve";
+import { NEWSLETTER_HOST_HEADER, newsletterPath, newsletterSlug } from "./lib/newsletters/domainResolve";
 
 // One app on two domains: the app on app.tryclaritia.com, and on tryclaritia.com only the embed guide and booking
 // pages (the marketing site itself is static, perceptric/claritia-site). A workspace's own
@@ -29,6 +30,14 @@ function onLinkHost(request: NextRequest, slug: string) {
   return NextResponse.rewrite(new URL(`${to}${search}`, request.url), { request: { headers } });
 }
 
+/** A newsletter's own domain (docs/v4-kd.md): its website, and nothing of the app. */
+function onNewsletterHost(request: NextRequest, slug: string, host: string) {
+  const { pathname, search } = request.nextUrl;
+  const headers = new Headers(request.headers);
+  headers.set(NEWSLETTER_HOST_HEADER, host);
+  return NextResponse.rewrite(new URL(`${newsletterPath(slug, pathname)}${search}`, request.url), { request: { headers } });
+}
+
 export async function proxy(request: NextRequest) {
   const raw = request.headers.get("x-forwarded-host") ?? request.headers.get("host") ?? "";
   const host = raw.split(",")[0].trim().toLowerCase().replace(/:\d+$/, "");
@@ -40,6 +49,8 @@ export async function proxy(request: NextRequest) {
   if (kind.kind === "other" && !plainHost(host)) {
     const slug = await domainSlug(host);
     if (slug) return onLinkHost(request, slug);
+    const letter = await newsletterSlug(host);
+    if (letter) return onNewsletterHost(request, letter, host);
   }
   if (host === `www.${SITE}`) return go(SITE, pathname);
   if (host === SITE && !MARKETING.has(pathname) && !SHARED(pathname)) return go(APP, pathname);
