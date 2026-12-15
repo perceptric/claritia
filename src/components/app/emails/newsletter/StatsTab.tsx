@@ -10,6 +10,7 @@ import { ErrorNote, Loading, must, postJson, Segmented, Td, Th, useQuery } from 
 import { n, pct, rate } from "../newsletterParts";
 import { change, dayWords, money, sourceWords } from "./data";
 import type { ShellProps } from "./Shell";
+import { StatsMore } from "./StatsMore";
 
 type Span = "7" | "30" | "90";
 type Stats = {
@@ -129,6 +130,7 @@ export function StatsTab(props: ShellProps) {
             )}
           </section>
           <Sources sources={s.sources} />
+          <StatsMore {...props} days={days} />
         </>
       )}
     </>

@@ -12,6 +12,7 @@ import { Button, Checkbox, ErrorNote, errorText, Field, Input, invalidate, Loadi
 import { GrowCard } from "../Newsletters";
 import { Card, Logo, n } from "../newsletterParts";
 import { homeKey, money } from "./data";
+import { RssCard } from "./RssCard";
 import type { ShellProps } from "./Shell";
 
 type Rec = { topic_id: string; slug: string; name: string; description?: string | null; logo_url: string | null; on?: boolean; sent_you: number; you_sent?: number; recommends_you?: boolean; you_recommend?: boolean };
@@ -42,6 +43,7 @@ export function GrowTab(props: ShellProps) {
       <Recommendations {...props} />
       <ReferralsCard {...props} />
       <PaidCard {...props} />
+      <RssCard {...props} />
       <GrowCard pub={props.pub} />
       <Card title="Move from another tool">
         <div className="flex flex-wrap items-center gap-3">

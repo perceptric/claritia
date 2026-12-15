@@ -11,6 +11,7 @@ import { SampleTags, ToolIntro } from "../ToolIntro";
 import { Badge, Button, CardHead, ErrorNote, errorText, Field, IconButton, Input, Loading, must, Panel, postJson, Segmented, Spinner, Td, Th, timeAgo, Toggle, type Tone, useLoad, usePoll, type ViewProps } from "../ui";
 import { toast } from "../Toaster";
 import { Records, type DnsRecord } from "./DnsRecords";
+import { InboxHealth, TrackingDomain } from "./Deliverability";
 type Domain = {
   id: string;
   domain: string;
@@ -157,6 +158,8 @@ export function SendingSettings({ sb, session, ws, role , part = "domains" }: Pi
           <SenderForm key={JSON.stringify(s)} sb={sb} ws={ws} owner={owner} saved={s} onSaved={settings.reload} />
           <LinkTracking key={`utm:${JSON.stringify(s)}`} sb={sb} ws={ws} owner={owner} saved={s} onSaved={settings.reload} />
           <Topics sb={sb} ws={ws} owner={owner} onError={setError} />
+          <TrackingDomain session={session} ws={ws} role={role} />
+          <InboxHealth sb={sb} ws={ws} />
         </>
       ) : !domains.data.length ? (
         <ToolIntro

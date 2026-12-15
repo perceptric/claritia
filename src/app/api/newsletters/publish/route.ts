@@ -55,7 +55,10 @@ export async function POST(request: Request) {
   if (no) return no;
   const paid = ask.audience === "paid" ? await db.rpc("paid_list_refresh", { p_topic: ask.topic }) : null;
   if (paid?.error) return fail(paid.error, SERVER);
-  const list = sendList(ask.audience, { free: p.list_id, paid: (paid?.data as string | null) ?? null });
+  // An RSS post whose feed matches tags goes to the readers tagged with its categories (K18, rss_match_list).
+  const matched = ask.audience === "everyone" ? await db.rpc("rss_match_list", { p_email: ask.email }) : null;
+  if (matched?.error) return fail(matched.error, SERVER);
+  const list = (matched?.data as string | null) ?? sendList(ask.audience, { free: p.list_id, paid: (paid?.data as string | null) ?? null });
   if (!list) return bad("This newsletter has no subscriber list.");
   const html = p.archive_on ? addWebLink(built.html, url, { comments: ask.comments !== "off" }) : built.html;
   const sent = await db.rpc("email_campaign_send", {
