@@ -122,7 +122,7 @@ try {
   await p.locator('[data-node="trigger"]').click();
   if (shots) await p.screenshot({ path: `${shots}/automation-trigger.png` });
   const radios = p.locator("aside").getByRole("radiogroup", { name: "Trigger" }).getByRole("radio");
-  check((await radios.count()) === 6 && (await p.locator("aside").getByRole("radio", { name: "Form submitted" }).getAttribute("aria-checked")) === "true", "the trigger is a set of cards with the current one picked");
+  check((await radios.count()) === 8 && (await p.locator("aside").getByRole("radio", { name: "Form submitted" }).getAttribute("aria-checked")) === "true", "the trigger is a set of cards with the current one picked");
 
   // One email (docs/workflows.md): the email in the panel, typed in place, no Approve, Open full editor.
   await p.locator('[data-node="m1"]').click();
