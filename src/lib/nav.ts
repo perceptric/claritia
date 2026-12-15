@@ -62,7 +62,10 @@ export const NAV: NavItem[] = [
 
 const ROUTES = new Set<string>([...NAV.map((n) => n.route), "meetings", "routing"]);
 
-export const defaultRoute: Route = "forms";
+export const defaultRoute: Route = "emails";
+/** Where the app opens: Email › Campaigns. Unknown and removed addresses open it too. */
+export const START = { route: "emails" as Route, id: "campaigns" };
+export const START_PATH = "/emails/campaigns";
 
 /**
  * The sidebar item an address belongs to: the route and its page. One meeting lights Upcoming, a routing page lights
@@ -258,7 +261,7 @@ const MOVED: Record<string, { route: Route; id?: string; keepId?: boolean }> = {
 
 /** Reports' old pages, now inside the sections they're about. */
 const REPORTS: Record<string, { route: Route; id: string }> = {
-  "": { route: "forms", id: "" },
+  "": { route: "emails", id: "campaigns" },
   reps: { route: "forms", id: "" },
   speed: { route: "scheduling", id: "upcoming" },
   forms: { route: "forms", id: "" },
@@ -277,7 +280,7 @@ const SETTINGS_MOVED: Record<string, { route: Route; id: string }> = {
 
 /**
  * The screen for an address's first part and the rest. Unknown and removed addresses (the CRM, Enrichment, Scoring,
- * Visitors and the old testing screens) open Forms; moved ones open their new home.
+ * Visitors and the old testing screens) open Email › Campaigns; moved ones open their new home.
  */
 export function resolveRoute(first: string, id: string): { route: Route; id: string } {
   const [a = "", ...rest] = id.split("/");
@@ -309,7 +312,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   if (first === "emails") return { route: "emails", id: emailsPage(id).id };
   if (ROUTES.has(first)) return { route: first as Route, id };
   const m = MOVED[first];
-  if (!m) return { route: defaultRoute, id: "" };
+  if (!m) return { ...START };
   if (m.keepId && id) return { route: m.route, id: m.id ? `${m.id}/${id}` : id };
   return { route: m.route, id: m.id && !m.keepId ? m.id : "" };
 }

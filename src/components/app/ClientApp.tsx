@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase, type SupaConfig } from "@/lib/supa";
-import { emailsPage, NAV, resolveRoute, routingPage, schedulingPage } from "@/lib/nav";
+import { emailsPage, NAV, resolveRoute, routingPage, schedulingPage, START, START_PATH } from "@/lib/nav";
 import { LogOut, Moon, Sun } from "../Icons";
 import { Logo } from "../Logo";
 import { AuthScreen, isAuthPath, takeNext } from "./AuthScreen";
@@ -145,7 +145,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
   // Bumped to open another workspace: app_start runs again with the new pick.
   const [wsPick, setWsPick] = useState(0);
   const [role, setRole] = useState<Role>("member");
-  const [loc, setLoc] = useState<Loc>({ route: "forms", id: "" });
+  const [loc, setLoc] = useState<Loc>({ ...START });
   const [error, setError] = useState("");
   const [searching, setSearching] = useState(false);
   const { theme, flip } = useTheme();
@@ -248,15 +248,15 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
     setWs((w) => (w ? { ...w, ...patch } : w));
     if (patch.name) setWorkspaces((list) => list.map((x) => (x.id === ws?.id ? { ...x, name: patch.name! } : x)));
   }, [ws?.id]);
-  // Another workspace: forget this one's screens and open Forms there.
+  // Another workspace: forget this one's screens and open Email › Campaigns there.
   const pickWorkspace = useCallback((id: string) => {
     mayLeave().then((ok) => {
       if (!ok) return;
       savePicked(id);
       cache.clear();
       setWs(null);
-      window.history.pushState(null, "", "/forms");
-      setLoc({ route: "forms", id: "" });
+      window.history.pushState(null, "", START_PATH);
+      setLoc({ ...START });
       setWsPick((n) => n + 1);
     });
   }, []);

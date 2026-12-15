@@ -1,7 +1,8 @@
 "use client";
 
 // The side rail (docs/app-structure.md Part 1, docs/email-canvas-plan.md Part A): Create, Search, then Forms and each
-// page of Meetings and Emails from src/lib/nav.ts, each under a row that opens and folds, and Settings at the very bottom above
+// page of Meetings and Emails from src/lib/nav.ts, each under a row that stays shut until clicked (folded to icons too, the
+// row is one icon), and Settings at the very bottom above
 // the account row. Folded to icons, a thin line stands in for each label. Items can show a count. The
 // open item is a white chip on a ring shadow with a green icon. Folds to icons between 768 and 1,280 px, and on wider
 // screens when the person folds it (kept on this computer) or while Form Studio is open (docs/studio-v2-plan.md,
@@ -141,11 +142,12 @@ function usePeek(): [boolean, { onPointerEnter: (e: React.PointerEvent) => void;
   ];
 }
 
-const SECTIONS_KEY = "claritia:nav-closed";
+const SECTIONS_KEY = "claritia:nav-open";
 
-/** Which of Meetings and Emails are folded on the wide sidebar (kept on this computer). */
+/** Which of Email and Scheduling are open (kept on this computer). Both start shut and open only when clicked, on the
+ * open sidebar and the folded one alike. */
 function useSections(): [Partial<Record<NavSection, boolean>>, (s: NavSection) => void] {
-  const [closed, setClosed] = useState<Partial<Record<NavSection, boolean>>>(() => {
+  const [opened, setOpened] = useState<Partial<Record<NavSection, boolean>>>(() => {
     try {
       return typeof window !== "undefined" ? JSON.parse(localStorage.getItem(SECTIONS_KEY) || "{}") : {};
     } catch {
@@ -153,13 +155,13 @@ function useSections(): [Partial<Record<NavSection, boolean>>, (s: NavSection) =
     }
   });
   const toggle = (sec: NavSection) => {
-    const next = { ...closed, [sec]: !closed[sec] };
-    setClosed(next);
+    const next = { ...opened, [sec]: !opened[sec] };
+    setOpened(next);
     try {
       localStorage.setItem(SECTIONS_KEY, JSON.stringify(next));
     } catch {}
   };
-  return [closed, toggle];
+  return [opened, toggle];
 }
 
 export type CreateItem = { group: string; label: string; run: () => void };
@@ -192,7 +194,7 @@ export type SidebarProps = {
 export function Sidebar(p: SidebarProps) {
   const active = activeItem(p.route as NavRoute, p.id);
   const [railPref, toggleRail] = useRail();
-  const [closed, toggleSection] = useSections();
+  const [opened, toggleSection] = useSections();
   const wideScreen = useWideScreen();
   const [peek, peekOn] = usePeek();
   // Pinned open: a wide screen and not folded. Folded, it opens over the page while the pointer is on it.
@@ -252,33 +254,29 @@ export function Sidebar(p: SidebarProps) {
               </span>
             );
           const sec = n.section;
-          const shut = !rail && closed[sec];
+          const shut = !opened[sec];
           const inside = items.some((m) => m.key === active?.key);
+          // Shut with its page open: the row lights like the page's own item.
+          const lit = shut && inside;
           return (
             <span key={sec} className="contents">
-              <span className="hidden md:contents">
-                {rail ? (
-                  <span aria-hidden="true" className="mx-2 my-2 h-px shrink-0 bg-line" />
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      aria-expanded={!shut}
-                      onClick={() => toggleSection(sec)}
-                      className="hidden h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] text-body transition-[background-color,color] duration-[150ms] hover:bg-hover hover:text-ink md:flex"
-                    >
-                      <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center ${shut && inside ? "text-signal" : "text-muted"}`}>
-                        {sec === "meetings" ? <CalendarIcon size={14} /> : <Mail size={14} />}
-                      </span>
-                      <span className="whitespace-nowrap">{SECTION_LABEL[sec]}</span>
-                      <span aria-hidden="true" className={`ml-auto text-faint transition-transform duration-[150ms] ${shut ? "-rotate-90" : ""}`}>
-                        <ChevronDown size={13} />
-                      </span>
-                    </button>
-                  </>
-                )}
-              </span>
-              <span className={rail ? "contents" : `contents md:ml-[18px] md:flex md:flex-col md:gap-[1px] md:border-l md:border-line md:pl-[6px] ${shut ? "md:hidden" : ""}`}>{items.map(link)}</span>
+              <button
+                type="button"
+                aria-expanded={!shut}
+                aria-label={rail ? SECTION_LABEL[sec] : undefined}
+                title={rail ? SECTION_LABEL[sec] : undefined}
+                onClick={() => toggleSection(sec)}
+                className={`hidden h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] md:flex ${md("md:justify-center")} ${lit ? "bg-card font-medium text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
+              >
+                <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center ${lit ? "text-signal" : "text-muted"}`}>
+                  {sec === "meetings" ? <CalendarIcon size={14} /> : <Mail size={14} />}
+                </span>
+                <span className={`whitespace-nowrap ${md("md:hidden")}`}>{SECTION_LABEL[sec]}</span>
+                <span aria-hidden="true" className={`ml-auto text-faint transition-transform duration-[150ms] ${md("md:hidden")} ${shut ? "-rotate-90" : ""}`}>
+                  <ChevronDown size={13} />
+                </span>
+              </button>
+              <span className={`contents ${shut ? "md:hidden" : rail ? "" : "md:ml-[18px] md:flex md:flex-col md:gap-[1px] md:border-l md:border-line md:pl-[6px]"}`}>{items.map(link)}</span>
             </span>
           );
         })}
