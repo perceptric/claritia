@@ -2,8 +2,8 @@
 
 /* Brand (docs/brand.md, version 5, docs/redesign-plan.md): Omniscient's black and white. Inter for every word, a white
    shell with the page as one white raised panel, soft ring shadows in place of borders, black for the one primary
-   button, the open sidebar link, picked tabs and focus, and Claritia green only for the mark and live states. Buttons, chips and toggles are pills, status tags 6px, inputs 8px, cards 10px to 12px, the
-   page panel and dialogs 16px. Screens use these tokens, never a hex. */
+   button, the open sidebar link, picked tabs and focus, and Claritia green only for the mark and live states. Buttons, chips and status tags 6px, inputs 8px,
+   cards 10px to 12px, the page panel and dialogs 16px; round icon buttons, switches and avatars stay round. Screens use these tokens, never a hex. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
