@@ -10,7 +10,7 @@ import { APP_CONNECTORS } from "./apps.ts";
 import { beehiiv } from "./moves.ts";
 import { salesforce } from "./salesforce.ts";
 import { excel } from "./excel.ts";
-import { googleAds, metaAds } from "./ads.ts";
+import { googleAds, linkedinAds, metaAds } from "./ads.ts";
 import { twilio } from "./twilio.ts";
 import { MORE_CRMS } from "./moreCrms.ts";
 import { discord, teams } from "./chat.ts";
@@ -23,7 +23,7 @@ import { airtable, googleForms, googleSheets, notion } from "./rows.ts";
 import type { Connector } from "./types.ts";
 import { WAREHOUSES } from "./warehouse.ts";
 
-const ALL: Connector[] = [hubspot, salesforce, omniscient, pipedrive, attio, close, mailchimp, klaviyo, activecampaign, brevo, kit, mailerlite, stripe, intercom, typeform, tally, webflow, calendly, calcom, api, googleSheets, airtable, notion, googleForms, excel, metaAds, googleAds, twilio, ...MORE_CRMS, teams, discord, ...WORK_TOOLS, ...DOC_TOOLS, ...ANALYTICS, ...FILE_TOOLS, ...MEET_PAY, ...WAREHOUSES, ...APP_CONNECTORS, beehiiv];
+const ALL: Connector[] = [hubspot, salesforce, omniscient, pipedrive, attio, close, mailchimp, klaviyo, activecampaign, brevo, kit, mailerlite, stripe, intercom, typeform, tally, webflow, calendly, calcom, api, googleSheets, airtable, notion, googleForms, excel, metaAds, googleAds, linkedinAds, twilio, ...MORE_CRMS, teams, discord, ...WORK_TOOLS, ...DOC_TOOLS, ...ANALYTICS, ...FILE_TOOLS, ...MEET_PAY, ...WAREHOUSES, ...APP_CONNECTORS, beehiiv];
 const BY_KIND = new Map(ALL.map((c) => [c.kind, c]));
 
 export const connectorFor = (kind: string): Connector | undefined => BY_KIND.get(kind);

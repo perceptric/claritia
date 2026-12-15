@@ -355,13 +355,18 @@ const DETAILS: Record<string, ToolDetail> = {
   },
   meta_ads: {
     about: "Meta Ads runs ads on Facebook and Instagram. Businesses pay to show ads to people based on their interests, location and more.",
-    permissions: ["Send conversions to Meta, like a form fill or a booked meeting."],
+    permissions: ["Send conversions to Meta, like a form fill or a booked meeting.", "Read your campaigns' numbers, and send a list you link as an audience."],
     useCases: ["Tell Meta which ads brought in real leads, so it shows your ads to more people like them.", "Count bookings as conversions, not just clicks.", "Spend less to get each lead."],
   },
   google_ads: {
     about: "Google Ads runs ads on Google Search, YouTube and across millions of websites. You pay when people click, and Google tries to show ads to people likely to buy.",
-    permissions: ["Send conversions to Google Ads, like a form fill or a booked meeting."],
+    permissions: ["Send conversions to Google Ads, like a form fill or a booked meeting.", "Read your campaigns' numbers, and send a list you link as a Customer Match audience."],
     useCases: ["Tell Google which ads brought in real leads, so it bids smarter.", "Count bookings as conversions, not just clicks.", "See your true cost for each lead."],
+  },
+  linkedin_ads: {
+    about: "LinkedIn Ads shows ads to people on LinkedIn by job title, company, industry and more. Businesses use it to reach the people who buy for their company.",
+    permissions: ["Read your ad accounts, campaigns and their numbers.", "Send a list you link to LinkedIn as a matched audience."],
+    useCases: ["See what each LinkedIn campaign spends and how many leads it brings.", "Show ads to people already on your email lists.", "Compare LinkedIn with Google and Meta on one page."],
   },
   zapier: {
     about: "Zapier connects thousands of apps with automations called Zaps. Each Zap watches for something in one app and then does something in another, with no code.",

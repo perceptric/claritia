@@ -1,0 +1,29 @@
+[
+  {
+    "results": [
+      {
+        "campaign": { "resourceName": "customers/1234567890/campaigns/111", "id": "111", "name": "Brand search" },
+        "metrics": { "clicks": "40", "conversions": 3.5, "costMicros": "12500000", "impressions": "900" },
+        "segments": { "date": "2026-12-14" }
+      },
+      {
+        "campaign": { "resourceName": "customers/1234567890/campaigns/222", "id": "222", "name": "Retargeting" },
+        "metrics": { "impressions": "15" },
+        "segments": { "date": "2026-12-14" }
+      }
+    ],
+    "fieldMask": "campaign.id,campaign.name,segments.date,metrics.costMicros,metrics.impressions,metrics.clicks,metrics.conversions",
+    "requestId": "r1"
+  },
+  {
+    "results": [
+      {
+        "campaign": { "resourceName": "customers/1234567890/campaigns/111", "id": "111", "name": "Brand search" },
+        "metrics": { "clicks": "38", "conversions": 2, "costMicros": "11000000", "impressions": "850" },
+        "segments": { "date": "2026-12-15" }
+      }
+    ],
+    "fieldMask": "campaign.id,campaign.name,segments.date,metrics.costMicros,metrics.impressions,metrics.clicks,metrics.conversions",
+    "requestId": "r1"
+  }
+]

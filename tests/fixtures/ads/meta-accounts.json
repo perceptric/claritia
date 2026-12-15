@@ -1,0 +1,7 @@
+{
+  "data": [
+    { "account_id": "123", "name": "Acme", "currency": "USD", "account_status": 1, "id": "act_123" },
+    { "account_id": "456", "name": "Closed", "currency": "USD", "account_status": 101, "id": "act_456" }
+  ],
+  "paging": { "cursors": { "before": "a", "after": "b" } }
+}

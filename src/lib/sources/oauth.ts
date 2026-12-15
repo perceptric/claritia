@@ -51,13 +51,25 @@ export const OAUTH: Record<string, OauthCfg> = {
     scope: "https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/userinfo.email",
     extra: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
   },
-  // Settings › Tracking's offline conversions: the same Google app, with the adwords scope added to it.
+  // Settings › Tracking's offline conversions and the Ads page: the same Google app, with the adwords scope (reports,
+  // conversions) and the Data Manager scope (Customer Match audiences) added to it. The granted scopes are kept, so the
+  // Ads page can tell a sign-in from before audiences.
   google_ads: {
     env: "GOOGLE",
     authorize: "https://accounts.google.com/o/oauth2/v2/auth",
     token: "https://oauth2.googleapis.com/token",
-    scope: "https://www.googleapis.com/auth/adwords https://www.googleapis.com/auth/userinfo.email",
+    scope: "https://www.googleapis.com/auth/adwords https://www.googleapis.com/auth/datamanager https://www.googleapis.com/auth/userinfo.email",
     extra: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
+    keep: ["scope"],
+  },
+  // The Ads page's LinkedIn (docs/conversion-layout-plan.md Part 6): ad accounts and reports, and matched audiences.
+  // r_ads and r_ads_reporting need LinkedIn's Advertising API access; rw_dmp_segments its Audiences program.
+  linkedin_ads: {
+    env: "LINKEDIN",
+    authorize: "https://www.linkedin.com/oauth/v2/authorization",
+    token: "https://www.linkedin.com/oauth/v2/accessToken",
+    scope: "r_ads r_ads_reporting rw_dmp_segments",
+    keep: ["scope"],
   },
   // Import from Google Forms (Next step 13): the Google app, reading forms only.
   google_forms: {

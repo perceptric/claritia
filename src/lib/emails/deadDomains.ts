@@ -1,4 +1,3 @@
-import "server-only";
 import { checkDomains, domainOfEmail, systemLookup, type DnsLookup, type DomainAnswer, type DomainStatus } from "../email/check.ts";
 
 // Imports leave out addresses on domains that can't take mail (docs/optimize-plan.md O2), the way they leave out

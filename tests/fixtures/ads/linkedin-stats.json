@@ -1,0 +1,21 @@
+{
+  "paging": { "start": 0, "count": 10, "links": [] },
+  "elements": [
+    {
+      "costInLocalCurrency": "25.5",
+      "dateRange": { "start": { "month": 12, "day": 14, "year": 2026 }, "end": { "month": 12, "day": 14, "year": 2026 } },
+      "impressions": 1500,
+      "clicks": 30,
+      "externalWebsiteConversions": 2,
+      "oneClickLeads": 3,
+      "pivotValues": ["urn:li:sponsoredCampaign:600111"]
+    },
+    {
+      "costInLocalCurrency": "0",
+      "dateRange": { "start": { "month": 1, "day": 5, "year": 2027 }, "end": { "month": 1, "day": 5, "year": 2027 } },
+      "impressions": 10,
+      "clicks": 0,
+      "pivotValues": ["urn:li:sponsoredCampaign:600222"]
+    }
+  ]
+}

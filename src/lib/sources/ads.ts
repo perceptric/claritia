@@ -4,6 +4,7 @@
 // (src/lib/track/server.ts).
 
 import { ADS_VERSION, META_VERSION } from "../track/server.ts";
+import { linkedinAccountsUrl, linkedinHeaders } from "../ads/linkedin.ts";
 import type { Connector, Ctx } from "./types.ts";
 
 export const metaAds: Connector = {
@@ -13,6 +14,20 @@ export const metaAds: Connector = {
     const token = ctx.secret("access_token");
     const d = await ctx.api<{ id: string; name?: string }>(`https://graph.facebook.com/${META_VERSION}/me?fields=id,name&access_token=${encodeURIComponent(token)}`, { auth: false });
     return { id: d.id, label: d.name ?? "Meta" };
+  },
+  defaults: { contact: {} },
+};
+
+// LinkedIn ads for the Ads page (docs/conversion-layout-plan.md Part 6): signed in with LinkedIn (r_ads,
+// r_ads_reporting, rw_dmp_segments). Like the two above it pulls no contacts; the ads jobs read its numbers and send
+// audiences (worker-intel/jobs/ads.ts).
+export const linkedinAds: Connector = {
+  kind: "linkedin_ads",
+  objects: [],
+  async account(ctx) {
+    const d = await ctx.api<{ elements?: { id?: number | string; name?: string }[] }>(linkedinAccountsUrl(null), { headers: linkedinHeaders() });
+    const first = d.elements?.find((e) => e.id !== undefined);
+    return { id: first ? String(first.id) : "linkedin", label: first?.name || "LinkedIn Ads" };
   },
   defaults: { contact: {} },
 };

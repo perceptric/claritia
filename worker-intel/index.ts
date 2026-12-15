@@ -33,7 +33,9 @@ import { pgRpc } from "./rpc.ts";
 import { runTips, tipsCover } from "../src/lib/tips/send.ts";
 import { abPick } from "./jobs/abPick.ts";
 import { listCheck } from "./jobs/listCheck.ts";
+import { adsAudienceSync, adsSync } from "./jobs/ads.ts";
 import { systemLookup } from "../src/lib/email/check.ts";
+import { contactsImport, storageFromEnv } from "../src/lib/emails/fileImport.ts";
 
 const log = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
 const port = Number(process.env.PORT || 8080);
@@ -68,6 +70,11 @@ const handlers = {
   send: send(rpc, { sender, base: linkBase() }),
   // Check list in Audiences (docs/optimize-plan.md O2): DNS only, a short timeout per lookup.
   list_check: listCheck(rpc, { dns: systemLookup() }),
+  // Big contact files in Audiences (docs/conversion-layout-plan.md Part 3): read from storage in parts, saved in batches.
+  contacts_import: contactsImport(rpc, { storage: storageFromEnv(), dns: systemLookup() }),
+  // Ads (docs/conversion-layout-plan.md Part 6): each ad account's numbers daily, and linked lists sent up as audiences.
+  ads_sync: adsSync(rpc),
+  ads_audience_sync: adsAudienceSync(rpc),
   ab_pick: abPick(rpc),
   // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Settings › Sending offers the move (docs/ses-plan.md).
   domain_check: domainCheck(rpc, resend, undefined, { ses, sesNew: sesMoveOn() }),
@@ -97,7 +104,7 @@ const handlers = {
 const stop = new AbortController();
 const worker = `intel-${hostname()}-${process.pid}`;
 // Bulk kinds that run long: one at a time per worker, so two of them never take both of the shared loops.
-const kindMax = { deliver_held: 1 };
+const kindMax = { deliver_held: 1, contacts_import: 1 };
 const reserved = Math.max(0, Math.min(Number(process.env.URGENT_LOOPS ?? 2), loops - 1));
 
 health({ ok: true, worker, kinds: Object.keys(handlers), loops, reserved });

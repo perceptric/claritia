@@ -1,4 +1,3 @@
-import "server-only";
 import { cleanEmail, isRejected } from "../email/address.ts";
 import { typoFix } from "../email/check.ts";
 

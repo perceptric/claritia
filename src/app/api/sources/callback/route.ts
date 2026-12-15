@@ -5,6 +5,8 @@ import { serviceClient } from "@/lib/serviceClient";
 import { omniscientBase } from "@/lib/sources/omniscient";
 import { UserError } from "@/lib/errors";
 import { publicMessage } from "@/lib/http";
+import { queueAdsSync } from "@/lib/ads/kick";
+import { isAdPlatform } from "@/lib/ads/types";
 
 // Tools send people back here after they allow access (OAuth), and Omniscient after its one-click approve page.
 // Save the sealed sign-in, start the first pull, and go back to Settings › Sources.
@@ -12,7 +14,7 @@ import { publicMessage } from "@/lib/http";
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const base = appBase();
-  const go = (q: Record<string, string>) => Response.redirect(`${base}/settings/sources?${new URLSearchParams(q)}`, 302);
+  const go = (q: Record<string, string>, page = "/settings/sources") => Response.redirect(`${base}${page}?${new URLSearchParams(q)}`, 302);
   const state = readState(url.searchParams.get("state"));
   if (!state) return go({ error: "The sign-in link expired. Try again." });
   if (url.searchParams.get("error")) return go({ error: url.searchParams.get("error_description") || "Access was not allowed." });
@@ -31,8 +33,10 @@ export async function GET(request: Request) {
     }
     const tok = await oauthExchange(state.kind, code, redirect, state.verifier, undefined, serverOf(state.kind, url.searchParams.get("accounts-server")));
     const s = await connectSource(db, { ws: state.ws, user: state.user, kind: state.kind, creds: { type: "oauth", access: tok.access, refresh: tok.refresh, expiresAt: tok.expiresAt, extra: tok.extra } });
-    return go({ connected: s.id });
+    // An ad account (Google Ads, LinkedIn Ads) gets its first numbers now and goes back to the Ads page.
+    await queueAdsSync((fn, args) => db.rpc(fn, args), state.ws, state.kind, s.id).catch(() => undefined);
+    return go({ connected: s.id }, isAdPlatform(state.kind) ? "/ads" : undefined);
   } catch (e) {
-    return go({ error: publicMessage(e).slice(0, 200) });
+    return go({ error: publicMessage(e).slice(0, 200) }, isAdPlatform(state.kind) ? "/ads" : undefined);
   }
 }

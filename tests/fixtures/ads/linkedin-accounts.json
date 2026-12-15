@@ -1,0 +1,7 @@
+{
+  "elements": [
+    { "id": 507404993, "name": "Acme", "currency": "USD", "status": "ACTIVE", "type": "BUSINESS", "test": false },
+    { "id": 1, "name": "Gone", "currency": "USD", "status": "CANCELED", "type": "BUSINESS", "test": false }
+  ],
+  "metadata": { "nextPageToken": "t2" }
+}

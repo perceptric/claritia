@@ -29,6 +29,9 @@ import { isUuid } from "@/lib/uuid";
 
 // Each section loads its own code when first opened (or when its sidebar item is hovered), so the app starts small.
 const LOADERS = {
+  chat: () => import("./ChatView").then((m) => m.ChatView),
+  pages: () => import("./pages/PagesView").then((m) => m.PagesView),
+  ads: () => import("./ads/AdsView").then((m) => m.AdsView),
   apps: () => import("./views/AppsView").then((m) => m.AppsView),
   meetings: () => import("./meetings/MeetingsView").then((m) => m.MeetingsView),
   routing: () => import("./routing/RoutingView").then((m) => m.RoutingView),
@@ -42,6 +45,9 @@ type ViewRoute = keyof typeof LOADERS;
 
 const loading = () => <Loading />;
 const VIEWS: Record<ViewRoute, React.ComponentType<ViewProps>> = {
+  chat: dynamic(LOADERS.chat, { ssr: false, loading }),
+  pages: dynamic(LOADERS.pages, { ssr: false, loading }),
+  ads: dynamic(LOADERS.ads, { ssr: false, loading }),
   meetings: dynamic(LOADERS.meetings, { ssr: false, loading }),
   routing: dynamic(LOADERS.routing, { ssr: false, loading }),
   scheduling: dynamic(LOADERS.scheduling, { ssr: false, loading }),
@@ -60,10 +66,10 @@ const OpenView = memo(function OpenView({ route, ...props }: ViewProps & { route
   return <View {...props} />;
 });
 
-const GROUP_LABEL = { main: "Go to", settings: "App" } as const;
+const GROUP_LABEL = { top: "Go to", main: "Go to", settings: "App" } as const;
 
 type Loc = { route: Route; id: string };
-const WITH_ID = new Set<Route>(["forms", "workflows"]);
+const WITH_ID = new Set<Route>(["forms", "workflows", "pages"]);
 
 const readLoc = (): Loc => {
   const [, first = "", ...parts] = window.location.pathname.split("/");

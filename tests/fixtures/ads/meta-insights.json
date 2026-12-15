@@ -1,0 +1,33 @@
+{
+  "data": [
+    {
+      "campaign_id": "23850000000000001",
+      "campaign_name": "Lead gen",
+      "spend": "45.67",
+      "impressions": "3200",
+      "clicks": "120",
+      "actions": [
+        { "action_type": "link_click", "value": "110" },
+        { "action_type": "lead", "value": "9" },
+        { "action_type": "onsite_conversion.lead_grouped", "value": "6" }
+      ],
+      "date_start": "2026-12-14",
+      "date_stop": "2026-12-14"
+    },
+    {
+      "campaign_id": "23850000000000002",
+      "campaign_name": "Pixel",
+      "spend": "10",
+      "impressions": "500",
+      "clicks": "7",
+      "actions": [
+        { "action_type": "offsite_conversion.fb_pixel_lead", "value": "2" },
+        { "action_type": "onsite_conversion.lead_grouped", "value": "1" }
+      ],
+      "date_start": "2026-12-14",
+      "date_stop": "2026-12-14"
+    },
+    { "campaign_id": "23850000000000003", "campaign_name": "Awareness", "spend": "3.5", "impressions": "900", "date_start": "2026-12-15", "date_stop": "2026-12-15" }
+  ],
+  "paging": { "cursors": { "before": "a", "after": "b" }, "next": "https://graph.facebook.com/v25.0/act_123/insights?after=b&access_token=x" }
+}

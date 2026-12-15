@@ -37,7 +37,7 @@ export function EmailsView(props: ViewProps) {
   const p = emailsPage(props.id);
   // Each page is its own sidebar item (docs/email-canvas-plan.md Part A): its title is the page's name, no tab row.
   const title = EMAILS_TABS.find((t) => t.value === p.page)?.label ?? "Emails";
-  const nav = { title, tabs: [], current: p.page, onPick: (t: string) => props.navigate("emails", t === "campaigns" ? "" : t) };
+  const nav = { title, tabs: [], current: p.page, onPick: (t: string) => props.navigate("emails", t) };
   return (
     <Section nav={nav}>
       {p.page === "automations" ? (
@@ -105,8 +105,9 @@ function Campaigns({ sb, session, ws, navigate }: ViewProps) {
     const names = new Map(((must(gs) ?? []) as { id: string; name: string }[]).map((g) => [g.id, g.name]));
     return Object.fromEntries(((must(es) ?? []) as { id: string; group_id: string }[]).map((e) => [e.id, names.get(e.group_id) ?? ""]));
   });
-  // All, Campaigns or Automations (docs/email-unify-plan.md, E3).
-  const [show, setShow] = useState<GroupShow>("all");
+  // Campaigns, Automations or All (docs/email-unify-plan.md, E3). The page is Email › Campaigns, so it opens on
+  // campaigns; workflow emails have their own item (docs/conversion-layout-plan.md Part 4).
+  const [show, setShow] = useState<GroupShow>("campaigns");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const create = async () => {
@@ -193,9 +194,9 @@ function Campaigns({ sb, session, ws, navigate }: ViewProps) {
               label="Show"
               size="sm"
               options={[
-                { value: "all", label: "All" },
                 { value: "campaigns", label: "Campaigns" },
                 { value: "automations", label: "Automations" },
+                { value: "all", label: "All" },
               ]}
             />
           </div>
@@ -860,7 +861,7 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
           }}
         />
       ) : null}
-      {importing && list ? <ImportSheet session={session} ws={ws.id} list={list} onClose={() => setImporting(false)} onDone={() => (setImporting(false), refresh(), invalidate(`contact_import_log:${ws.id}`), void held.reload())} /> : null}
+      {importing && list ? <ImportSheet session={session} sb={sb} ws={ws.id} list={list} onClose={() => setImporting(false)} onDone={() => (setImporting(false), refresh(), invalidate(`contact_import_log:${ws.id}`), invalidate(`contact_files:${ws.id}`), void held.reload())} /> : null}
     </Page>
   );
 }

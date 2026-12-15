@@ -1,0 +1,11 @@
+[
+  {
+    "results": [
+      { "customerClient": { "resourceName": "customers/999/customerClients/999", "id": "999", "descriptiveName": "Agency", "manager": true, "currencyCode": "USD", "status": "ENABLED" } },
+      { "customerClient": { "resourceName": "customers/999/customerClients/1234567890", "id": "1234567890", "descriptiveName": "Acme", "manager": false, "currencyCode": "USD", "status": "ENABLED" } },
+      { "customerClient": { "resourceName": "customers/999/customerClients/5555555555", "id": "5555555555", "descriptiveName": "Old", "manager": false, "currencyCode": "EUR", "status": "CANCELED" } }
+    ],
+    "fieldMask": "customerClient.id,customerClient.descriptiveName,customerClient.manager,customerClient.currencyCode,customerClient.status",
+    "requestId": "r2"
+  }
+]

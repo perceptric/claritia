@@ -4,7 +4,7 @@
 // (list_forms, 157: each new fill of those forms joins the list), and the history of imports.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X } from "../../Icons";
 import { Select } from "../Select";
 import { Badge, ErrorNote, errorText, IconButton, invalidate, must, timeAgo, useQuery } from "../ui";
@@ -71,17 +71,77 @@ export function FillsFrom({ sb, ws, list }: { sb: SupabaseClient; ws: string; li
   );
 }
 
+type FileRun = { id: string; file_name: string; list_name: string; status: "queued" | "running" | "done" | "failed"; size: number; bytes_done: number; counts: { added?: number }; error: string | null; created_at: string };
+/** How often a running big import is looked at again. */
+const POLL_MS = 3000;
+const PERCENT = 100;
+/** Big imports from the last two days that run, wait or failed. Done ones show in the history below. */
+const RECENT_MS = 2 * 24 * 60 * 60 * 1000;
+
+function FileRuns({ sb, ws }: { sb: SupabaseClient; ws: string }) {
+  const runs = useQuery(
+    `contact_files:${ws}`,
+    async () =>
+      (must(
+        await sb
+          .from("contact_files")
+          .select("id, file_name, list_name, status, size, bytes_done, counts, error, created_at")
+          .eq("workspace_id", ws)
+          .in("status", ["queued", "running", "failed"])
+          .gte("created_at", new Date(Date.now() - RECENT_MS).toISOString())
+          .order("created_at", { ascending: false }),
+      ) ?? []) as FileRun[],
+    { staleMs: 0 },
+  );
+  const live = (runs.data ?? []).some((r) => r.status !== "failed");
+  const reload = runs.reload;
+  useEffect(() => {
+    if (!live) return;
+    const t = setInterval(() => {
+      void reload();
+      invalidate(`contact_import_log:${ws}`);
+    }, POLL_MS);
+    return () => clearInterval(t);
+  }, [live, reload, ws]);
+  if (!runs.data?.length) return null;
+  return (
+    <ul className="overflow-hidden rounded-lg bg-card shadow-rest">
+      {runs.data.map((r) => {
+        const pct = Math.min(PERCENT, Math.round((Number(r.bytes_done) / Math.max(1, Number(r.size))) * PERCENT));
+        return (
+          <li key={r.id} className="flex flex-col gap-2 border-b border-line px-4 py-2.5 last:border-b-0">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="min-w-0 font-medium wrap-anywhere text-ink">{r.file_name}</span>
+              <span className="text-muted">{r.list_name}</span>
+              {r.status === "failed" ? <Badge tone="red">Failed</Badge> : <Badge tone="gray">{r.status === "queued" ? "Waiting" : `${pct}%`}</Badge>}
+              {r.counts.added ? <span className="text-[12.5px] text-muted">{n(r.counts.added)} added so far</span> : null}
+              <span className="ml-auto text-[12.5px] text-muted">{timeAgo(r.created_at)}</span>
+            </div>
+            {r.status === "failed" ? (
+              <p className="text-[12.5px] wrap-anywhere text-danger">{r.error}</p>
+            ) : (
+              <div role="progressbar" aria-label={`Importing ${r.file_name}`} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={pct} className="h-1.5 overflow-hidden rounded-full bg-hover">
+                <div className="h-full rounded-full bg-signal transition-[width] duration-[240ms] motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 type Logged = { id: string; list_name: string; file_name: string; rows_in: number; added: number; skipped: number; disposable: number; shared: number; held: number; created_at: string };
 
 /** What came in, newest first. */
 export function ImportHistory({ sb, ws }: { sb: SupabaseClient; ws: string }) {
   const log = useQuery(`contact_import_log:${ws}`, async () => (must(await sb.from("contact_import_log").select("id, list_name, file_name, rows_in, added, skipped, disposable, shared, held, created_at").eq("workspace_id", ws).order("created_at", { ascending: false }).limit(20)) ?? []) as Logged[]);
   if (log.error) return <ErrorNote message={log.error} onRetry={log.reload} className="mt-6" />;
-  if (!log.data?.length) return null;
   return (
-    <section aria-label="Imports" className="mt-6 flex flex-col gap-2">
-      <h2 className="text-[13.5px] font-medium text-ink">Imports</h2>
-      <ul className="overflow-hidden rounded-lg bg-card shadow-rest">
+    <section aria-label="Imports" className="mt-6 flex flex-col gap-2 empty:hidden">
+      {log.data?.length ? <h2 className="text-[13.5px] font-medium text-ink">Imports</h2> : null}
+      <FileRuns sb={sb} ws={ws} />
+      {log.data?.length ? <ul className="overflow-hidden rounded-lg bg-card shadow-rest">
         {log.data.map((r) => {
           const left = r.skipped + r.disposable;
           return (
@@ -95,7 +155,7 @@ export function ImportHistory({ sb, ws }: { sb: SupabaseClient; ws: string }) {
             </li>
           );
         })}
-      </ul>
+      </ul> : null}
     </section>
   );
 }

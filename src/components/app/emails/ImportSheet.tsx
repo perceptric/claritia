@@ -3,26 +3,41 @@
 // Import people to a list (docs/email-studio-plan.md, the Brew comparison, step 2): a CSV file dropped or picked, its
 // columns matched to fields by their headers (each match can be changed), or people pasted one a line. With whether
 // they agreed to get email. The server cleans the addresses, leaves out repeats and throwaway addresses, and keeps
-// the import in the history (/api/emails/import).
+// the import in the history (/api/emails/import). A file over 20 MB or 5,000 rows, up to 250 MB, is uploaded in parts
+// and read by a job (docs/conversion-layout-plan.md Part 3): only its first 64 KB is read here, for the columns.
 
-import type { Session } from "@supabase/supabase-js";
+import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useRef, useState } from "react";
 import { FIELD_LABEL, guessFields, MAX_ROWS, parseCsv, peopleFrom, type Csv, type Field } from "@/lib/emails/csv";
+import { MAX_FILE_BYTES, PART_BYTES, partCount, partPath } from "@/lib/emails/fileParts";
 import { Upload } from "../../Icons";
 import { tell } from "../Dialogs";
 import { toast } from "../Toaster";
 import { Select } from "../Select";
 import { Sheet } from "../Sheet";
-import { Button, Checkbox, ErrorNote, errorText, postJson } from "../ui";
+import { Button, Checkbox, ErrorNote, errorText, must, postJson } from "../ui";
 
 type Result = { added: number; joined?: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
 const n = (x: number) => x.toLocaleString("en-US");
 const FIELDS = (Object.keys(FIELD_LABEL) as Field[]).map((f) => ({ value: f, label: FIELD_LABEL[f] }));
+/** Files up to this size are read whole here; bigger ones go in parts to the import job. */
+const SMALL_BYTES = 20_000_000;
+/** How much of a big file is read here for its columns and examples. */
+const HEAD_BYTES = 65_536;
+const PART_TRIES = 3;
+const MB = 1024 * 1024;
+const size = (b: number) => `${(b / MB).toLocaleString("en-US", { maximumFractionDigits: 1 })} MB`;
 
-/** With `topic`, the people join that newsletter (Subscribers › Add) and must have agreed to get it. */
-export function ImportSheet({ session, ws, list, topic, onClose, onDone }: { session: Session; ws: string; list: { id: string; name: string }; topic?: string; onClose: () => void; onDone: () => void }) {
+type Picked = { name: string; csv: Csv; fields: Field[]; size: number; rows: number | null; blob: File };
+
+/**
+ * With `topic`, the people join that newsletter (Subscribers › Add) and must have agreed to get it. With `sb`, a list
+ * import takes big files.
+ */
+export function ImportSheet({ session, sb, ws, list, topic, onClose, onDone }: { session: Session; sb?: SupabaseClient; ws: string; list: { id: string; name: string }; topic?: string; onClose: () => void; onDone: () => void }) {
   const [mode, setMode] = useState<"file" | "paste">("file");
-  const [file, setFile] = useState<{ name: string; csv: Csv; fields: Field[] } | null>(null);
+  const [file, setFile] = useState<Picked | null>(null);
+  const [sent, setSent] = useState<{ done: number; parts: number } | null>(null);
   const [text, setText] = useState("");
   const [consent, setConsent] = useState(false);
   const [over, setOver] = useState(false);
@@ -30,16 +45,24 @@ export function ImportSheet({ session, ws, list, topic, onClose, onDone }: { ses
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
+  const bigOk = !!sb && !topic;
   const read = (f: File | undefined) => {
     if (!f) return;
     setError("");
-    if (f.size > 20_000_000) return setError("That file is over 20 MB. Split it and import each part.");
-    const r = new FileReader();
-    r.onload = () => {
-      const csv = parseCsv(String(r.result ?? ""));
-      if (!csv.head.length || !csv.rows.length) return setError("That file has no rows under its header.");
-      setFile({ name: f.name.slice(0, 200), csv, fields: guessFields(csv.head) });
+    if (f.size > (bigOk ? MAX_FILE_BYTES : SMALL_BYTES)) return setError(bigOk ? "That file is over 250 MB. Split it and import each part." : "That file is over 20 MB. Split it and import each part.");
+    const pick = (text: string, whole: boolean) => {
+      const csv = parseCsv(text);
+      // Only the start of a big file is read here: its last row may be cut short, so it's left out of the examples.
+      const shown = whole ? csv : { head: csv.head, rows: csv.rows.slice(0, -1) };
+      if (!shown.head.length || !shown.rows.length) return setError("That file has no rows under its header.");
+      setFile({ name: f.name.slice(0, 200), csv: shown, fields: guessFields(shown.head), size: f.size, rows: whole ? shown.rows.length : null, blob: f });
     };
+    if (f.size > SMALL_BYTES) {
+      f.slice(0, HEAD_BYTES).text().then((t) => pick(t, false), () => setError("That file couldn't be read."));
+      return;
+    }
+    const r = new FileReader();
+    r.onload = () => pick(String(r.result ?? ""), true);
     r.onerror = () => setError("That file couldn't be read.");
     r.readAsText(f);
   };
@@ -51,13 +74,36 @@ export function ImportSheet({ session, ws, list, topic, onClose, onDone }: { ses
       return { ...x, fields };
     });
   const noEmail = !!file && !file.fields.includes("email");
-  const tooMany = !!file && file.csv.rows.length > MAX_ROWS;
+  const big = !!file && bigOk && (file.rows === null || file.rows > MAX_ROWS);
+  const tooMany = !!file && !big && (file.rows ?? 0) > MAX_ROWS;
   const ready = (mode === "file" ? !!file && !noEmail && !tooMany : !!text.trim()) && (!topic || consent);
+
+  /** A big file: its parts go to storage, then the import job takes it from there. */
+  const goBig = async (f: Picked, db: SupabaseClient) => {
+    const id = crypto.randomUUID();
+    const parts = partCount(f.size);
+    const put = async (i: number, tries: number): Promise<void> => {
+      const { error: e } = await db.storage.from("imports").upload(partPath(ws, id, i), f.blob.slice(i * PART_BYTES, (i + 1) * PART_BYTES), { upsert: true, contentType: "text/csv" });
+      if (!e) return;
+      if (tries > 1) return put(i, tries - 1);
+      throw new Error("The file didn't upload. Check your connection and try again.");
+    };
+    setSent({ done: 0, parts });
+    await Array.from({ length: parts }, (_, i) => i).reduce(async (prev, i) => {
+      await prev;
+      await put(i, PART_TRIES);
+      setSent({ done: i + 1, parts });
+    }, Promise.resolve());
+    must(await db.rpc("contact_file_start", { p_ws: ws, p_id: id, p_list: list.id, p_file_name: f.name, p_size: f.size, p_parts: parts, p_head: f.csv.head, p_fields: f.fields, p_consent: consent }));
+    toast(`Importing ${f.name}`);
+    onDone();
+  };
 
   const go = async () => {
     setBusy(true);
     setError("");
     try {
+      if (big && file && sb) return await goBig(file, sb);
       const body = mode === "file" && file ? { rows: peopleFrom(file.csv, file.fields), fileName: file.name } : { text };
       const r = await postJson<Result>(session, "/api/emails/import", topic ? { workspaceId: ws, topicId: topic, consent, ...body } : { workspaceId: ws, listId: list.id, consent, ...body });
       const notes = [
@@ -75,6 +121,7 @@ export function ImportSheet({ session, ws, list, topic, onClose, onDone }: { ses
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
+      setSent(null);
     }
   };
 
@@ -93,7 +140,7 @@ export function ImportSheet({ session, ws, list, topic, onClose, onDone }: { ses
             Cancel
           </Button>
           <Button onClick={() => void go()} busy={busy} disabled={!ready}>
-            {busy ? "Importing…" : file && mode === "file" ? `Import ${n(file.csv.rows.length)}` : "Import"}
+            {sent ? (sent.done < sent.parts ? `Uploading ${n(sent.done + 1)} of ${n(sent.parts)}…` : "Starting…") : busy ? "Importing…" : file && mode === "file" && file.rows !== null ? `Import ${n(file.rows)}` : "Import"}
           </Button>
         </div>
       }
@@ -125,7 +172,7 @@ export function ImportSheet({ session, ws, list, topic, onClose, onDone }: { ses
           <>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-card px-3.5 py-2.5 shadow-rest">
               <span className="min-w-0 font-medium wrap-anywhere text-ink">{file.name}</span>
-              <span className="text-muted tabular-nums">{n(file.csv.rows.length)} rows</span>
+              <span className="text-muted tabular-nums">{file.rows !== null ? `${n(file.rows)} rows` : size(file.size)}</span>
               <span className="flex-1" />
               <Button size="sm" variant="plain" onClick={() => setFile(null)}>
                 Pick another file
@@ -158,7 +205,7 @@ export function ImportSheet({ session, ws, list, topic, onClose, onDone }: { ses
         <Checkbox on={consent} onChange={setConsent}>
           {topic ? `They agreed to get ${list.name}` : "They agreed to get email from us"}
         </Checkbox>
-        <ErrorNote message={error || (mode === "file" && noEmail ? "Pick which column holds the email." : mode === "file" && tooMany ? `This file has ${n(file!.csv.rows.length)} rows. Import up to 5,000 at a time.` : "")} />
+        <ErrorNote message={error || (mode === "file" && noEmail ? "Pick which column holds the email." : mode === "file" && tooMany ? `This file has ${n(file!.rows ?? 0)} rows. Import up to 5,000 at a time.` : "")} />
       </div>
     </Sheet>
   );

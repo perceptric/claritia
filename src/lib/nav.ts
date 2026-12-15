@@ -1,17 +1,20 @@
 import { isUuid } from "./uuid.ts";
-// The sidebar (docs/email-canvas-plan.md Part A): Forms, then each page of Meetings and of Emails as its own item under
-// a small label, and Settings at the very bottom. Each item is a route and a page, with its own address; the pages
-// have no tab rows. The app opens on Forms (Home is gone). Old addresses keep working: they forward to
-// their new page, and the removed CRM, Enrichment, Scoring and Visitors open Forms.
+// The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): Chat at the top, then Marketing:
+// Audiences, Email (Campaigns, Performance, Newsletters, Transactional, Brand), Workflows, Forms, Scheduling (each
+// meeting page), Landing pages and Ads, with Apps and Settings at the very bottom. Each item is a route and a page,
+// with its own address; the pages have no tab rows. The app opens on Forms. Old addresses keep working: they forward
+// to their new page, and the removed CRM, Enrichment, Scoring and Visitors open Forms.
 
-export type Route = "meetings" | "workflows" | "routing" | "forms" | "scheduling" | "emails" | "apps" | "settings";
+export type Route = "chat" | "meetings" | "workflows" | "routing" | "forms" | "scheduling" | "emails" | "pages" | "ads" | "apps" | "settings";
 
-/** "main": the four sections, at the top. "settings": Settings, at the bottom of the sidebar. */
-export type GroupKey = "main" | "settings";
-export const GROUPS: { key: GroupKey }[] = [{ key: "main" }, { key: "settings" }];
+/** "top": Chat, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
+export type GroupKey = "top" | "main" | "settings";
+export const GROUPS: { key: GroupKey }[] = [{ key: "top" }, { key: "main" }, { key: "settings" }];
+/** The small label over the main items. */
+export const MAIN_LABEL = "Marketing";
 
 export type NavSection = "meetings" | "emails";
-export const SECTION_LABEL: Record<NavSection, string> = { meetings: "Meetings", emails: "Email" };
+export const SECTION_LABEL: Record<NavSection, string> = { meetings: "Scheduling", emails: "Email" };
 
 export type NavItem = {
   /** Unique, for keys and the command bar. */
@@ -26,6 +29,8 @@ export type NavItem = {
 };
 
 const item = (group: GroupKey, route: Route, label: string): NavItem => ({ key: route, route, page: "", label, group });
+/** A main item that is one page of a route (Audiences and Workflows live in the emails route). */
+const mainPage = (key: string, route: Route, page: string, label: string): NavItem => ({ key, route, page, label, group: "main" });
 const pageItem = (section: NavSection, route: Route, page: string, label: string): NavItem => ({ key: `${section}-${page || "home"}`, route, page, label, group: "main", section });
 
 /**
@@ -35,18 +40,22 @@ const pageItem = (section: NavSection, route: Route, page: string, label: string
  * there. Routing has no item of its own: its old addresses open where its parts went (resolveRoute).
  */
 export const NAV: NavItem[] = [
+  item("top", "chat", "Chat"),
+  mainPage("audiences", "emails", "audiences", "Audiences"),
+  pageItem("emails", "emails", "campaigns", "Campaigns"),
+  pageItem("emails", "emails", "analytics", "Performance"),
+  pageItem("emails", "emails", "newsletters", "Newsletters"),
+  pageItem("emails", "emails", "transactional", "Transactional"),
+  pageItem("emails", "emails", "brand", "Brand"),
+  mainPage("workflows", "emails", "automations", "Workflows"),
   item("main", "forms", "Forms"),
   pageItem("meetings", "scheduling", "types", "Meeting types"),
   pageItem("meetings", "scheduling", "upcoming", "Upcoming"),
   pageItem("meetings", "scheduling", "availability", "Availability"),
   pageItem("meetings", "scheduling", "booking", "Booking page"),
   pageItem("meetings", "scheduling", "links", "Links and polls"),
-  pageItem("emails", "emails", "automations", "Workflows"),
-  pageItem("emails", "emails", "newsletters", "Newsletters"),
-  pageItem("emails", "emails", "transactional", "Transactional"),
-  pageItem("emails", "emails", "audiences", "Audiences"),
-  pageItem("emails", "emails", "analytics", "Analytics"),
-  pageItem("emails", "emails", "brand", "Brand"),
+  item("main", "pages", "Landing pages"),
+  item("main", "ads", "Ads"),
   item("settings", "apps", "Apps"),
   item("settings", "settings", "Settings"),
 ];
@@ -57,8 +66,8 @@ export const defaultRoute: Route = "forms";
 
 /**
  * The sidebar item an address belongs to: the route and its page. One meeting lights Upcoming, a routing page lights
- * Meeting types, a meeting type lights Meeting types, a workflow lights Automations, an email or a group lights
- * Campaigns.
+ * Meeting types, a meeting type lights Meeting types, a workflow and its emails light Workflows, a campaign or a group
+ * of campaigns lights Campaigns.
  */
 export function activeItem(route: Route, id = ""): NavItem | null {
   const find = (r: Route, page: string) => NAV.find((n) => n.route === r && n.page === page) ?? null;
@@ -67,9 +76,10 @@ export function activeItem(route: Route, id = ""): NavItem | null {
   if (route === "workflows") return find("emails", "automations");
   if (route === "scheduling") return find("scheduling", schedulingPage(id).page);
   if (route === "emails") {
-    // An email or a group of them on the canvas belongs to Workflows.
-    const p = emailsPage(id).page;
-    return find("emails", p === "campaigns" ? "automations" : p);
+    const p = emailsPage(id);
+    // A workflow's emails (wf:<id>) and the System emails open on the canvas but belong to Workflows.
+    if (p.page === "campaigns" && p.group && (p.group.startsWith("wf:") || p.group === "system")) return find("emails", "automations");
+    return find("emails", p.page);
   }
   return NAV.find((n) => n.route === route) ?? null;
 }
@@ -148,14 +158,15 @@ export const SCHEDULING_TABS: (Tab<SchedulingPageKey> & { icon: SchedulingTabIco
 ];
 
 export type EmailsPageKey = "campaigns" | "automations" | "newsletters" | "transactional" | "audiences" | "analytics" | "brand";
-/** Emails' tabs (docs/email-studio-plan.md Part 1). Campaigns is the route's first page (""). */
+/** The emails route's pages and their names (docs/conversion-layout-plan.md Part 1). Analytics is called Performance. */
 export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
-  { value: "automations", label: "Workflows" },
+  { value: "campaigns", label: "Campaigns" },
+  { value: "analytics", label: "Performance" },
   { value: "newsletters", label: "Newsletters" },
   { value: "transactional", label: "Transactional" },
-  { value: "audiences", label: "Audiences" },
-  { value: "analytics", label: "Analytics" },
   { value: "brand", label: "Brand" },
+  { value: "automations", label: "Workflows" },
+  { value: "audiences", label: "Audiences" },
 ];
 
 /**
@@ -186,6 +197,9 @@ export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?
   // the System emails as campaigns/group/system (docs/system-emails.md).
   if (raw === "campaigns" && b === "group" && (isUuid(c) || c === "ungrouped" || c === "system" || c === "transactional" || (c.startsWith("wf:") && isUuid(c.slice(3))))) return { page: "campaigns", id: `campaigns/group/${c}`, group: c };
   if (raw === "campaigns" && isUuid(b)) return { page: "campaigns", id: `campaigns/${b}`, open: b };
+  // Email › Campaigns: every one-off email, as groups or a list (docs/conversion-layout-plan.md Part 3).
+  if (raw === "campaigns" && !b) return { page: "campaigns", id: "campaigns" };
+  if (raw === "performance") return { page: "analytics", id: "analytics" };
   const a = ({ journeys: "automations" } as Record<string, string>)[raw] ?? raw;
   if (a === "automations" || a === "newsletters" || a === "transactional" || a === "audiences" || a === "analytics" || a === "brand") return { page: a, id: a };
   // There's no Emails page: every email is edited in its workflow. Its old address opens Workflows.
@@ -227,7 +241,12 @@ const MOVED: Record<string, { route: Route; id?: string; keepId?: boolean }> = {
   nurture: { route: "emails", id: "automations" },
   templates: { route: "emails", id: "automations" },
   analytics: { route: "emails", id: "analytics" },
+  performance: { route: "emails", id: "analytics" },
+  audiences: { route: "emails", id: "audiences" },
+  campaigns: { route: "emails", id: "campaigns" },
+  contacts: { route: "emails", id: "audiences" },
   integrations: { route: "apps" },
+  "landing-pages": { route: "pages" },
 };
 
 

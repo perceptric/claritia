@@ -1,0 +1,16 @@
+{
+  "google": [
+    { "campaign_id": "111", "campaign_name": "Brand search", "day": "2026-12-14", "spend_micros": 12500000, "impressions": 900, "clicks": 40, "conversions": 3.5 },
+    { "campaign_id": "222", "campaign_name": "Retargeting", "day": "2026-12-14", "spend_micros": 0, "impressions": 15, "clicks": 0, "conversions": 0 },
+    { "campaign_id": "111", "campaign_name": "Brand search", "day": "2026-12-15", "spend_micros": 11000000, "impressions": 850, "clicks": 38, "conversions": 2 }
+  ],
+  "meta": [
+    { "campaign_id": "23850000000000001", "campaign_name": "Lead gen", "day": "2026-12-14", "spend_micros": 45670000, "impressions": 3200, "clicks": 120, "conversions": 9 },
+    { "campaign_id": "23850000000000002", "campaign_name": "Pixel", "day": "2026-12-14", "spend_micros": 10000000, "impressions": 500, "clicks": 7, "conversions": 3 },
+    { "campaign_id": "23850000000000003", "campaign_name": "Awareness", "day": "2026-12-15", "spend_micros": 3500000, "impressions": 900, "clicks": 0, "conversions": 0 }
+  ],
+  "linkedin": [
+    { "campaign_id": "600111", "campaign_name": "Decision makers", "day": "2026-12-14", "spend_micros": 25500000, "impressions": 1500, "clicks": 30, "conversions": 5 },
+    { "campaign_id": "600222", "campaign_name": "", "day": "2027-01-05", "spend_micros": 0, "impressions": 10, "clicks": 0, "conversions": 0 }
+  ]
+}

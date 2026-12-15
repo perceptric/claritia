@@ -9,11 +9,13 @@
 // over the page while the pointer is on it and folds again when the pointer leaves.
 
 import { useEffect, useRef, useState } from "react";
-import { activeItem, NAV, SECTION_LABEL, type NavItem, type NavSection, type Route as NavRoute } from "@/lib/nav";
+import { activeItem, MAIN_LABEL, NAV, SECTION_LABEL, type NavItem, type NavSection, type Route as NavRoute } from "@/lib/nav";
 import {
   BarChart,
   Box,
   Branch,
+  Chat,
+  Radar,
   Code,
   Megaphone,
   Plug,
@@ -45,6 +47,11 @@ import { Avatar, type Route } from "./ui";
 
 /** One icon per sidebar item, by its key. */
 export const NAV_ICONS: Record<string, React.ReactNode> = {
+  chat: <Chat size={14} />,
+  audiences: <Users size={14} />,
+  pages: <FileText size={14} />,
+  ads: <Radar size={14} />,
+  "emails-campaigns": <Send size={14} />,
   meetings: <CalendarIcon size={14} />,
   objects: <Box size={14} />,
   workflows: <Branch size={14} />,
@@ -224,13 +231,23 @@ export function Sidebar(p: SidebarProps) {
       </button>
       <nav aria-label="Main" className="-mx-1 flex gap-1 overflow-x-auto px-1 md:mt-3 md:min-h-0 md:flex-1 md:flex-col md:gap-0.5 md:overflow-y-auto md:overflow-x-hidden">
         {NAV.filter((n) => !n.section || NAV.find((m) => m.section === n.section) === n).map((n) => {
-          // Forms and Settings are single items; Meetings and Emails open and fold.
+          // Chat, Audiences, Workflows, Forms, Landing pages, Ads and Settings are single items; Email and Scheduling
+          // open and fold. "Marketing" heads the main items on the open sidebar.
           const items = n.section ? NAV.filter((m) => m.section === n.section) : [n];
           const link = (m: NavItem) => <NavLink key={m.key} n={m} on={active?.key === m.key} count={p.counts[m.key]} dot={!!p.dots?.[m.key]} navigate={p.navigate} preload={p.onPreload} rail={rail} />;
+          const label =
+            n === NAV.find((m) => m.group === "main") ? (
+              rail ? (
+                <span aria-hidden="true" className="mx-2 my-2 hidden h-px shrink-0 bg-line md:block" />
+              ) : (
+                <p className="hidden shrink-0 px-2 pt-3 pb-1 text-[12px] text-faint md:block">{MAIN_LABEL}</p>
+              )
+            ) : null;
           if (!n.section)
             return (
               // Settings sits at the bottom of the sidebar on wider screens; on phones it stays in the row.
               <span key={n.key} className={n.group === "settings" ? "contents md:hidden" : "contents"}>
+                {label}
                 {link(n)}
               </span>
             );

@@ -11,6 +11,7 @@ import { lockFor, planRefusal } from "@/lib/planGate";
 import { toolFeature } from "@/lib/plans";
 import { bad, fail } from "@/lib/http";
 import { omniscientBase } from "@/lib/sources/omniscient";
+import { queueAdsSync } from "@/lib/ads/kick";
 
 // Connect a tool: POST { workspaceId, kind, keys?, hookSecret?, settings? }. A tool that signs in on Composio
 // (src/lib/sources/composio.ts) returns Composio's connect page, which asks for the sign-in or the key and comes back
@@ -82,6 +83,8 @@ export async function POST(request: Request) {
     }
     const hookSecret = typeof body.hookSecret === "string" && body.hookSecret.trim() ? body.hookSecret.trim().slice(0, 300) : null;
     const s = await connectSource(db, { ws, user: auth.user.id, kind, creds, settings: body.settings, hookSecret });
+    // An ad account's first numbers (the Ads page); the hourly check queues it again if this doesn't land.
+    await queueAdsSync((fn, args) => db.rpc(fn, args), ws, kind, s.id).catch(() => undefined);
     return Response.json({ id: s.id, label: s.label });
   } catch (err) {
     const line = planRefusal(err instanceof Error ? err.message : null);
