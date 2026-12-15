@@ -154,7 +154,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     { staleMs: 0 },
   );
   async function loadRows(): Promise<CanvasRow[]> {
-    const cols = sys ? "id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id, system_key, paused_at" : "id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id";
+    const base = "id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id";
+    // A transactional email's sample event (T5) fills its preview and its Data menu.
+    const cols = sys ? `${base}, system_key, paused_at` : tx ? `${base}, sample_data` : base;
     const q = sb.from("emails").select(cols).eq("workspace_id", ws.id);
     // A meeting workflow (165): the System emails it sends come first, then any email steps of its own.
     if (wfId) {
@@ -431,8 +433,15 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     else frames.current.delete(id);
     setFrameTick((t) => t + 1);
   }, []);
+  // Typing { or % in a transactional email opens its Data menu (T5).
+  const [dataMenu, setDataMenu] = useState<"person" | "event" | null>(null);
+  const txFields = (id: string | null) => {
+    const r = tx ? list.find((x) => x.id === id) : undefined;
+    return r ? Object.keys(r.sample_data ?? {}).map((k) => ({ tag: `event.${k}`, label: k })) : undefined;
+  };
   // Typing in place (B3): the frame's HTML is held while typing, so the caret stays.
   const typer = useTyping({
+    onTrigger: tx ? setDataMenu : undefined,
     frames,
     doc: () => draftRef.current.latest(),
     apply: (d, merge) => draftRef.current.apply({ doc: d }, merge),
@@ -1636,7 +1645,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               const r = rects.find((x) => x.id === editId);
               if (!r) return null;
               const a = toScreen(c, r.x + boxes.picked.x, r.y + boxes.picked.y);
-              return <FormatBar box={{ left: a.x, top: a.y, width: boxes.picked.w * z, height: boxes.picked.h * z }} below={boxes.picked.y * z < 48} mode={typingHere.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} fields={sysFields(editId)} />;
+              return <FormatBar box={{ left: a.x, top: a.y, width: boxes.picked.w * z, height: boxes.picked.h * z }} below={boxes.picked.y * z < 48} mode={typingHere.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} fields={sysFields(editId)} dataFields={txFields(editId)} menu={dataMenu} onMenuDone={() => setDataMenu(null)} />;
             })()
           : null}
         {pickedBox && !drag?.on && !resize ? toolbarFor(pickedBox, c, view) : null}
