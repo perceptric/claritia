@@ -5,6 +5,7 @@ import { notReady, sendReady } from "@/lib/email/ready";
 import { linkBase } from "@/lib/email/render";
 import { addWebLink, issueUrl } from "@/lib/newsletters/archive";
 import { readPublish, sendList } from "@/lib/newsletters/publish";
+import { readReaderFilter } from "@/lib/newsletters/readers";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { bad, fail } from "@/lib/http";
@@ -14,17 +15,24 @@ import { bad, fail } from "@/lib/http";
 // save first (post_settings_save, as the member). A web-only post is built and goes live now without a send
 // (post_publish_web). An emailed one goes through email_campaign_send to the newsletter's list, or to its paid
 // readers' list, with the newsletter's topic so people who left it are skipped; it shows on the site from its send time.
+// An optional filter { tags, segments, stars_min, stars_max } narrows who gets it (v4 K9): newsletter_post_send drops
+// the rest in the same transaction, and skips cold readers when the newsletter is set to.
 
 const NOT_FOUND = 404;
 const SERVER = 500;
+const FILTER_ERRORS = ["Check who gets it", "A tag or segment was deleted. Pick again.", "Check the stars", "Nobody matches who you picked"];
+const filterError = (msg: string) => FILTER_ERRORS.find((e) => msg.includes(e));
 
 type Pub = { workspace_id: string; slug: string; list_id: string | null; archive_on: boolean };
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const ask = readPublish((await request.json().catch(() => ({}))) as Record<string, unknown>);
+  const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+  const ask = readPublish(body);
   if ("error" in ask) return bad(ask.error);
+  const filter = readReaderFilter(body.filter);
+  if ("error" in filter) return bad(filter.error);
   // Read through the person's own client: no row means not their newsletter.
   const pub = await auth.sb.from("publications").select("workspace_id, slug, list_id, archive_on").eq("topic_id", ask.topic).maybeSingle();
   if (pub.error || !pub.data) return bad("Newsletter not found.", NOT_FOUND);
@@ -58,14 +66,15 @@ export async function POST(request: Request) {
   const list = sendList(ask.audience, { free: p.list_id, paid: (paid?.data as string | null) ?? null });
   if (!list) return bad("This newsletter has no subscriber list.");
   const html = p.archive_on ? addWebLink(built.html, url, { comments: ask.comments !== "off" }) : built.html;
-  const sent = await db.rpc("email_campaign_send", {
+  const sent = await db.rpc("newsletter_post_send", {
     p_ws: ws,
     p_user: auth.user.id,
     p_email: ask.email,
     p_values: { subject, preheader: built.preheader, html, text: built.text, links: built.links, lists: [list], everyone: false, topic_id: ask.topic, send_at: ask.at, from_name: ask.fromName, from_email: ask.fromEmail, reply_to: "", spread_hours: null, smart: false, ab: null },
+    p_filter: filter,
   });
   if (sent.error) {
-    const known = knownSendError(sent.error.message);
+    const known = knownSendError(sent.error.message) ?? filterError(sent.error.message);
     return known ? bad(known) : fail(sent.error, SERVER);
   }
   const marked = await db.rpc("post_mark_published", { p_email: ask.email, p_at: ask.at ?? new Date().toISOString() });

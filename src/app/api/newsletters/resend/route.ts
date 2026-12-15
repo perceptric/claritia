@@ -8,12 +8,13 @@ import { confirmPath } from "@/lib/newsletters/paths";
 
 // Resend the confirm email (docs/newsletter-v2-plan.md W2.2, 182): POST { topicId }. Any member of the newsletter's
 // workspace. newsletter_resend marks each person so they get it once, only after waiting 1 to 7 days; this sends them.
-// Returns { sent }.
+// Returns { sent }. With contactIds (v4 K7: a reader's panel and the bulk action), only those readers, each at most
+// once a day (newsletter_resend_some).
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { topicId?: unknown };
+  const b = (await request.json().catch(() => ({}))) as { topicId?: unknown; contactIds?: unknown };
   const topic = typeof b.topicId === "string" && isUuid(b.topicId) ? b.topicId : null;
   if (!topic) return bad("Newsletter not found.", 404);
   const can = await auth.sb.rpc("newsletter_can_resend", { p_topic: topic });
@@ -21,7 +22,9 @@ export async function POST(request: Request) {
   if (can.data !== true) return bad("Newsletter not found.", 404);
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
-  const { data, error } = await db.rpc("newsletter_resend", { p_topic: topic });
+  const some = Array.isArray(b.contactIds) ? [...new Set(b.contactIds.filter((x): x is string => typeof x === "string" && isUuid(x)))].slice(0, 1000) : null;
+  if (some && !some.length) return bad("Pick who gets it.");
+  const { data, error } = some ? await db.rpc("newsletter_resend_some", { p_topic: topic, p_contacts: some }) : await db.rpc("newsletter_resend", { p_topic: topic });
   if (error) return fail(error, 500);
   const r = data as { name: string; logo_url: string | null; confirm_subject: string | null; confirm_text: string | null; tokens: string[] };
   const base = linkBase();
