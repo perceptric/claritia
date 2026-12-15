@@ -2,15 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SETTINGS_GROUPS, settingsTab } from "../src/lib/settingsTabs.ts";
 
-test("settings open on the workspace, then the team, sending and webhooks; Integrations is the Apps page", () => {
+test("settings list the demo's order: workspace, team, fields, tags, sending, brand, billing, developers; Integrations is the Apps page", () => {
   assert.deepEqual(
-    SETTINGS_GROUPS.slice(0, 4).map((g) => [g.label, g.tabs[0].id]),
-    [
-      ["Workspace", "workspace"],
-      ["Team", "team"],
-      ["Email", "sending"],
-      ["Connections", "webhooks"],
-    ],
+    SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.id)),
+    ["workspace", "team", "fields", "tags", "sending", "sender", "brand", "link_domain", "billing", "keys", "webhooks", "profile"],
   );
   const ids = SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.id));
   assert.equal(new Set(ids).size, ids.length, "each page once");
@@ -19,6 +14,9 @@ test("settings open on the workspace, then the team, sending and webhooks; Integ
 
 test("old and unknown settings addresses land on a real page", () => {
   assert.equal(settingsTab("team"), "team");
+  assert.equal(settingsTab("fields"), "fields", "Fields and Tags are Settings pages");
+  assert.equal(settingsTab("tags"), "tags");
+  assert.equal(settingsTab("members"), "team");
   assert.equal(settingsTab("domains"), "sending");
   assert.equal(settingsTab("webhooks"), "webhooks", "meeting webhooks moved here from Meeting settings");
   assert.equal(settingsTab("github"), "workspace");

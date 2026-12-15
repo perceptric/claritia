@@ -3,8 +3,9 @@
 import { BillingSettings } from "./BillingSettings";
 import { BrandSettings, BrandVoice } from "./BrandSettings";
 import { LinkDomainSettings } from "./LinkDomainSettings";
-import { useEffect, useState } from "react";
-import { LogOut, Settings } from "../../Icons";
+import { useEffect, useState, type ComponentType } from "react";
+import { Building, Card, Columns, Hash, Key, Link, LogOut, Mail, Palette, Send, User, Users, Webhook } from "../../Icons";
+import { FieldsPage, TagsPage } from "../emails/AudienceSetup";
 import { askText } from "../Dialogs";
 import { SendingSettings } from "./SendingSettings";
 import {
@@ -99,6 +100,30 @@ function TipsPanel({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
   );
 }
 
+/** Each page's icon in the list. */
+const ICONS: Record<SettingsTab, ComponentType<{ size?: number }>> = {
+  workspace: Building,
+  team: Users,
+  fields: Columns,
+  tags: Hash,
+  sending: Send,
+  sender: Mail,
+  brand: Palette,
+  link_domain: Link,
+  billing: Card,
+  keys: Key,
+  webhooks: Webhook,
+  profile: User,
+  sources: Building,
+  calendars: Users,
+  calendar: User,
+  payments: Card,
+};
+
+/**
+ * Settings (docs/redesign-plan.md R2): the list of pages on the left, grouped as the demo has them, and the picked
+ * page on the right: its title, one short line, its one button when it has one, then its content.
+ */
 export function SettingsView({
   sb,
   session,
@@ -144,7 +169,7 @@ export function SettingsView({
     }
   };
 
-  const pages: Record<SettingsTab, React.ReactNode> = {
+  const pages: Partial<Record<SettingsTab, React.ReactNode>> = {
     sources: (
       <SourcesSettings
         sb={sb}
@@ -256,45 +281,53 @@ export function SettingsView({
   const groups = SETTINGS_GROUPS;
   const tabs = groups.flatMap((g) => g.tabs);
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
+  const head = (action?: React.ReactNode) => (
+    <header className="flex flex-wrap items-start gap-3">
+      <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-0.5">
+        <h2 className="text-[15px] leading-6 font-semibold tracking-[-0.01em] break-words text-ink">{current.label}</h2>
+        <p className="text-[13px] break-words text-muted">{current.line}</p>
+      </div>
+      {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
+    </header>
+  );
+  // Fields and Tags put their one button in the title row; every other page has none there.
+  const withHead: Partial<Record<SettingsTab, React.ReactNode>> = {
+    fields: <FieldsPage sb={sb} ws={ws.id} head={head} />,
+    tags: <TagsPage sb={sb} ws={ws.id} head={head} />,
+  };
 
   return (
-    <Page icon={<Settings size={14} />} title="Settings" flush>
-      <div className="flex min-h-full flex-col bg-paper md:flex-row">
-        <aside className="shrink-0 border-b border-line md:w-56 md:self-stretch md:border-r md:border-b-0">
-          <nav
-            className="flex flex-col gap-5 px-4 py-5 md:sticky md:top-0 md:py-6"
-            aria-label="Settings"
-          >
-            {groups.map((g) => (
-              <div key={g.label} className="flex flex-col gap-0.5">
-                <span className="px-2.5 pb-1.5 text-[12px] font-medium text-faint">
-                  {g.label}
-                </span>
-                {g.tabs.map((t) => (
+    <Page title="Settings" flush>
+      <div className="flex min-h-full flex-col md:flex-row">
+        <nav aria-label="Settings" className="flex shrink-0 flex-col gap-2 border-b border-line p-2 md:w-[220px] md:border-r md:border-b-0">
+          {groups.map((g) => (
+            <div key={g.label} role="group" aria-label={g.label} className="flex flex-col gap-px">
+              {g.tabs.map((t) => {
+                const Icon = ICONS[t.id];
+                const on = current.id === t.id;
+                return (
                   <button
                     key={t.id}
                     type="button"
-                    aria-current={current.id === t.id ? "page" : undefined}
+                    aria-current={on ? "page" : undefined}
                     onClick={() => pick(t.id)}
-                    className={`flex h-8 items-center rounded-md px-2.5 text-left text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] ${current.id === t.id ? "bg-card font-medium text-ink shadow-chip" : "text-body hover:bg-hover hover:text-ink"}`}
+                    className={`flex min-h-8 items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] transition-colors duration-[120ms] ${on ? "bg-hover font-semibold text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
                   >
-                    {t.label}
+                    <span className={`flex shrink-0 ${on ? "text-ink" : "text-muted"}`}>
+                      <Icon size={15} />
+                    </span>
+                    <span className="min-w-0 break-words">{t.label}</span>
                   </button>
-                ))}
-              </div>
-            ))}
-          </nav>
-        </aside>
-        <div className="min-w-0 flex-1 px-5 py-6 md:px-10 md:py-8">
-          <div className="flex w-full max-w-[860px] flex-col gap-5">
-            <header className="flex flex-col gap-1">
-              <h2 className="text-[20px] leading-tight font-semibold tracking-[-0.02em] text-ink">
-                {current.label}
-              </h2>
-              <p className="text-[13px] text-muted">{current.line}</p>
-            </header>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+        <div className="min-w-0 flex-1 p-4 md:p-6">
+          <div className="flex w-full max-w-[960px] flex-col gap-4">
+            {withHead[current.id] ? null : head()}
             <ErrorNote message={error} />
-            {pages[current.id]}
+            {withHead[current.id] ?? pages[current.id]}
           </div>
         </div>
       </div>

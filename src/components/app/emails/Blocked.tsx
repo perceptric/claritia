@@ -6,9 +6,10 @@
 // and stays.
 
 import { useState } from "react";
-import { Plus, Trash } from "../../Icons";
+import { Plus, Trash, X } from "../../Icons";
+import { SearchBox } from "./AudienceTable";
 import { askConfirm, askText } from "../Dialogs";
-import { Badge, Button, ErrorNote, errorText, IconButton, Loading, must, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
+import { Badge, Button, Empty, ErrorNote, errorText, IconButton, Loading, must, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
 
 type Row = { email_clean: string; reason: string; source: string | null; at: string };
 const REASON: Record<string, { label: string; tone: Tone }> = {
@@ -23,7 +24,8 @@ const SHOWN = 200;
 // rejects nothing else. https://regex101.com/?regex=%5B%5Cs%2C%3B%5D%2B
 const SPLIT = /[\s,;]+/;
 
-export function Blocked({ sb, ws, q }: Pick<ViewProps, "sb" | "ws"> & { q: string }) {
+export function Blocked({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
+  const [q, setQ] = useState("");
   const term = q.trim().toLowerCase();
   const rows = useQuery(`blocked:${ws.id}:${term}`, async () => {
     let query = sb.from("suppressions").select("email_clean, reason, source, at").eq("workspace_id", ws.id);
@@ -53,25 +55,27 @@ export function Blocked({ sb, ws, q }: Pick<ViewProps, "sb" | "ws"> & { q: strin
     });
 
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="flex min-w-0 flex-col">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line py-2 pr-3 pl-4">
+        <SearchBox value={q} onChange={setQ} label="Search blocked addresses" />
+        <span className="flex-1" />
         <Button size="sm" variant="ghost" onClick={() => void add()}>
           <Plus size={13} />
           Block addresses
         </Button>
       </div>
-      <ErrorNote message={error || rows.error} onRetry={rows.error ? rows.reload : undefined} />
+      <ErrorNote message={error || rows.error} onRetry={rows.error ? rows.reload : undefined} className="m-4" />
       {!rows.data ? (
         <Loading />
       ) : (
-        <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
-          <table className="w-full min-w-[560px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] border-collapse">
             <thead>
               <tr>
-                <Th className="pl-5">Email</Th>
+                <Th>Email</Th>
                 <Th>Why</Th>
                 <Th>Since</Th>
-                <Th className="pr-5 text-right">{""}</Th>
+                <Th className="pr-4 text-right">{""}</Th>
               </tr>
             </thead>
             <tbody>
@@ -79,14 +83,14 @@ export function Blocked({ sb, ws, q }: Pick<ViewProps, "sb" | "ws"> & { q: strin
                 const why = REASON[r.reason] ?? { label: r.reason, tone: "gray" as Tone };
                 return (
                   <tr key={r.email_clean}>
-                    <Td className="pl-5">
+                    <Td className="whitespace-normal">
                       <span className="wrap-anywhere text-ink">{r.email_clean}</span>
                     </Td>
                     <Td>
                       <Badge tone={why.tone}>{why.label}</Badge>
                     </Td>
                     <Td className="text-muted">{timeAgo(r.at)}</Td>
-                    <Td className="pr-5">
+                    <Td className="pr-4">
                       <div className="flex justify-end">
                         {r.reason === "unsubscribed" ? null : (
                           <IconButton label={`Unblock ${r.email_clean}`} onClick={() => void remove(r)}>
@@ -98,15 +102,20 @@ export function Blocked({ sb, ws, q }: Pick<ViewProps, "sb" | "ws"> & { q: strin
                   </tr>
                 );
               })}
-              {!rows.data.length ? (
-                <tr>
-                  <td colSpan={4} className="px-5 py-6 text-center text-[13px] text-muted">
-                    {term ? "No matches" : "No blocked addresses"}
-                  </td>
-                </tr>
-              ) : null}
             </tbody>
           </table>
+          {!rows.data.length && term ? (
+            <Empty
+              drawing="nomatch"
+              title="No matches"
+              action={
+                <Button variant="ghost" onClick={() => setQ("")}>
+                  <X size={14} /> Clear search
+                </Button>
+              }
+            />
+          ) : null}
+          {!rows.data.length && !term ? <p className="px-4 py-6 text-center text-[13px] text-muted">No blocked addresses</p> : null}
         </div>
       )}
     </div>

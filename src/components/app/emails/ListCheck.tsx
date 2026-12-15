@@ -34,9 +34,9 @@ export function CheckTag({ check, reason }: { check: string | null; reason: stri
 const summary = (r: Run) =>
   [plural(r.valid, "valid", "valid"), plural(r.risky, "risky", "risky"), plural(r.invalid, "invalid", "invalid"), r.unknown ? `${n(r.unknown)} couldn't be checked` : ""]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
 
-/** Check list, its progress and its result, under the list's buttons. */
+/** Check list, its progress and its result, in the open list's row of parts. */
 export function ListCheckBar({ sb, ws, list, owner, onChanged }: { sb: SupabaseClient; ws: string; list: { id: string; name: string }; owner: boolean; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -76,8 +76,8 @@ export function ListCheckBar({ sb, ws, list, owner, onChanged }: { sb: SupabaseC
       onChanged();
     });
   return (
-    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-card px-4 py-2.5 shadow-rest">
-      <span className="min-w-0 flex-1 text-[13px] break-words text-ink">
+    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+      <span className="min-w-0 text-[12.5px] break-words text-muted">
         {going ? `Checking ${plural(run!.total, "address", "addresses")}…` : null}
         {run?.status === "done" ? summary(run) : null}
         {!run ? "Not checked yet" : null}

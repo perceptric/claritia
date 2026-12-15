@@ -1,30 +1,30 @@
 "use client";
 
-// Audiences › Fields, Tags and Segments (docs/transactional-newsletter-v4-plan.md K9, supabase/migrations/202). Fields:
-// add, rename and delete custom fields (a field people have needs a second confirm with the count). Tags: rename,
-// merge and delete. Segments: groups of conditions (all or any inside a group, Leave these out for a group), checked
-// with src/lib/emails/segmentSql.ts, a live count as it's built, save, and export.
+// Fields, Tags and Segments (docs/transactional-newsletter-v4-plan.md K9, supabase/migrations/202; placed as in
+// docs/redesign-plan.md R2). Fields and Tags are pages in Settings: add, rename and delete custom fields (a field
+// people have needs a second confirm with the count); rename, merge and delete tags. Segments sit in Audiences' list
+// of views: groups of conditions (all or any inside a group, Leave these out for a group), checked with
+// src/lib/emails/segmentSql.ts, a live count as it's built, save, and export.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
-import { checkRule, emptyRule, KINDS, newCond, NO_VALUE, OPS, STATUSES, type Cond, type CondKind, type Group, type Rule } from "@/lib/emails/segmentSql";
+import { checkRule, KINDS, newCond, NO_VALUE, OPS, STATUSES, type Cond, type CondKind, type Group, type Rule } from "@/lib/emails/segmentSql";
 import { EXPORT_NOW_MAX, exportCsv, type ExportField, type ExportRow } from "@/lib/emails/exportCsv";
-import { Download, Funnel, Hash, Pencil, Plus, Trash, X } from "../../Icons";
+import { Pencil, Plus, Trash, X } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
 import { Sheet } from "../Sheet";
 import { toast } from "../Toaster";
-import { Button, Checkbox, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Segmented, useQuery } from "../ui";
+import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Segmented, Td, Th, useQuery } from "../ui";
 
 type Sb = SupabaseClient;
-type FieldRow = { key: string; label: string; type: string; options: string[] | null; used: number };
-type TagRow = { id: string; name: string; count: number };
-type SegmentRow = { id: string; name: string; rule: Rule; count: number };
-type Pick = "fields" | "tags" | "segments";
+export type FieldRow = { key: string; label: string; type: string; options: string[] | null; used: number };
+export type TagRow = { id: string; name: string; count: number };
+export type SegmentRow = { id: string; name: string; rule: Rule; count: number };
 
-const fieldsKey = (ws: string) => `audience_fields:${ws}`;
-const tagsKey = (ws: string) => `audience_tags:${ws}`;
-const segmentsKey = (ws: string) => `audience_segments:${ws}`;
+export const fieldsKey = (ws: string) => `audience_fields:${ws}`;
+export const tagsKey = (ws: string) => `audience_tags:${ws}`;
+export const segmentsKey = (ws: string) => `audience_segments:${ws}`;
 const n = (x: number) => x.toLocaleString("en-US");
 const people = (x: number) => `${n(x)} ${x === 1 ? "person" : "people"}`;
 const TYPES = [
@@ -62,39 +62,35 @@ const download = (csv: string, name: string) => {
   URL.revokeObjectURL(a.href);
 };
 
-/** The three buttons in the Audiences header and their sheets. */
-export function AudienceSetup({ sb, ws }: { sb: Sb; ws: string }) {
-  const [open, setOpen] = useState<Pick | null>(null);
-  const SHEETS: Record<Pick, React.ReactNode> = {
-    fields: <FieldsSheet sb={sb} ws={ws} onClose={() => setOpen(null)} />,
-    tags: <TagsSheet sb={sb} ws={ws} onClose={() => setOpen(null)} />,
-    segments: <SegmentsSheet sb={sb} ws={ws} onClose={() => setOpen(null)} />,
-  };
-  return (
-    <>
-      <Button variant="ghost" onClick={() => setOpen("fields")}>
-        <Pencil size={14} /> Fields
-      </Button>
-      <Button variant="ghost" onClick={() => setOpen("tags")}>
-        <Hash size={14} /> Tags
-      </Button>
-      <Button variant="ghost" onClick={() => setOpen("segments")}>
-        <Funnel size={14} /> Segments
-      </Button>
-      {open ? SHEETS[open] : null}
-    </>
+/** Downloads a segment's people, or everyone's when `segment` is null; a big one is built by a job and emailed. */
+export const exportPeople = (sb: Sb, ws: string, segment: { id: string; name: string } | null) =>
+  run(
+    async () => {
+      const out = must(await sb.rpc("reader_export_rows", { p_ws: ws, p_topic: null, p_segment: segment?.id ?? null, p_status: "all", p_limit: EXPORT_NOW_MAX + 1 })) as { rows: ExportRow[]; fields: ExportField[] };
+      if (out.rows.length <= EXPORT_NOW_MAX) return download(exportCsv(out.rows, out.fields), `${segment?.name ?? "Everyone"}.csv`);
+      must(await sb.rpc("reader_export_start", { p_ws: ws, p_topic: null, p_segment: segment?.id ?? null, p_status: "all" }));
+      toast("Export started. We'll email you the link.");
+    },
+    "",
+    [],
   );
+
+/** Asks, then deletes a segment. True when it went. */
+export async function deleteSegment(sb: Sb, ws: string, s: { id: string; name: string }) {
+  if (!(await askConfirm(`Delete ${s.name}?`, { body: "Emails already sent to it stay as they are.", ok: "Delete", danger: true }))) return false;
+  let gone = false;
+  await run(async () => (must(await sb.rpc("audience_segment_delete", { p_ws: ws, p_id: s.id })), (gone = true)), "Deleted", [segmentsKey(ws)]);
+  return gone;
 }
 
-function FieldsSheet({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => void }) {
+/** A settings page's title row: the title and its line, with room for its one button. */
+export type Head = (action: React.ReactNode) => React.ReactNode;
+
+/** Settings › Fields: the details kept on each person. */
+export function FieldsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head }) {
   const list = useQuery(fieldsKey(ws), async () => must(await sb.rpc("audience_fields", { p_ws: ws })) as FieldRow[]);
-  const [label, setLabel] = useState("");
-  const [type, setType] = useState("text");
-  const [options, setOptions] = useState("");
+  const [adding, setAdding] = useState(false);
   const keys = [fieldsKey(ws)];
-  const opts = (text: string) => text.split(",").map((o) => o.trim()).filter(Boolean);
-  const add = () =>
-    run(async () => (must(await sb.rpc("audience_field_save", { p_ws: ws, p_key: null, p_label: label, p_type: type, p_options: type === "select" ? opts(options) : null })), setLabel(""), setOptions("")), "Field added", keys);
   const rename = async (f: FieldRow) => {
     const name = await askText("Rename field", { initial: f.label, ok: "Save" });
     if (name) await run(async () => must(await sb.rpc("audience_field_save", { p_ws: ws, p_key: f.key, p_label: name, p_type: f.type, p_options: f.options })), "Saved", keys);
@@ -104,41 +100,123 @@ function FieldsSheet({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => v
     if (!(await askConfirm(`Delete ${f.label}?`, { body, ok: "Delete", danger: true }))) return;
     await run(async () => must(await sb.rpc("audience_field_delete", { p_ws: ws, p_key: f.key, p_count: f.used })), "Deleted", keys);
   };
+  const fields = list.data ?? [];
   return (
-    <Sheet title="Fields" onClose={onClose}>
-      <div className="flex flex-col gap-4 p-5">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Field name" aria-label="Field name" className="min-w-0 flex-1 basis-[160px]" />
-          <Select<string> value={type} options={TYPES} onChange={setType} ariaLabel="Type" className="w-[130px]" />
-          <Button size="sm" onClick={() => void add()} disabled={!label.trim()}>
-            <Plus size={14} /> Add
+    <>
+      {head(
+        <Button onClick={() => setAdding(true)}>
+          <Plus size={14} /> New field
+        </Button>,
+      )}
+      {list.error ? <ErrorNote message={list.error} onRetry={list.reload} /> : null}
+      {!list.loaded ? (
+        <Loading />
+      ) : fields.length ? (
+        <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
+          <table className="w-full min-w-[560px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
+            <thead>
+              <tr>
+                <Th>Field</Th>
+                <Th>Type</Th>
+                <Th>People</Th>
+                <Th>Key</Th>
+                <Th className="w-24 pr-4">{""}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {fields.map((f) => (
+                <tr key={f.key}>
+                  <Td className="whitespace-normal">
+                    <span className="font-medium break-words text-ink">{f.label}</span>
+                  </Td>
+                  <Td>
+                    <Badge>{TYPES.find((t) => t.value === f.type)?.label ?? f.type}</Badge>
+                  </Td>
+                  <Td className="text-muted tabular-nums">{n(f.used)}</Td>
+                  <Td>
+                    <code className="font-mono text-[12px] text-muted">{f.key}</code>
+                  </Td>
+                  <Td className="pr-4">
+                    <span className="flex justify-end gap-0.5">
+                      <IconButton label={`Rename ${f.label}`} onClick={() => void rename(f)}>
+                        <Pencil size={14} />
+                      </IconButton>
+                      <IconButton label={`Delete ${f.label}`} onClick={() => void remove(f)}>
+                        <Trash size={14} />
+                      </IconButton>
+                    </span>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted">No fields yet.</p>
+      )}
+      {adding ? <NewField sb={sb} ws={ws} onClose={() => setAdding(false)} /> : null}
+    </>
+  );
+}
+
+function NewField({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => void }) {
+  const [label, setLabel] = useState("");
+  const [type, setType] = useState("text");
+  const [options, setOptions] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const opts = (text: string) => text.split(",").map((o) => o.trim()).filter(Boolean);
+  const add = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      must(await sb.rpc("audience_field_save", { p_ws: ws, p_key: null, p_label: label, p_type: type, p_options: type === "select" ? opts(options) : null }));
+      invalidate(fieldsKey(ws));
+      toast("Field added");
+      onClose();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  };
+  return (
+    <Sheet
+      title="New field"
+      onClose={onClose}
+      footer={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={() => void add()} busy={busy} disabled={!label.trim()}>
+            Add field
           </Button>
         </div>
-        {type === "select" ? <Input value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Choices, with commas between" aria-label="Choices" /> : null}
-        {list.error ? <ErrorNote message={list.error} onRetry={list.reload} /> : null}
-        {!list.loaded ? <Loading /> : null}
-        <ul className="flex flex-col">
-          {(list.data ?? []).map((f) => (
-            <li key={f.key} className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line py-2.5 first:border-t-0">
-              <span className="min-w-0 flex-1 text-[13.5px] break-words text-ink">{f.label}</span>
-              <span className="text-[12.5px] text-muted">{TYPES.find((t) => t.value === f.type)?.label ?? f.type}</span>
-              <span className="text-[12.5px] text-muted tabular-nums">{people(f.used)}</span>
-              <IconButton label={`Rename ${f.label}`} onClick={() => void rename(f)}>
-                <Pencil size={14} />
-              </IconButton>
-              <IconButton label={`Delete ${f.label}`} onClick={() => void remove(f)}>
-                <Trash size={14} />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
-        {list.loaded && !list.data?.length ? <p className="text-[13px] text-muted">No fields yet.</p> : null}
+      }
+    >
+      <div className="flex flex-col gap-4 p-5">
+        <label className="flex min-w-0 flex-col gap-1.5">
+          <span className="text-[12px] font-medium text-muted">Name</span>
+          <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Plan" maxLength={60} autoFocus />
+        </label>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="text-[12px] font-medium text-muted">Type</span>
+          <Select<string> value={type} options={TYPES} onChange={setType} ariaLabel="Type" />
+        </div>
+        {type === "select" ? (
+          <label className="flex min-w-0 flex-col gap-1.5">
+            <span className="text-[12px] font-medium text-muted">Choices</span>
+            <Input value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Free, Pro, Team" />
+          </label>
+        ) : null}
+        <ErrorNote message={error} />
       </div>
     </Sheet>
   );
 }
 
-function TagsSheet({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => void }) {
+/** Settings › Tags: the labels put on people. */
+export function TagsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head }) {
   const list = useQuery(tagsKey(ws), async () => must(await sb.rpc("audience_tags", { p_ws: ws })) as TagRow[]);
   const keys = [tagsKey(ws), segmentsKey(ws)];
   const add = async () => {
@@ -160,98 +238,54 @@ function TagsSheet({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => voi
   };
   const tags = list.data ?? [];
   return (
-    <Sheet
-      title="Tags"
-      onClose={onClose}
-      footer={
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button onClick={() => void add()}>
-            <Plus size={14} /> New tag
-          </Button>
+    <>
+      {head(
+        <Button onClick={() => void add()}>
+          <Plus size={14} /> New tag
+        </Button>,
+      )}
+      {list.error ? <ErrorNote message={list.error} onRetry={list.reload} /> : null}
+      {!list.loaded ? (
+        <Loading />
+      ) : tags.length ? (
+        <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
+          <table className="w-full min-w-[520px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
+            <thead>
+              <tr>
+                <Th>Tag</Th>
+                <Th>People</Th>
+                <Th className="pr-4">{""}</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {tags.map((t) => (
+                <tr key={t.id}>
+                  <Td className="whitespace-normal">
+                    <span className="font-medium break-words text-ink">{t.name}</span>
+                  </Td>
+                  <Td className="text-muted tabular-nums">{n(t.count)}</Td>
+                  <Td className="pr-4">
+                    <span className="flex flex-wrap items-center justify-end gap-1">
+                      {tags.length > 1 ? (
+                        <Select<string> value="" options={tags.filter((x) => x.id !== t.id).map((x) => ({ value: x.id, label: x.name }))} onChange={(v) => void merge(t, v)} placeholder="Merge into" plainPlaceholder ariaLabel={`Merge ${t.name} into`} className="w-[130px]" />
+                      ) : null}
+                      <IconButton label={`Rename ${t.name}`} onClick={() => void rename(t)}>
+                        <Pencil size={14} />
+                      </IconButton>
+                      <IconButton label={`Delete ${t.name}`} onClick={() => void remove(t)}>
+                        <Trash size={14} />
+                      </IconButton>
+                    </span>
+                  </Td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      }
-    >
-      <div className="flex flex-col gap-3 p-5">
-        {list.error ? <ErrorNote message={list.error} onRetry={list.reload} /> : null}
-        {!list.loaded ? <Loading /> : null}
-        <ul className="flex flex-col">
-          {tags.map((t) => (
-            <li key={t.id} className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line py-2.5 first:border-t-0">
-              <span className="min-w-0 flex-1 text-[13.5px] break-words text-ink">{t.name}</span>
-              <span className="text-[12.5px] text-muted tabular-nums">{people(t.count)}</span>
-              {tags.length > 1 ? (
-                <Select<string> value="" options={tags.filter((x) => x.id !== t.id).map((x) => ({ value: x.id, label: x.name }))} onChange={(v) => void merge(t, v)} placeholder="Merge into" plainPlaceholder ariaLabel={`Merge ${t.name} into`} className="w-[130px]" />
-              ) : null}
-              <IconButton label={`Rename ${t.name}`} onClick={() => void rename(t)}>
-                <Pencil size={14} />
-              </IconButton>
-              <IconButton label={`Delete ${t.name}`} onClick={() => void remove(t)}>
-                <Trash size={14} />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
-        {list.loaded && !tags.length ? <p className="text-[13px] text-muted">No tags yet.</p> : null}
-      </div>
-    </Sheet>
-  );
-}
-
-function SegmentsSheet({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => void }) {
-  const list = useQuery(segmentsKey(ws), async () => must(await sb.rpc("audience_segments", { p_ws: ws })) as SegmentRow[]);
-  const [editing, setEditing] = useState<{ id: string | null; name: string; rule: Rule } | null>(null);
-  const keys = [segmentsKey(ws)];
-  const remove = async (s: SegmentRow) => {
-    if (!(await askConfirm(`Delete ${s.name}?`, { body: "Posts already sent to it stay as they are.", ok: "Delete", danger: true }))) return;
-    await run(async () => must(await sb.rpc("audience_segment_delete", { p_ws: ws, p_id: s.id })), "Deleted", keys);
-  };
-  const exportOne = (s: SegmentRow) =>
-    run(
-      async () => {
-        const out = must(await sb.rpc("reader_export_rows", { p_ws: ws, p_topic: null, p_segment: s.id, p_status: "all", p_limit: EXPORT_NOW_MAX + 1 })) as { rows: ExportRow[]; fields: ExportField[] };
-        if (out.rows.length <= EXPORT_NOW_MAX) return download(exportCsv(out.rows, out.fields), `${s.name}.csv`);
-        must(await sb.rpc("reader_export_start", { p_ws: ws, p_topic: null, p_segment: s.id, p_status: "all" }));
-        toast("Export started. We'll email you the link.");
-      },
-      "",
-      [],
-    );
-  if (editing) return <SegmentEditor sb={sb} ws={ws} start={editing} onClose={() => setEditing(null)} />;
-  const segs = list.data ?? [];
-  return (
-    <Sheet
-      title="Segments"
-      onClose={onClose}
-      footer={
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button onClick={() => setEditing({ id: null, name: "", rule: emptyRule() })}>
-            <Plus size={14} /> New segment
-          </Button>
-        </div>
-      }
-    >
-      <div className="flex flex-col gap-3 p-5">
-        {list.error ? <ErrorNote message={list.error} onRetry={list.reload} /> : null}
-        {!list.loaded ? <Loading /> : null}
-        <ul className="flex flex-col">
-          {segs.map((s) => (
-            <li key={s.id} className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line py-2.5 first:border-t-0">
-              <button type="button" onClick={() => setEditing({ id: s.id, name: s.name, rule: s.rule })} className="min-w-0 flex-1 rounded-sm text-left text-[13.5px] break-words text-ink hover:underline">
-                {s.name}
-              </button>
-              <span className="text-[12.5px] text-muted tabular-nums">{people(s.count)}</span>
-              <IconButton label={`Export ${s.name}`} onClick={() => void exportOne(s)}>
-                <Download size={14} />
-              </IconButton>
-              <IconButton label={`Delete ${s.name}`} onClick={() => void remove(s)}>
-                <Trash size={14} />
-              </IconButton>
-            </li>
-          ))}
-        </ul>
-        {list.loaded && !segs.length ? <p className="text-[13px] text-muted">No segments yet.</p> : null}
-      </div>
-    </Sheet>
+      ) : (
+        <p className="text-[13px] text-muted">No tags yet.</p>
+      )}
+    </>
   );
 }
 
@@ -274,7 +308,8 @@ function useChoices(sb: Sb, ws: string): Choices {
   };
 }
 
-function SegmentEditor({ sb, ws, start, onClose }: { sb: Sb; ws: string; start: { id: string | null; name: string; rule: Rule }; onClose: () => void }) {
+/** Makes or edits a segment. `onSaved` gets its id. */
+export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws: string; start: { id: string | null; name: string; rule: Rule }; onClose: () => void; onSaved?: (id: string) => void }) {
   const [name, setName] = useState(start.name);
   const [rule, setRule] = useState<Rule>(start.rule);
   const [busy, setBusy] = useState(false);
@@ -288,7 +323,11 @@ function SegmentEditor({ sb, ws, start, onClose }: { sb: Sb; ws: string; start: 
   const save = async () => {
     if (!("rule" in checked)) return;
     setBusy(true);
-    await run(async () => (must(await sb.rpc("audience_segment_save", { p_ws: ws, p_id: start.id, p_name: name, p_rule: checked.rule })), onClose()), "Saved", [segmentsKey(ws)]);
+    await run(async () => {
+      const id = must(await sb.rpc("audience_segment_save", { p_ws: ws, p_id: start.id, p_name: name, p_rule: checked.rule })) as string;
+      onSaved?.(id);
+      onClose();
+    }, "Saved", [segmentsKey(ws)]);
     setBusy(false);
   };
   const problem = "error" in checked ? checked.error : "";

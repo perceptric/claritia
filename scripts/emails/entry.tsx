@@ -7,6 +7,7 @@ import { useEmailCopies } from "../../src/components/app/workflows/emailCopies.t
 import { editorReducer, patchStep, startEditor } from "../../src/components/app/workflows/model.ts";
 import { createRoot } from "react-dom/client";
 import { DialogHost } from "../../src/components/app/Dialogs.tsx";
+import { ToastHost } from "../../src/components/app/Toaster.tsx";
 import { EmailsView } from "../../src/components/app/emails/EmailsView.tsx";
 import { Flow } from "../../src/components/app/workflows/Flow.tsx";
 import { StepPanel, TriggerPanel } from "../../src/components/app/workflows/Inspector.tsx";
@@ -135,6 +136,7 @@ function FlowPage() {
 createRoot(document.getElementById("root")!).render(
   <>
     <DialogHost />
+    <ToastHost />
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>{qs.get("view") === "flow" ? <FlowPage /> : <EmailsView {...props} id="audiences" />}</div>
   </>,
 );
