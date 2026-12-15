@@ -1,7 +1,8 @@
 "use client";
 
 // A newsletter's Stats (docs/newsletter-v3-plan.md, Screens): the last 7, 30 or 90 days against the same span before;
-// new subscribers by day, free and paid; each post's numbers; where people came from; and a short note from Tia.
+// new subscribers by day, free and paid; readers by stars (v4 K8); each post's numbers; where people came from; and a
+// short note from Tia.
 
 import { StatCards } from "../../StatCards";
 import { useId, useState } from "react";
@@ -11,6 +12,7 @@ import { n, pct, rate } from "../newsletterParts";
 import { change, dayWords, money, sourceWords } from "./data";
 import type { ShellProps } from "./Shell";
 import { StatsMore } from "./StatsMore";
+import { StarMix } from "./Stars";
 
 type Span = "7" | "30" | "90";
 type Stats = {
@@ -93,6 +95,7 @@ export function StatsTab(props: ShellProps) {
             </div>
             <Bars series={s.series} days={days} />
           </section>
+          <StarMix sb={sb} topic={pub.topic_id} />
           <section className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
             <h3 className="px-5 pt-4 pb-2 text-[14px] font-semibold text-ink">Posts</h3>
             {s.posts.length ? (

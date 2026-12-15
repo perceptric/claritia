@@ -6,6 +6,7 @@ import { linkBase } from "@/lib/email/render";
 import { addWebLink, issueUrl } from "@/lib/newsletters/archive";
 import { readPublish, sendList } from "@/lib/newsletters/publish";
 import { knownPostError, readLocalTime, readPostTest } from "@/lib/newsletters/postTest";
+import { readReaderFilter } from "@/lib/newsletters/readers";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { bad, fail } from "@/lib/http";
@@ -17,9 +18,13 @@ import { bad, fail } from "@/lib/http";
 // readers' list, with the newsletter's topic so people who left it are skipped; it shows on the site from its send time.
 // K4 and K6 (docs/v4-kc.md): `test` ({ kind, minutes, subjects | contentEmail }) and `localTime` ("2026-12-20T09:00")
 // go to post_send, which wraps email_campaign_send; a content test's version B is built from its copy (emails.ab_of).
+// An optional filter { tags, segments, stars_min, stars_max } narrows who gets it (v4 K9): newsletter_post_send drops
+// the rest in the same transaction, and skips cold readers when the newsletter is set to.
 
 const NOT_FOUND = 404;
 const SERVER = 500;
+const FILTER_ERRORS = ["Check who gets it", "A tag or segment was deleted. Pick again.", "Check the stars", "Nobody matches who you picked"];
+const filterError = (msg: string) => FILTER_ERRORS.find((e) => msg.includes(e));
 
 type Pub = { workspace_id: string; slug: string; list_id: string | null; archive_on: boolean };
 
@@ -33,6 +38,8 @@ export async function POST(request: Request) {
   if (test && "error" in test) return bad(test.error);
   const localTime = readLocalTime(body.localTime);
   if (body.localTime && !localTime) return bad("Pick a day and a time.");
+  const filter = readReaderFilter(body.filter);
+  if ("error" in filter) return bad(filter.error);
   // Read through the person's own client: no row means not their newsletter.
   const pub = await auth.sb.from("publications").select("workspace_id, slug, list_id, archive_on").eq("topic_id", ask.topic).maybeSingle();
   if (pub.error || !pub.data) return bad("Newsletter not found.", NOT_FOUND);
@@ -90,9 +97,10 @@ export async function POST(request: Request) {
       test: test ? { kind: test.kind, minutes: test.minutes, versions } : null,
       local_time: localTime,
     },
+    p_filter: filter,
   });
   if (sent.error) {
-    const known = knownPostError(sent.error.message) ?? knownSendError(sent.error.message);
+    const known = knownPostError(sent.error.message) ?? knownSendError(sent.error.message) ?? filterError(sent.error.message);
     return known ? bad(known) : fail(sent.error, SERVER);
   }
   const at = (sent.data as { send_at?: string | null } | null)?.send_at ?? ask.at ?? new Date().toISOString();

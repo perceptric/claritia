@@ -25,6 +25,8 @@ import { copyText, n, overviewKey } from "../newsletterParts";
 import { homeKey, postsKey, whenWords, type HomeNumbers } from "./data";
 import { LocalTimeBox, startTest, testBody, testProblem, TestRow, useContentCopy, type TestState } from "./PostTest";
 import type { ShellProps } from "./Shell";
+import { Narrow } from "./Narrow";
+import { noFilter } from "@/lib/newsletters/readers";
 
 type Row = { id: string; subject: string; preheader: string | null; doc: unknown; status: string; html: string | null };
 type Settings = { audience: Audience; web_read: WebRead; comments: CommentsMode; published_at: string | null } | null;
@@ -100,6 +102,7 @@ export function PublishScreen(props: ShellProps & { post: string }) {
   const plan = usePlan(sb, ws.id).data ?? null;
   const copy = useContentCopy(props).data ?? null;
   const zone = useQuery(`send_zone:${ws.id}`, async () => (must(await sb.from("send_settings").select("timezone").eq("workspace_id", ws.id).maybeSingle()) as { timezone?: string | null } | null)?.timezone || "UTC");
+  const [filter, setFilter] = useState(noFilter);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const r = row.data;
@@ -174,6 +177,7 @@ export function PublishScreen(props: ShellProps & { post: string }) {
         fromEmail,
         test: web ? null : testBody(test, copy),
         localTime,
+        filter: web ? null : filter,
       });
       invalidate(postsKey(pub.topic_id));
       invalidate(homeKey(pub.topic_id));
@@ -207,6 +211,7 @@ export function PublishScreen(props: ShellProps & { post: string }) {
               <Choice on={pick.audience === "paid"} title="Paid readers only" note={paidOn ? `${n(h?.paid ?? 0)} paid` : "Turn on paid posts in Grow"} disabled={!paidOn} onPick={() => setAudience("paid")} />
               <Choice on={web} title="Nobody, publish to the site only" onPick={() => setAudience("web")} />
             </div>
+            {web ? null : <Narrow {...props} audience={pick.audience} value={filter} onChange={setFilter} />}
           </Group>
           {paidOn ? (
             <Group title="Who can read it on the site">

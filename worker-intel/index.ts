@@ -40,6 +40,8 @@ import { listCheck } from "./jobs/listCheck.ts";
 import { adsAudienceSync, adsSync } from "./jobs/ads.ts";
 import { systemLookup } from "../src/lib/email/check.ts";
 import { contactsImport, storageFromEnv } from "../src/lib/emails/fileImport.ts";
+import { exportStorageFromEnv, readerExport } from "../src/lib/emails/readerExport.ts";
+import { newsletterCold, newsletterColdDue } from "./jobs/newsletterReaders.ts";
 
 const log = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
 const port = Number(process.env.PORT || 8080);
@@ -76,6 +78,9 @@ const handlers = {
   list_check: listCheck(rpc, { dns: systemLookup() }),
   // Big contact files in Audiences (docs/conversion-layout-plan.md Part 3): read from storage in parts, saved in batches.
   contacts_import: contactsImport(rpc, { storage: storageFromEnv(), dns: systemLookup() }),
+  // Newsletter readers (docs/transactional-newsletter-v4-plan.md K7, K10): the daily cold check and big exports by email.
+  newsletter_cold: newsletterCold(rpc),
+  reader_export: readerExport(rpc, { storage: exportStorageFromEnv(), mailer: meetings.mailer, from: meetings.from }),
   // Ads (docs/conversion-layout-plan.md Part 6): each ad account's numbers daily, and linked lists sent up as audiences.
   ads_sync: adsSync(rpc),
   ads_audience_sync: adsAudienceSync(rpc),
@@ -114,7 +119,7 @@ const handlers = {
 const stop = new AbortController();
 const worker = `intel-${hostname()}-${process.pid}`;
 // Bulk kinds that run long: one at a time per worker, so two of them never take both of the shared loops.
-const kindMax = { deliver_held: 1, contacts_import: 1 };
+const kindMax = { deliver_held: 1, contacts_import: 1, reader_export: 1 };
 const reserved = Math.max(0, Math.min(Number(process.env.URGENT_LOOPS ?? 2), loops - 1));
 
 health({ ok: true, worker, kinds: Object.keys(handlers), loops, reserved });
@@ -216,6 +221,12 @@ const tips = every("getting-started emails", 15 * 60_000, async () => {
   if (r && (r.sent || r.failed)) log("getting-started emails", r);
 });
 
+// Newsletter cold checks (K7): queues each newsletter's daily check; pg_cron does the same where it runs.
+const cold = every("newsletter cold", 60 * 60_000, async () => {
+  const n = await newsletterColdDue(rpc);
+  if (n) log("newsletter cold checks queued", { newsletters: n });
+});
+
 const shutdown = async (sig: string) => {
   log("stopping", { sig });
   stop.abort();
@@ -225,6 +236,7 @@ const shutdown = async (sig: string) => {
   clearInterval(tips);
   clearInterval(tracking);
   clearInterval(rss);
+  clearInterval(cold);
   await Promise.race([Promise.all(running), new Promise((r) => setTimeout(r, 25_000))]);
   await pool.end().catch(() => {});
   process.exit(0);
