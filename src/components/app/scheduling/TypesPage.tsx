@@ -1,33 +1,31 @@
 "use client";
 
-// Inbound › Meetings › Meetings (once Calendar › Meeting types): one card per meeting, in an even grid, with its
-// length and video tool, what books it ("Used by": the forms whose Routing picks it, which open on On Submission, and
-// routing steps that name it in the live router) and whether it's Individual (one host) or Dynamic (reps and rules).
-// Clicking a card opens its panel on the right (/scheduling/types/<id>); New meeting type opens the template picker
+// Scheduling › Meeting types (docs/redesign-plan.md R2): a quiet table, one row a type, with its length and the forms
+// that book it, its hosts, who takes it, where, and how many booked in the last 30 days. A search and a Host filter sit
+// over it. A row opens its panel on the right (/scheduling/types/<id>); New meeting type opens the template picker
 // (Start blank or a template from src/lib/meetings/templates.ts), then the same panel (/scheduling/types/new). Copy
-// link, single-use links, times for an email, on and off, Use in a form, duplicate, all settings and delete sit in
-// each card's more menu.
+// link is on each row; share, single-use links, times for an email, on and off, Use in a form, duplicate, all
+// settings and delete sit in its more menu. With no types yet, the tool's first screen.
 
 import { useMemo, useState } from "react";
-import type { Availability } from "@/lib/meetings/types";
-import { Clock, FormIcon, Plus } from "../../Icons";
+import type { Availability, Kind } from "@/lib/meetings/types";
+import { Check, FormIcon, Link as LinkIcon, Plus, Search, X } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { MoreMenu } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
-import { Badge, Button, ErrorNote, errorText, invalidate, Loading, must, Page, Toggle, useQuery, type ViewProps } from "../ui";
+import { Badge, Button, Empty, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, Page, Td, Th, useQuery, type ViewProps } from "../ui";
 import { bookedBy } from "./hosts";
 import { LinkDialog } from "../meetings/LinkDialog";
 import { ShareMeeting, type Pane as SharePane } from "./ShareMeeting";
 import { AvatarStack, copyText, meetingsApi, Modal, ownZone, usePeople, useWorkspaceSlug } from "../meetings/parts";
-import { ShareMenu } from "../meetings/Share";
+import { PillFilters } from "../meetings/PillFilters";
 import { templateById, templateSettings } from "@/lib/meetings/templates";
-import { FeaturedTemplates, TemplatePicker } from "./Templates";
+import { TemplatePicker } from "./Templates";
 import { TAB_X } from "./frame";
 import { count, MEMBER } from "@/lib/words";
 import { TYPE_COLS, useMeetingTypes, type TypeRow } from "../meetings/TypesList";
 import { useLiveBody } from "../routing/screenParts";
-import { KIND_WORDS, lengthWords, PLACE_WORDS } from "./model";
-import { Corners } from "./panel";
+import { lengthWords, PLACE_WORDS } from "./model";
 import { newDraft, placeIcon, TypePanel, type HostStatus, type Named, type PanelData } from "./TypePanel";
 import { KindTip } from "../meetings/KindTip";
 import { bookingBase } from "@/lib/meetings/handles";
@@ -45,6 +43,9 @@ export function starterDraft(id: string | null, me: string, team: string[]) {
   return { ...base, name: t.name, slug: t.slug, kind: t.kind, settings };
 }
 
+/** Who takes a meeting, in the table's words. */
+const WHO: Record<Kind, string> = { one: "One host", round_robin: "Round robin", collective: "Everyone joins", group: "Group", owner_first: "Account owner first", double: "Paired round robin" };
+
 /** Yours: types you own, and one-person types with no owner that you host. */
 export const isMine = (t: Pick<TypeRow, "owner_user_id" | "kind" | "hosts">, me: string) => t.owner_user_id === me || (!t.owner_user_id && (t.kind === "one" || t.kind === "group") && t.hosts[0]?.user_id === me);
 
@@ -55,13 +56,13 @@ export function TypesPage(props: ViewProps & { open: string }) {
   const slug = useWorkspaceSlug(session, ws.id);
   const live = useLiveBody(sb, ws.id);
   const list = useMeetingTypes(sb, ws.id);
-  // Hours, schedules, this week's bookings and who can host, for the rows' gray words and the panel.
+  // Hours, schedules, the last 30 days' bookings and who can host, for the rows' gray words and the panel.
   const extra = useQuery(`meeting_types:${ws.id}:page`, async () => {
-    const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
+    const monthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString();
     const [hours, named, booked, cals, reps] = await Promise.all([
       sb.from("availability").select("user_id, tz, weekly, overrides").eq("workspace_id", ws.id),
       sb.from("availability_schedules").select("user_id, name, tz, weekly, overrides").eq("workspace_id", ws.id),
-      sb.from("meetings").select("type_id").eq("workspace_id", ws.id).not("type_id", "is", null).neq("status", "canceled").gte("created_at", weekAgo).limit(5000),
+      sb.from("meetings").select("type_id").eq("workspace_id", ws.id).not("type_id", "is", null).neq("status", "canceled").gte("created_at", monthAgo).limit(5000),
       sb.from("calendar_accounts").select("user_id, provider, status").eq("workspace_id", ws.id),
       sb.from("router_reps").select("user_id, out_dates").eq("workspace_id", ws.id),
     ]);
@@ -76,7 +77,7 @@ export function TypesPage(props: ViewProps & { open: string }) {
       hours: new Map(((must(hours) ?? []) as ({ user_id: string } & Availability)[]).map((h) => [h.user_id, h])),
       // Named schedules; a table missing before 066 reads as none.
       named: (named.data ?? []) as Named[],
-      week: perType,
+      month: perType,
       status,
     };
   });
@@ -98,6 +99,8 @@ export function TypesPage(props: ViewProps & { open: string }) {
   const [shareFor, setShareFor] = useState<string | null>(null);
   const [sharePane, setSharePane] = useState<SharePane>("link");
   const [copied, setCopied] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [f, setF] = useState<Record<string, string>>({});
 
   const types = data.data?.types;
   const row = open && open !== "new" ? (types?.find((t) => t.id === open) ?? null) : null;
@@ -179,22 +182,42 @@ export function TypesPage(props: ViewProps & { open: string }) {
   const picker = picking ? <TemplatePicker onPick={startWith} onClose={() => setPicking(false)} /> : null;
   if (types && !types.length)
     return (
-      <Page title="Meeting types" actions={actions} flush>
+      <Page title="Meeting types" flush>
         <div className="relative h-full min-h-0 overflow-y-auto">
-          <ToolIntro
-            sketch="calendar"
-            title={"Share one link\nand let leads pick a time"}
-            lead="A meeting sets who hosts, how long, when and where. Share it as a page, a one-time link or times in an email; every booking lands on the lead."
-            action={<FeaturedTemplates onPick={startWith} onAll={() => setPicking(true)} />}
-          />
+          <ToolIntro drawing="meetings" mini="people" title="Add your first meeting type" lead="Set how long it runs and who takes it." action={actions} />
           {picker}
           {panel}
         </div>
       </Page>
     );
 
+  const q = query.trim().toLowerCase();
+  const shown = (types ?? []).filter((t) => (!q || t.name.toLowerCase().includes(q)) && (!f.host || t.hosts.some((h) => h.user_id === f.host)));
+  const hostOptions = (people.data?.list ?? []).map((p) => ({ value: p.id, label: p.id === me ? `${p.name} (you)` : p.name }));
+  const menu = (t: TypeRow, url: string) => [
+    url ? { label: "Share", run: () => (setSharePane("link"), setShareFor(t.id)) } : null,
+    url ? { label: "Embed on a website", run: () => (setSharePane("site"), setShareFor(t.id)) } : null,
+    url ? { label: "Open booking page", run: () => window.open(url, "_blank", "noopener") } : null,
+    { label: "New single-use link", run: () => setLinkFor(t.id) },
+    {
+      label: "Copy times for an email",
+      run: () =>
+        void act(async () => {
+          const r = await meetingsApi<{ text: string }>(session, ws.id, "times", { typeId: t.id, tz: ownZone() });
+          if (!r.text) throw new UserError(`${t.name} has no free times in its window.`);
+          if (await copyText(r.text)) flash(t.id, "Times copied");
+          else noCopy();
+        }),
+    },
+    { label: t.active ? "Turn off" : "Turn on", run: () => void setActive(t, !t.active) },
+    { label: "Use in a form", run: () => setUseFor(t.id) },
+    { label: "Duplicate", run: () => void duplicate(t) },
+    { label: "All settings", run: () => navigate("scheduling", `types/${t.id}/all`) },
+    { label: "Delete", danger: true, run: () => void remove(t) },
+  ];
+
   return (
-    <Page title="Meeting types" actions={actions} flush>
+    <Page title="Meeting types" count={types?.length} actions={actions} flush>
       {picker}
       {useFor ? (
         <Modal title="Use in a form" onClose={() => setUseFor(null)}>
@@ -218,113 +241,105 @@ export function TypesPage(props: ViewProps & { open: string }) {
       ) : null}
       {linkFor ? <LinkDialog sb={sb} session={session} ws={ws} types={(types ?? []).map((t) => ({ ...t, lengths: t.settings.lengths }))} initialType={linkFor} onClose={() => setLinkFor(null)} /> : null}
       <div className="relative h-full min-h-0 overflow-hidden">
-        <div className={`h-full overflow-y-auto transition-[padding] duration-[320ms] ease-out ${panel ? "md:pr-[400px]" : ""}`}>
-          <div className={`flex w-full min-w-0 flex-col gap-3 ${TAB_X} pt-4 pb-8`}>
-            <ErrorNote message={error || data.error || slug.error} onRetry={!error && (data.error || slug.error) ? () => (list.reload(), extra.reload(), slug.reload()) : undefined} />
-            {!data.data ? (
-              <Loading />
-            ) : (
-              <div className="grid auto-rows-fr gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {(types ?? []).map((t) => {
-                  const url = typeUrl(t.slug);
-                  const used = bookedBy(live.data?.body, t.id);
-                  const usedBy = (forms.data ?? []).filter((f) => f.meeting === t.id || (f.routes ?? []).some((r) => r.meet === t.id));
-                  const dyn = t.settings.dynamic;
-                  const sel = open === t.id;
-                  const booked = data.data!.week.get(t.id) ?? 0;
-                  return (
-                    <article key={t.id} className={`relative flex flex-col gap-2.5 rounded-[10px] border bg-card p-4 transition-colors duration-[140ms] ${sel ? "border-ink" : "border-line hover:border-line-strong"}`}>
-                      {sel ? <Corners /> : null}
-                      <div className="flex items-start gap-2">
-                        <button type="button" onClick={() => navigate("scheduling", `types/${t.id}`)} className={`min-w-0 flex-1 text-left after:absolute after:inset-0 ${t.active ? "" : "opacity-50"}`}>
-                          <h3 className="text-[15px] font-semibold text-ink [overflow-wrap:anywhere]">{t.name}</h3>
-                        </button>
-                        {!t.active ? <Badge>Off</Badge> : null}
-                        {t.secret ? <Badge>Secret</Badge> : null}
-                        <span className="relative z-10 -mt-1.5 -mr-2">
-                          <MoreMenu
-                            items={[
-                              url ? { label: "Share", run: () => (setSharePane("link"), setShareFor(t.id)) } : null,
-                              url ? { label: "Embed on a website", run: () => (setSharePane("site"), setShareFor(t.id)) } : null,
-                              url ? { label: copied === t.id ? "Copied" : "Copy link", run: () => void copyText(url).then((ok) => (ok ? flash(t.id, "Link copied") : noCopy())) } : null,
-                              url ? { label: "Open booking page", run: () => window.open(url, "_blank", "noopener") } : null,
-                              { label: "New single-use link", run: () => setLinkFor(t.id) },
-                              {
-                                label: "Copy times for an email",
-                                run: () =>
-                                  void act(async () => {
-                                    const r = await meetingsApi<{ text: string }>(session, ws.id, "times", { typeId: t.id, tz: ownZone() });
-                                    if (!r.text) throw new UserError(`${t.name} has no free times in its window.`);
-                                    if (await copyText(r.text)) flash(t.id, "Times copied");
-                                    else noCopy();
-                                  }),
-                              },
-                              { label: t.active ? "Turn off" : "Turn on", run: () => void setActive(t, !t.active) },
-                              { label: "Use in a form", run: () => setUseFor(t.id) },
-                              { label: "Duplicate", run: () => void duplicate(t) },
-                              { label: "All settings", run: () => navigate("scheduling", `types/${t.id}/all`) },
-                              { label: "Delete", danger: true, run: () => void remove(t) },
-                            ]}
-                          />
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-3.5 text-[12.5px] text-muted">
-                        <span className="inline-flex items-center gap-[5px]">
-                          <Clock size={12} />
-                          {lengthWords(t.settings.lengths)}
-                        </span>
-                        <span className="inline-flex items-center gap-[5px]">
-                          {placeIcon(t.settings.location.kind, 12)}
-                          {PLACE_WORDS[t.settings.location.kind]}
-                        </span>
-                      </div>
-                      {usedBy.length || used.length ? (
-                        <div className="relative z-10 flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
-                          <span>Used by</span>
-                          {usedBy.map((f) => (
-                            <button key={f.id} type="button" title={`Open ${f.name}`} onClick={() => navigate("forms", f.id, "open=submission")} className="rounded-full hover:opacity-80">
-                              <Badge>{f.name}</Badge>
-                            </button>
-                          ))}
-                          {used.map((u) => (
-                            <Badge key={u}>{u}</Badge>
-                          ))}
-                        </div>
-                      ) : null}
-                      <span className="text-[12.5px] text-muted tabular-nums">{booked ? `${booked} booked this week` : "None booked this week"}</span>
-                      <div className="mt-auto flex items-center gap-2 border-t border-line pt-2.5 text-[12.5px]">
-                        <span className="relative z-10 flex min-w-0 items-center gap-2" title={dyn ? `${count(t.hosts.length, MEMBER)}, ${count(dyn.rules.length, "rule")}` : t.hosts.map((h) => nameOf(h.user_id)).join(", ")}>
-                          <AvatarStack ids={t.hosts.map((h) => h.user_id)} people={people.data?.byId} max={4} size={22} />
-                          <KindTip kind={dyn ? "dynamic" : "individual"}>
-                            <Badge tone={dyn ? "violet" : "gray"}>{dyn ? "Dynamic" : t.kind === "one" || t.kind === "group" ? "Individual" : KIND_WORDS[t.kind]}</Badge>
-                          </KindTip>
-                        </span>
-                        <span className="flex-1" />
-                        <span className="relative z-10 flex items-center gap-1">
-                          {url ? <ShareMenu name={t.name} get={async () => url} onError={setError} /> : null}
-                          <Toggle label={t.active ? `Turn off ${t.name}` : `Turn on ${t.name}`} on={t.active} onChange={(v) => void setActive(t, v)} />
-                        </span>
-                      </div>
-                    </article>
-                  );
-                })}
-                <div className="flex min-h-[148px] flex-col items-center justify-center gap-2.5 rounded-[10px] border border-dashed border-line-strong p-4 text-muted">
-                  <button type="button" onClick={() => setPicking(true)} className="press inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-[13px] font-medium hover:text-ink">
-                    <Plus size={15} />
-                    New meeting type
-                  </button>
-                  <span className="flex flex-wrap justify-center gap-1.5">
-                    <button type="button" onClick={() => setPicking(true)} className="press inline-flex h-7 items-center rounded-sm border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink">
-                      From a template
-                    </button>
-                    <button type="button" onClick={() => startWith(null)} className="press inline-flex h-7 items-center rounded-sm border border-line px-2.5 text-[12px] text-body hover:border-line-strong hover:text-ink">
-                      Start blank
-                    </button>
-                  </span>
-                </div>
-              </div>
-            )}
+        <div className={`flex h-full flex-col overflow-y-auto transition-[padding] duration-[320ms] ease-out ${panel ? "md:pr-[480px] xl:pr-[560px]" : ""}`}>
+          <div className={`flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line ${TAB_X} py-2`}>
+            <label className="relative flex w-full items-center sm:w-60">
+              <Search size={14} className="pointer-events-none absolute left-2.5 text-faint" />
+              <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search meeting types" aria-label="Search meeting types" className="h-8 pl-8 text-[13px]" />
+            </label>
+            <PillFilters values={f} onChange={setF} fields={[{ key: "host", label: "Host", options: hostOptions }]} />
           </div>
+          {error || data.error || slug.error ? (
+            <div className={`${TAB_X} pt-3`}>
+              <ErrorNote message={error || data.error || slug.error} onRetry={!error && (data.error || slug.error) ? () => (list.reload(), extra.reload(), slug.reload()) : undefined} />
+            </div>
+          ) : null}
+          {!data.data ? (
+            <Loading />
+          ) : !shown.length ? (
+            <Empty drawing="nomatch" title="No matches" action={<Button variant="ghost" onClick={() => (setQuery(""), setF({}))}><X size={14} />Clear filters</Button>}>
+              No meeting type fits these filters.
+            </Empty>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] border-separate border-spacing-0">
+                <thead>
+                  <tr>
+                    <Th>Meeting type</Th>
+                    <Th>Hosts</Th>
+                    <Th>Who takes it</Th>
+                    <Th>Where</Th>
+                    <Th className="text-right">Booked, 30 days</Th>
+                    <Th className="w-[88px]">
+                      <span className="sr-only">Actions</span>
+                    </Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((t) => {
+                    const url = typeUrl(t.slug);
+                    const used = bookedBy(live.data?.body, t.id);
+                    const usedBy = (forms.data ?? []).filter((x) => x.meeting === t.id || (x.routes ?? []).some((r) => r.meet === t.id));
+                    const dyn = t.settings.dynamic;
+                    const sel = open === t.id;
+                    const booked = data.data!.month.get(t.id) ?? 0;
+                    return (
+                      <tr key={t.id} onClick={() => navigate("scheduling", `types/${t.id}`)} aria-selected={sel} className={`cursor-pointer transition-colors duration-[120ms] ${sel ? "bg-hover" : "hover:bg-hover"}`}>
+                        <Td className="!h-14 !whitespace-normal">
+                          <span className="flex min-w-0 flex-col py-1.5">
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <button type="button" onClick={(e) => (e.stopPropagation(), navigate("scheduling", `types/${t.id}`))} className={`text-left font-medium [overflow-wrap:anywhere] ${t.active ? "text-ink" : "text-muted"}`}>
+                                {t.name}
+                              </button>
+                              {!t.active ? <Badge>Off</Badge> : null}
+                              {t.secret ? <Badge>Secret</Badge> : null}
+                            </span>
+                            <span className="flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-muted">
+                              {lengthWords(t.settings.lengths)}
+                              {usedBy.map((x) => (
+                                <button key={x.id} type="button" title={`Open ${x.name}`} onClick={(e) => (e.stopPropagation(), navigate("forms", x.id, "open=submission"))} className="inline-flex items-center gap-1 rounded-sm hover:text-ink">
+                                  <FormIcon size={11} />
+                                  {x.name}
+                                </button>
+                              ))}
+                              {used.length ? <span title={used.join(", ")}>{count(used.length, "rule")}</span> : null}
+                            </span>
+                          </span>
+                        </Td>
+                        <Td>
+                          <span title={dyn ? `${count(t.hosts.length, MEMBER)}, ${count(dyn.rules.length, "rule")}` : t.hosts.map((h) => nameOf(h.user_id)).join(", ")} className="inline-flex">
+                            <AvatarStack ids={t.hosts.map((h) => h.user_id)} people={people.data?.byId} max={4} size={22} />
+                          </span>
+                        </Td>
+                        <Td>
+                          <KindTip kind={dyn ? "dynamic" : "individual"}>
+                            <Badge tone={dyn ? "violet" : "gray"}>{dyn ? "Dynamic" : WHO[t.kind]}</Badge>
+                          </KindTip>
+                        </Td>
+                        <Td className="text-muted">
+                          <span className="inline-flex items-center gap-2">
+                            {placeIcon(t.settings.location.kind, 16)}
+                            {PLACE_WORDS[t.settings.location.kind]}
+                          </span>
+                        </Td>
+                        <Td className="text-right tabular-nums">{booked}</Td>
+                        <Td>
+                          <span onClick={(e) => e.stopPropagation()} className="flex items-center justify-end">
+                            {url ? (
+                              <IconButton label={copied === t.id ? "Copied" : "Copy link"} onClick={() => void copyText(url).then((ok) => (ok ? flash(t.id, "Link copied") : noCopy()))}>
+                                {copied === t.id ? <Check size={14} /> : <LinkIcon size={14} />}
+                              </IconButton>
+                            ) : null}
+                            <MoreMenu items={menu(t, url)} />
+                          </span>
+                        </Td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
         {panel}
       </div>

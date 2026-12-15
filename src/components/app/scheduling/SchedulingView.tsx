@@ -8,7 +8,6 @@
 
 import { NAV, schedulingPage } from "@/lib/nav";
 import { Section, type ViewProps } from "../ui";
-import { MeetingsCalendar } from "../meetings/Calendar";
 import { TypeEditor } from "../meetings/TypeEditor";
 import { AvailabilityPage } from "./AvailabilityPage";
 import { BookingPage } from "./BookingPage";
@@ -16,6 +15,7 @@ import { SetupLine } from "./Setup";
 import { MailLine } from "../meetings/MailHealth";
 import { LinksPage } from "./LinksPage";
 import { TypesPage } from "./TypesPage";
+import { UpcomingPage } from "./UpcomingPage";
 
 export function SchedulingView(props: ViewProps) {
   const p = schedulingPage(props.id);
@@ -36,7 +36,7 @@ function body(props: ViewProps, p: ReturnType<typeof schedulingPage>) {
     case "types":
       return p.sub.endsWith("/all") ? <TypeEditor key={p.sub} {...props} id={p.sub.slice(0, -4)} /> : <TypesPage {...props} open={p.sub} />;
     case "upcoming":
-      return <MeetingsCalendar {...props} />;
+      return <UpcomingPage {...props} />;
     case "availability":
       return <AvailabilityPage {...props} tab={p.sub} />;
     case "booking":

@@ -1,33 +1,49 @@
 "use client";
 
-// Reps › Availability (once Calendar › Availability) (docs/scheduling-plan.md 11.5), Calendly's "Manage availability" on one screen. You has
-// three columns side by side: Schedules (your working hours, the default, and named schedules a meeting type can
-// pick, like "Demo hours"), the open schedule's week (each day a row: switch, the times, add), and Calendars (the
-// connected accounts, which count as busy and where new bookings go). Date-specific hours and Days off open dialogs.
-// Days off are one list for booking and routing: those days leave every booking page and Routing skips you. Team
-// shows everyone's calendar and hours. Changes to a week save themselves a moment after the last one.
+// Scheduling › Availability (docs/redesign-plan.md R2): the hours as cards on the gray well. Tabs: Hours, Calendars,
+// Team and Away. Hours has the Weekly hours card (the schedule picked from your working hours, the default, and named
+// schedules a meeting type can pick, like "Demo hours"; each day a row with its switch, its times, add and copy to
+// the other days; the time zone; exact times or the time grid) and the Days off and changes card (days away and dates
+// with other hours, each with delete, and + to add either). Calendars has the connected accounts, which count as busy
+// and where new bookings go. Team shows everyone's calendar and hours. Away is the list of days off: one list for
+// booking and routing, those days leave every booking page and Routing skips you. Changes to a week save themselves
+// a moment after the last one, and the header says Saving or Saved.
 
 import { useEffect, useRef, useState } from "react";
 import { DAYS, DEFAULT_AVAILABILITY, type Availability, type Day, type Range } from "@/lib/meetings/types";
 import { availabilityPage } from "@/lib/nav";
-import { Check, Plus, Trash, X } from "../../Icons";
+import { Check, Copy, Plus, Trash, X } from "../../Icons";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
 import { MoreMenu } from "../StatCards";
-import { Badge, Button, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Segmented, Toggle, useQuery, type ViewProps } from "../ui";
+import { Badge, Button, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, Panel, postJson, Segmented, Tabs, Toggle, useQuery, type ViewProps } from "../ui";
 import { DatePick } from "../DatePick";
 import { PaintWeek } from "./PaintWeek";
 import { TeamPeople } from "./TeamPeople";
 import { CLOCK_OPTIONS, ClockPick, FROM_OPTIONS, Overrides, ZonePicker } from "../meetings/HoursEditor";
-import { CLOCKS, DAY_LABEL, nextRange } from "../meetings/model";
+import { CLOCKS, copyToAll, nextRange } from "../meetings/model";
 import { PROVIDERS, providerOf, useMyCalendars, type Account, type CalList } from "../meetings/MyCalendar";
 import { meetingsApi, Modal, ownZone } from "../meetings/parts";
 import { routingApi } from "../routing/api";
 import { toast } from "../Toaster";
 
 type ScheduleRow = Availability & { id: string; name: string };
-type Whose = "you" | "team";
+type Tab = "hours" | "calendars" | "team" | "away";
+type SaveState = "" | "saving" | "saved" | "failed";
+type Away = { from: string; to: string };
+
+/** Each tab and the address part it opens at. */
+const TAB_PATH: Record<Tab, string> = { hours: "availability", calendars: "availability/calendars", team: "availability/team", away: "availability/days-off" };
+const TAB_OF: Record<string, Tab> = { schedules: "hours", calendars: "calendars", team: "team", "days-off": "away" };
+const SAVE_WORDS: Record<SaveState, string> = { "": "", saving: "Saving", saved: "Saved", failed: "Not saved" };
+const DAY_NAME: Record<Day, string> = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" };
+/** A week's changes save this long after the last one. */
+const SAVE_AFTER_MS = 800;
+/** A new range's end when its start moves past it: an hour on (four 15-minute steps). */
+const HOUR_STEPS = 4;
+const NEW_SCHEDULE = "__new";
+const WELL = "flex flex-wrap items-start gap-4 p-4";
 
 /** Your working hours and named schedules, shared by the page and Days off (`availability:<workspace>:me:<you>`). */
 function useMyHours(sb: ViewProps["sb"], ws: string, me: string) {
@@ -43,37 +59,12 @@ function useMyHours(sb: ViewProps["sb"], ws: string, me: string) {
 export function AvailabilityPage(props: ViewProps & { tab: string; back?: { label: string; onClick: () => void } }) {
   const { sb, session, ws, navigate } = props;
   const me = session.user.id;
-  const tab = availabilityPage(props.tab);
-  const whose: Whose = tab === "team" ? "team" : "you";
+  const tab = TAB_OF[availabilityPage(props.tab)] ?? "hours";
   const data = useMyHours(sb, ws.id, me);
   const [sel, setSel] = useState<string>("default");
-  const [daysOff, setDaysOff] = useState(tab === "days-off");
-  const [dates, setDates] = useState(false);
+  const [daysOff, setDaysOff] = useState(false);
+  const [state, setState] = useState<SaveState>("");
   const [error, setError] = useState("");
-
-  const pickWhose = (w: Whose) => navigate("scheduling", w === "team" ? "availability/team" : "availability");
-  const switcher = (
-    <Segmented<Whose>
-      size="sm"
-      label="Whose"
-      value={whose}
-      options={[
-        { value: "you", label: "You" },
-        { value: "team", label: "Team" },
-      ]}
-      onChange={pickWhose}
-    />
-  );
-
-  if (whose === "team")
-    return (
-      <Page title="Availability" back={props.back} flush>
-        <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto px-5 pt-4 pb-8">
-          <div>{switcher}</div>
-          <TeamPeople {...props} onFix={() => pickWhose("you")} />
-        </div>
-      </Page>
-    );
 
   const named = data.data?.named ?? [];
   const open = sel === "default" ? null : (named.find((n) => n.id === sel) ?? null);
@@ -121,102 +112,136 @@ export function AvailabilityPage(props: ViewProps & { tab: string; back?: { labe
       setError(errorText(e));
     }
   };
+  const pick = (id: string) => (id === NEW_SCHEDULE ? void add() : (setSel(id), setState("")));
+  const schedules = [{ value: "default", label: "Working hours" }, ...named.map((n) => ({ value: n.id, label: n.name })), { value: NEW_SCHEDULE, label: "New schedule" }];
+
+  const status =
+    tab === "hours" && state ? (
+      <span role="status" className={`inline-flex items-center gap-1.5 text-[13px] ${state === "failed" ? "text-warning" : "text-muted"}`}>
+        {state === "saved" ? <Check size={14} /> : null}
+        {SAVE_WORDS[state]}
+      </span>
+    ) : null;
+
+  const body = () => {
+    if (tab === "team")
+      return (
+        <div className="p-4">
+          <TeamPeople {...props} onFix={() => navigate("scheduling", TAB_PATH.hours)} />
+        </div>
+      );
+    if (tab === "calendars")
+      return (
+        <div className={WELL}>
+          <Panel className="min-w-0 flex-[1_1_420px] md:max-w-[640px]">
+            <Calendars {...props} />
+          </Panel>
+        </div>
+      );
+    if (tab === "away")
+      return (
+        <div className={WELL}>
+          <Panel className="min-w-0 flex-[1_1_420px] md:max-w-[640px]">
+            <CardTitle title="Days off" />
+            <div className="p-4">
+              <DaysOff {...props} />
+            </div>
+          </Panel>
+        </div>
+      );
+    if (!data.data) return <Loading />;
+    return (
+      <WeekColumn
+        key={sel}
+        {...props}
+        isDefault={!open}
+        saved={saved}
+        onSave={save}
+        onState={setState}
+        picker={
+          <span className="flex min-w-0 flex-wrap items-center gap-1">
+            <Select<string> value={sel} options={schedules} onChange={pick} ariaLabel="Schedule" className="h-8 min-w-0 rounded-md bg-card px-2.5 text-[13px] font-semibold text-ink hover:bg-hover" />
+            {open ? <MoreMenu items={[{ label: "Rename", run: () => void rename(open, saved ?? DEFAULT_AVAILABILITY(ownZone())) }, { label: "Delete", danger: true, run: () => void remove(open) }]} /> : null}
+          </span>
+        }
+        onDaysOff={() => setDaysOff(true)}
+      />
+    );
+  };
 
   return (
-    <Page title="Availability" back={props.back} flush>
-      <div className="h-full min-h-0 overflow-y-auto md:grid md:grid-cols-[220px_minmax(0,1fr)_300px] md:overflow-hidden">
-        <div className="flex flex-col gap-3 p-4 md:min-h-0 md:overflow-y-auto">
-          <div>{switcher}</div>
-          <h2 className="text-[13.5px] font-semibold text-ink">Schedules</h2>
-          <div className="flex flex-col gap-0.5">
-            <ScheduleButton on={sel === "default"} onClick={() => setSel("default")}>
-              Working hours
-              <Badge>Default</Badge>
-            </ScheduleButton>
-            {named.map((n) => (
-              <ScheduleButton key={n.id} on={sel === n.id} onClick={() => setSel(n.id)}>
-                <span className="truncate">{n.name}</span>
-              </ScheduleButton>
-            ))}
-            <button type="button" onClick={() => void add()} className="flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink">
-              <Plus size={13} />
-              New schedule
-            </button>
+    <Page title="Availability" back={props.back} actions={status} flush>
+      <div className="flex h-full min-h-0 flex-col overflow-y-auto">
+        <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line px-5 py-2">
+          <Tabs<Tab>
+            bare
+            inline
+            value={tab}
+            onChange={(t) => navigate("scheduling", TAB_PATH[t])}
+            tabs={[
+              { value: "hours", label: "Hours" },
+              { value: "calendars", label: "Calendars" },
+              { value: "team", label: "Team" },
+              { value: "away", label: "Away" },
+            ]}
+          />
+          <span className="flex-1" />
+          {tab === "hours" && sel === "default" && data.data ? <HealthLine session={session} ws={ws.id} version={JSON.stringify(data.data.hours)} /> : null}
+        </div>
+        {error || data.error ? (
+          <div className="px-5 pt-3">
+            <ErrorNote message={error || data.error} onRetry={!error && data.error ? data.reload : undefined} />
           </div>
-          <ErrorNote message={error || data.error} onRetry={!error && data.error ? data.reload : undefined} />
-        </div>
-
-        <div className="flex flex-col border-line p-4 max-md:border-t md:min-h-0 md:overflow-y-auto md:border-l">
-          {!data.data ? (
-            <Loading />
-          ) : (
-            <>
-            {sel === "default" ? <HealthLine session={session} ws={ws.id} version={JSON.stringify(data.data.hours)} /> : null}
-            <WeekColumn
-              key={sel}
-              name={open?.name ?? "Working hours"}
-              saved={saved}
-              onSave={save}
-              menu={(a) => (open ? <MoreMenu items={[{ label: "Rename", run: () => void rename(open, a) }, { label: "Delete", danger: true, run: () => void remove(open) }]} /> : null)}
-              onDates={() => setDates(true)}
-              onDaysOff={() => setDaysOff(true)}
-              datesOpen={dates}
-              onDatesClose={() => setDates(false)}
-            />
-            </>
-          )}
-        </div>
-
-        <div className="flex flex-col border-line p-4 max-md:border-t md:min-h-0 md:overflow-y-auto md:border-l">
-          <Calendars {...props} />
-        </div>
+        ) : null}
+        <div className="min-h-0 flex-1 bg-paper">{body()}</div>
       </div>
       {daysOff ? (
-        <DaysOffDialog
-          {...props}
-          onClose={() => {
-            setDaysOff(false);
-            if (tab === "days-off") navigate("scheduling", "availability");
-          }}
-          onSaved={() => undefined}
-        />
+        <Modal title="Days off" onClose={() => setDaysOff(false)}>
+          <DaysOff {...props} />
+        </Modal>
       ) : null}
     </Page>
   );
 }
 
-function ScheduleButton({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+/** A card's title row, with room for its actions. */
+function CardTitle({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`flex h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 text-left text-[13px] transition-colors duration-[120ms] ${on ? "bg-paper-deep font-medium text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
-    >
+    <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-line-light px-4 py-2">
+      {typeof title === "string" ? <h2 className="text-[13px] font-semibold text-ink">{title}</h2> : title}
+      <span className="flex-1" />
       {children}
-    </button>
+    </div>
   );
 }
 
-/** The open schedule's week: a row a day with its switch, times and add, then the date-specific hours and days off. */
+/** "Dec 24" or "Dec 24 to Jan 1". */
+const words = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const spanWords = (a: Away) => (a.from === a.to ? words(a.from) : `${words(a.from)} to ${words(a.to)}`);
+const clock12 = (c: string) => new Date(`2000-01-01T${c === "24:00" ? "23:59" : c}:00`).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+const rangesWords = (ranges: Range[]) => ranges.map((r) => `${clock12(r[0])} to ${clock12(r[1])}`).join(", ");
+
+/**
+ * The open schedule: the Weekly hours card (a row a day with its switch, times, add and copy) and the Days off and
+ * changes card (days away and dates with other hours). Saves itself a moment after the last change.
+ */
 function WeekColumn({
-  name,
+  sb,
+  session,
+  ws,
+  isDefault,
   saved,
   onSave,
-  menu,
-  onDates,
+  onState,
+  picker,
   onDaysOff,
-  datesOpen,
-  onDatesClose,
-}: {
-  name: string;
+}: Pick<ViewProps, "sb" | "session" | "ws"> & {
+  isDefault: boolean;
   saved: Availability | null;
   onSave: (a: Availability) => Promise<void>;
-  menu: (a: Availability) => React.ReactNode;
-  onDates: () => void;
+  onState: (s: SaveState) => void;
+  picker: React.ReactNode;
   onDaysOff: () => void;
-  datesOpen: boolean;
-  onDatesClose: () => void;
 }) {
   const [draft, setDraft] = useState<Availability>(() => saved ?? DEFAULT_AVAILABILITY(ownZone()));
   // No hours saved yet: the starting hours on screen save themselves, so what you see is what bookings use.
@@ -233,34 +258,39 @@ function WeekColumn({
       setBase(JSON.stringify(next));
     }
   }
-  const [state, setState] = useState<"" | "saving" | "saved">("");
   const [error, setError] = useState("");
   const [failed, setFailed] = useState("");
-  const latest = useRef(onSave);
+  const [dates, setDates] = useState(false);
+  const away = useDaysOff({ sb, session, ws });
+  const latest = useRef({ onSave, onState });
   useEffect(() => {
-    latest.current = onSave;
+    latest.current = { onSave, onState };
   });
   useEffect(() => {
     const sent = JSON.stringify(draft);
     if (sent === base || sent === failed) return;
     const t = setTimeout(async () => {
-      setState("saving");
+      latest.current.onState("saving");
       setError("");
       setSending(sent);
       try {
-        await latest.current(draft);
+        await latest.current.onSave(draft);
         setBase(sent);
-        setState("saved");
+        latest.current.onState("saved");
       } catch (e) {
         setFailed(sent);
         setError(errorText(e));
-        setState("");
+        latest.current.onState("failed");
       }
-    }, 800);
+    }, SAVE_AFTER_MS);
     return () => clearTimeout(t);
   }, [draft, base, failed]);
 
   const setDay = (d: Day, ranges: Range[]) => setDraft((a) => ({ ...a, weekly: { ...a.weekly, [d]: ranges } }));
+  const copyDay = (d: Day) => {
+    setDraft((a) => ({ ...a, weekly: copyToAll(a.weekly, d) }));
+    toast(`${DAY_NAME[d]}'s hours copied`);
+  };
   const [mode, setModeRaw] = useState<"paint" | "times">(() => {
     try {
       return localStorage.getItem("claritia:hours-mode") === "paint" ? "paint" : "times";
@@ -275,82 +305,122 @@ function WeekColumn({
     } catch {}
   };
   const today = new Date().toLocaleDateString("en-CA");
-  const changes = draft.overrides.filter((o) => o.date >= today && o.ranges.length).length;
+  // Days away (default hours only) and the dates with their own hours, or a day off set by hand, not inside one.
+  const awayList = isDefault ? (away.out ?? []).filter((d) => d.to >= today).sort((a, b) => a.from.localeCompare(b.from)) : [];
+  const inAway = (date: string) => awayList.some((a) => date >= a.from && date <= a.to);
+  const changes = draft.overrides.filter((o) => o.date >= today && !inAway(o.date));
+  const dropDate = (date: string) => setDraft((a) => ({ ...a, overrides: a.overrides.filter((o) => o.date !== date) }));
+  const rows = [
+    ...awayList.map((a) => ({ key: `a-${a.from}-${a.to}`, at: a.from, title: spanWords(a), line: "Away", drop: () => void away.remove(a) })),
+    ...changes.map((o) => ({ key: `o-${o.date}`, at: o.date, title: words(o.date), line: o.ranges.length ? rangesWords(o.ranges) : "Away", drop: () => dropDate(o.date) })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+
   return (
-    <>
-      <div className="mb-1.5 flex min-h-8 items-center gap-2">
-        <h2 className="min-w-0 truncate text-[13.5px] font-semibold text-ink">{name}</h2>
-        {menu(draft)}
-        <span role="status" className={`text-[12px] ${error ? "text-warning" : "text-muted"}`}>
-          {error ? "Not saved" : state === "saving" ? "Saving" : state === "saved" ? "Saved" : ""}
-        </span>
-        <span className="flex-1" />
-        <ZonePicker value={draft.tz} onChange={(tz) => setDraft((a) => ({ ...a, tz }))} />
-      </div>
-      {error ? <ErrorNote message={error} onRetry={() => setFailed("")} /> : null}
-      <div className="mb-2">
-        <Segmented<"paint" | "times">
-          size="sm"
-          label="Edit hours"
-          value={mode}
-          options={[
-            { value: "times", label: "Exact times" },
-            { value: "paint", label: "Time Grid" },
-          ]}
-          onChange={setMode}
-        />
-      </div>
-      {mode === "paint" ? <PaintWeek weekly={draft.weekly} onChange={(weekly) => setDraft((a) => ({ ...a, weekly }))} /> : null}
-      <ul className={`flex flex-col ${mode === "paint" ? "hidden" : ""}`}>
-        {DAYS.map((d) => {
-          const ranges = draft.weekly[d] ?? [];
-          const next = nextRange(ranges);
-          return (
-            <li key={d} className="grid min-h-11 grid-cols-[96px_minmax(0,1fr)_32px] items-center gap-2.5 border-b border-line sm:grid-cols-[110px_minmax(0,1fr)_32px]">
-              <span className="flex items-center gap-2.5">
-                <Toggle label={DAY_LABEL[d]} on={ranges.length > 0} onChange={(on) => setDay(d, on ? [["09:00", "17:00"]] : [])} />
-                <span className={`text-[13px] font-medium ${ranges.length ? "text-ink" : "text-faint"}`}>{DAY_LABEL[d]}</span>
-              </span>
-              <span className="flex flex-col gap-1 py-1.5">
-                {ranges.length ? (
-                  ranges.map((r, i) => (
-                    <span key={i} className="flex items-center gap-1.5">
-                      <ClockPick label={`${DAY_LABEL[d]} from`} value={r[0]} options={FROM_OPTIONS} onChange={(v) => setDay(d, ranges.map((x, j) => (j === i ? [v, x[1] <= v ? (CLOCKS[CLOCKS.indexOf(v) + 4] ?? "24:00") : x[1]] : x)))} />
-                      <span className="text-[12px] text-faint">to</span>
-                      <ClockPick label={`${DAY_LABEL[d]} to`} value={r[1]} options={CLOCK_OPTIONS.filter((c) => c.value > r[0])} onChange={(v) => setDay(d, ranges.map((x, j) => (j === i ? [x[0], v] : x)))} />
-                      <IconButton label="Remove" className="size-7" onClick={() => setDay(d, ranges.filter((_, j) => j !== i))}>
-                        <X size={13} />
-                      </IconButton>
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-[13px] text-faint">Unavailable</span>
-                )}
-              </span>
-              {ranges.length && next ? (
-                <IconButton label={`Add hours on ${DAY_LABEL[d]}`} className="size-7" onClick={() => setDay(d, [...ranges, next])}>
-                  <Plus size={14} />
+    <div className={WELL}>
+      <Panel className="min-w-0 flex-[3_1_520px]">
+        <CardTitle title={picker}>
+          <Segmented<"paint" | "times">
+            size="sm"
+            label="Edit hours"
+            value={mode}
+            options={[
+              { value: "times", label: "Exact times" },
+              { value: "paint", label: "Time grid" },
+            ]}
+            onChange={setMode}
+          />
+          <ZonePicker value={draft.tz} onChange={(tz) => setDraft((a) => ({ ...a, tz }))} />
+        </CardTitle>
+        {error ? (
+          <div className="px-4 pt-3">
+            <ErrorNote message={error} onRetry={() => setFailed("")} />
+          </div>
+        ) : null}
+        {mode === "paint" ? (
+          <div className="p-4">
+            <PaintWeek weekly={draft.weekly} onChange={(weekly) => setDraft((a) => ({ ...a, weekly }))} />
+          </div>
+        ) : (
+          <ul className="flex flex-col">
+            {DAYS.map((d) => (
+              <DayRow key={d} day={d} ranges={draft.weekly[d] ?? []} onChange={(r) => setDay(d, r)} onCopy={() => copyDay(d)} />
+            ))}
+          </ul>
+        )}
+      </Panel>
+      <Panel className="min-w-0 flex-[2_1_300px]">
+        <CardTitle title="Days off and changes">
+          <MoreMenu
+            label="Add a day"
+            icon={<Plus size={15} />}
+            items={[isDefault ? { label: "Days off", run: onDaysOff } : null, { label: "Other hours on a date", run: () => setDates(true) }]}
+          />
+        </CardTitle>
+        {away.error ? (
+          <div className="px-4 pt-3">
+            <ErrorNote message={away.error} />
+          </div>
+        ) : null}
+        {rows.length ? (
+          <ul className="flex flex-col">
+            {rows.map((r) => (
+              <li key={r.key} className="flex items-center gap-3 border-b border-line-light px-4 py-2.5 last:border-b-0">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-[13px] font-medium text-ink">{r.title}</span>
+                  <span className="text-[12.5px] text-muted">{r.line}</span>
+                </span>
+                <IconButton label="Delete" onClick={r.drop}>
+                  <Trash size={14} />
                 </IconButton>
-              ) : (
-                <span />
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="ghost" size="sm" className="!border-line" onClick={onDates}>
-          <Plus size={13} />
-          Date-specific hours
-          {changes ? <span className="text-faint tabular-nums">{changes}</span> : null}
-        </Button>
-        <Button variant="ghost" size="sm" className="!border-line" onClick={onDaysOff}>
-          <Plus size={13} />
-          Days off
-        </Button>
-      </div>
-      {datesOpen ? <DatesDialog value={draft} onClose={onDatesClose} onDone={(overrides) => (setDraft((a) => ({ ...a, overrides })), onDatesClose())} /> : null}
-    </>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="px-4 py-4 text-[13px] text-muted">No days off ahead</p>
+        )}
+      </Panel>
+      {dates ? <DatesDialog value={draft} onClose={() => setDates(false)} onDone={(overrides) => (setDraft((a) => ({ ...a, overrides })), setDates(false))} /> : null}
+    </div>
+  );
+}
+
+/** One day of the week: its switch and name, its times (from and to, each removable), add hours and copy. */
+function DayRow({ day, ranges, onChange, onCopy }: { day: Day; ranges: Range[]; onChange: (r: Range[]) => void; onCopy: () => void }) {
+  const next = nextRange(ranges);
+  const name = DAY_NAME[day];
+  const on = ranges.length > 0;
+  const moveFrom = (i: number, v: string) => onChange(ranges.map((x, j) => (j === i ? [v, x[1] <= v ? (CLOCKS[CLOCKS.indexOf(v) + HOUR_STEPS] ?? "24:00") : x[1]] : x)));
+  return (
+    <li className="flex flex-wrap items-center gap-3 border-b border-line-light px-4 py-2.5 last:border-b-0">
+      <span className="flex w-[132px] shrink-0 items-center gap-2.5">
+        <Toggle label={name} on={on} onChange={(v) => onChange(v ? [["09:00", "17:00"]] : [])} />
+        <span className={`text-[13px] font-medium ${on ? "text-ink" : "text-faint"}`}>{name}</span>
+      </span>
+      <span className="flex min-w-0 flex-[1_1_300px] flex-wrap items-center gap-2">
+        {on ? (
+          ranges.map((r, i) => (
+            <span key={i} className="inline-flex items-center gap-1">
+              <ClockPick label={`${name} from`} value={r[0]} options={FROM_OPTIONS} onChange={(v) => moveFrom(i, v)} />
+              <span className="text-[12px] text-faint">to</span>
+              <ClockPick label={`${name} to`} value={r[1]} options={CLOCK_OPTIONS.filter((c) => c.value > r[0])} onChange={(v) => onChange(ranges.map((x, j) => (j === i ? [x[0], v] : x)))} />
+              <IconButton label="Remove" className="size-7" onClick={() => onChange(ranges.filter((_, j) => j !== i))}>
+                <X size={13} />
+              </IconButton>
+            </span>
+          ))
+        ) : (
+          <span className="text-[13px] text-faint">Not taking meetings</span>
+        )}
+      </span>
+      <span className="ml-auto flex items-center">
+        <IconButton label="Add hours" disabled={!!on && !next} onClick={() => onChange(on ? [...ranges, next!] : [["09:00", "17:00"]])}>
+          <Plus size={15} />
+        </IconButton>
+        <IconButton label="Copy to other days" disabled={!on} onClick={onCopy}>
+          <Copy size={14} />
+        </IconButton>
+      </span>
+    </li>
   );
 }
 
@@ -376,6 +446,9 @@ function DatesDialog({ value, onClose, onDone }: { value: Availability; onClose:
   );
 }
 
+/** Overrides kept on the hours, newest last. */
+const KEEP_OVERRIDES = 200;
+
 const dayList = (from: string, to: string) => {
   const out: string[] = [];
   const end = new Date(`${to}T12:00:00Z`).getTime();
@@ -387,22 +460,18 @@ const dayList = (from: string, to: string) => {
  * Days off: one list for booking and routing. Adding dates turns those days off in your working hours (no times on
  * any booking page) and marks you away in Routing, so new leads go to someone else.
  */
-function DaysOffDialog({ sb, session, ws, onClose, onSaved }: ViewProps & { onClose: () => void; onSaved: () => void }) {
+function useDaysOff({ sb, session, ws }: Pick<ViewProps, "sb" | "session" | "ws">) {
   const me = session.user.id;
   // Hours from the page's own data; only your away dates are read here.
   const mine = useMyHours(sb, ws.id, me);
-  const rep = useQuery(`routing_reps:${ws.id}:me:${me}:out`, async () => ((must(await sb.from("router_reps").select("out_dates").eq("workspace_id", ws.id).eq("user_id", me).maybeSingle()) as { out_dates: { from: string; to: string }[] } | null)?.out_dates ?? []) as { from: string; to: string }[]);
-  const data = { data: mine.data && rep.data ? { out: rep.data, hours: mine.data.hours } : null, error: mine.error || rep.error };
+  const rep = useQuery(`routing_reps:${ws.id}:me:${me}:out`, async () => ((must(await sb.from("router_reps").select("out_dates").eq("workspace_id", ws.id).eq("user_id", me).maybeSingle()) as { out_dates: Away[] } | null)?.out_dates ?? []) as Away[]);
+  const ready = !!mine.data && !!rep.data;
   const today = new Date().toLocaleDateString("en-CA");
-  const [from, setFrom] = useState(today);
-  const [to, setTo] = useState(today);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
 
-  const write = async (out: { from: string; to: string }[], add: string[], drop: string[]) => {
-    const hours = data.data?.hours ?? DEFAULT_AVAILABILITY(ownZone());
+  const write = async (out: Away[], add: string[], drop: string[]) => {
+    const hours = mine.data?.hours ?? DEFAULT_AVAILABILITY(ownZone());
     const keep = hours.overrides.filter((o) => !drop.includes(o.date) && !add.includes(o.date));
-    const overrides = [...keep, ...add.map((date) => ({ date, ranges: [] as [string, string][] }))].sort((a, b) => a.date.localeCompare(b.date)).slice(-200);
+    const overrides = [...keep, ...add.map((date) => ({ date, ranges: [] as [string, string][] }))].sort((a, b) => a.date.localeCompare(b.date)).slice(-KEEP_OVERRIDES);
     const next = { ...hours, overrides };
     // Both lists change on screen at once, both saves go out together, and both go back if either fails.
     const was = { out: rep.data, mine: mine.data };
@@ -417,67 +486,74 @@ function DaysOffDialog({ sb, session, ws, onClose, onSaved }: ViewProps & { onCl
     }
     invalidate(`routing_reps:${ws.id}`);
   };
+  const add = (from: string, to: string) => {
+    const [a, b] = from <= to ? [from, to] : [to, from];
+    return write([...(rep.data ?? []).filter((d) => d.to >= today), { from: a, to: b }], dayList(a, b), []);
+  };
+  // Only days this entry turned off come back; a day off set by hand on the hours stays.
+  const remove = (d: Away) => {
+    const days = dayList(d.from, d.to).filter((x) => mine.data?.hours?.overrides.some((o) => o.date === x && !o.ranges.length));
+    return write((rep.data ?? []).filter((x) => x.from !== d.from || x.to !== d.to), [], days);
+  };
+  return { ready, out: rep.data, error: mine.error || rep.error, reload: () => (mine.reload(), rep.reload()), add, remove };
+}
+
+/** The Away tab and the Days off dialog: pick a span, add it, and the days ahead with delete. */
+function DaysOff(props: Pick<ViewProps, "sb" | "session" | "ws">) {
+  const days = useDaysOff(props);
+  const today = new Date().toLocaleDateString("en-CA");
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState(today);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = async (fn: () => Promise<void>) => {
+    setError("");
+    try {
+      await fn();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
   const add = async () => {
     setBusy(true);
-    setError("");
-    try {
-      const [a, b] = from <= to ? [from, to] : [to, from];
-      await write([...(data.data?.out ?? []).filter((d) => d.to >= today), { from: a, to: b }], dayList(a, b), []);
-      onSaved();
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
+    await run(() => days.add(from, to));
+    setBusy(false);
   };
-  const remove = async (d: { from: string; to: string }) => {
-    setError("");
-    try {
-      // Only days this entry turned off come back; a day off set by hand on the hours stays.
-      const days = dayList(d.from, d.to).filter((x) => data.data?.hours?.overrides.some((o) => o.date === x && !o.ranges.length));
-      await write((data.data?.out ?? []).filter((x) => x.from !== d.from || x.to !== d.to), [], days);
-      onSaved();
-    } catch (e) {
-      setError(errorText(e));
-    }
+  const list = (days.out ?? []).filter((d) => d.to >= today).sort((a, b) => a.from.localeCompare(b.from));
+  const listed = () => {
+    if (!days.ready) return <Loading />;
+    if (!list.length) return <p className="text-[13px] text-muted">No days off ahead</p>;
+    return (
+      <ul className="flex flex-col rounded-[10px] shadow-rest">
+        {list.map((d) => (
+          <li key={`${d.from}-${d.to}`} className="flex items-center gap-3 border-b border-line-light py-1.5 pr-1.5 pl-3.5 text-[13px] last:border-b-0">
+            <span className="flex-1 text-ink">{spanWords(d)}</span>
+            <IconButton label="Delete" onClick={() => void run(() => days.remove(d))}>
+              <Trash size={14} />
+            </IconButton>
+          </li>
+        ))}
+      </ul>
+    );
   };
-  const words = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  const list = (data.data?.out ?? []).filter((d) => d.to >= today).sort((a, b) => a.from.localeCompare(b.from));
   return (
-    <Modal title="Days off" onClose={onClose}>
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-end gap-2.5">
-          <span className="flex flex-col gap-1">
-            <span className="text-[12px] text-muted">From</span>
-            <DatePick label="From" value={from} min={today} onChange={(d) => (setFrom(d), d > to && setTo(d))} />
-          </span>
-          <span className="flex flex-col gap-1">
-            <span className="text-[12px] text-muted">To</span>
-            <DatePick label="To" value={to} min={from} onChange={setTo} />
-          </span>
-          <Button onClick={() => void add()} busy={busy} disabled={!from || !to}>
-            Add
-          </Button>
-        </div>
-        <ErrorNote message={error || data.error} onRetry={!error && data.error ? () => (mine.reload(), rep.reload()) : undefined} />
-        {!data.data ? (
-          <Loading />
-        ) : list.length ? (
-          <ul className="flex flex-col divide-y divide-line rounded-lg shadow-rest">
-            {list.map((d) => (
-              <li key={`${d.from}-${d.to}`} className="flex items-center gap-3 py-1.5 pr-1.5 pl-3.5 text-[13px]">
-                <span className="flex-1 text-ink">{d.from === d.to ? words(d.from) : `${words(d.from)} to ${words(d.to)}`}</span>
-                <IconButton label="Remove" className="hover:!bg-rose-wash hover:!text-rose" onClick={() => void remove(d)}>
-                  <Trash size={13} />
-                </IconButton>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[13px] text-muted">No days off ahead</p>
-        )}
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end gap-2.5">
+        <span className="flex flex-col gap-1">
+          <span className="text-[12px] text-muted">From</span>
+          <DatePick label="From" value={from} min={today} onChange={(d) => (setFrom(d), d > to && setTo(d))} />
+        </span>
+        <span className="flex flex-col gap-1">
+          <span className="text-[12px] text-muted">To</span>
+          <DatePick label="To" value={to} min={from} onChange={setTo} />
+        </span>
+        <Button onClick={() => void add()} busy={busy} disabled={!from || !to}>
+          Add
+        </Button>
       </div>
-    </Modal>
+      <ErrorNote message={error || days.error} onRetry={!error && days.error ? days.reload : undefined} />
+      {listed()}
+    </div>
   );
 }
 
@@ -531,14 +607,14 @@ function Calendars({ sb, session, ws }: ViewProps) {
   const missing = PROVIDERS.filter((p) => !accounts.some((a) => a.provider === p.id));
   return (
     <>
-      <div className="mb-2.5 flex min-h-8 items-center gap-2">
-        <h2 className="flex-1 text-[13.5px] font-semibold text-ink">Calendars</h2>
+      <CardTitle title="Calendars">
         {note ? (
           <Badge tone="green" dot>
             {note}
           </Badge>
         ) : null}
-      </div>
+      </CardTitle>
+      <div className="flex flex-col gap-3 p-4">
       <ErrorNote message={error || data.error} onRetry={!error && data.error ? data.reload : undefined} />
       {!data.data ? (
         <Loading />
@@ -623,6 +699,7 @@ function Calendars({ sb, session, ws }: ViewProps) {
           ) : null}
         </div>
       )}
+      </div>
     </>
   );
 }

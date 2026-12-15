@@ -20,8 +20,8 @@ export function themeOf(raw: Record<string, unknown> | null | undefined): Theme 
     const i = pair.indexOf(":");
     if (i > 0) vars[pair.slice(0, i)] = pair.slice(i + 1);
   }
-  // Claritia's own buttons are pills; a kit keeps its corners.
-  if (!Object.keys(given).length) vars["--clr-btn-radius"] = "999px";
+  // Claritia's own buttons and times have 6 px corners (docs/brand.md); a kit keeps its corners.
+  if (!Object.keys(given).length) vars["--clr-btn-radius"] = "6px";
   vars["--cb-dot"] = typeof given.accent === "string" && given.accent ? (vars["--clr-accent"] ?? SIGNAL) : SIGNAL;
   // Dark when light text reads better on the background than dark text does.
   const dark = contrast("#ffffff", fixed.background.slice(0, 7)) > contrast("#000000", fixed.background.slice(0, 7));

@@ -330,9 +330,6 @@ export function Calendar(p: BookingCalendarProps) {
             <div className={`cb-pick ${day && view === "month" ? "cb-open" : ""}`}>
               <div>
                 <div className="cb-phead">
-                  <h2 className="cb-h" style={{ fontSize: "1.15em" }}>
-                    Pick a time
-                  </h2>
                   {lengths && (
                     <div className="cb-pills" role="radiogroup" aria-label="Length">
                       {lengths.map((n) => (
@@ -443,9 +440,9 @@ export function Calendar(p: BookingCalendarProps) {
               </div>
               {day && mounted && view === "month" && (
                 <div className="cb-times" ref={timesRef} key={day}>
-                  <div className="cb-h" style={{ fontSize: "1em" }}>
+                  <h2 className="cb-h cb-tday" style={{ fontSize: "1em" }}>
                     {dayLong(day)}
-                  </div>
+                  </h2>
                   {quick ? (
                     <div className="cb-as" data-cb-as="">
                       <span>
@@ -550,11 +547,11 @@ function Info({ type, logo, length, picked }: { type: GuestType; logo?: string |
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {logo && <img className="cb-logo" src={logo} alt="" height={28} decoding="async" referrerPolicy="no-referrer" />}
       {one ? (
-        <div className="cb-hosts cb-host-one">
+        <div className="cb-host cb-host-one">
           <Avatar host={one} size="md" />
           <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-            <span className="cb-hn" style={{ fontWeight: 600 }}>{one.name}</span>
-            {one.headline ? <span className="cb-muted cb-small" style={{ overflowWrap: "anywhere" }}>{one.headline}</span> : null}
+            <span className="cb-hn">{one.name}</span>
+            {one.headline ? <span className="cb-muted" style={{ overflowWrap: "anywhere" }}>{one.headline}</span> : null}
           </span>
         </div>
       ) : type.hosts.length > 0 ? (
@@ -569,8 +566,8 @@ function Info({ type, logo, length, picked }: { type: GuestType; logo?: string |
           </span>
         </div>
       ) : null}
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <h1 className="cb-two" style={{ fontSize: "1.75em" }}>
+      <div className="cb-tinfo">
+        <h1 className="cb-two cb-tname">
           {type.name}
         </h1>
         {type.description ? (
@@ -759,7 +756,7 @@ function Month(p: { month: string; today: string; days: Map<string, GuestSlot[]>
   return (
     <div>
       <div className="cb-mhead">
-        <span style={{ fontWeight: 600 }}>{monthLabel(p.month)}</span>
+        <h2 className="cb-h cb-mtitle">{monthLabel(p.month)}</h2>
         <span className="cb-nav">
           <button type="button" className="cb-icon" aria-label="Previous month" disabled={!p.canBack} onClick={() => p.onMonth(-1)}>
             <span style={{ display: "inline-flex", transform: "rotate(180deg)" }}>
