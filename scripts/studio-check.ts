@@ -248,14 +248,23 @@ try {
   await $("#chatTab").click();
   check((await $("#thread").isVisible()) && (await $("#panel").isHidden()), "the panel's Chat button opens the chat");
   await $("#thFold").click();
-  check((await $("#askBox #askIn").count()) === 1 && (await $("[data-adds]").count()) >= 1 && (await $("#tools #designBtn").count()) === 1, "Add field sits in the pages list and Design over the form, the Tia box under it");
-  // Pages as tabs: one at a time, the Ending, or all with dividers
+  check((await $("#askBox #askIn").count()) === 1 && (await $("#tools #designBtn").count()) === 1, "Design sits over the form, the Tia box under it");
+  // Pages as numbered rows: one at a time, the Ending numbered last, the open page's questions under it
   const tabs = async () => (await $("#stepBar .pg .sp span:last-child").allTextContents()).map((x) => x.trim());
-  check(JSON.stringify(await tabs()) === JSON.stringify(["Page 1", "Page 2", "Booking page"]) && (await $("#stepBar .psep").textContent()) === "Ending", "the sidebar lists each page as a page, then the Ending");
+  const nums = async () => (await $("#stepBar .pg .sp .n").allTextContents()).map((x) => x.trim());
+  check(JSON.stringify(await tabs()) === JSON.stringify(["Page 1", "Page 2", "Booking page"]) && JSON.stringify(await nums()) === JSON.stringify(["1", "2", "3"]) && (await $("#stepBar .pg.end .sp .n").textContent())?.trim() === "3", "the sidebar lists each page as a numbered row, then the Ending, numbered last");
+  check((await $("#stepBar .pg.end ~ [data-adds]").count()) === 1, "Add field sits in the pages list under the page in view (here the Ending)");
   check((await $("#chat #stepBar").count()) === 1, "the pages sit in the left sidebar");
   check((await $("#stepBar .sp").nth(2).getAttribute("aria-pressed")) === "true", "Edit opens on the page the preview was showing (here the Ending)");
   await $("#stepBar .sp").nth(0).click();
   check((await form.locator("#nm").isVisible()) && !(await form.locator('input[name="email"]').isVisible()) && !(await form.locator("#thanks").isVisible()), "Edit shows one page at a time");
+  {
+    const qs = (await $("#stepBar .fq[data-q] span").allTextContents()).map((x) => x.trim());
+    check(qs.length >= 2 && qs.every(Boolean) && (await $("#stepBar [data-adds]").count()) === 1, "the open page lists its questions under its row, then Add field");
+    await $("#stepBar .fq[data-q]").first().click();
+    check((await $("#stepBar .fq[data-q]").first().getAttribute("aria-current")) === "true" && (await $("#sel").isVisible()) && (await $("#panel").isVisible()), "a question in the list picks it on the form, with its settings on the right");
+    await p.keyboard.press("Escape");
+  }
   check(((await form.locator("#soft").getAttribute("data-cl-if")) ?? "").includes("Tender"), "a part shown only for some answers says so in words");
   await $("#stepBar .sp").nth(1).click();
   check((await form.locator('input[name="email"]').isVisible()) && !(await form.locator("#nm").isVisible()), "picking page 2 shows page 2");
@@ -493,9 +502,9 @@ try {
   await p.waitForTimeout(1600);
   const backTo = [(await form.locator("section[data-cl-step]").count()) === 2, (await form.locator("#title").textContent()) === "How was today?", !(await builtHtml()).includes("--brand-primary:#1e6bf0"), !(await builtHtml()).includes('name="details"')];
   check(backTo.every(Boolean), `undo takes every builder change back out (${backTo.join(", ")})`);
-  const barBox = await $("section.stage > .bar").boundingBox();
+  const barBox = await $("#mid > #bar").boundingBox();
   const panelBox = await $("#panel").boundingBox();
-  check(!!barBox && !!panelBox && barBox.y + barBox.height <= panelBox.y, "the panel sits below the bar and never covers it");
+  check(!!barBox && !!panelBox && (barBox.y + barBox.height <= panelBox.y || barBox.x + barBox.width <= panelBox.x), "the panel sits beside the bar and never covers it");
   // Style like Framer: Width set to Fill takes the whole row; Hover is its own state; a box being typed in has one green ring.
   await form.locator("#title").click();
   const sizeSec = $("#pscroll .sec").filter({ has: p.locator("h4", { hasText: /^Style$/ }) });
@@ -528,13 +537,13 @@ try {
   check((await $("#publish").count()) + (await $("#checkBtn").count()) + (await $("#shareBtn").count()) + (await $("#backBtn").count()) === 0, "Publish, the check, Share and Back live in the page's header, never in the Studio's bar");
   for (const id of ["d-desk", "d-tab", "d-phone"]) if (!(await $(`#${id}`).getAttribute("data-tip"))) check(false, `${id} has a tooltip`);
   check((await $("#t-edit").count()) + (await $("#t-preview").count()) + (await $("#t-after").count()) + (await $("#addBtn").count()) === 0, "no Preview, Edit and On submission tabs, and no Add button in the bar");
-  // The pages and Add page in the sidebar; Add field, Design, undo over the form; the Tia box under it.
+  // The pages, their questions, Add field and Add page in the sidebar; Design over the form; the Tia box under it.
   const canvasBox = await $("#canvas").boundingBox();
   const askBox = await $("#askBox").boundingBox();
   check(!!canvasBox && !!askBox && askBox.y >= canvasBox.y + canvasBox.height - 2, "the Tia box sits under the form");
   check((await $(".bar #undo").count()) === 0 && (await p.locator("#hdr #undo").count()) === 1 && (await $("#chat #pageTools [data-add-page]").count()) === 1, "undo and redo are in the page's header, none in the Studio's bar; Add page beside the pages");
   check(await $("#stepBar .sp").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize) >= 13 && getComputedStyle(e).textOverflow !== "ellipsis"), "page names are 13 px and never cut short");
-  const controls = await p.evaluate(() => [...document.querySelector("#studio")!.shadowRoot!.querySelectorAll("section.stage > .bar > button, section.stage > .bar > a, section.stage > .bar > .grp > button")].filter((b) => !(b as HTMLElement).hidden).length);
+  const controls = await p.evaluate(() => [...document.querySelector("#studio")!.shadowRoot!.querySelectorAll("#bar > button, #bar > a, #bar > .grp > button")].filter((b) => !(b as HTMLElement).hidden).length);
   if (shots) await p.screenshot({ path: `${shots}/bars.png` });
   check(controls <= 13, `the bar holds at most 13 controls (${controls})`);
   check((await $("#moreBtn").count()) === 0 && (await $("#restartBtn").isHidden()), "the bar has no ⋯ of its own (the form's menu is the header's), and Restart waits for Preview");
@@ -1194,6 +1203,8 @@ try {
   if (shots) await sp.screenshot({ path: `${shots}/9h-live-320.png`, fullPage: true });
   await sp.close();
   await toEdit();
+  // The form check closes, as the header's menu does on a click outside it (the Design panel now runs to the top).
+  await p.evaluate(() => { document.getElementById("hdrCheck")!.hidden = true; });
 
   // 10. Delete a brand from the gallery
   await $("#designBtn").click();
