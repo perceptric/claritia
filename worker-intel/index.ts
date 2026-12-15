@@ -21,7 +21,7 @@ import { workflowRun } from "./jobs/workflows.ts";
 import { meetingTeamRun, routeJob, routerAlert, routerSla, routingAbandon } from "./jobs/router.ts";
 import { formNotify, formResume } from "./jobs/forms.ts";
 import { deliver, deliverHeld } from "./jobs/deliver.ts";
-import { meetingWebhook } from "./jobs/webhooks.ts";
+import { meetingWebhook, webhookDeliver, webhookOff } from "./jobs/webhooks.ts";
 import { trackSend } from "./jobs/track.ts";
 import { textSend } from "./jobs/texts.ts";
 import { inviteSend, welcomeSend } from "./jobs/team.ts";
@@ -109,6 +109,9 @@ const handlers = {
   calendar_reconnect: calendarReconnect(rpc, meetings),
   meeting_sync: meetingSync(rpc, { base: meetings.base }),
   meeting_webhook: meetingWebhook(rpc, { base: meetings.base }),
+  // Email, person and newsletter events to the team's endpoints (206, T4), and the email when one turns off.
+  webhook_deliver: webhookDeliver(rpc, { base: meetings.base }),
+  webhook_off_email: webhookOff(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
   track_send: trackSend(rpc, { clean: (ws) => ctxFor(pool, ws) }),
   text_send: textSend(rpc, { base: meetings.base, mailer: meetings.mailer, from: meetings.from }),
   invite_email: inviteSend(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),

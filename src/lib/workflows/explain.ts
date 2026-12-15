@@ -39,6 +39,8 @@ export function triggerWords(t: Trigger, n: Names = {}): string {
       return `When someone joins ${named(t.lists, n.lists, "any list", "a deleted list")}`;
     case "product":
       return `When ${appEvents(t.events).toLowerCase() || "an app event"} comes in`;
+    case "event":
+      return t.name ? `When ${t.name} comes in from the API` : "When an API event comes in";
   }
 }
 
@@ -67,6 +69,8 @@ export function triggerTitle(t: Trigger): string {
       return "Added to list";
     case "product":
       return "App event";
+    case "event":
+      return "API event";
   }
 }
 
@@ -86,6 +90,8 @@ export function triggerDetail(t: Trigger, n: Names = {}): string {
       return named(t.lists, n.lists, "Any list", "A deleted list");
     case "product":
       return appEvents(t.events) || "No events picked";
+    case "event":
+      return t.name ? (t.where?.length ? `${t.name}, ${t.where.length === 1 ? "1 test" : `${t.where.length} tests`}` : t.name) : "No event named";
   }
 }
 

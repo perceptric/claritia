@@ -19,6 +19,7 @@ import { enterPath, find, nextAfter, type PathName } from "../../src/lib/workflo
 import type { Body, Step } from "../../src/lib/workflows/types.ts";
 import { valuesOf, webhookSecret, type Facts } from "../../src/lib/workflows/facts.ts";
 import { fillText, withStop } from "../../src/lib/texts/words.ts";
+import { eventVars } from "../../src/lib/workflows/merge.ts";
 import { deps as sourceDeps } from "../../src/lib/sources/run.ts";
 import { isRefusal } from "../../src/lib/sources/chat.ts";
 import { AuthError, RateLimited } from "../../src/lib/sources/types.ts";
@@ -70,7 +71,9 @@ async function runStep(rpc: Rpc, ws: string, run: Claimed, step: Step, f: Facts,
       const meeting = await meetingsOf(rpc, run.id)
         .then((ms) => meetingFor(ms, cleanBody(run.body).trigger, now))
         .catch(() => null);
-      const vars = { first_name: c.first_name, last_name: c.last_name, company: (f.company?.name as string | undefined) ?? null, title: c.title, ...meetingVars(meeting, { base: d.base, secret: d.secret, tz: f.tz }) };
+      // A run an API event started (T10, 206): the event's properties as {{event.x}}.
+      const event = cleanBody(run.body).trigger.kind === "event" ? await call<Record<string, unknown> | null>(rpc, "workflow_run_event", { p_run: run.id }).catch(() => null) : null;
+      const vars = { first_name: c.first_name, last_name: c.last_name, company: (f.company?.name as string | undefined) ?? null, title: c.title, ...meetingVars(meeting, { base: d.base, secret: d.secret, tz: f.tz }), ...eventVars(event) };
       const owner = step.from === "owner" ? f.owner : null;
       // With 130, the owner too, so the send can go from their own mailbox; before it, the email goes as it did.
       const args = { p_run: run.id, p_step: step.id, p_vars: vars, p_from_name: owner?.name ?? null, p_reply_to: owner?.email ?? null };

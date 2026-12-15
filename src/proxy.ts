@@ -11,7 +11,7 @@ import { domainSlug } from "./lib/domains/resolve";
 
 const SITE = process.env.SITE_HOST?.trim() || "tryclaritia.com";
 const APP = process.env.APP_HOST?.trim() || "app.tryclaritia.com";
-const MARKETING = new Set(["/developers/embed"]);
+const MARKETING = new Set(["/developers/embed", "/docs/api"]);
 // Booking pages answer on the site's short address: tryclaritia.com/booking/<handle> and tryclaritia.com/book/....
 const SHARED = (path: string) => path === "/booking" || path.startsWith("/booking/") || path.startsWith("/book/");
 

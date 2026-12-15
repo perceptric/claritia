@@ -6,33 +6,36 @@
 // v2 (docs/transactional-newsletter-v4-plan.md T6, T8, T9): this month's sends against the plan, Send test (up to 5
 // addresses, not counted) and the Marketing switch on each email.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { newBlock, newSection, readEmailDoc, type EmailDoc } from "@/lib/design/email/doc";
 import { Code, Gauge, Megaphone, Plus, Send } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
 import { Sheet } from "../Sheet";
-import { CodeBox } from "../SharePieces";
 import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, ErrorNote, errorText, Field, Input, invalidate, Loading, must, Page, postJson, Segmented, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
-import { n, origin, pct } from "./newsletterParts";
+import { n, pct } from "./newsletterParts";
+import { ApiSheet } from "./TxApiSheet";
+import { Approve } from "./TxApprove";
+import { Logs } from "./TxLogs";
+import { Requests } from "./TxRequests";
 
 type TxEmail = { id: string; name: string; slug: string; subject: string; updated_at: string; sends: number; opened: number; clicked: number; failed: number; marketing?: boolean };
 type Usage = { sends: number; cap: number; stops: boolean };
 type Patch = { name?: string; slug?: string; archive?: boolean };
 const TEST_MAX = 5;
 const NEAR = 0.8;
-type Log = { id: string; to_email: string; status: string; skip_reason: string | null; error: string | null; created_at: string; sent_at: string | null; first_open_at: string | null; first_click_at: string | null; email_id: string };
-
-const STATUS_TONE: Record<string, Tone> = { delivered: "green", sent: "green", queued: "gray", sending: "amber", bounced: "red", complained: "red", rejected: "red", failed: "red", skipped: "amber", unknown: "amber" };
-const STATUS_LABEL: Record<string, string> = { delivered: "Delivered", sent: "Sent", queued: "Queued", sending: "Sending", bounced: "Bounced", complained: "Spam", rejected: "Rejected", failed: "Failed", skipped: "Not sent", unknown: "Unknown" };
-const LOG_LIMIT = 200;
-const ALL = "";
+type Tab = "emails" | "logs" | "requests";
+const TABS: { value: Tab; label: string; route: string }[] = [
+  { value: "emails", label: "Emails", route: "transactional" },
+  { value: "logs", label: "Logs", route: "transactional/logs" },
+  { value: "requests", label: "API requests", route: "transactional/requests" },
+];
 
 const starter = (): EmailDoc => ({ ...readEmailDoc({}), sections: [newSection([newBlock("heading"), newBlock("text")])] });
 const overviewKey = (ws: string) => `tx_overview:${ws}`;
 
-export function Transactional({ sb, session, ws, navigate, tx }: ViewProps & { tx?: string }) {
+export function Transactional({ sb, session, ws, navigate, tx, open }: ViewProps & { tx?: string; open?: string }) {
   const list = useQuery(overviewKey(ws.id), async () => (must(await sb.rpc("transactional_overview", { p_ws: ws.id })) ?? []) as TxEmail[]);
   // This month's sends against the plan (199): hidden until that migration has run.
   const usage = useQuery(`tx_usage:${ws.id}`, async () => {
@@ -50,8 +53,9 @@ export function Transactional({ sb, session, ws, navigate, tx }: ViewProps & { t
       setError(errorText(err));
     }
   };
-  const tab = tx === "logs" ? "logs" : "emails";
-  const showing = tx && tx !== "logs" ? list.data?.find((e) => e.id === tx) : undefined;
+  const tab: Tab = tx === "logs" || tx === "requests" ? tx : "emails";
+  const showing = tx && !["logs", "requests", "approve"].includes(tx) ? list.data?.find((e) => e.id === tx) : undefined;
+  const approve = tx === "approve" && open ? <Approve session={session} wsId={ws.id} token={open} onClose={() => navigate("emails", "transactional/logs")} /> : null;
   const add = async () => {
     const name = await askText("New transactional email", { placeholder: "Order receipt", ok: "Create" });
     if (!name) return;
@@ -85,6 +89,7 @@ export function Transactional({ sb, session, ws, navigate, tx }: ViewProps & { t
       <Page title="Transactional">
         <ErrorNote message={error} />
         <ToolIntro title={"Send emails from your app.\nReceipts, reset links, welcomes."} lead="Write each email on the canvas, then send it with one API call or from Claude." action={newButton} sketch="envelopes" />
+        {approve}
       </Page>
     );
   return (
@@ -93,15 +98,15 @@ export function Transactional({ sb, session, ws, navigate, tx }: ViewProps & { t
       actions={
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {usage.data ? <UsageTag u={usage.data} /> : null}
-          <Segmented value={tab} options={[{ value: "emails", label: "Emails" }, { value: "logs", label: "Logs" }]} onChange={(v) => navigate("emails", v === "logs" ? "transactional/logs" : "transactional")} />
+          <Segmented value={tab} options={TABS.map((t) => ({ value: t.value, label: t.label }))} onChange={(v) => navigate("emails", TABS.find((t) => t.value === v)?.route ?? "transactional")} />
           {newButton}
         </div>
       }
     >
       <ErrorNote message={error} />
-      {tab === "logs" ? (
-        <Logs sb={sb} wsId={ws.id} emails={list.data} />
-      ) : (
+      {tab === "logs" ? <Logs sb={sb} session={session} wsId={ws.id} emails={list.data} open={open} navigate={navigate} /> : null}
+      {tab === "requests" ? <Requests sb={sb} wsId={ws.id} /> : null}
+      {tab === "emails" ? (
         <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
           <table className="w-full min-w-[720px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
             <thead>
@@ -158,9 +163,10 @@ export function Transactional({ sb, session, ws, navigate, tx }: ViewProps & { t
             </tbody>
           </table>
         </div>
-      )}
-      {showing ? <ApiSheet email={showing} onClose={() => navigate("emails", "transactional")} /> : null}
-      {testing ? <TestSheet email={testing} session={session} wsId={ws.id} onClose={() => setTesting(null)} /> : null}
+      ) : null}
+      {showing ? <ApiSheet sb={sb} wsId={ws.id} emailId={showing.id} onClose={() => navigate("emails", "transactional")} /> : null}
+      {approve}
+      {testing ? <TestSheet sb={sb} email={testing} session={session} wsId={ws.id} onClose={() => setTesting(null)} /> : null}
     </Page>
   );
 }
@@ -211,9 +217,17 @@ function UsageTag({ u }: { u: Usage }) {
 }
 
 /** Send test (T6): up to 5 addresses, yours first, and the data to fill in. Not counted, sent again each time. */
-function TestSheet({ email, session, wsId, onClose }: { email: TxEmail; session: ViewProps["session"]; wsId: string; onClose: () => void }) {
+function TestSheet({ sb, email, session, wsId, onClose }: { sb: ViewProps["sb"]; email: TxEmail; session: ViewProps["session"]; wsId: string; onClose: () => void }) {
   const [to, setTo] = useState<string[]>([session.user.email ?? ""]);
   const [data, setData] = useState("{\n  \n}");
+  // The sample event (T5) fills the data once it loads.
+  useEffect(() => {
+    void (async () => {
+      const r = await sb.from("emails").select("sample_data").eq("workspace_id", wsId).eq("id", email.id).maybeSingle();
+      const sample = (r.data as { sample_data: Record<string, unknown> | null } | null)?.sample_data;
+      if (sample && Object.keys(sample).length) setData((d) => (d.trim() === "{\n  \n}".trim() || d.replace(/\s/g, "") === "{}" ? JSON.stringify(sample, null, 2) : d));
+    })();
+  }, [sb, wsId, email.id]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<{ to: string; status: string }[] | null>(null);
@@ -283,88 +297,5 @@ function TestSheet({ email, session, wsId, onClose }: { email: TxEmail; session:
         ) : null}
       </div>
     </Sheet>
-  );
-}
-
-/** The call to send one email, with its data fields filled in as examples. */
-function ApiSheet({ email, onClose }: { email: TxEmail; onClose: () => void }) {
-  const body = JSON.stringify({ email: email.slug, to: "ana@example.com", data: {}, idempotency_key: "order-1042" }, null, 2);
-  const curl = `curl ${origin()}/api/v1/emails/send \\\n  -H "Authorization: Bearer $CLARITIA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${body.replace(/'/g, "'\\''")}'`;
-  return (
-    <Sheet title={`Send ${email.name}`} onClose={onClose}>
-      <div className="flex min-w-0 flex-col gap-4 p-5">
-        <CodeBox code={curl} label="curl" />
-        <ul className="m-0 flex list-disc flex-col gap-1.5 pl-5 text-[13px] leading-[1.5] text-body">
-          <li>Make an API key in Settings, API keys.</li>
-          <li>data fills the email&apos;s {"{{fields}}"}. A field with no fallback must be sent.</li>
-          <li>The same idempotency_key sends once, however often it&apos;s called.</li>
-          <li>From Claude: ask it to send {email.slug} to someone.</li>
-        </ul>
-      </div>
-    </Sheet>
-  );
-}
-
-function Logs({ sb, wsId, emails }: { sb: ViewProps["sb"]; wsId: string; emails: TxEmail[] }) {
-  const [only, setOnly] = useState(ALL);
-  const ids = only ? [only] : emails.map((e) => e.id);
-  const logs = useQuery(`tx_logs:${wsId}:${only}`, async () =>
-    ids.length
-      ? ((must(
-          await sb
-            .from("email_messages")
-            .select("id, to_email, status, skip_reason, error, created_at, sent_at, first_open_at, first_click_at, email_id")
-            .eq("workspace_id", wsId)
-            .in("email_id", ids)
-            .order("created_at", { ascending: false })
-            .limit(LOG_LIMIT),
-        ) ?? []) as Log[])
-      : [],
-  );
-  const nameOf = new Map(emails.map((e) => [e.id, e.name]));
-  return (
-    <div className="flex min-w-0 flex-col gap-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <Select<string> value={only} ariaLabel="Email" className="h-9 rounded-sm px-3 shadow-outline" options={[{ value: ALL, label: "Every email" }, ...emails.map((e) => ({ value: e.id, label: e.name }))]} onChange={setOnly} />
-      </div>
-      {!logs.data ? (
-        <Loading />
-      ) : !logs.data.length ? (
-        <p className="text-[13px] text-muted">No sends yet.</p>
-      ) : (
-        <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
-          <table className="w-full min-w-[760px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
-            <thead>
-              <tr>
-                <Th className="pl-5">To</Th>
-                <Th>Email</Th>
-                <Th>Status</Th>
-                <Th>Sent</Th>
-                <Th>Opened</Th>
-                <Th className="pr-5">Clicked</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.data.map((m) => (
-                <tr key={m.id}>
-                  <Td className="max-w-[260px] truncate pl-5">
-                    <span title={m.to_email}>{m.to_email}</span>
-                  </Td>
-                  <Td className="wrap-break-word">{nameOf.get(m.email_id) ?? ""}</Td>
-                  <Td>
-                    <span title={m.skip_reason ?? m.error ?? undefined}>
-                      <Badge tone={STATUS_TONE[m.status] ?? "gray"}>{STATUS_LABEL[m.status] ?? m.status}</Badge>
-                    </span>
-                  </Td>
-                  <Td className="text-muted">{timeAgo(m.sent_at ?? m.created_at)}</Td>
-                  <Td className="text-muted">{m.first_open_at ? timeAgo(m.first_open_at) : ""}</Td>
-                  <Td className="pr-5 text-muted">{m.first_click_at ? timeAgo(m.first_click_at) : ""}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
   );
 }

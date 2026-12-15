@@ -1,12 +1,13 @@
 import { apiError, apiJson } from "@/lib/api/errors";
 import { txList } from "@/lib/emails/transactional";
 import { begin, txFail } from "@/lib/emails/txApi";
+import { logged } from "@/lib/api/log";
 
 // Transactional sends, newest first (docs/transactional-newsletter-v4-plan.md T3): GET with emails:read and
 // ?email=<ID>&to=<address>&status=<status>&since=<time>&limit=<1-100>&cursor=<next_cursor>.
 const STATUSES = ["queued", "sending", "sent", "delivered", "opened", "clicked", "suppressed", "canceled", "bounced", "complained", "failed"];
 const MAX = 100;
-export async function GET(request: Request) {
+async function get_(request: Request) {
   const v = await begin(request, "emails:read");
   if ("denied" in v) return v.denied;
   const { c, rid } = v;
@@ -23,3 +24,5 @@ export async function GET(request: Request) {
     return txFail(e, rid);
   }
 }
+
+export const GET = logged("/api/v1/emails/sends", get_);

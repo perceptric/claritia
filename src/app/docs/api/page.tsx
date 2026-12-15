@@ -1,0 +1,183 @@
+import type { Metadata } from "next";
+import { SiteFooter, SiteHeader } from "@/components/Site";
+import { API_ROUTES, SHARED_ERRORS, type ApiGroup, type ApiRoute } from "@/lib/api/spec";
+import { sendSnippet, SNIPPET_LANGS } from "@/lib/api/snippets";
+import { EVENT_GROUPS, EVENT_LABEL } from "@/lib/meetings/webhookEvents";
+import { SIGNATURE_NODE, SIGNATURE_PYTHON } from "@/lib/webhooks/snippets";
+import { APP_URL } from "@/lib/site";
+
+// Developers › API (docs/transactional-newsletter-v4-plan.md T11): keys, sending, statuses, webhooks with the
+// signature check, events, errors, limits and every route, all from src/lib/api/spec.ts. The machine-readable copy is
+// GET /api/v1/openapi.json.
+
+export const metadata: Metadata = {
+  title: "Claritia API",
+  description: "Send transactional emails, track people's events and get webhooks from Claritia.",
+};
+
+const GROUPS: ApiGroup[] = ["Emails", "Events", "Webhooks", "Logs", "Forms and workflows", "Account", "Testing"];
+const SAMPLE = { order: "1042", total: "$18" };
+const JSON_INDENT = 2;
+const STATUSES: [string, string][] = [
+  ["queued", "Taken and waiting to go"],
+  ["sending", "Being handed to the mail server"],
+  ["sent", "Handed over"],
+  ["delivered", "The person's mail server took it"],
+  ["opened", "Opened at least once"],
+  ["clicked", "A link was clicked"],
+  ["suppressed", "Not sent: the address bounced, complained or was blocked"],
+  ["bounced", "The mail server turned it away"],
+  ["complained", "Marked as spam"],
+  ["failed", "Couldn't be sent"],
+];
+const EVENT_CALL = `curl ${APP_URL}/api/v1/events \\
+  -H "Authorization: Bearer $CLARITIA_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"event": "order_placed", "email": "ana@example.com", "properties": {"order": "1042"}}'`;
+
+function Code({ children }: { children: string }) {
+  return <pre className="overflow-x-auto rounded-[10px] bg-paper px-4 py-3.5 font-mono text-[12.5px] leading-[1.6] text-body shadow-rest">{children}</pre>;
+}
+
+function Table({ rows, head, mono = true }: { head: string[]; rows: string[][]; mono?: boolean }) {
+  return (
+    <div className="overflow-x-auto rounded-[10px] shadow-rest">
+      <table className="w-full text-left text-[13.5px]">
+        <thead>
+          <tr className="border-b border-line bg-paper">
+            {head.map((h) => (
+              <th key={h} className="px-4 py-2.5 font-medium text-muted">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.join("|")} className="border-b border-line last:border-b-0">
+              {r.map((c, i) => (
+                <td key={`${i}:${c}`} className={`px-4 py-2.5 align-top ${i === 0 && mono ? "font-mono text-[12.5px] text-ink" : "text-body"}`}>
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className="flex scroll-mt-20 flex-col gap-4">
+      <h2 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Route({ r }: { r: ApiRoute }) {
+  const params = (r.params ?? []).map((p) => [p.name, `${p.in}${p.required ? ", required" : ""}`, p.description]);
+  const body = (r.body ?? []).map((f) => [f.name, `${f.type}${f.required ? ", required" : ""}`, f.description]);
+  return (
+    <div className="flex min-w-0 flex-col gap-3 rounded-[12px] bg-card p-4 shadow-rest">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <span className="rounded-sm bg-paper px-1.5 py-0.5 font-mono text-[11.5px] font-medium text-ink shadow-chip">{r.method}</span>
+        <code className="min-w-0 font-mono text-[13px] text-ink [overflow-wrap:anywhere]">{r.path}</code>
+        {r.scope ? <span className="font-mono text-[11.5px] text-faint">{r.scope}</span> : null}
+      </div>
+      <p className="m-0 text-[14px] text-body">{r.summary}</p>
+      {params.length ? <Table head={["Parameter", "Where", "What it is"]} rows={params} /> : null}
+      {body.length ? <Table head={["Field", "Type", "What it is"]} rows={body} /> : null}
+      {r.example ? <Code>{JSON.stringify(r.example, null, JSON_INDENT)}</Code> : null}
+      <p className="m-0 text-[12.5px] text-muted">Answers {r.answer.status}{r.errors?.length ? `, or an error: ${r.errors.join(", ")}` : ""}</p>
+    </div>
+  );
+}
+
+export default function ApiDocs() {
+  return (
+    <>
+      <SiteHeader />
+      <main className="bg-card">
+        <div className="mx-auto flex max-w-3xl flex-col gap-12 px-4 py-14 md:px-6 md:py-20">
+          <header className="flex flex-col gap-3">
+            <p className="label-mono">Developers</p>
+            <h1 className="text-[36px] leading-[1.1] font-semibold tracking-[-0.03em] text-balance text-ink">
+              The Claritia API. <span className="text-faint">Send emails from your app.</span>
+            </h1>
+            <p className="m-0 text-[14px] text-muted">
+              Every route as OpenAPI: <code className="font-mono text-[12.5px] text-ink">{APP_URL}/api/v1/openapi.json</code>
+            </p>
+          </header>
+
+          <Section id="keys" title="Keys">
+            <p className="m-0 text-[15px] leading-[1.6] text-body">Make a key in Settings › API keys and send it on every call. Each key has the scopes picked when it was made.</p>
+            <Code>{`Authorization: Bearer clr_live_…`}</Code>
+          </Section>
+
+          <Section id="sending" title="Send an email">
+            <p className="m-0 text-[15px] leading-[1.6] text-body">
+              Write the email in Email › Transactional and use its ID. <code className="font-mono text-[13px]">data</code> fills its <code className="font-mono text-[13px]">{"{{values}}"}</code>; a value can have a fallback: <code className="font-mono text-[13px]">{'{{first_name | "there"}}'}</code>.
+            </p>
+            {SNIPPET_LANGS.map((l) => (
+              <div key={l.id} className="flex flex-col gap-2">
+                <span className="text-[13px] font-medium text-ink">{l.label}</span>
+                <Code>{sendSnippet(l.id, { base: APP_URL, email: "order-receipt", data: SAMPLE })}</Code>
+              </div>
+            ))}
+          </Section>
+
+          <Section id="statuses" title="Statuses">
+            <Table head={["Status", "What it means"]} rows={STATUSES} />
+          </Section>
+
+          <Section id="events" title="Events">
+            <p className="m-0 text-[15px] leading-[1.6] text-body">Tell Claritia what a person did. A workflow that starts on that event runs for them.</p>
+            <Code>{EVENT_CALL}</Code>
+          </Section>
+
+          <Section id="webhooks" title="Webhooks">
+            <p className="m-0 text-[15px] leading-[1.6] text-body">Add an endpoint in Settings › Webhooks or with the API. Each POST is signed in the Claritia-Signature header. A failed send is tried again for about a day; an endpoint that answers 410 or fails 20 times in a row turns off.</p>
+            {EVENT_GROUPS.map((g) => (
+              <div key={g.id} className="flex flex-col gap-2">
+                <span className="text-[13px] font-medium text-ink">{g.label}</span>
+                <Table head={["Event", "When"]} rows={g.events.map((e) => [e, EVENT_LABEL[e]])} />
+              </div>
+            ))}
+            <span className="text-[13px] font-medium text-ink">Check the signature in Node</span>
+            <Code>{SIGNATURE_NODE}</Code>
+            <span className="text-[13px] font-medium text-ink">In Python</span>
+            <Code>{SIGNATURE_PYTHON}</Code>
+          </Section>
+
+          <Section id="errors" title="Errors">
+            <Code>{JSON.stringify({ error: { type: "invalid_request_error", code: "missing_data", message: "Missing data: order.", errors: [{ field: "data.order", message: "Required" }] } }, null, JSON_INDENT)}</Code>
+            <Table head={["Code", "Status", "When"]} rows={SHARED_ERRORS.map((e) => [e.code, String(e.status), e.when])} />
+          </Section>
+
+          <Section id="limits" title="Limits">
+            <p className="m-0 text-[15px] leading-[1.6] text-body">Each answer carries RateLimit-Limit, RateLimit-Remaining and RateLimit-Reset. Past the limit it answers 429 with Retry-After. Every answer has an X-Request-Id; Email › Transactional › API requests shows each call for 30 days.</p>
+          </Section>
+
+          <Section id="routes" title="Routes">
+            {GROUPS.map((g) => {
+              const routes = API_ROUTES.filter((r) => r.group === g);
+              if (!routes.length) return null;
+              return (
+                <div key={g} className="flex flex-col gap-3">
+                  <h3 className="text-[16px] font-semibold text-ink">{g}</h3>
+                  {routes.map((r) => (
+                    <Route key={`${r.method} ${r.path}`} r={r} />
+                  ))}
+                </div>
+              );
+            })}
+          </Section>
+        </div>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

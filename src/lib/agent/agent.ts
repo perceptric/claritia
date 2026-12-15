@@ -14,7 +14,7 @@ import type { Tool } from "../mcpProtocol.ts";
 
 export const AGENT_MODEL = CHAT_MODEL;
 /** Tools that send, schedule or make something live: a Confirm card first, and only for owners. */
-export const CONFIRM_TOOLS = new Set(["send_test", "schedule_campaign", "send_email", "publish_form"]);
+export const CONFIRM_TOOLS = new Set(["send_test", "schedule_campaign", "send_email", "publish_form", "send_test_email"]);
 const MAX_ROUNDS = 6;
 const MAX_HISTORY = 12;
 const MAX_TEXT = 4000;

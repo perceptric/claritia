@@ -1,14 +1,35 @@
 "use client";
 
-// Calendar › Webhooks (docs/scheduling-plan.md Part 5): addresses that get a signed POST for each meeting change,
-// each with its events, its last sends and Send again. Owners add, pause, test, roll the secret and delete.
+// Settings › Webhooks (docs/scheduling-plan.md Part 5, docs/transactional-newsletter-v4-plan.md T4): addresses that get
+// a signed POST for emails, people, newsletters and meetings, each with its events, its last sends and Send again.
+// Owners add, pause, test, roll the secret and delete. An endpoint that answers 410 or fails 20 times in a row turns
+// off and says why, with Turn on.
 
 import { useState } from "react";
-import { EVENT_LABEL, type WebhookEvent } from "@/lib/meetings/webhookEvents";
+import {
+  EVENT_GROUPS,
+  EVENT_LABEL,
+  type WebhookEvent,
+} from "@/lib/meetings/webhookEvents";
+import { SIGNATURE_NODE, SIGNATURE_PYTHON } from "@/lib/webhooks/snippets";
+import { CodeBox } from "../SharePieces";
 import { ChevronRight, Plug, Plus } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { MoreMenu } from "../StatCards";
-import { Badge, Button, Empty, ErrorNote, errorText, Input, Loading, Toggle, type Tone, useQuery, type ViewProps } from "../ui";
+import {
+  Badge,
+  Button,
+  Empty,
+  ErrorNote,
+  errorText,
+  Input,
+  Loading,
+  Segmented,
+  Toggle,
+  type Tone,
+  useQuery,
+  type ViewProps,
+} from "../ui";
 import { CopyButton, meetingsApi, Modal } from "../meetings/parts";
 
 type Endpoint = {
@@ -23,6 +44,10 @@ type Endpoint = {
   last_error: string | null;
   sent: number;
   failed: number;
+  tx_only?: boolean;
+  failures_in_row?: number;
+  off_reason?: "gone" | "failing" | null;
+  off_at?: string | null;
 };
 type Send = {
   id: string;
@@ -34,6 +59,8 @@ type Send = {
   test: boolean;
   created_at: string;
   body: unknown;
+  answer_head?: string | null;
+  next_at?: string | null;
 };
 type List = { owner: boolean; endpoints: Endpoint[]; events: WebhookEvent[] };
 
@@ -52,30 +79,51 @@ const when = (iso: string) =>
     minute: "2-digit",
   });
 
+const OFF_TEXT: Record<"gone" | "failing", string> = {
+  gone: "Turned off: it answered 410 Gone.",
+  failing: "Turned off: the last 20 sends failed.",
+};
+
 function state(e: Endpoint): { label: string; tone: Tone } {
+  if (!e.active && e.off_reason) return { label: "Off", tone: "red" };
   if (!e.active) return { label: "Paused", tone: "gray" };
-  if (e.last_fail_at && (!e.last_ok_at || e.last_fail_at > e.last_ok_at)) return { label: "Failing", tone: "red" };
+  if (e.last_fail_at && (!e.last_ok_at || e.last_fail_at > e.last_ok_at))
+    return { label: "Failing", tone: "red" };
   return { label: "Active", tone: "green" };
 }
 
 /** Settings › Webhooks: the page sits inside Settings, so it draws no header of its own and no drawing. */
-function Shell({ actions, children }: { title?: string; actions?: React.ReactNode; children: React.ReactNode }) {
+function Shell({
+  actions,
+  children,
+}: {
+  title?: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex w-full min-w-0 flex-col gap-4">
-      {actions ? <div className="flex flex-wrap justify-end gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex flex-wrap justify-end gap-2">{actions}</div>
+      ) : null}
       {children}
     </div>
   );
 }
 
-export function WebhooksPage({ session, ws }: Pick<ViewProps, "session" | "ws">) {
-  const api = <T,>(action: string, body: object = {}) => meetingsApi<T>(session, ws.id, "webhooks", { action, ...body });
+export function WebhooksPage({
+  session,
+  ws,
+}: Pick<ViewProps, "session" | "ws">) {
+  const api = <T,>(action: string, body: object = {}) =>
+    meetingsApi<T>(session, ws.id, "webhooks", { action, ...body });
   const data = useQuery(`meeting_webhooks:${ws.id}`, () => api<List>("list"));
   const [editing, setEditing] = useState<Endpoint | "new" | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [testing, setTesting] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const [note, setNote] = useState<{
     id: string;
     text: string;
@@ -105,17 +153,26 @@ export function WebhooksPage({ session, ws }: Pick<ViewProps, "session" | "ws">)
           endpoint={editing === "new" ? null : editing}
           events={d?.events ?? []}
           onClose={() => setEditing(null)}
-          onSave={async (endpoint) => {
+          onSave={async ({ txOnly, ...endpoint }) => {
             if (editing === "new") {
-              const r = await api<{ secret: string }>("add", { endpoint });
+              const r = await api<{ id: string; secret: string }>("add", {
+                endpoint,
+              });
+              if (!txOnly) await api("tx_only", { id: r.id, on: false });
               setSecret(r.secret);
-            } else await api("change", { id: editing.id, endpoint });
+            } else {
+              await api("change", { id: editing.id, endpoint });
+              if (txOnly !== (editing.tx_only ?? true))
+                await api("tx_only", { id: editing.id, on: txOnly });
+            }
             setEditing(null);
             data.reload();
           }}
         />
       ) : null}
-      {secret ? <SecretDialog secret={secret} onClose={() => setSecret(null)} /> : null}
+      {secret ? (
+        <SecretDialog secret={secret} onClose={() => setSecret(null)} />
+      ) : null}
     </>
   );
 
@@ -139,7 +196,8 @@ export function WebhooksPage({ session, ws }: Pick<ViewProps, "session" | "ws">)
       <Shell title="Webhooks" actions={add}>
         {dialogs}
         <Empty icon={<Plug size={18} />} title="No webhooks yet">
-          Claritia posts to your address when a meeting is booked, moved, canceled, held or missed.
+          Claritia posts to your address when an email is sent, opened or
+          bounced, a person joins, or a meeting is booked.
         </Empty>
       </Shell>
     );
@@ -152,23 +210,50 @@ export function WebhooksPage({ session, ws }: Pick<ViewProps, "session" | "ws">)
         {d.endpoints.map((e, i) => {
           const st = state(e);
           return (
-            <section key={e.id} className="anim-rise-sm rounded-[10px] bg-card shadow-rest" style={i < 8 ? { animationDelay: `${i * 30}ms` } : undefined}>
+            <section
+              key={e.id}
+              className="anim-rise-sm rounded-[10px] bg-card shadow-rest"
+              style={i < 8 ? { animationDelay: `${i * 30}ms` } : undefined}
+            >
               <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-                <button type="button" onClick={() => setOpen(open === e.id ? null : e.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={open === e.id}>
-                  <ChevronRight size={14} className={`shrink-0 text-faint transition-transform duration-[180ms] ${open === e.id ? "rotate-90" : ""}`} />
+                <button
+                  type="button"
+                  onClick={() => setOpen(open === e.id ? null : e.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  aria-expanded={open === e.id}
+                >
+                  <ChevronRight
+                    size={14}
+                    className={`shrink-0 text-faint transition-transform duration-[180ms] ${open === e.id ? "rotate-90" : ""}`}
+                  />
                   <span className="flex min-w-0 flex-col">
                     <span className="flex items-center gap-2">
-                      <span className="truncate font-mono text-[13px] text-ink">{e.host}</span>
+                      <span className="truncate font-mono text-[13px] text-ink">
+                        {e.host}
+                      </span>
                       <Badge tone={st.tone} dot>
                         {st.label}
                       </Badge>
                     </span>
                     <span className="truncate text-[12.5px] text-muted">
-                      {[e.description, e.events.map((x) => EVENT_LABEL[x]).join(", "), `${e.sent} sent`, e.failed ? `${e.failed} failed` : null].filter(Boolean).join(" · ")}
+                      {[
+                        e.description,
+                        e.events.map((x) => EVENT_LABEL[x]).join(", "),
+                        `${e.sent} sent`,
+                        e.failed ? `${e.failed} failed` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   </span>
                 </button>
-                {note?.id === e.id ? <span className={`min-w-0 text-[12px] [overflow-wrap:anywhere] ${note.ok ? "text-signal-text" : "text-warning"}`}>{note.text}</span> : null}
+                {note?.id === e.id ? (
+                  <span
+                    className={`min-w-0 text-[12px] [overflow-wrap:anywhere] ${note.ok ? "text-signal-text" : "text-warning"}`}
+                  >
+                    {note.text}
+                  </span>
+                ) : null}
                 <Button
                   variant="ghost"
                   size="sm"
@@ -186,7 +271,10 @@ export function WebhooksPage({ session, ws }: Pick<ViewProps, "session" | "ws">)
                       setNote({
                         id: e.id,
                         ok: r.status === "done",
-                        text: r.status === "done" ? `Sent, ${r.code}` : (r.error ?? "Failed"),
+                        text:
+                          r.status === "done"
+                            ? `Sent, ${r.code}`
+                            : (r.error ?? "Failed"),
                       });
                       data.reload();
                     }).finally(() => setTesting(null))
@@ -202,8 +290,17 @@ export function WebhooksPage({ session, ws }: Pick<ViewProps, "session" | "ws">)
                       run: () =>
                         void act(() =>
                           data.mutate(
-                            (l) => ({ ...l, endpoints: l.endpoints.map((x) => (x.id === e.id ? { ...x, active: !e.active } : x)) }),
-                            () => api("change", { id: e.id, endpoint: { active: !e.active } }),
+                            (l) => ({
+                              ...l,
+                              endpoints: l.endpoints.map((x) =>
+                                x.id === e.id ? { ...x, active: !e.active } : x,
+                              ),
+                            }),
+                            () =>
+                              api("change", {
+                                id: e.id,
+                                endpoint: { active: !e.active },
+                              }),
                           ),
                         ),
                     },
@@ -241,26 +338,84 @@ export function WebhooksPage({ session, ws }: Pick<ViewProps, "session" | "ws">)
                             }))
                           )
                             return;
-                          await data.mutate((l) => ({ ...l, endpoints: l.endpoints.filter((x) => x.id !== e.id) }), () => api("delete", { id: e.id }));
+                          await data.mutate(
+                            (l) => ({
+                              ...l,
+                              endpoints: l.endpoints.filter(
+                                (x) => x.id !== e.id,
+                              ),
+                            }),
+                            () => api("delete", { id: e.id }),
+                          );
                         }),
                     },
                   ]}
                 />
               </div>
-              {e.last_error && st.label === "Failing" ? <p className="border-t border-line px-4 py-2 text-[12.5px] text-danger">{e.last_error}</p> : null}
+              {e.last_error && st.label === "Failing" ? (
+                <p className="border-t border-line px-4 py-2 text-[12.5px] text-danger">
+                  {e.last_error}
+                </p>
+              ) : null}
+              {!e.active && e.off_reason ? (
+                <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2">
+                  <span className="min-w-0 text-[12.5px] text-danger">
+                    {OFF_TEXT[e.off_reason]}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      void act(async () => {
+                        await api("change", {
+                          id: e.id,
+                          endpoint: { active: true },
+                        });
+                        data.reload();
+                      })
+                    }
+                  >
+                    Turn on
+                  </Button>
+                </div>
+              ) : null}
               {open === e.id ? (
-                <Sends cacheKey={`meeting_webhooks:${ws.id}:sends:${e.id}:${e.sent}:${e.failed}`} load={() => api<{ sends: Send[] }>("sends", { id: e.id })} resend={(send) => api("resend", { send })} hint={e.secret_hint} />
+                <Sends
+                  cacheKey={`meeting_webhooks:${ws.id}:sends:${e.id}:${e.sent}:${e.failed}`}
+                  load={() => api<{ sends: Send[] }>("sends", { id: e.id })}
+                  resend={(send) => api("resend", { send })}
+                  hint={e.secret_hint}
+                />
               ) : null}
             </section>
           );
         })}
+        <div className="flex min-w-0 flex-col gap-2 pt-1">
+          <div>
+            <Button size="sm" variant="ghost" aria-expanded={checking} onClick={() => setChecking(!checking)}>
+              <ChevronRight size={13} className={`transition-transform duration-[180ms] ${checking ? "rotate-90" : ""}`} />
+              Check signatures
+            </Button>
+          </div>
+          {checking ? <SignatureCode /> : null}
+        </div>
       </div>
     </Shell>
   );
 }
 
 /** One endpoint's last sends, newest first; a send opens to its body. */
-function Sends({ cacheKey, load, resend, hint }: { cacheKey: string; load: () => Promise<{ sends: Send[] }>; resend: (id: string) => Promise<unknown>; hint: string }) {
+function Sends({
+  cacheKey,
+  load,
+  resend,
+  hint,
+}: {
+  cacheKey: string;
+  load: () => Promise<{ sends: Send[] }>;
+  resend: (id: string) => Promise<unknown>;
+  hint: string;
+}) {
   // Opening an endpoint again shows its sends at once, from the cache.
   const data = useQuery(cacheKey, load);
   const [open, setOpen] = useState<string | null>(null);
@@ -272,7 +427,11 @@ function Sends({ cacheKey, load, resend, hint }: { cacheKey: string; load: () =>
         <span>Last 50 sends</span>
         <span className="font-mono">whsec_…{hint}</span>
       </div>
-      <ErrorNote message={error || data.error} onRetry={!error && data.error ? data.reload : undefined} className="mx-4 mb-3" />
+      <ErrorNote
+        message={error || data.error}
+        onRetry={!error && data.error ? data.reload : undefined}
+        className="mx-4 mb-3"
+      />
       {!data.data ? (
         <div className="px-4 pb-3">
           <Loading />
@@ -284,13 +443,25 @@ function Sends({ cacheKey, load, resend, hint }: { cacheKey: string; load: () =>
           {data.data.sends.map((s) => (
             <li key={s.id}>
               <div className="flex items-center gap-3 px-4 py-2">
-                <button type="button" onClick={() => setOpen(open === s.id ? null : s.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left text-[13px]">
-                  <span className="w-36 shrink-0 truncate font-mono text-[12px] text-ink">{s.event}</span>
-                  <Badge tone={SEND_STATE[s.status].tone}>{SEND_STATE[s.status].label}</Badge>
+                <button
+                  type="button"
+                  onClick={() => setOpen(open === s.id ? null : s.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3 text-left text-[13px]"
+                >
+                  <span className="w-36 shrink-0 truncate font-mono text-[12px] text-ink">
+                    {s.event}
+                  </span>
+                  <Badge tone={SEND_STATE[s.status].tone}>
+                    {SEND_STATE[s.status].label}
+                  </Badge>
                   {s.test ? <Badge>Test</Badge> : null}
-                  <span className="truncate text-muted">{s.code ? `${s.code}` : (s.error ?? "")}</span>
+                  <span className="truncate text-muted">
+                    {s.code ? `${s.code}` : (s.error ?? "")}
+                  </span>
                 </button>
-                <span className="shrink-0 text-[12px] text-faint tabular-nums">{when(s.created_at)}</span>
+                <span className="shrink-0 text-[12px] text-faint tabular-nums">
+                  {when(s.created_at)}
+                </span>
                 <span className="flex w-24 shrink-0 justify-end">
                   {!s.test && (s.status === "failed" || s.status === "done") ? (
                     <Button
@@ -318,8 +489,27 @@ function Sends({ cacheKey, load, resend, hint }: { cacheKey: string; load: () =>
               </div>
               {open === s.id ? (
                 <div className="flex flex-col gap-2 px-4 pb-3">
-                  {s.error ? <p className="text-[12.5px] text-danger">{s.error}</p> : null}
-                  <pre className="max-h-72 overflow-auto rounded-sm bg-paper-deep p-3 font-mono text-[11.5px] leading-relaxed text-body">{JSON.stringify(s.body, null, 2)}</pre>
+                  {s.error ? (
+                    <p className="text-[12.5px] text-danger">{s.error}</p>
+                  ) : null}
+                  {s.status === "retrying" && s.next_at ? (
+                    <p className="text-[12.5px] text-muted">
+                      Next try {when(s.next_at)}
+                    </p>
+                  ) : null}
+                  {s.answer_head ? (
+                    <>
+                      <span className="text-[12px] font-medium text-muted">
+                        Answer
+                      </span>
+                      <pre className="max-h-40 overflow-auto rounded-sm bg-paper-deep p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-body [overflow-wrap:anywhere]">
+                        {s.answer_head}
+                      </pre>
+                    </>
+                  ) : null}
+                  <pre className="max-h-72 overflow-auto rounded-sm bg-paper-deep p-3 font-mono text-[11.5px] leading-relaxed text-body">
+                    {JSON.stringify(s.body, null, 2)}
+                  </pre>
                 </div>
               ) : null}
             </li>
@@ -339,14 +529,23 @@ function EndpointDialog({
   endpoint: Endpoint | null;
   events: WebhookEvent[];
   onClose: () => void;
-  onSave: (e: { url?: string; events: WebhookEvent[]; description: string }) => Promise<void>;
+  onSave: (e: {
+    url?: string;
+    events: WebhookEvent[];
+    description: string;
+    txOnly: boolean;
+  }) => Promise<void>;
 }) {
+  const [txOnly, setTxOnly] = useState(endpoint?.tx_only ?? true);
   const [url, setUrl] = useState("");
-  const [picked, setPicked] = useState<WebhookEvent[]>(endpoint?.events ?? events);
+  const [picked, setPicked] = useState<WebhookEvent[]>(
+    endpoint?.events ?? events,
+  );
   const [description, setDescription] = useState(endpoint?.description ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const ready = (endpoint || /^https:\/\/\S+$/.test(url.trim())) && picked.length > 0;
+  const ready =
+    (endpoint || /^https:\/\/\S+$/.test(url.trim())) && picked.length > 0;
   return (
     <Modal
       title={endpoint ? "Edit endpoint" : "Add endpoint"}
@@ -367,6 +566,7 @@ function EndpointDialog({
                   ...(url.trim() ? { url: url.trim() } : {}),
                   events: picked,
                   description,
+                  txOnly,
                 });
               } catch (e) {
                 setError(errorText(e));
@@ -383,23 +583,89 @@ function EndpointDialog({
         <ErrorNote message={error} />
         <label className="flex flex-col gap-1.5">
           <span className="text-[12px] font-medium text-muted">Address</span>
-          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={endpoint ? `https://${endpoint.host}/…` : "https://"} autoFocus />
+          <Input
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder={endpoint ? `https://${endpoint.host}/…` : "https://"}
+            autoFocus
+          />
         </label>
         <label className="flex flex-col gap-1.5">
           <span className="text-[12px] font-medium text-muted">Name</span>
-          <Input value={description} maxLength={120} onChange={(e) => setDescription(e.target.value)} placeholder="Zapier" />
+          <Input
+            value={description}
+            maxLength={120}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Zapier"
+          />
         </label>
         <div className="flex flex-col gap-1.5">
           <span className="text-[12px] font-medium text-muted">Events</span>
-          <ul className="divide-y divide-line rounded-sm border border-line">
-            {events.map((ev) => (
-              <li key={ev} className="flex items-center gap-3 px-3 py-2">
-                <span className="flex-1 text-[13px] text-ink">{EVENT_LABEL[ev]}</span>
-                <span className="font-mono text-[11.5px] text-faint">{ev}</span>
-                <Toggle label={EVENT_LABEL[ev]} on={picked.includes(ev)} onChange={(on) => setPicked(on ? events.filter((x) => x === ev || picked.includes(x)) : picked.filter((x) => x !== ev))} />
-              </li>
-            ))}
-          </ul>
+          {EVENT_GROUPS.map((g) => {
+            const shown = g.events.filter((ev) => events.includes(ev));
+            if (!shown.length) return null;
+            const all = shown.every((ev) => picked.includes(ev));
+            return (
+              <div key={g.id} className="flex flex-col gap-1">
+                <div className="flex min-w-0 items-center justify-between gap-3 px-1 pt-1">
+                  <span className="text-[12.5px] font-medium text-ink">
+                    {g.label}
+                  </span>
+                  <Toggle
+                    label={`All ${g.label.toLowerCase()} events`}
+                    on={all}
+                    onChange={(on) =>
+                      setPicked(
+                        on
+                          ? events.filter(
+                              (x) => shown.includes(x) || picked.includes(x),
+                            )
+                          : picked.filter((x) => !shown.includes(x)),
+                      )
+                    }
+                  />
+                </div>
+                <ul className="divide-y divide-line rounded-sm border border-line">
+                  {shown.map((ev) => (
+                    <li
+                      key={ev}
+                      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2"
+                    >
+                      <span className="min-w-0 flex-1 text-[13px] text-ink">
+                        {EVENT_LABEL[ev]}
+                      </span>
+                      <span className="font-mono text-[11.5px] text-faint">
+                        {ev}
+                      </span>
+                      <Toggle
+                        label={EVENT_LABEL[ev]}
+                        on={picked.includes(ev)}
+                        onChange={(on) =>
+                          setPicked(
+                            on
+                              ? events.filter(
+                                  (x) => x === ev || picked.includes(x),
+                                )
+                              : picked.filter((x) => x !== ev),
+                          )
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <span className="text-[13px] text-ink">
+            Transactional emails only
+          </span>
+          <Toggle
+            label="Transactional emails only"
+            on={txOnly}
+            onChange={setTxOnly}
+          />
         </div>
       </div>
     </Modal>
@@ -407,16 +673,53 @@ function EndpointDialog({
 }
 
 /** The signing secret, shown once. */
-function SecretDialog({ secret, onClose }: { secret: string; onClose: () => void }) {
+function SecretDialog({
+  secret,
+  onClose,
+}: {
+  secret: string;
+  onClose: () => void;
+}) {
   return (
-    <Modal title="Signing secret" onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
+    <Modal
+      title="Signing secret"
+      onClose={onClose}
+      footer={<Button onClick={onClose}>Done</Button>}
+    >
       <div className="flex flex-col gap-3">
-        <p className="text-[13px] text-body">Copy it now. It isn&apos;t shown again.</p>
+        <p className="text-[13px] text-body">
+          Copy it now. It isn&apos;t shown again.
+        </p>
         <div className="flex items-center gap-2 rounded-sm border border-line-strong bg-paper-deep px-3 py-2">
-          <code className="min-w-0 flex-1 break-all font-mono text-[12px] text-ink">{secret}</code>
+          <code className="min-w-0 flex-1 break-all font-mono text-[12px] text-ink">
+            {secret}
+          </code>
           <CopyButton text={secret} label="Copy secret" size={13} />
         </div>
+        <SignatureCode />
       </div>
     </Modal>
+  );
+}
+
+/** How to check the Claritia-Signature header, in Node and Python. */
+function SignatureCode() {
+  const [lang, setLang] = useState<"node" | "python">("node");
+  return (
+    <CodeBox
+      code={lang === "node" ? SIGNATURE_NODE : SIGNATURE_PYTHON}
+      bar={
+        <Segmented
+          size="sm"
+          label="Language"
+          value={lang}
+          options={[
+            { value: "node", label: "Node" },
+            { value: "python", label: "Python" },
+          ]}
+          onChange={setLang}
+        />
+      }
+    />
   );
 }

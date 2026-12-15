@@ -8,7 +8,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { hostIsPrivate } from "../privateNet.ts";
 import { seal, unseal } from "../seal.ts";
 import { keptManageToken, manageUrl } from "./links.ts";
-import { WEBHOOK_EVENTS, type WebhookEvent } from "./webhookEvents.ts";
+import { isMeetingEvent, WEBHOOK_EVENTS, type WebhookEvent } from "./webhookEvents.ts";
 
 export { EVENT_LABEL, isEvent, WEBHOOK_EVENTS, type WebhookEvent } from "./webhookEvents.ts";
 
@@ -53,7 +53,8 @@ export function sealEndpoint(url: string, secret: string, key?: string) {
 }
 export const openEndpoint = (sealed: string, key?: string) => JSON.parse(unseal(sealed, key)) as { url: string; secret: string };
 
-export type Body = { id: string; event: string; created_at: string; workspace_id: string; test: boolean; data: { meeting: Record<string, unknown> } };
+/** A send's body. Meeting sends carry data.meeting; the events of 206 carry `type` (the same as `event`) and their own data. */
+export type Body = { id: string; event: string; type?: string; created_at: string; workspace_id: string; test: boolean; data: Record<string, unknown> };
 
 export type Taken = {
   id: string;
@@ -77,14 +78,30 @@ export type Taken = {
 export function firstBody(t: Taken, base: string, key?: string): Body {
   const m = t.meeting;
   if (!m || t.body.test) return t.body;
-  const meeting = { ...t.body.data.meeting };
+  const meeting = { ...(t.body.data.meeting as Record<string, unknown>) };
   meeting.location = { ...((meeting.location as Record<string, unknown>) ?? {}), ...m.location };
   const token = t.event === "meeting.canceled" || m.status === "canceled" ? null : keptManageToken(m, key);
   meeting.manage_url = token ? manageUrl(base, token) : null;
   return { ...t.body, data: { ...t.body.data, meeting } };
 }
 
-export type SendResult = { status: "done"; code: number } | { status: "retry"; code: number | null; error: string; retryAfterS?: number } | { status: "failed"; code: number | null; error: string };
+/** How a POST went, with the first 2 KB of the answer (`head`) when there was one. */
+export type SendResult =
+  | { status: "done"; code: number; head?: string }
+  | { status: "retry"; code: number | null; error: string; retryAfterS?: number; head?: string }
+  | { status: "failed"; code: number | null; error: string; head?: string };
+
+const HEAD_BYTES = 2048;
+const headOf = async (res: Response) => (await res.text().catch(() => "")).slice(0, HEAD_BYTES);
+
+/**
+ * When a failed try goes again (T4): 30 s, then 1, 2, 4, 8, 16, 32 and 64 minutes, each moved by up to 15% either way
+ * so many sends that failed together don't all come back at once. `tries`: the tries made so far (1 after the first).
+ */
+export function retryDelayS(tries: number, rand: () => number = Math.random): number {
+  const base = 30 * 2 ** Math.min(Math.max(tries - 1, 0), 7);
+  return Math.round(base * (1 + (rand() * 2 - 1) * 0.15));
+}
 
 export type SendDeps = { fetcher?: typeof fetch; resolve?: Parameters<typeof hostIsPrivate>[1]; now?: () => number };
 
@@ -102,6 +119,7 @@ export async function sendWebhook(o: { url: string; secret: string; delivery: st
   if (await hostIsPrivate(u.hostname, d.resolve)) return { status: "failed", code: null, error: "That address is on a private network." };
   const text = JSON.stringify(o.body);
   const at = Math.floor((d.now ?? Date.now)() / 1000);
+  const sig = signature(o.secret, text, at);
   let res: Response;
   try {
     res = await (d.fetcher ?? fetch)(u.href, {
@@ -109,9 +127,13 @@ export async function sendWebhook(o: { url: string; secret: string; delivery: st
       headers: {
         "content-type": "application/json",
         "user-agent": "Claritia-Webhooks/1",
+        // The names of T4, and the x- names older receivers read. The same values.
+        "claritia-event": o.body.type ?? o.body.event,
+        "claritia-delivery-id": o.delivery,
+        "claritia-signature": sig,
         "x-claritia-event": o.body.event,
         "x-claritia-delivery": o.delivery,
-        "x-claritia-signature": signature(o.secret, text, at),
+        "x-claritia-signature": sig,
       },
       body: text,
       redirect: "manual",
@@ -121,17 +143,19 @@ export async function sendWebhook(o: { url: string; secret: string; delivery: st
     const err = e as Error;
     return { status: "retry", code: null, error: err.name === "TimeoutError" ? "No answer within 15 seconds." : `Couldn't reach it: ${err.message}`.slice(0, 300) };
   }
-  if (res.ok) return { status: "done", code: res.status };
-  if (res.status >= 300 && res.status < 400) return { status: "failed", code: res.status, error: `It answered ${res.status} (a redirect). Use the final address.` };
+  const head = await headOf(res);
+  if (res.ok) return { status: "done", code: res.status, head };
+  if (res.status >= 300 && res.status < 400) return { status: "failed", code: res.status, error: `It answered ${res.status} (a redirect). Use the final address.`, head };
   if (transient(res.status)) {
     const n = Number(res.headers.get("retry-after"));
-    return { status: "retry", code: res.status, error: `It answered ${res.status}.`, ...(Number.isFinite(n) && n > 0 ? { retryAfterS: Math.min(n, 21_600) } : {}) };
+    return { status: "retry", code: res.status, error: `It answered ${res.status}.`, head, ...(Number.isFinite(n) && n > 0 ? { retryAfterS: Math.min(n, 21_600) } : {}) };
   }
-  return { status: "failed", code: res.status, error: `It answered ${res.status}: ${(await res.text().catch(() => "")).slice(0, 200)}`.trim() };
+  return { status: "failed", code: res.status, error: `It answered ${res.status}: ${head.slice(0, 200)}`.trim(), head };
 }
 
 /** A sample body for "Send test", shaped like a real one. */
 export function sampleBody(event: WebhookEvent, ws: string, at = new Date()): Body {
+  if (!isMeetingEvent(event)) return { id: `evt_test_${at.getTime()}`, type: event, event, created_at: at.toISOString(), workspace_id: ws, test: true, data: sampleData(event, at) };
   const start = new Date(at.getTime() + 2 * 86_400_000);
   start.setUTCMinutes(0, 0, 0);
   return {
@@ -161,5 +185,29 @@ export function sampleBody(event: WebhookEvent, ws: string, at = new Date()): Bo
         manage_url: null,
       },
     },
+  };
+}
+
+const ZERO = "00000000-0000-0000-0000-000000000000";
+const SAMPLE_PERSON = { id: ZERO, email: "ada@example.com", first_name: "Ada", last_name: "Park", title: null, phone: null, country: "US", timezone: "America/New_York", source: "api", fields: { plan: "pro" } };
+
+/** A sample of the data of an email, person or newsletter event, as webhook_emit (206) sends it. */
+function sampleData(event: WebhookEvent, at: Date): Record<string, unknown> {
+  const iso = at.toISOString();
+  if (event.startsWith("person.")) return { ...SAMPLE_PERSON, created_at: iso, updated_at: iso, ...(event === "person.unsubscribed" ? { unsubscribed_at: iso, source: "link" } : {}) };
+  if (event.startsWith("newsletter.")) {
+    const person = { ...SAMPLE_PERSON, created_at: iso, updated_at: iso };
+    const newsletter = { id: ZERO, name: "The Weekly" };
+    if (event === "newsletter.paid") return { newsletter, person, plan: "monthly", status: "active", amount_cents: 800, current_period_end: new Date(at.getTime() + 30 * 86_400_000).toISOString() };
+    return { newsletter, person, status: event === "newsletter.subscribed" ? "subscribed" : "unsubscribed", at: iso };
+  }
+  const status = ({ "email.sent": "sent", "email.delivered": "delivered", "email.opened": "delivered", "email.clicked": "delivered", "email.bounced": "bounced", "email.complained": "complained", "email.suppressed": "skipped", "email.failed": "failed" } as Record<string, string>)[event] ?? "sent";
+  return {
+    id: ZERO, email: "order-receipt", email_id: ZERO, email_name: "Order receipt", transactional: true, to: "ada@example.com", contact_id: ZERO, status,
+    skip_reason: event === "email.suppressed" ? "suppressed" : null, error: event === "email.failed" ? "The provider refused it." : null,
+    provider_message_id: event === "email.suppressed" ? null : "4ef9a3f2-0000-0000-0000-000000000000", bounce: event === "email.bounced" ? "hard" : null,
+    created_at: iso, sent_at: event === "email.suppressed" ? null : iso, delivered_at: ["email.delivered", "email.opened", "email.clicked"].includes(event) ? iso : null,
+    opened_at: event === "email.opened" || event === "email.clicked" ? iso : null, clicked_at: event === "email.clicked" ? iso : null,
+    complained_at: event === "email.complained" ? iso : null,
   };
 }

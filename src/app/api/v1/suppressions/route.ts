@@ -2,6 +2,7 @@ import { apiError, apiJson } from "@/lib/api/errors";
 import { begin, notJson, txFail } from "@/lib/emails/txApi";
 import { validAddress } from "@/lib/emails/txInput";
 import { dbError } from "@/lib/errors";
+import { logged } from "@/lib/api/log";
 
 // The block list (docs/transactional-newsletter-v4-plan.md T8). Addresses on it get nothing, transactional included.
 //   GET    ?limit=<1-500>&cursor=<email>   with people:read: { data: [{ email, reason, source, created_at }], next_cursor }
@@ -10,7 +11,7 @@ import { dbError } from "@/lib/errors";
 const MAX = 500;
 const ADD_MAX = 5000;
 
-export async function GET(request: Request) {
+async function get_(request: Request) {
   const v = await begin(request, "people:read");
   if ("denied" in v) return v.denied;
   const p = new URL(request.url).searchParams;
@@ -28,7 +29,7 @@ export async function GET(request: Request) {
   );
 }
 
-export async function POST(request: Request) {
+async function post_(request: Request) {
   const v = await begin(request, "people:write");
   if ("denied" in v) return v.denied;
   const b = (await request.json().catch(() => undefined)) as { emails?: unknown; email?: unknown } | undefined;
@@ -44,7 +45,7 @@ export async function POST(request: Request) {
   return apiJson({ added: data as number, request_id: v.rid }, { status: 201, requestId: v.rid });
 }
 
-export async function DELETE(request: Request) {
+async function delete_(request: Request) {
   const v = await begin(request, "people:write");
   if ("denied" in v) return v.denied;
   const email = (new URL(request.url).searchParams.get("email") ?? "").trim().toLowerCase();
@@ -54,3 +55,7 @@ export async function DELETE(request: Request) {
   if (!data) return apiError("not_found_error", "not_blocked", "That address isn't blocked.", { requestId: v.rid });
   return apiJson({ removed: true, email, request_id: v.rid }, { requestId: v.rid });
 }
+
+export const GET = logged("/api/v1/suppressions", get_);
+export const POST = logged("/api/v1/suppressions", post_);
+export const DELETE = logged("/api/v1/suppressions", delete_);

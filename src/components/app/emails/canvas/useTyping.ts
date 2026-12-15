@@ -24,16 +24,18 @@ type Opts = {
   zoom: () => number;
   /** A click inside the frame on another part ends typing and picks that part. */
   onPick: (id: string | null) => void;
+  /** Typing { or % (a transactional email, T5): opens the menu of person fields or event values. */
+  onTrigger?: (kind: "person" | "event") => void;
 };
 
-export function useTyping({ frames, doc, apply, zoom, onPick }: Opts) {
+export function useTyping({ frames, doc, apply, zoom, onPick, onTrigger }: Opts) {
   const [typing, setTyping] = useState<Typing | null>(null);
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
   const [tick, setTick] = useState(0);
   const cur = useRef<{ t: Typing; el: HTMLElement; d: Document; f: HTMLIFrameElement; off: AbortController; run: string; timer: number; range: Range | null; plain: boolean } | null>(null);
-  const opts = useRef({ doc, apply, zoom, onPick });
+  const opts = useRef({ doc, apply, zoom, onPick, onTrigger });
   useEffect(() => {
-    opts.current = { doc, apply, zoom, onPick };
+    opts.current = { doc, apply, zoom, onPick, onTrigger };
   });
 
   const commit = useCallback(() => {
@@ -113,10 +115,12 @@ export function useTyping({ frames, doc, apply, zoom, onPick }: Opts) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Puts text at the caret: a merge tag from the bar's menu. */
-  const insert = useCallback((text: string) => {
+  /** Puts text at the caret: a merge tag from the bar's menu. `back` takes that many letters before the caret with it (the { or % typed to open the menu). */
+  const insert = useCallback((text: string, back = 0) => {
     const c = restore();
     if (!c) return;
+    const sel = c.d.getSelection() as (Selection & { modify?: (a: string, d: string, g: string) => void }) | null;
+    if (back && sel?.isCollapsed) Array.from({ length: back }).forEach(() => sel.modify?.("extend", "backward", "character"));
     c.d.execCommand("insertText", false, text);
     readMarks();
     changed();
@@ -191,6 +195,7 @@ export function useTyping({ frames, doc, apply, zoom, onPick }: Opts) {
         if (e.key === "Enter" && mode === "line") return (e.preventDefault(), end());
         if (e.key === "Enter" && mode === "lines") return (e.preventDefault(), d.execCommand("insertLineBreak", false), changed());
         if (e.key === "Tab") return e.preventDefault();
+        if (!mod && (e.key === "{" || e.key === "%")) opts.current.onTrigger?.(e.key === "{" ? "person" : "event");
         if (mod && e.shiftKey && k === "v") return void (cur.current && (cur.current.plain = true));
         if (mod && e.shiftKey && k === "x") return (e.preventDefault(), exec("strikeThrough"));
         if (mod && k === "k") return (e.preventDefault(), void link());

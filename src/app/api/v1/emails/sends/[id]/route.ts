@@ -1,11 +1,12 @@
 import { apiError, apiJson } from "@/lib/api/errors";
 import { txCancel, txStatus } from "@/lib/emails/transactional";
 import { begin, txFail } from "@/lib/emails/txApi";
+import { logged } from "@/lib/api/log";
 
 // One transactional send (docs/transactional-newsletter-v4-plan.md T3, T13). GET with emails:read: its state, subject
 // as sent, provider id, tags, data (values over 100 characters shortened) and every event. DELETE with emails:send
 // cancels a send that hasn't gone yet (a scheduled one); one that went answers 409.
-export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function get_(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const v = await begin(request, "emails:read");
   if ("denied" in v) return v.denied;
   try {
@@ -17,7 +18,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 }
 
-export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function delete_(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const v = await begin(request, "emails:send");
   if ("denied" in v) return v.denied;
   try {
@@ -30,3 +31,6 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     return txFail(e, v.rid);
   }
 }
+
+export const GET = logged("/api/v1/emails/sends/{id}", get_);
+export const DELETE = logged("/api/v1/emails/sends/{id}", delete_);

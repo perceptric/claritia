@@ -3,9 +3,10 @@ import { buildLock, firstError, parseLock } from "@/lib/lock";
 import { APP_URL } from "@/lib/site";
 import { stepId } from "@/lib/testfile";
 import { bad, fail } from "@/lib/http";
+import { logged } from "@/lib/api/log";
 
 /** A project's tests: GET /api/v1/tests?project=<id or name>. */
-export async function GET(request: Request) {
+async function get(request: Request) {
   const caller = await requireKey(request);
   if ("denied" in caller) return caller.denied;
   const project = await findProject(caller, new URL(request.url).searchParams.get("project"));
@@ -25,7 +26,7 @@ type RecordedStep = { kind: "do" | "check"; text: string; code: string[] };
  * The Chrome recorder sends this. Each step's code goes under its step comment; the whole test is checked against what
  * Claritia can run before it's saved. A name already taken gets " (recorded)".
  */
-export async function POST(request: Request) {
+async function post(request: Request) {
   const caller = await requireKey(request);
   if ("denied" in caller) return caller.denied;
   const body = (await request.json().catch(() => ({}))) as { project?: unknown; name?: unknown; use_case?: unknown; steps?: unknown };
@@ -59,3 +60,6 @@ export async function POST(request: Request) {
   if (error) return fail(error, 500);
   return Response.json({ ...data, project, url: `${APP_URL}/tests/${data.id}` }, { status: 201 });
 }
+
+export const GET = logged("/api/v1/tests", get);
+export const POST = logged("/api/v1/tests", post);

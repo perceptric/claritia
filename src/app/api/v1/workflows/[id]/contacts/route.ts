@@ -2,13 +2,14 @@ import { isUuid } from "@/lib/uuid";
 import { bad, formsCaller } from "@/lib/hooks/v1";
 import { cleanEmail, isRejected } from "@/lib/email/address";
 import { nameCase } from "@/lib/contacts/clean";
+import { logged } from "@/lib/api/log";
 
 /**
  * Add a person to a live workflow: { email, first_name?, last_name? }. The contact is found by email or made, the
  * way a form fill makes one. Answers { added: true } when a run started; false when the workflow's re-entry rules
  * kept them out or they're already in today.
  */
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+async function post(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const c = await formsCaller(request);
   if ("denied" in c) return c.denied;
   const { id } = await params;
@@ -28,3 +29,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (r.error) return r.error.message.includes("not_live") ? bad("Make the workflow live first.", 409) : bad("Couldn't add them. Try again.", 500);
   return Response.json({ added: (r.data as number) > 0, contact_id: contact });
 }
+
+export const POST = logged("/api/v1/workflows/{id}/contacts", post);

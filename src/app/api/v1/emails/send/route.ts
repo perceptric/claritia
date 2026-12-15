@@ -2,6 +2,7 @@ import { apiError, apiJson, rateHeaders } from "@/lib/api/errors";
 import { sendParsed } from "@/lib/emails/transactional";
 import { begin, notJson, txFail } from "@/lib/emails/txApi";
 import { parseSend } from "@/lib/emails/txInput";
+import { logged } from "@/lib/api/log";
 
 
 // Send one transactional email (docs/transactional-newsletter-v4-plan.md T1, T6, T13). POST with a key that has
@@ -11,7 +12,7 @@ import { parseSend } from "@/lib/emails/txInput";
 // `draft` and `event_properties` are also read. Answers 202 { id, status, email, to, repeat, test, request_id }; a
 // repeat of a key answers the first send with Idempotent-Replay: true (200); a key still being made answers 409. A
 // blocked address answers 202 with status "suppressed" (422 for keys made before 199, as before).
-export async function POST(request: Request) {
+async function post_(request: Request) {
   const v = await begin(request, "emails:send");
   if ("denied" in v) return v.denied;
   const { c, rid } = v;
@@ -32,3 +33,5 @@ export async function POST(request: Request) {
     return txFail(e, rid);
   }
 }
+
+export const POST = logged("/api/v1/emails/send", post_);

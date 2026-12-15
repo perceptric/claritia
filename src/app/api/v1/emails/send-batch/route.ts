@@ -2,12 +2,13 @@ import { apiError, apiJson, rateHeaders } from "@/lib/api/errors";
 import { sendParsed, takeRate, TxError } from "@/lib/emails/transactional";
 import { begin, notJson, txFail } from "@/lib/emails/txApi";
 import { LIMITS, parseSend } from "@/lib/emails/txInput";
+import { logged } from "@/lib/api/log";
 
 // Up to 100 transactional sends in one call (docs/transactional-newsletter-v4-plan.md T13): POST { "emails": [ ...each
 // as /api/v1/emails/send takes it ] }. Every send is checked first; one bad send refuses the whole call with its index
 // in `errors`. The rate is taken for all of them at once, and the whole call is refused when it doesn't fit. The
 // answer lists each result in order: { data: [{ id, status, repeat } or { error }], request_id }.
-export async function POST(request: Request) {
+async function post_(request: Request) {
   const v = await begin(request, "emails:send");
   if ("denied" in v) return v.denied;
   const { c, rid } = v;
@@ -37,3 +38,5 @@ export async function POST(request: Request) {
     return txFail(e, rid);
   }
 }
+
+export const POST = logged("/api/v1/emails/send-batch", post_);

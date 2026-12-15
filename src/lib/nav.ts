@@ -189,6 +189,10 @@ export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?
   if (raw === "newsletters" && isUuid(b) && NEWSLETTER_TABS.has(c)) return { page: "newsletters", id: `newsletters/${b}/${c}`, pub: b, tab: c as NewsletterTab };
   if (raw === "newsletters" && isUuid(b)) return { page: "newsletters", id: `newsletters/${b}`, pub: b };
   // One transactional email (docs/audienceful-gaps-plan.md G6): transactional/<email id>, and its sends: transactional/logs.
+  // One send in Logs (transactional/logs/<send id>), the API requests tab, and an MCP approval link (206, T7, T12).
+  if (raw === "transactional" && b === "logs" && isUuid(c)) return { page: "transactional", id: `transactional/logs/${c}`, tx: "logs", open: c };
+  if (raw === "transactional" && b === "approve" && /^[A-Za-z0-9_-]{20,100}$/.test(c)) return { page: "transactional", id: `transactional/approve/${c}`, tx: "approve", open: c };
+  if (raw === "transactional" && b === "requests") return { page: "transactional", id: "transactional/requests", tx: "requests" };
   if (raw === "transactional" && (isUuid(b) || b === "logs")) return { page: "transactional", id: `transactional/${b}`, tx: b };
   if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.

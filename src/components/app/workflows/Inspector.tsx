@@ -13,7 +13,7 @@ import { stepProblems } from "@/lib/workflows/check";
 import { MERGE_KEYS } from "@/lib/workflows/merge";
 import { segments, STOP_LINE } from "@/lib/texts/words";
 import { APP_EVENTS, STEP_KINDS, STEP_LINE, TRIGGERS, type AppEvent, type Body, type EmailBody, type Goal, type Step, type Trigger, type TriggerKind } from "@/lib/workflows/types";
-import { CalendarIcon, Clock, Copy, Fit, FormIcon, ListIcon, Mail, Plug, Plus, Signpost, Trash, Warn, X } from "../../Icons";
+import { Bolt, CalendarIcon, Clock, Copy, Fit, FormIcon, ListIcon, Mail, Plug, Plus, Signpost, Trash, Warn, X } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { AiMark } from "../Ai";
 import { askLines } from "../Dialogs";
@@ -125,7 +125,7 @@ function Pills({ options, value, onChange, disabled }: { options: { value: strin
 
 // Trigger ----------------------------------------------------------------------------------------------------------
 
-const TRIGGER_ICON: Partial<Record<TriggerKind, (p: { size?: number }) => React.ReactNode>> = { form: FormIcon, meeting: CalendarIcon, not_booked: Clock, routed: Signpost, clicked: Mail, list: ListIcon, product: Plug };
+const TRIGGER_ICON: Partial<Record<TriggerKind, (p: { size?: number }) => React.ReactNode>> = { form: FormIcon, meeting: CalendarIcon, not_booked: Clock, routed: Signpost, clicked: Mail, list: ListIcon, product: Plug, event: Bolt };
 
 function blankTrigger(kind: TriggerKind): Trigger {
   switch (kind) {
@@ -140,6 +140,8 @@ function blankTrigger(kind: TriggerKind): Trigger {
       return { kind, lists: [] };
     case "product":
       return { kind, events: ["shopify.order"] };
+    case "event":
+      return { kind, name: "" };
     default:
       return { kind: "clicked", emails: [] };
   }
@@ -255,6 +257,7 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
           <Pills options={APP_EVENTS.map((e) => ({ value: e.id, label: e.label }))} value={t.events} onChange={(events) => set({ events: events as AppEvent[] })} disabled={readOnly} />
         </Group>
       ) : null}
+      {t.kind === "event" ? <EventTrigger t={t} known={names.apiEvents ?? []} set={(patch) => set(patch)} readOnly={readOnly} /> : null}
       {t.kind === "routed" ? (
         <Group name="Result">
           <Segmented value={t.result} options={[{ value: "routed", label: "Assigned" }, { value: "unassigned", label: "Unassigned" }, { value: "any", label: "Either" }]} onChange={(result) => set({ result })} />
@@ -288,6 +291,52 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
         </div>
       </div>
     </div>
+  );
+}
+
+/** Insert data for a workflow an API event starts: the person's fields, then the event's properties from its last call. */
+function eventFields(t: Trigger | undefined, names: Names): { tag: string; label: string }[] | undefined {
+  if (t?.kind !== "event") return undefined;
+  const props = Object.keys(names.apiEvents?.find((e) => e.name === t.name)?.properties ?? {});
+  const person = DATA.flatMap((g) => g.keys).map(([k, label]) => ({ tag: `${k}|`, label }));
+  return [...person, ...props.map((k) => ({ tag: `event.${k}|`, label: `Event: ${k}` }))];
+}
+
+/** The API event trigger (T10): the event's name, typed or picked from the last 30 days, and tests on its properties. */
+function EventTrigger({ t, known, set, readOnly }: { t: Extract<Trigger, { kind: "event" }>; known: { name: string; properties: Record<string, unknown> | null }[]; set: (p: Partial<Trigger>) => void; readOnly: boolean }) {
+  const where = t.where ?? [];
+  const props = Object.keys(known.find((e) => e.name === t.name)?.properties ?? {});
+  const setWhere = (w: Cond[]) => set({ where: w.length ? w : undefined } as Partial<Trigger>);
+  return (
+    <>
+      <Group name="Event">
+        <Input value={t.name} maxLength={100} placeholder="trial_ending" onChange={(e) => set({ name: e.target.value.replace(/[^A-Za-z0-9_.:-]/g, "") } as Partial<Trigger>)} disabled={readOnly} className="font-mono" aria-label="Event name" />
+        {known.length ? <Pills options={known.slice(0, 12).map((e) => ({ value: e.name, label: e.name }))} value={t.name ? [t.name] : []} onChange={(v) => set({ name: v.find((x) => x !== t.name) ?? t.name } as Partial<Trigger>)} disabled={readOnly} /> : null}
+      </Group>
+      <Group name="Only when">
+        {where.map((c, i) => (
+          <div key={i} className="flex flex-wrap items-center gap-1.5">
+            {props.length ? (
+              <Select value={c.field} options={[...new Set([...props, c.field].filter(Boolean))].map((k) => ({ value: k, label: k }))} onChange={(field) => setWhere(where.map((x, j) => (j === i ? { ...x, field } : x)))} ariaLabel="Property" className="h-8 min-w-0 flex-1" disabled={readOnly} />
+            ) : (
+              <Input value={c.field} placeholder="days_left" onChange={(e) => setWhere(where.map((x, j) => (j === i ? { ...x, field: e.target.value.replace(/[^A-Za-z0-9_]/g, "") } : x)))} className="h-8 min-w-0 flex-1 font-mono" aria-label="Property" disabled={readOnly} />
+            )}
+            <Select value={c.op} options={OPS.filter((o) => o.value !== "between")} onChange={(op) => setWhere(where.map((x, j) => (j === i ? { ...x, op } : x)))} ariaLabel="Test" className="h-8 w-32" disabled={readOnly} />
+            {needsValue(c.op) ? (
+              <Input value={Array.isArray(c.value) ? c.value.join(", ") : String(c.value ?? "")} onChange={(e) => setWhere(where.map((x, j) => (j === i ? { ...x, value: c.op === "one_of" || c.op === "not_one_of" ? e.target.value.split(",").map((v) => v.trim()) : e.target.value } : x)))} className="h-8 w-28" aria-label="Value" disabled={readOnly} />
+            ) : null}
+            <IconButton label="Remove test" onClick={() => setWhere(where.filter((_, j) => j !== i))} disabled={readOnly}>
+              <X size={12} />
+            </IconButton>
+          </div>
+        ))}
+        {where.length < 10 ? (
+          <Button variant="plain" size="sm" className="self-start" disabled={readOnly} onClick={() => setWhere([...where, { field: props[0] ?? "", op: "is", value: "" }])}>
+            <Plus size={12} /> Add test
+          </Button>
+        ) : null}
+      </Group>
+    </>
   );
 }
 
@@ -528,6 +577,8 @@ export function StepPanel(p: {
   changedSinceLive?: boolean;
   /** The workspace's brand kits, to show the email as it will look. */
   kits?: CanvasKit[];
+  /** The workflow's trigger: an API event's properties join Insert data. */
+  trigger?: Trigger;
 }) {
   const s = p.step;
   const [error, setError] = useState("");
@@ -623,7 +674,7 @@ export function StepPanel(p: {
               ) : null}
             </div>
             {s.email.doc ? (
-              p.kits ? <EmailInPanel doc={s.email.doc} kits={p.kits} onChange={(doc) => p.onPatch({ email: { ...s.email, doc } } as Partial<Step>, "doc")} readOnly={p.readOnly} /> : <div className="h-40 rounded-[10px] bg-paper-deep" />
+              p.kits ? <EmailInPanel doc={s.email.doc} kits={p.kits} onChange={(doc) => p.onPatch({ email: { ...s.email, doc } } as Partial<Step>, "doc")} readOnly={p.readOnly} fields={eventFields(p.trigger, p.names)} /> : <div className="h-40 rounded-[10px] bg-paper-deep" />
             ) : (
               <EmailForm email={s.email} onChange={(email, key) => p.onPatch({ email } as Partial<Step>, key)} readOnly={p.readOnly} noSubject />
             )}
