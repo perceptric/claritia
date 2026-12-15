@@ -45,22 +45,6 @@ export type Claimed = {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ").trim();
 
-export const READER_LIKE = 0;
-export const READER_COMMENT = 1;
-/** The share token's link number for a Recommendations block's Join (the /j route); 0 is the post's Share. */
-export const SHARE_JOIN = 2;
-// A Recommendations block's Join link (newsletterBlocks.ts): "{{join.0a1b…}}" with 32 hex digits matches; "{{join.x}}" doesn't.
-// https://regex101.com/?regex=%5C%7B%5C%7Bjoin%5C.(%5B0-9a-f%5D%7B32%7D)%5C%7D%5C%7D&testString=%7B%7Bjoin.0123456789abcdef0123456789abcdef%7D%7D
-const JOIN_TAG = /\{\{join\.([0-9a-f]{32})\}\}/g;
-// A Referral block's link: "{{referral_link}}" matches; "{{referral_count}}" doesn't.
-// https://regex101.com/?regex=%5C%7B%5C%7Breferral_link%5C%7D%5C%7D&testString=%7B%7Breferral_link%7D%7D
-const REFERRAL_TAG = /\{\{referral_link\}\}/g;
-/** A poll answer's reader link: this plus the answer's number (0 to 4). */
-export const READER_POLL = 8;
-// A Poll block's answer address, the block in group 1 and the answer in group 2: "{{poll_url:ab12cd34:1}}" matches;
-// "{{poll_url}}" doesn't. https://regex101.com/?regex=%5C%7B%5C%7Bpoll_url%3A(%5Ba-z0-9%5D%7B1%2C24%7D)%3A(%5B0-4%5D)%5C%7D%5C%7D&testString=%7B%7Bpoll_url%3Aab12cd34%3A1%7D%7D
-const POLL_URL = /\{\{poll_url:([a-z0-9]{1,24}):([0-4])\}\}/g;
-
 export const linkBase = (env: NodeJS.ProcessEnv = process.env) => env.APP_URL?.trim().replace(/\/+$/, "") || "https://app.tryclaritia.com";
 
 export function renderMessage(m: Claimed, o: { base: string; secret?: string }): Outgoing {
@@ -83,31 +67,10 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
   const ownFooter = html.includes("{{unsubscribe_url}}");
   const address = oneLine(m.address ?? "");
   html = html.replace(/\{\{unsubscribe_url\}\}/g, unsub).replace(/\{\{company_address\}\}/g, esc(address));
-  // A newsletter issue's "Manage what you get" line (184): the same signed token opens the reader's preference page.
-  html = html.replace(/\{\{preferences_url\}\}/g, `${o.base}/p/${unsubToken}`);
+  // A newsletter issue's "Manage what you get" link (184) opens the unsubscribe page: the preference page went with
+  // Newsletters, and /p/<token> forwards to /u/<token>.
+  html = html.replace(/\{\{preferences_url\}\}/g, unsub);
   text = text.replace(/\{\{unsubscribe_url\}\}/g, unsub).replace(/\{\{company_address\}\}/g, address);
-  // A post's Like, Comment and Share line (docs/newsletter-v3-plan.md): the like and comment links sign the reader in
-  // to the post's page, the share link carries their referral code.
-  // A Poll block's answers (docs/v4-kb.md): each opens /r with this reader's signed token and records the answer.
-  html = html.replace(POLL_URL, (_, block: string, answer: string) => `${o.base}/r/${makeToken({ kind: "reader", message: m.id, link: READER_POLL + Number(answer) }, o.secret)}?b=${block}`);
-  text = text.replace(POLL_URL, (_, block: string, answer: string) => `${o.base}/r/${makeToken({ kind: "reader", message: m.id, link: READER_POLL + Number(answer) }, o.secret)}?b=${block}`);
-  if (html.includes("{{like_url}}") || html.includes("{{share_url}}")) {
-    const reader = (link: number) => `${o.base}/r/${makeToken({ kind: "reader", message: m.id, link }, o.secret)}`;
-    html = html
-      .replace(/\{\{like_url\}\}/g, reader(READER_LIKE))
-      .replace(/\{\{comment_url\}\}/g, reader(READER_COMMENT))
-      .replace(/\{\{share_url\}\}/g, `${o.base}/s/${makeToken({ kind: "share", message: m.id, link: 0 }, o.secret)}`);
-  }
-  // A newsletter's own blocks (newsletterBlocks.ts): the reader's referral link (its path from 204's email_messages
-  // trigger), and each recommended newsletter's Join, signed with this message so the /j page knows who joins.
-  const referral = `${o.base}${typeof vars.referral_path === "string" && vars.referral_path.startsWith("/n/") ? vars.referral_path : ""}`;
-  html = html.replace(REFERRAL_TAG, esc(referral));
-  text = text.replace(REFERRAL_TAG, referral);
-  if (html.includes("{{join.") || text.includes("{{join.")) {
-    const join = `${o.base}/j/${makeToken({ kind: "share", message: m.id, link: SHARE_JOIN }, o.secret)}`;
-    html = html.replace(JOIN_TAG, (_, hex: string) => `${join}/${hex}`);
-    text = text.replace(JOIN_TAG, (_, hex: string) => `${join}/${hex}`);
-  }
   // A transactional email's {{fields}} are the API call's data; every other email's are the contact's merge fields.
   const fill = m.kind === "transactional" ? fillData : fillMerge;
   html = fill(html, htmlVars);

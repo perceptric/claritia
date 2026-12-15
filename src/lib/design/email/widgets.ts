@@ -39,10 +39,7 @@ export type WebCtx = {
   /** The signed-in reader's form key, or "" when nobody is signed in. */
   formKey: string;
   now: Date;
-  /** A poll's counts on this post, when the page loaded them. */
-  poll?: (blockId: string) => PollCounts | null;
 };
-export type PollCounts = { counts: number[]; total: number; mine: number | null };
 
 export type FieldSpec = { key: string; label: string } & (
   | { kind: "text" | "area" | "url" | "image" | "datetime"; placeholder?: string }
@@ -88,15 +85,11 @@ const MAX_HTML = 20_000;
 const MAX_URL = 2000;
 const MAX_PICTURE = 1500;
 const MAX_CAPTION = 500;
-const MAX_ANSWER = 80;
-const MAX_QUESTION = 200;
 const MAX_LABEL = 80;
 const MAX_AUTHOR = 120;
 const MAX_POST_TEXT = 1200;
 const MAX_DATE = 40;
 const UUID_LENGTH = 36;
-const POLL_MIN = 2;
-const POLL_MAX = 5;
 const COLS_MIN = 2;
 const COLS_MAX = 3;
 const GAP = 16;
@@ -104,7 +97,6 @@ const SMALL_GAP = 8;
 const CARD_GAP = 12;
 const CARD_PADDING = 40;
 const COUNTDOWN_WIDTH = 480;
-const PERCENT = 100;
 const MS = 1000;
 const DAY_S = 86_400;
 const HOUR_S = 3600;
@@ -155,7 +147,6 @@ const rich = (v: unknown) => cleanHtml(str(v, MAX_HTML), "rich");
 const esc = escapeText;
 const attr = escapeAttr;
 const s = (p: Props, k: string) => (typeof p[k] === "string" ? (p[k] as string) : "");
-const list = (p: Props, k: string) => (Array.isArray(p[k]) ? (p[k] as string[]) : []);
 const plain = (html: string) => html.replace(LINE_END_TAG, "\n").replace(ANY_TAG, "").replace(ENTITY, (m) => ENTITIES[m] ?? m).trim();
 const padTo = <T>(items: T[], n: number, make: (i: number) => T) => [...items, ...Array.from({ length: Math.max(0, n - items.length) }, (_, i) => make(items.length + i))];
 const linked = (url: string, inner: string) => (url ? `<a href="${attr(url)}">${inner}</a>` : inner);
@@ -205,9 +196,6 @@ const pad = (n: number) => String(n).padStart(TWO_DIGITS, "0");
 /** The countdown picture's address: /api/countdown/<unix>-<rrggbb>.gif. */
 export const countdownSrc = (base: string, until: number, color: string) => `${base}/api/countdown/${until}-${color.replace("#", "").toLowerCase()}.gif`;
 
-/** The address that records a poll answer from an email (the send turns it into the reader's own link). */
-export const pollHref = (blockId: string, answer: number) => `{{poll_url:${blockId}:${answer}}}`;
-
 /** A YouTube video's id from its address, or "". */
 export const youtubeId = (url: string) => YOUTUBE.exec(url)?.[1] ?? "";
 
@@ -249,46 +237,6 @@ const caption: WidgetDef = {
   slots: ["text"],
   fields: [],
   words: (p) => s(p, "text"),
-};
-
-const pollBar = (answer: string, r: PollCounts | null, i: number) => {
-  const n = r?.counts[i] ?? 0;
-  const pct = r && r.total ? Math.round((n / r.total) * PERCENT) : 0;
-  return `<span class="clr-poll-bar" style="width:${pct}%"></span><span class="clr-poll-a">${esc(answer)}</span><span class="clr-poll-n">${pct}%</span>`;
-};
-const pollRow = (answer: string, i: number, r: PollCounts | null, canVote: boolean) =>
-  canVote ? `<button type="submit" name="a" value="${i}" class="clr-poll-row">${pollBar(answer, r, i)}</button>` : `<div class="clr-poll-row${r?.mine === i ? " mine" : ""}">${pollBar(answer, r, i)}</div>`;
-
-const poll: WidgetDef = {
-  kind: "poll",
-  label: "Poll",
-  icon: "BarChart",
-  keywords: ["vote", "question", "survey", "ask"],
-  defaults: () => ({ question: "What should we write about next?", answers: ["Option one", "Option two"] }),
-  read: (r) => {
-    const answers = list(r, "answers").map((a) => line(a, MAX_ANSWER)).filter(Boolean).slice(0, POLL_MAX);
-    return { question: line(r.question, MAX_QUESTION), answers: padTo(answers, POLL_MIN, (i) => `Option ${i + 1}`) };
-  },
-  email: (p, k) => {
-    const buttons = list(p, "answers").map((a, i) => k.button(a, pollHref(k.id, i), "left", true)).join(k.gap(SMALL_GAP));
-    return k.card(`${k.text("card-title", esc(s(p, "question")))}${k.gap(CARD_GAP)}${buttons}`);
-  },
-  text: (p, id) => [s(p, "question"), ...list(p, "answers").map((a, i) => `${a}: ${pollHref(id, i)}`)].join("\n"),
-  web: (p, id, ctx) => {
-    const r = ctx.poll?.(id) ?? null;
-    const voted = typeof r?.mine === "number";
-    const canVote = !!ctx.formKey && !voted;
-    const total = r?.total ?? 0;
-    const signIn = ctx.formKey ? "" : ' · <a href="#like">Sign in to vote</a>';
-    const inner = `<p class="clr-poll-q">${esc(s(p, "question"))}</p>${list(p, "answers").map((a, i) => pollRow(a, i, r, canVote)).join("")}<p class="clr-poll-t">${total} ${total === 1 ? "vote" : "votes"}${signIn}</p>`;
-    return canVote ? `<form class="clr-poll" method="post" action="${attr(`${ctx.postUrl}/poll/${id}`)}"><input type="hidden" name="k" value="${attr(ctx.formKey)}">${inner}</form>` : `<div class="clr-poll">${inner}</div>`;
-  },
-  writer: (p) => `<div class="w-card"><p class="w-q">${esc(s(p, "question"))}</p>${list(p, "answers").map((a) => `<span class="w-btn">${esc(a)}</span>`).join("")}</div>`,
-  fields: [
-    { key: "question", label: "Question", kind: "text" },
-    { key: "answers", label: "Answers", kind: "lines", min: POLL_MIN, max: POLL_MAX, placeholder: "One answer per line" },
-  ],
-  words: (p) => s(p, "question"),
 };
 
 const countdown: WidgetDef = {
@@ -395,7 +343,7 @@ const snippet: WidgetDef = {
 };
 
 /** Every widget, by kind. To add a block, add its entry here (docs/v4-kb.md, Adding a block). */
-export const WIDGETS: Record<string, WidgetDef> = { columns, caption, poll, countdown, social_post: socialPost, showto, snippet };
+export const WIDGETS: Record<string, WidgetDef> = { columns, caption, countdown, social_post: socialPost, showto, snippet };
 
 export const widgetDef = (kind: string): WidgetDef | undefined => (Object.prototype.hasOwnProperty.call(WIDGETS, kind) ? WIDGETS[kind] : undefined);
 

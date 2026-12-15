@@ -5,8 +5,6 @@ import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
 import { bad, fail } from "@/lib/http";
-import { linkBase } from "@/lib/email/render";
-import { addWebLink, issueUrl } from "@/lib/newsletters/archive";
 import { knownSendError } from "@/lib/emails/sendErrors";
 
 // Send or schedule a campaign draft (docs/email-studio-plan.md Part 5): POST { workspaceId, emailId, lists, everyone,
@@ -37,21 +35,15 @@ export async function POST(request: Request) {
   const spread = typeof b.spreadHours === "number" && Number.isInteger(b.spreadHours) && b.spreadHours >= 1 && b.spreadHours <= 72 ? b.spreadHours : null;
   const sender = { from_name: text(b.fromName, 80), from_email: text(b.fromEmail, 254), reply_to: text(b.replyTo, 254), spread_hours: spread, smart: b.smart === true };
 
-  const [row, ready] = await Promise.all([db.from("emails").select("id, subject, doc, status, group_id, resend_of").eq("id", id).eq("workspace_id", ws).eq("kind", "broadcast").maybeSingle(), sendReady(db, ws)]);
+  const [row, ready] = await Promise.all([db.from("emails").select("id, subject, doc, status, group_id").eq("id", id).eq("workspace_id", ws).eq("kind", "broadcast").maybeSingle(), sendReady(db, ws)]);
   if (row.error) return fail(row.error, 500);
   if (!row.data) return bad("Email not found.", 404);
   const no = notReady(ready);
   if (no) return no;
   const doc = readEmailDoc(row.data.doc ?? {}, { allowHtml: true });
-  const built = await buildForSend(db, ws, doc, { subject: row.data.subject ?? "" });
-  if ("error" in built) return bad(built.error);
-  // A newsletter issue (docs/newsletter-plan.md N2) carries its "View in browser" link while the archive is on.
-  const slug = topic ? ((await db.rpc("newsletter_slug_for", { p_ws: ws, p_topic: topic })).data as string | null) : null;
-  // A resend to people who didn't open (183) is off the archive: its link opens the issue it repeats.
-  const webUrl = slug ? issueUrl(linkBase(), slug, row.data.subject ?? "", (row.data.resend_of as string | null) ?? id) : null;
-  const web = (x: Built): Built => (webUrl ? { ...x, html: addWebLink(x.html, webUrl) } : x);
-  const mail = web(built);
-  const test = await abVersions(db, ws, row.data.group_id ?? null, b.ab, mail, web);
+  const mail = await buildForSend(db, ws, doc, { subject: row.data.subject ?? "" });
+  if ("error" in mail) return bad(mail.error);
+  const test = await abVersions(db, ws, row.data.group_id ?? null, b.ab, mail);
   if ("error" in test) return bad(test.error);
   const { data, error } = await db.rpc("email_campaign_send", {
     p_ws: ws,
@@ -75,7 +67,7 @@ const SHARE_MIN = 10;
 const SHARE_MAX = 50;
 
 /** The test as email_campaign_send takes it, each version built; null when there's no test. */
-async function abVersions(db: Db, ws: string, group: string | null, raw: unknown, built: Built, web: (x: Built) => Built): Promise<{ ab: object | null } | { error: string }> {
+async function abVersions(db: Db, ws: string, group: string | null, raw: unknown, built: Built): Promise<{ ab: object | null } | { error: string }> {
   if (!raw || typeof raw !== "object") return { ab: null };
   const r = raw as { share?: unknown; waitHours?: unknown; by?: unknown; versions?: unknown };
   const given = (Array.isArray(r.versions) ? r.versions : []).slice(0, AB_MAX_VERSIONS + 1) as { subject?: unknown; preheader?: unknown; sourceEmailId?: unknown }[];
@@ -88,9 +80,8 @@ async function abVersions(db: Db, ws: string, group: string | null, raw: unknown
       // Another email from the same group on the canvas, built the way this one was.
       const other = await db.from("emails").select("id, doc, group_id").eq("id", source).eq("workspace_id", ws).eq("kind", "broadcast").maybeSingle();
       if (other.error || !other.data || (group && other.data.group_id !== group)) return { error: "Email not found." };
-      const fresh = await buildForSend(db, ws, readEmailDoc(other.data.doc ?? {}, { allowHtml: true }), { subject });
-      if ("error" in fresh) return { error: fresh.error };
-      const made = web(fresh);
+      const made = await buildForSend(db, ws, readEmailDoc(other.data.doc ?? {}, { allowHtml: true }), { subject });
+      if ("error" in made) return { error: made.error };
       return { subject, preheader: own || made.preheader, html: made.html, text: made.text, links: made.links, source_email: source };
     }),
   );

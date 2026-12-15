@@ -62,7 +62,7 @@ const BLOCKS: { type: BlockType; label: string; icon: string }[] = [
   { type: "footer", label: "Footer", icon: "short" },
   { type: "html", label: "HTML", icon: "hash" },
 ];
-export const BLOCK_LABEL = { ...Object.fromEntries(BLOCKS.map((b) => [b.type, b.label])), newsletter: "Newsletter", widget: "Block" } as Record<BlockType, string>;
+export const BLOCK_LABEL = { ...Object.fromEntries(BLOCKS.map((b) => [b.type, b.label])), widget: "Block" } as Record<BlockType, string>;
 
 export function EmailBuilder({
   session,

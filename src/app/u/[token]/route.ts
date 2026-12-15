@@ -52,13 +52,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
   if (!info) return gone();
   if (info.done) return page("Unsubscribed", `<h1>You're unsubscribed</h1><p>You won't get these emails again.</p>`);
   const from = info.from ? ` from ${esc(info.from)}` : "";
-  // With newsletters on the preference page (184), people can keep some and drop others.
-  const prefs = (await db.rpc("preferences_read", { p_message: message })).data as { newsletters: unknown[] } | null;
-  const manage = prefs?.newsletters.length ? `<p style="margin:20px 0 0;font-size:14px"><a href="/p/${esc(token)}" style="color:inherit">Choose which newsletters you get</a></p>` : "";
   const buttons = info.topic
     ? `<button class="primary" name="scope" value="topic">Unsubscribe from ${esc(info.topic)}</button><button name="scope" value="all">Unsubscribe from all</button>`
     : `<button class="primary" name="scope" value="all">Unsubscribe</button>`;
-  return page("Unsubscribe", `<h1>Unsubscribe${from}</h1><p>${esc(info.topic ? `You get these as part of ${info.topic}.` : "Stop getting these emails.")}</p><form method="post" action="/u/${esc(token)}">${buttons}</form>${manage}`);
+  return page("Unsubscribe", `<h1>Unsubscribe${from}</h1><p>${esc(info.topic ? `You get these as part of ${info.topic}.` : "Stop getting these emails.")}</p><form method="post" action="/u/${esc(token)}">${buttons}</form>`);
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ token: string }> }) {

@@ -3,12 +3,11 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { API_ROUTES, openApi, routeKey } from "../src/lib/api/spec.ts";
-import { sendSnippet, SNIPPET_LANGS } from "../src/lib/api/snippets.ts";
 import { errorOf, logged, requestIdOf, type LogRow } from "../src/lib/api/log.ts";
 import { makeKey, hashKey } from "../src/lib/apiKeys.ts";
 import { checkEvent, eventRefusal } from "../src/lib/workflows/apiEvents.ts";
 import { dataTokens, fillData, neededData, usedData } from "../src/lib/workflows/merge.ts";
-import { emailsPage } from "../src/lib/nav.ts";
+import { resolveRoute } from "../src/lib/nav.ts";
 
 // Stage T-B (docs/transactional-newsletter-v4-plan.md T5, T7, T10, T11): the spec, the request log, events and the
 // fallback parser.
@@ -33,20 +32,7 @@ test("openapi.json lists each route once with its scope, and keyless routes say 
   assert.equal(doc.servers[0]!.url, "https://app.example.com");
   const count = Object.values(doc.paths).reduce((n, p) => n + Object.keys(p).length, 0);
   assert.equal(count, new Set(API_ROUTES.map(routeKey)).size);
-  assert.ok(doc.paths["/api/v1/emails/send"]?.post);
-});
-
-test("the send code in every language names the URL, the key and the data", () => {
-  for (const l of SNIPPET_LANGS) {
-    const code = sendSnippet(l.id, { base: "https://app.example.com/", email: "order-receipt", data: { order: "1042", paid: true, note: "it's" } });
-    assert.ok(code.includes("https://app.example.com/api/v1/emails/send"), l.id);
-    assert.ok(code.includes("CLARITIA_KEY"), l.id);
-    assert.ok(code.includes("order-receipt") && code.includes("1042"), l.id);
-  }
-  const curl = sendSnippet("curl", { base: "https://a.co", email: "x", data: { note: "it's" } });
-  assert.ok(curl.includes("it'\\''s"), "a quote in the data is escaped for the shell");
-  assert.ok(sendSnippet("python", { base: "https://a.co", email: "x", data: { paid: true, gone: null } }).includes('"paid": True'));
-  assert.ok(sendSnippet("php", { base: "https://a.co", email: "x", data: { order: "1042" } }).includes("'order' => '1042'"));
+  assert.ok(doc.paths["/api/v1/events"]?.post);
 });
 
 test("events: the body is checked, aliases work, and refusals become codes", () => {
@@ -67,14 +53,14 @@ test("the request log: X-Request-Id on every answer, one row per keyed call afte
   const rows: LogRow[] = [];
   const later: (() => Promise<void>)[] = [];
   const deps = { write: async (r: LogRow) => void rows.push(r), later: (fn: () => Promise<void>) => void later.push(fn), now: (() => { let t = 0; return () => (t += 7); })() };
-  const handler = logged("/api/v1/emails/send", async () => Response.json({ error: { type: "invalid_request_error", code: "missing_data", message: "Missing data: order." } }, { status: 400 }), deps);
+  const handler = logged("/api/v1/events", async () => Response.json({ error: { type: "invalid_request_error", code: "missing_data", message: "Missing data: order." } }, { status: 400 }), deps);
   const { key } = makeKey();
-  const res = await handler(new Request("https://a.co/api/v1/emails/send", { method: "POST", headers: { authorization: `Bearer ${key}`, "x-request-id": "mine-1" } }));
+  const res = await handler(new Request("https://a.co/api/v1/events", { method: "POST", headers: { authorization: `Bearer ${key}`, "x-request-id": "mine-1" } }));
   assert.equal(res.status, 400);
   assert.equal(res.headers.get("x-request-id"), "mine-1");
   assert.equal(rows.length, 0, "nothing is written before the answer");
   await Promise.all(later.map((f) => f()));
-  assert.deepEqual(rows, [{ hash: hashKey(key), method: "POST", route: "/api/v1/emails/send", status: 400, ms: 7, requestId: "mine-1", code: "missing_data", message: "Missing data: order." }]);
+  assert.deepEqual(rows, [{ hash: hashKey(key), method: "POST", route: "/api/v1/events", status: 400, ms: 7, requestId: "mine-1", code: "missing_data", message: "Missing data: order." }]);
   assert.equal(await res.json().then((b: { error: { code: string } }) => b.error.code), "missing_data", "the caller still reads the body");
 
   const boom = logged("/api/v1/me", async () => { throw new Error("db down"); }, deps);
@@ -106,12 +92,8 @@ test("fallbacks: quoted, with &quot; from the editor, a bar inside quotes, a mis
   assert.deepEqual(usedData('{{order}}', '{{event.order}} {{name | "x"}}'), ["order", "name"]);
 });
 
-test("Transactional addresses: a send in Logs, API requests and an approval link", () => {
+test("old Transactional addresses open Email › Campaigns", () => {
   const id = "6f1c2a4e-0b7d-4a31-9d55-1d2c7f0a9e10";
-  assert.deepEqual(emailsPage(`transactional/logs/${id}`), { page: "transactional", id: `transactional/logs/${id}`, tx: "logs", open: id });
-  assert.deepEqual(emailsPage("transactional/requests"), { page: "transactional", id: "transactional/requests", tx: "requests" });
-  const token = "Ab3_x-Ab3_x-Ab3_x-Ab3_x-Ab3";
-  assert.equal(emailsPage(`transactional/approve/${token}`).open, token);
-  assert.equal(emailsPage("transactional/approve/short").tx, undefined);
-  assert.equal(emailsPage("transactional/logs").tx, "logs");
+  for (const old of [`transactional/logs/${id}`, "transactional/requests", "transactional/approve/Ab3_x-Ab3_x-Ab3_x-Ab3_x-Ab3"])
+    assert.deepEqual(resolveRoute("emails", old), { route: "emails", id: "campaigns" }, old);
 });

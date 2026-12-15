@@ -1,4 +1,4 @@
-// Home, Apps › Move from another tool, Analytics, Transactional and Ask Tia in a real browser against the whole app
+// Home, Apps › Move from another tool, Analytics and Ask Tia in a real browser against the whole app
 // (docs/audienceful-gaps-plan.md G7 to G10): the local stack (scripts/local-stack.mjs) and `next dev`, signed in as one
 // test user. Each page opens, nothing spills at 375 and 1440 wide, Home works in dark, and a question to Tia is
 // answered and kept (without a model key the answer says so).
@@ -100,7 +100,6 @@ try {
 
   const pages: { name: string; path: string; ready: string }[] = [
     { name: "analytics", path: "/emails/analytics", ready: "People on your lists" },
-    { name: "transactional", path: "/emails/transactional", ready: "Transactional" },
     { name: "apps", path: "/apps", ready: "Move from another tool" },
   ];
   for (const p of pages) {

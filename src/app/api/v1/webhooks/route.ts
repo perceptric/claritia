@@ -3,7 +3,7 @@ import { apiError, jsonBody, keyed } from "@/lib/api/v1";
 import { addHook, HookError, listHooks } from "@/lib/webhooks/api";
 
 // Webhook endpoints (docs/transactional-newsletter-v4-plan.md T4). GET lists them (webhooks:read). POST adds one
-// (webhooks:write): { url, events, description?, transactional_only? }; the signing secret is in the answer once.
+// (webhooks:write): { url, events, description? }; the signing secret is in the answer once.
 
 const fail = (e: unknown, rid: string) => (e instanceof HookError ? apiError(rid, e.status, e.code, e.message) : apiError(rid, 500, "server_error", "Something went wrong. Try again."));
 

@@ -360,7 +360,7 @@ const pick = (options: { value: string; label: string }[], value: unknown, onCha
   <Select<string> value={String(value ?? "")} options={options} onChange={onChange} placeholder={label} ariaLabel={label} className="min-w-0 basis-[150px]" />
 );
 const text = (value: unknown, onChange: (v: string) => void, label: string) => <Input value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} placeholder={label} aria-label={label} className="h-9 min-w-0 flex-1 basis-[140px]" />;
-const topic: Part = (c, set, ch) => pick(ch.topics, c.topic, (v) => set({ topic: v }), "Newsletter");
+const topic: Part = (c, set, ch) => pick(ch.topics, c.topic, (v) => set({ topic: v }), "Topic");
 
 /** Each kind's value parts. */
 const PARTS: Record<CondKind, Part> = {
@@ -395,7 +395,7 @@ const PARTS: Record<CondKind, Part> = {
       {pick(SOURCES, c.value, (v) => set({ value: v }), "Source")}
     </>
   ),
-  post: (c, set, ch) => pick(ch.posts, c.email, (v) => set({ email: v }), "Post"),
+  post: (c, set, ch) => pick(ch.posts, c.email, (v) => set({ email: v }), "Campaign"),
   recent: (c, set) => (
     <span className="flex items-center gap-2 text-[13px] text-body">
       in the last <NumberField value={Number(c.days) || 1} onChange={(v) => set({ days: v })} min={1} max={DAYS_MAX} label="Days" className="w-[100px]" /> days
@@ -411,7 +411,7 @@ function CondRow({ cond, choices, onChange }: { cond: Cond; choices: Choices; on
   const set = (p: Raw) => onChange({ ...raw, ...p } as unknown as Cond);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <span className="w-[120px] shrink-0 text-[13px] font-medium text-ink">{KINDS.find((k) => k.kind === cond.kind)?.label}</span>
+      <span className="w-[120px] shrink-0 text-[13px] font-medium text-ink">{KINDS.find((k) => k.kind === cond.kind)?.label ?? "Paid plan"}</span>
       <Select<string> value={cond.op} options={OPS[cond.kind]} onChange={(v) => set({ op: v })} ariaLabel="How" className="w-[140px]" />
       {PARTS[cond.kind](raw, set, choices)}
       <IconButton label="Remove condition" onClick={() => onChange(null)}>

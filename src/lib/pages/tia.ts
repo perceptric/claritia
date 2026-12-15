@@ -45,7 +45,6 @@ const BLOCK_SCHEMAS = [
   blockSchema("quote", { quote: text, name: text, role: text }),
   blockSchema("form", { heading: text, line: text, formId: { type: "string", description: "An id from the team's forms, or empty." } }),
   blockSchema("booking", { heading: text, line: text, button: text, meetingTypeId: { type: "string", description: "An id from the team's meetings, or empty." } }),
-  blockSchema("newsletter", { heading: text, line: text, formId: { type: "string", description: "Keep the id the block has." } }),
   blockSchema("button", { label: text, link: text }),
   blockSchema("footer", { text }),
 ];
@@ -69,7 +68,6 @@ export const PAGE_SYSTEM = `You write landing pages for small teams. A landing p
 - quote: a customer's words, their name and their role
 - form: a heading, a line, and formId, one of the team's forms
 - booking: a heading, a line, a button's words, and meetingTypeId, one of the team's meetings
-- newsletter: a newsletter signup form with a heading and a line; keep it where it is and never add one
 - button: its words and its link
 - footer: a short line at the bottom; leave it empty unless the person gives the words
 
@@ -133,8 +131,6 @@ export function readAnswer(raw: unknown, current: PageDoc | null, c: TiaContext)
     const merged: Rec = { ...base, ...b, id: old ? old.id : "" };
     if (b.type === "form") return [{ ...merged, formId: pickId(b.formId, formIds, base.formId) }];
     if (b.type === "booking") return [{ ...merged, meetingTypeId: pickId(b.meetingTypeId, meetingIds, base.meetingTypeId) }];
-    // Only a newsletter block the page already has stays, with its own form.
-    if (b.type === "newsletter") return old ? [{ ...merged, formId: base.formId }] : [];
     return [merged];
   });
   return {

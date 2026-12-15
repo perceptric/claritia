@@ -4,7 +4,7 @@
 // out, and a form or booking block with nothing to show is left out.
 
 import type { ReactNode } from "react";
-import { LINK_BOOKING, LINK_FORM, type Block, type BookingBlock, type FormBlock, type Link, type NewsletterBlock, type PageDoc } from "@/lib/pages/blocks";
+import { LINK_BOOKING, LINK_FORM, type Block, type BookingBlock, type FormBlock, type Link, type PageDoc } from "@/lib/pages/blocks";
 
 export type RenderMode = "live" | "edit";
 export type RenderCtx = {
@@ -15,8 +15,6 @@ export type RenderCtx = {
   form: (b: FormBlock) => ReactNode;
   /** The booking page's address for a booking block, or "" when it has none. */
   bookingHref: (b: BookingBlock) => string;
-  /** What a newsletter signup block shows: the signup form on the public page, a stand-in in the editor. Null leaves it out. */
-  newsletter: (b: NewsletterBlock) => ReactNode;
 };
 
 /** The ids of the first form and booking blocks, where "#form" and "#booking" buttons go. */
@@ -164,24 +162,6 @@ function FormPart({ b, ctx }: { b: FormBlock; ctx: RenderCtx }) {
   );
 }
 
-function NewsletterPart({ b, ctx }: { b: NewsletterBlock; ctx: RenderCtx }) {
-  const form = ctx.newsletter(b);
-  if (form === null && ctx.mode === "live") return null;
-  return (
-    <section className="px-6 py-12">
-      <div className="mx-auto flex max-w-xl min-w-0 flex-col gap-6">
-        {b.heading.trim() || b.line.trim() ? (
-          <div className="flex flex-col gap-2 text-center">
-            <Heading value={b.heading} stand="" ctx={ctx} />
-            {b.line.trim() ? <p className="text-pretty text-muted">{b.line}</p> : null}
-          </div>
-        ) : null}
-        <div className="min-w-0">{form}</div>
-      </div>
-    </section>
-  );
-}
-
 function Booking({ b, ctx }: { b: BookingBlock; ctx: RenderCtx }) {
   const href = ctx.bookingHref(b);
   if (!href && ctx.mode === "live") return null;
@@ -224,7 +204,6 @@ export function BlockView({ block, ctx }: { block: Block; ctx: RenderCtx }) {
   if (block.type === "quote") return <Quote b={block} ctx={ctx} />;
   if (block.type === "form") return <FormPart b={block} ctx={ctx} />;
   if (block.type === "booking") return <Booking b={block} ctx={ctx} />;
-  if (block.type === "newsletter") return <NewsletterPart b={block} ctx={ctx} />;
   if (block.type === "button") return <ButtonPart b={block} ctx={ctx} />;
   return <Footer b={block} ctx={ctx} />;
 }

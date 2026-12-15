@@ -45,7 +45,7 @@ function memoryRpc() {
 function tools() {
   const runs: string[] = [];
   const t = (name: string, out: string): Tool<ApiCaller> => ({ name, title: name.replace(/_/g, " "), description: name, inputSchema: { type: "object", properties: {} }, run: async () => (runs.push(name), { text: out }) });
-  return { runs, list: [t("email_results", "Spring sale: 1,200 sent, 41% opened, 6% clicked."), t("send_email", "Queued."), t("publish_form", "Demo request is live."), t("schedule_campaign", "Scheduled.")] };
+  return { runs, list: [t("email_results", "Spring sale: 1,200 sent, 41% opened, 6% clicked."), t("publish_form", "Demo request is live."), t("schedule_campaign", "Scheduled.")] };
 }
 
 const deps = (model: Model, role: string, list: Tool<ApiCaller>[], rpc = memoryRpc()): AgentDeps => ({
@@ -69,19 +69,19 @@ test("a read tool's answer goes back to Tia, and the reply uses it", async () =>
 });
 
 test("a send is never run by the model: it waits for Confirm, and only its token runs it", async () => {
-  const m = scripted([reply([text("I'll send the receipt to ana@juniper.io."), use("send_email", { email: "receipt", to: "ana@juniper.io" })], "tool_use")]);
+  const m = scripted([reply([text("I'll send Spring sale to Customers."), use("schedule_campaign", { email: "Spring sale", list: "Customers" })], "tool_use")]);
   const t = tools();
   const d = deps(m.model, "owner", t.list);
-  const out = await agentTurn(d, { message: "Send Ana her receipt", history: [] });
+  const out = await agentTurn(d, { message: "Send Spring sale to Customers", history: [] });
   assert.deepEqual(t.runs, []);
   assert.ok(out.pending);
-  assert.equal(out.pending.tool, "send_email");
-  assert.match(out.pending.summary, /to: ana@juniper\.io/);
+  assert.equal(out.pending.tool, "schedule_campaign");
+  assert.match(out.pending.summary, /list: Customers/);
   assert.equal((await agentConfirm(d, out.pending, "wrong-token")).ok, false);
   assert.equal((await agentConfirm(d, null, out.pending.token)).ok, false);
   assert.deepEqual(t.runs, []);
   const ok = await agentConfirm(d, out.pending, out.pending.token);
-  assert.deepEqual([ok.ok, ok.reply, t.runs], [true, "Queued.", ["send_email"]]);
+  assert.deepEqual([ok.ok, ok.reply, t.runs], [true, "Scheduled.", ["schedule_campaign"]]);
 });
 
 test("a member can't send or publish, not even with a Confirm token", async () => {

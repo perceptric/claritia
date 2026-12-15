@@ -9,9 +9,11 @@ import type { BrandBook } from "@/lib/brand/book";
 import { cleanSvg } from "@/lib/brand/deep";
 import { cleanFontUrl, cleanTokens } from "@/lib/forms/brand";
 import { brandName } from "@/lib/brand/name";
+import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
+import { dbError } from "@/lib/errors";
 import { askConfirm } from "../Dialogs";
+import { AiMark } from "../Ai";
 import { Badge, Button, CardHead, ErrorNote, errorText, Input, invalidate, Loading, must, Panel, postJson, useQuery, type ViewProps } from "../ui";
-import { ToolIntro } from "../ToolIntro";
 
 type Kit = {
   id: string;
@@ -30,8 +32,7 @@ const BASIC = "id, name, tokens, logo_url, source_url, scan_status, scan_error";
 const ROLE_WORDS: Record<string, string> = { primary: "Primary", secondary: "Secondary", accent: "Accent", background: "Background", surface: "Surface", text: "Text", muted: "Muted text", border: "Border", dark: "Dark" };
 const host = (u: string | null) => (u ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "");
 
-/** `intro`: with no brand yet, the page's first screen (Email › Brand); otherwise one card (Settings › Brand). */
-export function BrandSettings({ sb, session, ws, intro = false }: Pick<ViewProps, "sb" | "session" | "ws"> & { intro?: boolean }) {
+export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "session" | "ws">) {
   const data = useQuery(`brand:${ws.id}`, async () => {
     const [w, full] = await Promise.all([sb.from("workspaces").select("brand_kit_id").eq("id", ws.id).maybeSingle(), sb.from("brand_kits").select(COLS).eq("workspace_id", ws.id).order("created_at")]);
     // Before 108 the book columns aren't there: the basic kit still shows.
@@ -117,12 +118,7 @@ export function BrandSettings({ sb, session, ws, intro = false }: Pick<ViewProps
     </form>
   );
   if (!brand)
-    return intro ? (
-      <>
-        <ErrorNote message={error} />
-        <ToolIntro sketch="browser" title={"Your brand\nread from your website"} lead="Your logo, colors, fonts and voice, used by your forms, booking pages and emails." action={<div className="w-[420px] max-w-full">{siteForm({ label: "Read my site" })}</div>} />
-      </>
-    ) : (
+    return (
       <Panel>
         <div className="flex flex-col gap-3 px-5 py-5">
           <div className="flex flex-col gap-1">
@@ -293,6 +289,62 @@ export function BrandSettings({ sb, session, ws, intro = false }: Pick<ViewProps
           </ul>
         </Panel>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * The brand's voice: the brief Tia writes every email and automation from, changed by hand. Saves on leaving the box.
+ * It lived on Email › Brand, which went with Newsletters and Transactional.
+ */
+export function BrandVoice({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
+  const kit = useQuery(`brand_voice:${ws.id}`, async () => ((must(await kitsBrandFirst<{ id: string; name: string; brief: string | null }>(sb, ws.id, "id, name, brief, tokens")) ?? [])[0] ?? null));
+  const [text, setText] = useState<string | null>(null);
+  const [state, setState] = useState<"" | "saving" | "saved">("");
+  const [error, setError] = useState("");
+  const k = kit.data;
+  if (kit.error) return <ErrorNote message={kit.error} onRetry={kit.reload} />;
+  if (!k) return null;
+  const value = text ?? k.brief ?? "";
+  const save = async () => {
+    if (text === null || text === (k.brief ?? "")) return;
+    setState("saving");
+    setError("");
+    try {
+      const { error: e } = await sb.rpc("brand_brief_save", { p_ws: ws.id, p_kit: k.id, p_brief: text });
+      if (e) throw dbError(e);
+    } catch (e) {
+      setError(errorText(e));
+      setState("");
+      return;
+    }
+    kit.set((x) => (x ? { ...x, brief: text.trim() || null } : x));
+    setText(null);
+    setState("saved");
+  };
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-card p-4 shadow-rest">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="brand-voice" className="flex items-center gap-1.5 text-[14px] font-medium text-ink">
+          <AiMark size={13} />
+          Voice
+        </label>
+        <span className="flex-1" />
+        {state ? <span className="text-[12px] text-muted">{state === "saving" ? "Saving…" : "Saved"}</span> : null}
+      </div>
+      <textarea
+        id="brand-voice"
+        value={value}
+        onChange={(e) => {
+          setText(e.target.value.slice(0, 2000));
+          setState("");
+        }}
+        onBlur={() => void save()}
+        rows={4}
+        placeholder="Warm and calm. Short sentences. Speaks to one person by first name. No hype words."
+        className="w-full resize-none rounded-md bg-card px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none"
+      />
+      <ErrorNote message={error} />
     </div>
   );
 }

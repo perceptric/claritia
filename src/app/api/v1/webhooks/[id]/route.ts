@@ -2,8 +2,8 @@ import { logged } from "@/lib/api/log";
 import { apiError, jsonBody, keyed } from "@/lib/api/v1";
 import { changeHook, deleteHook, getHook, HookError } from "@/lib/webhooks/api";
 
-// One webhook endpoint (T4). GET (webhooks:read); PATCH { url?, events?, description?, active?, transactional_only?,
-// roll_secret? } and DELETE (webhooks:write). Turning an endpoint back on (active: true) starts its failure count again.
+// One webhook endpoint (T4). GET (webhooks:read); PATCH { url?, events?, description?, active?, roll_secret? } and
+// DELETE (webhooks:write). Turning an endpoint back on (active: true) starts its failure count again.
 
 type Ctx = { params: Promise<{ id: string }> };
 const fail = (e: unknown, rid: string) => (e instanceof HookError ? apiError(rid, e.status, e.code, e.message) : apiError(rid, 500, "server_error", "Something went wrong. Try again."));

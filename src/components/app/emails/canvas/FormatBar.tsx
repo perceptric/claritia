@@ -2,13 +2,11 @@
 
 // The format bar above a block being typed in (docs/email-canvas-b3.md section 3): Bold, Italic, Underline, Strike,
 // Link, Merge value and Clear for text; Merge value alone for headings, buttons, lists and quotes. Its buttons never
-// take focus, so the caret stays in the email. A transactional email's bar has Data in place of Merge value
-// (docs/transactional-newsletter-v4-plan.md T5): person fields and the sample event's values, opened also by typing {
-// or %.
+// take focus, so the caret stays in the email.
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { TypeMode } from "@/lib/design/email/typing";
-import { Bolt, Link, User } from "../../../Icons";
+import { Link, User } from "../../../Icons";
 import { Popover } from "../../FilterBar";
 import type { Marks } from "./useTyping";
 
@@ -29,9 +27,6 @@ export function FormatBar({
   onLink,
   onInsert,
   fields = MERGE,
-  dataFields,
-  menu = null,
-  onMenuDone,
 }: {
   box: { left: number; top: number; width: number; height: number };
   below: boolean;
@@ -42,26 +37,9 @@ export function FormatBar({
   onInsert: (text: string, back?: number) => void;
   /** The merge values Insert offers: a contact's, or a System email's meeting fields. */
   fields?: { tag: string; label: string }[];
-  /** A transactional email's event values ({{event.order}}): the bar shows Data with both groups. */
-  dataFields?: { tag: string; label: string }[];
-  /** The menu opened by typing { (person) or %: one group, and the letter typed goes with the pick. */
-  menu?: "person" | "event" | null;
-  onMenuDone?: () => void;
 }) {
   const [open, setOpen] = useState<HTMLElement | null>(null);
-  const mergeBtn = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (menu && mergeBtn.current) setOpen(mergeBtn.current);
-  }, [menu]);
-  const close = () => {
-    setOpen(null);
-    onMenuDone?.();
-  };
-  const groups = [
-    { id: "person" as const, label: "Person", items: fields },
-    ...(dataFields ? [{ id: "event" as const, label: "Event", items: dataFields }] : []),
-  ].filter((g) => !menu || g.id === menu);
-  const titled = groups.length > 1;
+  const close = () => setOpen(null);
   const btn = (label: string, keys: string, on: boolean, run: () => void, face: React.ReactNode) => (
     <button
       type="button"
@@ -95,9 +73,9 @@ export function FormatBar({
           <span className="mx-0.5 h-4 w-px bg-line" />
         </>
       ) : null}
-      <button ref={mergeBtn} type="button" aria-label={dataFields ? "Data" : "Merge value"} title={dataFields ? "Data" : "Merge value"} aria-haspopup="menu" onMouseDown={keep} onClick={(e) => (open ? close() : setOpen(e.currentTarget))} className="flex h-7 items-center gap-1 rounded-sm px-2 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
-        {dataFields ? <Bolt size={13} /> : <User size={13} />}
-        {dataFields ? "Data" : "Merge value"}
+      <button type="button" aria-label="Merge value" title="Merge value" aria-haspopup="menu" onMouseDown={keep} onClick={(e) => (open ? close() : setOpen(e.currentTarget))} className="flex h-7 items-center gap-1 rounded-sm px-2 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
+        <User size={13} />
+        Merge value
       </button>
       {rich ? (
         <>
@@ -112,27 +90,20 @@ export function FormatBar({
       {open ? (
         <Popover anchor={open} onClose={close} width={200}>
           <div role="menu" data-typing-keep="" data-canvas-ui="" className="flex max-h-[320px] flex-col overflow-y-auto p-1">
-            {groups.map((g) => (
-              <div key={g.id} role="group" aria-label={g.label} className="flex flex-col">
-                {titled ? <span className="px-2.5 pt-1.5 pb-1 text-[11.5px] font-medium text-muted">{g.label}</span> : null}
-                {g.items.length ? null : <span className="px-2.5 py-1.5 text-[12.5px] text-muted">Add values to the sample event</span>}
-                {g.items.map((m) => (
-                  <button
-                    key={m.tag}
-                    type="button"
-                    role="menuitem"
-                    onMouseDown={keep}
-                    onClick={() => {
-                      const back = menu ? 1 : 0;
-                      close();
-                      onInsert(`{{${m.tag}}}`, back);
-                    }}
-                    className="flex min-h-8 min-w-0 items-center rounded-md px-2.5 text-left text-[13px] text-ink [overflow-wrap:anywhere] hover:bg-hover"
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
+            {fields.map((m) => (
+              <button
+                key={m.tag}
+                type="button"
+                role="menuitem"
+                onMouseDown={keep}
+                onClick={() => {
+                  close();
+                  onInsert(`{{${m.tag}}}`);
+                }}
+                className="flex min-h-8 min-w-0 items-center rounded-md px-2.5 text-left text-[13px] text-ink [overflow-wrap:anywhere] hover:bg-hover"
+              >
+                {m.label}
+              </button>
             ))}
           </div>
         </Popover>

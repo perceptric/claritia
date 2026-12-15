@@ -1,6 +1,6 @@
 // The /api/v1 routes in one description (docs/transactional-newsletter-v4-plan.md T11). It builds
-// GET /api/v1/openapi.json, the guide at /docs/api and the code on a transactional email's API panel, and
-// tests/apiSpec.test.ts fails when a route under src/app/api/v1 has no entry here. Runs anywhere.
+// GET /api/v1/openapi.json and the guide at /docs/api, and tests/apiSpec.test.ts fails when a route under
+// src/app/api/v1 has no entry here. Runs anywhere.
 
 export type ApiType = "string" | "integer" | "boolean" | "object" | "array";
 export type ApiParam = { name: string; in: "query" | "path" | "header"; type: ApiType; required?: boolean; description: string };
@@ -30,13 +30,8 @@ export const HTTP = { ok: 200, created: 201, accepted: 202, bad: 400, unauthoriz
 const EXAMPLE_MS = 41;
 const EXAMPLE_DAYS_LEFT = 3;
 
-const SEND_ANSWER = { id: "6f1c2a4e-0b7d-4a31-9d55-1d2c7f0a9e10", status: "queued", email: "order-receipt", to: "ana@example.com", repeat: false };
-const SEND_STATE = {
-  id: SEND_ANSWER.id, email: "order-receipt", to: "ana@example.com", status: "delivered", provider_message_id: "4ef9a3f2-…", created_at: "2026-12-15T10:00:00Z",
-  sent_at: "2026-12-15T10:00:02Z", delivered_at: "2026-12-15T10:00:04Z", opened_at: null, clicked_at: null, error: null,
-};
 const ENDPOINT = {
-  id: "0c3a…", url: "https://example.com/hooks/claritia", description: "Our app", events: ["email.delivered", "email.bounced"], transactional_only: true,
+  id: "0c3a…", url: "https://example.com/hooks/claritia", description: "Our app", events: ["meeting.booked", "meeting.canceled"],
   active: true, off_reason: null, failures_in_row: 0, secret_hint: "whsec_…a1b2", created_at: "2026-12-15T10:00:00Z",
 };
 const ID = (what: string): ApiParam => ({ name: "id", in: "path", type: "string", required: true, description: `The ${what}'s id.` });
@@ -48,42 +43,6 @@ const IDEMPOTENCY: ApiParam = { name: "Idempotency-Key", in: "header", type: "st
 
 export const API_ROUTES: ApiRoute[] = [
   // Emails
-  {
-    method: "POST", path: "/api/v1/emails/send", group: "Emails", scope: "emails:send", summary: "Send a transactional email",
-    params: [IDEMPOTENCY],
-    body: [
-      { name: "email", type: "string", required: true, description: "The email's ID (its slug) or id. `draft` works too." },
-      { name: "to", type: "string", required: true, description: "One address." },
-      { name: "data", type: "object", description: "The values the email uses, as {{name}} or {{event.name}}. `event_properties` works too." },
-      { name: "subject", type: "string", description: "Up to 255 characters. Left out, the email's own." },
-      { name: "preheader", type: "string", description: "Up to 255 characters." },
-      { name: "fields", type: "object", description: "Saved onto the person." },
-      { name: "add_contact", type: "boolean", description: "Add the person when they aren't in Audiences, with no marketing consent. Default false." },
-      { name: "idempotency_key", type: "string", description: "The same as the Idempotency-Key header." },
-    ],
-    example: { email: "order-receipt", to: "ana@example.com", data: { order: "1042", total: "$18" }, idempotency_key: "order-1042" },
-    answer: { status: HTTP.accepted, example: SEND_ANSWER },
-    errors: ["missing_data", "email_not_found", "invalid_to", "idempotency_in_progress", "transactional_quota_exceeded"],
-  },
-  { method: "GET", path: "/api/v1/emails/{id}", group: "Emails", scope: "emails:read", summary: "Read one send (older address)", params: [ID("send")], answer: { status: HTTP.ok, example: SEND_STATE } },
-  { method: "GET", path: "/api/v1/emails/sends/{id}", group: "Emails", scope: "emails:read", summary: "Read one send", params: [ID("send")], answer: { status: HTTP.ok, example: SEND_STATE } },
-  {
-    method: "GET", path: "/api/v1/emails/sends", group: "Emails", scope: "emails:read", summary: "List sends, newest first",
-    params: [
-      { name: "email", in: "query", type: "string", description: "The email's ID." },
-      { name: "to", in: "query", type: "string", description: "One address." },
-      { name: "status", in: "query", type: "string", description: "queued, sending, sent, delivered, opened, clicked, suppressed, bounced, complained or failed." },
-      { name: "since", in: "query", type: "string", description: "ISO time." },
-      ...PAGE,
-    ],
-    answer: { status: HTTP.ok, example: { data: [SEND_STATE], next_cursor: null } },
-  },
-  { method: "DELETE", path: "/api/v1/emails/sends/{id}", group: "Emails", scope: "emails:send", summary: "Cancel a send that hasn't gone yet", params: [ID("send")], answer: { status: HTTP.ok, example: { id: SEND_ANSWER.id, status: "canceled" } } },
-  {
-    method: "POST", path: "/api/v1/emails/send-batch", group: "Emails", scope: "emails:send", summary: "Send up to 100 in one call",
-    body: [{ name: "sends", type: "array", required: true, description: "Up to 100 sends, each shaped like POST /api/v1/emails/send." }],
-    answer: { status: HTTP.accepted, example: { data: [SEND_ANSWER] } },
-  },
   {
     method: "GET", path: "/api/v1/suppressions", group: "Emails", scope: "people:read", summary: "List blocked addresses",
     params: [
@@ -137,9 +96,8 @@ export const API_ROUTES: ApiRoute[] = [
       { name: "url", type: "string", required: true, description: "An https address." },
       { name: "events", type: "array", required: true, description: "The events it gets." },
       { name: "description", type: "string", description: "Up to 120 characters." },
-      { name: "transactional_only", type: "boolean", description: "Email events only for transactional emails. Default true." },
     ],
-    example: { url: "https://example.com/hooks/claritia", events: ["email.delivered", "email.bounced"] },
+    example: { url: "https://example.com/hooks/claritia", events: ["meeting.booked", "meeting.canceled"] },
     answer: { status: HTTP.created, example: { ...ENDPOINT, secret: "whsec_…" } },
     errors: ["invalid_endpoint", "unknown_event", "too_many_endpoints"],
   },
@@ -152,7 +110,6 @@ export const API_ROUTES: ApiRoute[] = [
       { name: "events", type: "array", description: "The events it gets." },
       { name: "description", type: "string", description: "Up to 120 characters." },
       { name: "active", type: "boolean", description: "On or off. Turning it on starts its failure count again." },
-      { name: "transactional_only", type: "boolean", description: "Email events only for transactional emails." },
       { name: "roll_secret", type: "boolean", description: "true: a new secret, in the answer once. The old one stops at once." },
     ],
     answer: { status: HTTP.ok, example: ENDPOINT },
@@ -165,7 +122,7 @@ export const API_ROUTES: ApiRoute[] = [
       { name: "status", in: "query", type: "string", description: "pending, retrying, done or failed." },
       ...PAGE,
     ],
-    answer: { status: HTTP.ok, example: { data: [{ id: "9a7c…", endpoint_id: "0c3a…", type: "email.delivered", status: "done", attempts: 1, answer_code: HTTP.ok, created_at: "2026-12-15T10:00:05Z" }], next_cursor: null } },
+    answer: { status: HTTP.ok, example: { data: [{ id: "9a7c…", endpoint_id: "0c3a…", type: "meeting.booked", status: "done", attempts: 1, answer_code: HTTP.ok, created_at: "2026-12-15T10:00:05Z" }], next_cursor: null } },
   },
   {
     method: "POST", path: "/api/v1/hooks", group: "Webhooks", scope: null, summary: "Subscribe an app's hook (Zapier, Make, Activepieces)",
@@ -185,7 +142,7 @@ export const API_ROUTES: ApiRoute[] = [
       { name: "key", in: "query", type: "string", description: "One key's id." },
       ...PAGE,
     ],
-    answer: { status: HTTP.ok, example: { data: [{ id: 1, method: "POST", route: "/api/v1/emails/send", status: HTTP.accepted, ms: EXAMPLE_MS, request_id: "req_…", key_name: "Production", key_prefix: "clr_ab12", created_at: "2026-12-15T10:00:00Z" }], next_cursor: null } },
+    answer: { status: HTTP.ok, example: { data: [{ id: 1, method: "POST", route: "/api/v1/events", status: HTTP.accepted, ms: EXAMPLE_MS, request_id: "req_…", key_name: "Production", key_prefix: "clr_ab12", created_at: "2026-12-15T10:00:00Z" }], next_cursor: null } },
   },
   // Forms and workflows
   { method: "GET", path: "/api/v1/forms", group: "Forms and workflows", scope: null, summary: "List forms", answer: { status: HTTP.ok, example: { forms: [{ id: "…", name: "Contact us", status: "live" }] } } },
@@ -239,7 +196,7 @@ export const SHARED_ERRORS: { status: number; type: string; code: string; when: 
   { status: HTTP.server, type: "api_error", code: "server_error", when: "Something went wrong on our side. Try again." },
 ];
 
-/** Every route's key: "POST /api/v1/emails/send". */
+/** Every route's key: "POST /api/v1/events". */
 export const routeKey = (r: Pick<ApiRoute, "method" | "path">) => `${r.method} ${r.path}`;
 
 const schemaOf = (t: ApiType) => (t === "array" ? { type: "array", items: {} } : { type: t });

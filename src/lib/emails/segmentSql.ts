@@ -67,13 +67,12 @@ const STATUS_SET = new Set<string>(STATUSES.map((s) => s.value));
 export const KINDS: { kind: CondKind; label: string }[] = [
   { kind: "tag", label: "Tag" },
   { kind: "field", label: "Field" },
-  { kind: "status", label: "Newsletter status" },
+  { kind: "status", label: "Topic status" },
   { kind: "stars", label: "Stars" },
   { kind: "joined", label: "Joined" },
   { kind: "came_from", label: "Came from" },
-  { kind: "post", label: "A post" },
-  { kind: "recent", label: "Any post" },
-  { kind: "paid", label: "Paid plan" },
+  { kind: "post", label: "A campaign" },
+  { kind: "recent", label: "Any campaign" },
   { kind: "country", label: "Country" },
   { kind: "list", label: "List" },
 ];
@@ -136,7 +135,8 @@ export const OPS: Record<CondKind, { value: string; label: string }[]> = {
 
 /** Field operators that take no value. */
 export const NO_VALUE = new Set<string>(["empty", "not_empty"]);
-const KIND_SET = new Set<string>(KINDS.map((k) => k.kind));
+// "paid" (a paid newsletter plan) left the menu with Newsletters; a segment that already has one still reads.
+const KIND_SET = new Set<string>([...KINDS.map((k) => k.kind), "paid"]);
 const TOPIC_KINDS = new Set<string>(["status", "stars", "joined", "came_from", "paid"]);
 
 const str = (v: unknown) => {
@@ -185,7 +185,7 @@ const CHECK: Record<CondKind, (x: Ctx) => Cond | Bad> = {
   recent: ({ c, op, topic }) => {
     const days = Number(c.days);
     if (!Number.isInteger(days) || days < 1 || days > DAYS_MAX) return bad("Pick 1 to 365 days.");
-    if (topic && !UUID.test(topic)) return bad("Pick a newsletter.");
+    if (topic && !UUID.test(topic)) return bad("Pick a topic.");
     return topic ? { kind: "recent", op: op as ActivityOp, days, topic } : { kind: "recent", op: op as ActivityOp, days };
   },
   paid: ({ op, topic }) => ({ kind: "paid", op: op as "is" | "is_not", topic }),
@@ -208,7 +208,7 @@ export function checkCond(raw: unknown): Cond | Bad {
   const value = str(c.value);
   if (value.length > VALUE_MAX) return bad("Keep values under 200 characters.");
   const topic = str(c.topic);
-  if (TOPIC_KINDS.has(k) && !UUID.test(topic)) return bad("Pick a newsletter.");
+  if (TOPIC_KINDS.has(k) && !UUID.test(topic)) return bad("Pick a topic.");
   return CHECK[k]({ c, op, value, topic });
 }
 

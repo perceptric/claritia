@@ -17,8 +17,6 @@ import {
   Branch,
   Chat,
   Radar,
-  Code,
-  Megaphone,
   Plug,
   CalendarIcon,
   Check,
@@ -33,7 +31,6 @@ import {
   Mail,
   Monitor,
   Moon,
-  Palette,
   Plus,
   Search,
   Send,
@@ -70,12 +67,9 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   "meetings-settings": <Gear size={14} />,
   "emails-home": <Send size={14} />,
   "emails-automations": <Branch size={14} />,
-  "emails-newsletters": <Megaphone size={14} />,
-  "emails-transactional": <Code size={14} />,
   "emails-analytics": <BarChart size={14} />,
   "emails-audiences": <Users size={14} />,
   "emails-templates": <FileText size={14} />,
-  "emails-brand": <Palette size={14} />,
 };
 
 const RAIL_KEY = "claritia:nav-rail";

@@ -35,5 +35,5 @@ test("every event is in exactly one group, with a label", () => {
   const grouped = EVENT_GROUPS.flatMap((g) => [...g.events]);
   assert.deepEqual([...grouped].sort(), [...WEBHOOK_EVENTS].sort());
   assert.equal(new Set(grouped).size, grouped.length);
-  assert.equal(eventName("email.bounced"), "Emails: Bounced");
+  assert.equal(eventName("meeting.booked"), "Meetings: Booked");
 });

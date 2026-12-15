@@ -14,9 +14,11 @@ test("a test key starts clr_test_, reads from the header, and shows its first 12
   assert.notEqual(live.key.slice(0, 9), "clr_test_");
 });
 
-test("scopes are the 14 of the plan, and nothing else", () => {
-  assert.equal(SCOPES.length, 14);
-  assert.equal(isScope("emails:send"), true);
+test("scopes are the 10 left after Transactional and Newsletters, and nothing else", () => {
+  assert.equal(SCOPES.length, 10);
+  assert.equal(isScope("events:write"), true);
+  assert.equal(isScope("emails:send"), false, "went with Transactional");
+  assert.equal(isScope("newsletters:read"), false, "went with Newsletters");
   assert.equal(isScope("emails:delete"), false);
   assert.equal(isScope(null), false);
 });

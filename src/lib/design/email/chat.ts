@@ -56,7 +56,7 @@ const CONTENT = {
 const STYLE_PROPS = "color, background-color, font-size, font-weight, line-height, letter-spacing, text-align, text-transform, padding-top/right/bottom/left, margin-top/bottom, border-top-width/style/color (and the other sides), border-*-radius, width, max-width, height";
 
 export const EMAIL_CHAT_TOOLS: Anthropic.Beta.BetaTool[] = [
-  { name: "add_block", description: "Add a block after a block, or as a new section at an index.", input_schema: { type: "object", properties: { type: { type: "string", enum: [...BLOCK_TYPES.filter((t) => t !== "html" && t !== "newsletter" && t !== "widget")] }, content: CONTENT, after_block_id: { type: "string" }, section_index: { type: "integer", minimum: 0 } }, required: ["type"] } },
+  { name: "add_block", description: "Add a block after a block, or as a new section at an index.", input_schema: { type: "object", properties: { type: { type: "string", enum: [...BLOCK_TYPES.filter((t) => t !== "html" && t !== "widget")] }, content: CONTENT, after_block_id: { type: "string" }, section_index: { type: "integer", minimum: 0 } }, required: ["type"] } },
   { name: "update_block", description: "Change a block's content by its id.", input_schema: { type: "object", properties: { block_id: { type: "string" }, content: CONTENT }, required: ["block_id", "content"] } },
   { name: "remove_block", description: "Remove a block or a whole section by its id.", input_schema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
   { name: "move_block", description: "Move a block to just after another block.", input_schema: { type: "object", properties: { block_id: { type: "string" }, after_block_id: { type: "string" } }, required: ["block_id", "after_block_id"] } },
@@ -165,7 +165,7 @@ function applyTool(name: string, input: Record<string, unknown>, doc: EmailDoc, 
   switch (name) {
     case "add_block": {
       const type = input.type as BlockType;
-      if (!BLOCK_TYPES.includes(type) || type === "html" || type === "newsletter" || type === "widget") return { error: "Unknown block type." };
+      if (!BLOCK_TYPES.includes(type) || type === "html" || type === "widget") return { error: "Unknown block type." };
       const base = newBlock(type);
       const block = readBlock({ ...base, ...((input.content as object) ?? {}), id: base.id, type }, new Set(), false);
       if (!block) return { error: "That block's content doesn't fit." };

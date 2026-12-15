@@ -141,14 +141,6 @@ export async function testWebhook(rpc: Rpc, a: Actor, id: unknown, event: unknow
   return { status, code: r.code, error };
 }
 
-/** The Transactional only switch: email events only for transactional emails. */
-export async function txOnlyWebhook(rpc: Rpc, a: Actor, id: unknown, on: unknown) {
-  await owner(rpc, a);
-  if (typeof id !== "string" || !isUuid(id)) throw new Refused(404, "Not found.");
-  await call(rpc, "webhook_tx_only", { p_ws: a.ws, p_id: id, p_on: on !== false });
-  return { ok: true };
-}
-
 export async function resendWebhook(rpc: Rpc, a: Actor, send: unknown) {
   await owner(rpc, a);
   if (typeof send !== "string" || !isUuid(send)) throw new Refused(404, "Not found.");

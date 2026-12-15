@@ -1,13 +1,12 @@
 // The scopes an API key can have (docs/transactional-newsletter-v4-plan.md T2). No server code, so Settings reads it.
 
-/** Every scope a key can have (api_scopes() in 199_transactional_v2.sql), in the groups Settings shows. */
+/** Every scope a key can have, in the groups Settings shows. api_scopes() in 199_transactional_v2.sql also has emails:*
+ * and newsletters:*, which went with Transactional and Newsletters: no route reads them now. */
 export const SCOPE_GROUPS = [
-  { label: "Emails", scopes: ["emails:send", "emails:read"] },
   { label: "People", scopes: ["people:read", "people:write"] },
   { label: "Lists", scopes: ["lists:read", "lists:write"] },
   { label: "Fields", scopes: ["fields:read", "fields:write"] },
   { label: "Events", scopes: ["events:write"] },
-  { label: "Newsletters", scopes: ["newsletters:read", "newsletters:write"] },
   { label: "Reports", scopes: ["reports:read"] },
   { label: "Webhooks", scopes: ["webhooks:read", "webhooks:write"] },
 ] as const;

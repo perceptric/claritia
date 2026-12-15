@@ -14,12 +14,10 @@ export type PointsBlock = { id: string; type: "points"; heading: string; points:
 export type QuoteBlock = { id: string; type: "quote"; quote: string; name: string; role: string };
 export type FormBlock = { id: string; type: "form"; heading: string; line: string; formId: string };
 export type BookingBlock = { id: string; type: "booking"; heading: string; line: string; button: string; meetingTypeId: string };
-/** A newsletter's signup form (Email › Newsletters › Grow › Signup forms, docs/v4-kd.md). */
-export type NewsletterBlock = { id: string; type: "newsletter"; heading: string; line: string; formId: string };
 export type ButtonBlock = { id: string; type: "button"; label: string; link: Link };
 export type FooterBlock = { id: string; type: "footer"; text: string };
 
-export type Block = HeroBlock | TextBlock | PictureBlock | PointsBlock | QuoteBlock | FormBlock | BookingBlock | NewsletterBlock | ButtonBlock | FooterBlock;
+export type Block = HeroBlock | TextBlock | PictureBlock | PointsBlock | QuoteBlock | FormBlock | BookingBlock | ButtonBlock | FooterBlock;
 export type BlockType = Block["type"];
 export type BlockOf<K extends BlockType> = Extract<Block, { type: K }>;
 export type PageDoc = { v: 1; blocks: Block[] };
@@ -57,7 +55,6 @@ export const BLOCK_KINDS: { type: BlockType; label: string }[] = [
   { type: "quote", label: "Quote" },
   { type: "form", label: "Form" },
   { type: "booking", label: "Booking" },
-  { type: "newsletter", label: "Newsletter signup" },
   { type: "button", label: "Button" },
   { type: "footer", label: "Footer" },
 ];
@@ -114,7 +111,6 @@ const READERS: { [K in BlockType]: (r: Rec, id: string) => BlockOf<K> } = {
   quote: (r, id) => ({ id, type: "quote", quote: str(r.quote, BODY_MAX), name: str(r.name, SHORT_MAX), role: str(r.role, SHORT_MAX) }),
   form: (r, id) => ({ id, type: "form", heading: str(r.heading, SHORT_MAX), line: str(r.line, LINE_MAX), formId: uuidOr(r.formId) }),
   booking: (r, id) => ({ id, type: "booking", heading: str(r.heading, SHORT_MAX), line: str(r.line, LINE_MAX), button: str(r.button, SHORT_MAX), meetingTypeId: uuidOr(r.meetingTypeId) }),
-  newsletter: (r, id) => ({ id, type: "newsletter", heading: str(r.heading, SHORT_MAX), line: str(r.line, LINE_MAX), formId: uuidOr(r.formId) }),
   button: (r, id) => ({ id, type: "button", label: str(r.label, SHORT_MAX), link: cleanLink(r.link) }),
   footer: (r, id) => ({ id, type: "footer", text: str(r.text, LINE_MAX) }),
 };
@@ -160,7 +156,6 @@ const DEFAULTS: { [K in BlockType]: () => Omit<BlockOf<K>, "id"> } = {
   quote: () => ({ type: "quote", quote: "Add a short quote from a happy customer.", name: "Their name", role: "Their role" }),
   form: () => ({ type: "form", heading: "Get in touch", line: "", formId: "" }),
   booking: () => ({ type: "booking", heading: "Book a time", line: "Pick a time that works for you.", button: "See times", meetingTypeId: "" }),
-  newsletter: () => ({ type: "newsletter", heading: "Get the newsletter", line: "New posts in your inbox.", formId: "" }),
   button: () => ({ type: "button", label: "Learn more", link: "" }),
   footer: () => ({ type: "footer", text: "" }),
 };
@@ -207,7 +202,6 @@ export function checkDoc(doc: PageDoc): Problem[] {
     if (b.type === "picture") return b.url ? "" : "Add a picture or remove this block.";
     if (b.type === "form") return b.formId ? "" : "Pick a form for this block.";
     if (b.type === "booking") return b.meetingTypeId ? "" : "Pick a meeting for this block.";
-    if (b.type === "newsletter") return b.formId ? "" : "Pick a signup form for this block.";
     if (b.type === "button") return b.label.trim() && b.link ? linkProblem(b.link) : "Add the button's words and where it goes.";
     if (b.type === "quote") return b.quote.trim() ? "" : "Add the quote.";
     return "";

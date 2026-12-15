@@ -14,7 +14,7 @@ import { ErrorNote, errorText, Field, must, useQuery, type ViewProps } from "../
 type Sb = ViewProps["sb"];
 const NO_LIST = "";
 
-/** The list a connected tool's people join. Newsletter lists aren't offered: they follow their subscribers. */
+/** The list a connected tool's people join. A list an old newsletter owns isn't offered: the database still keeps it in step with that newsletter's subscribers. */
 export function AppListPick({ sb, wsId, sourceId, owner }: { sb: Sb; wsId: string; sourceId: string; owner: boolean }) {
   const [error, setError] = useState("");
   const q = useQuery(`app_list:${sourceId}`, async () => {

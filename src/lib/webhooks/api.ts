@@ -12,10 +12,10 @@ export class HookError extends Error {
   }
 }
 
-type Row = { id: string; host: string; secret_hint: string; events: string[]; description: string | null; active: boolean; tx_only: boolean; off_reason: string | null; off_at: string | null; failures_in_row: number; last_ok_at: string | null; last_fail_at: string | null; last_error: string | null; created_at: string };
+type Row = { id: string; host: string; secret_hint: string; events: string[]; description: string | null; active: boolean; off_reason: string | null; off_at: string | null; failures_in_row: number; last_ok_at: string | null; last_fail_at: string | null; last_error: string | null; created_at: string };
 
 const shape = (r: Row, url: string | null) => ({
-  id: r.id, url, description: r.description, events: r.events, transactional_only: r.tx_only, active: r.active, off_reason: r.off_reason,
+  id: r.id, url, description: r.description, events: r.events, active: r.active, off_reason: r.off_reason,
   failures_in_row: r.failures_in_row, secret_hint: `whsec_…${r.secret_hint}`, last_ok_at: r.last_ok_at, last_fail_at: r.last_fail_at, last_error: r.last_error, created_at: r.created_at,
 });
 
@@ -58,7 +58,6 @@ const checked = (raw: Record<string, unknown>) => {
     const unknown = raw.events.filter((e) => !(WEBHOOK_EVENTS as readonly unknown[]).includes(e));
     if (unknown.length) throw new HookError(400, "unknown_event", `Unknown event: ${unknown.map(String).join(", ")}.`);
   }
-  if (raw.transactional_only !== undefined && typeof raw.transactional_only !== "boolean") throw new HookError(400, "invalid_endpoint", "transactional_only must be true or false.");
   return r;
 };
 
@@ -70,13 +69,12 @@ export async function addHook(sb: SupabaseClient, ws: string, raw: Record<string
   const secret = newSecret();
   const s = sealEndpoint(r.url, secret);
   const id = await rpc<string>(sb, "webhook_save", { p_ws: ws, p_id: null, p_host: s.host, p_sealed: s.sealed, p_hint: s.hint, p_events: r.events, p_description: r.description ?? "", p_active: r.active ?? true, p_by: null });
-  if (raw.transactional_only === false) await rpc(sb, "webhook_tx_only", { p_ws: ws, p_id: id, p_on: false });
   return { ...(await getHook(sb, ws, id)), secret };
 }
 
 /** Change an endpoint. roll_secret: true makes a new secret, shown once in the answer. */
 export async function changeHook(sb: SupabaseClient, ws: string, id: string, raw: Record<string, unknown>) {
-  const was = await getHook(sb, ws, id);
+  await getHook(sb, ws, id);
   const r = checked(raw);
   const roll = raw.roll_secret === true;
   let sealed: ReturnType<typeof sealEndpoint> | null = null;
@@ -92,7 +90,6 @@ export async function changeHook(sb: SupabaseClient, ws: string, id: string, raw
     p_ws: ws, p_id: id, p_host: sealed?.host ?? null, p_sealed: sealed?.sealed ?? null, p_hint: sealed?.hint ?? null,
     p_events: r.events, p_description: r.description, p_active: r.active, p_by: null,
   });
-  if (typeof raw.transactional_only === "boolean" && raw.transactional_only !== was.transactional_only) await rpc(sb, "webhook_tx_only", { p_ws: ws, p_id: id, p_on: raw.transactional_only });
   return { ...(await getHook(sb, ws, id)), ...(secret ? { secret } : {}) };
 }
 

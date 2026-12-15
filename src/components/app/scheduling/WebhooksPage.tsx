@@ -1,7 +1,7 @@
 "use client";
 
 // Settings › Webhooks (docs/scheduling-plan.md Part 5, docs/transactional-newsletter-v4-plan.md T4): addresses that get
-// a signed POST for emails, people, newsletters and meetings, each with its events, its last sends and Send again.
+// a signed POST for people and meetings, each with its events, its last sends and Send again.
 // Owners add, pause, test, roll the secret and delete. An endpoint that answers 410 or fails 20 times in a row turns
 // off and says why, with Turn on.
 
@@ -44,7 +44,6 @@ type Endpoint = {
   last_error: string | null;
   sent: number;
   failed: number;
-  tx_only?: boolean;
   failures_in_row?: number;
   off_reason?: "gone" | "failing" | null;
   off_at?: string | null;
@@ -153,17 +152,14 @@ export function WebhooksPage({
           endpoint={editing === "new" ? null : editing}
           events={d?.events ?? []}
           onClose={() => setEditing(null)}
-          onSave={async ({ txOnly, ...endpoint }) => {
+          onSave={async (endpoint) => {
             if (editing === "new") {
               const r = await api<{ id: string; secret: string }>("add", {
                 endpoint,
               });
-              if (!txOnly) await api("tx_only", { id: r.id, on: false });
               setSecret(r.secret);
             } else {
               await api("change", { id: editing.id, endpoint });
-              if (txOnly !== (editing.tx_only ?? true))
-                await api("tx_only", { id: editing.id, on: txOnly });
             }
             setEditing(null);
             data.reload();
@@ -196,8 +192,8 @@ export function WebhooksPage({
       <Shell title="Webhooks" actions={add}>
         {dialogs}
         <Empty icon={<Plug size={18} />} title="No webhooks yet">
-          Claritia posts to your address when an email is sent, opened or
-          bounced, a person joins, or a meeting is booked.
+          Claritia posts to your address when a person joins or a meeting is
+          booked.
         </Empty>
       </Shell>
     );
@@ -533,10 +529,8 @@ function EndpointDialog({
     url?: string;
     events: WebhookEvent[];
     description: string;
-    txOnly: boolean;
   }) => Promise<void>;
 }) {
-  const [txOnly, setTxOnly] = useState(endpoint?.tx_only ?? true);
   const [url, setUrl] = useState("");
   const [picked, setPicked] = useState<WebhookEvent[]>(
     endpoint?.events ?? events,
@@ -566,7 +560,6 @@ function EndpointDialog({
                   ...(url.trim() ? { url: url.trim() } : {}),
                   events: picked,
                   description,
-                  txOnly,
                 });
               } catch (e) {
                 setError(errorText(e));
@@ -656,16 +649,6 @@ function EndpointDialog({
               </div>
             );
           })}
-        </div>
-        <div className="flex min-w-0 items-center justify-between gap-3">
-          <span className="text-[13px] text-ink">
-            Transactional emails only
-          </span>
-          <Toggle
-            label="Transactional emails only"
-            on={txOnly}
-            onChange={setTxOnly}
-          />
         </div>
       </div>
     </Modal>

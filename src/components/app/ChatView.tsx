@@ -9,7 +9,7 @@ import { AiAvatar } from "./Ai";
 import { TiaInput, TiaThread, useTiaChat } from "./AgentBar";
 import { Button, type ViewProps } from "./ui";
 
-const IDEAS = ["How did my last campaign do?", "Build a signup form for my newsletter", "Write a welcome email for new customers", "Which forms got the most fills this month?"];
+const IDEAS = ["How did my last campaign do?", "Build a signup form for my email list", "Write a welcome email for new customers", "Which forms got the most fills this month?"];
 
 export function ChatView({ session, ws }: ViewProps) {
   const t = useTiaChat({ session, ws, on: true, page: { route: "chat", id: "", title: "Chat" } });

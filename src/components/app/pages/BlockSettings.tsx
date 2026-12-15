@@ -25,7 +25,7 @@ import {
 import type { Pickable } from "./data";
 
 export type Patch = (change: Partial<Block>, field: string) => void;
-type Common = Pick<ViewProps, "session" | "ws" | "navigate"> & { forms: Pickable[]; meetings: Pickable[]; signups?: Pickable[] };
+type Common = Pick<ViewProps, "session" | "ws" | "navigate"> & { forms: Pickable[]; meetings: Pickable[] };
 
 const AREA = "w-full resize-y rounded-md bg-card px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none placeholder:text-faint";
 
@@ -211,14 +211,6 @@ function Fields({ block: b, patch, ...c }: { block: Block; patch: Patch } & Comm
         {heading()}
         {line}
         <Text label="Button" value={b.button} max={SHORT_MAX} onChange={(v) => patch({ button: v }, "button")} />
-      </>
-    );
-  if (b.type === "newsletter")
-    return (
-      <>
-        <Picker label="Signup form" value={b.formId} items={c.signups ?? []} empty="No signup forms yet." offHint="" make={{ label: "Open Newsletters", run: () => c.navigate("emails", "newsletters") }} onChange={(id) => patch({ formId: id }, "formId")} />
-        {heading()}
-        {line}
       </>
     );
   if (b.type === "button")

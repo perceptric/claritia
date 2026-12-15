@@ -8,7 +8,6 @@ import { handlePayEvent, refundFor, type PayEvent, type PayResult, type PayStrip
 import { loadMeeting } from "./public.ts";
 import { UserError, dbError } from "../errors.ts";
 import { publicMessage } from "../http.ts";
-import { handlePaidEvent, isPaidEvent, PAID_EVENTS } from "../newsletters/paid.ts";
 
 // The real Stripe behind pay.ts: Checkout and refunds on a workspace's connected account (Connect Standard), the
 // Connect onboarding link, the webhook, and refundMeeting() for a host's cancel (the Meetings screen calls it).
@@ -19,8 +18,6 @@ const CONNECT_EVENTS: Stripe.WebhookEndpointCreateParams.EnabledEvent[] = [
   "checkout.session.async_payment_succeeded",
   "checkout.session.async_payment_failed",
   "account.updated",
-  // Paid newsletters (src/lib/newsletters/paid.ts).
-  ...PAID_EVENTS,
 ];
 
 export function payStripe(stripe: Stripe): PayStripe {
@@ -136,11 +133,6 @@ export async function handleConnectWebhook(stripe: Stripe, rpc: Rpc, body: strin
   if (typeof raw.id !== "string" || !/^evt_[A-Za-z0-9]+$/.test(raw.id)) return { ok: false, reason: "No event id." };
   if (typeof raw.account !== "string" || !/^acct_[A-Za-z0-9]+$/.test(raw.account)) return { ok: true, did: "skipped" };
   const event = await stripe.events.retrieve(raw.id, {}, { stripeAccount: raw.account });
-  // A paid newsletter's subscription or invoice carries the newsletter and the reader.
-  if (isPaidEvent(event)) {
-    const did = await handlePaidEvent(rpc, raw.account, event);
-    return { ok: true, did: did === "skipped" ? "skipped" : "booked" };
-  }
   // A form's payment (src/lib/forms/pay.ts) carries the submission, a meeting's the meeting.
   const meta = (event.data.object as { metadata?: Record<string, string> | null }).metadata;
   if (event.type.startsWith("checkout.session.") && meta?.submission_id) {

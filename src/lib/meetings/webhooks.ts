@@ -191,23 +191,8 @@ export function sampleBody(event: WebhookEvent, ws: string, at = new Date()): Bo
 const ZERO = "00000000-0000-0000-0000-000000000000";
 const SAMPLE_PERSON = { id: ZERO, email: "ada@example.com", first_name: "Ada", last_name: "Park", title: null, phone: null, country: "US", timezone: "America/New_York", source: "api", fields: { plan: "pro" } };
 
-/** A sample of the data of an email, person or newsletter event, as webhook_emit (206) sends it. */
+/** A sample of the data of a person event, as webhook_emit (206) sends it. */
 function sampleData(event: WebhookEvent, at: Date): Record<string, unknown> {
   const iso = at.toISOString();
-  if (event.startsWith("person.")) return { ...SAMPLE_PERSON, created_at: iso, updated_at: iso, ...(event === "person.unsubscribed" ? { unsubscribed_at: iso, source: "link" } : {}) };
-  if (event.startsWith("newsletter.")) {
-    const person = { ...SAMPLE_PERSON, created_at: iso, updated_at: iso };
-    const newsletter = { id: ZERO, name: "The Weekly" };
-    if (event === "newsletter.paid") return { newsletter, person, plan: "monthly", status: "active", amount_cents: 800, current_period_end: new Date(at.getTime() + 30 * 86_400_000).toISOString() };
-    return { newsletter, person, status: event === "newsletter.subscribed" ? "subscribed" : "unsubscribed", at: iso };
-  }
-  const status = ({ "email.sent": "sent", "email.delivered": "delivered", "email.opened": "delivered", "email.clicked": "delivered", "email.bounced": "bounced", "email.complained": "complained", "email.suppressed": "skipped", "email.failed": "failed" } as Record<string, string>)[event] ?? "sent";
-  return {
-    id: ZERO, email: "order-receipt", email_id: ZERO, email_name: "Order receipt", transactional: true, to: "ada@example.com", contact_id: ZERO, status,
-    skip_reason: event === "email.suppressed" ? "suppressed" : null, error: event === "email.failed" ? "The provider refused it." : null,
-    provider_message_id: event === "email.suppressed" ? null : "4ef9a3f2-0000-0000-0000-000000000000", bounce: event === "email.bounced" ? "hard" : null,
-    created_at: iso, sent_at: event === "email.suppressed" ? null : iso, delivered_at: ["email.delivered", "email.opened", "email.clicked"].includes(event) ? iso : null,
-    opened_at: event === "email.opened" || event === "email.clicked" ? iso : null, clicked_at: event === "email.clicked" ? iso : null,
-    complained_at: event === "email.complained" ? iso : null,
-  };
+  return { ...SAMPLE_PERSON, created_at: iso, updated_at: iso, ...(event === "person.unsubscribed" ? { unsubscribed_at: iso, source: "link" } : {}) };
 }

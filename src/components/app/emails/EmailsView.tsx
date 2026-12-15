@@ -17,7 +17,6 @@ import { Sheet } from "../Sheet";
 import { StatCards } from "../StatCards";
 import { AiMark } from "../Ai";
 import { ToolIntro } from "../ToolIntro";
-import { BrandSettings } from "../views/BrandSettings";
 import { FillsFrom, ImportHistory } from "./AudienceParts";
 import { ImportSheet } from "./ImportSheet";
 import { AudienceSetup } from "./AudienceSetup";
@@ -26,14 +25,10 @@ import { ColumnsMenu, EditCell, PersonSheet, useColumns, type EditField, type Pe
 import { EmailCanvasPage, UNGROUPED } from "./canvas/EmailCanvasPage";
 import { GroupCards, type GroupShow } from "./canvas/GroupCards";
 import { WorkflowsView } from "../workflows/WorkflowsView";
-import { Newsletters } from "./Newsletters";
-import { Transactional } from "./Transactional";
 import { AnalyticsPage } from "./Analytics";
 import { Blocked } from "./Blocked";
-import { SnippetsPage } from "./Snippets";
 import { isRoleAddress } from "@/lib/emails/role";
 import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Section, Segmented, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
-import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
 import { dbError } from "@/lib/errors";
 
 export function EmailsView(props: ViewProps) {
@@ -45,16 +40,8 @@ export function EmailsView(props: ViewProps) {
     <Section nav={nav}>
       {p.page === "automations" ? (
         <Automations {...props} wf={p.wf && p.wf !== "" ? p.wf : ""} />
-      ) : p.page === "newsletters" ? (
-        <Newsletters {...props} pub={p.pub} issue={p.issue} tab={p.tab} post={p.post} />
       ) : p.page === "audiences" ? (
         <Audiences {...props} />
-      ) : p.page === "brand" && p.sub === "snippets" ? (
-        <SnippetsPage {...props} />
-      ) : p.page === "brand" ? (
-        <Brand {...props} />
-      ) : p.page === "transactional" ? (
-        <Transactional {...props} tx={p.tx} open={p.open} />
       ) : p.page === "analytics" ? (
         <AnalyticsPage {...props} />
       ) : p.group ? (
@@ -881,81 +868,3 @@ function Audiences({ sb, session, ws, role }: ViewProps) {
 const BLOCKED = "blocked";
 
 type HeldImport = { id: string; list_id: string; people: { email: string }[]; created_at: string };
-
-// Brand -------------------------------------------------------------------------------------------------------------
-
-function Brand(props: ViewProps) {
-  return (
-    <Page
-      title="Brand"
-      actions={
-        <>
-          <Button variant="ghost" onClick={() => props.navigate("emails", "brand/snippets")}>
-            Snippets
-          </Button>
-          <Button variant="ghost" onClick={() => props.navigate("settings", "sending")}>
-            Sending settings
-          </Button>
-        </>
-      }
-    >
-      <div className="mx-auto flex w-full max-w-[880px] flex-col gap-4">
-        <BrandSettings sb={props.sb} session={props.session} ws={props.ws} intro />
-        <Voice {...props} />
-      </div>
-    </Page>
-  );
-}
-
-/** The brand's voice: the brief Tia writes every email and automation from, changed by hand. Saves on leaving the box. */
-function Voice({ sb, ws }: ViewProps) {
-  const kit = useQuery(`brand_voice:${ws.id}`, async () => ((must(await kitsBrandFirst<{ id: string; name: string; brief: string | null }>(sb, ws.id, "id, name, brief, tokens")) ?? [])[0] ?? null));
-  const [text, setText] = useState<string | null>(null);
-  const [state, setState] = useState<"" | "saving" | "saved">("");
-  const [error, setError] = useState("");
-  const k = kit.data;
-  if (kit.error) return <ErrorNote message={kit.error} onRetry={kit.reload} />;
-  if (!k) return null;
-  const value = text ?? k.brief ?? "";
-  const save = async () => {
-    if (text === null || text === (k.brief ?? "")) return;
-    setState("saving");
-    setError("");
-    try {
-      const { error: e } = await sb.rpc("brand_brief_save", { p_ws: ws.id, p_kit: k.id, p_brief: text });
-      if (e) throw dbError(e);
-    } catch (e) {
-      setError(errorText(e));
-      setState("");
-      return;
-    }
-    kit.set((x) => (x ? { ...x, brief: text.trim() || null } : x));
-    setText(null);
-    setState("saved");
-  };
-  return (
-    <div className="flex flex-col gap-2 rounded-lg bg-card p-4 shadow-rest">
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor="brand-voice" className="flex items-center gap-1.5 text-[14px] font-medium text-ink">
-          <AiMark size={13} />
-          Voice
-        </label>
-        <span className="flex-1" />
-        {state ? <span className="text-[12px] text-muted">{state === "saving" ? "Saving…" : "Saved"}</span> : null}
-      </div>
-      <textarea
-        id="brand-voice"
-        value={value}
-        onChange={(e) => {
-          setText(e.target.value.slice(0, 2000));
-          setState("");
-        }}
-        onBlur={() => void save()}
-        rows={4}
-        placeholder="Warm and calm. Short sentences. Speaks to one person by first name. No hype words."
-        className="w-full resize-none rounded-md bg-card px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none"
-      />
-      <ErrorNote message={error} />
-    </div>
-  );
-}

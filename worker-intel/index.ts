@@ -25,25 +25,19 @@ import { meetingWebhook, webhookDeliver, webhookOff } from "./jobs/webhooks.ts";
 import { trackSend } from "./jobs/track.ts";
 import { textSend } from "./jobs/texts.ts";
 import { inviteSend, welcomeSend } from "./jobs/team.ts";
-import { txLimitNote } from "./jobs/txLimit.ts";
 import { ctxFor } from "./jobs/ctx.ts";
 import { appBackfill, appCheckout, movePage, sourceHook } from "./jobs/sources.ts";
 import { recheckDomains } from "./jobs/linkDomains.ts";
 import { recheckTracking } from "./jobs/trackingDomains.ts";
-import { queueRssChecks, rssCheck } from "./jobs/rss.ts";
-import { checkNewsletterDomains } from "./jobs/newsletterDomains.ts";
 import { domainMoves } from "./jobs/domainMoves.ts";
 import { pgRpc } from "./rpc.ts";
 import { runTips, tipsCover } from "../src/lib/tips/send.ts";
 import { abPick } from "./jobs/abPick.ts";
-import { postResend, sendSlot } from "./jobs/postSend.ts";
-import { newsletterNotice, referralSettle } from "./jobs/newsletters.ts";
 import { listCheck } from "./jobs/listCheck.ts";
 import { adsAudienceSync, adsSync } from "./jobs/ads.ts";
 import { systemLookup } from "../src/lib/email/check.ts";
 import { contactsImport, storageFromEnv } from "../src/lib/emails/fileImport.ts";
 import { exportStorageFromEnv, readerExport } from "../src/lib/emails/readerExport.ts";
-import { newsletterCold, newsletterColdDue } from "./jobs/newsletterReaders.ts";
 
 const log = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
 const port = Number(process.env.PORT || 8080);
@@ -80,20 +74,12 @@ const handlers = {
   list_check: listCheck(rpc, { dns: systemLookup() }),
   // Big contact files in Audiences (docs/conversion-layout-plan.md Part 3): read from storage in parts, saved in batches.
   contacts_import: contactsImport(rpc, { storage: storageFromEnv(), dns: systemLookup() }),
-  // Newsletter readers (docs/transactional-newsletter-v4-plan.md K7, K10): the daily cold check and big exports by email.
-  newsletter_cold: newsletterCold(rpc),
+  // Big exports of a segment by email (docs/transactional-newsletter-v4-plan.md K10).
   reader_export: readerExport(rpc, { storage: exportStorageFromEnv(), mailer: meetings.mailer, from: meetings.from }),
   // Ads (docs/conversion-layout-plan.md Part 6): each ad account's numbers daily, and linked lists sent up as audiences.
   ads_sync: adsSync(rpc),
   ads_audience_sync: adsAudienceSync(rpc),
   ab_pick: abPick(rpc),
-  send_slot: sendSlot(rpc),
-  post_resend: postResend(rpc),
-  // RSS to email (docs/transactional-newsletter-v4-plan.md K18): one feed read, its new items kept, due posts made.
-  rss_check: rssCheck(rpc, { mailer: meetings.mailer, from: meetings.from, base: linkBase(), log }),
-  // Newsletters v4 (204): reward, gift, download and trial emails, and referral checks 7 days after each join.
-  newsletter_notice: newsletterNotice(rpc, { base: linkBase() }),
-  referral_settle: referralSettle(rpc),
   // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Settings › Sending offers the move (docs/ses-plan.md).
   domain_check: domainCheck(rpc, resend, undefined, { ses, sesNew: sesMoveOn() }),
   domain_remove: domainRemove(pool, resend, { ses }),
@@ -114,14 +100,12 @@ const handlers = {
   calendar_reconnect: calendarReconnect(rpc, meetings),
   meeting_sync: meetingSync(rpc, { base: meetings.base }),
   meeting_webhook: meetingWebhook(rpc, { base: meetings.base }),
-  // Email, person and newsletter events to the team's endpoints (206, T4), and the email when one turns off.
+  // Events to the team's endpoints (206, T4), and the email when one turns off.
   webhook_deliver: webhookDeliver(rpc, { base: meetings.base }),
   webhook_off_email: webhookOff(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
   track_send: trackSend(rpc, { clean: (ws) => ctxFor(pool, ws) }),
   text_send: textSend(rpc, { base: meetings.base, mailer: meetings.mailer, from: meetings.from }),
   invite_email: inviteSend(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
-  // Transactional sends at 80% and 100% of the month (199, T9): one email to the owners.
-  tx_limit_note: txLimitNote(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
   welcome_email: welcomeSend(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from, covered: (ws) => tipsCover(pool, ws) }),
 };
 const stop = new AbortController();
@@ -216,18 +200,6 @@ const tracking = every("tracking domains", 30 * 60_000, async () => {
   if (n) log("tracking domains checked", { domains: n });
 });
 
-// RSS feeds (K18): every 15 minutes, an rss_check for each feed that's due.
-const rss = every("rss feeds", 15 * 60_000, async () => {
-  const n = await queueRssChecks(rpc);
-  if (n) log("rss feeds queued", { feeds: n });
-});
-
-// Newsletter custom domains (docs/v4-kd.md): pending ones checked every 10 minutes for 48 hours.
-const newsletterDomains = every("newsletter domains", 10 * 60_000, async () => {
-  const r = await checkNewsletterDomains(pool);
-  if (r.checked) log("newsletter domains checked", r);
-});
-
 // Getting-started emails (src/lib/tips/send.ts, docs/getting-started-emails.md): every 15 minutes, one worker at a
 // time (an advisory lock); tips_log stops a second send. TIPS_OFF=1 stops them.
 const tips = every("getting-started emails", 15 * 60_000, async () => {
@@ -235,23 +207,14 @@ const tips = every("getting-started emails", 15 * 60_000, async () => {
   if (r && (r.sent || r.failed)) log("getting-started emails", r);
 });
 
-// Newsletter cold checks (K7): queues each newsletter's daily check; pg_cron does the same where it runs.
-const cold = every("newsletter cold", 60 * 60_000, async () => {
-  const n = await newsletterColdDue(rpc);
-  if (n) log("newsletter cold checks queued", { newsletters: n });
-});
-
 const shutdown = async (sig: string) => {
   log("stopping", { sig });
   stop.abort();
   clearInterval(recover);
   clearInterval(domains);
-  clearInterval(newsletterDomains);
   clearInterval(moves);
   clearInterval(tips);
   clearInterval(tracking);
-  clearInterval(rss);
-  clearInterval(cold);
   await Promise.race([Promise.all(running), new Promise((r) => setTimeout(r, 25_000))]);
   await pool.end().catch(() => {});
   process.exit(0);

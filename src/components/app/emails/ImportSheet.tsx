@@ -5,8 +5,8 @@
 // they agreed to get email. The server cleans the addresses, leaves out repeats and throwaway addresses, and keeps
 // the import in the history (/api/emails/import). A file over 20 MB or 5,000 rows, up to 250 MB, is uploaded in parts
 // and read by a job (docs/conversion-layout-plan.md Part 3): only its first 64 KB is read here, for the columns.
-// v4 K10: a list import also takes tags ("Imported" and the day by default), a newsletter to add people to (with
-// consent), and Blank cells clear fields for the picked columns.
+// v4 K10: a list import also takes tags ("Imported" and the day by default) and Blank cells clear fields for the
+// picked columns.
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useRef, useState } from "react";
@@ -18,9 +18,9 @@ import { tell } from "../Dialogs";
 import { toast } from "../Toaster";
 import { Select } from "../Select";
 import { Sheet } from "../Sheet";
-import { Button, Checkbox, ErrorNote, errorText, Field as Labeled, Input, must, postJson, useQuery } from "../ui";
+import { Button, Checkbox, ErrorNote, errorText, Field as Labeled, Input, must, postJson } from "../ui";
 
-type Result = { added: number; joined?: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
+type Result = { added: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
 const n = (x: number) => x.toLocaleString("en-US");
 const FIELDS = (Object.keys(FIELD_LABEL) as Field[]).map((f) => ({ value: f, label: FIELD_LABEL[f] }));
 /** Files up to this size are read whole here; bigger ones go in parts to the import job. */
@@ -33,11 +33,8 @@ const size = (b: number) => `${(b / MB).toLocaleString("en-US", { maximumFractio
 
 type Picked = { name: string; csv: Csv; fields: Field[]; size: number; rows: number | null; blob: File };
 
-/**
- * With `topic`, the people join that newsletter (Subscribers › Add) and must have agreed to get it. With `sb`, a list
- * import takes big files.
- */
-export function ImportSheet({ session, sb, ws, list, topic, onClose, onDone }: { session: Session; sb?: SupabaseClient; ws: string; list: { id: string; name: string }; topic?: string; onClose: () => void; onDone: () => void }) {
+/** With `sb`, a list import takes big files. */
+export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { session: Session; sb?: SupabaseClient; ws: string; list: { id: string; name: string }; onClose: () => void; onDone: () => void }) {
   const [mode, setMode] = useState<"file" | "paste">("file");
   const [file, setFile] = useState<Picked | null>(null);
   const [sent, setSent] = useState<{ done: number; parts: number } | null>(null);
@@ -45,16 +42,13 @@ export function ImportSheet({ session, sb, ws, list, topic, onClose, onDone }: {
   const [consent, setConsent] = useState(false);
   const [over, setOver] = useState(false);
   const [tagText, setTagText] = useState(() => importTag());
-  const [newsletter, setNewsletter] = useState("");
   const [clearBlank, setClearBlank] = useState(false);
-  const pubs = useQuery(`import_newsletters:${ws}`, async () => (sb && !topic ? (must(await sb.from("publications").select("topic_id, topics(name)").eq("workspace_id", ws)) as unknown as { topic_id: string; topics: { name: string } | null }[]) : []));
-  const newsletters = [{ value: "", label: "No newsletter" }, ...(pubs.data ?? []).map((x) => ({ value: x.topic_id, label: x.topics?.name ?? "Newsletter" }))];
   const tags = cleanTags(tagText.split(","));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
 
-  const bigOk = !!sb && !topic;
+  const bigOk = !!sb;
   const read = (f: File | undefined) => {
     if (!f) return;
     setError("");
@@ -85,9 +79,9 @@ export function ImportSheet({ session, sb, ws, list, topic, onClose, onDone }: {
   const noEmail = !!file && !file.fields.includes("email");
   const big = !!file && bigOk && (file.rows === null || file.rows > MAX_ROWS);
   const tooMany = !!file && !big && (file.rows ?? 0) > MAX_ROWS;
-  const ready = (mode === "file" ? !!file && !noEmail && !tooMany : !!text.trim()) && (!topic || consent) && (!newsletter || consent);
+  const ready = (mode === "file" ? !!file && !noEmail && !tooMany : !!text.trim());
   const clears = clearBlank && mode === "file" && file ? blankClear(file.csv.head, file.fields) : null;
-  const extras = topic ? {} : { tags, newsletter: newsletter || null, blankClears: clears };
+  const extras = { tags, blankClears: clears };
 
   /** A big file: its parts go to storage, then the import job takes it from there. */
   const goBig = async (f: Picked, db: SupabaseClient) => {
@@ -105,7 +99,7 @@ export function ImportSheet({ session, sb, ws, list, topic, onClose, onDone }: {
       await put(i, PART_TRIES);
       setSent({ done: i + 1, parts });
     }, Promise.resolve());
-    must(await db.rpc("contact_file_start", { p_ws: ws, p_id: id, p_list: list.id, p_file_name: f.name, p_size: f.size, p_parts: parts, p_head: f.csv.head, p_fields: f.fields, p_consent: consent, p_tags: tags, p_topic: newsletter || null, p_clear: clears }));
+    must(await db.rpc("contact_file_start", { p_ws: ws, p_id: id, p_list: list.id, p_file_name: f.name, p_size: f.size, p_parts: parts, p_head: f.csv.head, p_fields: f.fields, p_consent: consent, p_tags: tags, p_topic: null, p_clear: clears }));
     toast(`Importing ${f.name}`);
     onDone();
   };
@@ -116,7 +110,7 @@ export function ImportSheet({ session, sb, ws, list, topic, onClose, onDone }: {
     try {
       if (big && file && sb) return await goBig(file, sb);
       const body = mode === "file" && file ? { rows: peopleFrom(file.csv, file.fields), fileName: file.name } : { text };
-      const r = await postJson<Result>(session, "/api/emails/import", topic ? { workspaceId: ws, topicId: topic, consent, ...body } : { workspaceId: ws, listId: list.id, consent, ...body, ...extras });
+      const r = await postJson<Result>(session, "/api/emails/import", { workspaceId: ws, listId: list.id, consent, ...body, ...extras });
       const notes = [
         r.held ? `${n(r.held)} ${r.held === 1 ? "person waits" : "people wait"} for an owner to add them, since they didn't agree to get email.` : "",
         r.skipped ? `${n(r.skipped)} ${r.skipped === 1 ? "row wasn't an email or was a repeat" : "rows weren't emails or were repeats"}.` : "",
@@ -125,9 +119,8 @@ export function ImportSheet({ session, sb, ws, list, topic, onClose, onDone }: {
         r.fixed ? `${n(r.fixed)} misspelled ${r.fixed === 1 ? "domain was" : "domains were"} fixed, like gmial.com to gmail.com.` : "",
         r.shared ? `${n(r.shared)} ${r.shared === 1 ? "is a shared inbox" : "are shared inboxes"}, like info@.` : "",
       ].filter(Boolean);
-      const added = topic ? (r.joined ?? 0) : r.added;
-      if (notes.length) await tell(r.held ? "Waiting for an owner" : `Added ${n(added)}`, notes.join(" "));
-      else toast(`Added ${n(added)}`);
+      if (notes.length) await tell(r.held ? "Waiting for an owner" : `Added ${n(r.added)}`, notes.join(" "));
+      else toast(`Added ${n(r.added)}`);
       onDone();
     } catch (e) {
       setError(errorText(e));
@@ -138,7 +131,7 @@ export function ImportSheet({ session, sb, ws, list, topic, onClose, onDone }: {
 
   return (
     <Sheet
-      title={topic ? `Add to ${list.name}` : `Import to ${list.name}`}
+      title={`Import to ${list.name}`}
       onClose={onClose}
       wide={!!file}
       footer={
@@ -213,29 +206,16 @@ export function ImportSheet({ session, sb, ws, list, topic, onClose, onDone }: {
             </div>
           </>
         )}
-        {topic ? null : (
-          <div className="flex min-w-0 flex-wrap items-end gap-3">
-            <div className="min-w-0 flex-1 basis-[220px]">
-              <Labeled label="Tags">
-                <Input value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder="Comma between tags" />
-              </Labeled>
-            </div>
-            {sb ? (
-              <div className="min-w-0 flex-1 basis-[200px]">
-                <Labeled label="Add to newsletter">
-                  <Select<string> value={newsletter} options={newsletters} onChange={setNewsletter} ariaLabel="Add to newsletter" className="w-full" />
-                </Labeled>
-              </div>
-            ) : null}
-          </div>
-        )}
-        {!topic && mode === "file" && file ? (
+        <Labeled label="Tags">
+          <Input value={tagText} onChange={(e) => setTagText(e.target.value)} placeholder="Comma between tags" />
+        </Labeled>
+        {mode === "file" && file ? (
           <Checkbox on={clearBlank} onChange={setClearBlank}>
             Blank cells clear fields
           </Checkbox>
         ) : null}
         <Checkbox on={consent} onChange={setConsent}>
-          {topic ? `They agreed to get ${list.name}` : "They agreed to get email from us"}
+          They agreed to get email from us
         </Checkbox>
         <ErrorNote message={error || (mode === "file" && noEmail ? "Pick which column holds the email." : mode === "file" && tooMany ? `This file has ${n(file!.rows ?? 0)} rows. Import up to 5,000 at a time.` : "")} />
       </div>

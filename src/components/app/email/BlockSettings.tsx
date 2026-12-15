@@ -4,7 +4,6 @@
 // the picked section's columns, who sees it (a condition) and where (desktop or phones), or, with nothing picked,
 // the email's own settings. Every change is a whole new document through src/lib/design/email/ops.ts.
 
-import { NL_LABEL } from "@/lib/design/email/newsletterBlocks";
 import { useEffect, useRef } from "react";
 import { COND_FIELDS, COND_OPS, PROP_KEYS, SOCIAL_KINDS, type Block, type EmailCond, type EmailDoc, type Section, type SocialKind } from "@/lib/design/email/doc";
 import { cleanHtml } from "@/lib/design/email/html";
@@ -458,23 +457,13 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
         );
       case "html":
         return <AreaIn label="HTML" value={b.html} rows={10} onChange={(v) => set({ html: cleanHtml(v, "block") }, "html")} />;
-      case "newsletter":
-        return (
-          <>
-            {text("Title", "title", b.title)}
-            {b.kind !== "recs" ? <AreaIn label="Text" value={b.text ?? ""} rows={2} onChange={(v) => set({ text: v }, "text")} /> : null}
-            {b.kind === "sponsor" ? image("Logo", "image", b.image) : null}
-            {b.kind === "sponsor" || b.kind === "paywall" ? text("Link", "url", b.url, { placeholder: "https://", mono: true }) : null}
-            {text("Button", "button", b.button)}
-          </>
-        );
       case "widget":
         return <WidgetFields kind={b.kind} value={b.props} onChange={(props) => set({ props }, "props")} />;
     }
   })();
   return (
     <>
-      <Group title={b.type === "newsletter" ? NL_LABEL[b.kind] : b.type === "widget" ? (widgetDef(b.kind)?.label ?? TITLE.widget) : TITLE[b.type]} first>
+      <Group title={b.type === "widget" ? (widgetDef(b.kind)?.label ?? TITLE.widget) : TITLE[b.type]} first>
         {body}
       </Group>
       <Who show={b.showIf} hide={b.hideOn} onShow={(c) => set({ showIf: c })} onHide={(h) => set({ hideOn: h })} />
@@ -500,7 +489,6 @@ const TITLE: Record<Block["type"], string> = {
   signature: "Signature",
   footer: "Footer",
   html: "HTML",
-  newsletter: "Newsletter",
   widget: "Block",
 };
 

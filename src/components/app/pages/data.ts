@@ -15,7 +15,6 @@ export const listKey = (ws: string) => `landing_pages:${ws}`;
 export const pageKey = (id: string) => `landing_page:${id}`;
 export const formsKey = (ws: string) => `landing_forms:${ws}`;
 export const meetingsKey = (ws: string) => `landing_meetings:${ws}`;
-export const signupsKey = (ws: string) => `landing_newsletter_forms:${ws}`;
 
 const LIST_COLS = "id, name, slug, status, visits, signups, updated_at";
 
@@ -36,12 +35,6 @@ export async function fetchForms(sb: SupabaseClient, ws: string): Promise<Pickab
 export async function fetchMeetings(sb: SupabaseClient, ws: string): Promise<Pickable[]> {
   const rows = (must(await sb.from("meeting_types").select("id, name, active").eq("workspace_id", ws).order("name")) ?? []) as { id: string; name: string; active: boolean }[];
   return rows.map((r) => ({ id: r.id, name: r.name, live: r.active }));
-}
-
-/** The workspace's newsletter signup forms (Email › Newsletters › Grow), for the Newsletter signup block. */
-export async function fetchSignupForms(sb: SupabaseClient, ws: string): Promise<Pickable[]> {
-  const rows = (must(await sb.from("newsletter_forms").select("id, name").eq("workspace_id", ws).is("archived_at", null).order("name")) ?? []) as { id: string; name: string }[];
-  return rows.map((r) => ({ id: r.id, name: r.name, live: true }));
 }
 
 type Saved = { id: string; slug: string; updated_at: string };

@@ -75,8 +75,6 @@ import { UserError } from "@/lib/errors";
 export const UNGROUPED = "ungrouped";
 /** The workspace's System emails (docs/system-emails.md): one canvas, "campaigns/group/system". */
 export const SYSTEM_GROUP = "system";
-/** The workspace's transactional emails (docs/audienceful-gaps-plan.md G6): one canvas, "campaigns/group/transactional". */
-export const TX_GROUP = "transactional";
 const PHONE = 390;
 const TONE: Record<string, Tone> = { sent: "green", sending: "amber", scheduled: "sky", paused: "amber", draft: "gray" };
 const LABEL: Record<string, string> = { sent: "Sent", sending: "Sending", testing: "Testing", scheduled: "Scheduled", paused: "Paused", draft: "Draft" };
@@ -128,14 +126,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const auto = !!wfId;
   // The System emails (docs/system-emails.md): one of each, sent for every meeting, so none are added or removed here.
   const sys = groupId === SYSTEM_GROUP;
-  // Transactional emails are added, named and removed on Email › Transactional; here their words change.
-  const tx = groupId === TX_GROUP;
-  const fixed = auto || sys || tx;
-  const FIXED_NOTE = sys
-    ? "System emails are one of each. Change their words here, or turn one off."
-    : tx
-      ? "Add or remove transactional emails on the Transactional page."
-      : "Workflow emails come and go with their steps. Change them in the workflow.";
+  const fixed = auto || sys;
+  const FIXED_NOTE = sys ? "System emails are one of each. Change their words here, or turn one off." : "Workflow emails come and go with their steps. Change them in the workflow.";
   const group = useQuery(
     `email_group:${groupId}`,
     async () =>
@@ -143,8 +135,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         ? { id: UNGROUPED, name: "Ungrouped" }
         : sys
           ? { id: SYSTEM_GROUP, name: "System emails" }
-          : tx
-          ? { id: TX_GROUP, name: "Transactional emails" }
           : wfId
           ? await (async () => {
               const w = must(await sb.from("workflows").select("id, name").eq("id", wfId).eq("workspace_id", ws.id).maybeSingle()) as { id: string; name: string } | null;
@@ -155,8 +145,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   );
   async function loadRows(): Promise<CanvasRow[]> {
     const base = "id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id";
-    // A transactional email's sample event (T5) fills its preview and its Data menu.
-    const cols = sys ? `${base}, system_key, paused_at` : tx ? `${base}, sample_data` : base;
+    const cols = sys ? `${base}, system_key, paused_at` : base;
     const q = sb.from("emails").select(cols).eq("workspace_id", ws.id);
     // A meeting workflow (165): the System emails it sends come first, then any email steps of its own.
     if (wfId) {
@@ -170,8 +159,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     }
     const r = sys
       ? await q.eq("kind", "system").order("group_position")
-      : tx
-      ? await q.eq("kind", "transactional").neq("status", "archived").order("created_at")
       : wfId
       ? await q.eq("kind", "journey").eq("workflow_id", wfId).order("group_position")
       : ungrouped
@@ -433,15 +420,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     else frames.current.delete(id);
     setFrameTick((t) => t + 1);
   }, []);
-  // Typing { or % in a transactional email opens its Data menu (T5).
-  const [dataMenu, setDataMenu] = useState<"person" | "event" | null>(null);
-  const txFields = (id: string | null) => {
-    const r = tx ? list.find((x) => x.id === id) : undefined;
-    return r ? Object.keys(r.sample_data ?? {}).map((k) => ({ tag: `event.${k}`, label: k })) : undefined;
-  };
   // Typing in place (B3): the frame's HTML is held while typing, so the caret stays.
   const typer = useTyping({
-    onTrigger: tx ? setDataMenu : undefined,
     frames,
     doc: () => draftRef.current.latest(),
     apply: (d, merge) => draftRef.current.apply({ doc: d }, merge),
@@ -1039,12 +1019,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             { label: "Code", run: () => setCode({ html: sourceHtml(r, kits.data ?? []), name: r.name }) },
             { label: showResolved ? "Hide resolved comments" : "Show resolved comments", run: () => setShowResolved((v) => !v) },
           ]
-        : auto || tx
+        : auto
         ? [
             { label: "Open in the classic editor", run: () => void saved(id).then(() => setClassic(id)) },
             { label: "Code", run: () => setCode({ html: sourceHtml(r, kits.data ?? []), name: r.name }) },
             { label: showResolved ? "Hide resolved comments" : "Show resolved comments", run: () => setShowResolved((v) => !v) },
-            ...(tx ? [] : [{ label: "Open the workflow", run: () => navigate("emails", `automations/${wfId}`) }]),
+            { label: "Open the workflow", run: () => navigate("emails", `automations/${wfId}`) },
           ]
         : [
             ...(draft ? [{ label: "Rename", run: () => void rename(id) }] : []),
@@ -1501,7 +1481,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                     keyOf(row) && SYSTEM_META[keyOf(row)!].required ? <Badge tone="green">Always on</Badge> : row.paused_at ? <Badge tone="gray">Off</Badge> : <Badge tone="green">On</Badge>
                   ) : auto ? (
                     changedSinceLive(row) ? <Badge tone="violet">Changed since publish</Badge> : null
-                  ) : tx ? null : (
+                  ) : (
                     <Badge tone={TONE[st] ?? "gray"}>{LABEL[st] ?? st}</Badge>
                   )}
                   {row.doc ? <VersionPill sb={sb} ws={ws.id} email={r.id} viewing={viewing?.email === r.id ? viewing.v : null} onHover={(v) => hoverVersion(r.id, v)} onPick={(v) => pickVersion(r.id, v)} /> : null}
@@ -1645,7 +1625,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               const r = rects.find((x) => x.id === editId);
               if (!r) return null;
               const a = toScreen(c, r.x + boxes.picked.x, r.y + boxes.picked.y);
-              return <FormatBar box={{ left: a.x, top: a.y, width: boxes.picked.w * z, height: boxes.picked.h * z }} below={boxes.picked.y * z < 48} mode={typingHere.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} fields={sysFields(editId)} dataFields={txFields(editId)} menu={dataMenu} onMenuDone={() => setDataMenu(null)} />;
+              return <FormatBar box={{ left: a.x, top: a.y, width: boxes.picked.w * z, height: boxes.picked.h * z }} below={boxes.picked.y * z < 48} mode={typingHere.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} fields={sysFields(editId)} />;
             })()
           : null}
         {pickedBox && !drag?.on && !resize ? toolbarFor(pickedBox, c, view) : null}
@@ -1843,11 +1823,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           </div>
           {sys ? (
             <Badge tone="sky">System</Badge>
-          ) : tx ? (
-            <>
-              <Badge tone="sky">Transactional</Badge>
-              <Button onClick={() => navigate("emails", "transactional")}>Back to Transactional</Button>
-            </>
           ) : auto ? (
             <>
               <Badge tone="violet">Workflow</Badge>
@@ -1901,7 +1876,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   panTo(email);
                 }}
                 onFlash={flashEmails}
-                onWrite={sys || tx ? () => say(FIXED_NOTE) : auto ? () => say("New emails in a workflow are new steps. Add them in the workflow.") : writeSeries}
+                onWrite={sys ? () => say(FIXED_NOTE) : auto ? () => say("New emails in a workflow are new steps. Add them in the workflow.") : writeSeries}
               />
             )}
           </LeftPanel>

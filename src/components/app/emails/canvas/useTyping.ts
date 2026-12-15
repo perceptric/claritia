@@ -24,18 +24,16 @@ type Opts = {
   zoom: () => number;
   /** A click inside the frame on another part ends typing and picks that part. */
   onPick: (id: string | null) => void;
-  /** Typing { or % (a transactional email, T5): opens the menu of person fields or event values. */
-  onTrigger?: (kind: "person" | "event") => void;
 };
 
-export function useTyping({ frames, doc, apply, zoom, onPick, onTrigger }: Opts) {
+export function useTyping({ frames, doc, apply, zoom, onPick }: Opts) {
   const [typing, setTyping] = useState<Typing | null>(null);
   const [marks, setMarks] = useState<Marks>(NO_MARKS);
   const [tick, setTick] = useState(0);
   const cur = useRef<{ t: Typing; el: HTMLElement; d: Document; f: HTMLIFrameElement; off: AbortController; run: string; timer: number; range: Range | null; plain: boolean } | null>(null);
-  const opts = useRef({ doc, apply, zoom, onPick, onTrigger });
+  const opts = useRef({ doc, apply, zoom, onPick });
   useEffect(() => {
-    opts.current = { doc, apply, zoom, onPick, onTrigger };
+    opts.current = { doc, apply, zoom, onPick };
   });
 
   const commit = useCallback(() => {
@@ -195,7 +193,6 @@ export function useTyping({ frames, doc, apply, zoom, onPick, onTrigger }: Opts)
         if (e.key === "Enter" && mode === "line") return (e.preventDefault(), end());
         if (e.key === "Enter" && mode === "lines") return (e.preventDefault(), d.execCommand("insertLineBreak", false), changed());
         if (e.key === "Tab") return e.preventDefault();
-        if (!mod && (e.key === "{" || e.key === "%")) opts.current.onTrigger?.(e.key === "{" ? "person" : "event");
         if (mod && e.shiftKey && k === "v") return void (cur.current && (cur.current.plain = true));
         if (mod && e.shiftKey && k === "x") return (e.preventDefault(), exec("strikeThrough"));
         if (mod && k === "k") return (e.preventDefault(), void link());

@@ -15,7 +15,6 @@ import { escapeAttr, escapeText, htmlToText } from "./html.ts";
 import { emailPartsOf, type EmailPartKey } from "./parts.ts";
 import { resolveEmail, type EmailBp, type EmailState } from "./style.ts";
 import { washes } from "./look.ts";
-import { nlHtml, nlText, paywallGate, type Paint } from "./newsletterBlocks.ts";
 import { widgetDef, type WidgetKit } from "./widgets.ts";
 
 export type CompileOpts = {
@@ -51,8 +50,6 @@ type Ctx = {
   opts: CompileOpts;
   rules: { phone: string[]; hover: string[]; dark: string[]; ogsc: string[]; phoneDark: string[] };
   notes: CompileNote[];
-  /** Newsletter blocks around a Paywall line: block id → who sees it (newsletterBlocks.ts). */
-  gate: Map<string, EmailCond>;
 };
 
 // Styles -----------------------------------------------------------------------------------------------------------
@@ -299,27 +296,10 @@ function blockHtml(ctx: Ctx, b: Block, width: number): string {
     }
     case "html":
       return b.html;
-    case "newsletter":
-      return nlHtml(b, paint(ctx, b.id, width));
     case "widget":
       return widgetHtml(ctx, b, width);
   }
 }
-
-const GAP = '<div style="height:12px;line-height:12px;font-size:1px">&nbsp;</div>';
-/** The brand's parts, lent to a newsletter block (newsletterBlocks.ts). */
-function paint(ctx: Ctx, id: string, width: number): Paint {
-  return {
-    button: (label, url) => button(ctx, id, label, url, "left"),
-    title: (t) => textPart(ctx, id, "card-title", escapeText(t)),
-    text: (t) => textPart(ctx, id, "text", escapeText(t), "div", "padding-top:4px;"),
-    muted: (t) => textPart(ctx, id, "muted", escapeText(t), "div", "padding-top:4px;"),
-    card: (inner) => cardBox(style(ctx, id, "card", isMargin), inner),
-    image: (src, alt, url, w) => image(ctx, id, src, alt, Math.min(w, width), url || undefined, "left"),
-    gap: GAP,
-  };
-}
-
 
 const appBase = (opts: CompileOpts) =>
   opts.base ?? (typeof window !== "undefined" ? window.location.origin : (typeof process !== "undefined" && process.env.APP_URL?.trim().replace(/\/+$/, "")) || "https://app.tryclaritia.com");
@@ -411,7 +391,7 @@ function blockRow(ctx: Ctx, b: Block, width: number, mark: (id: string) => strin
   const pad = `${wrapperPadding(outer)}${b.type === "button" || b.type === "meeting" ? `text-align:${align(b.align)};` : ""}`;
   const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td${mark(b.id)}${pad ? ` style="${pad}"` : ""}>${inner}</td></tr></table>`;
   const cell = hasWebVersion(b) && !ctx.opts.preview ? `${WEB_OPEN(b.id)}${table}${WEB_CLOSE}` : table;
-  return conditional(conditional(visibility(cell, b.hideOn), b.showIf), ctx.gate.get(b.id));
+  return conditional(visibility(cell, b.hideOn), b.showIf);
 }
 
 // The whole email ----------------------------------------------------------------------------------------------------
@@ -429,7 +409,7 @@ export function compileEmail(system: DesignSystem, given: EmailDoc, opts: Compil
   if (!vars.has("accent-dark")) vars.set("accent-dark", { id: "accent-dark", name: "Accent, dark", kind: "color", value: w.accentDark });
   if (!vars.has("button-bg-dark")) vars.set("button-bg-dark", { id: "button-bg-dark", name: "Button, dark", kind: "color", value: w.buttonBgDark });
   if (!vars.has("button-text-dark")) vars.set("button-text-dark", { id: "button-text-dark", name: "Button text, dark", kind: "color", value: w.buttonTextDark });
-  const ctx: Ctx = { system, doc, vars, opts, rules: { phone: [], hover: [], dark: [], ogsc: [], phoneDark: [] }, notes: [], gate: paywallGate(doc) };
+  const ctx: Ctx = { system, doc, vars, opts, rules: { phone: [], hover: [], dark: [], ogsc: [], phoneDark: [] }, notes: [] };
   const width = doc.settings.width;
   const body = style(ctx, "email", "body", isMargin);
   const content = style(ctx, "email", "content", isMargin);
@@ -517,8 +497,6 @@ export function blockText(b: Block): string {
       return [b.text, b.address ?? "{{company_address}}", "Unsubscribe: {{unsubscribe_url}}"].filter(Boolean).join("\n");
     case "html":
       return htmlToText(b.html);
-    case "newsletter":
-      return nlText(b);
     case "widget":
       return widgetText(b);
   }
@@ -527,13 +505,12 @@ export function blockText(b: Block): string {
 /** The plain text version: every block's words in order, with the same conditions. */
 export function emailText(doc: EmailDoc): string {
   const out: string[] = [];
-  const gate = paywallGate(doc);
   for (const s of doc.sections) {
     const parts: string[] = [];
     for (const c of s.columns)
       for (const b of c.blocks) {
         const t = blockText(b).trim();
-        if (t) parts.push(conditional(conditional(t, b.showIf), gate.get(b.id)));
+        if (t) parts.push(conditional(t, b.showIf));
       }
     if (parts.length) out.push(s.showIf ? `${IF_OPEN(s.showIf)}${parts.join("\n\n")}${IF_CLOSE}` : parts.join("\n\n"));
   }

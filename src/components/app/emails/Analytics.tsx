@@ -9,8 +9,7 @@ import { entryOf } from "@/lib/sources/catalog";
 import { StatCards, type StatCard } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
 import { Button, ErrorNote, Loading, must, Page, Segmented, useQuery, type ViewProps } from "../ui";
-import { SubscriberChart } from "./NewsletterChart";
-import { Card } from "./newsletterParts";
+import { SubscriberChart } from "./SubscriberChart";
 
 type Counts = { sent: number; opened: number; clicked: number };
 export type Analytics = {
@@ -69,7 +68,7 @@ export function AnalyticsPage(props: ViewProps) {
           title={"See if your email is working.\nOpens, clicks and list growth show here once you send."}
           sketch="cards"
           action={
-            <Button onClick={() => navigate("emails", "newsletters")}>Start a newsletter</Button>
+            <Button onClick={() => navigate("emails", "campaigns")}>Start a campaign</Button>
           }
         />
       ) : (
@@ -179,5 +178,17 @@ function Bars({ rows }: { rows: { key: string; name: string; n: number }[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+function Card({ title, aside, children }: { title: React.ReactNode; aside?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-5 shadow-rest">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[13.5px] font-medium text-ink">{title}</h3>
+        {aside}
+      </div>
+      {children}
+    </section>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { BillingSettings } from "./BillingSettings";
-import { BrandSettings } from "./BrandSettings";
+import { BrandSettings, BrandVoice } from "./BrandSettings";
 import { LinkDomainSettings } from "./LinkDomainSettings";
 import { useEffect, useState } from "react";
 import { LogOut, Settings } from "../../Icons";
@@ -218,7 +218,12 @@ export function SettingsView({
       </Panel>
     ),
     keys: <KeysPanel sb={sb} session={session} ws={ws} />,
-    brand: <BrandSettings sb={sb} session={session} ws={ws} />,
+    brand: (
+      <div className="flex flex-col gap-5">
+        <BrandSettings sb={sb} session={session} ws={ws} />
+        <BrandVoice sb={sb} ws={ws} />
+      </div>
+    ),
     link_domain: <LinkDomainSettings session={session} ws={ws} role={role} />,
     billing: <BillingSettings sb={sb} session={session} ws={ws} role={role} />,
     profile: (

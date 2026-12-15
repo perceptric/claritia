@@ -11,9 +11,6 @@ import { warmDays } from "./warm.ts";
 import { buildForSend, emailChatParts, emailChatTurn } from "./server.ts";
 import { isUuid } from "../uuid.ts";
 import { dbError } from "../errors.ts";
-import { addWebLink, issueUrl } from "../newsletters/archive.ts";
-import { sendTransactional, TxError } from "./transactional.ts";
-import { approvalText, askApproval, getSend, listSends, previewTx, sendTestTx } from "./mcpSends.ts";
 
 // Emails on the MCP server (docs/email-studio-plan.md Part 9), so ChatGPT, Claude and other agents can write a
 // campaign with Tia, test it, schedule it and read what it led to. The same rules as the app: drafts change, sent
@@ -188,11 +185,8 @@ export const emailTools: Tool<ApiCaller>[] = [
       if (stop) throw new ToolError(stop === "confirm" ? `This goes to ${ready.toLocaleString("en-US")} people, so a person confirms it in the app: ${studio(d.id)}` : stop);
       const why = readyProblem(await sendReady(ctx.sb, ctx.workspaceId));
       if (why) throw new ToolError(why);
-      const made = await buildForSend(ctx.sb, ctx.workspaceId, readEmailDoc(d.doc ?? {}, { allowHtml: true }), { subject: d.subject });
-      if ("error" in made) throw new ToolError(made.error);
-      // A newsletter issue carries its "View in browser" link (docs/newsletter-plan.md N2).
-      const slug = topic ? ((await ctx.sb.rpc("newsletter_slug_for", { p_ws: ctx.workspaceId, p_topic: topic })).data as string | null) : null;
-      const built = slug ? { ...made, html: addWebLink(made.html, issueUrl(APP_URL, slug, d.subject ?? "", d.id)) } : made;
+      const built = await buildForSend(ctx.sb, ctx.workspaceId, readEmailDoc(d.doc ?? {}, { allowHtml: true }), { subject: d.subject });
+      if ("error" in built) throw new ToolError(built.error);
       const ab = abOf(args.ab, built);
       const { data, error } = await ctx.sb.rpc("email_campaign_send", {
         p_ws: ctx.workspaceId,
@@ -206,32 +200,6 @@ export const emailTools: Tool<ApiCaller>[] = [
       const warm = warmDays(ready, warmInfo, when.at ? Date.parse(when.at) : Date.now());
       const spread = warm.days > 1 && warmInfo ? ` It goes out over ${warm.days} days, until ${warm.last.toISOString().slice(0, 10)}, while ${warmInfo.domain} warms up.` : "";
       return { text: `${d.name}: ${r.status === "scheduled" ? `scheduled for ${when.at}` : "sending now"} to ${r.queued.toLocaleString("en-US")} people (${ready.toLocaleString("en-US")} ready; the rest are held back by consent or unsubscribes when it goes).${spread}${r.test ? ` ${r.test.toLocaleString("en-US")} get the A/B test first; the winner goes to the rest after the wait.` : ""}\n${APP_URL}/emails`, data: r };
-    },
-  },
-  {
-    name: "send_email",
-    title: "Send a transactional email",
-    description:
-      "Send one transactional email (a receipt, a reset link, a welcome) to one address, now. email is the ID shown on Email › Transactional; data fills its {{fields}}; idempotency_key makes a repeat send nothing. Not for campaigns or newsletters: use schedule_campaign.",
-    inputSchema: {
-      type: "object",
-      properties: { email: { type: "string" }, to: { type: "string" }, data: { type: "object" }, idempotency_key: { type: "string" } },
-      required: ["email", "to"],
-    },
-    async run(ctx, args) {
-      try {
-        // An agent with no person behind it asks first (T12): a preview and a link that sends it once approved.
-        if (!ctx.userId) {
-          const a = await askApproval(ctx.sb, ctx.workspaceId, ctx.keyId, APP_URL, "send_email", args);
-          return { text: approvalText("send_email", a.preview, a.url), data: { approval: a.url, preview: a.preview } };
-        }
-        const r = await sendTransactional(ctx.sb, ctx.workspaceId, { email: args.email, to: args.to, data: args.data, key: args.idempotency_key });
-        const line = r.status === "skipped" ? "Not sent: this address bounced, complained or was blocked." : r.repeat ? "Already sent with this key; nothing new went out." : "Queued.";
-        return { text: `${line} Send ${r.id}.\n${APP_URL}/emails/transactional/logs`, data: r };
-      } catch (e) {
-        if (e instanceof TxError) throw new ToolError(e.message);
-        throw e;
-      }
     },
   },
   {
@@ -252,75 +220,7 @@ export const emailTools: Tool<ApiCaller>[] = [
       };
     },
   },
-  ...txTools(),
 ];
-
-/** Transactional emails for agents (docs/transactional-newsletter-v4-plan.md T12). TxError becomes the tool's error. */
-function txTools(): Tool<ApiCaller>[] {
-  const told = async <T,>(f: () => Promise<T>): Promise<T> => {
-    try {
-      return await f();
-    } catch (e) {
-      if (e instanceof TxError) throw new ToolError(e.message);
-      throw e;
-    }
-  };
-  return [
-    {
-      name: "preview_email",
-      title: "Preview a transactional email",
-      description: "The transactional email as it would go with this data: subject, preview text and plain text, the fields it still needs, and a link to it in the app. data defaults to the email's sample event.",
-      inputSchema: { type: "object", properties: { email: { type: "string" }, data: { type: "object" } }, required: ["email"] },
-      readOnly: true,
-      run: (ctx, args) =>
-        told(async () => {
-          const p = await previewTx(ctx.sb, ctx.workspaceId, args.email, args.data);
-          const missing = p.missing.length ? `\nMissing data: ${p.missing.join(", ")}.` : "";
-          return { text: `Subject: ${p.subject}\nPreview: ${p.preheader}\n\n${p.text}${missing}\n${APP_URL}/emails/transactional`, data: { email: p.email, subject: p.subject, preheader: p.preheader, text: p.text, missing: p.missing } };
-        }),
-    },
-    {
-      name: "list_sends",
-      title: "List transactional sends",
-      description: "The newest transactional sends, with each one's status. Filter by email ID, to address or status (queued, sent, delivered, bounced, complained, failed, skipped). limit is 1 to 100, 20 by default.",
-      inputSchema: { type: "object", properties: { email: { type: "string" }, to: { type: "string" }, status: { type: "string" }, limit: { type: "number" } } },
-      readOnly: true,
-      run: (ctx, args) =>
-        told(async () => {
-          const rows = await listSends(ctx.sb, ctx.workspaceId, args);
-          return { text: rows.length ? rows.map((r) => `${r.id} ${r.email ?? ""} to ${r.to}: ${r.status}${r.reason ? ` (${r.reason})` : ""}, ${r.created_at}`).join("\n") : "No sends.", data: rows };
-        }),
-    },
-    {
-      name: "get_send",
-      title: "Get one send",
-      description: "One transactional send by its id: status, why it wasn't sent, and when it was sent, delivered, opened and clicked.",
-      inputSchema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] },
-      readOnly: true,
-      run: (ctx, args) =>
-        told(async () => {
-          const s = await getSend(ctx.sb, ctx.workspaceId, typeof args.id === "string" ? args.id : "");
-          if (!s) throw new ToolError("Send not found.");
-          return { text: `${s.id} ${s.email ?? ""} to ${s.to}: ${s.status}${s.reason ? ` (${s.reason})` : ""}.\n${APP_URL}/emails/transactional/logs/${s.id}`, data: s };
-        }),
-    },
-    {
-      name: "send_test_email",
-      title: "Send a test of a transactional email",
-      description: "Send a test of one transactional email to up to 5 addresses. data defaults to the email's sample event. Waits for approval in the app unless a person is asking.",
-      inputSchema: { type: "object", properties: { email: { type: "string" }, to: { type: "array", items: { type: "string" } }, data: { type: "object" } }, required: ["email", "to"] },
-      run: (ctx, args) =>
-        told(async () => {
-          if (!ctx.userId) {
-            const a = await askApproval(ctx.sb, ctx.workspaceId, ctx.keyId, APP_URL, "send_test_email", args);
-            return { text: approvalText("send_test_email", a.preview, a.url), data: { approval: a.url, preview: a.preview } };
-          }
-          const sent = await sendTestTx(ctx.sb, ctx.workspaceId, { email: args.email, to: args.to, data: args.data });
-          return { text: `Test sent to ${sent.length} ${sent.length === 1 ? "address" : "addresses"}.\n${APP_URL}/emails/transactional/logs`, data: sent };
-        }),
-    },
-  ];
-}
 
 const AB_MAX_SUBJECTS = 3;
 const AB_SUBJECT_MAX = 300;

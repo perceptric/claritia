@@ -1,10 +1,10 @@
 // Stage T-B on a real database (supabase/migrations/206_webhooks_logs_events.sql, worker-intel/jobs/webhooks.ts):
 // a flaky endpoint that fails 3 times then answers is sent once in the end; 20 failures in a row or a 410 turn an
-// endpoint off and email its owner; email, person and newsletter events reach the endpoints that want them;
-// "Transactional only" leaves campaign emails out; an API event starts its workflow once, and a repeat key starts
-// nothing; the request log and MCP approvals work once.
+// endpoint off and email its owner; person events reach the endpoints that want them; an API event starts its
+// workflow once, and a repeat key starts nothing; the request log works. The email and newsletter event tests and the
+// MCP approvals went with Transactional and Newsletters.
 import assert from "node:assert/strict";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import pg from "pg";
 import { sealEndpoint } from "../../src/lib/meetings/webhooks.ts";
@@ -23,7 +23,6 @@ const KEY = "k".repeat(40);
 const PUBLIC = async () => [{ address: "93.184.216.34", family: 4 }];
 const FAILS_TO_OFF = 20;
 const hex = (n: number) => randomUUID().replace(/-/g, "").repeat(2).slice(0, n);
-const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** A fetcher that answers each call with the next status, then 200. */
 const net = (...codes: number[]) => {
@@ -46,20 +45,12 @@ async function setup() {
 }
 type S = Awaited<ReturnType<typeof setup>>;
 
-async function endpoint(s: S, events: string[], o: { txOnly?: boolean } = {}) {
+async function endpoint(s: S, events: string[]) {
   const e = sealEndpoint("https://hooks.example.com/in", "whsec_test", KEY);
   const id = (await q(`select webhook_save($1, null, $2, $3, $4, $5, '', true, $6) id`, [s.ws, e.host, e.sealed, e.hint, events, s.user]))[0].id as string;
-  if (o.txOnly === false) await q(`select webhook_tx_only($1, $2, false)`, [s.ws, id]);
   return id;
 }
 const sends = (ep: string) => q(`select id, event, status, attempts, code, body, answer_head from webhook_deliveries where endpoint_id = $1 order by created_at`, [ep]);
-
-async function emailOf(ws: string, kind: "transactional" | "broadcast") {
-  return (await q(`insert into emails (workspace_id, name, kind, subject, html, text, status, slug) values ($1, 'Receipt', $2, 'Hi', '<p>Hi</p>', 'Hi', 'draft', $3) returning id`, [ws, kind, kind === "transactional" ? `r${hex(6)}` : null]))[0].id as string;
-}
-async function message(ws: string, email: string) {
-  return (await q(`insert into email_messages (workspace_id, email_id, to_email, status, dedupe) values ($1, $2, 'ana@example.com', 'queued', $3) returning id`, [ws, email, randomUUID()]))[0].id as string;
-}
 
 test("flaky: an endpoint that fails 3 times then answers gets the send once, with the same bytes each try", async () => {
   const s = await setup();
@@ -119,43 +110,15 @@ test("a 410 turns an endpoint off at once and later sends are not tried", async 
   assert.equal((await sends(ep))[1].status, "failed");
 });
 
-test("email events: each status change once; Transactional only leaves campaigns out; bot opens send nothing", async () => {
+test("person events", async () => {
   const s = await setup();
-  const events = ["email.sent", "email.delivered", "email.opened", "email.clicked", "email.bounced"];
-  const txOnly = await endpoint(s, events);
-  const every = await endpoint(s, events, { txOnly: false });
-  const tx = await message(s.ws, await emailOf(s.ws, "transactional"));
-  const camp = await message(s.ws, await emailOf(s.ws, "broadcast"));
-  for (const m of [tx, camp]) {
-    await q(`update email_messages set status = 'sent', sent_at = now() where id = $1`, [m]);
-    await q(`update email_messages set status = 'delivered', delivered_at = now() where id = $1`, [m]);
-    await q(`update email_messages set status = 'delivered' where id = $1`, [m]);
-  }
-  await q(`update email_messages set first_open_at = now(), bot_open = true where id = $1`, [camp]);
-  await q(`update email_messages set first_open_at = now(), first_click_at = now() where id = $1`, [tx]);
-  const a = await sends(txOnly);
-  // An open and a click in one update are written in the same moment, so the order between them is not fixed.
-  assert.deepEqual(a.map((d) => d.event).sort(), ["email.clicked", "email.delivered", "email.opened", "email.sent"]);
-  const sent = a.find((d) => d.event === "email.sent")!;
-  assert.equal(sent.body.data.transactional, true);
-  assert.equal(sent.body.data.id, tx);
-  assert.match(sent.body.id, /^evt_[0-9a-f]{32}$/);
-  const b = await sends(every);
-  assert.deepEqual(b.map((d) => d.event).sort(), ["email.clicked", "email.delivered", "email.delivered", "email.opened", "email.sent", "email.sent"]);
-});
-
-test("person and newsletter events", async () => {
-  const s = await setup();
-  const ep = await endpoint(s, ["person.created", "person.updated", "person.unsubscribed", "newsletter.subscribed", "newsletter.unsubscribed"]);
+  const ep = await endpoint(s, ["person.created", "person.updated", "person.unsubscribed"]);
   const c = (await q(`insert into contacts (workspace_id, email, email_clean, source) values ($1, 'ana@example.com', 'ana@example.com', 'api') returning id`, [s.ws]))[0].id as string;
   await q(`update contacts set first_name = 'Ana' where id = $1`, [c]);
   await q(`insert into suppressions (workspace_id, email_clean, reason, source) values ($1, 'ana@example.com', 'unsubscribed', 'link')`, [s.ws]);
   await q(`insert into suppressions (workspace_id, email_clean, reason, source) values ($1, 'other@example.com', 'bounced', 'resend')`, [s.ws]);
-  const topic = (await q(`insert into topics (workspace_id, name) values ($1, 'Weekly') returning id`, [s.ws]))[0].id as string;
-  await q(`insert into subscriptions (workspace_id, contact_id, topic_id, status) values ($1, $2, $3, 'subscribed')`, [s.ws, c, topic]);
-  await q(`update subscriptions set status = 'unsubscribed' where contact_id = $1 and topic_id = $2`, [c, topic]);
   const got = (await sends(ep)).map((d) => d.event);
-  assert.deepEqual(got, ["person.created", "person.updated", "person.unsubscribed", "newsletter.subscribed", "newsletter.unsubscribed"]);
+  assert.deepEqual(got, ["person.created", "person.updated", "person.unsubscribed"]);
   assert.equal((await sends(ep))[1].body.data.first_name, "Ana");
 });
 
@@ -212,20 +175,3 @@ test("the request log: a call by key hash is kept and read a page at a time; oth
   assert.ok((await q(`select last_used_at from api_keys where id = $1`, [key]))[0].last_used_at);
 });
 
-test("an MCP approval is read by a member, taken once, before it runs out", async () => {
-  const s = await setup();
-  const stranger = await setup();
-  const key = (await q(`insert into api_keys (workspace_id, name, prefix, key_hash) values ($1, 'Claude', 'clr_abcd', $2) returning id`, [s.ws, hex(64)]))[0].id as string;
-  const token = hex(32);
-  await q(`select mcp_approval_add($1, $2, $3, 'send_email', '{"email":"receipt","to":"ana@example.com"}', '{"subject":"Hi"}')`, [s.ws, key, sha(token)]);
-  const read = (await q(`select mcp_approval_read($1) a`, [sha(token)]))[0].a;
-  assert.equal(read.tool, "send_email");
-  assert.equal(read.key_name, "Claude");
-  assert.equal((await q(`select mcp_approval_take($1, $2) a`, [sha(token), stranger.user]))[0].a, null, "someone outside the workspace can't");
-  const took = await Promise.all([q(`select mcp_approval_take($1, $2) a`, [sha(token), s.user]), q(`select mcp_approval_take($1, $2) a`, [sha(token), s.user])]);
-  assert.equal(took.filter((r) => r[0].a).length, 1, "two clicks at once send once");
-  const late = hex(32);
-  await q(`select mcp_approval_add($1, $2, $3, 'send_test_email', '{}', '{}')`, [s.ws, key, sha(late)]);
-  await q(`update mcp_approvals set expires_at = now() - interval '1 minute' where token_hash = $1`, [sha(late)]);
-  assert.equal((await q(`select mcp_approval_take($1, $2) a`, [sha(late), s.user]))[0].a, null);
-});

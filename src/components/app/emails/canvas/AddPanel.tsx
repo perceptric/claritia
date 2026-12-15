@@ -84,7 +84,7 @@ export function AddTiles({ components, onAdd, onPress }: { components: { id: str
       {group("Basics", BASICS)}
       {group("Columns", COLUMNS)}
       {group("More", MORE)}
-      {group("Newsletter", WIDGET_ITEMS)}
+      {group("More", WIDGET_ITEMS)}
       {components.length ? group("Components", components.map((c) => ({ kind: "component" as const, key: `cmp:${c.id}`, label: c.name, componentId: c.id }))) : null}
     </div>
   );
