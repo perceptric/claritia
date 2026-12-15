@@ -381,20 +381,20 @@ export function WorkflowEditor({
       <IconButton label="Versions" onClick={() => setPanel("versions")}>
         <History size={14} />
       </IconButton>
-      <Button variant="ghost" size="sm" aria-pressed={panel === "try"} onClick={() => setPanel("try")}>
-        <Play size={12} /> Test
+      <Button variant="ghost" aria-pressed={panel === "try"} onClick={() => setPanel("try")}>
+        <Play size={13} /> Test
       </Button>
       {status === "live" && !required ? (
-        <Button variant="ghost" size="sm" onClick={() => void setStatus("paused")}>
+        <Button variant="ghost" onClick={() => void setStatus("paused")}>
           Pause
         </Button>
       ) : status === "paused" ? (
-        <Button variant="ghost" size="sm" onClick={() => void setStatus("live")}>
+        <Button variant="ghost" onClick={() => void setStatus("live")}>
           Resume
         </Button>
       ) : null}
       <span title={probs.length ? `${probs.length} to fix` : undefined}>
-        <Button size="sm" disabled={!!probs.length || !changed || !!viewing} onClick={() => void openPublish()}>
+        <Button disabled={!!probs.length || !changed || !!viewing} onClick={() => void openPublish()}>
           Publish
         </Button>
       </span>

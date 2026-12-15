@@ -198,7 +198,8 @@ try {
   if (shots) await mf.screenshot({ path: `${shots}/automation-meeting.png` });
   await mf.close();
 
-  // Workflows' first screen (docs/workflows-plan.md, Part B): folders, then a folder's workflows, then one workflow.
+  // Workflows' first screen (docs/redesign-plan.md R2): every workflow in a table under its folder's line, then a
+  // folder's workflows, then one workflow.
   const hm = await ctx.newPage();
   hm.on("pageerror", (e) => check(false, `no page errors (${e.message})`));
   await hm.goto(`${base}/?view=home`);
@@ -207,7 +208,7 @@ try {
   const folderCards = await hm.locator("[data-folder]").allInnerTexts();
   check(folderCards.length === 2 && folderCards[0]!.includes("Meetings") && folderCards[0]!.includes("3") && folderCards[1]!.includes("Forms"), `Workflows opens on its folders (${folderCards.map((t) => t.replace(/\s+/g, " ")).join(" / ")})`);
   check((await hm.getByRole("button", { name: "New folder" }).count()) >= 1 && (await hm.getByRole("button", { name: "New workflow" }).count()) >= 1, "with New folder and New workflow");
-  check((await hm.locator("[data-folder] iframe").count()) >= 1, "a folder card shows its emails");
+  check((await hm.getByRole("tab", { name: /^Live/ }).count()) === 1 && (await hm.locator("[data-workflow]").count()) === 4, "every workflow in one table, under its folder, with tabs");
   if (shots) await hm.screenshot({ path: `${shots}/workflows-folders.png` });
   await hm.locator("[data-folder]").first().click();
   await hm.locator("[data-workflow]").first().waitFor();

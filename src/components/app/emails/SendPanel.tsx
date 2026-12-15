@@ -177,9 +177,9 @@ export function SendPanel({
     />
   );
   const option = (k: When, title: string, body: React.ReactNode) => (
-    <div role="radio" tabIndex={0} aria-checked={when === k} onClick={() => setWhen(k)} onKeyDown={(e) => (e.key === " " || e.key === "Enter") && e.target === e.currentTarget && (e.preventDefault(), setWhen(k))} className={`flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2.5 transition-colors duration-[140ms] ${when === k ? "bg-signal-pale shadow-[0_0_0_1px_var(--color-signal-soft)]" : "hover:bg-hover"}`}>
-      <span aria-hidden="true" className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full ${when === k ? "shadow-[inset_0_0_0_1.5px_var(--color-signal)]" : "shadow-[inset_0_0_0_1.5px_var(--color-faint)]"}`}>
-        {when === k ? <span className="size-2 rounded-full bg-signal" /> : null}
+    <div role="radio" tabIndex={0} aria-checked={when === k} onClick={() => setWhen(k)} onKeyDown={(e) => (e.key === " " || e.key === "Enter") && e.target === e.currentTarget && (e.preventDefault(), setWhen(k))} className={`flex cursor-pointer items-start gap-2.5 rounded-lg px-3 py-2.5 transition-colors duration-[140ms] ${when === k ? "bg-paper shadow-[0_0_0_1px_var(--color-line-strong)]" : "hover:bg-hover"}`}>
+      <span aria-hidden="true" className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full ${when === k ? "shadow-[inset_0_0_0_1.5px_var(--color-brand)]" : "shadow-[inset_0_0_0_1.5px_var(--color-faint)]"}`}>
+        {when === k ? <span className="size-2 rounded-full bg-brand" /> : null}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <span className="font-medium text-ink">{title}</span>
@@ -248,7 +248,7 @@ export function SendPanel({
               </span>
             </div>
             <div aria-label="In the inbox" className="flex items-start gap-2.5 rounded-[10px] bg-card px-3 py-2.5 shadow-rest">
-              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-signal-soft text-[12px] font-semibold text-signal-text">
+              <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-paper-deep text-[12px] font-semibold text-body">
                 {(fromName.trim()[0] ?? "?").toUpperCase()}
               </span>
               <span className="flex min-w-0 flex-col">
