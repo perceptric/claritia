@@ -7,7 +7,6 @@
 // Sending campaigns and results by meetings and forms come in later parts.
 
 import { useState } from "react";
-import { newBlock, newSection, readEmailDoc, type EmailDoc } from "@/lib/design/email/doc";
 import { emailsPage, EMAILS_TABS } from "@/lib/nav";
 import { Branch, Plus, Trash } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
@@ -23,13 +22,12 @@ import { AudienceSetup } from "./AudienceSetup";
 import { CheckTag, ListCheckBar } from "./ListCheck";
 import { ColumnsMenu, EditCell, PersonSheet, useColumns, type EditField, type PersonRow } from "./AudienceTable";
 import { EmailCanvasPage, UNGROUPED } from "./canvas/EmailCanvasPage";
-import { GroupCards, type GroupShow } from "./canvas/GroupCards";
+import { Campaigns, CAMPAIGN_LABEL, CAMPAIGN_TONE, type Campaign } from "./Campaigns";
 import { WorkflowsView } from "../workflows/WorkflowsView";
 import { AnalyticsPage } from "./Analytics";
 import { Blocked } from "./Blocked";
 import { isRoleAddress } from "@/lib/emails/role";
-import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Section, Segmented, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
-import { dbError } from "@/lib/errors";
+import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Section, Td, Th, timeAgo, useQuery, type Tone, type ViewProps } from "../ui";
 
 export function EmailsView(props: ViewProps) {
   const p = emailsPage(props.id);
@@ -58,224 +56,6 @@ export function EmailsView(props: ViewProps) {
 const n = (x: number) => x.toLocaleString("en-US");
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 1000) / 10}%` : "");
 
-// Campaigns ---------------------------------------------------------------------------------------------------------
-
-type Campaign = { id: string; name: string; subject: string; status: string; updated_at: string; first_sent: string | null; recipients: number; sent: number; delivered: number; clicked: number; unsubscribed: number; bounced: number; complained: number; send_at: string | null; waiting: number; opened: number; meetings: number; forms: number; ab?: { pick_at?: string; winner?: string; by?: string } | null };
-const CAMPAIGN_TONE: Record<string, Tone> = { sent: "green", sending: "amber", testing: "amber", scheduled: "sky", paused: "amber", draft: "gray" };
-const CAMPAIGN_LABEL: Record<string, string> = { sent: "Sent", sending: "Sending", testing: "Testing", scheduled: "Scheduled", paused: "Paused", draft: "Draft" };
-const whenWords = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-
-/** A new email: only the footer, so Tia can start it from any template without asking first. */
-const blankDoc = (): EmailDoc => ({ ...readEmailDoc({}), sections: [newSection([newBlock("footer")])] });
-
-const VIEW_KEY = "claritia:campaigns-view";
-
-function Campaigns({ sb, session, ws, navigate }: ViewProps) {
-  const list = useQuery(`email_campaigns:${ws.id}`, async () => (must(await sb.rpc("email_campaigns", { p_ws: ws.id })) ?? []) as Campaign[]);
-  // Groups (cards) or List (every campaign), remembered on this computer (docs/email-canvas-b5.md section 6.1).
-  const [view, setViewRaw] = useState<"groups" | "list">(() => {
-    try {
-      return typeof window !== "undefined" && window.localStorage.getItem(VIEW_KEY) === "list" ? "list" : "groups";
-    } catch {
-      return "groups";
-    }
-  });
-  const setView = (v: "groups" | "list") => {
-    setViewRaw(v);
-    try {
-      window.localStorage.setItem(VIEW_KEY, v);
-    } catch {
-      /* private window: just not remembered */
-    }
-  };
-  // Each campaign's group, for the List's Group column.
-  const placed = useQuery(view === "list" ? `email_group_of:${ws.id}` : null, async () => {
-    const [es, gs] = await Promise.all([
-      sb.from("emails").select("id, group_id").eq("workspace_id", ws.id).eq("kind", "broadcast").not("group_id", "is", null),
-      sb.from("email_groups").select("id, name").eq("workspace_id", ws.id),
-    ]);
-    const names = new Map(((must(gs) ?? []) as { id: string; name: string }[]).map((g) => [g.id, g.name]));
-    return Object.fromEntries(((must(es) ?? []) as { id: string; group_id: string }[]).map((e) => [e.id, names.get(e.group_id) ?? ""]));
-  });
-  // Campaigns, Automations or All (docs/email-unify-plan.md, E3). The page is Email › Campaigns, so it opens on
-  // campaigns; workflow emails have their own item (docs/conversion-layout-plan.md Part 4).
-  const [show, setShow] = useState<GroupShow>("campaigns");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const create = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const id = must(await sb.rpc("email_draft_save", { p_ws: ws.id, p_id: null, p_name: "Untitled email", p_subject: "", p_preheader: "", p_doc: blankDoc() })) as string;
-      invalidate(`email_campaigns:${ws.id}`);
-      navigate("emails", `campaigns/${id}`);
-    } catch (e) {
-      setError(errorText(e));
-      setBusy(false);
-    }
-  };
-  const remove = async (c: Campaign) => {
-    if (!(await askConfirm(`Delete ${c.name}?`, { ok: "Delete", danger: true }))) return;
-    try {
-      await list.mutate((l) => l.filter((x) => x.id !== c.id), async () => {
-        must(await sb.rpc("email_draft_delete", { p_ws: ws.id, p_id: c.id }));
-      });
-    } catch (e) {
-      setError(errorText(e));
-    }
-  };
-  // Pause, Resume and Cancel act at once; the list reads again after.
-  const act = async (fn: "pause" | "resume" | "cancel", c: Campaign) => {
-    if (fn === "cancel" && !(await askConfirm(`Cancel ${c.name}?`, { body: "It goes back to a draft and nobody gets it.", ok: "Cancel sending", danger: true }))) return;
-    setError("");
-    try {
-      const r = fn === "cancel" ? await sb.rpc("email_campaign_cancel", { p_ws: ws.id, p_email: c.id }) : await sb.rpc("email_campaign_pause", { p_ws: ws.id, p_email: c.id, p_pause: fn === "pause" });
-      if (r.error) setError(errorText(dbError(r.error)));
-    } catch (e) {
-      setError(errorText(e));
-    }
-    void list.reload();
-  };
-  const newGroup = async () => {
-    setError("");
-    try {
-      const name = (await askText("Name the group", { placeholder: "Welcome series", ok: "Create" }))?.trim();
-      if (!name) return;
-      const id = must(await sb.rpc("email_group_save", { p_ws: ws.id, p_id: null, p_name: name })) as string;
-      invalidate(`email_groups:${ws.id}`);
-      navigate("emails", `campaigns/group/${id}`);
-    } catch (e) {
-      setError(errorText(e));
-    }
-  };
-  const add = (
-    <span className="flex flex-wrap items-center gap-2">
-      {list.data?.length ? (
-        <Segmented<"groups" | "list">
-          value={view}
-          onChange={setView}
-          label="View"
-          size="sm"
-          options={[
-            { value: "groups", label: "Groups" },
-            { value: "list", label: "List" },
-          ]}
-        />
-      ) : null}
-      <Button variant="ghost" onClick={() => void newGroup()}>
-        New group
-      </Button>
-      <Button onClick={() => void create()} busy={busy}>
-        {busy ? null : <Plus size={14} />} New email
-      </Button>
-    </span>
-  );
-  if (list.error) return <ErrorNote message={list.error} onRetry={list.reload} />;
-  if (!list.data) return <Loading />;
-  // No first screen: every workspace has its System emails and its automations' emails, so the groups always show
-  // (docs/system-emails.md).
-  return (
-    <Page title="Emails" actions={add}>
-      <ErrorNote message={error} />
-      {view === "groups" ? (
-        <>
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Segmented<GroupShow>
-              value={show}
-              onChange={setShow}
-              label="Show"
-              size="sm"
-              options={[
-                { value: "campaigns", label: "Campaigns" },
-                { value: "automations", label: "Automations" },
-                { value: "all", label: "All" },
-              ]}
-            />
-          </div>
-          <GroupCards sb={sb} ws={ws.id} me={session.user?.id ?? ""} show={show} onOpen={(id) => navigate("emails", `campaigns/group/${id}`)} />
-        </>
-      ) : null}
-      <div className={`overflow-x-auto rounded-lg bg-card shadow-rest ${list.data.length && view === "list" ? "" : "hidden"}`}>
-        <table className="w-full min-w-[900px] border-collapse [&_tbody_tr:last-child_td]:border-b-0">
-          <thead>
-            <tr>
-              <Th className="pl-5">Email</Th>
-              <Th>Group</Th>
-              <Th>Status</Th>
-              <Th>Sent</Th>
-              <Th>Opened</Th>
-              <Th>Clicked</Th>
-              <Th>Meetings</Th>
-              <Th>Forms</Th>
-              <Th>Unsubscribed</Th>
-              <Th className="w-40">
-                <span className="sr-only">Actions</span>
-              </Th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.data.map((c) => (
-              <tr key={c.id} className="cursor-pointer hover:[&>td]:bg-hover" onClick={() => navigate("emails", `campaigns/${c.id}`)}>
-                <Td className="pl-5">
-                  <span className="flex min-w-0 flex-col py-1">
-                    <a
-                      href={`/emails/campaigns/${c.id}`}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        navigate("emails", `campaigns/${c.id}`);
-                      }}
-                      className="font-medium break-words text-ink"
-                    >
-                      {c.name}
-                    </a>
-                    {c.subject ? <span className="text-[12px] break-words text-muted">{c.subject}</span> : null}
-                  </span>
-                </Td>
-                <Td className="text-muted">{placed.data?.[c.id] || (placed.data ? "Ungrouped" : "")}</Td>
-                <Td>
-                  <span className="flex flex-col gap-0.5">
-                    <Badge tone={CAMPAIGN_TONE[c.status] ?? "gray"} dot>
-                      {CAMPAIGN_LABEL[c.status] ?? c.status}
-                    </Badge>
-                    <span className="text-[12px] text-muted">{c.status === "scheduled" && c.send_at ? whenWords(c.send_at) : c.status === "testing" && c.ab?.pick_at ? `Winner ${whenWords(c.ab.pick_at)}` : c.status === "sending" || c.status === "paused" ? `${n(c.waiting)} to go` : timeAgo(c.first_sent ?? c.updated_at)}</span>
-                  </span>
-                </Td>
-                <Td className="tabular-nums">{c.sent ? n(c.sent) : "—"}</Td>
-                <Td className="tabular-nums">{c.sent ? pct(c.opened, c.delivered || c.sent) : "—"}</Td>
-                <Td className="tabular-nums">{c.sent ? pct(c.clicked, c.delivered || c.sent) : "—"}</Td>
-                <Td className={`tabular-nums ${c.meetings ? "font-medium text-signal-text" : ""}`}>{c.sent ? n(c.meetings) : "—"}</Td>
-                <Td className="tabular-nums">{c.sent ? n(c.forms) : "—"}</Td>
-                <Td className="tabular-nums">{c.sent ? n(c.unsubscribed) : "—"}</Td>
-                <Td className="pr-3">
-                  {c.status === "draft" ? (
-                    <span onClick={(e) => e.stopPropagation()}>
-                      <IconButton label={`Delete ${c.name}`} onClick={() => void remove(c)}>
-                        <Trash size={13} />
-                      </IconButton>
-                    </span>
-                  ) : c.status === "scheduled" || c.status === "sending" || c.status === "testing" || c.status === "paused" ? (
-                    <span className="flex flex-wrap justify-end gap-1">
-                      <Button size="sm" variant="ghost" onClick={() => void act(c.status === "paused" ? "resume" : "pause", c)}>
-                        {c.status === "paused" ? "Resume" : "Pause"}
-                      </Button>
-                      {c.sent === 0 ? (
-                        <Button size="sm" variant="ghost" onClick={() => void act("cancel", c)}>
-                          Cancel
-                        </Button>
-                      ) : null}
-                    </span>
-                  ) : null}
-                </Td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </Page>
-  );
-}
-
 // The Email Studio (Part 3): one draft in the email builder, opening on Tia's tab. Changes save 800 ms after the last
 // one; leaving saves what's left. The draft's name follows its subject until it has one of its own.
 
@@ -292,7 +72,7 @@ function CampaignStudio(props: ViewProps & { emailId: string }) {
   if (d) return <EmailCanvasPage key={emailId} {...props} groupId={d.group_id ?? UNGROUPED} pick={emailId} />;
   if (!d)
     return (
-      <Page title="Emails" back={{ label: "Emails", onClick: () => navigate("emails") }}>
+      <Page title="Campaign" back={{ label: "Campaigns", onClick: () => navigate("emails", "campaigns") }}>
         <ErrorNote message="This email is gone." />
       </Page>
     );
@@ -349,14 +129,14 @@ type ResultData = { counts: Campaign | null; booked: ResultPerson[]; filled: Res
 
 function Results({ sb, ws, navigate, emailId }: ViewProps & { emailId: string }) {
   const r = useQuery(`email_results:${emailId}`, async () => must(await sb.rpc("email_campaign_results", { p_ws: ws.id, p_email: emailId })) as ResultData, { staleMs: 30_000 });
-  const back = { label: "Emails", onClick: () => navigate("emails") };
+  const back = { label: "Campaigns", onClick: () => navigate("emails", "campaigns") };
   if (r.error) return <ErrorNote message={r.error} onRetry={r.reload} />;
   if (!r.loaded) return <Loading />;
   const d = r.data;
   const c = d?.counts;
   if (!d || !c)
     return (
-      <Page title="Emails" back={back}>
+      <Page title="Campaign" back={back}>
         <ErrorNote message="This email is gone." />
       </Page>
     );
@@ -387,6 +167,7 @@ function Results({ sb, ws, navigate, emailId }: ViewProps & { emailId: string })
     <Page
       title={c.name}
       back={back}
+      well
       badge={
         <Badge tone={CAMPAIGN_TONE[c.status] ?? "gray"} dot>
           {CAMPAIGN_LABEL[c.status] ?? c.status}
@@ -423,11 +204,11 @@ function Results({ sb, ws, navigate, emailId }: ViewProps & { emailId: string })
                     </span>
                     <span className="shrink-0 text-muted tabular-nums">
                       {n(l.people)} {l.people === 1 ? "person" : "people"}
-                      {l.clicks !== undefined ? ` · ${n(l.clicks)} ${l.clicks === 1 ? "click" : "clicks"}` : ""}
+                      {l.clicks !== undefined ? `, ${n(l.clicks)} ${l.clicks === 1 ? "click" : "clicks"}` : ""}
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-signal-pale">
-                    <div className="h-1.5 rounded-full bg-signal" style={{ width: `${Math.round((l.people / top) * 100)}%` }} />
+                  <div className="h-1.5 rounded-full bg-paper-deep">
+                    <div className="h-1.5 rounded-full bg-ink" style={{ width: `${Math.round((l.people / top) * 100)}%` }} />
                   </div>
                 </div>
               ))}
