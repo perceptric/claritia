@@ -45,6 +45,8 @@ function from(table: string) {
   const rows = (): unknown[] => {
     if (table === "forms") return Object.values(w.db.forms).filter((r) => eq.every(([c, v]) => c !== "id" || r.id === v)).map((r) => jsonb(r));
     if (table === "brand_kits") return [KIT];
+    // A plan with every tool (tools are on Starter and up, Salesforce on Business).
+    if (table === "workspace_billing") return [{ plan: "business" }];
     if (table === "sources") return [MC, GS, AT, PGS, XL];
     if (table === "form_destinations") return w.db.dests.filter((d) => eq.every(([c, v]) => c !== "form_id" || d.form_id === v)).map((d) => clone(d));
     if (table === "form_chats") return Object.values(w.db.chats).filter((r) => eq.every(([c, v]) => r[c] === v || c === "workspace_id")).map((r) => clone(r));

@@ -420,7 +420,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .lroute { padding: 8px 12px; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); font-size: 12.5px; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .lroute b { font-weight: 600; color: var(--ink); }
 .lroute span { color: var(--muted); }
-.lside { flex: 0 1 320px; min-width: 272px; overflow-y: auto; padding: 16px; background: var(--bg); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.lside { flex: 0 1 380px; min-width: 300px; overflow-y: auto; padding: 16px; background: var(--bg); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
 .lside h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .lgbody { display: flex; flex-direction: column; gap: 12px; }
 .lgbody .sec { padding: 0; border: 0; }
@@ -1593,9 +1593,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     // Every row numbered in order, the Welcome screen and the Ending included; the page in view lists its questions.
     let n = 0;
     if (cover) bar.append(tab(String(++n), "Welcome", "cover", editing ? () => [item(P.del, "Delete", () => delCover(), false, true)] : null));
+    if (cover && at === "cover") fieldRows(bar, cover, editing);
     if (steps.length) steps.forEach((st, i) => { bar.append(tab(String(++n), stepName(st, i), i, pageMenu(i), steps.length > 1 ? i : undefined)); if (at === i) fieldRows(bar, st, editing); });
     else { bar.append(tab(String(++n), "Page 1", 0, null)); if (at === 0) fieldRows(bar, null, editing); }
     if (thanks) bar.append(tab(String(++n), endKindName(), "thanks", null, undefined, "end"));
+    if (thanks && at === "thanks") fieldRows(bar, thanks, editing);
     pageTools();
     logicUi();
   }

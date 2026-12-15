@@ -17,6 +17,7 @@ import { pageForm } from "../src/lib/studio/page.ts";
 import { templateById } from "../src/lib/forms/gallery/catalog.ts";
 import { styleCssById } from "../src/lib/studio/styleCss.ts";
 import { templateDraft } from "../src/lib/studio/templatePage.ts";
+import { brandFonts, readableCssText } from "../src/lib/studio/readable.ts";
 import fx from "./studio/fixtures.json" with { type: "json" };
 
 const failures: string[] = [];
@@ -28,7 +29,9 @@ const check = (ok: boolean, what: string) => {
 // The two forms, made by the real code: a Studio page (draft.page) and a form made before the Studio, which moves
 // into the Studio the first time it opens.
 const html = /<form_html>([\s\S]*?)<\/form_html>/.exec(fx.reply)![1]!;
-const made = checkForm(pageForm({ html, css: "", brand: fx.brand, after: { kind: "thanks", url: "", meeting: "", routes: [] } as never, title: "Daily check-in" }).form, { custom: [] });
+// Its CSS as the Studio tunes it before it goes live (the brand's fonts, readable colors), so it opens unchanged.
+const tuned = readableCssText(brandFonts("", fx.brand), fx.brand);
+const made = checkForm(pageForm({ html, css: tuned, brand: fx.brand, after: { kind: "thanks", url: "", meeting: "", routes: [] } as never, title: "Daily check-in" }).form, { custom: [] });
 const olds = checkForm({ ...emptyForm(), title: "Book a demo", submit: { label: "Book my demo" }, steps: [{ id: "s1", title: "You", fields: [{ id: "em", key: "email", type: "email", label: "Work email", required: true }] }] }, { custom: [] });
 if (!("form" in made) || !("form" in olds)) throw new Error("the fixtures don't pass the form checker");
 const row = (id: string, name: string, draft: Form) => ({ id, workspace_id: "00000000-0000-4000-8000-000000000001", name, status: "live", version: 1, draft, draft_rev: 4, brand_kit_id: "k1", live_kit_id: "k1", kind: "built", published_at: new Date().toISOString() });
@@ -59,7 +62,14 @@ try {
   const shot = (name: string) => (shots ? page.screenshot({ path: `${shots}/${name}.png` }) : Promise.resolve());
   const action = page.locator("[data-form-action]");
   const tab = (name: string) => page.locator("header").first().getByRole("tab", { name: new RegExp(`^${name}`) });
-  const studioReady = () => page.waitForFunction(() => !!document.querySelector("[data-studio-host]")?.shadowRoot?.getElementById("m-build"), null, { timeout: 15000 });
+  const studioReady = () => page.waitForFunction(() => !!document.querySelector("[data-studio-host]")?.shadowRoot?.getElementById("stepDock"), null, { timeout: 15000 });
+  // Share: the header's Share icon, or the one button when it says Share (a live form with nothing to publish).
+  const shareIcon = page.locator("header").first().locator('button[aria-label="Share"]:not([data-form-action])');
+  const share = async () => {
+    if (await shareIcon.count()) await shareIcon.click();
+    else await action.click();
+  };
+  const onShare = () => new URL(page.url()).searchParams.get("tab") === "share";
   const $s = (sel: string) => page.locator(`[data-studio-host] ${sel}`);
 
   // ── A Form Studio form ──
@@ -67,15 +77,19 @@ try {
   await studioReady();
   await page.waitForTimeout(600);
   await shot("1-studio");
-  check(await tab("Submissions").isVisible(), "a Studio form shows the five tabs");
-  check((await action.textContent())?.trim() === "Share" && (await page.getByText("Live", { exact: true }).isVisible()), "published and unchanged (its saved copy comes back with the keys reordered): Live, and the button is Share");
+  check((await tab("Results").isVisible()) && (await tab("Sync").isVisible()) && (await tab("Settings").isVisible()), "a Studio form shows its tabs");
+  const said = [(await action.textContent())?.trim(), await page.locator("header").first().getByText("Live", { exact: true }).count()];
+  check(said[0] === "Share" && said[1] === 1, `published and unchanged (its saved copy comes back with the keys reordered): Live, and the button is Share (${said.join(", ")})`);
   check((await $s("#publish").count()) === 0 && (await $s("#backBtn").count()) === 0, "the Studio draws no Publish or back button of its own");
 
-  for (const t of ["Submissions", "Share", "Sync", "Settings"]) {
+  for (const [t, at] of [["Results", "submissions"], ["Sync", "sync"], ["Settings", "settings"]]) {
     await tab(t).click();
     await page.waitForTimeout(250);
-    check((await tab(t).getAttribute("aria-selected")) === "true" && new URL(page.url()).searchParams.get("tab") === t.toLowerCase(), `${t} opens from a Studio form, with its address`);
+    check((await tab(t).getAttribute("aria-selected")) === "true" && new URL(page.url()).searchParams.get("tab") === at, `${t} opens from a Studio form, with its address`);
   }
+  await share();
+  await page.waitForTimeout(250);
+  check(onShare() && (await page.getByRole("button", { name: "Embed HTML", exact: true }).isVisible()), "Share opens from a Studio form, with its address");
   await shot("2-settings");
   await tab("Build").click();
   await studioReady();
@@ -96,7 +110,7 @@ try {
   check(await page.getByText("Changes not live").isVisible(), "an edit in the Studio: Changes not live, and Publish changes");
 
   // Share › Embed HTML: all of it in one block, then the form's HTML, its own CSS and the brand's stylesheet.
-  await tab("Share").click();
+  await share();
   check((await page.getByRole("button", { name: "Personal link", exact: true }).count()) === 0 && (await page.getByRole("button", { name: "Own form", exact: true }).count()) === 0, "Share has no Personal link or Own form");
   await page.getByRole("button", { name: "Embed HTML", exact: true }).click();
   const codeShown = () => page.locator("pre").last().textContent();
@@ -111,7 +125,7 @@ try {
   await page.getByRole("button", { name: "Link", exact: true }).click();
 
   // Publish changes from another tab goes to Build and publishes through the Studio.
-  await tab("Share").click();
+  await share();
   await page.waitForTimeout(250);
   await action.click();
   await page.waitForFunction(() => document.querySelector("[data-form-action]")?.textContent?.trim() === "Share", null, { timeout: 15000 });
@@ -122,7 +136,7 @@ try {
   await shot("3-published");
 
   // After the Studio wrote the draft on the server, a change on Share saves without "changed in another window".
-  await tab("Share").click();
+  await share();
   await page.getByLabel("Title").fill("Check in with Finch");
   await page.getByLabel("Title").blur();
   await page.waitForFunction(() => (window as unknown as { rpcs: [string][] }).rpcs.some(([f]) => f === "form_save"), null, { timeout: 5000 });
@@ -133,7 +147,7 @@ try {
   check((await action.textContent())?.trim() === "Publish changes", "a Share change is a change to publish");
   await action.click();
   await page.waitForFunction(() => document.querySelector("[data-form-action]")?.textContent?.trim() === "Share", null, { timeout: 10000 });
-  check((await tab("Share").getAttribute("aria-selected")) === "true", "a settings-only change publishes where it is, without opening the Studio");
+  check(onShare() && (await tab("Build").getAttribute("aria-selected")) !== "true", "a settings-only change publishes where it is, without opening the Studio");
 
   // ── A form made before the Studio: it moves into the Studio when it opens ──
   await page.goto(`${base}/?form=old`);
@@ -142,7 +156,7 @@ try {
   await page.waitForTimeout(400);
   await shot("4-old");
   check(await page.evaluate(() => (window as unknown as { calls: { path: string; body: { mode?: string } }[] }).calls.some((c) => c.path === "/api/studio" && c.body.mode === "convert")), "an older form is turned into a Studio page when it opens");
-  check((await $s("#m-build").count()) === 1, "its Build is Form Studio");
+  check((await $s("#stepDock").count()) === 1, "its Build is Form Studio");
   check((await action.textContent())?.trim() === "Publish changes", "its new page isn't live until it's published");
 
   // ── A template in a website style: the Studio keeps the style as its look ──
@@ -151,7 +165,9 @@ try {
   await studioReady();
   await page.waitForTimeout(600);
   await shot("4a-styled");
-  check(((await $s("#brandBtn").textContent()) ?? "").includes("Poster style"), "a styled form opens in the Studio with its style as the look");
+  await $s("#designBtn").click();
+  const look = (await $s("#themeCard").textContent()) ?? "";
+  check(look.includes("Poster") && look.includes("Style"), "a styled form opens in the Studio with its style as the look");
   const stage = await page.evaluate(() => {
     const outer = document.querySelector("[data-studio-host]")!.shadowRoot!;
     const inner = outer.getElementById("host")?.shadowRoot;
@@ -171,8 +187,8 @@ try {
   await page.waitForTimeout(400);
   await shot("4b-new");
   check((await page.getByLabel("Form name").inputValue()) === "New form" && (await page.getByText("Draft", { exact: true }).isVisible()), "New form: the same header, named New form, Draft");
-  check((await tab("Submissions").count()) === 0, "its tabs wait until the form exists");
-  check((await action.textContent())?.trim() === "Publish" && (await action.isDisabled()), "Publish waits until there's a form to publish");
+  check((await tab("Results").count()) === 0, "its tabs wait until the form exists");
+  check((await action.textContent())?.trim() === "Go live" && (await action.isDisabled()), "Go live waits until there's a form to publish");
   await page.goto(`${base}/?form=old`);
   await tab("Build").waitFor();
 
