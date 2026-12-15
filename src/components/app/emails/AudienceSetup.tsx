@@ -289,9 +289,11 @@ export function TagsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head }) {
   );
 }
 
-type Choices = { tags: { value: string; label: string }[]; fields: { value: string; label: string }[]; topics: { value: string; label: string }[]; lists: { value: string; label: string }[]; posts: { value: string; label: string }[] };
+type Opt = { value: string; label: string };
+/** What each condition can pick from. Segments, forms, workflows and API events are for a campaign's rule (211). */
+export type Choices = { tags: Opt[]; fields: Opt[]; topics: Opt[]; lists: Opt[]; posts: Opt[]; segments: Opt[]; forms: Opt[]; workflows: Opt[]; events: Opt[] };
 
-function useChoices(sb: Sb, ws: string): Choices {
+export function useChoices(sb: Sb, ws: string): Choices {
   const tags = useQuery(tagsKey(ws), async () => must(await sb.rpc("audience_tags", { p_ws: ws })) as TagRow[]);
   const fields = useQuery(fieldsKey(ws), async () => must(await sb.rpc("audience_fields", { p_ws: ws })) as FieldRow[]);
   const topics = useQuery(`segment_topics:${ws}`, async () => must(await sb.from("topics").select("id, name").eq("workspace_id", ws).order("name")) as { id: string; name: string }[]);
@@ -299,7 +301,15 @@ function useChoices(sb: Sb, ws: string): Choices {
   const posts = useQuery(`segment_posts:${ws}`, async () =>
     must(await sb.from("emails").select("id, subject").eq("workspace_id", ws).eq("kind", "broadcast").neq("status", "draft").order("updated_at", { ascending: false }).limit(POSTS_SHOWN)) as { id: string; subject: string }[],
   );
+  const segments = useQuery(segmentsKey(ws), async () => must(await sb.rpc("audience_segments", { p_ws: ws })) as SegmentRow[]);
+  const forms = useQuery(`segment_forms:${ws}`, async () => must(await sb.from("forms").select("id, name").eq("workspace_id", ws).order("name")) as { id: string; name: string }[]);
+  const workflows = useQuery(`segment_workflows:${ws}`, async () => must(await sb.from("workflows").select("id, name").eq("workspace_id", ws).order("name")) as { id: string; name: string }[]);
+  const events = useQuery(`segment_events:${ws}`, async () => must(await sb.rpc("api_event_names", { p_ws: ws })) as { name: string }[]);
   return {
+    segments: (segments.data ?? []).map((x) => ({ value: x.id, label: x.name })),
+    forms: (forms.data ?? []).map((x) => ({ value: x.id, label: x.name })),
+    workflows: (workflows.data ?? []).map((x) => ({ value: x.id, label: x.name })),
+    events: (events.data ?? []).map((x) => ({ value: x.name, label: x.name })),
     tags: (tags.data ?? []).map((t) => ({ value: t.id, label: t.name })),
     fields: (fields.data ?? []).map((f) => ({ value: f.key, label: f.label })),
     topics: (topics.data ?? []).map((t) => ({ value: t.id, label: t.name })),
@@ -443,7 +453,55 @@ const PARTS: Record<CondKind, Part> = {
   paid: topic,
   country: (c, set) => text(c.value, (v) => set({ value: v.toUpperCase() }), "Country, like US"),
   list: (c, set, ch) => pick(ch.lists, c.list, (v) => set({ list: v }), "List"),
+  segment: (c, set, ch) => pick(ch.segments, c.segment, (v) => set({ segment: v }), "Segment"),
+  form: (c, set, ch) => (
+    <>
+      {pick([{ value: "", label: "Any form" }, ...ch.forms], c.form ?? "", (v) => set({ form: v || undefined }), "Form")}
+      {within(c, set)}
+    </>
+  ),
+  meeting: (c, set) => within(c, set),
+  workflow: (c, set, ch) => pick(ch.workflows, c.workflow, (v) => set({ workflow: v }), "Workflow"),
+  event: (c, set, ch) => (
+    <>
+      {ch.events.length ? pick(ch.events, c.value, (v) => set({ value: v }), "Event") : text(c.value, (v) => set({ value: v }), "Event name")}
+      {within(c, set)}
+    </>
+  ),
+  added: (c, set) => text(c.value, (v) => set({ value: v }), "2026-03-31"),
 };
+
+const DEFAULT_DAYS = 30;
+/** "in the last N days", or ever when the days are cleared. */
+const EVER = [
+  { value: "days", label: "in the last" },
+  { value: "ever", label: "ever" },
+];
+function within(c: Raw, set: (p: Raw) => void) {
+  const ever = c.days === undefined || c.days === null;
+  return (
+    <span className="flex flex-wrap items-center gap-2 text-[13px] text-body">
+      <Select<string> value={ever ? "ever" : "days"} options={EVER} onChange={(v) => set({ days: v === "ever" ? undefined : DEFAULT_DAYS })} ariaLabel="When" className="w-[120px]" />
+      {ever ? null : (
+        <>
+          <NumberField value={Number(c.days) || 1} onChange={(v) => set({ days: v })} min={1} max={DAYS_MAX} label="Days" className="w-[100px]" /> days
+        </>
+      )}
+    </span>
+  );
+}
+
+/** One condition's parts (no name or remove button): what, how and its values, for a campaign's rule. */
+export function CondParts({ cond, choices, onChange }: { cond: Cond; choices: Choices; onChange: (c: Cond) => void }) {
+  const raw = cond as unknown as Raw;
+  const set = (p: Raw) => onChange({ ...raw, ...p } as unknown as Cond);
+  return (
+    <>
+      <Select<string> value={cond.op} options={OPS[cond.kind]} onChange={(v) => set({ op: v })} ariaLabel="How" className="w-[150px]" />
+      {PARTS[cond.kind](raw, set, choices)}
+    </>
+  );
+}
 
 function CondRow({ cond, choices, onChange }: { cond: Cond; choices: Choices; onChange: (c: Cond | null) => void }) {
   const raw = cond as unknown as Raw;

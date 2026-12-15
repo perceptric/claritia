@@ -171,7 +171,11 @@ export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
  * "campaigns/group/<id>" a group, "automations/<id>" one workflow open beside its folders, "automations/new" the
  * templates, the rest by name. The old tabs forward: Journeys to Automations. Templates and Library are gone (Tia writes each new email): they open Workflows, as does anything else.
  */
-export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string } {
+/** A campaign's tabs (docs/campaign-page-plan.md): campaigns/<id>/<tab>. */
+export const CAMPAIGN_TABS = ["overview", "design", "performance", "recipients"] as const;
+export type CampaignTab = (typeof CAMPAIGN_TABS)[number];
+
+export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; tab?: CampaignTab } {
   const [raw = "", b = "", c = ""] = id.split("/");
   if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.
@@ -179,7 +183,10 @@ export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?
   // An automation's emails open as their own group: campaigns/group/wf:<workflow id> (docs/email-unify-plan.md, E3);
   // the System emails as campaigns/group/system (docs/system-emails.md).
   if (raw === "campaigns" && b === "group" && (isUuid(c) || c === "ungrouped" || c === "system" || (c.startsWith("wf:") && isUuid(c.slice(3))))) return { page: "campaigns", id: `campaigns/group/${c}`, group: c };
-  if (raw === "campaigns" && isUuid(b)) return { page: "campaigns", id: `campaigns/${b}`, open: b };
+  if (raw === "campaigns" && isUuid(b)) {
+    const tab = (CAMPAIGN_TABS as readonly string[]).includes(c) ? (c as CampaignTab) : undefined;
+    return { page: "campaigns", id: `campaigns/${b}`, open: b, ...(tab ? { tab } : {}) };
+  }
   // Email › Campaigns: every one-off email, as groups or a list (docs/conversion-layout-plan.md Part 3).
   if (raw === "campaigns" && !b) return { page: "campaigns", id: "campaigns" };
   if (raw === "performance") return { page: "analytics", id: "analytics" };

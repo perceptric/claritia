@@ -12,6 +12,7 @@ import { AudiencesPage } from "./AudiencesView";
 import { EmailCanvasPage, UNGROUPED } from "./canvas/EmailCanvasPage";
 import { Campaigns, CAMPAIGN_LABEL, CAMPAIGN_TONE, type Campaign } from "./Campaigns";
 import { WorkflowsView } from "../workflows/WorkflowsView";
+import { CampaignPage } from "./campaign/CampaignPage";
 import { AnalyticsPage } from "./Analytics";
 import { Badge, Button, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Section, Td, Th, timeAgo, useQuery, type ViewProps } from "../ui";
 
@@ -31,7 +32,7 @@ export function EmailsView(props: ViewProps) {
       ) : p.group ? (
         <EmailCanvasPage key={p.group} {...props} groupId={p.group} pick={typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("pick")} />
       ) : p.open ? (
-        <CampaignStudio key={p.open} {...props} emailId={p.open} />
+        <CampaignPage key={p.open} {...props} emailId={p.open} tab={p.tab} />
       ) : (
         <Campaigns {...props} />
       )}

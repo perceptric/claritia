@@ -1,0 +1,268 @@
+"use client";
+
+// A campaign's own page (docs/campaign-page-plan.md), laid out like Conversion's: the name with its status, Send test
+// and Send (or Schedule) on the right, and four tabs. Overview holds every setting, who gets it included; Design is
+// the email beside Tia's chat; Performance and Recipients show what happened once it's sent. A draft opens on
+// Overview, a sent email on Performance; each tab has its own address (campaigns/<id>/<tab>).
+//
+// The shell owns the draft and its settings so every tab sees the same email: changes to the subject, preview text or
+// blocks save with email_draft_save 800 ms after the last one (someone else's save since this page read it is refused,
+// and the page takes their copy); settings save with email_setup_save 500 ms after the last one. Send saves what's
+// left, asks once, and runs /api/emails/send with setup: true, which reads who gets it from the saved settings.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { readEmailDoc, type EmailDoc } from "@/lib/design/email/doc";
+import { checkRule } from "@/lib/emails/segmentSql";
+import type { CampaignTab } from "@/lib/nav";
+import { askConfirm } from "../../Dialogs";
+import { useNow } from "../../meetings/parts";
+import { toast } from "../../Toaster";
+import { abBody, abStart, type AbState } from "../AbTest";
+import { CAMPAIGN_LABEL, CAMPAIGN_TONE } from "../Campaigns";
+import { Badge, Button, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Tabs, useQuery, type ViewProps } from "../../ui";
+import { Design } from "./Design";
+import { Overview } from "./Overview";
+import { Performance } from "./Performance";
+import { readiness, sendAtOf } from "./ready";
+import { Recipients } from "./Recipients";
+import type { CampaignProps, CampaignRow, Preview, Sender, Setup } from "./types";
+
+const COLS = "id, name, subject, preheader, doc, status, group_id, setup, draft_rev, send_at, from_name, from_email, reply_to, audience";
+const DRAFT_SAVE_MS = 800;
+const SETUP_SAVE_MS = 500;
+const TABS: { value: CampaignTab; label: string }[] = [
+  { value: "overview", label: "Overview" },
+  { value: "design", label: "Design" },
+  { value: "performance", label: "Performance" },
+  { value: "recipients", label: "Recipients" },
+];
+const n = (x: number) => x.toLocaleString("en-US");
+export const campaignKey = (id: string) => `campaign:${id}`;
+
+export function CampaignPage(props: ViewProps & { emailId: string; tab?: CampaignTab }) {
+  const { sb, ws, navigate, emailId } = props;
+  const row = useQuery(campaignKey(emailId), async () => must(await sb.from("emails").select(COLS).eq("id", emailId).eq("workspace_id", ws.id).eq("kind", "broadcast").maybeSingle()) as CampaignRow | null, { staleMs: 0 });
+  const back = { label: "Campaigns", onClick: () => navigate("emails", "campaigns") };
+  if (row.error) return <ErrorNote message={row.error} onRetry={row.reload} />;
+  if (!row.loaded) return <Loading />;
+  if (!row.data)
+    return (
+      <Page title="Campaign" back={back}>
+        <ErrorNote message="This email is gone." />
+      </Page>
+    );
+  return <Loaded key={`${row.data.id}:${row.data.status}`} {...props} row={row.data} reload={row.reload} />;
+}
+
+function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: CampaignRow; reload: () => void }) {
+  const { sb, session, ws, navigate, row, reload } = props;
+  const draft = row.status === "draft";
+  const tab: CampaignTab = props.tab ?? (draft ? "overview" : "performance");
+  const now = useNow();
+
+  // The draft ---------------------------------------------------------------------------------------------------------
+  const [subject, setSubject] = useState(row.subject ?? "");
+  const [preheader, setPreheader] = useState(row.preheader ?? "");
+  const [doc, setDoc] = useState<EmailDoc>(() => readEmailDoc(row.doc ?? {}, { allowHtml: true }));
+  const [name, setName] = useState(row.name);
+  const rev = useRef(row.draft_rev);
+  const dirty = useRef(false);
+  const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latest = useRef({ subject, preheader, doc, name });
+  latest.current = { subject, preheader, doc, name };
+
+  const saveDraft = useCallback(async () => {
+    if (draftTimer.current) clearTimeout(draftTimer.current);
+    draftTimer.current = null;
+    if (!dirty.current || !draft) return;
+    dirty.current = false;
+    const d = latest.current;
+    const { error } = await sb.rpc("email_draft_save", { p_ws: ws.id, p_id: row.id, p_name: d.name, p_subject: d.subject, p_preheader: d.preheader, p_doc: { ...d.doc, settings: { ...d.doc.settings, preheader: d.preheader } }, p_rev: rev.current });
+    if (!error) {
+      rev.current += 1;
+      return;
+    }
+    if (error.message.includes("Changed elsewhere")) {
+      toast("Someone else changed this email. Showing their copy.");
+      reload();
+      return;
+    }
+    dirty.current = true;
+    toast({ text: errorText(error), tone: "error" });
+  }, [sb, ws.id, row.id, draft, reload]);
+
+  const edit = useCallback(
+    (p: { subject?: string; preheader?: string; doc?: EmailDoc }) => {
+      if (!draft) return;
+      if (p.subject !== undefined) setSubject(p.subject);
+      if (p.preheader !== undefined) setPreheader(p.preheader);
+      if (p.doc !== undefined) setDoc(p.doc);
+      dirty.current = true;
+      if (draftTimer.current) clearTimeout(draftTimer.current);
+      draftTimer.current = setTimeout(() => void saveDraft(), DRAFT_SAVE_MS);
+    },
+    [draft, saveDraft],
+  );
+  const rename = async (v: string) => {
+    setName(v);
+    latest.current = { ...latest.current, name: v };
+    dirty.current = true;
+    await saveDraft();
+    invalidate(`email_campaigns:${ws.id}`);
+  };
+
+  // The settings ------------------------------------------------------------------------------------------------------
+  const [setup, setSetup] = useState<Setup>(row.setup ?? {});
+  const pending = useRef<Setup>({});
+  const setupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flushSetup = useCallback(async () => {
+    if (setupTimer.current) clearTimeout(setupTimer.current);
+    setupTimer.current = null;
+    const patch = pending.current;
+    if (!Object.keys(patch).length || !draft) return;
+    pending.current = {};
+    const { error } = await sb.rpc("email_setup_save", { p_ws: ws.id, p_email: row.id, p_setup: patch });
+    if (error) {
+      pending.current = { ...patch, ...pending.current };
+      toast({ text: errorText(error), tone: "error" });
+    }
+  }, [sb, ws.id, row.id, draft]);
+  const saveSetup = useCallback(
+    (patch: Setup) => {
+      if (!draft) return;
+      setSetup((s) => ({ ...s, ...patch }));
+      pending.current = { ...pending.current, ...patch };
+      if (setupTimer.current) clearTimeout(setupTimer.current);
+      setupTimer.current = setTimeout(() => void flushSetup(), SETUP_SAVE_MS);
+    },
+    [draft, flushSetup],
+  );
+
+  // Leaving saves what's left.
+  useEffect(
+    () => () => {
+      void saveDraft();
+      void flushSetup();
+    },
+    [saveDraft, flushSetup],
+  );
+
+  // The sender and who gets it ------------------------------------------------------------------------------------------
+  const senderQ = useQuery(`email_sender:${ws.id}`, async () => must(await sb.rpc("email_sender_options", { p_ws: ws.id })) as Sender, { staleMs: 0 });
+  const sender = senderQ.data ?? null;
+  const from = useMemo(() => fromOf(setup, sender, row), [setup, sender, row]);
+  const rule = setup.rule ? checkRule(setup.rule) : { rule: null };
+  const ruleOk = "rule" in rule ? rule.rule : undefined;
+  const previewQ = useQuery(
+    draft && ruleOk !== undefined ? `email_campaign_preview:${ws.id}:${JSON.stringify(ruleOk)}:${setup.topic_id ?? ""}:${setup.important === true}` : null,
+    async () => must(await sb.rpc("email_campaign_preview", { p_ws: ws.id, p_rule: ruleOk, p_topic: setup.topic_id ?? null, p_important: setup.important === true })) as Preview,
+    { staleMs: 0 },
+  );
+  const preview = { data: previewQ.data ?? null, error: ("error" in rule ? rule.error : "") || previewQ.error, reload: previewQ.reload };
+  const [ab, setAb] = useState<AbState>(abStart);
+  const ready = readiness({ subject, doc, sender, from, setup, preview: preview.data, ab, now });
+
+  // Send ----------------------------------------------------------------------------------------------------------------
+  const [busy, setBusy] = useState<"" | "send" | "test">("");
+  const when = setup.when ?? "now";
+  const sendLabel = when === "later" ? "Schedule" : "Send";
+  const send = async () => {
+    if (ready.problem) return void toast({ text: ready.problem, tone: "error" });
+    const people = preview.data?.ready ?? 0;
+    const at = sendAtOf(setup, now);
+    const words = at ? `Schedule for ${n(people)} ${people === 1 ? "person" : "people"} on ${at.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}?` : `Send to ${n(people)} ${people === 1 ? "person" : "people"} now?`;
+    if (!(await askConfirm(words, { ok: at ? "Schedule" : "Send now" }))) return;
+    setBusy("send");
+    try {
+      await saveDraft();
+      await flushSetup();
+      await postJson<{ status: string }>(session, "/api/emails/send", {
+        workspaceId: ws.id,
+        emailId: row.id,
+        setup: true,
+        sendAt: at?.toISOString() ?? null,
+        fromName: from.name.trim(),
+        fromEmail: from.email,
+        replyTo: from.reply.trim(),
+        spreadHours: when === "gradual" ? (setup.hours ?? DEFAULT_HOURS) : null,
+        smart: when === "smart",
+        ab: abBody(ab),
+      });
+      toast(at ? "Scheduled" : "Sending");
+      invalidate(`email_campaigns:${ws.id}`);
+      navigate("emails", `campaigns/${row.id}/performance`);
+      reload();
+    } catch (e) {
+      toast({ text: errorText(e), tone: "error" });
+      setBusy("");
+    }
+  };
+  const sendTest = async () => {
+    setBusy("test");
+    try {
+      await postJson(session, "/api/email/test", { workspaceId: ws.id, subject, doc: { ...doc, settings: { ...doc.settings, preheader } } });
+      toast("Test sent to your inbox");
+    } catch (e) {
+      toast({ text: errorText(e), tone: "error" });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const openTab = (t: CampaignTab) => navigate("emails", `campaigns/${row.id}/${t}`);
+  const shared: CampaignProps = { ...props, row, draft, subject, preheader, doc, edit, setup, saveSetup, from, sender, preview, ab, setAb, openTab };
+  const BODY: Record<CampaignTab, React.ReactNode> = {
+    overview: <Overview {...shared} />,
+    design: <Design {...shared} />,
+    performance: <Performance {...shared} />,
+    recipients: <Recipients {...shared} />,
+  };
+
+  return (
+    <Page
+      title={name}
+      back={{ label: "Campaigns", onClick: () => navigate("emails", "campaigns") }}
+      onRename={draft ? (v) => void rename(v) : undefined}
+      badge={
+        <Badge tone={CAMPAIGN_TONE[row.status] ?? "gray"} dot>
+          {CAMPAIGN_LABEL[row.status] ?? row.status}
+        </Badge>
+      }
+      actions={
+        draft ? (
+          <>
+            <Button variant="ghost" onClick={() => void sendTest()} busy={busy === "test"}>
+              Send test
+            </Button>
+            <Button onClick={() => void send()} busy={busy === "send"} title={ready.problem || undefined}>
+              {sendLabel}
+            </Button>
+          </>
+        ) : null
+      }
+      flush
+    >
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="shrink-0 border-b border-line px-3 py-1.5">
+          <Tabs value={tab} tabs={TABS} onChange={openTab} bare inline />
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto" data-campaign-tab={tab}>
+          {BODY[tab]}
+        </div>
+      </div>
+    </Page>
+  );
+}
+
+const DEFAULT_HOURS = 6;
+
+/** The sender as it will go: the draft's own choices over Settings › Sending, on a verified domain. */
+function fromOf(setup: Setup, sender: Sender | null, row: CampaignRow) {
+  const [defLocal = "hello", defDomain = ""] = (row.from_email ?? sender?.from_email ?? "").split("@");
+  const domains = sender?.domains ?? [];
+  const domain = setup.from_domain ?? (domains.some((d) => d.domain === defDomain) ? defDomain : (domains[0]?.domain ?? ""));
+  const local = setup.from_local ?? defLocal;
+  const name = setup.from_name ?? row.from_name ?? sender?.from_name ?? "";
+  const reply = setup.reply_to ?? row.reply_to ?? sender?.reply_to ?? "";
+  return { name, local, domain, email: domain ? `${local}@${domain}` : "", reply };
+}

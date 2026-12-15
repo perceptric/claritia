@@ -13,12 +13,14 @@ import { knownSendError } from "@/lib/emails/sendErrors";
 // checked ready, and email_campaign_send (151) freezes the audience and queues it in one transaction. A repeat of the
 // same send answers what the first queued. ab is an A/B test (176, docs/optimize-plan.md O3): { share, waitHours, by,
 // versions: [{ subject, preheader, sourceEmailId }] }, versions B to D; a version with sourceEmailId uses that email from
-// the same group as its content, the others use this email's.
+// the same group as its content, the others use this email's. setup: true (the campaign page, 211) takes who gets it,
+// the topic, Important email and the team's copies from the draft's saved settings (emails.setup) in place of lists,
+// everyone and topicId.
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; emailId?: unknown; lists?: unknown; everyone?: unknown; topicId?: unknown; sendAt?: unknown; fromName?: unknown; fromEmail?: unknown; replyTo?: unknown; spreadHours?: unknown; smart?: unknown; ab?: unknown };
+  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; emailId?: unknown; lists?: unknown; everyone?: unknown; topicId?: unknown; sendAt?: unknown; fromName?: unknown; fromEmail?: unknown; replyTo?: unknown; spreadHours?: unknown; smart?: unknown; ab?: unknown; setup?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : null;
   const id = typeof b.emailId === "string" && isUuid(b.emailId) ? b.emailId : null;
   if (!ws || !id) return bad("Email not found.", 404);
@@ -35,7 +37,7 @@ export async function POST(request: Request) {
   const spread = typeof b.spreadHours === "number" && Number.isInteger(b.spreadHours) && b.spreadHours >= 1 && b.spreadHours <= 72 ? b.spreadHours : null;
   const sender = { from_name: text(b.fromName, 80), from_email: text(b.fromEmail, 254), reply_to: text(b.replyTo, 254), spread_hours: spread, smart: b.smart === true };
 
-  const [row, ready] = await Promise.all([db.from("emails").select("id, subject, doc, status, group_id").eq("id", id).eq("workspace_id", ws).eq("kind", "broadcast").maybeSingle(), sendReady(db, ws)]);
+  const [row, ready] = await Promise.all([db.from("emails").select("id, subject, doc, status, group_id, setup").eq("id", id).eq("workspace_id", ws).eq("kind", "broadcast").maybeSingle(), sendReady(db, ws)]);
   if (row.error) return fail(row.error, 500);
   if (!row.data) return bad("Email not found.", 404);
   const no = notReady(ready);
@@ -45,17 +47,27 @@ export async function POST(request: Request) {
   if ("error" in mail) return bad(mail.error);
   const test = await abVersions(db, ws, row.data.group_id ?? null, b.ab, mail);
   if ("error" in test) return bad(test.error);
+  const who = b.setup === true ? fromSetup(row.data.setup) : { lists, everyone, topic_id: topic };
   const { data, error } = await db.rpc("email_campaign_send", {
     p_ws: ws,
     p_user: auth.user.id,
     p_email: id,
-    p_values: { subject: row.data.subject, preheader: mail.preheader, html: mail.html, text: mail.text, links: mail.links, lists, everyone, topic_id: topic, send_at: at, ...sender, ab: test.ab },
+    p_values: { subject: row.data.subject, preheader: mail.preheader, html: mail.html, text: mail.text, links: mail.links, ...who, send_at: at, ...sender, ab: test.ab },
   });
   if (error) {
     const known = knownSendError(error.message);
     return known ? bad(known) : fail(error, 500);
   }
   return Response.json(data);
+}
+
+/** Who gets it, from the draft's saved settings: the rule (null is everyone), the topic, Important email, the copies. */
+function fromSetup(raw: unknown) {
+  const s = (raw && typeof raw === "object" ? raw : {}) as { rule?: unknown; topic_id?: unknown; important?: unknown; cc?: unknown };
+  const rule = s.rule && typeof s.rule === "object" ? s.rule : null;
+  const topic = typeof s.topic_id === "string" && isUuid(s.topic_id) ? s.topic_id : null;
+  const cc = (Array.isArray(s.cc) ? s.cc : []).filter((x): x is string => typeof x === "string" && isUuid(x));
+  return { rule, topic_id: topic, important: s.important === true, cc };
 }
 
 type Built = { html: string; text: string; links: string[]; preheader: string };

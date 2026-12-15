@@ -5,7 +5,7 @@
 // builder only ever sends what the database takes, and gives the words the builder shows.
 
 export type ReaderStatus = "subscribed" | "cold" | "pending" | "unsubscribed" | "bounced" | "complained" | "blocked";
-export type CondKind = "tag" | "field" | "status" | "stars" | "joined" | "came_from" | "post" | "recent" | "paid" | "country" | "list";
+export type CondKind = "tag" | "field" | "status" | "stars" | "joined" | "came_from" | "post" | "recent" | "paid" | "country" | "list" | "segment" | "form" | "meeting" | "workflow" | "event" | "added";
 
 export type Cond =
   | { kind: "tag"; op: "is" | "is_not"; tag: string }
@@ -18,10 +18,19 @@ export type Cond =
   | { kind: "recent"; op: ActivityOp; days: number; topic?: string }
   | { kind: "paid"; op: "is" | "is_not"; topic: string }
   | { kind: "country"; op: "is" | "is_not"; value: string }
-  | { kind: "list"; op: "is" | "is_not"; list: string };
+  | { kind: "list"; op: "is" | "is_not"; list: string }
+  // A campaign's rule (211): in a saved segment (a segment's own rule can't), filled a form (any, or one), booked a
+  // meeting, in a workflow, did an API event, and the day they were added. days: within that many days, or ever.
+  | { kind: "segment"; op: "is" | "is_not"; segment: string }
+  | { kind: "form"; op: DidOp; form?: string; days?: number }
+  | { kind: "meeting"; op: DidOp; days?: number }
+  | { kind: "workflow"; op: "is" | "is_not"; workflow: string }
+  | { kind: "event"; op: DidOp; value: string; days?: number }
+  | { kind: "added"; op: "before" | "after"; value: string };
 
 export type FieldOp = "is" | "is_not" | "contains" | "empty" | "not_empty" | "before" | "after" | "more" | "less";
 export type ActivityOp = "opened" | "clicked" | "not_opened" | "not_clicked";
+export type DidOp = "did" | "did_not";
 export type Group = { match: "all" | "any"; exclude: boolean; conds: Cond[] };
 export type Rule = { groups: Group[] };
 
@@ -75,6 +84,27 @@ export const KINDS: { kind: CondKind; label: string }[] = [
   { kind: "recent", label: "Any campaign" },
   { kind: "country", label: "Country" },
   { kind: "list", label: "List" },
+];
+
+/** The conditions a campaign's rule offers (211), in the Add a condition panel's groups and order. */
+export const CAMPAIGN_KINDS: { group: string; kinds: { kind: CondKind; label: string }[] }[] = [
+  { group: "Person", kinds: [{ kind: "field", label: "Field" }, { kind: "tag", label: "Tag" }, { kind: "country", label: "Country" }, { kind: "added", label: "Added" }] },
+  { group: "Belongs to", kinds: [{ kind: "list", label: "List" }, { kind: "segment", label: "Segment" }, { kind: "workflow", label: "Workflow" }] },
+  {
+    group: "Did something",
+    kinds: [
+      { kind: "recent", label: "Any email" },
+      { kind: "post", label: "One email" },
+      { kind: "form", label: "Form fill" },
+      { kind: "meeting", label: "Meeting" },
+      { kind: "event", label: "API event" },
+    ],
+  },
+];
+
+const DID = [
+  { value: "did", label: "did" },
+  { value: "did_not", label: "didn't" },
 ];
 
 /** Each kind's operators, with their words. */
@@ -131,12 +161,27 @@ export const OPS: Record<CondKind, { value: string; label: string }[]> = {
     { value: "is", label: "is in" },
     { value: "is_not", label: "isn't in" },
   ],
+  segment: [
+    { value: "is", label: "is in" },
+    { value: "is_not", label: "isn't in" },
+  ],
+  form: DID,
+  meeting: DID,
+  workflow: [
+    { value: "is", label: "went through" },
+    { value: "is_not", label: "didn't go through" },
+  ],
+  event: DID,
+  added: [
+    { value: "before", label: "before" },
+    { value: "after", label: "after" },
+  ],
 };
 
 /** Field operators that take no value. */
 export const NO_VALUE = new Set<string>(["empty", "not_empty"]);
 // "paid" (a paid newsletter plan) left the menu with Newsletters; a segment that already has one still reads.
-const KIND_SET = new Set<string>([...KINDS.map((k) => k.kind), "paid"]);
+const KIND_SET = new Set<string>([...KINDS.map((k) => k.kind), "paid", ...CAMPAIGN_KINDS.flatMap((g) => g.kinds.map((k) => k.kind))]);
 const TOPIC_KINDS = new Set<string>(["status", "stars", "joined", "came_from", "paid"]);
 
 const str = (v: unknown) => {
@@ -194,7 +239,31 @@ const CHECK: Record<CondKind, (x: Ctx) => Cond | Bad> = {
     const list = str(c.list);
     return UUID.test(list) ? { kind: "list", op: op as "is" | "is_not", list } : bad("Pick a list.");
   },
+  segment: ({ c, op }) => {
+    const segment = str(c.segment);
+    return UUID.test(segment) ? { kind: "segment", op: op as "is" | "is_not", segment } : bad("Pick a segment.");
+  },
+  form: ({ c, op }) => {
+    const form = str(c.form);
+    if (form && !UUID.test(form)) return bad("Pick a form.");
+    return withDays({ kind: "form", op: op as DidOp, ...(form ? { form } : {}) }, c.days);
+  },
+  meeting: ({ c, op }) => withDays({ kind: "meeting", op: op as DidOp }, c.days),
+  workflow: ({ c, op }) => {
+    const workflow = str(c.workflow);
+    return UUID.test(workflow) ? { kind: "workflow", op: op as "is" | "is_not", workflow } : bad("Pick a workflow.");
+  },
+  event: ({ c, op, value }) => (value ? withDays({ kind: "event", op: op as DidOp, value }, c.days) : bad("Pick an event.")),
+  added: ({ op, value }) => (DAY.test(value) ? { kind: "added", op: op as "before" | "after", value } : bad(DATE_WORDS)),
 };
+
+/** A condition with "within so many days" when given (1 to 365), or ever. */
+function withDays<T extends Cond>(c: T, raw: unknown): T | Bad {
+  if (raw === undefined || raw === null || raw === "") return c;
+  const days = Number(raw);
+  if (!Number.isInteger(days) || days < 1 || days > DAYS_MAX) return bad("Pick 1 to 365 days.");
+  return { ...c, days };
+}
 
 /** One condition checked against the whitelist and cleaned, or the words that say what's wrong. */
 export function checkCond(raw: unknown): Cond | Bad {
@@ -236,7 +305,7 @@ export function checkRule(raw: unknown): { rule: Rule } | Bad {
 }
 
 const RECENT_DAYS = 30;
-type Ids = { topic?: string; tag?: string; list?: string; field?: string; email?: string };
+type Ids = { topic?: string; tag?: string; list?: string; field?: string; email?: string; segment?: string; workflow?: string; event?: string };
 
 /** A new condition of each kind, with the first choices filled in. */
 const NEW: Record<CondKind, (ids: Ids) => Cond> = {
@@ -251,6 +320,12 @@ const NEW: Record<CondKind, (ids: Ids) => Cond> = {
   paid: (ids) => ({ kind: "paid", op: "is", topic: ids.topic ?? "" }),
   country: () => ({ kind: "country", op: "is", value: "" }),
   list: (ids) => ({ kind: "list", op: "is", list: ids.list ?? "" }),
+  segment: (ids) => ({ kind: "segment", op: "is", segment: ids.segment ?? "" }),
+  form: () => ({ kind: "form", op: "did", days: RECENT_DAYS }),
+  meeting: () => ({ kind: "meeting", op: "did", days: RECENT_DAYS }),
+  workflow: (ids) => ({ kind: "workflow", op: "is", workflow: ids.workflow ?? "" }),
+  event: (ids) => ({ kind: "event", op: "did", value: ids.event ?? "", days: RECENT_DAYS }),
+  added: () => ({ kind: "added", op: "after", value: "" }),
 };
 
 export const newCond = (kind: CondKind, ids: Ids): Cond => NEW[kind](ids);
