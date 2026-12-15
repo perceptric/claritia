@@ -15,11 +15,12 @@ import { createHash } from "node:crypto";
 // its events (docs/embed.md); 41 KB with the no-code builder's rules: limits, shuffle and answers in text
 // (src/lib/studio/builder.ts); 44 KB with the fields plan's loader for x1.js, email and phone codes, videos, long
 // lists and the page's timer, review, formats and date rules (docs/fields-plan.md); 45 KB with pages that slide and
-// confetti on the thank-you (docs/on-submission.md).
-const LIMIT = 45 * 1024;
+// confetti on the thank-you (docs/on-submission.md); 46 KB with the sticky bar for newsletter signup forms and the
+// visitor's time zone (docs/v4-kd.md, docs/v4-kc.md).
+const LIMIT = 46 * 1024;
 // The second part (src/lib/forms/extras.ts, x1.js): the fields that need more than an input (docs/fields-plan.md),
-// loaded only on forms that have one.
-const X_LIMIT = 16 * 1024;
+// loaded only on forms that have one. 16.5 KB once the newsletter v4 changes to the shared form code went in.
+const X_LIMIT = 16.5 * 1024;
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = process.argv.includes("--dev") ? join(root, ".forms") : join(root, ".next", "static", "forms");
 
