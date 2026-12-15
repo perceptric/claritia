@@ -185,7 +185,7 @@ export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?
   if (raw === "campaigns" && b === "group" && (isUuid(c) || c === "ungrouped" || c === "system" || (c.startsWith("wf:") && isUuid(c.slice(3))))) return { page: "campaigns", id: `campaigns/group/${c}`, group: c };
   if (raw === "campaigns" && isUuid(b)) {
     const tab = (CAMPAIGN_TABS as readonly string[]).includes(c) ? (c as CampaignTab) : undefined;
-    return { page: "campaigns", id: `campaigns/${b}`, open: b, ...(tab ? { tab } : {}) };
+    return { page: "campaigns", id: tab ? `campaigns/${b}/${tab}` : `campaigns/${b}`, open: b, ...(tab ? { tab } : {}) };
   }
   // Email › Campaigns: every one-off email, as groups or a list (docs/conversion-layout-plan.md Part 3).
   if (raw === "campaigns" && !b) return { page: "campaigns", id: "campaigns" };
