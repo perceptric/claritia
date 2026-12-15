@@ -236,7 +236,9 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & Par
   const fileInput = useRef<HTMLInputElement>(null);
   const saver = useDraftSave(props, draft, props.onSent);
   const [menu, setMenu] = useState<{ at: { x: number; y: number }; range: Range | null } | null>(null);
-  const [card, setCard] = useState<{ block: Block; el: HTMLElement | null; range: Range | null } | null>(null);
+  const [card, setCard] = useState<{ block: Block; range: Range | null } | null>(null);
+  // The card being edited in its dialog (none for a new one).
+  const cardEl = useRef<HTMLElement | null>(null);
   const [snippets, setSnippets] = useState<SnippetRowLite[] | null>(null);
   const [picker, setPicker] = useState<Range | null | false>(false);
   const [focus, setFocus] = useState(false);
@@ -393,15 +395,25 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & Par
     setSnippets(list);
     return list;
   }, [props.sb, ws.id]);
+  // The workspace's snippets, and each chip on the page named as the snippet is now.
   useEffect(() => {
-    void loadSnippets().then((list) => {
+    let live = true;
+    const name = async () => {
+      const r = await props.sb.rpc("snippet_list", { p_ws: ws.id });
+      const list = (r.error ? [] : (r.data as SnippetRowLite[])) ?? [];
+      if (!live) return;
+      setSnippets(list);
       const names = new Map(list.map((x) => [x.id, x.name]));
       page.current?.querySelectorAll<HTMLElement>("[data-snippet]").forEach((chip) => {
-        const name = names.get(chip.dataset.snippet ?? "");
-        if (name) chip.textContent = name;
+        const found = names.get(chip.dataset.snippet ?? "");
+        if (found) chip.textContent = found;
       });
-    });
-  }, [loadSnippets, draft.id]);
+    };
+    void name();
+    return () => {
+      live = false;
+    };
+  }, [props.sb, ws.id, draft.id]);
 
   // Focus mode: ⌘⇧F (Ctrl+Shift+F) turns it on and off, Esc leaves it.
   useEffect(() => {
@@ -428,7 +440,8 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & Par
   const newCard = (b: Block, r: Range | null) => {
     const def = b.type === "widget" ? widgetDef(b.kind) : null;
     if (b.type === "widget" && !def?.fields.length) return insertCard(b, r);
-    setCard({ block: b, el: null, range: r });
+    cardEl.current = null;
+    setCard({ block: b, range: r });
   };
   const ACTIONS: Record<MenuItem["action"]["kind"], (a: MenuItem["action"], r: Range | null) => void> = {
     format: (a, r) => {
@@ -481,10 +494,12 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & Par
   };
   const saveCard = (b: Block) => {
     const c = card;
+    const el = cardEl.current;
     setCard(null);
+    cardEl.current = null;
     if (!c) return;
-    if (!c.el) return insertCard(b, c.range);
-    c.el.outerHTML = blockToPage(b);
+    if (!el) return insertCard(b, c.range);
+    el.outerHTML = blockToPage(b);
     changed();
   };
   const openCard = (el: HTMLElement) => {
@@ -493,7 +508,8 @@ export function PostEditor(props: Pick<ViewProps, "sb" | "ws" | "session"> & Par
     const b = pageToBlocks(domNodes(wrap), draft.doc, { allowHtml: true })[0];
     if (!b) return;
     if (b.type === "widget" && !widgetDef(b.kind)?.fields.length) return;
-    setCard({ block: b, el, range: null });
+    cardEl.current = el;
+    setCard({ block: b, range: null });
   };
 
   // Pictures pasted from Google Docs, Notion or Word: each one from outside Claritia's storage is uploaded and swapped.

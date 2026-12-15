@@ -35,6 +35,16 @@ const BOX = "w-full resize-y rounded-md bg-card px-3 py-2 font-mono text-[13px] 
 
 const blocksDoc = (blocks: unknown[]) => readEmailDoc({ v: 1, sections: [{ id: "snip", columns: [{ id: "col", width: FULL_WIDTH, blocks }] }] });
 
+type Tool = { label: string; text: string; cmd: string; value?: string };
+const TOOLS: Tool[] = [
+  { label: "Bold", text: "B", cmd: "bold" },
+  { label: "Italic", text: "I", cmd: "italic" },
+  { label: "Heading", text: "H2", cmd: "formatBlock", value: "h2" },
+  { label: "Text", text: "Text", cmd: "formatBlock", value: "p" },
+  { label: "Bulleted list", text: "List", cmd: "insertUnorderedList" },
+  { label: "Link", text: "Link", cmd: "link" },
+];
+
 /** The block snippet's editable page: words, headings, lists and links, with a slim toolbar. */
 function BlockPage({ initial, onChange }: { initial: unknown[]; onChange: (blocks: Block[]) => void }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -60,25 +70,18 @@ function BlockPage({ initial, onChange }: { initial: unknown[]; onChange: (block
     if (r.collapsed) exec("insertHTML", `<a href="${escapeAttr(href)}">${escapeAttr(typed ?? "")}</a>`);
     else exec("createLink", href);
   };
-  const tools: { label: string; text: string; run: () => void }[] = [
-    { label: "Bold", text: "B", run: () => exec("bold") },
-    { label: "Italic", text: "I", run: () => exec("italic") },
-    { label: "Heading", text: "H2", run: () => exec("formatBlock", "h2") },
-    { label: "Text", text: "Text", run: () => exec("formatBlock", "p") },
-    { label: "Bulleted list", text: "List", run: () => exec("insertUnorderedList") },
-    { label: "Link", text: "Link", run: () => void link() },
-  ];
+  const run = (t: Tool) => (t.cmd === "link" ? void link() : exec(t.cmd, t.value));
   return (
     <div className="flex flex-col gap-2">
       <div role="toolbar" aria-label="Formatting" className="flex flex-wrap gap-0.5 rounded-sm bg-card px-1 py-1 shadow-chip">
-        {tools.map((t) => (
+        {TOOLS.map((t) => (
           <button
             key={t.label}
             type="button"
             title={t.label}
             aria-label={t.label}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={t.run}
+            onClick={() => run(t)}
             className="press inline-flex h-7 min-w-7 items-center justify-center rounded-sm px-2 text-[12.5px] font-semibold text-body hover:bg-hover hover:text-ink"
           >
             {t.text}

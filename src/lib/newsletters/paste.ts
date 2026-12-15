@@ -90,8 +90,9 @@ function gatherLists(nodes: WNode[]): WNode[] {
     if (!isEl(n) || n.tag !== "li" || !("data-ordered" in n.attrs)) return [...out, isEl(n) ? { ...n, children: gatherLists(n.children) } : n];
     const last = out[out.length - 1];
     const item = el("li", n.children);
-    if (last && isEl(last) && last.attrs["data-word"] === "1") return [...out.slice(0, -1), { ...last, children: [...last.children, item] }];
-    return [...out, el(n.attrs["data-ordered"] ? "ol" : "ul", [item], { "data-word": "1" })];
+    const tag = n.attrs["data-ordered"] ? "ol" : "ul";
+    if (last && isEl(last) && last.attrs["data-word"] === "1" && last.tag === tag) return [...out.slice(0, -1), { ...last, children: [...last.children, item] }];
+    return [...out, el(tag, [item], { "data-word": "1" })];
   }, []);
 }
 

@@ -303,12 +303,19 @@ export function pageToDoc(nodes: WNode[], was: EmailDoc, preheader: string, opts
 
 /** Words on the page, for the word count and reading time. */
 export function pageWords(nodes: WNode[]): number {
-  return nodes.map(textOf).join(" ").split(SPACES).filter(Boolean).length;
+  return nodes.map(spacedText).join(" ").split(SPACES).filter(Boolean).length;
 }
 
 // Line breaks between parts: "a\nb" matches; "ab" doesn't. https://regex101.com/?regex=%5Cn&testString=a%0Ab
 const LINE_BREAKS = /\n/g;
 const PARAGRAPH_TAGS = new Set(["p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote"]);
+/** The words of a part with a space between its paragraphs and list items, so "<li>a</li><li>b</li>" is two words. */
+function spacedText(n: WNode): string {
+  if (!isEl(n)) return n.text;
+  const inner = n.children.map(spacedText).join("");
+  return PARAGRAPH_TAGS.has(n.tag) || n.tag === "br" ? ` ${inner} ` : inner;
+}
+
 function paragraphs(n: WNode): number {
   if (!isEl(n)) return 0;
   if (PARAGRAPH_TAGS.has(n.tag) && flat(textOf(n))) return 1;

@@ -39,7 +39,6 @@ export function BlockMenu({ at, owner, onPick, onClose }: { at: { x: number; y: 
   const list = useRef<HTMLDivElement>(null);
   const pos = place(at);
 
-  useEffect(() => setActive(0), [query]);
   useEffect(() => {
     list.current?.querySelector(`[data-at="${active}"]`)?.scrollIntoView({ block: "nearest" });
   }, [active]);
@@ -81,7 +80,10 @@ export function BlockMenu({ at, owner, onPick, onClose }: { at: { x: number; y: 
             aria-expanded="true"
             aria-controls="block-menu-list"
             aria-activedescendant={found[active] ? `block-${found[active]!.id}` : undefined}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setActive(0);
+            }}
             onKeyDown={(e) => {
               const run = keys[e.key];
               if (!run) return;

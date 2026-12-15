@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { canWrite } from "@/lib/newsletters/writerDoc";
 import { readEmailDoc } from "@/lib/design/email/doc";
 import { homePath } from "@/lib/newsletters/paths";
+import { abTestLink } from "@/lib/newsletters/postTest";
 import { welcomeBody } from "@/lib/newsletters/welcome";
 import { UserError } from "@/lib/errors";
 import { askConfirm } from "../../Dialogs";
@@ -107,6 +108,11 @@ export function WriterScreen(props: ShellProps & { post: string }) {
           draft={draft}
           subscribeUrl={`${origin()}${homePath(pub.slug)}`}
           topicId={pub.topic_id}
+          onAbTest={async (titles) => {
+            await flush.current();
+            const to = abTestLink(pub.topic_id, r.id, titles);
+            navigate("emails", to.path, to.query);
+          }}
           onSent={() => navigate("emails", `${base}/issues/${r.id}`)}
           onState={onState}
           onReady={onReady}
