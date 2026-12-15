@@ -80,15 +80,15 @@ export function TiaThread({ t, ideas = IDEAS, size = "sm" }: { t: TiaChat; ideas
       {t.messages.length ? (
         <ul className={`flex min-w-0 flex-col ${big ? "gap-6" : "gap-4"}`}>
           {t.messages.map((m, i) => (
-            <li key={i} className={`flex min-w-0 gap-2.5 ${m.role === "user" ? "justify-end" : ""}`}>
-              {m.role === "assistant" ? <AiAvatar size={big ? 26 : 22} /> : null}
-              <p className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap ${big ? "text-[15px]" : "text-[13.5px]"} ${m.role === "user" ? "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 text-ink shadow-chip" : "flex-1 text-body"}`}>{m.text}</p>
+            <li key={i} className={`flex min-w-0 ${big ? "gap-3" : "gap-2.5"} ${m.role === "user" ? "justify-end" : ""}`}>
+              {m.role === "assistant" ? <AiAvatar size={big ? 24 : 22} /> : null}
+              <p className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap ${big ? "text-[14px]" : "text-[13.5px]"} ${m.role === "user" ? (big ? "max-w-[min(85%,520px)] rounded-xl bg-paper-deep px-3.5 py-2.5 text-ink" : "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 text-ink shadow-chip") : `flex-1 text-body ${big ? "pt-0.5" : ""}`}`}>{m.text}</p>
             </li>
           ))}
           {t.busy === "ask" ? (
-            <li className="flex items-center gap-2.5">
-              <AiAvatar size={big ? 26 : 22} working />
-              <span className="anim-shimmer h-3 w-24 rounded-full bg-paper-deep" />
+            <li className={`flex items-center ${big ? "gap-3" : "gap-2.5"}`}>
+              <AiAvatar size={big ? 24 : 22} working />
+              {big ? <span className="text-[14px] text-muted">Working</span> : <span className="anim-shimmer h-3 w-24 rounded-full bg-paper-deep" />}
             </li>
           ) : null}
         </ul>
@@ -101,7 +101,22 @@ export function TiaThread({ t, ideas = IDEAS, size = "sm" }: { t: TiaChat; ideas
           ))}
         </div>
       )}
-      {t.chat?.pending ? (
+      {t.chat?.pending && big ? (
+        <section aria-label="Confirm" className="mt-4 ml-9 flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+          <div className="flex min-w-0 flex-col gap-1 px-4 py-3.5">
+            <span className="text-[12px] font-medium text-muted">Confirm</span>
+            <p className="min-w-0 text-[14px] break-words text-ink">{t.chat.pending.summary}</p>
+          </div>
+          <div className="flex min-w-0 flex-wrap gap-2 border-t border-line bg-paper px-4 py-2.5">
+            <Button onClick={() => void t.post({ confirm: t.chat!.pending!.token }, "confirm")} busy={t.busy === "confirm"} disabled={!!t.busy}>
+              Confirm
+            </Button>
+            <Button variant="plain" onClick={() => void t.post({ cancel: t.chat!.pending!.token }, "confirm")} disabled={!!t.busy}>
+              Cancel
+            </Button>
+          </div>
+        </section>
+      ) : t.chat?.pending ? (
         <section aria-label="Confirm" className="mt-4 flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4 shadow-rest">
           <p className="min-w-0 text-[13px] break-words text-ink">{t.chat.pending.summary}</p>
           <div className="flex min-w-0 flex-wrap gap-2">
@@ -120,8 +135,31 @@ export function TiaThread({ t, ideas = IDEAS, size = "sm" }: { t: TiaChat; ideas
   );
 }
 
-/** The box: Enter asks, Shift+Enter adds a line. */
-export function TiaInput({ t, inputRef, rows = 2, className = "" }: { t: TiaChat; inputRef?: React.RefObject<HTMLTextAreaElement | null>; rows?: number; className?: string }) {
+/** The box: Enter asks, Shift+Enter adds a line. `lg` is the Chat page's card, with Send under the text. */
+export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm" }: { t: TiaChat; inputRef?: React.RefObject<HTMLTextAreaElement | null>; rows?: number; className?: string; size?: "sm" | "lg" }) {
+  const keys = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      void t.ask(t.text);
+    }
+  };
+  if (size === "lg")
+    return (
+      <form
+        className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-card pt-3 pr-3 pb-2 pl-4 shadow-hover ${className}`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void t.ask(t.text);
+        }}
+      >
+        <textarea ref={inputRef} value={t.text} onChange={(e) => t.setText(e.target.value)} onKeyDown={keys} rows={rows} placeholder="Ask Tia anything" aria-label="Ask Tia" className="min-h-10 min-w-0 resize-none bg-transparent text-[14px] leading-relaxed text-ink outline-none placeholder:text-faint" />
+        <div className="flex min-w-0 items-center justify-end">
+          <IconButton label="Send" type="submit" disabled={!t.text.trim() || !!t.busy} className="bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand">
+            <Send size={14} />
+          </IconButton>
+        </div>
+      </form>
+    );
   return (
     <form
       className={`flex min-w-0 items-end gap-2 ${className}`}
@@ -134,12 +172,7 @@ export function TiaInput({ t, inputRef, rows = 2, className = "" }: { t: TiaChat
         ref={inputRef}
         value={t.text}
         onChange={(e) => t.setText(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey) {
-            e.preventDefault();
-            void t.ask(t.text);
-          }
-        }}
+        onKeyDown={keys}
         rows={rows}
         placeholder="Ask Tia anything"
         aria-label="Ask Tia"

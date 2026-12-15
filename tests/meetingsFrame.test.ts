@@ -13,7 +13,9 @@ test("no Meetings tab centers its own narrower column", () => {
 });
 
 test("list tabs use the shared tab body, so they start where the tabs start", () => {
-  for (const f of ["meetings/Calendar.tsx", "scheduling/LinksPage.tsx"]) assert.match(read(f), /<TabBody>/, f);
+  assert.match(read("meetings/Calendar.tsx"), /<TabBody>/);
+  // Links and polls is a full-width table under a bar of tabs (docs/redesign-plan.md R2).
+  assert.match(read("scheduling/LinksPage.tsx"), /<Page title="Links and polls"[^>]*flush>/);
   assert.match(read("scheduling/TypesPage.tsx"), /\$\{TAB_X\}/);
   assert.match(read("scheduling/frame.tsx"), /export const TAB_X = "px-5"/);
 });
@@ -23,11 +25,11 @@ test("dates are picked with the app's own picker in Meetings", () => {
 });
 
 test("one primary button per tab header", () => {
-  // Upcoming has none; Links and polls has one New with a menu; Meeting types has New meeting type.
+  // Upcoming has none; Links and polls has one New link with a menu (New poll only on its first screen); Meeting types has New meeting type.
   const upcoming = read("meetings/Calendar.tsx");
   assert.ok(!/<Page[^>]*actions=/.test(upcoming.slice(upcoming.indexOf('<Page title="Meetings" flush>'))), "Upcoming's header stays empty");
   const links = read("scheduling/LinksPage.tsx");
-  assert.ok(!/New poll/.test(links), "one New button, with Poll in its menu");
+  assert.ok(!/<Page title="Links and polls"[^>]*flush>[\s\S]*New poll/.test(links), "one New link button, with Poll in its menu");
   assert.match(read("scheduling/TypesPage.tsx"), /New meeting type/);
 });
 

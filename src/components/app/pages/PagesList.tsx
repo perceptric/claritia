@@ -1,19 +1,25 @@
 "use client";
 
-// Landing pages, the list (docs/conversion-layout-plan.md Part 5): each page with Draft or Live, its visits and its
-// sign-ups. New page asks what the page is for and Tia writes the first version. Before there are pages, the first
-// screen says what they're for once.
+// Landing pages, the list (docs/redesign-plan.md R2): a table of pages with All, Live and Drafts tabs and a search, each
+// page with Draft or Live, its visits, sign-ups and rate, and when it last changed. New page asks what the page is for
+// and Tia writes the first version. Before there are pages, the first screen says what they're for once.
 
-import { useState } from "react";
-import { Plus } from "../../Icons";
+import { useMemo, useState } from "react";
+import { ExternalLink, Plus, Search } from "../../Icons";
 import { AiMark } from "../Ai";
-import { askText } from "../Dialogs";
+import { askConfirm, askText } from "../Dialogs";
+import { MoreMenu } from "../StatCards";
 import { toast } from "../Toaster";
 import { ToolIntro } from "../ToolIntro";
-import { Badge, Button, ErrorNote, errorText, invalidate, Loading, Page, useQuery, type ViewProps } from "../ui";
-import { fetchPages, listKey, writePage, type PageRow } from "./data";
+import { Badge, Button, Empty, ErrorNote, errorText, Input, invalidate, Loading, Page, Tabs, Td, Th, useQuery, type ViewProps } from "../ui";
+import { deletePage, fetchPages, listKey, publicAddress, writePage, type PageRow } from "./data";
+
+type Filter = "all" | "live" | "draft";
 
 const n = (v: number) => v.toLocaleString("en-US");
+const PERCENT = 100;
+const rate = (p: PageRow) => (p.visits ? `${((p.signups / p.visits) * PERCENT).toFixed(1)}%` : "");
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
 function useNewPage({ session, ws, navigate }: ViewProps) {
   const [busy, setBusy] = useState(false);
@@ -47,37 +53,80 @@ function useNewPage({ session, ws, navigate }: ViewProps) {
   return button;
 }
 
-function Row({ p, open }: { p: PageRow; open: () => void }) {
+async function copy(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Link copied");
+  } catch (e) {
+    toast({ text: errorText(e), tone: "error" });
+  }
+}
+
+function Row({ p, open, onDelete }: { p: PageRow; open: () => void; onDelete: () => void }) {
   const live = p.status === "live";
+  const address = publicAddress(p.slug);
+  const unseen = !live && !p.visits;
   return (
-    <li>
-      <button
-        type="button"
-        onClick={open}
-        className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-3 text-left transition-colors duration-quick hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none sm:grid-cols-[minmax(0,1fr)_90px_90px_90px]"
-      >
-        <span className="flex min-w-0 flex-col">
-          <span className="break-words text-[14px] font-medium text-ink">{p.name}</span>
-          <span className="truncate text-[12.5px] text-muted" title={`/l/${p.slug}`}>
+    <tr onClick={open} className="cursor-pointer hover:bg-hover">
+      <Td className="whitespace-normal">
+        <button type="button" className="flex min-w-0 flex-col rounded-sm text-left focus-visible:shadow-focus focus-visible:outline-none">
+          <span className="font-medium break-words text-ink">{p.name}</span>
+          <span className="max-w-[320px] truncate text-muted" title={`/l/${p.slug}`}>
             /l/{p.slug}
           </span>
+        </button>
+      </Td>
+      <Td>
+        <Badge tone={live ? "green" : "gray"} dot>
+          {live ? "Live" : "Draft"}
+        </Badge>
+      </Td>
+      <Td className="text-right tabular-nums">{unseen ? <span className="text-faint">None yet</span> : n(p.visits)}</Td>
+      <Td className="text-right tabular-nums">{unseen ? "" : n(p.signups)}</Td>
+      <Td className="text-right tabular-nums">{rate(p)}</Td>
+      <Td className="text-muted tabular-nums">{day(p.updated_at)}</Td>
+      <Td className="w-[88px]">
+        <span onClick={(e) => e.stopPropagation()} className="flex items-center justify-end gap-0.5">
+          {live ? (
+            <a href={address} target="_blank" rel="noopener noreferrer" aria-label="Open the page" title="Open the page" className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
+              <ExternalLink size={14} />
+            </a>
+          ) : null}
+          <MoreMenu
+            items={[
+              { label: "Edit", run: open },
+              live ? { label: "Copy link", run: () => void copy(address) } : null,
+              { label: "Delete", danger: true, run: onDelete },
+            ]}
+          />
         </span>
-        <span className="flex justify-end sm:justify-start">
-          <Badge tone={live ? "green" : "gray"} dot>
-            {live ? "Live" : "Draft"}
-          </Badge>
-        </span>
-        <span className="hidden text-right text-[13.5px] text-ink tabular-nums sm:block">{n(p.visits)}</span>
-        <span className="hidden text-right text-[13.5px] text-ink tabular-nums sm:block">{n(p.signups)}</span>
-      </button>
-    </li>
+      </Td>
+    </tr>
   );
 }
 
 export function PagesList(props: ViewProps) {
-  const { sb, ws, navigate } = props;
+  const { sb, session, ws, navigate } = props;
   const q = useQuery(listKey(ws.id), () => fetchPages(sb, ws.id));
   const action = useNewPage(props);
+  const [filter, setFilter] = useState<Filter>("all");
+  const [query, setQuery] = useState("");
+  const pages = useMemo(() => q.data ?? [], [q.data]);
+  const rows = useMemo(() => {
+    const words = query.trim().toLowerCase();
+    return pages.filter((p) => (filter === "all" || p.status === filter) && (!words || p.name.toLowerCase().includes(words) || p.slug.includes(words)));
+  }, [pages, filter, query]);
+
+  const remove = async (p: PageRow) => {
+    const ok = await askConfirm(`Delete ${p.name}?`, { body: "The page and its numbers go away, and its address stops working.", ok: "Delete", danger: true });
+    if (!ok) return;
+    try {
+      await q.mutate((ps) => ps.filter((x) => x.id !== p.id), () => deletePage(session, ws.id, p.id));
+    } catch (e) {
+      toast({ text: errorText(e), tone: "error" });
+    }
+  };
+
   if (q.error && !q.data)
     return (
       <Page title="Landing pages">
@@ -90,28 +139,71 @@ export function PagesList(props: ViewProps) {
         <Loading />
       </Page>
     );
-  const pages = q.data ?? [];
   if (pages.length === 0)
     return (
       <Page title="Landing pages">
-        <ToolIntro title={"Make a landing page.\nOne page that turns visitors into sign-ups."} lead="Say what it's for and Tia writes the first version. Add a form or a booking block, then publish." action={action} sketch="browser" />
+        <ToolIntro drawing="pages" title="Make your first page" lead="A page with a sign-up form, live at its own link." action={action} />
       </Page>
     );
+  const live = pages.filter((p) => p.status === "live").length;
   return (
-    <Page title="Landing pages" count={pages.length} actions={action}>
-      <div className="mx-auto w-full max-w-5xl min-w-0 overflow-hidden rounded-xl bg-card shadow-rest">
-        <div aria-hidden="true" className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 border-b border-line px-5 py-2.5 text-[12.5px] text-muted sm:grid-cols-[minmax(0,1fr)_90px_90px_90px]">
-          <span>Page</span>
-          <span>Status</span>
-          <span className="hidden text-right sm:block">Visits</span>
-          <span className="hidden text-right sm:block">Sign-ups</span>
-        </div>
-        <ul aria-label="Landing pages" className="divide-y divide-line">
-          {pages.map((p) => (
-            <Row key={p.id} p={p} open={() => navigate("pages", p.id)} />
-          ))}
-        </ul>
+    <Page title="Landing pages" count={pages.length} actions={action} flush>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2">
+        <Tabs<Filter>
+          inline
+          value={filter}
+          onChange={setFilter}
+          tabs={[
+            { value: "all", label: "All", count: pages.length },
+            { value: "live", label: "Live", count: live },
+            { value: "draft", label: "Drafts", count: pages.length - live },
+          ]}
+        />
+        <label className="relative ml-auto flex w-full items-center sm:w-60">
+          <Search size={14} className="pointer-events-none absolute left-3 text-faint" />
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search pages" aria-label="Search pages" className="h-8 pl-8" />
+        </label>
       </div>
+      {rows.length ? (
+        <div className="min-w-0 overflow-x-auto">
+          <table aria-label="Landing pages" className="w-full min-w-[720px] border-separate border-spacing-0">
+            <thead>
+              <tr>
+                <Th>Page</Th>
+                <Th>Status</Th>
+                <Th className="text-right">Visits</Th>
+                <Th className="text-right">Sign-ups</Th>
+                <Th className="text-right">Rate</Th>
+                <Th>Changed</Th>
+                <Th className="w-[88px]">
+                  <span className="sr-only">Actions</span>
+                </Th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((p) => (
+                <Row key={p.id} p={p} open={() => navigate("pages", p.id)} onDelete={() => void remove(p)} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <Empty
+          drawing="nomatch"
+          title="No matches"
+          action={
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setFilter("all");
+                setQuery("");
+              }}
+            >
+              Clear filters
+            </Button>
+          }
+        />
+      )}
     </Page>
   );
 }
