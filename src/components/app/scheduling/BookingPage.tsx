@@ -1,9 +1,9 @@
 "use client";
 
-// Calendar › Booking page (docs/scheduling-plan.md 11.3): the page people land on at /booking/<handle>, drawn on the
-// left as it is (the real page's parts, with what you're typing) and scaled to fit the height, and the few things that
-// change it in a 400 px panel on the right: You | Team, then closed sections (Link, Profile, Meetings shown, Welcome
-// line, Styling) and a pinned footer, Saved or Discard and Save changes.
+// Scheduling › Booking page (docs/redesign-plan.md R2): the settings in a 340 px column on the left, always open (You |
+// Team, Profile or Welcome line, Link, Meetings shown, Look), and the page people land on at /booking/<handle> on the
+// right, drawn as it is (the real page's parts, with what you're typing) and scaled to fit. The header says Saved, or
+// has Discard and Save changes.
 // The look (welcome line, Claritia or one of the brands imported in Form Studio, "Built by Claritia", the meetings'
 // order) is
 // saved per page: yours on your profile, the team's on the workspace (src/lib/meetings/look.ts).
@@ -13,23 +13,22 @@ import { brandName } from "@/lib/brand/name";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { toGuestType, type Profile as GuestProfile } from "@/lib/meetings/guest";
 import { bookingOrigin, bookingUrl, cleanHandle, handleProblem } from "@/lib/meetings/handles";
-import { cleanLook, lookTokens, lookWords, ordered, usesKit, type PageLook } from "@/lib/meetings/look";
+import { cleanLook, lookTokens, ordered, usesKit, type PageLook } from "@/lib/meetings/look";
 import { DESIGN_FONTS, DESIGN_LIST, type Design } from "@/lib/meetings/designs";
 import { sampleSlots } from "@/lib/meetings/guest";
 import { Calendar } from "@/components/book/Calendar";
 import { bookBrandCss, brandPlan } from "@/lib/meetings/brandPage";
 import { AiMark } from "../Ai";
 import { readLines } from "../streamLines";
-import { Check, ChevronDown, ExternalLink, Grid, Grip, Link as LinkIcon, Message, Monitor, Palette, Phone, Plus, Upload, User } from "../../Icons";
+import { Check, ChevronDown, ExternalLink, Grip, Plus, Upload } from "../../Icons";
 import { BookShell } from "@/components/book/BookShell";
 import { PageHead, TypeCards } from "@/components/book/TypeCards";
 import { askConfirm } from "../Dialogs";
-import { Badge, Button, ErrorNote, errorText, Input, invalidate, Loading, Page, postJson, Segmented, setLeaveGuard, Toggle, useQuery, type ViewProps } from "../ui";
+import { Badge, Button, Checkbox, ErrorNote, errorText, Input, invalidate, Loading, Page, postJson, Segmented, setLeaveGuard, Toggle, useQuery, type ViewProps } from "../ui";
 import { CopyButton, meetingsApi, usePeople } from "../meetings/parts";
 import { useMeetingTypes, type TypeRow } from "../meetings/TypesList";
-import { IconSeg, Labeled, PanelFooter, PanelSection } from "./panel";
+import { Labeled } from "./panel";
 import { WelcomeEditor } from "./WelcomeEditor";
-import { welcomeText } from "@/lib/meetings/welcome";
 import { svgDataUri } from "@/lib/brand/svgData";
 import { UserError } from "@/lib/errors";
 import { squareJpeg } from "../squareJpeg";
@@ -47,7 +46,6 @@ type PreviewStep = "page" | "meeting" | "details" | "done" | "move";
 /** A brand's logo as a picture address: its https logo, or its SVG drawn as a picture (no scripts run in one). */
 const logoOf = (k: Pick<BrandRow, "logo_url" | "logo_svg">): string | null =>
   k.logo_url && /^https:\/\//.test(k.logo_url) ? k.logo_url : k.logo_svg && /^\s*<svg[\s>]/i.test(k.logo_svg) ? svgDataUri(k.logo_svg) : null;
-type SectionKey = "link" | "profile" | "shown" | "welcome" | "styling";
 
 const isMine = (t: TypeRow, me: string) => t.owner_user_id === me || (!t.owner_user_id && (t.kind === "one" || t.kind === "group") && t.hosts[0]?.user_id === me);
 const isTeam = (t: TypeRow) => !t.owner_user_id && t.kind !== "one" && t.kind !== "group";
@@ -118,7 +116,6 @@ export function BookingPage(props: ViewProps) {
     if (!draft || !was || JSON.stringify(draft) === JSON.stringify(was)) setDraft(start);
   }
   const [which, setWhich] = useState<Which>("mine");
-  const [open, setOpen] = useState<SectionKey | null>(null);
   const [device, setDevice] = useState<"desktop" | "phone">("desktop");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -159,7 +156,6 @@ export function BookingPage(props: ViewProps) {
   const savedHandle = which === "mine" ? (info.profile?.handle ?? null) : info.team;
   const pageUrl = handle ? bookingUrl(origin, handle) : "";
   const canEdit = which === "mine" || owner;
-  const toggle = (k: SectionKey) => setOpen((o) => (o === k ? null : k));
 
   const save = async () => {
     setBusy(true);
@@ -270,52 +266,40 @@ export function BookingPage(props: ViewProps) {
       </BookShell>
     );
 
-  return (
-    <Page title="Booking page" flush>
-      <div className="grid h-full min-h-0 md:grid-cols-[minmax(0,1fr)_400px]">
-        <div className="hidden min-h-0 min-w-0 flex-col bg-paper md:flex">
-          <div className="flex h-11 shrink-0 items-center gap-1 border-b border-line bg-card pr-2 pl-3">
-            <code className="min-w-0 flex-1 truncate font-mono text-[12px] text-muted">{pageUrl.replace(/^https?:\/\//, "")}</code>
-            {savedHandle && handle === savedHandle ? (
-              <>
-                <CopyButton text={pageUrl} size={14} />
-                <a href={pageUrl} target="_blank" rel="noreferrer" aria-label="Open the page" title="Open the page" className="press inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
-                  <ExternalLink size={14} />
-                </a>
-              </>
-            ) : null}
-            <span className="ml-1">
-              <Segmented<PreviewStep>
-                size="sm"
-                label="Preview step"
-                value={gt ? step : "page"}
-                options={[
-                  { value: "page", label: "Page" },
-                  { value: "meeting", label: "Meeting", disabled: !gt },
-                  { value: "details", label: "Details", disabled: !gt },
-                  { value: "done", label: "Booked", disabled: !gt },
-                  { value: "move", label: "Reschedule", disabled: !gt },
-                ]}
-                onChange={setStep}
-              />
-            </span>
-            <span className="ml-1">
-              <IconSeg
-                label="Preview size"
-                value={device}
-                options={[
-                  { value: "desktop", label: "Desktop", icon: <Monitor /> },
-                  { value: "phone", label: "Phone", icon: <Phone /> },
-                ]}
-                onChange={setDevice}
-              />
-            </span>
-          </div>
-          <Stage phone={device === "phone"}>{preview}</Stage>
-        </div>
+  const live = !!savedHandle && handle === savedHandle;
+  const actions = (
+    <>
+      {dirty ? (
+        <Button variant="ghost" disabled={busy} onClick={() => setDraft(start)}>
+          Discard
+        </Button>
+      ) : (
+        <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
+          <Check size={14} />
+          Saved
+        </span>
+      )}
+      {live ? <CopyButton text={pageUrl} size={14} /> : null}
+      {live ? (
+        <Button variant="ghost" onClick={() => window.open(pageUrl, "_blank", "noopener")}>
+          <ExternalLink size={14} />
+          Open the page
+        </Button>
+      ) : null}
+      {dirty ? (
+        <Button busy={busy} disabled={blocked || !draft.name.trim()} onClick={() => void save()}>
+          Save changes
+        </Button>
+      ) : null}
+    </>
+  );
+  const welcome = <WelcomeEditor value={look.welcome} disabled={!canEdit} placeholder="Pick a time that works for you." onChange={(welcome) => setLook({ welcome })} />;
 
-        <aside aria-label="Booking page settings" className="flex min-h-0 flex-col border-line md:border-l">
-          <div className="flex shrink-0 items-center gap-2 border-b border-line px-4 py-3">
+  return (
+    <Page title="Booking page" flush actions={actions}>
+      <div className="flex h-full min-h-0 flex-col md:flex-row">
+        <aside aria-label="Booking page settings" className="flex min-h-0 shrink-0 flex-col overflow-y-auto border-line md:w-[340px] md:border-r">
+          <div className="flex shrink-0 items-center gap-2 border-b border-line p-4">
             <Segmented<Which>
               size="sm"
               label="Page"
@@ -324,133 +308,136 @@ export function BookingPage(props: ViewProps) {
                 { value: "mine", label: "You" },
                 { value: "team", label: "Team" },
               ]}
-              onChange={(w) => (setWhich(w), setOpen(null))}
+              onChange={setWhich}
             />
-            <span className="flex-1" />
-            {savedHandle ? (
-              <a href={bookingUrl(origin, savedHandle)} target="_blank" rel="noreferrer" className="press inline-flex h-8 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-[12.5px] font-medium text-ink hover:bg-hover md:hidden">
-                Preview
-                <ExternalLink size={12} />
-              </a>
-            ) : null}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            {error ? (
-              <div className="border-b border-line px-4 py-3">
-                <ErrorNote message={error} />
-              </div>
-            ) : null}
-            <PanelSection icon={<LinkIcon />} title="Link" summary={`${host}/booking/${handle || "…"}`} open={open === "link"} onToggle={() => toggle("link")}>
-              <Labeled label={which === "mine" ? "Your link" : "Team link"}>
-                <HandleField host={host} value={handle} disabled={!canEdit} check={check} saved={savedHandle} onChange={(v) => set(which === "mine" ? { handle: v } : { team: v })} />
+          {error ? (
+            <div className="border-b border-line p-4">
+              <ErrorNote message={error} />
+            </div>
+          ) : null}
+          {which === "mine" ? (
+            <Sec title="Profile">
+              <Photo session={session} ws={ws.id} name={draft.name || email} value={draft.photo_url} onChange={(photo_url) => set({ photo_url })} onError={setError} />
+              <Labeled label="Name">
+                <Input value={draft.name} maxLength={120} onChange={(e) => set({ name: e.target.value })} />
               </Labeled>
-            </PanelSection>
-            {which === "mine" ? (
-              <PanelSection icon={<User />} title="Profile" summary={[draft.name, draft.headline].filter(Boolean).join(", ") || "No name"} open={open === "profile"} onToggle={() => toggle("profile")}>
-                <Photo session={session} ws={ws.id} name={draft.name || email} value={draft.photo_url} onChange={(photo_url) => set({ photo_url })} onError={setError} />
-                <Labeled label="Name">
-                  <Input value={draft.name} maxLength={120} onChange={(e) => set({ name: e.target.value })} className="h-[34px] text-[13px]" />
-                </Labeled>
-                <Labeled label="Headline">
-                  <Input value={draft.headline} maxLength={200} placeholder="Account executive" onChange={(e) => set({ headline: e.target.value })} className="h-[34px] text-[13px]" />
-                </Labeled>
-              </PanelSection>
-            ) : null}
-            <PanelSection icon={<Grid />} title="Meetings shown" summary={list.length ? `${visible.length} of ${list.length} shown` : "None yet"} open={open === "shown"} onToggle={() => toggle("shown")}>
-              {list.length ? (
-                <ul className="flex flex-col gap-3">
-                  {list.map((t) => (
-                    <li
-                      key={t.id}
-                      draggable={canEdit}
-                      onDragStart={(e) => (e.dataTransfer.setData("text/plain", t.id), (e.dataTransfer.effectAllowed = "move"))}
-                      onDragOver={(e) => canEdit && e.preventDefault()}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        const from = e.dataTransfer.getData("text/plain");
-                        if (!from || from === t.id) return;
-                        const ids = list.map((x) => x.id).filter((id) => id !== from);
-                        ids.splice(ids.indexOf(t.id), 0, from);
-                        setLook({ order: ids });
-                      }}
-                      className="flex items-center gap-2.5"
-                    >
-                      {canEdit ? (
-                        <span className="flex size-5 shrink-0 cursor-grab items-center justify-center text-faint" aria-hidden="true">
-                          <Grip size={13} />
-                        </span>
-                      ) : null}
-                      <span className="flex min-w-0 flex-1 flex-col">
-                        <span className="truncate text-[13px] font-medium text-ink">{t.name}</span>
-                        <span className="truncate font-mono text-[11px] text-muted">/{t.slug}</span>
+              <Labeled label="Headline">
+                <Input value={draft.headline} maxLength={200} placeholder="Account executive" onChange={(e) => set({ headline: e.target.value })} />
+              </Labeled>
+              <Labeled label="Welcome line">{welcome}</Labeled>
+            </Sec>
+          ) : (
+            <Sec title="Welcome line">{welcome}</Sec>
+          )}
+          <Sec title="Link">
+            <HandleField host={host} value={handle} disabled={!canEdit} check={check} saved={savedHandle} onChange={(v) => set(which === "mine" ? { handle: v } : { team: v })} />
+          </Sec>
+          <Sec title="Meetings shown">
+            {list.length ? (
+              <ul className="flex flex-col gap-2.5">
+                {list.map((t) => (
+                  <li
+                    key={t.id}
+                    draggable={canEdit}
+                    onDragStart={(e) => (e.dataTransfer.setData("text/plain", t.id), (e.dataTransfer.effectAllowed = "move"))}
+                    onDragOver={(e) => canEdit && e.preventDefault()}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const from = e.dataTransfer.getData("text/plain");
+                      if (!from || from === t.id) return;
+                      const ids = list.map((x) => x.id).filter((id) => id !== from);
+                      ids.splice(ids.indexOf(t.id), 0, from);
+                      setLook({ order: ids });
+                    }}
+                    className="flex min-w-0 items-center gap-2.5"
+                  >
+                    <Checkbox on={!draft.hidden[t.id]} disabled={!canEdit} onChange={(v) => set({ hidden: { ...draft.hidden, [t.id]: !v } })} className="flex-1">
+                      {t.name}
+                    </Checkbox>
+                    {canEdit ? (
+                      <span className="flex size-5 shrink-0 cursor-grab items-center justify-center text-faint" aria-hidden="true">
+                        <Grip size={13} />
                       </span>
-                      <Toggle label={`Show ${t.name}`} on={!draft.hidden[t.id]} disabled={!canEdit} onChange={(v) => set({ hidden: { ...draft.hidden, [t.id]: !v } })} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <span className="flex flex-col items-start gap-2.5">
-                  <span className="text-[12.5px] text-muted">No meeting types yet</span>
-                  <Button size="sm" onClick={() => props.navigate("scheduling", "types/new")}>
-                    <Plus size={14} />
-                    Create meeting type
-                  </Button>
-                </span>
-              )}
-            </PanelSection>
-            <PanelSection icon={<Message />} title="Welcome line" summary={welcomeText(look.welcome) || "None"} open={open === "welcome"} onToggle={() => toggle("welcome")}>
-              <WelcomeEditor value={look.welcome} disabled={!canEdit} placeholder="Pick a time that works for you." onChange={(welcome) => setLook({ welcome })} />
-            </PanelSection>
-            <PanelSection
-              icon={<Palette />}
-              title="Styling"
-              summary={
-                <>
-                  {usesKit(shown, !!kit) && kit && logoOf(kit) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={logoOf(kit)!} alt="" className="size-3.5 shrink-0 rounded-[3px] object-contain" />
-                  ) : null}
-                  <span className="truncate">{lookWords(shown, !!kit, kit ? brandName(kit) : null)}</span>
-                </>
-              }
-              open={open === "styling"}
-              onToggle={() => toggle("styling")}
-            >
-              <Styling
-                brands={withLook}
-                home={home}
-                picked={usesKit(shown, !!kit) ? (kit?.id ?? null) : null}
-                design={shown.design ?? "claritia"}
-                badge={shown.badge}
-                noBadge={noBadge}
-                paid={paid}
-                needsLook={!!kit?.source_url && !kitCss}
-                reading={reading}
-                owner={owner}
-                disabled={!canEdit}
-                onChange={setLook}
-                onRead={() => void readLook()}
-                onUpgrade={() => void upgrade()}
-                onImport={() => props.navigate("settings", "brand")}
-              />
-            </PanelSection>
-          </div>
-          <PanelFooter>
-            {dirty ? (
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => setDraft(start)}>
-                Discard
-              </Button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
             ) : (
-              <span className="text-[12px] text-muted">Saved</span>
+              <span className="flex flex-col items-start gap-2.5">
+                <span className="text-[13px] text-muted">No meeting types yet</span>
+                <Button variant="ghost" size="sm" onClick={() => props.navigate("scheduling", "types/new")}>
+                  <Plus size={14} />
+                  New meeting type
+                </Button>
+              </span>
             )}
-            <span className="flex-1" />
-            <Button size="sm" busy={busy} disabled={!dirty || blocked || !draft.name.trim()} onClick={() => void save()}>
-              Save changes
-            </Button>
-          </PanelFooter>
+          </Sec>
+          <Sec title="Look">
+            <Styling
+              brands={withLook}
+              home={home}
+              picked={usesKit(shown, !!kit) ? (kit?.id ?? null) : null}
+              design={shown.design ?? "claritia"}
+              badge={shown.badge}
+              noBadge={noBadge}
+              paid={paid}
+              needsLook={!!kit?.source_url && !kitCss}
+              reading={reading}
+              owner={owner}
+              disabled={!canEdit}
+              onChange={setLook}
+              onRead={() => void readLook()}
+              onUpgrade={() => void upgrade()}
+              onImport={() => props.navigate("settings", "brand")}
+            />
+          </Sec>
         </aside>
+
+        <section aria-label="Preview" className="hidden min-h-0 min-w-0 flex-1 flex-col gap-3 bg-paper p-6 md:flex">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[12px] text-muted">Preview</span>
+            <span className="flex-1" />
+            <Segmented<PreviewStep>
+              size="sm"
+              label="Preview step"
+              value={gt ? step : "page"}
+              options={[
+                { value: "page", label: "Page" },
+                { value: "meeting", label: "Meeting", disabled: !gt },
+                { value: "details", label: "Details", disabled: !gt },
+                { value: "done", label: "Booked", disabled: !gt },
+                { value: "move", label: "Reschedule", disabled: !gt },
+              ]}
+              onChange={setStep}
+            />
+            <Segmented<"desktop" | "phone">
+              size="sm"
+              label="Preview size"
+              value={device}
+              options={[
+                { value: "desktop", label: "Computer" },
+                { value: "phone", label: "Phone" },
+              ]}
+              onChange={setDevice}
+            />
+          </div>
+          <div className="flex min-h-0 flex-1 flex-col rounded-xl bg-paper-deep shadow-[inset_0_0_0_1px_var(--color-line)]">
+            <Stage phone={device === "phone"}>{preview}</Stage>
+          </div>
+        </section>
       </div>
     </Page>
+  );
+}
+
+/** One always-open part of the settings column: a title over its fields. */
+function Sec({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex shrink-0 flex-col gap-2.5 border-b border-line p-4">
+      <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
+      {children}
+    </section>
   );
 }
 
@@ -496,7 +483,7 @@ function Stage({ phone, children }: { phone: boolean; children: React.ReactNode 
   );
 }
 
-/** The photo as a 64 px circle to click or drop an image on; it's cropped to a square and made small first. */
+/** The photo as a 40 px circle to click or drop an image on; it's cropped to a square and made small first. */
 function Photo({ session, ws, name, value, onChange, onError }: { session: ViewProps["session"]; ws: string; name: string; value: string; onChange: (url: string) => void; onError: (m: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
@@ -537,20 +524,20 @@ function Photo({ session, ws, name, value, onChange, onError }: { session: ViewP
           setOver(false);
           void upload(e.dataTransfer.files[0]);
         }}
-        className={`press relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-ink text-[18px] font-semibold text-paper transition-shadow duration-[120ms] ${over ? "ring-2 ring-ink ring-offset-2 ring-offset-card" : ""} ${busy ? "opacity-60" : ""}`}
+        className={`press relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-paper-deep text-[13px] font-semibold text-body transition-shadow duration-[120ms] ${over ? "shadow-focus" : ""} ${busy ? "opacity-60" : ""}`}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {value ? <img src={value} alt="" width={64} height={64} decoding="async" className="size-full object-cover" /> : initials(name)}
+        {value ? <img src={value} alt="" width={40} height={40} decoding="async" className="size-full object-cover" /> : initials(name)}
       </button>
-      <span className="flex flex-col items-start gap-1">
-        <Button variant="ghost" size="sm" className="h-[30px] !border-line" busy={busy} onClick={() => input.current?.click()}>
-          <Upload size={13} />
-          {busy ? "Uploading" : "Upload photo"}
+      <span className="flex min-w-0 flex-wrap items-center gap-2">
+        <Button variant="ghost" busy={busy} onClick={() => input.current?.click()}>
+          <Upload size={14} />
+          {busy ? "Uploading" : "Upload a photo"}
         </Button>
         {value ? (
-          <button type="button" onClick={() => onChange("")} className="text-[12.5px] font-medium text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink">
+          <Button variant="plain" onClick={() => onChange("")}>
             Remove
-          </button>
+          </Button>
         ) : null}
       </span>
       <input ref={input} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={(e) => void upload(e.target.files?.[0])} />
@@ -602,7 +589,7 @@ function Styling(p: { brands: BrandRow[]; home: string | null; picked: string | 
           <span className="min-w-0 flex-1 text-[12.5px] text-body">Your brands on booking pages</span>
           <Badge tone="violet">Paid plans</Badge>
           {p.owner ? (
-            <Button size="sm" onClick={p.onUpgrade}>
+            <Button variant="ghost" size="sm" onClick={p.onUpgrade}>
               Upgrade
             </Button>
           ) : null}
@@ -627,12 +614,12 @@ function Styling(p: { brands: BrandRow[]; home: string | null; picked: string | 
           ) : null}
           <span className="flex flex-wrap items-center gap-2">
             {picked && p.needsLook ? (
-              <Button variant="ghost" size="sm" className="h-[30px] !border-line" disabled={disabled || p.reading} onClick={p.onRead}>
+              <Button variant="ghost" size="sm" disabled={disabled || p.reading} onClick={p.onRead}>
                 <AiMark size={13} working={p.reading} />
                 {p.reading ? "Reading the look" : "Read the look"}
               </Button>
             ) : null}
-            <Button variant="ghost" size="sm" className="h-[30px] !border-line" disabled={disabled} onClick={p.onImport}>
+            <Button variant="ghost" size="sm" disabled={disabled} onClick={p.onImport}>
               <Plus size={13} />
               Import a brand
             </Button>
