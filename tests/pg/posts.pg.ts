@@ -221,6 +221,7 @@ test("a recommendation join subscribes once and counts for both newsletters", as
   const s = await setup();
   const other = await setup();
   await refused(as(s.member, `select publication_recommend($1, $2, true)`, [s.topic, s.topic]), "Pick another");
+  await as(s.member, `select publication_recs_settings($1, $2)`, [s.topic, { smart_recs: false }]);
   await as(s.member, `select publication_recommend($1, $2, true)`, [s.topic, other.topic]);
   const offered = (await one<{ r: { slug: string }[] }>(`select newsletter_recommended($1, $2) r`, [s.slug, s.address("ana")])).r;
   assert.deepEqual(offered.map((o) => o.slug), [other.slug]);
@@ -246,10 +247,17 @@ test("referrals count each friend once, never the referrer themselves, and earn 
   const ben = await s.signup("ben", "referral", { referrer: ana.contact_id });
   await q(`update subscriptions set status = 'unsubscribed' where topic_id = $1 and contact_id = $2`, [s.topic, ben.contact_id]);
   await s.signup("ben", "referral", { referrer: ana.contact_id });
+  // 204: a friend counts 7 days after joining, when the worker judges the join.
+  const judge = async () => {
+    await q(`update subscription_events set at = now() - interval '8 days' where topic_id = $1`, [s.topic]);
+    await q(`select referral_judge(referral_due(2000))`);
+  };
+  await judge();
   let r = (await as<{ r: { joined: number; rewards: { step: number }[] } }>(s.member, `select publication_referrals_read($1) r`, [s.topic])).r;
   assert.equal(r.joined, 1, "Ben once; Ana never counts for herself");
   assert.deepEqual(r.rewards.map((x) => x.step), [1]);
   await s.signup("cy", "referral", { referrer: ana.contact_id });
+  await judge();
   r = (await as<{ r: { joined: number; rewards: { step: number }[] } }>(s.member, `select publication_referrals_read($1) r`, [s.topic])).r;
   assert.deepEqual(r.rewards.map((x) => x.step).sort(), [1, TWO]);
   await as(s.member, `select referral_reward_given($1, $2, 1, true)`, [s.topic, ana.contact_id]);

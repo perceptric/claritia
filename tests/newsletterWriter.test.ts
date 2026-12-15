@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readEmailDoc, type Block, type EmailDoc } from "../src/lib/design/email/doc.ts";
-import { canWrite, docToPage, pageToBlocks, pageToDoc, pageWords, type WNode } from "../src/lib/newsletters/writerDoc.ts";
+import { canWrite, carried, docToPage, pageToBlocks, pageToDoc, pageWords, type WNode } from "../src/lib/newsletters/writerDoc.ts";
 
 // The writer (docs/newsletter-v3-plan.md): a post opens as one page and saves back as blocks with the same ids, so
 // nothing a writer didn't touch changes; blocks the page can't edit come back as they were.
@@ -117,4 +117,24 @@ test("a doc laid out in columns or from a component stays on the canvas", () => 
 test("words are counted across the page", () => {
   const WORDS = 5;
   assert.equal(pageWords([el("h2", {}, "Two words"), el("p", {}, "and ", el("b", {}, "three"), " more")]), WORDS);
+});
+
+test("a writer block (204: Sponsor, Paywall line, Referral, Recommendations, Product) opens as a card and saves back whole", () => {
+  const withNl = doc([
+    { id: "t1", type: "text", html: "<p>Hi</p>" },
+    { id: "n1", type: "newsletter", kind: "sponsor", title: "Acme", text: "Tools", url: "https://acme.example.com", button: "Try it", sponsor: "1a2b3c4d-0000-4000-8000-000000000001" },
+  ]);
+  const page = docToPage(withNl);
+  assert.ok(page.includes('data-kind="block"'));
+  const saved = pageToDoc(parse(page), withNl, "").sections[0]!.columns[0]!.blocks;
+  assert.deepEqual(saved.slice(0, TWO), withNl.sections[0]!.columns[0]!.blocks.slice(0, TWO));
+  // A card the Add menu put on the page comes in as a new block with its own id.
+  const added = readEmailDoc({ sections: [{ id: "x", columns: [{ id: "y", blocks: [{ id: "new1", type: "newsletter", kind: "paywall", title: "Keep reading", url: "https://x.test/up", button: "Upgrade" }] }] }] }).sections[0]!.columns[0]!.blocks[0]!;
+  const fresh = pageToBlocks(parse(`<p>Hi</p>${carried(added, "Paywall line", "Keep reading")}`), doc([{ id: "t1", type: "text", html: "<p>Hi</p>" }]));
+  const line = fresh.find((b) => b.type === "newsletter") as { kind?: string; title?: string } | undefined;
+  assert.equal(line?.kind, "paywall");
+  assert.equal(line?.title, "Keep reading");
+  // A broken card is dropped, never saved as something else.
+  const broken = pageToBlocks(parse('<p>Hi</p><div contenteditable="false" data-kind="block" data-id="z" data-block="{nope"><span>x</span></div>'), doc([]));
+  assert.ok(broken.every((b) => b.type !== "newsletter"));
 });

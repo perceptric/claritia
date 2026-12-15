@@ -657,7 +657,8 @@ create table if not exists public.publication_tiers (
   stripe_monthly text,
   stripe_yearly text,
   created_at timestamptz not null default now(),
-  unique (topic_id, rank)
+  -- Checked at commit, so publication_tiers_save can move ranks around in one go.
+  constraint publication_tiers_rank unique (topic_id, rank) deferrable initially deferred
 );
 alter table public.publication_tiers enable row level security;
 drop policy if exists "members read" on public.publication_tiers;
@@ -787,8 +788,6 @@ begin
   if ws is null then raise exception 'Newsletter not found'; end if;
   if not is_owner(ws) then raise exception 'Only the workspace owner can change paid plans'; end if;
   if jsonb_typeof(coalesce(p_tiers, '[]')) <> 'array' or jsonb_array_length(coalesce(p_tiers, '[]')) > 3 then raise exception 'Up to 3 more tiers'; end if;
-  -- Ranks move: clear them first so the unique (topic, rank) never trips mid-way.
-  update publication_tiers set rank = rank + 10 where topic_id = p_topic and rank <= 3;
   for t in select * from jsonb_array_elements(coalesce(p_tiers, '[]')) loop
     i := i + 1;
     if btrim(coalesce(t->>'name', '')) = '' then raise exception 'Name each tier'; end if;
