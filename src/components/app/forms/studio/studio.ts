@@ -44,12 +44,14 @@ export const STUDIO_CSS =
   --pick: var(--color-sky); --rose: var(--color-rose); --warn: var(--color-warning); --scrim: var(--color-scrim); --sans: var(--font-sans); --mono: var(--font-mono);
   --ease: var(--ease-out, cubic-bezier(.22, 1, .36, 1));
   display: block; height: 100%; min-height: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 13px;
+  /* The columns fit the room the page gives them (beside the app's sidebar), not the whole window. */
+  container: studio / inline-size;
 }
 * { box-sizing: border-box; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { cursor: default; opacity: .4; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
 .app, .chat, .bar, .panel, .navi { user-select: none; -webkit-user-select: none; }
 input, textarea { user-select: text; -webkit-user-select: text; }
@@ -57,10 +59,11 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .app { height: 100%; min-height: 0; display: flex; position: relative; }
 
 /* Chat */
-.chat { flex: none; width: 260px; display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; }
+.chat { flex: 0 1 240px; min-width: 196px; display: flex; flex-direction: column; border-right: 1px solid var(--line); min-height: 0; }
 .chat.prev .ptools { visibility: hidden; }
-.chathead { height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--line); }
-.chathead .phtitle { font-size: 13px; font-weight: 600; color: var(--ink); }
+.chathead { height: 40px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 8px 0 16px; }
+.chathead .phtitle { font-size: 12px; font-weight: 500; color: var(--muted); }
+.chathead .ib { width: 26px; height: 26px; }
 .bempty { width: 20px; height: 20px; border-radius: 999px; border: 1px dashed var(--line-strong); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 10.5px; font-weight: 600; }
 .ib { width: 30px; height: 30px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; flex: none; position: relative; }
 .ib:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
@@ -104,9 +107,11 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 
 /* Stage */
 .stage { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
-.bar { min-height: 52px; flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line); }
-.grp { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: var(--paper-deep); }
-.grp .ib { width: 32px; height: 28px; }
+.bar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 12px 16px 0; background: var(--paper); }
+/* Add field lives in the pages list, Logic in the page's header: their old buttons stay for the code, out of sight. */
+#addFieldBtn, #logicBtn, #logicBack { display: none !important; }
+.grp { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 6px; background: var(--paper-deep); }
+.grp .ib { width: 32px; height: 28px; border-radius: 6px; }
 .grp .ib[aria-selected="true"], .grp .ib[aria-pressed="true"], .ib.on { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(10 10 10 / .06); }
 .spacer { flex: 1; }
 .vsep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
@@ -132,7 +137,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .pscroll .seg, .lside .seg { display: flex; flex-wrap: nowrap; justify-self: stretch; }
 .pscroll .seg button, .lside .seg button { flex: 1 1 0; min-width: 0; padding: 0 6px; }
 .resetadv { align-self: flex-start; }
-.gallerybtn { justify-content: center; background: var(--signal-soft); border-color: var(--signal); color: var(--ink); }
+.gallerybtn { justify-content: center; background: var(--paper-deep); border-color: var(--line-strong); color: var(--ink); }
 .agroup { border-radius: 10px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
 .ahead { width: 100%; border: 0; background: var(--bg); padding: 11px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 500; color: var(--ink); }
 .abody { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
@@ -185,19 +190,24 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .addlist.grid button i svg { width: 16px; height: 16px; }
 .addlist.grid button .nm { overflow-wrap: anywhere; }
 .ptools { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.pagesec { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 10px 10px 16px; gap: 6px; }
-.steps { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.steps .psep { font-size: 12px; color: var(--muted); padding: 12px 4px 2px; }
-.steps .pg { position: relative; display: flex; align-items: center; gap: 2px; min-width: 0; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); padding-inline-end: 4px; }
-.steps .pg.on { box-shadow: 0 0 0 1px var(--signal), 0 0 0 3px var(--signal-soft); }
-.steps .pg.drop { box-shadow: 0 -3px 0 var(--signal); }
+.pagesec { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px 8px 16px; gap: 1px; }
+.steps { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.steps .pg { position: relative; display: flex; align-items: center; gap: 2px; min-width: 0; border-radius: 8px; padding-inline-end: 4px; }
+.steps .pg:hover { background: var(--hover); }
+.steps .pg.on { background: var(--paper-deep); }
+.steps .pg.drop { box-shadow: 0 -2px 0 var(--brand); }
 .steps .pg[draggable="true"] { cursor: grab; }
-.steps .sp { flex: 1; min-width: 0; min-height: 40px; padding: 6px 8px; border: 0; border-radius: 10px; background: transparent; color: var(--body); font-size: 13px; line-height: 1.3; text-align: start; display: flex; align-items: center; gap: 10px; }
+.steps .sp { flex: 1; min-width: 0; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.35; text-align: start; display: flex; align-items: center; gap: 8px; }
 .steps .sp span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.steps .pg.on .sp { color: var(--ink); font-weight: 500; }
-.steps .sp .n { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; flex: none; font: 600 11px var(--sans); color: var(--ink); background: var(--paper-deep); }
-.steps .pg.end .sp .n { background: var(--signal-soft); color: var(--signal); }
-.steps .pg .pm { width: 26px; height: 26px; opacity: 0; }
+.steps .pg.on .sp { font-weight: 600; }
+.steps .sp .n { width: 16px; display: inline-flex; align-items: center; justify-content: center; flex: none; font: 400 12px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; }
+.steps .pg .pm { width: 24px; height: 24px; opacity: 0; }
+/* The questions on the page in view, under its row: a click picks one; Add field opens the fields list. */
+.steps .fq { min-height: 32px; padding: 6px 8px 6px 32px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; line-height: 1.35; text-align: start; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.steps .fq:hover { background: var(--hover); color: var(--ink); }
+.steps .fq span { min-width: 0; overflow-wrap: anywhere; }
+.steps .fq[aria-current="true"] { color: var(--ink); font-weight: 500; }
+.steps .fq svg { flex: none; color: var(--faint); }
 .steps .pg:hover .pm, .steps .pg.on .pm, .steps .pg .pm:focus-visible, .steps .pg .pm[aria-expanded="true"] { opacity: 1; }
 /* Renaming a page: the row is the box, so the field inside has no line or ring of its own. */
 .steps .pg .ren, .steps .pg .ren:focus { flex: 1; min-width: 0; height: 40px; margin: 0; padding: 0 12px; background: transparent; box-shadow: none; }
@@ -206,10 +216,10 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .tdock { width: min(720px, 100%); position: relative; display: flex; flex-direction: column; gap: 6px; }
 .tdock > .about, .tdock > .chips { align-self: flex-start; }
 .askbox { width: 100%; display: flex; align-items: center; gap: 4px; padding: 5px 5px 5px 14px; border-radius: 999px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 8px 24px -12px rgb(0 0 0 / .2); }
-.askbox.drop { box-shadow: 0 0 0 2px var(--signal); }
+.askbox.drop { box-shadow: 0 0 0 2px var(--brand); }
 .askbox .ib { width: 32px; height: 32px; }
 /* Tia's chat: a column beside the form, in the panel's place, so it never covers the form. */
-.thread { flex: none; width: 380px; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg); animation: thin .2s var(--ease) both; }
+.thread { flex: 0 1 360px; min-width: 288px; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg); animation: thin .2s var(--ease) both; }
 @keyframes thin { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
 .thhead { flex: none; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); }
 /* Tia's last reply, one line above the bar while the chat is closed. */
@@ -260,9 +270,9 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .askbox .tia { position: relative; display: inline-flex; flex: none; }
 .askbox .tia .mdot { position: absolute; top: -2px; right: -3px; }
 .askbox input { flex: 1; min-width: 0; height: 34px; border: 0; outline: none; background: transparent; font: inherit; font-size: 13.5px; color: var(--ink); }
-.askbox .pill { height: 34px; padding: 0 18px; }
+.askbox .pill { height: 34px; padding: 0 18px; border-radius: 999px; }
 .tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.tools .pill[aria-pressed="true"] { background: var(--signal-soft); border-color: var(--signal); color: var(--ink); }
+.tools .pill[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 .chat { position: relative; }
 .aibody { position: absolute; z-index: 40; inset: 52px 0 0 0; background: var(--bg); }
 .aihead { height: 52px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
@@ -294,10 +304,10 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .phacts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .phgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .phgrid button { aspect-ratio: 1; padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--paper-deep); color: var(--muted); display: flex; align-items: center; justify-content: center; }
-.phgrid button[aria-pressed="true"] { border-color: var(--signal); box-shadow: 0 0 0 2px var(--signal-soft); }
+.phgrid button[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
 .phgrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .phgrid .phup { flex-direction: column; gap: 4px; border-style: dashed; border-color: var(--line-strong); background: var(--bg); font-size: 11.5px; color: var(--body); }
-.phgrid .phup:hover { border-color: var(--signal); color: var(--ink); }
+.phgrid .phup:hover { border-color: var(--line-strong); color: var(--ink); }
 .focus3 { display: grid; grid-template-columns: repeat(3, 22px); gap: 4px; }
 .focus3 button { width: 22px; height: 22px; padding: 0; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--bg); }
 .focus3 button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); }
@@ -342,7 +352,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .tpl { display: flex; flex-direction: column; min-width: 0; padding: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); text-align: start; overflow: hidden; transition: border-color .12s var(--ease), box-shadow .12s var(--ease), transform .12s var(--ease); }
 .tpl:hover:not(:disabled) { border-color: var(--line-strong); box-shadow: 0 8px 20px -12px rgb(0 0 0 / .25); transform: translateY(-1px); }
 .tpl:disabled { opacity: .55; }
-.tpl.making { opacity: 1; border-color: var(--signal); }
+.tpl.making { opacity: 1; border-color: var(--brand); }
 .tpl .t-form { display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 14px; border-bottom: 1px solid var(--line); background: var(--f-card); color: var(--f-text); text-align: start; }
 .tpl .t-h { font-size: 14px; line-height: 1.25; letter-spacing: -.01em; color: var(--f-text); overflow-wrap: anywhere; }
 .tpl .t-q { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -379,15 +389,15 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 @keyframes shim { 50% { opacity: .45; } }
 .code { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; padding: 16px; }
 .code textarea { width: 100%; height: 100%; resize: none; border: 1px solid var(--line-strong); border-radius: 8px; padding: 12px; background: var(--bg); color: var(--ink); font: 12px/1.55 var(--mono); }
-.seg { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--paper-deep); justify-self: start; }
-.seg button { height: 26px; padding: 0 12px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); font-size: 12px; }
+.seg { display: inline-flex; padding: 2px; border-radius: 6px; background: var(--paper-deep); justify-self: start; }
+.seg button { height: 26px; padding: 0 12px; border-radius: 5px; border: 0; background: transparent; color: var(--muted); font-size: 12px; }
 .seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
-.pill { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--body); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.pill { height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--body); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .pill:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }
 .pill.primary { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
 .pill.primary:hover:not(:disabled) { color: var(--on-brand); border-color: var(--brand); opacity: .9; }
-.pill.on { background: var(--signal-soft); color: var(--ink); border-color: var(--signal); }
-.pill.on:hover:not(:disabled) { color: var(--ink); border-color: var(--signal); }
+.pill.on { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+.pill.on:hover:not(:disabled) { color: var(--on-brand); border-color: var(--brand); }
 .pill .logo { width: 16px; height: 16px; border-radius: 4px; flex: none; object-fit: contain; }
 .pill .logo.mark { border-radius: 0; }
 .cstage { flex: 1; min-width: 0; max-width: 1100px; display: flex; flex-direction: column; gap: 12px; }
@@ -399,18 +409,18 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .lstep { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .lcol { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .lnode { min-height: 46px; border: 0; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .05); padding: 8px 12px; display: flex; align-items: center; gap: 10px; text-align: start; font-size: 13px; color: var(--ink); }
-.lnode[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--signal); }
+.lnode[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--brand); }
 .lnode .n { width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; flex: none; font: 600 11px var(--sans); background: var(--paper-deep); }
-.lnode.end .n { background: var(--signal-soft); color: var(--signal); }
+.lnode.end .n { background: var(--paper-deep); color: var(--ink); }
 .lnode span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.lchip { font-size: 12px; line-height: 1.35; padding: 6px 8px; border-radius: 8px; background: var(--signal-soft); color: var(--ink); overflow-wrap: anywhere; }
+.lchip { font-size: 12px; line-height: 1.35; padding: 6px 8px; border-radius: 8px; background: var(--paper-deep); color: var(--ink); overflow-wrap: anywhere; }
 .lchip.if { background: var(--paper-deep); }
 .larrow { width: 36px; height: 32px; transform: rotate(90deg); display: flex; align-items: center; justify-content: center; color: var(--faint); flex: none; }
 .lroutes { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .lroute { padding: 8px 12px; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); font-size: 12.5px; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 .lroute b { font-weight: 600; color: var(--ink); }
 .lroute span { color: var(--muted); }
-.lside { flex: none; width: 380px; overflow-y: auto; padding: 16px; background: var(--bg); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
+.lside { flex: 0 1 320px; min-width: 272px; overflow-y: auto; padding: 16px; background: var(--bg); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; }
 .lside h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .lgbody { display: flex; flex-direction: column; gap: 12px; }
 .lgbody .sec { padding: 0; border: 0; }
@@ -425,7 +435,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .asbar .w { color: var(--muted); font-size: 12.5px; margin-right: 2px; }
 .asbar p { margin: 0; font-size: 12.5px; color: var(--body); }
 .rcard { gap: 10px; padding: 12px; }
-.rcard.on { box-shadow: 0 0 0 1px var(--signal); border-color: var(--signal); }
+.rcard.on { box-shadow: 0 0 0 1px var(--brand); border-color: var(--brand); }
 .rhead { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .rnum { width: 20px; height: 20px; border-radius: 6px; background: var(--paper-deep); font: 600 11px var(--sans); display: inline-flex; align-items: center; justify-content: center; flex: none; margin-right: 4px; }
 .rname { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; text-align: start; font: 600 13px var(--sans); color: var(--ink); overflow-wrap: anywhere; }
@@ -457,7 +467,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .ib.sm { width: 18px; height: 18px; margin-right: -6px; }
 
 /* Element panel */
-.panel { flex: none; width: 380px; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
+.panel { flex: 0 1 320px; min-width: 272px; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
 .ptabs { height: 44px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px; border-bottom: 1px solid var(--line); }
 .ptabs .pt { height: 30px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; }
 .ptabs .pt[aria-selected="true"] { background: var(--paper-deep); color: var(--ink); }
@@ -516,7 +526,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .dd:hover { box-shadow: 0 0 0 1px var(--line-strong), 0 1px 2px rgb(0 0 0 / .04); }
 .sw { width: 32px; height: 18px; border-radius: 999px; border: 0; background: var(--line-strong); position: relative; padding: 0; flex: none; }
 .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 999px; background: var(--bg); transition: transform .15s var(--ease); }
-.sw[aria-checked="true"] { background: var(--signal); }
+.sw[aria-checked="true"] { background: var(--brand); }
 .sw[aria-checked="true"]::after { transform: translateX(14px); }
 .opts { display: flex; flex-direction: column; gap: 4px; }
 .opt { display: flex; gap: 4px; align-items: center; }
@@ -633,7 +643,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 @media (max-width: 520px) { .lbody { grid-template-columns: minmax(0, 1fr); } .lform { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lcatch, .lpage, .lh1, .lbtn, .lform, .lform .fl, .lnav .links i, .lhero .ln i, .lsteps li { transition: none; animation: none; } .lscan { animation: none; display: none; } }
 
-@media (max-width: 900px) {
+@container studio (max-width: 900px) {
   /* One column that scrolls: the pages, the bar, the form in a box of its own height with Tia's bar under it, then the
      panel. Nothing sits over anything. */
   .app { flex-direction: column; height: 100%; overflow-y: auto; }
@@ -702,20 +712,20 @@ export const STUDIO_HTML = `
     <div class="pagesec" id="pageSec"><div class="steps" id="stepBar" role="list" aria-label="Pages" hidden></div></div>
   </section>
   <section class="stage" aria-label="Form">
-    <div class="bar" id="bar">
-      <button class="pill" id="restartBtn" hidden>${SVG(P.restart, 14)}Restart</button>
-      <div class="peekbar" id="peekBar" hidden><button class="pill" id="peekBack">${SVG(P.back, 14)}All templates</button><span class="peeknm" id="peekName"></span><button class="pill primary" id="peekUse">Use this template</button></div>
-      <div class="tools" id="tools"><button class="pill" id="logicBack" hidden>${SVG(P.back, 14)}Back to form</button><button class="pill primary" id="addFieldBtn" aria-haspopup="true" aria-expanded="false">${SVG(P.plus, 14)}Add field</button><button class="pill" id="designBtn" aria-pressed="false">${SVG(P.brush, 14)}Design</button><button class="pill" id="logicBtn" aria-pressed="false">${SVG('<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7l7.4 3.8M8.3 17l7.4-3.8"/>', 14)}Logic</button></div>
-      <span class="spacer"></span>
-      <div class="grp" id="devGrp" role="group" aria-label="Device">
-        <button class="ib" id="d-desk" data-tip="Desktop" aria-label="Desktop" aria-pressed="true">${SVG(P.desk)}</button>
-        <button class="ib" id="d-tab" data-tip="Tablet" aria-label="Tablet" aria-pressed="false">${SVG(P.tab)}</button>
-        <button class="ib" id="d-phone" data-tip="Phone" aria-label="Phone" aria-pressed="false">${SVG(P.phone)}</button>
-      </div>
-      <button class="langbtn" id="langBtn" data-tip="Languages" aria-label="Languages" aria-haspopup="menu"></button>
-    </div>
     <div class="work" id="work">
       <div class="mid" id="mid">
+        <div class="bar" id="bar">
+          <button class="pill" id="restartBtn" hidden>${SVG(P.restart, 14)}Restart</button>
+          <div class="peekbar" id="peekBar" hidden><button class="pill" id="peekBack">${SVG(P.back, 14)}All templates</button><span class="peeknm" id="peekName"></span><button class="pill primary" id="peekUse">Use this template</button></div>
+          <div class="tools" id="tools"><button class="pill" id="logicBack" hidden>${SVG(P.back, 14)}Back to form</button><button class="pill primary" id="addFieldBtn" aria-haspopup="true" aria-expanded="false">${SVG(P.plus, 14)}Add field</button><button class="pill" id="designBtn" aria-pressed="false">${SVG(P.brush, 14)}Design</button><button class="pill" id="logicBtn" aria-pressed="false">${SVG('<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7l7.4 3.8M8.3 17l7.4-3.8"/>', 14)}Logic</button></div>
+          <span class="spacer"></span>
+          <div class="grp" id="devGrp" role="group" aria-label="Device">
+            <button class="ib" id="d-desk" data-tip="Desktop" aria-label="Desktop" aria-pressed="true">${SVG(P.desk)}</button>
+            <button class="ib" id="d-tab" data-tip="Tablet" aria-label="Tablet" aria-pressed="false">${SVG(P.tab)}</button>
+            <button class="ib" id="d-phone" data-tip="Phone" aria-label="Phone" aria-pressed="false">${SVG(P.phone)}</button>
+          </div>
+          <button class="langbtn" id="langBtn" data-tip="Languages" aria-label="Languages" aria-haspopup="menu"></button>
+        </div>
     <aside class="adds pop2" id="adds" aria-label="Add fields" hidden><div class="ptitle">Add</div><input class="in" id="addQ" placeholder="Search fields" aria-label="Search fields" autocomplete="off"><div class="addlist grid" id="addList"></div></aside>
       <div class="canvas" id="canvas">
         <div class="cstage" id="stage">
@@ -856,7 +866,7 @@ export type StudioApi = {
 /** One thing the form check found, and where the owner fixes it (src/lib/studio/check.ts IssueGo). */
 export type StudioIssue = { level: "error" | "warning"; text: string; go?: string };
 /** What the header shows: the open chat and its form, whether it can publish, and the form check. */
-export type StudioState = { ready: boolean; chatId: string; formId: string; name: string; state: "new" | "draft" | "live" | "changed"; canPublish: boolean; publishing: boolean; issues: StudioIssue[]; measured?: string[]; msg: string; previewing?: boolean; canPreview?: boolean; canUndo?: boolean; canRedo?: boolean };
+export type StudioState = { ready: boolean; chatId: string; formId: string; name: string; state: "new" | "draft" | "live" | "changed"; canPublish: boolean; publishing: boolean; issues: StudioIssue[]; measured?: string[]; msg: string; previewing?: boolean; canPreview?: boolean; canUndo?: boolean; canRedo?: boolean; /** Logic is open (the page's header shows its tab picked). */ logic?: boolean; canLogic?: boolean };
 /** What the header can ask of the Studio. */
 export type StudioControl = {
   stop(): void;
@@ -869,6 +879,8 @@ export type StudioControl = {
   undo(): void;
   redo(): void;
   rename(name: string): void;
+  /** Open Logic (the form's flow) or go back to the form: the page's header has Build and Logic as tabs. */
+  logic(on: boolean): void;
 };
 
 /** What every page wears in the Studio before its brand: Claritia's own parts, as the form script draws them. */
@@ -1578,10 +1590,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       h("div", { class: "msep" }),
       item(P.del, "Delete", () => delStep(i), steps.length < 2, true),
     ];
-    if (cover) bar.append(tab("★", "Welcome", "cover", editing ? () => [item(P.del, "Delete", () => delCover(), false, true)] : null));
-    if (steps.length) steps.forEach((st, i) => bar.append(tab(String(i + 1), stepName(st, i), i, pageMenu(i), steps.length > 1 ? i : undefined)));
-    else bar.append(tab("1", "Page 1", 0, null));
-    if (thanks) { bar.append(h("div", { class: "psep", text: "Ending" })); bar.append(tab(SVG(P.check, 12), endKindName(), "thanks", null, undefined, "end")); }
+    // Every row numbered in order, the Welcome screen and the Ending included; the page in view lists its questions.
+    let n = 0;
+    if (cover) bar.append(tab(String(++n), "Welcome", "cover", editing ? () => [item(P.del, "Delete", () => delCover(), false, true)] : null));
+    if (steps.length) steps.forEach((st, i) => { bar.append(tab(String(++n), stepName(st, i), i, pageMenu(i), steps.length > 1 ? i : undefined)); if (at === i) fieldRows(bar, st, editing); });
+    else { bar.append(tab(String(++n), "Page 1", 0, null)); if (at === 0) fieldRows(bar, null, editing); }
+    if (thanks) bar.append(tab(String(++n), endKindName(), "thanks", null, undefined, "end"));
     pageTools();
     logicUi();
   }
@@ -1605,6 +1619,28 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     $("logicBtn").setAttribute("aria-pressed", "false");
     if (S.mode !== "code") $("canvas").hidden = false;
   }
+  /**
+   * The questions on the page in view, as rows under its own row: a click picks the question on the form (its
+   * settings open on the right), and Add field opens the fields list. Only while editing, outside Logic.
+   */
+  function fieldRows(bar, st, editing) {
+    if (!editing || S.logic) return;
+    const scope = st || src.querySelector("form") || src.firstElementChild || src;
+    const qs = [...new Set([...scope.querySelectorAll(CONTROLS)].map(qOf).filter((q) => q && q !== src))];
+    const picked = S.sel ? byK(S.sel) : null;
+    for (const q of qs) {
+      const k = q.getAttribute("data-k");
+      if (!k) continue;
+      const c = q.matches(CONTROLS) ? q : q.querySelector(CONTROLS);
+      let asked = "";
+      try { asked = (c && questionLabel(c, q)?.get()) || ""; } catch {}
+      const words = asked || c?.getAttribute("data-cl-label") || c?.getAttribute("placeholder") || questionKind(q) || nameIn(c || q) || "Question";
+      const on = !!picked && (picked === q || q.contains(picked));
+      const b = h("button", { class: "fq", type: "button", role: "listitem", "data-q": k, "aria-current": String(on), onclick: () => { select(k); requestAnimationFrame(() => { live(k)?.scrollIntoView?.({ block: "nearest" }); overlay(); }); } }, h("span", { text: String(words).replace(/\s+/g, " ").replace(/\s*\*$/, "").trim() }));
+      bar.append(b);
+    }
+    bar.append(h("button", { class: "fq", type: "button", role: "listitem", "data-adds": "", "aria-haspopup": "true", html: `${SVG(P.plus, 14)}<span>Add field</span>`, onclick: () => addsOpen($("adds").hidden) }));
+  }
   const endKindName = () => { const k = body().after?.kind; return k === "page" ? "Redirect" : k === "meeting" ? "Booking page" : "Thank-you page"; };
   let dragPage = null, renaming = null;
   /**
@@ -1616,7 +1652,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     box.innerHTML = "";
     if (S.mode !== "edit") return;
     const item = (ic, text, fn) => { const b = h("button", { class: "mi small", role: "menuitem", html: `${SVG(ic, 15)}<span class="nm"></span>`, onclick: () => { closeMenu(); fn(); } }); b.querySelector(".nm").textContent = text; return b; };
-    const b = h("button", { class: "ib", "data-add-page": "", "aria-label": "Add page", "data-tip": "Add page", "aria-haspopup": "menu", html: SVG(P.plus, 15) });
+    const b = h("button", { class: "ib tipleft", "data-add-page": "", "aria-label": "Add page", "data-tip": "Add page", "aria-haspopup": "menu", html: SVG(P.plus, 15) });
     b.onclick = () => { const copied = store.get("clr-studio-page", ""); openMenu(b, [
       ...(src.querySelector("[data-cl-cover]") ? [] : [item(P.rating, "Welcome screen", addCover)]),
       item(P.section, "Page", addPage),
@@ -1755,8 +1791,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function delStep(i) { const steps = stepsIn(src); if (steps.length < 2) return; snap(); steps[i].remove(); normalizeSteps(); S.view = Math.max(0, i - 1); commit(); toast("Step deleted. Undo with Cmd+Z."); }
 
   // ── Layers ────────────────────────────────────────────────────────────────────────────────────────────
-  // No Layers: the form is edited on the canvas itself.
-  function tree() {}
+  // No Layers: the form is edited on the canvas itself. The pages list marks the picked question.
+  function tree() {
+    const sel = S.sel ? byK(S.sel) : null;
+    $("stepBar").querySelectorAll(".fq[data-q]").forEach((b) => { const q = byK(b.getAttribute("data-q")); b.setAttribute("aria-current", String(!!sel && !!q && (q === sel || q.contains(sel)))); });
+  }
 
 
   // ── Styles: one rule per class or element, in the form CSS's editor block ──────────────────────────────
@@ -3188,7 +3227,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (on) { addsUi(); requestAnimationFrame(() => $("addQ").focus()); }
   }
   $("addFieldBtn").onclick = () => addsOpen($("adds").hidden);
-  listen(document, "pointerdown", (e) => { if ($("adds").hidden) return; const path = e.composedPath(); if (!path.includes($("adds")) && !path.includes($("addFieldBtn"))) addsOpen(false); });
+  listen(document, "pointerdown", (e) => { if ($("adds").hidden) return; const path = e.composedPath(); if (!path.includes($("adds")) && !path.includes($("addFieldBtn")) && !path.some((x) => x?.hasAttribute?.("data-adds"))) addsOpen(false); });
   listen(document, "keydown", (e) => { if (e.key === "Escape" && !$("adds").hidden) addsOpen(false); });
   // Design: the right panel shows the form's look (theme, Basic, Advanced) until something is picked.
   $("designBtn").onclick = () => { S.design = !S.design; if (S.design) { S.sel = null; overlay(); } panel(); stepUi(); };
@@ -3752,6 +3791,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       canPreview: !!cur && built() && !PK,
       canUndo: S.mode !== "preview" && !!cur && !!H().past.length,
       canRedo: S.mode !== "preview" && !!cur && !!H().future.length,
+      logic: !!S.logic && S.mode === "edit" && built() && !PK,
+      canLogic: !!cur && built() && !PK,
     });
   }
 
@@ -4457,6 +4498,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const n = String(name || "").trim().slice(0, 120);
       if (!cur || !n || n === cur.name) return;
       cur.name = n; save(); emit();
+    },
+    logic(on) {
+      if (PK || !cur || !built()) return;
+      if (on === (!!S.logic && S.mode === "edit")) return;
+      if (!on) return leaveLogic();
+      S.logic = true; S.design = false; addsOpen(false);
+      if (S.lsel === undefined) S.lsel = S.view === "all" ? 0 : S.view;
+      S.sel = null; overlay(); setMode("edit");
     },
   };
 }

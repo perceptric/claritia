@@ -177,7 +177,7 @@ function LinkPane({ sb, session, ws, role, navigate, form, row, apply }: Props) 
           </>
         ) : (
           <>
-            <button type="button" className={BTN} disabled={!row.version} onClick={() => void copy("link", link)}>
+            <button type="button" className={GHOST_SM.replace("h-[26px]", "h-[32px]")} disabled={!row.version} onClick={() => void copy("link", link)}>
               <Ic n={done === "link" ? "check" : "copy"} />
               {done === "link" ? "Copied" : "Copy link"}
             </button>

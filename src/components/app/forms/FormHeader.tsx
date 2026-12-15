@@ -1,17 +1,18 @@
 "use client";
 
-// The one header every form has (docs/form-ui-plan.md step 1): the way back to Forms, the name, one state pill, the
-// five tabs and one button that says what to do next (Publish, Publish changes or Share). Form Studio sits under it.
-// When the form check finds problems, the button carries their count and opens the list.
+// The one header every form has (docs/form-ui-plan.md step 1, docs/redesign-plan.md R2): Forms › the name (typed in
+// place) with its state, the tabs beside it (Build, Logic, Results, Sync, Settings), then Saved, the Studio's tools,
+// Share, the more menu and one button that says what to do next (Go live, Publish changes or Share). Form Studio sits
+// under it. When the form check finds problems, the button carries their count and opens the list.
 
 import { useEffect, useRef, useState } from "react";
 import type { StudioIssue } from "./studio/studio";
 import { Popover } from "../FilterBar";
-import { Badge, Spinner, Tabs, type ViewProps } from "../ui";
+import { Badge, IconButton, Spinner, Tabs, type ViewProps } from "../ui";
 import { Ic } from "./ic";
 import { BTN, EYEBROW, GHOST_SM } from "./parts";
 
-export type FormTab = "build" | "submissions" | "share" | "sync" | "settings";
+export type FormTab = "build" | "logic" | "submissions" | "share" | "sync" | "settings";
 export type HeaderState = "draft" | "live" | "changed" | "offline";
 export type HeaderAction = { label: string; onClick: () => void; disabled?: boolean; problems?: number; /** Working: a spinner before the label. */ busy?: boolean };
 
@@ -28,7 +29,11 @@ export function StatePill({ state }: { state: HeaderState }) {
         Changes not live
       </Badge>
     );
-  return <Badge>{state === "offline" ? "Paused" : "Draft"}</Badge>;
+  return (
+    <Badge tone={state === "offline" ? "amber" : "gray"} dot>
+      {state === "offline" ? "Paused" : "Draft"}
+    </Badge>
+  );
 }
 
 export function FormHeader({
@@ -41,6 +46,7 @@ export function FormHeader({
   onTab,
   tabs = true,
   build = true,
+  logic = true,
   subs = 0,
   syncDot,
   tools,
@@ -51,13 +57,16 @@ export function FormHeader({
   name: string;
   onRename?: (n: string) => void;
   state: HeaderState;
+  /** Whether the draft is saving now; left out, no Saved shows (a form that doesn't exist yet). */
   saving?: boolean;
   tab: FormTab;
   onTab: (t: FormTab) => void;
-  /** False until the form exists (a new chat in Form Studio). */
+  /** False until the form exists (a new chat in Form Studio): only Build and Logic. */
   tabs?: boolean;
-  /** False for a form that reads the site's own form: it has no page to build. */
+  /** False for a form that reads the site's own form: it has no page to build, and Share is its first tab. */
   build?: boolean;
+  /** False while there's no form to show the flow of. */
+  logic?: boolean;
   subs?: number;
   syncDot?: string;
   tools?: React.ReactNode;
@@ -65,45 +74,64 @@ export function FormHeader({
   action: HeaderAction;
   actionRef?: React.RefObject<HTMLButtonElement | null>;
 }) {
+  const list: { value: FormTab; label: string; count?: number; dot?: string }[] = [
+    ...(build ? [{ value: "build" as const, label: "Build" }] : []),
+    ...(build && logic ? [{ value: "logic" as const, label: "Logic" }] : []),
+    ...(tabs
+      ? [
+          ...(build ? [] : [{ value: "share" as const, label: "Share" }]),
+          { value: "submissions" as const, label: "Results", count: subs },
+          { value: "sync" as const, label: "Sync", dot: syncDot },
+          { value: "settings" as const, label: "Settings" },
+        ]
+      : []),
+  ];
+  // Share sits with the actions on a form with a page; the button says Share once the form is live and unchanged.
+  const shareIcon = build && tabs && action.label !== "Share";
   return (
-    <header className="flex min-h-[48px] shrink-0 flex-wrap items-center gap-x-[8px] border-b border-line pr-[12px] pl-[16px] text-[14px] font-medium">
-      <button type="button" onClick={() => navigate("forms")} className="inline-flex h-[48px] shrink-0 items-center gap-[6px] font-normal text-muted transition-colors duration-[120ms] hover:text-ink">
-        <Ic n="form" />
-        <span className="max-[860px]:hidden">Forms</span>
-      </button>
-      <span className="text-faint">/</span>
-      {onRename ? <NameInput value={name} onChange={onRename} /> : <span className="max-w-[40vw] truncate text-ink">{name}</span>}
-      {tabs ? <span aria-hidden="true" className="mx-[8px] h-[20px] w-px shrink-0 bg-line-strong max-[1100px]:hidden" /> : null}
-      {tabs ? (
-        <nav aria-label="Form" className="self-center max-[1100px]:order-last max-[1100px]:-mx-[16px] max-[1100px]:ml-0 max-[1100px]:w-[calc(100%+28px)] max-[1100px]:border-t max-[1100px]:border-line max-[1100px]:px-[6px]">
-          <Tabs<FormTab>
-            bare
-            dense
-            value={tab}
-            onChange={onTab}
-            tabs={[
-              ...(build ? [{ value: "build" as const, label: "Editor", icon: <Ic n="build" /> }] : []),
-              { value: "submissions", label: "Submissions", icon: <Ic n="inbox" />, count: subs },
-              { value: "share", label: "Share", icon: <Ic n="share" /> },
-              { value: "sync", label: "Sync", icon: <Ic n="sync" />, dot: syncDot },
-              { value: "settings", label: "Settings", icon: <Ic n="gear" /> },
-            ]}
-          />
+    <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-1.5 border-b border-line bg-card px-3 py-2">
+      <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1">
+        <button type="button" onClick={() => navigate("forms")} className="rounded-sm px-1 py-0.5 text-[13px] text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink">
+          Forms
+        </button>
+        <Ic n="chev" className="-rotate-90 text-faint" />
+        {onRename ? (
+          <NameInput value={name} onChange={onRename} />
+        ) : (
+          <h1 aria-current="page" className="px-1 text-[15px] leading-normal font-semibold tracking-[-0.01em] break-words text-ink">
+            {name}
+          </h1>
+        )}
+        {/* The form's state sits by its name, apart from the tabs. */}
+        <span data-form-state="" className="ml-1 flex shrink-0 items-center">
+          <StatePill state={state} />
+        </span>
+      </nav>
+      {list.length > 1 ? (
+        <nav aria-label="Form" className="ml-2 min-w-0">
+          <Tabs<FormTab> inline value={tab} onChange={onTab} tabs={list} />
         </nav>
       ) : null}
-      <span className="flex-1" />
-      {saving ? <span className="text-[12px] font-normal whitespace-nowrap text-muted max-[860px]:hidden">Saving</span> : null}
-      {/* The form's state sits by the button that changes it, apart from the tabs. */}
-      <span data-form-state="" className="max-[560px]:hidden">
-        <StatePill state={state} />
-      </span>
-      {tools}
-      {more}
-      <button ref={actionRef} type="button" data-form-action className={BTN} disabled={action.disabled} onClick={action.onClick} aria-label={action.problems ? `${action.label}, ${action.problems} ${action.problems === 1 ? "problem" : "problems"} to fix` : undefined}>
-        {action.busy ? <Spinner size={12} /> : null}
-        {action.label}
-        {action.problems ? <span className="-mr-[4px] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose px-[5px] text-[11px] font-semibold text-card">{action.problems}</span> : null}
-      </button>
+      <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-1">
+        {saving !== undefined ? (
+          <span className="inline-flex items-center gap-1.5 px-1.5 text-[13px] whitespace-nowrap text-muted max-[860px]:hidden">
+            {saving ? null : <Ic n="check" />}
+            {saving ? "Saving" : "Saved"}
+          </span>
+        ) : null}
+        {tools}
+        {shareIcon ? (
+          <IconButton label="Share" aria-pressed={tab === "share"} className={tab === "share" ? "bg-hover text-ink" : ""} onClick={() => onTab("share")}>
+            <Ic n="share" />
+          </IconButton>
+        ) : null}
+        {more}
+        <button ref={actionRef} type="button" data-form-action className={`${BTN} ml-1`} disabled={action.disabled} onClick={action.onClick} aria-label={action.problems ? `${action.label}, ${action.problems} ${action.problems === 1 ? "problem" : "problems"} to fix` : undefined}>
+          {action.busy ? <Spinner size={12} /> : null}
+          {action.label}
+          {action.problems ? <span className="-mr-[4px] inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose px-[5px] text-[11px] font-semibold text-card">{action.problems}</span> : null}
+        </button>
+      </div>
     </header>
   );
 }
@@ -163,7 +191,7 @@ function NameInput({ value, onChange }: { value: string; onChange: (v: string) =
       }}
       onBlur={() => !text.trim() && setText(value)}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      className="-mx-[4px] max-w-[32vw] min-w-[60px] rounded-[4px] bg-transparent px-[4px] py-[2px] text-[14px] font-medium text-ink outline-none [field-sizing:content] hover:bg-hover focus:bg-hover max-[860px]:max-w-[46vw]"
+      className="h-7 max-w-[40vw] min-w-[60px] rounded-sm bg-transparent px-1 text-[15px] font-semibold tracking-[-0.01em] text-ink outline-none [field-sizing:content] hover:bg-hover focus:bg-hover max-[860px]:max-w-[60vw]"
     />
   );
 }
