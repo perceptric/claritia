@@ -1,8 +1,8 @@
 "use client";
 
-// Audiences' columns (docs/redesign-plan.md R2): Name (the person's name over their email) always shows; Status,
-// Tags, Source and Added show to start with; Email check, Lists, Phone, Title, Country, Last email and each custom
-// field can be shown too (kept on this computer). The Columns menu ends with Manage fields (Settings › Fields). A
+// Audiences' columns (docs/redesign-plan.md R2, docs/audiences-clean-plan.md): Person (the name over their email)
+// always shows; Status, Engagement, Activity, Tags and Added show to start with; Source, Email check, Lists, Phone,
+// Title, Country, Last email and each custom field can be shown too (kept on this computer). The Columns menu ends with Manage fields (Settings › Fields). A
 // click on a phone, title or country edits it in place (Enter saves, Escape leaves); the person's sheet edits them
 // all, and adds one person by hand.
 
@@ -24,6 +24,8 @@ import {
 
 type BuiltIn =
   | "status"
+  | "engagement"
+  | "activity"
   | "tags"
   | "source"
   | "added"
@@ -37,6 +39,8 @@ type BuiltIn =
 export type ColKey = BuiltIn | `f:${string}`;
 export const OPTIONAL: { key: BuiltIn; label: string }[] = [
   { key: "status", label: "Status" },
+  { key: "engagement", label: "Engagement" },
+  { key: "activity", label: "Activity" },
   { key: "tags", label: "Tags" },
   { key: "source", label: "Source" },
   { key: "added", label: "Added" },
@@ -47,8 +51,11 @@ export const OPTIONAL: { key: BuiltIn; label: string }[] = [
   { key: "country", label: "Country" },
   { key: "last_email", label: "Last email" },
 ];
-const DEFAULT: ColKey[] = ["status", "tags", "source", "added"];
-const KEY = "claritia:audience-columns";
+const DEFAULT: ColKey[] = ["status", "engagement", "activity", "tags", "added"];
+/** Columns added after people had picked theirs: shown once, then theirs to hide. */
+const ADDED_LATER: ColKey[] = ["engagement", "activity"];
+const KEY = "claritia:audience-columns-2";
+const OLD_KEY = "claritia:audience-columns";
 const isCol = (k: unknown): k is ColKey =>
   typeof k === "string" &&
   (k.startsWith("f:") || OPTIONAL.some((o) => o.key === k));
@@ -59,6 +66,8 @@ export function useColumns(): [Set<ColKey>, (k: ColKey) => void] {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) ?? "null") as unknown;
       if (Array.isArray(raw)) return new Set(raw.filter(isCol));
+      const old = JSON.parse(localStorage.getItem(OLD_KEY) ?? "null") as unknown;
+      if (Array.isArray(old)) return new Set([...old.filter(isCol), ...ADDED_LATER]);
     } catch {}
     return new Set(DEFAULT);
   });
@@ -161,13 +170,30 @@ export type EditField =
   | "phone"
   | "title"
   | "country";
+/** The longest each field may be, in characters. */
+const NAME_MAX = 100;
+const PHONE_MAX = 50;
+const TITLE_MAX = 120;
+const COUNTRY_MAX = 2;
+const EMAIL_MAX = 254;
 const MAX: Record<EditField, number> = {
-  first_name: 100,
-  last_name: 100,
-  phone: 50,
-  title: 120,
-  country: 2,
+  first_name: NAME_MAX,
+  last_name: NAME_MAX,
+  phone: PHONE_MAX,
+  title: TITLE_MAX,
+  country: COUNTRY_MAX,
 };
+// A two-letter country code. Matches "US"; rejects "USA" and "u1".
+// https://regex101.com/?regex=%5E%5BA-Z%5D%7B2%7D%24&testString=US
+const COUNTRY = /^[A-Z]{2}$/;
+// Something that looks like an email: text, an @, text, a dot, text, no spaces. Matches "ana@x.io"; rejects "ana@x"
+// and "a b@x.io". https://regex101.com/?regex=%5E%5CS%2B%40%5CS%2B%5C.%5CS%2B%24&testString=ana%40x.io
+const EMAIL = /^\S+@\S+\.\S+$/;
+/** What adding someone by hand says: held for an owner, added, or already here. */
+function addedWord(r: { added: number; held: number }): string {
+  if (r.held) return "Waiting for an owner to add them";
+  return r.added ? "Person added" : "Already here";
+}
 
 /** A cell that turns into a box on click. Saving an unchanged value does nothing. */
 export function EditCell({
@@ -248,6 +274,12 @@ export type PersonRow = {
   country: string | null;
 };
 
+/** The sheet's title: the person's name or email, or Add a person (to the list shown). */
+function sheetTitle(person: PersonRow | null, list: { name: string } | null): string {
+  if (person) return [person.first_name, person.last_name].filter(Boolean).join(" ") || person.email;
+  return list ? `Add a person to ${list.name}` : "Add a person";
+}
+
 /**
  * One person's details: edit everything but the email, or add a new person (on the list shown, if any). A new
  * person goes through the import route, so consent, throwaway addresses and owners' review work as for an import.
@@ -285,9 +317,9 @@ export function PersonSheet({
   const go = async () => {
     setError("");
     const country = f.country.trim().toUpperCase();
-    if (country && !/^[A-Z]{2}$/.test(country))
+    if (country && !COUNTRY.test(country))
       return setError("Use a two-letter country code, like US.");
-    if (!person && !/^\S+@\S+\.\S+$/.test(f.email.trim()))
+    if (!person && !EMAIL.test(f.email.trim()))
       return setError("Add a valid email.");
     setBusy(true);
     try {
@@ -326,13 +358,7 @@ export function PersonSheet({
             },
           ],
         });
-        onSaved(
-          r.held
-            ? "Waiting for an owner to add them"
-            : r.added
-              ? "Person added"
-              : "Already here",
-        );
+        onSaved(addedWord(r));
       }
     } catch (e) {
       setError(errorText(e));
@@ -351,14 +377,7 @@ export function PersonSheet({
   );
   return (
     <Sheet
-      title={
-        person
-          ? [person.first_name, person.last_name].filter(Boolean).join(" ") ||
-            person.email
-          : list
-            ? `Add a person to ${list.name}`
-            : "Add a person"
-      }
+      title={sheetTitle(person, list)}
       onClose={onClose}
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -373,8 +392,8 @@ export function PersonSheet({
     >
       <div className="flex flex-col gap-4 p-5">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {row("first_name", "First name", { maxLength: 100, autoFocus: true })}
-          {row("last_name", "Last name", { maxLength: 100 })}
+          {row("first_name", "First name", { maxLength: NAME_MAX, autoFocus: true })}
+          {row("last_name", "Last name", { maxLength: NAME_MAX })}
         </div>
         {person ? (
           <div className="flex flex-col gap-1.5">
@@ -387,13 +406,13 @@ export function PersonSheet({
           row("email", "Email", {
             type: "email",
             inputMode: "email",
-            maxLength: 254,
+            maxLength: EMAIL_MAX,
           })
         )}
-        {row("phone", "Phone", { inputMode: "tel", maxLength: 50 })}
+        {row("phone", "Phone", { inputMode: "tel", maxLength: PHONE_MAX })}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_120px]">
-          {row("title", "Title", { maxLength: 120 })}
-          {row("country", "Country", { maxLength: 2, placeholder: "US" })}
+          {row("title", "Title", { maxLength: TITLE_MAX })}
+          {row("country", "Country", { maxLength: COUNTRY_MAX, placeholder: "US" })}
         </div>
         {person ? null : (
           <Checkbox on={consent} onChange={setConsent}>

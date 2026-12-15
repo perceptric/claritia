@@ -75,7 +75,8 @@ function PeopleList({ sb, ws, row, navigate }: CampaignProps) {
       }, Promise.resolve(0));
       invalidate(`lists:${ws.id}`);
       invalidate(`audience_count:${ws.id}`);
-      toast({ text: `Saved ${people(added)} to ${name}`, action: { label: "Open Audiences", run: () => navigate("emails", "audiences") } });
+      invalidate((k) => k.startsWith(`audience_stats:${ws.id}:`) || k.startsWith(`audience_people:${ws.id}:`));
+      toast({ text: `Saved ${people(added)} to ${name}`, action: { label: "Open Audiences", run: () => navigate("emails", `audiences/list/${list}`) } });
     } catch (e) {
       toast({ text: errorText(e), tone: "error" });
     } finally {

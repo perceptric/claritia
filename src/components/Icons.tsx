@@ -1,8 +1,10 @@
 // Small line icons in one style. Each takes a size and a className.
 
 type P = { size?: number; className?: string };
+/** An icon's size, in px, when none is given. */
+const ICON_SIZE = 16;
 
-function Svg({ size = 16, className = "", children }: P & { children: React.ReactNode }) {
+function Svg({ size = ICON_SIZE, className = "", children }: P & { children: React.ReactNode }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true">
       {children}
@@ -613,6 +615,45 @@ export const User = (p: P) => (
   <Svg {...p}>
     <circle cx="12" cy="8" r="4" />
     <path d="M4 21a8 8 0 0 1 16 0" />
+  </Svg>
+);
+
+export const UserPlus = (p: P) => (
+  <Svg {...p}>
+    <circle cx="9" cy="8.25" r="3.75" />
+    <path d="M2.25 20.25c.9-3.45 3.45-5.25 6.75-5.25s5.85 1.8 6.75 5.25M18.75 7.5v6M15.75 10.5h6" />
+  </Svg>
+);
+
+export const UserMinus = (p: P) => (
+  <Svg {...p}>
+    <circle cx="9" cy="8.25" r="3.75" />
+    <path d="M2.25 20.25c.9-3.45 3.45-5.25 6.75-5.25s5.85 1.8 6.75 5.25M15.75 10.5h6" />
+  </Svg>
+);
+
+export const MailOpen = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 9.75 12 3.75l9 6V19.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5zM3 9.75l9 6 9-6" />
+  </Svg>
+);
+
+export const EyeOff = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 3l18 18M9.9 5.55A10.2 10.2 0 0 1 12 5.25c6.15 0 9.75 6.75 9.75 6.75a16.5 16.5 0 0 1-2.4 3.3M15.45 15.45a4.5 4.5 0 0 1-6.9-6.9M6.3 7.35C3.75 9.15 2.25 12 2.25 12s3.6 6.75 9.75 6.75c1.5 0 2.85-.3 4.05-.9" />
+  </Svg>
+);
+
+export const Ban = (p: P) => (
+  <Svg {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M5.7 5.7l12.6 12.6" />
+  </Svg>
+);
+
+export const Store = (p: P) => (
+  <Svg {...p}>
+    <path d="M3.75 9.75 5.25 3.75h13.5l1.5 6M3.75 9.75h16.5M4.5 9.75v10.5h15V9.75M9.75 20.25v-6h4.5v6" />
   </Svg>
 );
 

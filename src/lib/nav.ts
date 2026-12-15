@@ -1,3 +1,4 @@
+import { isReady } from "./emails/audienceWords.ts";
 import { isUuid } from "./uuid.ts";
 // The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): Chat at the top, then Marketing:
 // Audiences, Email (Campaigns, Performance), Workflows, Forms, Scheduling (each meeting page), Landing pages and Ads,
@@ -175,14 +176,44 @@ export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
 export const CAMPAIGN_TABS = ["overview", "design", "performance", "recipients"] as const;
 export type CampaignTab = (typeof CAMPAIGN_TABS)[number];
 
-export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; tab?: CampaignTab } {
+/**
+ * The view open in Audiences (docs/audiences-clean-plan.md): Everyone, a list (`list:<id>`), a segment (`seg:<id>`), a
+ * ready-made view (`ready:<key>`), Imports or Blocked addresses.
+ */
+export type AudienceView = "everyone" | "imports" | "blocked" | `list:${string}` | `seg:${string}` | `ready:${string}`;
+/** A workflow's group of emails: wf:<id>. */
+const WF = "wf:";
+/** Each view's address part after "audiences/", by its prefix. */
+const AUDIENCE_PART: Record<string, string> = { list: "list", seg: "segment", ready: "ready" };
+const AUDIENCE_PREFIX: Record<string, string> = { list: "list", segment: "seg", ready: "ready" };
+
+/** A view's address inside Emails: audiences, audiences/list/<id>, audiences/segment/<id>, audiences/ready/<key>... */
+export function audienceViewId(view: AudienceView): string {
+  if (view === "everyone") return "audiences";
+  if (view === "imports" || view === "blocked") return `audiences/${view}`;
+  const [kind = "", rest = ""] = view.split(":");
+  return `audiences/${AUDIENCE_PART[kind] ?? kind}/${rest}`;
+}
+
+/** The view an Audiences address opens; anything unknown opens Everyone. */
+function audiencesPage(b: string, c: string): { page: "audiences"; id: string; view?: AudienceView } {
+  if (b === "imports" || b === "blocked") return { page: "audiences", id: `audiences/${b}`, view: b };
+  const prefix = AUDIENCE_PREFIX[b];
+  const fits = prefix === "ready" ? isReady(c) : isUuid(c);
+  if (!prefix || !fits) return { page: "audiences", id: "audiences" };
+  const view = `${prefix}:${c}` as AudienceView;
+  return { page: "audiences", id: audienceViewId(view), view };
+}
+
+export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; tab?: CampaignTab; view?: AudienceView } {
   const [raw = "", b = "", c = ""] = id.split("/");
+  if (raw === "audiences") return audiencesPage(b, c);
   if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.
   if (raw === "automations" && b === "folder" && (isUuid(c) || c === "none")) return { page: "automations", id: `automations/folder/${c}`, wf: `folder/${c}` };
   // An automation's emails open as their own group: campaigns/group/wf:<workflow id> (docs/email-unify-plan.md, E3);
   // the System emails as campaigns/group/system (docs/system-emails.md).
-  if (raw === "campaigns" && b === "group" && (isUuid(c) || c === "ungrouped" || c === "system" || (c.startsWith("wf:") && isUuid(c.slice(3))))) return { page: "campaigns", id: `campaigns/group/${c}`, group: c };
+  if (raw === "campaigns" && b === "group" && (isUuid(c) || c === "ungrouped" || c === "system" || (c.startsWith(WF) && isUuid(c.slice(WF.length))))) return { page: "campaigns", id: `campaigns/group/${c}`, group: c };
   if (raw === "campaigns" && isUuid(b)) {
     const tab = (CAMPAIGN_TABS as readonly string[]).includes(c) ? (c as CampaignTab) : undefined;
     return { page: "campaigns", id: tab ? `campaigns/${b}/${tab}` : `campaigns/${b}`, open: b, ...(tab ? { tab } : {}) };
