@@ -10,6 +10,7 @@ import { cleanHtml, safeHref } from "./html.ts";
 import { BLOCK_TYPES, type BlockType } from "./parts.ts";
 import { isUuid } from "../../uuid.ts";
 import { readNl, NL_START, type NlFields } from "./newsletterBlocks.ts";
+import { widgetDef } from "./widgets.ts";
 
 export const EMAIL_LIMITS = { sections: 40, columns: 4, blocks: 200, text: 20_000, html: 50_000 };
 
@@ -19,10 +20,24 @@ export const COND_FIELDS = ["first_name", "last_name", "company", "title"] as co
 export const MEETING_COND_FIELDS = ["meeting_link", "reschedule_link", "about", "answers", "old_time", "cancel_reason", "book_link", "open_times"] as const;
 /** What a newsletter issue knows about each reader (204's email_messages trigger): `paid` is "yes" for a paying reader. */
 export const NEWSLETTER_COND_FIELDS = ["paid", "referral_count", "referred_by"] as const;
-export type CondField = (typeof COND_FIELDS)[number] | (typeof MEETING_COND_FIELDS)[number] | (typeof NEWSLETTER_COND_FIELDS)[number];
-const ALL_COND_FIELDS: readonly CondField[] = [...COND_FIELDS, ...MEETING_COND_FIELDS, ...NEWSLETTER_COND_FIELDS];
-export type EmailCond = { field: CondField; op: "is" | "is_not" | "contains" | "is_set" | "is_not_set"; value?: string };
+/**
+ * What a newsletter reader also has at send time (docs/v4-kb.md): their email, tags (one string, comma between), plan
+ * (paid or free) and custom fields as field.<key>. Emails that test these get them per message (200, reader_vars).
+ */
+export const READER_COND_FIELDS = ["email", "tags", "plan"] as const;
+export type CondField = (typeof COND_FIELDS)[number] | (typeof MEETING_COND_FIELDS)[number] | (typeof READER_COND_FIELDS)[number] | (typeof NEWSLETTER_COND_FIELDS)[number] | `field.${string}`;
+const ALL_COND_FIELDS: readonly CondField[] = [...COND_FIELDS, ...MEETING_COND_FIELDS, ...READER_COND_FIELDS, ...NEWSLETTER_COND_FIELDS];
+// A custom field's key as a condition names it: "field.favorite_color" matches; "field.Bad Key" doesn't.
+// https://regex101.com/?regex=%5Efield%5C.%5Ba-z0-9_%5D%7B1%2C40%7D%24&testString=field.favorite_color
+const CUSTOM_FIELD = /^field\.[a-z0-9_]{1,40}$/;
+export const isReaderField = (f: string) => (READER_COND_FIELDS as readonly string[]).includes(f) || CUSTOM_FIELD.test(f);
+export type EmailCond = { field: CondField; op: "is" | "is_not" | "contains" | "not_contains" | "is_set" | "is_not_set"; value?: string };
+/** The tests people pick in Show if. "not_contains" only comes from Show to and snippets' else and unless. */
 export const COND_OPS: EmailCond["op"][] = ["is", "is_not", "contains", "is_set", "is_not_set"];
+const ALL_COND_OPS: EmailCond["op"][] = [...COND_OPS, "not_contains"];
+const NEGATE: Record<EmailCond["op"], EmailCond["op"]> = { is: "is_not", is_not: "is", contains: "not_contains", not_contains: "contains", is_set: "is_not_set", is_not_set: "is_set" };
+/** The opposite test: what an else or unless shows to. */
+export const negateCond = (c: EmailCond): EmailCond => ({ ...c, op: NEGATE[c.op] });
 
 type Base = { id: string; showIf?: EmailCond; hideOn?: "phone" | "desktop" };
 export type Align = "left" | "center" | "right";
@@ -49,6 +64,8 @@ export type Block = Base &
     | { type: "footer"; text?: string; address?: string }
     | { type: "html"; html: string }
     | ({ type: "newsletter" } & NlFields)
+    /** One of the blocks in widgets.ts (columns, caption, poll, countdown, social post, show to, snippet and more). */
+    | { type: "widget"; kind: string; props: Record<string, unknown> }
   );
 
 export type Column = { id: string; width: number; blocks: Block[] };
@@ -87,14 +104,15 @@ const img = (v: unknown) => {
 };
 const ALIGNS = ["left", "center", "right"] as const;
 
-function readCond(raw: unknown): EmailCond | undefined {
+/** A condition, made safe; undefined when it isn't one. */
+export function readCond(raw: unknown): EmailCond | undefined {
   const r = obj(raw);
   if (!r) return undefined;
-  const field = pick(r.field, ALL_COND_FIELDS, "" as CondField);
-  const op = pick(r.op, COND_OPS, "" as EmailCond["op"]);
+  const field = typeof r.field === "string" && CUSTOM_FIELD.test(r.field) ? (r.field as CondField) : pick(r.field, ALL_COND_FIELDS, "" as CondField);
+  const op = pick(r.op, ALL_COND_OPS, "" as EmailCond["op"]);
   if (!field || !op) return undefined;
   const value = line(r.value, 200);
-  if ((op === "is" || op === "is_not" || op === "contains") && !value) return undefined;
+  if ((op === "is" || op === "is_not" || op === "contains" || op === "not_contains") && !value) return undefined;
   return { field, op, ...(op === "is_set" || op === "is_not_set" ? {} : { value }) };
 }
 
@@ -186,6 +204,11 @@ export function readBlock(raw: unknown, seen: Set<string>, allowHtml: boolean): 
     }
     case "html":
       return { ...base, type, html: cleanHtml(str(r.html, EMAIL_LIMITS.html), "block") };
+    case "widget": {
+      const def = widgetDef(str(r.kind, 40));
+      if (!def || (def.ownerOnly && !allowHtml)) return null;
+      return { ...base, type, kind: def.kind, props: def.read(obj(r.props) ?? {}) };
+    }
   }
 }
 
@@ -330,6 +353,7 @@ export function newBlock(type: BlockType, id = newEmailId()): Block {
     footer: {},
     html: { html: "" },
     newsletter: { kind: "paywall", ...NL_START.paywall },
+    widget: { kind: "caption", props: {} },
   };
   return { id, type, ...raw[type] } as Block;
 }
@@ -362,17 +386,27 @@ export function* elements(doc: EmailDoc): Generator<{ id: string; kind: BlockTyp
   }
 }
 
-/** Whether a condition holds for one person. Missing values are empty. */
+/** A new widget block of a kind (widgets.ts), with its starting values. */
+export function newWidget(kind: string, id = newEmailId()): Block {
+  const def = widgetDef(kind);
+  return { id, type: "widget", kind, props: def ? def.read(def.defaults()) : {} };
+}
+
+/** Whether a condition holds for one person. Missing values are empty. Tags hold one tag each, so "contains" and
+ * "is" ask whether the person has that tag. */
 export function condHolds(c: EmailCond, vars: Record<string, string | null | undefined>): boolean {
   const v = (vars[c.field] ?? "").trim().toLowerCase();
   const want = (c.value ?? "").trim().toLowerCase();
+  const has = c.field === "tags" ? v.split(",").some((t) => t.trim() === want) : !!want && v.includes(want);
   switch (c.op) {
     case "is":
-      return v === want;
+      return c.field === "tags" ? has : v === want;
     case "is_not":
-      return v !== want;
+      return c.field === "tags" ? !has : v !== want;
     case "contains":
-      return !!want && v.includes(want);
+      return has;
+    case "not_contains":
+      return !has;
     case "is_set":
       return !!v;
     case "is_not_set":

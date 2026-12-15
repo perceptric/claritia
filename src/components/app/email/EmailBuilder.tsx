@@ -62,8 +62,7 @@ const BLOCKS: { type: BlockType; label: string; icon: string }[] = [
   { type: "footer", label: "Footer", icon: "short" },
   { type: "html", label: "HTML", icon: "hash" },
 ];
-// Newsletter blocks are added in the newsletter writer only (newsletterBlocks.ts), so the + panel doesn't list them.
-export const BLOCK_LABEL = { ...Object.fromEntries(BLOCKS.map((b) => [b.type, b.label])), newsletter: "Newsletter" } as Record<BlockType, string>;
+export const BLOCK_LABEL = { ...Object.fromEntries(BLOCKS.map((b) => [b.type, b.label])), newsletter: "Newsletter", widget: "Block" } as Record<BlockType, string>;
 
 export function EmailBuilder({
   session,

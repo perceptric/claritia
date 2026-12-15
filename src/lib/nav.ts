@@ -178,8 +178,10 @@ export type NewsletterTab = "home" | "posts" | "subscribers" | "stats" | "grow" 
 const NEWSLETTER_TABS = new Set<string>(["posts", "subscribers", "stats", "grow", "website", "settings", "welcome"]);
 const NEWSLETTER_POST_TABS = new Set<string>(["write", "publish", "live"]);
 
-export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; pub?: string; issue?: string; tx?: string; tab?: NewsletterTab; post?: string } {
+export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; pub?: string; issue?: string; tx?: string; tab?: NewsletterTab; post?: string; sub?: "snippets" } {
   const [raw = "", b = "", c = "", d = ""] = id.split("/");
+  // Email › Brand › Snippets (docs/transactional-newsletter-v4-plan.md K2): brand/snippets.
+  if (raw === "brand" && b === "snippets") return { page: "brand", id: "brand/snippets", sub: "snippets" };
   // One newsletter (docs/newsletter-plan.md): newsletters/<topic id>, and one issue's report (docs/newsletter-v2-plan.md
   // W2.4): newsletters/<topic id>/issues/<email id>.
   if (raw === "newsletters" && isUuid(b) && c === "issues" && isUuid(d)) return { page: "newsletters", id: `newsletters/${b}/issues/${d}`, pub: b, issue: d };

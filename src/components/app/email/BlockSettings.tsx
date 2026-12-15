@@ -16,6 +16,8 @@ import { askConfirm, askText, tell } from "../Dialogs";
 import { Select } from "../Select";
 import { ImagePicker, type AssetCtx } from "./ImagePicker";
 import { AreaIn, NumRow, PICK, Row, Section as Group, Seg, Switch, TextIn } from "../forms/controls";
+import { widgetDef } from "@/lib/design/email/widgets";
+import { WidgetFields } from "./WidgetFields";
 
 type Change = (doc: EmailDoc, merge?: string) => void;
 const MERGE = ["first_name", "last_name", "company", "title"];
@@ -466,11 +468,13 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
             {text("Button", "button", b.button)}
           </>
         );
+      case "widget":
+        return <WidgetFields kind={b.kind} value={b.props} onChange={(props) => set({ props }, "props")} />;
     }
   })();
   return (
     <>
-      <Group title={b.type === "newsletter" ? NL_LABEL[b.kind] : TITLE[b.type]} first>
+      <Group title={b.type === "newsletter" ? NL_LABEL[b.kind] : b.type === "widget" ? (widgetDef(b.kind)?.label ?? TITLE.widget) : TITLE[b.type]} first>
         {body}
       </Group>
       <Who show={b.showIf} hide={b.hideOn} onShow={(c) => set({ showIf: c })} onHide={(h) => set({ hideOn: h })} />
@@ -497,6 +501,7 @@ const TITLE: Record<Block["type"], string> = {
   footer: "Footer",
   html: "HTML",
   newsletter: "Newsletter",
+  widget: "Block",
 };
 
 /** Rich text: bold, italic, links and lists, kept to what emails allow (cleanHtml). */

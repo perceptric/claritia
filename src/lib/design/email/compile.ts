@@ -16,6 +16,7 @@ import { emailPartsOf, type EmailPartKey } from "./parts.ts";
 import { resolveEmail, type EmailBp, type EmailState } from "./style.ts";
 import { washes } from "./look.ts";
 import { nlHtml, nlText, paywallGate, type Paint } from "./newsletterBlocks.ts";
+import { widgetDef, type WidgetKit } from "./widgets.ts";
 
 export type CompileOpts = {
   tokens?: Partial<Tokens>;
@@ -33,6 +34,8 @@ export type CompileOpts = {
   forceDark?: boolean;
   /** Builder previews (Client view, Part 5.4): leave out what this mail app ignores, so the canvas looks like it. */
   client?: Client;
+  /** The app's address, for pictures it makes (a countdown); the browser's own or APP_URL when unset. */
+  base?: string;
 };
 export type CompileNote = { level: "block" | "warn"; text: string; id?: string };
 export type Compiled = { html: string; text: string; size: number; notes: CompileNote[] };
@@ -146,6 +149,11 @@ function wrapperPadding(base: Partial<Record<Prop, string>>): string {
 const encodeCond = (c: EmailCond) => encodeURIComponent(JSON.stringify(c)).replace(/-/g, "%2D");
 const IF_OPEN = (c: EmailCond) => `<!--clr-if:${encodeCond(c)}-->`;
 const IF_CLOSE = "<!--clr-end-->";
+/** Content shown only to people a condition holds for (filled per person by applyConditions). */
+export const condMarked = (c: EmailCond, inner: string) => `${IF_OPEN(c)}${inner}${IF_CLOSE}`;
+// The web version of a block (a poll's form, a video's player) replaces what's between these on a post's page.
+export const WEB_OPEN = (id: string) => `<!--clr-w:${id}-->`;
+export const WEB_CLOSE = "<!--/clr-w-->";
 
 /** Rich text with each paragraph's spacing and each link's look inline (clients drop margins on <p> otherwise). */
 function richHtml(ctx: Ctx, id: string, html: string, linkPart: EmailPartKey = "link"): string {
@@ -293,6 +301,8 @@ function blockHtml(ctx: Ctx, b: Block, width: number): string {
       return b.html;
     case "newsletter":
       return nlHtml(b, paint(ctx, b.id, width));
+    case "widget":
+      return widgetHtml(ctx, b, width);
   }
 }
 
@@ -309,6 +319,47 @@ function paint(ctx: Ctx, id: string, width: number): Paint {
     gap: GAP,
   };
 }
+
+
+const appBase = (opts: CompileOpts) =>
+  opts.base ?? (typeof window !== "undefined" ? window.location.origin : (typeof process !== "undefined" && process.env.APP_URL?.trim().replace(/\/+$/, "")) || "https://app.tryclaritia.com");
+/** A color as #rrggbb, for pictures the server draws: "#abc" becomes "#aabbcc"; anything else is near black. */
+function hex6(v: string | undefined): string {
+  const t = (v ?? "").trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(t)) return t;
+  if (/^#[0-9a-f]{3}$/.test(t)) return `#${[...t.slice(1)].map((c) => c + c).join("")}`;
+  return "#111111";
+}
+
+/** A widget (widgets.ts), drawn with the brand's own parts. */
+function widgetHtml(ctx: Ctx, b: Extract<Block, { type: "widget" }>, width: number): string {
+  const def = widgetDef(b.kind);
+  if (!def) return "";
+  const kit: WidgetKit = {
+    id: b.id,
+    width,
+    brand: hex6(style(ctx, b.id, "button", isMargin).base["background-color"]),
+    base: appBase(ctx.opts),
+    preview: !!ctx.opts.preview,
+    text: (part, inner, extra = "", tag = "div") => textPart(ctx, b.id, part, inner, tag, extra),
+    rich: (html) => richHtml(ctx, b.id, html),
+    button: (label, url, where = "left", full = false) => button(ctx, b.id, label, url, where, full),
+    image: (src, alt, w, url, where = "center") => image(ctx, b.id, src, alt, w, url, where),
+    card: (inner) => cardBox(style(ctx, b.id, "card", isMargin), inner),
+    when: (c, inner) => condMarked(c, inner),
+    gap: (h) => `<div style="height:${h}px;line-height:${h}px;font-size:1px">&nbsp;</div>`,
+    warn: (text) => void ctx.notes.push({ level: "warn", text, id: b.id }),
+  };
+  return def.email(def.read(b.props), kit);
+}
+
+function widgetText(b: Extract<Block, { type: "widget" }>): string {
+  const def = widgetDef(b.kind);
+  return def ? def.text(def.read(b.props), b.id) : "";
+}
+
+/** Whether a block looks different on a post's web page (a video plays there, a poll takes votes in place). */
+export const hasWebVersion = (b: Block) => b.type === "video" || (b.type === "widget" && !!widgetDef(b.kind)?.web);
 
 /** Show only on desktop or only on phones. */
 function visibility(inner: string, hideOn: "phone" | "desktop" | undefined): string {
@@ -358,7 +409,8 @@ function blockRow(ctx: Ctx, b: Block, width: number, mark: (id: string) => strin
   const outer = parts[0] ? values(ctx, b.id, parts[0]) : {};
   const inner = blockHtml(ctx, b, width);
   const pad = `${wrapperPadding(outer)}${b.type === "button" || b.type === "meeting" ? `text-align:${align(b.align)};` : ""}`;
-  const cell = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td${mark(b.id)}${pad ? ` style="${pad}"` : ""}>${inner}</td></tr></table>`;
+  const table = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td${mark(b.id)}${pad ? ` style="${pad}"` : ""}>${inner}</td></tr></table>`;
+  const cell = hasWebVersion(b) && !ctx.opts.preview ? `${WEB_OPEN(b.id)}${table}${WEB_CLOSE}` : table;
   return conditional(conditional(visibility(cell, b.hideOn), b.showIf), ctx.gate.get(b.id));
 }
 
@@ -467,6 +519,8 @@ export function blockText(b: Block): string {
       return htmlToText(b.html);
     case "newsletter":
       return nlText(b);
+    case "widget":
+      return widgetText(b);
   }
 }
 

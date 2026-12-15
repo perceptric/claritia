@@ -9,6 +9,8 @@ import { cleanCode, currentReader, MOVED, NOT_FOUND, noteFor, paidOn } from "@/l
 import { firstPicture, seoFor, type Seo } from "@/lib/newsletters/site";
 import { postSiteParts } from "@/lib/newsletters/siteRender";
 import { countVisit, loadSite, siteBase } from "@/lib/newsletters/siteServer";
+import { postWebFor } from "@/lib/newsletters/postWeb";
+import { needsWebPass, playsVideo, VIDEO_CSP, WEB_STYLE } from "@/lib/newsletters/webBlocks";
 
 // One post as a web page (docs/newsletter-plan.md N2, docs/newsletter-v3-plan.md Public pages). A draft, a hidden or
 // scheduled post, or a newsletter with its site off is a 404. An old address (the title changed) moves to the current
@@ -60,10 +62,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ pub:
     note: noteFor(asked.searchParams.get("n")),
     paidOn: paid,
   });
-  const html = locked ? lockedHtml(teaserOf(doc?.doc)) : undefined;
+  // Blocks that differ on the web (a poll, a video, a countdown) and Show to for this reader (docs/v4-kb.md).
+  const web = !locked && needsWebPass(post.html) ? await postWebFor(db, { base, slug: p.slug, topic: p.topic_id, postUrl: url, formKey: signed ? formKey(signed.session) : "", contact: reader?.contact_id ?? null }, post) : undefined;
+  const html = locked ? lockedHtml(teaserOf(doc?.doc)) : web;
   const robots: Record<string, string> = p.noindex ? { "X-Robots-Tag": "noindex" } : {};
+  const video: Record<string, string> = web && playsVideo(web) ? { "Content-Security-Policy": VIDEO_CSP } : {};
   const seo = seoFor(extra?.seo, { subject: post.subject, preheader: post.preheader, image: firstPicture(doc?.doc) });
   const parts = site ? postSiteParts(base, p, site, extra?.categories ?? []) : { head: "", top: "" };
-  const page = issuePage(base, p, post, { foot, head: `${POST_STYLE}${parts.head}`, html, top: `${parts.top}${postHead(p, post)}`, paid: paidFor, seo: { title: seo.title, description: seo.description, image: seo.image ?? p.logo_url, url } });
-  return new Response(page, { headers: { ...PAGE_HEADERS, ...robots, "Cache-Control": "private, no-store" } });
+  const page = issuePage(base, p, post, { foot, head: `${POST_STYLE}${web ? WEB_STYLE : ""}${parts.head}`, html, top: `${parts.top}${postHead(p, post)}`, paid: paidFor, seo: { title: seo.title, description: seo.description, image: seo.image ?? p.logo_url, url } });
+  return new Response(page, { headers: { ...PAGE_HEADERS, ...robots, ...video, "Cache-Control": "private, no-store" } });
 }

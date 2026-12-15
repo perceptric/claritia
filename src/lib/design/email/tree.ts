@@ -7,6 +7,7 @@ import { htmlToText } from "./html.ts";
 import type { Block, EmailDoc, Section } from "./doc.ts";
 import { findEl, moveBlock, moveSection } from "./ops.ts";
 import type { BlockType } from "./parts.ts";
+import { widgetDef } from "./widgets.ts";
 
 export type LayerKind = "body" | "container" | "section" | "column" | BlockType;
 export type Layer = {
@@ -50,9 +51,15 @@ export const KIND_LABEL: Record<LayerKind, string> = {
   footer: "Footer",
   html: "HTML",
   newsletter: "Newsletter",
+  widget: "Block",
 };
 
 const fileName = (url: string) => decodeURIComponent(url.split(/[?#]/)[0]!.split("/").pop() ?? "");
+
+const widgetWords = (kind: string, props: Record<string, unknown>) => {
+  const def = widgetDef(kind);
+  return def ? def.words(def.read(props)) : "";
+};
 
 /** A block's first words (or its picture's file name), as the layer tree shows it. */
 export function blockWords(b: Block): string {
@@ -90,6 +97,8 @@ export function blockWords(b: Block): string {
     case "divider":
     case "html":
       return "";
+    case "widget":
+      return widgetWords(b.kind, b.props);
   }
 }
 

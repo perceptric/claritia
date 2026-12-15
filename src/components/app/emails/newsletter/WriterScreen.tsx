@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { canWrite } from "@/lib/newsletters/writerDoc";
 import { readEmailDoc } from "@/lib/design/email/doc";
 import { homePath } from "@/lib/newsletters/paths";
+import { abTestLink } from "@/lib/newsletters/postTest";
 import { welcomeBody } from "@/lib/newsletters/welcome";
 import { UserError } from "@/lib/errors";
 import { askConfirm } from "../../Dialogs";
@@ -14,6 +15,7 @@ import { toast } from "../../Toaster";
 import { Button, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Toggle, useQuery } from "../../ui";
 import { origin, overviewKey } from "../newsletterParts";
 import { PostEditor, SaveNote, type Draft, type SaveState } from "./PostEditor";
+import { PostMenu, SaveTemplateDialog } from "./Templates";
 import { postsKey } from "./data";
 import { WelcomeSeries } from "./WelcomeSeries";
 import { writerAdds } from "./writerAdds";
@@ -23,7 +25,7 @@ type Row = { id: string; name: string; subject: string; preheader: string | null
 const COLUMNS = "id, name, subject, preheader, doc, status, draft_rev, group_id";
 const POST_COLUMNS = `${COLUMNS}, ab_of`;
 
-const toDraft = (r: Row, title = ""): Draft => ({ id: r.id, name: r.name, subject: r.subject || title, preheader: r.preheader ?? "", doc: readEmailDoc(r.doc), rev: r.draft_rev });
+const toDraft = (r: Row, title = ""): Draft => ({ id: r.id, name: r.name, subject: r.subject || title, preheader: r.preheader ?? "", doc: readEmailDoc(r.doc, { allowHtml: true }), rev: r.draft_rev });
 
 function useSaveState() {
   const [save, setSave] = useState<{ state: SaveState; words: number }>({ state: "saved", words: 0 });
@@ -57,6 +59,7 @@ export function WriterScreen(props: ShellProps & { post: string }) {
   const row = useQuery(`post_draft:${post}`, async () => must(await sb.from("emails").select(POST_COLUMNS).eq("id", post).maybeSingle()) as Row | null, { staleMs: 0 });
   const { save, onState, flush, onReady } = useSaveState();
   const [moving, setMoving] = useState(false);
+  const [saving, setSaving] = useState(false);
   const title = typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("title") ?? "");
   const r = row.data;
   const back = { label: "Posts", onClick: () => navigate("emails", `${base}/posts`) };
@@ -80,18 +83,38 @@ export function WriterScreen(props: ShellProps & { post: string }) {
       actions={
         <>
           <SaveNote state={save.state} words={save.words} />
+          <PostMenu onSaveTemplate={() => setSaving(true)} />
           <Button onClick={() => void next()} busy={moving} disabled={save.state === "conflict"}>
             Continue
           </Button>
         </>
       }
     >
+      {saving ? (
+        <SaveTemplateDialog
+          sb={sb}
+          ws={props.ws}
+          topicId={pub.topic_id}
+          onClose={() => setSaving(false)}
+          read={async () => {
+            await flush.current();
+            const now = must(await sb.from("emails").select("subject, preheader, doc").eq("id", post).maybeSingle()) as { subject: string; preheader: string | null; doc: unknown } | null;
+            return { subject: now?.subject ?? "", preheader: now?.preheader ?? "", doc: readEmailDoc(now?.doc ?? {}, { allowHtml: true }) };
+          }}
+        />
+      ) : null}
       {save.state === "conflict" ? <ErrorNote message="Someone else changed this post. Reload to see their copy." onRetry={() => window.location.reload()} /> : null}
       {canWrite(draft.doc) ? (
         <PostEditor
           {...props}
           draft={draft}
           subscribeUrl={`${origin()}${homePath(pub.slug)}`}
+          topicId={pub.topic_id}
+          onAbTest={async (titles) => {
+            await flush.current();
+            const to = abTestLink(pub.topic_id, r.id, titles);
+            navigate("emails", to.path, to.query);
+          }}
           onSent={() => navigate("emails", `${base}/issues/${r.id}`)}
           onState={onState}
           onReady={onReady}
