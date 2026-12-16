@@ -1,0 +1,136 @@
+# Landing pages on your own site
+
+Landing pages lived only at `app.tryclaritia.com/l/<slug>`. Now a team publishes each page to the place it wants:
+
+| Where | Address | How |
+| --- | --- | --- |
+| Your domain | `go.acme.com/<slug>` | The workspace's link domain (`link_domains`, 118): one CNAME to `app.tryclaritia.com`. |
+| A path on your site | `acme.com/spring` | Their own Cloudflare Worker, Vercel, Netlify or Next.js rewrite fetches our page's plain copy. |
+| Your web builder | a page in WordPress or Shopify | We create and update a real page there through their API. |
+| Embed | any page | One snippet (an iframe that sizes itself) for Webflow, Framer, Wix, Squarespace or any site. |
+
+`/l/<slug>` keeps working for every live page. The approved demo is the "Landing pages" page of
+https://claude.ai/artifact/H8i3RtwFAWj6tz6jyyQGS6 (boards LandingStart, LandingList, LandingPublish, LandingDomain).
+
+## 1. Data (213_landing_sites.sql)
+
+- `landing_pages` gets:
+  - `target text not null default 'claritia'`, one of `claritia`, `domain`, `path`, `wordpress`, `shopify`, `embed`
+  - `target_url text` (≤ 500): where it lives, written without `https://`, like `go.acme.com/webinar` or `acme.com/audit`
+  - `remote_id text` (≤ 200): the WordPress page id or the Shopify page id, so publishing again updates the same page
+  - `target_checked_at timestamptz`, `target_ok boolean`, `target_error text` (≤ 300): the last check of the address
+- `site_connections`: a workspace's WordPress site and Shopify store for pages.
+  - Columns: `workspace_id`, `kind` (`wordpress` | `shopify`), `site` (the site address or `x.myshopify.com`),
+    `username` (WordPress only), `secret` (sealed with `src/lib/seal.ts`, never readable by members), `created_at`.
+  - Primary key `(workspace_id, kind)`. Members read every column except `secret`. Writes go through the server.
+- `landing_page_set_target(p_id, p_target, p_url, p_remote)`: a member of the page's workspace sets where it lives.
+  The URL is cleaned to host and path, lower-case host, no trailing slash.
+- The sign-up trigger (197) also counts a fill when its page address (`hidden.page`), as host and path, equals the
+  page's `target_url`. A fill inside the embed is on `/l/<slug>` and already counts.
+- `landing_page_visit` is also reached by a 1x1 picture, `/api/pages/v/<slug>`, which the plain copy carries. That's
+  how pages on WordPress, Shopify and a path get counted. The `/l/<slug>` route keeps counting its own visits; the plain
+  copy has no server-side count, so nothing counts twice.
+
+## 2. Serving
+
+- **Your domain:** on an active link domain, `/<x>` opens the workspace's live page with slug `x` when there is one,
+  else the form with that ending, as before. `/` stays the booking page.
+- **Plain copy:** `/l/<slug>/html` is a full HTML document with absolute addresses only:
+  - a stylesheet at `/pages/site.css`, built at build time from the page blocks' classes and the tokens
+  - the forms script from the app's host
+  - the visit picture
+  - `<meta name="claritia-page" content="<page id>">`, which Check now looks for
+
+  `?part=body` returns the part that goes inside a WordPress or Shopify page: the stylesheet link, the blocks, the
+  script and the picture.
+- **Embed:** `/pages/embed.js` turns `<div data-claritia-page="<slug>"></div>` into an iframe of
+  `/l/<slug>?embed=1`. That page posts its height, and the iframe grows to fit.
+- **Certificates on our server (Traefik):** the Fly code is gone, since the app runs on OVH behind Traefik.
+  - `GET /api/domains/traefik?key=<TRAEFIK_PROVIDER_KEY>` answers with Traefik's dynamic configuration: one router per
+    link domain whose DNS points at us, `Host(...)` on the `websecure` entry point, with `tls.certResolver` from
+    `TRAEFIK_RESOLVER` (default `letsencrypt`), to the service in `TRAEFIK_SERVICE` (default `claritia-web@docker`).
+  - Traefik polls it (once, on the server: `providers.http.endpoint` and `pollInterval: 30s`) and gets the
+    certificate from Let's Encrypt.
+  - "Secure link ready" means `https://<host>/api/version` answers with a valid certificate.
+  - The CNAME target is `LINK_DOMAIN_TARGET`, default `app.tryclaritia.com`, which points straight at the server.
+
+## 3. Publishing
+
+`POST /api/pages/<id>/publish` with `{ target, url? }` publishes the page (`landing_page_publish`), then:
+
+- **domain:** needs an active link domain. Sets `target_url` to `<host>/<slug>`.
+- **path:** saves the address the team typed. The answer carries the four snippets, each pointing at `/l/<slug>/html`.
+- **wordpress:** `POST` (or, with a `remote_id`, update) `<site>/wp-json/wp/v2/pages` with Basic auth (username and
+  an Application Password), `{ title, slug, status: "publish", content }`. The content is `?part=body`. Saves the id
+  and the page's `link`.
+- **shopify:** Admin GraphQL `pageCreate` or `pageUpdate`, `{ title, handle, body, isPublished: true }`. This needs
+  the `write_online_store_pages` scope; without it the answer says which permission to add. Saves the id and
+  `https://<shop>/pages/<handle>`.
+- **embed:** saves the address the team typed, if any. The answer carries the snippet.
+
+Every later Publish of that page goes to the same place. `POST /api/pages/<id>/check` fetches the target address and
+looks for the meta tag, saving `target_ok`, `target_error` and `target_checked_at`.
+
+`POST /api/pages/sites` with `{ kind, site, username?, secret }` checks the keys first. For WordPress that's
+`GET /wp-json/wp/v2/users/me`; for Shopify, a `shop { name }` query. Then it saves them. A workspace with a Shopify
+app connection can pass `{ kind: "shopify", useApp: true }` to reuse that store and token.
+`DELETE /api/pages/sites?kind=` removes a connection. `GET /api/pages/sites` lists them without secrets.
+
+## 4. Screens (the demo)
+
+- **Landing pages, first screen:** the drawing, "Make your first page", one line, four cards (your own domain, a path
+  on your site, your web builder, embed) and New page.
+- **List:**
+  - A "Live on" column with the place's icon and address (cut short with the full text on hover), or "Not
+    published".
+  - The header shows the domain with its status, opening Where pages live, or "Connect a domain" when there's none,
+    beside New page.
+- **Publish:**
+  - A dialog with the four choices, each with its own field: the page's ending on the domain, the address on your
+    site, which builder, the address of the page it's embedded on.
+  - A choice that isn't set up yet shows Connect.
+  - After publishing it shows the link, plus the code to copy for a path or an embed.
+- **Where pages live** (`/pages/sites`), three cards:
+  - **Your domain:** the address, the DNS record with copy buttons, three steps with check marks, Check now and a menu
+    with Remove. It uses `/api/link-domain`: owners only, paid plans.
+  - **A path on your site:** a page picker, the address, and Cloudflare, Vercel, Netlify and Next.js tabs, each with
+    code to copy.
+  - **Web builders:** WordPress and Shopify each Connect in a sheet, or show Connected with Remove. Webflow and Framer
+    show Get embed.
+
+## 5. Tests
+
+- pg (`tests/pg/landingSites.pg.ts`):
+  - `landing_page_set_target` (members only, the URL cleaned)
+  - the sign-up counted from a `target_url` page and once only
+  - `site_connections` never shows `secret` to members
+- Unit tests:
+  - the host's `/<x>` rule
+  - the Traefik config
+  - the snippets
+  - WordPress and Shopify calls with a fake fetch, including an error answer and the missing Shopify scope
+  - the plain copy having only absolute addresses
+  - the embed script's sizing message
+- Browser (`scripts/landing-sites-check.ts`): the first screen, the list, the Publish dialog and Where pages live, in
+  light and dark at 1440 and 1024. The plain copy opens with its stylesheet.
+
+## 6. Setup on the server, once
+
+1. Run `213_landing_sites.sql`.
+2. Set `TRAEFIK_PROVIDER_KEY` (a long random value) on `claritia-web`.
+3. Add to Traefik's static configuration:
+   `--providers.http.endpoint=http://claritia-web:3000/api/domains/traefik?key=<that value>` and
+   `--providers.http.pollInterval=30s`.
+4. Restart Traefik.
+
+Until then, custom domains wait at "Secure link" with a plain line saying so. The other three ways work without it.
+
+## 7. Running cost
+
+| | Beta (50 teams) | Growth (500 teams) |
+| --- | --- | --- |
+| Certificates (Let's Encrypt through Traefik) | $0 | $0 |
+| WordPress and Shopify API calls | $0 | $0 |
+| Serving pages on our server (a little more traffic) | about $0 | about $0 (check) |
+| Claude tokens | $0, no AI calls added | $0 |
+| **Total added** | **about $0 a month** | **about $0 a month (check)** |
