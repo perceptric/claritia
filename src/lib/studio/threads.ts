@@ -9,9 +9,18 @@ export type ThreadMessage = {
   text: string;
   files?: string[];
   did?: string;
+  /** What Tia's turn changed on the form, question by question (docs/forms-redesign-plan.md B9). */
+  changes?: ThreadChange[];
   ask?: { question: string; options: string[] };
   err?: string;
 };
+
+/** One question Tia added or changed in a turn: its words now, and for a change, its words before. */
+export type ThreadChange = { kind: "new" | "changed"; words: string; was?: string };
+
+/** Changes a message keeps. */
+export const CHANGES_MAX = 20;
+const WORDS_MAX = 120;
 
 export type Turn = { role: "user" | "assistant"; content: string };
 
@@ -35,6 +44,8 @@ function cleanOne(raw: unknown): ThreadMessage | null {
   if (files.length) m.files = files;
   const did = str(r.did, 120).trim();
   if (did) m.did = did;
+  const changes = (Array.isArray(r.changes) ? r.changes : []).map(cleanChange).filter((c): c is ThreadChange => !!c).slice(0, CHANGES_MAX);
+  if (changes.length) m.changes = changes;
   const err = str(r.err, 300).trim();
   if (err) m.err = err;
   const a = r.ask && typeof r.ask === "object" ? (r.ask as Record<string, unknown>) : null;
@@ -42,6 +53,16 @@ function cleanOne(raw: unknown): ThreadMessage | null {
   if (question) m.ask = { question, options: (Array.isArray(a!.options) ? a!.options : []).map((o) => String(o ?? "").slice(0, 120)).filter(Boolean).slice(0, 5) };
   if (!m.text.trim() && !m.files && !m.did && !m.err && !m.ask) return null;
   return m;
+}
+
+function cleanChange(raw: unknown): ThreadChange | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (r.kind !== "new" && r.kind !== "changed") return null;
+  const words = str(r.words, WORDS_MAX).trim();
+  if (!words) return null;
+  const was = str(r.was, WORDS_MAX).trim();
+  return { kind: r.kind, words, ...(r.kind === "changed" && was && was !== words ? { was } : {}) };
 }
 
 /** A chat's messages, cleaned: the newest THREAD_MESSAGES, and fewer when they'd pass THREAD_SIZE. */

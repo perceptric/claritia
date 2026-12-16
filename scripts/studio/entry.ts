@@ -2,6 +2,9 @@
 // fake site read, and canned Tia answers streamed in small pieces (the first builds, the second changes a built form).
 import { mountStudio, STUDIO_CSS, STUDIO_HTML, type StudioApi, type StudioChat, type StudioState, type StudioThread } from "../../src/components/app/forms/studio/studio.ts";
 import fx from "./fixtures.json";
+
+/** Tia's answer that changes one question's words and adds one question after it. */
+const TIA_CHANGE = `<say>Added a question about timing and made the other one read more naturally.</say><patch id="soft"><div class="soft" data-cl-show-if="mood == 'tender'" id="soft"><label class="lbl" for="why">What's weighing on you?</label><textarea class="field area" id="why" name="why"></textarea></div><div class="q2" id="startq"><label class="lbl" for="start">When do you want to start?</label><input class="field" id="start" name="start"></div></patch><did>Added a timing question</did>`;
 import { studioTemplates, templatePreview } from "../../src/lib/forms/gallery/studioList.ts";
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -139,7 +142,9 @@ const api: StudioApi = {
   tia: async (turns, onText, signal, o) => {
     calls.push({ mode: "tia", body: turns });
     calls.push({ mode: "tiaOpts", body: o ?? {} });
-    const reply = tiaCalls++ === 0 ? fx.reply : fx.reply2;
+    // "Ask when they want to start": Tia rewords one question and adds another (the New and Changed marks).
+    const asked = String((turns.at(-1) as { content?: string } | undefined)?.content ?? "");
+    const reply = asked.startsWith("Ask when they want to start") ? TIA_CHANGE : tiaCalls++ === 0 ? fx.reply : fx.reply2;
     let all = "";
     for (let i = 0; i < reply.length; i += 400) {
       if (signal.aborted) throw Object.assign(new DOMException("stop", "AbortError"), { text: all });

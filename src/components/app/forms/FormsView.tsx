@@ -690,9 +690,10 @@ function StudioTools({ st, control }: { st: StudioState | null; control: React.R
           <Ic n="redo" />
         </IconButton>
       </span>
-      <IconButton label="Preview" data-form-preview="" aria-pressed={false} disabled={!st?.canPreview} onClick={() => control.current?.preview()}>
+      <Button variant="ghost" data-form-preview="" aria-pressed={false} disabled={!st?.canPreview} onClick={() => control.current?.preview()}>
         <Ic n="eye" />
-      </IconButton>
+        Preview
+      </Button>
     </>
   );
 }
