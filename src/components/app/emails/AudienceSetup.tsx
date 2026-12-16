@@ -63,12 +63,14 @@ const download = (csv: string, name: string) => {
 };
 
 /** Downloads a segment's people, or everyone's when `segment` is null; a big one is built by a job and emailed. */
-export const exportPeople = (sb: Sb, ws: string, segment: { id: string; name: string } | null) =>
+/** Export CSV: a segment's people, a list's (215), or everyone. Small ones download at once; big ones are emailed. */
+export const exportPeople = (sb: Sb, ws: string, segment: { id: string; name: string } | null, list: { id: string; name: string } | null = null) =>
   run(
     async () => {
-      const out = must(await sb.rpc("reader_export_rows", { p_ws: ws, p_topic: null, p_segment: segment?.id ?? null, p_status: "all", p_limit: EXPORT_NOW_MAX + 1 })) as { rows: ExportRow[]; fields: ExportField[] };
-      if (out.rows.length <= EXPORT_NOW_MAX) return download(exportCsv(out.rows, out.fields), `${segment?.name ?? "Everyone"}.csv`);
-      must(await sb.rpc("reader_export_start", { p_ws: ws, p_topic: null, p_segment: segment?.id ?? null, p_status: "all" }));
+      const which = { p_ws: ws, p_topic: null, p_segment: segment?.id ?? null, p_status: "all", p_list: list?.id ?? null };
+      const out = must(await sb.rpc("reader_export_rows", { ...which, p_limit: EXPORT_NOW_MAX + 1 })) as { rows: ExportRow[]; fields: ExportField[] };
+      if (out.rows.length <= EXPORT_NOW_MAX) return download(exportCsv(out.rows, out.fields), `${segment?.name ?? list?.name ?? "Everyone"}.csv`);
+      must(await sb.rpc("reader_export_start", which));
       toast("Export started. We'll email you the link.");
     },
     "",

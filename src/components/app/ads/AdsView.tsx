@@ -22,10 +22,10 @@ import { Badge, Button, CardHead, Checkbox, ErrorNote, Field, Input, Loading, mu
 type Days = "7" | "30" | "90";
 type Source = { id: string; kind: AdPlatform; name: string; account: string | null; status: string };
 type Sync = { source_id: string; synced_at: string | null; started_at: string | null; error: string | null; missing: string[] };
-type Account = { source_id: string; platform: AdPlatform; account_id: string; name: string; currency: string | null };
-type Audience = { id: string; list_id: string; source_id: string; platform: AdPlatform; account_id: string; status: "pending" | "syncing" | "ready" | "error"; sent: number; synced_at: string | null; error: string | null };
+export type Account = { source_id: string; platform: AdPlatform; account_id: string; name: string; currency: string | null };
+export type Audience = { id: string; list_id: string; source_id: string; platform: AdPlatform; account_id: string; status: "pending" | "syncing" | "ready" | "error"; sent: number; synced_at: string | null; error: string | null };
 type List = { id: string; name: string };
-type AdsData = { sources: Source[]; syncs: Sync[]; accounts: Account[]; audiences: Audience[]; lists: List[] };
+export type AdsData = { sources: Source[]; syncs: Sync[]; accounts: Account[]; audiences: Audience[]; lists: List[] };
 type Campaign = {
   platform: AdPlatform;
   account_id: string;
@@ -47,14 +47,14 @@ const PERIODS: { value: Days; label: string }[] = [
   { value: "90", label: "90 days" },
 ];
 
-const PLATFORM: Record<AdPlatform, { name: string; short: string; domain: string; signIn: boolean }> = {
+export const PLATFORM: Record<AdPlatform, { name: string; short: string; domain: string; signIn: boolean }> = {
   google_ads: { name: "Google Ads", short: "Google Ads", domain: "ads.google.com", signIn: true },
   meta_ads: { name: "Meta Ads", short: "Meta", domain: "meta.com", signIn: false },
   linkedin_ads: { name: "LinkedIn Ads", short: "LinkedIn", domain: "linkedin.com", signIn: true },
 };
 
 /** The order the page offers them in. */
-const AD_ORDER: AdPlatform[] = ["meta_ads", "google_ads", "linkedin_ads"];
+export const AD_ORDER: AdPlatform[] = ["meta_ads", "google_ads", "linkedin_ads"];
 
 /** What each permission a sign-in lacks means for the team. */
 const LACKS: Record<string, string> = {
@@ -67,7 +67,7 @@ const LACKS: Record<string, string> = {
   rw_dmp_segments: "Reconnect to send audiences.",
 };
 
-const STATUS: Record<Audience["status"], { label: string; tone: Tone }> = {
+export const AD_STATUS: Record<Audience["status"], { label: string; tone: Tone }> = {
   pending: { label: "Waiting", tone: "gray" },
   syncing: { label: "Sending", tone: "sky" },
   ready: { label: "Ready", tone: "green" },
@@ -137,7 +137,7 @@ function audienceLack(d: AdsData, a: Account): string {
   return lacking.length ? (LACKS[lacking[0]!] ?? "") : "";
 }
 
-async function loadAds(sb: ViewProps["sb"], ws: string): Promise<AdsData> {
+export async function loadAds(sb: ViewProps["sb"], ws: string): Promise<AdsData> {
   const [sources, syncs, accounts, audiences, lists] = await Promise.all([
     sb.from("sources").select("id, kind, name, account, status").eq("workspace_id", ws).in("kind", [...AD_PLATFORMS]).neq("status", "disconnected").order("created_at"),
     sb.from("ad_syncs").select("source_id, synced_at, started_at, error, missing").eq("workspace_id", ws),
@@ -487,7 +487,7 @@ function Audiences({ d, owner, onUnlink }: { d: AdsData; owner: boolean; onUnlin
       {d.audiences.map((a) => {
         const p = PLATFORM[a.platform];
         const account = d.accounts.find((x) => x.source_id === a.source_id && x.account_id === a.account_id);
-        const s = STATUS[a.status];
+        const s = AD_STATUS[a.status];
         return (
           <li key={a.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3">
             <BrandLogo domain={p.domain} name={p.name} size={18} />
@@ -559,10 +559,11 @@ function MetaSheet({ session, ws, onClose, onDone }: { session: ViewProps["sessi
   );
 }
 
-function LinkSheet({ sb, ws, d, onClose, onDone }: { sb: ViewProps["sb"]; ws: string; d: AdsData; onClose: () => void; onDone: () => void }) {
+/** Link a list to an ad account; with `list`, that list is the one, and only the account is picked. */
+export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: ViewProps["sb"]; ws: string; d: AdsData; list?: string; onClose: () => void; onDone: () => void }) {
   const keyOf = (a: Account) => `${a.source_id}:${a.account_id}`;
   const options = d.accounts.map((a) => ({ value: keyOf(a), label: a.name || a.account_id, group: PLATFORM[a.platform].name }));
-  const [list, setList] = useState(d.lists[0]?.id ?? "");
+  const [list, setList] = useState(fixed ?? d.lists[0]?.id ?? "");
   const [pick, setPick] = useState(options[0]?.value ?? "");
   const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -585,7 +586,7 @@ function LinkSheet({ sb, ws, d, onClose, onDone }: { sb: ViewProps["sb"]; ws: st
   };
   return (
     <Sheet
-      title="Link a list"
+      title={fixed ? "Send to an ad account" : "Link a list"}
       onClose={onClose}
       footer={
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
@@ -600,9 +601,11 @@ function LinkSheet({ sb, ws, d, onClose, onDone }: { sb: ViewProps["sb"]; ws: st
     >
       <div className="flex min-w-0 flex-col gap-4 p-5">
         <ErrorNote message={error || lack} />
-        <Field label="List">
-          <Select ariaLabel="List" value={list} onChange={setList} options={d.lists.map((l) => ({ value: l.id, label: l.name }))} />
-        </Field>
+        {fixed ? null : (
+          <Field label="List">
+            <Select ariaLabel="List" value={list} onChange={setList} options={d.lists.map((l) => ({ value: l.id, label: l.name }))} />
+          </Field>
+        )}
         <Field label="Ad account">
           <Select ariaLabel="Ad account" value={pick} onChange={setPick} options={options} />
         </Field>

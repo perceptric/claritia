@@ -21,9 +21,9 @@ const PERCENT = 100;
 const count = (x: number) => x.toLocaleString("en-US");
 const share = (part: number, whole: number) => Math.round((part / whole) * PERCENT);
 
-/** The change in new people against the 30 days before, or nothing when there were none then. */
+/** The change in new people against the 30 days before, or nothing when there were none then or none now. */
 function newNote(now: number, before: number): { note: string; up: boolean } {
-  if (!before) return { note: "", up: false };
+  if (!before || !now) return { note: "", up: false };
   const change = share(now - before, before);
   if (change === 0) return { note: "Same as the 30 before", up: false };
   if (change > 0) return { note: `+${count(change)}% on the 30 before`, up: true };
@@ -34,10 +34,10 @@ function newNote(now: number, before: number): { note: string; up: boolean } {
 export function statLines(s: AudienceStats): StatLine[] {
   const fresh = newNote(s.new_30, s.new_before);
   return [
-    { label: "People", value: count(s.people), note: `+${count(s.new_30)} in 30 days`, up: s.new_30 > 0 },
+    { label: "People", value: count(s.people), note: s.new_30 ? `+${count(s.new_30)} in 30 days` : "", up: s.new_30 > 0 },
     { label: "Subscribed", value: count(s.subscribed), note: s.people ? `${share(s.subscribed, s.people)}% of people` : "", up: false },
     { label: "New in 30 days", value: count(s.new_30), note: fresh.note, up: fresh.up },
-    { label: "Unsubscribed", value: count(s.unsubscribed), note: `${count(s.unsubscribed_30)} in 30 days`, up: false },
+    { label: "Unsubscribed", value: count(s.unsubscribed), note: s.unsubscribed_30 ? `${count(s.unsubscribed_30)} in 30 days` : "", up: false },
   ];
 }
 

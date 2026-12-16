@@ -306,6 +306,7 @@ export function Page({
   badge,
   actions,
   back,
+  trail,
   flush = false,
   well = false,
   onRename,
@@ -319,6 +320,8 @@ export function Page({
   count?: number | string;
   actions?: React.ReactNode;
   back?: { label: string; onClick: () => void };
+  /** The path to this page, a link each: Audiences, then a folder. `back` is a path of one. */
+  trail?: { label: string; onClick: () => void }[];
   flush?: boolean;
   /** A report or dashboard: the body is the light gray well that cards sit on. Lists, records and editors stay white. */
   well?: boolean;
@@ -326,7 +329,8 @@ export function Page({
 }) {
   const section = useContext(SectionCtx);
   const inset = useContext(InsetCtx);
-  const tabs = section && !back ? section : null;
+  const path = trail ?? (back ? [back] : []);
+  const tabs = section && !path.length ? section : null;
   const heading = tabs ? tabs.title : title;
   if (inset)
     return (
@@ -343,15 +347,15 @@ export function Page({
   return (
     <div className={`flex h-full min-h-0 flex-col ${well ? "bg-paper" : "bg-card"}`}>
       <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-1.5 border-b border-line bg-card px-3 py-2">
-        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-1">
-          {back ? (
-            <span className="contents">
-              <button type="button" onClick={back.onClick} className="min-w-0 truncate rounded-sm px-1 py-0.5 text-[13px] text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink">
-                {back.label}
+        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1">
+          {path.map((p, i) => (
+            <span key={`${i}:${p.label}`} className="contents">
+              <button type="button" onClick={p.onClick} className="min-w-0 rounded-sm px-1 py-0.5 text-[13px] break-words text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink">
+                {p.label}
               </button>
               <span className="text-faint">/</span>
             </span>
-          ) : null}
+          ))}
           <span className="flex min-w-0 items-center gap-1.5 px-1">
             {icon ? <span className="flex shrink-0 items-center text-muted [&_svg]:size-4">{icon}</span> : null}
             {onRename ? (

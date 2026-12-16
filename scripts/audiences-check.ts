@@ -1,7 +1,10 @@
-// Audiences, cleaned up (212, docs/audiences-clean-plan.md), in a real browser against the whole app: the local stack and
-// `next dev`, signed in as one test user. With no people yet (a list made, nobody in it) the start screen shows its four
-// cards and no toolbar; with people, the numbers strip, the stars and the ready-made views show; a click on a person
-// opens their panel. No page errors and nothing spilling out of its box, at 1440px and 1024px, in light and dark.
+// Audiences as one table (215, docs/audiences-table-plan.md), in a real browser against the whole app: the local stack
+// and `next dev`, signed in as one test user. With no people yet (a list made, nobody in it) the start screen shows its
+// four cards and no toolbar. With people: the table shows Everyone, a folder's line with its list, Static and Live, and
+// the ready-made views; a click opens a list on its own page (Add people, Overview and Ads audiences, Export CSV), a
+// segment shows its rules with Change with Tia, Everyone shows the numbers strip and stars, a ready-made view lists only
+// its people, and a click on a person opens their panel. No page errors and nothing spilling out of its box, at 1440px
+// and 1024px, in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/audiences-check.ts   (SHOTS=dir saves screenshots)
 
 import { spawn, type ChildProcess } from "node:child_process";
@@ -120,20 +123,20 @@ const spills = () =>
       })
       .map((el) => (el.textContent ?? "").slice(0, SNIPPET)),
   );
-const open = async (waitFor: string) => {
+const open = async (waitFor: string, path = "audiences") => {
   errors.length = 0;
-  await page.goto(`${base}/emails/audiences`);
+  await page.goto(`${base}/emails/${path}`);
   await page.getByText(waitFor).first().waitFor({ timeout: PAGE_WAIT_MS });
   await page.waitForTimeout(SETTLE_MS);
 };
 const views = ["light", "dark"].flatMap((theme) => [OPEN_WIDTH, FOLDED_WIDTH].map((width) => ({ theme, width })));
 /** Opens Audiences at every width and theme, checks it, and saves a picture named `name`. */
-const everyView = (name: string, waitFor: string, also: () => Promise<void> = async () => {}) =>
+const everyView = (name: string, waitFor: string, also: () => Promise<void> = async () => {}, path = "audiences") =>
   inOrder(views, async ({ theme, width }) => {
     await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
     await page.setViewportSize({ width, height: HEIGHT });
     const where = `${name} (${theme}, ${width}px)`;
-    if (!(await tried(() => open(waitFor), `${where} opens`))) return;
+    if (!(await tried(() => open(waitFor, path), `${where} opens`))) return;
     await also();
     check(errors.length === 0, `${where} has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
     const spilled = await spills();
@@ -185,21 +188,78 @@ try {
     [ws, type, st.user.id],
   );
 
-  // The full list: the numbers strip, stars, and the ready-made views with their counts.
-  await everyView("list", "person0@acme.io", async () => {
-    check((await page.getByText("Subscribed").count()) > 0, "the numbers strip shows Subscribed");
-    check((await page.locator("[aria-label$='of 5']").count()) > 0, "stars show in the table");
+  // A folder holding the list, a segment, and the list sent to a Meta ad account.
+  const folder = (await q(`insert into audience_folders (workspace_id, name) values ($1, 'Clients') returning id`, [ws]))[0].id as string;
+  await q(`update lists set folder_id = $1 where id = $2`, [folder, customers]);
+  const vip = (await q(`insert into tags (workspace_id, name) values ($1, 'vip') returning id`, [ws]))[0].id as string;
+  await q(`insert into contact_tags (workspace_id, contact_id, tag_id) select $1, id, $2 from contacts where workspace_id = $1 and email = 'person0@acme.io'`, [ws, vip]);
+  const rule = { groups: [{ match: "all", exclude: false, conds: [{ kind: "tag", op: "is", tag: vip }] }] };
+  const segment = (await q(`insert into segments (workspace_id, name, rule) values ($1, 'Tagged vip', $2) returning id`, [ws, rule]))[0].id as string;
+  await q(`insert into workspace_billing (workspace_id, plan) values ($1, 'pro') on conflict (workspace_id) do update set plan = 'pro'`, [ws]);
+  const source = (await q(`insert into sources (workspace_id, kind, name) values ($1, 'meta_ads', 'Meta') returning id`, [ws]))[0].id as string;
+  await q(`insert into ad_accounts (workspace_id, source_id, platform, account_id, name) values ($1, $2, 'meta_ads', '123', 'Acme ads')`, [ws, source]);
+  await q(`insert into ad_audiences (workspace_id, list_id, source_id, platform, account_id, status, sent, synced_at) values ($1, $2, $3, 'meta_ads', '123', 'ready', 2, now())`, [ws, customers, source]);
+
+  // The table: Everyone, the folder's line with its list, Static and Live, and the ready-made views.
+  await everyView("table", "Ready-made", async () => {
+    check((await page.locator("[data-audience='Everyone']").count()) === 1, "Everyone is the first row");
+    check((await page.getByText("Clients").count()) > 0, "the folder's line shows");
+    check((await page.getByText("Static").count()) > 0 && (await page.getByText("Live").count()) > 0, "Static and Live show");
     check((await page.getByText("Opened in 30 days").count()) > 0 && (await page.getByText("Never opened").count()) > 0, "the ready-made views show");
   });
+
+  // Everyone: the numbers strip and stars.
+  await everyView(
+    "everyone",
+    "person0@acme.io",
+    async () => {
+      check((await page.getByText("Subscribed").count()) > 0, "the numbers strip shows Subscribed");
+      check((await page.locator("[aria-label$='of 5']").count()) > 0, "stars show in the table");
+      check((await page.getByText("+0 in 30 days").count()) === 0, "no +0 in 30 days");
+    },
+    "audiences/everyone",
+  );
+
+  // A list on its own page, with its Ads audiences tab.
+  await everyView(
+    "list",
+    "person0@acme.io",
+    async () => {
+      check((await page.getByRole("button", { name: "Add people" }).count()) === 1, "a list has one Add people");
+      check((await page.getByRole("button", { name: "Export CSV" }).count()) === 1, "a list has Export CSV");
+      check((await page.getByText("person4@acme.io").count()) === 0, "a list shows only its people");
+    },
+    `audiences/list/${customers}`,
+  );
+  await everyView(
+    "segment",
+    "person0@acme.io",
+    async () => {
+      check((await page.getByRole("button", { name: "Change with Tia" }).count()) === 1, "a segment has Change with Tia");
+      check((await page.getByText("vip").count()) > 0, "a segment shows its rule in words");
+    },
+    `audiences/segment/${segment}`,
+  );
 
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
 
-  // A ready-made view lists only its people.
-  await open("person0@acme.io");
-  await page.getByText("Never opened").first().click();
+  // A click in the table opens the list; its Ads audiences tab shows the Meta account.
+  await open("Ready-made");
+  await page.locator("[data-audience='Customers'] a").first().click();
+  await page.getByRole("button", { name: "Add people" }).waitFor({ timeout: PAGE_WAIT_MS });
+  check(page.url().includes(`/audiences/list/${customers}`), "a click on a row opens its page");
+  check((await page.getByRole("button", { name: "Clients" }).count()) === 1, "the path names the folder");
+  await page.getByRole("tab", { name: /Ads audiences/ }).click();
   await page.waitForTimeout(SETTLE_MS);
-  check((await page.getByText("person5@acme.io").count()) > 0 && (await page.getByText("person0@acme.io").count()) === 0, "Never opened lists only who never opened");
+  check((await page.getByText("Acme ads").count()) > 0, "the Ads audiences tab shows the ad account");
+  check((await page.getByText("Not connected").count()) > 0, "a platform not connected says so");
+  check(errors.length === 0, `the Ads audiences tab has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
+  await shot("list-ads-light-1440");
+
+  // A ready-made view lists only its people.
+  await open("person5@acme.io", "audiences/ready/never_opened");
+  check((await page.getByText("person0@acme.io").count()) === 0, "Never opened lists only who never opened");
   await shot("ready-never-light-1440");
 
   // One person's panel.
@@ -207,7 +267,7 @@ try {
     await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
     await page.setViewportSize({ width, height: HEIGHT });
     const where = `person panel (${theme}, ${width}px)`;
-    if (!(await tried(() => open("person0@acme.io"), `${where} opens`))) return;
+    if (!(await tried(() => open("person0@acme.io", "audiences/everyone"), `${where} opens`))) return;
     await page.getByText("person0@acme.io").first().click();
     const shown = await tried(() => page.getByRole("button", { name: "Edit" }).first().waitFor({ timeout: PAGE_WAIT_MS }), `${where} shows Edit`);
     if (!shown) return;

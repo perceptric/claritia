@@ -1,11 +1,12 @@
 "use client";
 
-// Audiences' menus: the … beside an open list or segment, + Filter (Tag is), and the rows they hold.
+// Audiences' menus: the … beside an open list or segment, + Filter (Tag is), a button that opens a menu (New and Add
+// people), and the rows they hold.
 
 import { useState } from "react";
-import { Hash, MoreHorizontal, Plus } from "../../Icons";
+import { ChevronDown, Hash, MoreHorizontal, Plus } from "../../Icons";
 import { Popover } from "../FilterBar";
-import { IconButton } from "../ui";
+import { Button, IconButton } from "../ui";
 import type { TagRow } from "./AudienceSetup";
 
 const n = (x: number) => x.toLocaleString("en-US");
@@ -18,8 +19,39 @@ export function MenuRow({ children, onClick, danger = false }: { children: React
   );
 }
 
+export type MenuItem = { label: string; icon?: React.ReactNode; run: () => void; danger?: boolean };
+/** The menu's width, in px. */
+const MENU_WIDTH = 220;
+
+/** A button with a ▾ that opens its menu: New on the table, Add people on a list. */
+export function ButtonMenu({ label, icon, items, variant = "primary" }: { label: string; icon?: React.ReactNode; items: (MenuItem | null)[]; variant?: "primary" | "ghost" }) {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const rows = items.filter((i): i is MenuItem => !!i);
+  return (
+    <>
+      <Button variant={variant} aria-haspopup="menu" aria-expanded={!!anchor} onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}>
+        {icon}
+        {label}
+        <ChevronDown size={14} />
+      </Button>
+      {anchor ? (
+        <Popover anchor={anchor} onClose={() => setAnchor(null)} width={MENU_WIDTH}>
+          <div role="menu" aria-label={label} className="flex flex-col p-1">
+            {rows.map((it) => (
+              <MenuRow key={it.label} danger={it.danger} onClick={() => (setAnchor(null), it.run())}>
+                {it.icon ? <span className="flex shrink-0 text-muted">{it.icon}</span> : null}
+                {it.label}
+              </MenuRow>
+            ))}
+          </div>
+        </Popover>
+      ) : null}
+    </>
+  );
+}
+
 /** The … button beside an open list or segment. */
-export function MoreMenu({ label, items }: { label: string; items: { label: string; run: () => void; danger?: boolean }[] }) {
+export function MoreMenu({ label, items }: { label: string; items: MenuItem[] }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   return (
     <>

@@ -29,11 +29,15 @@ test("the numbers over the table read like the demo", () => {
   ]);
 });
 
-test("new people with none the month before say nothing; fewer say so; no one has no share", () => {
+test("no one new, or none the month before, says nothing; fewer say so; no one has no share", () => {
   const none = statLines({ people: 0, subscribed: 0, new_30: 0, new_before: 0, unsubscribed: 0, unsubscribed_30: 0 });
   assert.equal(none[1]!.note, "", "no share of no one");
   assert.equal(none[2]!.note, "", "nothing to compare with");
   assert.equal(none[0]!.up, false);
+  assert.equal(none[0]!.note, "", "no +0 in 30 days");
+  assert.equal(none[3]!.note, "", "no 0 in 30 days");
+  const gone = statLines({ ...STATS, new_30: 0, new_before: HUNDRED });
+  assert.equal(gone[2]!.note, "", "no -100% when no one came this month");
   const fewer = statLines({ ...STATS, new_30: HALF, new_before: HUNDRED });
   assert.deepEqual([fewer[2]!.note, fewer[2]!.up], ["-50% on the 30 before", false]);
   const same = statLines({ ...STATS, new_30: HUNDRED, new_before: HUNDRED });
@@ -65,7 +69,7 @@ test("short dates", () => {
   assert.equal(shortDate("nope", now), "");
 });
 
-test("ready-made views have their own addresses, and unknown ones open Everyone", () => {
+test("every view has its own address, and unknown ones open the table", () => {
   assert.deepEqual(READY_VIEWS.map((k) => READY_LABEL[k]), ["Opened in 30 days", "Never opened", "Booked a meeting", "Filled a form"]);
   assert.ok(isReady("booked"));
   assert.ok(!isReady("nope"));
@@ -79,7 +83,10 @@ test("ready-made views have their own addresses, and unknown ones open Everyone"
   assert.deepEqual(emailsPage("audiences/list/nope"), { page: "audiences", id: "audiences" });
   assert.deepEqual(emailsPage("audiences/imports"), { page: "audiences", id: "audiences/imports", view: "imports" });
   assert.deepEqual(emailsPage("audiences/blocked"), { page: "audiences", id: "audiences/blocked", view: "blocked" });
-  assert.equal(audienceViewId("everyone"), "audiences");
+  assert.equal(audienceViewId("home"), "audiences");
+  assert.equal(audienceViewId("everyone"), "audiences/everyone");
+  assert.deepEqual(emailsPage("audiences/everyone"), { page: "audiences", id: "audiences/everyone", view: "everyone" });
+  assert.deepEqual(emailsPage("audiences"), { page: "audiences", id: "audiences" });
   assert.equal(audienceViewId(`list:${ID}`), `audiences/list/${ID}`);
   assert.equal(audienceViewId(`seg:${ID}`), `audiences/segment/${ID}`);
   assert.equal(audienceViewId("blocked"), "audiences/blocked");

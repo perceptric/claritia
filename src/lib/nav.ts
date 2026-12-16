@@ -177,27 +177,27 @@ export const CAMPAIGN_TABS = ["overview", "design", "performance", "recipients"]
 export type CampaignTab = (typeof CAMPAIGN_TABS)[number];
 
 /**
- * The view open in Audiences (docs/audiences-clean-plan.md): Everyone, a list (`list:<id>`), a segment (`seg:<id>`), a
- * ready-made view (`ready:<key>`), Imports or Blocked addresses.
+ * The view open in Audiences (docs/audiences-table-plan.md): the table of every audience (`home`), Everyone, a list
+ * (`list:<id>`), a segment (`seg:<id>`), a ready-made view (`ready:<key>`), Imports or Blocked addresses.
  */
-export type AudienceView = "everyone" | "imports" | "blocked" | `list:${string}` | `seg:${string}` | `ready:${string}`;
+export type AudienceView = "home" | "everyone" | "imports" | "blocked" | `list:${string}` | `seg:${string}` | `ready:${string}`;
 /** A workflow's group of emails: wf:<id>. */
 const WF = "wf:";
 /** Each view's address part after "audiences/", by its prefix. */
 const AUDIENCE_PART: Record<string, string> = { list: "list", seg: "segment", ready: "ready" };
 const AUDIENCE_PREFIX: Record<string, string> = { list: "list", segment: "seg", ready: "ready" };
 
-/** A view's address inside Emails: audiences, audiences/list/<id>, audiences/segment/<id>, audiences/ready/<key>... */
+/** A view's address inside Emails: audiences, audiences/everyone, audiences/list/<id>, audiences/segment/<id>... */
 export function audienceViewId(view: AudienceView): string {
-  if (view === "everyone") return "audiences";
-  if (view === "imports" || view === "blocked") return `audiences/${view}`;
+  if (view === "home") return "audiences";
+  if (view === "everyone" || view === "imports" || view === "blocked") return `audiences/${view}`;
   const [kind = "", rest = ""] = view.split(":");
   return `audiences/${AUDIENCE_PART[kind] ?? kind}/${rest}`;
 }
 
-/** The view an Audiences address opens; anything unknown opens Everyone. */
+/** The view an Audiences address opens; anything unknown opens the table. */
 function audiencesPage(b: string, c: string): { page: "audiences"; id: string; view?: AudienceView } {
-  if (b === "imports" || b === "blocked") return { page: "audiences", id: `audiences/${b}`, view: b };
+  if (b === "everyone" || b === "imports" || b === "blocked") return { page: "audiences", id: `audiences/${b}`, view: b };
   const prefix = AUDIENCE_PREFIX[b];
   const fits = prefix === "ready" ? isReady(c) : isUuid(c);
   if (!prefix || !fits) return { page: "audiences", id: "audiences" };
