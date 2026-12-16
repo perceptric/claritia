@@ -1,16 +1,16 @@
 "use client";
 
 // The one header every form has (docs/form-ui-plan.md step 1, docs/redesign-plan.md R2): Forms › the name (typed in
-// place) with its state, the tabs beside it (Build, Logic, Results, Sync, Settings), then Saved, the Studio's tools,
-// Share, the more menu and one button that says what to do next (Go live, Publish changes or Share). Form Studio sits
-// under it. When the form check finds problems, the button carries their count and opens the list.
+// place) with its state, the tabs beside it (Build, Logic, Results, Sync, Settings), then Saved, the Studio's tools
+// (Undo, Redo, Preview), Share in words, the more menu and the one black button that says what to do next (Go live,
+// Publish changes or Share; docs/forms-redesign-plan.md B1). Form Studio sits under it. When the form check finds problems, the button carries their count and opens the list.
 
 import { useEffect, useRef, useState } from "react";
 import type { StudioIssue } from "./studio/studio";
 import { Popover } from "../FilterBar";
-import { Badge, IconButton, Spinner, Tabs, type ViewProps } from "../ui";
+import { Badge, Spinner, Tabs, type ViewProps } from "../ui";
 import { Ic } from "./ic";
-import { BTN, EYEBROW, GHOST_SM } from "./parts";
+import { BTN, EYEBROW, GHOST, GHOST_SM } from "./parts";
 
 export type FormTab = "build" | "logic" | "submissions" | "share" | "sync" | "settings";
 export type HeaderState = "draft" | "live" | "changed" | "offline";
@@ -121,9 +121,10 @@ export function FormHeader({
         ) : null}
         {tools}
         {shareIcon ? (
-          <IconButton label="Share" aria-pressed={tab === "share"} className={tab === "share" ? "bg-hover text-ink" : ""} onClick={() => onTab("share")}>
+          <button type="button" data-form-share="" aria-pressed={tab === "share"} className={`${GHOST} h-[32px] text-[13px] ${tab === "share" ? "bg-hover text-ink" : ""}`} onClick={() => onTab("share")}>
             <Ic n="share" />
-          </IconButton>
+            Share
+          </button>
         ) : null}
         {more}
         <button ref={actionRef} type="button" data-form-action className={`${BTN} ml-1`} disabled={action.disabled} onClick={action.onClick} aria-label={action.problems ? `${action.label}, ${action.problems} ${action.problems === 1 ? "problem" : "problems"} to fix` : undefined}>

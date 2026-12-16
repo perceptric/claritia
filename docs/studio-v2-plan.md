@@ -502,6 +502,53 @@ already run (a few milliseconds per read of a live form, kept a few seconds); no
 the Fix buttons' calls (about $25 at Beta, about $250 at Growth, Part 8) are gone. Tia's instructions grow by about
 300 tokens, read from the prompt cache (under $1 a month at Growth; Opus price "check").
 
+## Part 17. The editor redesigned (Dec 16)
+
+Part B of `docs/forms-redesign-plan.md`, built in `src/components/app/forms/studio/studio.ts` (editor only: the form
+script, `src/lib/studio/runtime.ts`, is unchanged).
+
+- **Header.** Forms › name, the tabs, Saved, Undo, Redo, Preview and Share in words, then the one black button
+  (`FormHeader.tsx`; Preview's button in `FormsView.tsx` `StudioTools` has its word too).
+- **Pages column.** Headed Pages with +. Each page is named (a new page takes its first question's words); the page in
+  view lists its questions with their type's icon and a red star when required, then Add question. On submission sits
+  at the foot with its rule count (`#subFoot`).
+- **Above the form.** The pages as steps (`#topSteps`: done ticked, the one in view black, the ending last with a tick),
+  desktop and phone, and Languages as a globe (`data-lang`).
+- **On the form.** A click selects the whole question first; a second click picks the part. A + sits on the line
+  between questions (`#gaps .gap`) and opens Add a question there, landing the new one at the +. The picked
+  question's bar says its type (a menu to change it), with Move up, Move down, Duplicate, Delete and Ask Tia.
+- **Add a question** (`#adds`). Search (or "/" on the form), Describe it (sends the words to Tia, or starts the ask in
+  the bar), five groups as tiles (Contact, Choice, Text and numbers, Dates and meetings, More) and All 79 for the rest;
+  arrow keys and Enter. Every type is reachable by search.
+- **Panel.** Question, Design and Chat at the right. Question: its words, Type, Required, then Choices (grips that drag
+  or move with the arrow keys, Paste a list, Add choice). Saves to, Show only if, Books a meeting (when the booking
+  page routes), More settings and Style are rows with their value that open in place (`fold`); More settings holds
+  what was there before (description, placeholder, verify, format, validation, quiz, skip rules, width, and Allow
+  Other, Randomize, Max selections for choices).
+- **Design.** Look as pictures (`#themeCard .lkt`: your brand first, five styles with the one in use among them, All 18
+  opens the gallery), Layout as three pictures (All at once, One at a time, Picture side), Button color as swatches
+  (the brand's first, a custom color last), Font, Corners (Square, Soft, Round), Progress bar and Logo switches, then
+  Background, Custom CSS and More styling (text colors, alignment, size, the advanced groups) folded. The theme card is
+  gone.
+- **Logic as a map.** Page cards with their skip rules inside ("How do you feel? is Tender → Page 3", then
+  Otherwise), the booking page with its routing rules, the meetings, wires between them, and "No path leads here" on a
+  page or meeting nothing reaches. The panel reads as a sentence: If [question] is [answers] go to [page], Otherwise
+  go to. It writes the same `data-cl-jump` lines the old editor did (one `answer=>page` per answer). Test it shows the
+  path a sample answer takes. Display condition stays below.
+- **Tia's changes.** After a reply that changes questions, the new ones get a New ring and the changed ones a Changed
+  ring, with a bar "Tia changed N questions", Undo and Keep. Keep or any edit clears the marks; Undo goes back to
+  before her reply in one step. Her message in the chat lists the changes (`changes` on the message,
+  `src/lib/studio/threads.ts`, kept with the chat).
+
+Proof: `scripts/studio-check.ts` (steps, devices and the globe, On submission, page names, the + and where the question
+lands, the menu's groups, keys and search, the labeled bar, rows opening in place, the Design controls, the Logic map,
+its sentence saving `tender=>…` lines, Test it, No path leads here, Tia's marks with Undo and Keep, and every view at
+1440 and 1024 in light and dark with nothing spilling), `scripts/formpage-check.ts` (Share in words, the style in use
+picked among the Look pictures), `tests/studioThreads.test.ts` (changes kept with the message).
+
+Running cost: $0 a month at Beta (50 teams) and Growth (500 teams). It's code in the browser; Describe it uses Tia's
+existing call (about one short call per question it writes; a few dollars a month at Growth, Sonnet price "check").
+
 ## Tokens and files (after launch)
 
 - The brand block (its CSS, industry recipe, meeting types and logo note) goes once per chat as a cached part of

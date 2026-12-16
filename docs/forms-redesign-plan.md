@@ -78,6 +78,11 @@ and `scripts/studio-check.ts` kept passing.
    changed are marked Changed, with a bar "Tia changed N questions" and Undo and Keep. Keep (or any edit) clears the
    marks; Undo puts the form back as one step. The chat lists the changes.
 
+**As built (Dec 16).** All nine, in `studio.ts`, `FormHeader.tsx` and one button in `FormsView.tsx` (Preview in
+words); see `docs/studio-v2-plan.md` Part 17. The editor has 79 question types, not 78, all in the menu's search and
+under All 79. Describe it sends the words to Tia's bar rather than writing the question in the menu. The rule panel
+saves the same skip lines as the old editor.
+
 ## Running cost
 
 $0 a month added at Beta (50 teams) and at Growth (500 teams). No new services. Describe it uses the Tia call the

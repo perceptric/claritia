@@ -643,6 +643,214 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 @media (max-width: 520px) { .lbody { grid-template-columns: minmax(0, 1fr); } .lform { display: none; } }
 @media (prefers-reduced-motion: reduce) { .lcatch, .lpage, .lh1, .lbtn, .lform, .lform .fl, .lnav .links i, .lhero .ln i, .lsteps li { transition: none; animation: none; } .lscan { animation: none; display: none; } }
 
+/* ── Form Studio, redesigned (docs/forms-redesign-plan.md Part B) ───────────────────────────────────────── */
+/* The pages column: counts, each question with its type and a red star when required, On submission at the foot. */
+.steps .sp .cnt { margin-inline-start: auto; padding-inline-start: 8px; font: 400 12px var(--sans); color: var(--faint); font-variant-numeric: tabular-nums; flex: none; }
+.steps .sp .n { width: 18px; height: 18px; border-radius: 5px; background: var(--paper-deep); color: var(--muted); font: 500 11px var(--sans); }
+.steps .pg.on .sp .n { background: var(--brand); color: var(--on-brand); }
+.steps .pg.end .sp .n { background: transparent; color: var(--muted); }
+.steps .sp .pw { min-width: 0; overflow-wrap: anywhere; }
+.steps .fq { padding-left: 30px; gap: 8px; }
+.steps .fq .qi { display: inline-flex; flex: none; color: var(--faint); }
+.steps .fq .qw { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.steps .fq .req { flex: none; color: var(--rose); font-weight: 600; }
+.steps .fq[aria-current="true"] { background: var(--paper-deep); box-shadow: inset 2px 0 0 var(--brand); }
+.steps .fq.add { color: var(--faint); }
+.steps .fq.add:hover { color: var(--ink); }
+.subfoot { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13px; text-align: start; }
+.subfoot:hover { background: var(--hover); }
+.subfoot svg { flex: none; color: var(--muted); }
+.subfoot .sfw { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.subfoot .cnt { flex: none; color: var(--faint); font-size: 12px; }
+.subfoot[aria-pressed="true"] { background: var(--paper-deep); }
+
+/* Above the form: the pages as steps, then the devices and Languages. */
+.tools { flex: 1 1 auto; min-width: 0; }
+.tsteps { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; min-width: 0; }
+.tsteps .ts { height: 30px; max-width: 100%; display: inline-flex; align-items: center; gap: 7px; padding: 0 10px 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; }
+.tsteps .ts:hover { color: var(--ink); background: var(--hover); }
+.tsteps .ts .tn { width: 18px; height: 18px; border-radius: 999px; flex: none; display: inline-flex; align-items: center; justify-content: center; font: 500 11px var(--sans); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--muted); }
+.tsteps .ts .tw { min-width: 0; overflow-wrap: anywhere; text-align: start; }
+.tsteps .ts.done .tn { box-shadow: none; color: var(--signal); }
+.tsteps .ts.on { background: var(--bg); color: var(--ink); font-weight: 500; box-shadow: var(--shadow-chip, 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .05)); }
+.tsteps .ts.on .tn { background: var(--brand); color: var(--on-brand); box-shadow: none; }
+.tsteps .ts.end .tn { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.langbtn { width: 30px; padding: 0; justify-content: center; }
+.mid.inlogic > .bar, .mid.inlogic > .stepdock { display: none; }
+
+/* The + between questions opens Add a question at that spot. */
+#gaps { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.gapline { position: absolute; height: 0; display: flex; justify-content: center; }
+.gapline::before { content: ""; position: absolute; left: 0; right: 0; top: 0; border-top: 1px solid var(--line); opacity: 0; transition: opacity .15s var(--ease); }
+.gapline:hover::before, .gapline:focus-within::before { opacity: 1; }
+.gap { pointer-events: auto; position: relative; top: -11px; width: 22px; height: 22px; border-radius: 999px; border: 0; padding: 0; background: var(--bg); color: var(--muted); box-shadow: 0 0 0 1px var(--line-strong); display: inline-flex; align-items: center; justify-content: center; opacity: .55; transition: opacity .15s var(--ease); }
+.gap:hover, .gap:focus-visible { opacity: 1; color: var(--ink); }
+
+/* The picked question's bar, in words: its type (a menu), Move, Copy, Delete, Ask Tia. */
+#fbar { border-radius: 8px; padding: 3px; gap: 2px; align-items: center; flex-wrap: nowrap; }
+#fbar .fw { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--bg); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+#fbar button.fw:hover { background: rgb(255 255 255 / .16); }
+#fbar .fw svg { flex: none; }
+#seltag { visibility: hidden; }
+#fbar .fsep { width: 1px; height: 16px; background: rgb(255 255 255 / .22); margin: 0 3px; flex: none; }
+#fbar .ib { border-radius: 6px; }
+
+/* Tia's changes: New (green) and Changed (ink) on the form, and the bar to undo or keep them. */
+#marks { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+#marks .mark { position: absolute; border-radius: 10px; box-shadow: 0 0 0 2px var(--line-strong); }
+#marks .mark.new { box-shadow: 0 0 0 2px var(--signal); background: color-mix(in srgb, var(--signal) 6%, transparent); }
+#marks .mtag { position: absolute; top: -10px; right: 8px; height: 18px; padding: 0 6px; border-radius: 6px; background: var(--ink); color: var(--bg); font: 500 11px/18px var(--sans); }
+#marks .mark.new .mtag { background: var(--signal); color: var(--on-brand); }
+.tiabar { align-self: center; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 5px 5px 5px 14px; border-radius: 10px; background: var(--ink); color: var(--bg); font-size: 13px; box-shadow: 0 12px 28px -12px rgb(0 0 0 / .45); max-width: 100%; }
+.tiabar span { min-width: 0; overflow-wrap: anywhere; margin-inline-end: 4px; }
+.tiabar button { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; font: inherit; font-weight: 500; }
+.tiabar .tbu { background: rgb(255 255 255 / .14); color: var(--bg); }
+.tiabar .tbu:hover { background: rgb(255 255 255 / .22); }
+.tiabar .tbk { background: var(--bg); color: var(--ink); }
+.chg { display: flex; flex-direction: column; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.chg .chr { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; font-size: 12.5px; color: var(--body); }
+.chg .chr + .chr { border-top: 1px solid var(--line); }
+.chg .chr i { display: inline-flex; flex: none; margin-top: 2px; color: var(--muted); }
+.chg .chr.new i, .chg .chr.new .cw { color: var(--signal); }
+.chg .cw { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.chg .ck { flex: none; color: var(--faint); font-size: 12px; }
+
+/* Add a question: search, Describe it, groups of tiles, the keys. */
+.adds.pop2 { border-radius: 12px; padding-top: 0; }
+.addsq { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line); color: var(--faint); }
+.addsq input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font: 13px var(--sans); }
+.addsq input::placeholder { color: var(--faint); }
+.adds kbd { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; box-shadow: 0 0 0 1px var(--line-strong); display: inline-flex; align-items: center; justify-content: center; font: 500 11px var(--sans); color: var(--muted); flex: none; }
+.adesc { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 44px; padding: 8px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; text-align: start; color: var(--ink); font-size: 13px; }
+.adesc:hover { background: var(--hover); }
+.adesc .spark { display: inline-flex; flex: none; }
+.adesc b { font-weight: 500; }
+.adesc span:last-child { color: var(--muted); min-width: 0; overflow-wrap: anywhere; }
+.adds.pop2 .addlist.grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 6px; padding: 4px 8px 10px; }
+.addlist.grid .ag { padding: 10px 4px 4px; font-size: 12px; color: var(--muted); }
+.addlist.grid button { flex-direction: row; justify-content: flex-start; align-items: center; gap: 10px; min-height: 38px; padding: 4px 6px; border-radius: 6px; background: transparent; box-shadow: none; text-align: start; font-size: 13px; color: var(--ink); }
+.addlist.grid button:hover, .addlist.grid button.act { background: var(--hover); box-shadow: none; }
+.addlist.grid button i { width: 26px; height: 26px; border-radius: 6px; background: var(--paper-deep); box-shadow: none; color: var(--body); }
+.addlist.grid button.act i { background: var(--ink); color: var(--bg); }
+.addlist.grid button i svg { width: 14px; height: 14px; }
+.addlist .anone { grid-column: 1 / -1; margin: 0; padding: 16px 4px; color: var(--muted); font-size: 13px; }
+.addfoot { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12px; }
+.addfoot span { margin-inline-end: 6px; }
+.addfoot button { margin-inline-start: auto; border: 0; background: transparent; padding: 0; color: var(--muted); font: 12px var(--sans); }
+.addfoot button:hover { color: var(--ink); }
+@container studio (max-width: 1100px) { .adds.pop2 .addlist.grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* The panel: Question and Design as tabs, Chat at the right. */
+.ptabs { gap: 2px; padding: 0 8px; }
+.ptabs .pt { border-radius: 6px; font-size: 13px; }
+.ptabs .pt:hover { color: var(--ink); }
+.ptabs .pt[aria-selected="true"] { background: var(--paper-deep); color: var(--ink); font-weight: 500; }
+.ptabs .pt .spark { display: inline-flex; }
+.slbl { font-size: 12.5px; color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.shead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lnk { border: 0; background: transparent; padding: 0; color: var(--ink); font: 500 12.5px var(--sans); }
+.lnk:hover { text-decoration: underline; }
+.qsec { gap: 12px; }
+.qsec .row2 { grid-template-columns: minmax(0, 1fr) auto; }
+.qsec .row2 .lbl { font-size: 12.5px; }
+.tdd .ddl span { min-width: 0; overflow-wrap: anywhere; }
+.tstatic { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 4px 10px; border-radius: 8px; background: var(--paper); color: var(--ink); }
+.tstatic svg { flex: none; color: var(--muted); }
+.chs .chead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chs .opts { gap: 6px; }
+.chs .opt { gap: 6px; }
+.chs .opt.drop { box-shadow: 0 -2px 0 var(--brand); }
+.grip { width: 18px; height: 30px; flex: none; border: 0; padding: 0; border-radius: 6px; background: transparent; color: var(--faint); display: inline-flex; align-items: center; justify-content: center; cursor: grab; position: relative; }
+.grip:hover { color: var(--ink); background: var(--hover); }
+.addch { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 24px; border: 0; border-radius: 6px; background: transparent; color: var(--body); font-size: 13px; }
+.addch:hover { color: var(--ink); background: var(--hover); }
+.fx { border-bottom: 1px solid var(--line); }
+.frow { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 0; background: transparent; color: var(--ink); text-align: start; font-size: 13px; }
+.frow:hover { background: var(--hover); }
+.frow i { display: inline-flex; flex: none; color: var(--muted); }
+.frow .fl { flex: none; font-weight: 500; }
+.frow .fv { flex: 1; min-width: 0; text-align: end; color: var(--muted); overflow-wrap: anywhere; }
+.frow .fc { display: inline-flex; flex: none; color: var(--faint); transform: rotate(-90deg); transition: transform .15s var(--ease); }
+.frow[aria-expanded="true"] .fc { transform: none; }
+.fbody { display: flex; flex-direction: column; }
+.fbody > .sec:last-child, .fbody > .sec.qs:last-child { border-bottom: 0; }
+.fbody > .row2, .fbody > .rulew, .fbody > div:not(.sec) { margin: 0 14px 10px; }
+.rulew { margin: 0; font-size: 12.5px; color: var(--body); overflow-wrap: anywhere; }
+
+/* The Design tab: Look and Layout as pictures, swatches, Corners. */
+.lks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lkt { min-width: 0; display: flex; flex-direction: column; border: 0; padding: 0; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); overflow: hidden; text-align: start; }
+.lkt:hover { box-shadow: 0 0 0 1px var(--line-strong); }
+.lkt[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--brand); }
+.lkp { height: 48px; display: flex; align-items: center; justify-content: center; padding: 6px; }
+.lkc { width: 100%; height: 100%; border-radius: 4px; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 8px; }
+.lkc i { display: block; height: 3px; width: 60%; border-radius: 2px; }
+.lkc u { display: block; height: 7px; width: 46%; margin-top: 2px; }
+.lkn { padding: 5px 8px 6px; font-size: 12px; color: var(--body); overflow-wrap: anywhere; }
+.lays { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lay { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 0; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); color: var(--muted); font-size: 12px; }
+.lay:hover { box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); }
+.lay[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--brand); color: var(--ink); }
+.lay .lt { overflow-wrap: anywhere; text-align: center; }
+.lp { width: 34px; height: 28px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--line-strong); display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 6px; }
+.lp i { display: block; height: 2px; border-radius: 1px; background: var(--line-strong); }
+.lp.one u { display: block; height: 4px; width: 40%; border-radius: 1px; background: currentColor; }
+.lp.side { flex-direction: row; align-items: stretch; padding: 3px; gap: 4px; }
+.lp.side b { width: 40%; border-radius: 2px; background: var(--paper-deep); }
+.lp.side span { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.swatches .swc { width: 24px; height: 24px; }
+.swatches .swc.add { background: var(--bg); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line-strong); }
+.in.code { height: auto; padding: 8px 10px; font: 12px/1.5 var(--mono); resize: vertical; }
+
+/* Logic as a map. */
+.lmain { padding: 0; display: flex; flex-direction: column; }
+.lgraph { max-width: none; width: 100%; align-items: stretch; min-height: 100%; }
+.lhead { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 52px; padding: 8px 16px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.lhead b { font-weight: 600; color: var(--ink); }
+.lhead .lmeta { color: var(--muted); }
+.lhead .pill.ghost { border-color: transparent; background: transparent; }
+.lhead .pill.ghost:hover { background: var(--hover); }
+.lcanvas { position: relative; display: flex; align-items: flex-start; gap: 48px; padding: 28px 24px 40px; min-width: max-content; }
+.lcolm { position: relative; z-index: 1; width: 212px; flex: none; display: flex; flex-direction: column; gap: 28px; }
+.lcolm.pages { gap: 32px; margin-right: 16px; }
+.lcard { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .05); }
+.lcard.on { box-shadow: 0 0 0 2px var(--brand); }
+.lnode { min-height: 0; box-shadow: none; padding: 6px; border-radius: 8px; gap: 8px; align-items: flex-start; background: transparent; width: 100%; text-align: start; }
+.lnode:hover { background: var(--hover); }
+.lnode.static:hover { background: transparent; }
+.lnode[aria-pressed="true"] { box-shadow: none; }
+.lnode i { display: inline-flex; flex: none; margin-top: 1px; color: var(--muted); }
+.lnode .lnm { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lnode .lnm b { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.lnode .lnm small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.lrule { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--paper); color: var(--body); font-size: 12px; text-align: start; width: 100%; }
+button.lrule:hover { background: var(--paper-deep); }
+.lrule.on { background: var(--brand); color: var(--on-brand); }
+.lrule.never { opacity: .55; }
+.lrule .lw { min-width: 0; overflow-wrap: anywhere; }
+.lrule .lto { flex: none; max-width: 50%; display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; text-align: end; }
+.lrule .lto svg { flex: none; }
+.ldead { display: flex; align-items: center; gap: 6px; margin: 0; padding: 2px 6px 4px; color: var(--rose); font-size: 12px; }
+.ldead svg { flex: none; }
+.lwires { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 0; overflow: visible; }
+.lwires path { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.lwires path.on { stroke: var(--ink); stroke-width: 2; }
+.lwires path.dash { stroke-dasharray: 4 4; }
+.sent { gap: 10px; }
+.srow { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.srow .dd { width: auto; flex: 0 1 auto; max-width: 100%; }
+.sw0 { color: var(--muted); font-size: 13px; }
+.sfix { font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
+.lsent { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 13px; text-align: start; }
+.lsent:hover { background: var(--paper-deep); }
+.lsent span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.lsent svg { flex: none; transform: rotate(-90deg); color: var(--faint); }
+.lpath { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--body); font-size: 13px; line-height: 1.45; }
+.lpath svg { flex: none; margin-top: 3px; color: var(--muted); }
+.lpath span { min-width: 0; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .frow .fc, .gap, .gapline::before { transition: none; } }
+
 @container studio (max-width: 900px) {
   /* One column that scrolls: the pages, the bar, the form in a box of its own height with Tia's bar under it, then the
      panel. Nothing sits over anything. */
@@ -672,6 +880,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 `;
 
 const SVG = (d, w = 16) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+/** The sparkle, AI's mark across the app (src/components/app/Ai.tsx). */
+const SPARK = (w = 14) => `<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z"/><path d="M19 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>`;
 const P = {
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   brush: '<path d="M9.06 11.9 17.6 3.4a2 2 0 0 1 2.9 2.9l-8.5 8.5"/><path d="M7 14a3 3 0 0 0-3 3c0 1.5-1 2-2 2 1 1.5 3 2 4 2a4 4 0 0 0 4-4 3 3 0 0 0-3-3z"/>',
@@ -699,9 +909,44 @@ const P = {
   al: '<path d="M4 6h16M4 10h10M4 14h16M4 18h10"/>', ac: '<path d="M4 6h16M7 10h10M4 14h16M7 18h10"/>', ar: '<path d="M4 6h16M10 10h10M4 14h16M10 18h10"/>',
   js: '<path d="M4 4v16"/><rect x="8" y="7" width="6" height="10" rx="1"/>', jc: '<path d="M12 4v16"/><rect x="7" y="7" width="10" height="10" rx="1"/>', je: '<path d="M20 4v16"/><rect x="10" y="7" width="6" height="10" rx="1"/>', jb: '<path d="M4 4v16M20 4v16"/><rect x="8" y="7" width="3" height="10" rx="1"/><rect x="13" y="7" width="3" height="10" rx="1"/>',
   case0: '<path d="M4 18 8 6l4 12M5.5 14h5M15 18v-6a2.5 2.5 0 0 1 5 0v6M15 15h5"/>', caseU: '<path d="M3 18 7 6l4 12M4.5 14h5M14 18 17 6l4 12M15 14h5"/>', caseL: '<path d="M8 18v-5a2.5 2.5 0 0 1 5 0v5M8 15h5M16 9v9"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  warn: '<path d="M12 4 2.5 20h19L12 4zM12 10v4M12 17v.5"/>',
+  branch: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="9" r="2"/><path d="M6 7v10M18 11c0 4-6 3-11 6"/>',
+  grip: '<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',
   check: '<path d="m5 12 5 5 9-10"/>', more: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>', stop: "", clip: '<path d="m21 11-8.6 8.6a5 5 0 0 1-7-7l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
 };
 
+/** The floating bar: its width before it's drawn, the room it takes above a pick, and its gap to the pick. */
+const FBAR_GUESS = 360;
+const FBAR_ROOM = 48;
+const FBAR_GAP = 6;
+/** Where the + under the last question of a page sits, below it. */
+const GAP_BELOW = 12;
+/** A text box's or a pick's kind (builder.ts TEXT_KINDS, PICK_KINDS) as the Add list's type, for its icon. */
+const KIND_ICON = { text: "short", textarea: "long", email: "email", tel: "phone", url: "website", number: "number", radio: "choice", checkbox: "checks", select: "dropdown" };
+/** Add a question: its widest, its gap to the column's edge, and its tiles per row (the arrow keys move by a row). */
+const ADD_WIDTH = 600;
+const ADD_EDGE = 12;
+const ADD_COLS = 4;
+/** The least height Add a question takes, scrolling inside, when the room by its spot is short. */
+const ADD_MIN = 240;
+/** The common types the Add menu opens on, in five groups (docs/forms-redesign-plan.md B5); search reaches all. */
+const FEATURED = [
+  ["Contact", ["name", "email", "phone", "company", "website", "jobtitle"]],
+  ["Choice", ["choice", "checks", "dropdown", "rating", "pictures", "ranking"]],
+  ["Text and numbers", ["short", "long", "number"]],
+  ["Dates and meetings", ["meeting", "date", "time"]],
+  ["More", ["file", "payment", "signature"]],
+];
+const ALL_TYPES = QGROUPS.reduce((n, [, xs]) => n + xs.length, 0);
+/** A block's type, and a box's input type, as the Add list names its icon. */
+const BLOCK_ICON = { list: "longlist", slots: "availability", grid: "matrix", result: "score", image: "picture", group: "group" };
+const INPUT_ICON = { radio: "choice", email: "email", tel: "phone", number: "number", date: "date", time: "time", url: "website", range: "slider", month: "month", "datetime-local": "datetime", color: "color", file: "file" };
+/** A new page's heading until its first question names it, and the longest page name. */
+const NEW_PAGE = "New page";
+/** The most choices one pasted list adds. */
+const PASTE_MAX = 100;
+const PAGE_NAME_MAX = 40;
 /** How a team distributes meetings, in the words schedulers use (src/lib/router/types.ts METHODS). */
 const METHOD_LABEL = { rr: "Round robin", weighted: "Weighted round robin", load: "Load balanced" };
 
@@ -710,6 +955,7 @@ export const STUDIO_HTML = `
   <section class="chat" id="chat" aria-label="Pages">
     <div class="chathead"><span class="phtitle">Pages</span><div class="ptools" id="pageTools" role="toolbar" aria-label="Add page"></div></div>
     <div class="pagesec" id="pageSec"><div class="steps" id="stepBar" role="list" aria-label="Pages" hidden></div></div>
+    <button type="button" class="subfoot" id="subFoot" hidden></button>
   </section>
   <section class="stage" aria-label="Form">
     <div class="work" id="work">
@@ -717,16 +963,15 @@ export const STUDIO_HTML = `
         <div class="bar" id="bar">
           <button class="pill" id="restartBtn" hidden>${SVG(P.restart, 14)}Restart</button>
           <div class="peekbar" id="peekBar" hidden><button class="pill" id="peekBack">${SVG(P.back, 14)}All templates</button><span class="peeknm" id="peekName"></span><button class="pill primary" id="peekUse">Use this template</button></div>
-          <div class="tools" id="tools"><button class="pill" id="logicBack" hidden>${SVG(P.back, 14)}Back to form</button><button class="pill primary" id="addFieldBtn" aria-haspopup="true" aria-expanded="false">${SVG(P.plus, 14)}Add field</button><button class="pill" id="designBtn" aria-pressed="false">${SVG(P.brush, 14)}Design</button><button class="pill" id="logicBtn" aria-pressed="false">${SVG('<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7l7.4 3.8M8.3 17l7.4-3.8"/>', 14)}Logic</button></div>
+          <div class="tools" id="tools"><button class="pill" id="logicBack" hidden>${SVG(P.back, 14)}Back to form</button><button class="pill" id="addFieldBtn" aria-haspopup="true" aria-expanded="false" hidden>${SVG(P.plus, 14)}Add question</button><button class="pill" id="logicBtn" aria-pressed="false" hidden>Logic</button><div class="tsteps" id="topSteps" role="list" aria-label="Pages"></div></div>
           <span class="spacer"></span>
           <div class="grp" id="devGrp" role="group" aria-label="Device">
             <button class="ib" id="d-desk" data-tip="Desktop" aria-label="Desktop" aria-pressed="true">${SVG(P.desk)}</button>
-            <button class="ib" id="d-tab" data-tip="Tablet" aria-label="Tablet" aria-pressed="false">${SVG(P.tab)}</button>
             <button class="ib" id="d-phone" data-tip="Phone" aria-label="Phone" aria-pressed="false">${SVG(P.phone)}</button>
           </div>
           <button class="langbtn" id="langBtn" data-tip="Languages" aria-label="Languages" aria-haspopup="menu"></button>
         </div>
-    <aside class="adds pop2" id="adds" aria-label="Add fields" hidden><div class="ptitle">Add</div><input class="in" id="addQ" placeholder="Search fields" aria-label="Search fields" autocomplete="off"><div class="addlist grid" id="addList"></div></aside>
+    <aside class="adds pop2" id="adds" role="dialog" aria-label="Add a question" hidden><label class="addsq">${SVG(P.search, 14)}<input id="addQ" placeholder="Search questions" aria-label="Search questions" autocomplete="off"><kbd>/</kbd></label><button type="button" class="adesc" id="addDescribe"><span class="spark" aria-hidden="true">${SPARK(15)}</span><b>Describe it</b><span>Tia writes the question and its choices</span></button><div class="addlist grid" id="addList" role="listbox" aria-label="Question types"></div><div class="addfoot"><kbd>${SVG(P.up, 11)}</kbd><kbd>${SVG(P.down, 11)}</kbd><span>to move</span><kbd>Enter</kbd><span>to add</span><button type="button" id="addAll"></button></div></aside>
       <div class="canvas" id="canvas">
         <div class="cstage" id="stage">
         <div class="asbar" id="asBar" role="group" aria-label="Preview as" hidden></div>
@@ -736,6 +981,8 @@ export const STUDIO_HTML = `
           <div class="ov" id="hov" hidden><span id="hovtag"></span></div>
           <div class="ov" id="sel" hidden><span id="seltag"></span></div>
           <div class="dropl" id="dropl" hidden></div>
+          <div id="gaps"></div>
+          <div id="marks"></div>
           <div id="fbar" hidden></div>
         </div>
         </div>
@@ -747,6 +994,7 @@ export const STUDIO_HTML = `
         <div><button class="pill primary" id="codeApply">Apply</button></div>
       </div>
       <div class="stepdock" id="stepDock"><div class="tdock" id="tDock">
+        <div class="tiabar" id="tiaBar" role="status" hidden><span id="tiaBarText"></span><button type="button" class="tbu" id="tiaUndo">Undo</button><button type="button" class="tbk" id="tiaKeep">Keep</button></div>
         <div class="lastline" id="lastLine" hidden><span class="llic" aria-hidden="true">${SVG(P.check, 13)}</span><span class="lltx" id="lastText"></span><button type="button" class="llopen" id="lastOpen">Open chat</button></div>
         <div class="about" id="about" hidden><span id="aboutText"></span><button type="button" id="aboutX" aria-label="Not about this element">${SVG(P.x, 12)}</button></div>
         <div class="chips" id="attached" hidden></div>
@@ -755,7 +1003,7 @@ export const STUDIO_HTML = `
       </div>
       <section class="thread" id="thread" aria-label="Chat with Tia" hidden><div class="thhead"><span class="thtitle"><b id="thTitle"></b><small id="thWho"></small></span><button class="ib tipleft" type="button" id="thNew" data-tip="New chat" aria-label="New chat">${SVG(P.plus, 15)}</button><button class="ib tipleft" type="button" id="thHist" data-tip="Chats on this form" aria-label="Chats on this form" aria-pressed="false">${SVG(P.time, 15)}</button><button class="ib tipleft" type="button" id="thFold" data-tip="Close the chat" aria-label="Close the chat">${SVG(P.x, 14)}</button></div><div class="thlist" id="thList" role="list" aria-label="Chats on this form" hidden></div><div class="msgs" id="msgs" aria-live="polite"></div></section>
       <aside class="panel" id="panel" aria-label="Element" hidden>
-        <div class="ptabs"><span class="who2" id="selName"></span><button class="pt chattab" type="button" id="chatTab" aria-label="Chat with Tia">${tiaSvg(14)}Chat</button></div>
+        <div class="ptabs" role="tablist" aria-label="Panel"><button class="pt" type="button" role="tab" id="questionTab" aria-selected="true"><span id="selName"></span></button><button class="pt" type="button" role="tab" id="designBtn" aria-selected="false" aria-pressed="false">Design</button><button class="pt chattab" type="button" id="chatTab" aria-label="Chat with Tia"><span class="spark" aria-hidden="true">${SPARK(14)}</span>Chat</button></div>
         <div class="pscroll" id="pscroll"></div>
       </aside>
     </div>
@@ -933,7 +1181,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   let cur = null;
   let loaded = false;
   const looking = new Set();
-  const S = { state: "", open: new Set(), view: 0, hold: "", lang: "", translating: "", mode: "preview", device: "desk", sel: null, about: null, busy: false, ptab: "settings", scope: "class", nav: false, adds: true, file: "html", publishing: false, pubMsg: "" };
+  const S = { state: "", open: new Set(), view: 0, hold: "", lang: "", translating: "", mode: "preview", device: "desk", sel: null, about: null, busy: false, ptab: "settings", scope: "class", nav: false, adds: true, file: "html", publishing: false, pubMsg: "", folds: new Set(), marks: null, addAt: null, addAll: false };
   const hist = {};
   const TG = { list: null, fams: [], fam: "all", q: "", n: 48, making: "" };
   // A template open for a look before it's used: its page in the canvas, in Preview, with nothing saved.
@@ -1405,8 +1653,26 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const k = el.getAttribute("data-k");
     if (S.side === "ai") setSide("build");
     if (k === S.sel && leaf(el)) return typeIn(el);
+    // A click inside a question picks the whole question first (docs/forms-redesign-plan.md B4); inside the picked
+    // question it picks the part, and words type in place at once.
+    const qk = questionKeyOf(k);
+    if (qk && qk !== k) {
+      const inside = S.sel && (S.sel === qk || byK(qk)?.contains(byK(S.sel)));
+      if (!inside) return select(qk);
+      select(k);
+      if (leaf(el)) typeIn(live(k));
+      return;
+    }
     select(k);
   }, true);
+  /** The key of the one question a part belongs to, or "" when it isn't inside a single question. */
+  function questionKeyOf(k) {
+    const sk = byK(k);
+    if (!sk || namesIn(sk).size > 1) return "";
+    const q = qOf(sk);
+    if (!q || q === sk || !q.contains(sk) || namesIn(q).size !== 1) return "";
+    return q.getAttribute("data-k") || "";
+  }
   root.addEventListener("dblclick", (e) => { if (S.mode !== "edit") return; const el = kOf(e); if (el && leaf(el)) { e.preventDefault(); select(el.getAttribute("data-k")); typeIn(live(el.getAttribute("data-k"))); } }, true);
   function typeIn(el) {
     if (!el) return;
@@ -1438,13 +1704,54 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     box.hidden = false;
     return { top: r.top - f.top, left: r.left - f.left, width: r.width, height: r.height };
   }
+  // ── Tia's changes: New and Changed on the form until they're kept (docs/forms-redesign-plan.md B9) ─────────
+  /** Each question on a page of HTML by its name: its words, its choices and whether it's required. */
+  const questionsOfHtml = (html) => new Map(cleanPage(html).questions.filter((q) => q.type !== "hidden").map((q) => [q.name, { words: q.label || q.name, opts: (q.options || []).map((o) => o.label).join("|"), req: !!q.required }]));
+  /** The questions a turn of Tia's added or changed, in the form's order. */
+  function tiaChanges(beforeHtml, afterHtml) {
+    const was = questionsOfHtml(beforeHtml);
+    return [...questionsOfHtml(afterHtml)].flatMap(([name, q]) => {
+      const a = was.get(name);
+      if (!a) return [{ name, kind: "new", words: q.words }];
+      const same = a.words === q.words && a.opts === q.opts && a.req === q.req;
+      return same ? [] : [{ name, kind: "changed", words: q.words, was: a.words }];
+    });
+  }
+  /** The marks go when the owner keeps Tia's changes, undoes them, or changes the form. */
+  function clearMarks() { if (!S.marks) return; S.marks = null; marksUi(); }
+  function marksUi() {
+    const box = $("marks"); box.innerHTML = "";
+    const list = S.marks?.list || [];
+    $("tiaBar").hidden = !list.length;
+    $("tiaBarText").textContent = list.length === 1 ? "Tia changed 1 question" : `Tia changed ${list.length} questions`;
+    if (!list.length || S.mode === "code" || S.logic) return;
+    list.forEach((m) => {
+      const ctl = src.querySelector(`[name="${CSS.escape(m.name)}"]`);
+      const k = ctl && qOf(ctl)?.getAttribute("data-k");
+      const el = k && live(k);
+      if (!el) return;
+      const ring = h("div", { class: `mark ${m.kind}` }, h("span", { class: "mtag", text: m.kind === "new" ? "New" : "Changed" }));
+      box.append(ring);
+      place(ring, el);
+    });
+  }
+  $("tiaKeep").onclick = () => clearMarks();
+  // Undo puts the form back as it was before Tia's turn, as one step (with any tune the form check made after it).
+  $("tiaUndo").onclick = () => {
+    const from = S.marks?.from ?? 0;
+    S.marks = null;
+    while (H().past.length >= from && H().past.length) undo();
+    marksUi();
+  };
+
   function overlay() {
     // A timer or a resize can land after the Studio closed (another tab of the form's page).
     if (!alive) return;
     const el = S.mode === "edit" && S.sel ? (isPhoto() ? root.querySelector(".cl-fig") : live(S.sel)) : null;
     const box = place($("sel"), el, $("seltag"));
     const fb = $("fbar");
-    if (!box) { fb.hidden = true; return; }
+    marksUi();
+    if (!box) { fb.hidden = true; gapsUi(); return; }
     fb.hidden = false;
     fb.innerHTML = "";
     const b = (tip, ic, fn) => h("button", { class: "ib", "data-tip": tip, "aria-label": tip, html: SVG(ic, 15), onclick: (e) => { e.stopPropagation(); fn(); } });
@@ -1453,13 +1760,51 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       fb.append(b("Remove photo", P.del, del), h("button", { class: "ib", "data-tip": "Ask Tia about this", "aria-label": "Ask Tia about this", html: tiaSvg(16), onclick: (e) => { e.stopPropagation(); askAbout(); } }));
       fb.style.left = `${Math.max(0, Math.min(box.left + box.width - 66, $("frame").clientWidth - 66))}px`;
       fb.style.top = `${box.top > 62 ? box.top - 58 : box.top + 8}px`;
+      gapsUi();
       return;
     }
+    // The bar has words (docs/forms-redesign-plan.md B4): the question's type (a menu when it can change), Move, Copy,
+    // Delete and Ask Tia.
     const kinds = kindsOf(byK(S.sel));
-    fb.append(...(kinds ? [h("button", { class: "ib", id: "typeBtn", "data-tip": "Change field type", "aria-label": "Change field type", html: SVG(P.swap, 15), onclick: (e) => { e.stopPropagation(); typeChangeMenu(e.currentTarget); } })] : []), b("Move up", P.up, () => move(-1)), b("Move down", P.down, () => move(1)), b("Duplicate", P.dup, dup), b("Delete", P.del, del), b("Select parent", P.parent, parent), h("button", { class: "ib", "data-tip": "Ask Tia about this", "aria-label": "Ask Tia about this", html: tiaSvg(16), onclick: (e) => { e.stopPropagation(); askAbout(); } }));
-    const w = (kinds ? 7 : 6) * 30 + 6;
-    fb.style.left = `${Math.max(0, Math.min(box.left + box.width - w, $("frame").clientWidth - w))}px`;
-    fb.style.top = `${box.top > 62 ? box.top - 58 : box.top + box.height + 8}px`;
+    const word = (id, label, html, fn, cls = "") => h("button", { class: `fw${cls}`, ...(id ? { id } : {}), "aria-label": label, html, onclick: (e) => { e.stopPropagation(); fn(e.currentTarget); } });
+    const kindName = kinds ? [...TEXT_KINDS, ...PICK_KINDS].find(([v]) => v === kinds.now)?.[1] || nameOf(byK(S.sel)) : nameOf(byK(S.sel));
+    const typeEl = kinds
+      ? word("typeBtn", "Change field type", `${SVG(TI(KIND_ICON[kinds.now] || "short"), 14)}<span></span>${SVG(P.chev, 12)}`, (b) => typeChangeMenu(b), " fty")
+      : h("span", { class: "fw fty static", html: `${SVG(P.block, 14)}<span></span>` });
+    typeEl.querySelector("span").textContent = kindName;
+    fb.append(typeEl, h("i", { class: "fsep" }), b("Move up", P.up, () => move(-1)), b("Move down", P.down, () => move(1)), b("Duplicate", P.dup, dup), b("Delete", P.del, del), h("i", { class: "fsep" }), word("", "Ask Tia about this", `<span class="spark" aria-hidden="true">${SPARK(14)}</span><span>Ask Tia</span>`, () => askAbout()));
+    const w = fb.offsetWidth || FBAR_GUESS;
+    fb.style.left = `${Math.max(0, Math.min(box.left, $("frame").clientWidth - w))}px`;
+    fb.style.top = `${box.top > FBAR_ROOM ? box.top - FBAR_ROOM + FBAR_GAP : box.top + box.height + FBAR_GAP}px`;
+    gapsUi();
+  }
+  /**
+   * A + on the line under each question of the page in view (docs/forms-redesign-plan.md B4): it opens Add a question
+   * right there. The questions are read from the drawn page, so the +s follow scrolling and the device.
+   */
+  function gapsUi() {
+    const box = $("gaps");
+    box.replaceChildren();
+    if (S.mode !== "edit" || !built() || S.logic || PK || typeof S.view !== "number") return;
+    const steps = stepsIn(src);
+    const scope = steps[S.view] || (steps.length ? null : src.querySelector("form"));
+    if (!scope) return;
+    const qs = [...new Set([...scope.querySelectorAll(CONTROLS)].map(qOf).filter((q) => q && q !== src && !q.matches(SCREENS)))];
+    const f = $("frame").getBoundingClientRect();
+    qs.forEach((q, i) => {
+      const lv = live(endOf(q).getAttribute("data-k")) || live(q.getAttribute("data-k"));
+      const r = lv?.getBoundingClientRect();
+      if (!r || (!r.width && !r.height)) return;
+      const nextLv = qs[i + 1] && live(startOf(qs[i + 1]).getAttribute("data-k"));
+      const nr = nextLv?.getBoundingClientRect();
+      // Just under the question, or halfway to the next one when they sit close (never over the next one's words).
+      const room = nr ? nr.top - r.bottom : Infinity;
+      const y = room < GAP_BELOW * 2 ? r.bottom + Math.max(0, room) / 2 : r.bottom + GAP_BELOW;
+      const btn = h("button", { type: "button", class: "gap", "data-gap": String(i), "aria-label": "Add a question here", "data-tip": "Add a question", html: SVG(P.plus, 12), onclick: (e) => { e.stopPropagation(); addsOpen(true, e.currentTarget, { after: endOf(q) }); } });
+      const line = h("div", { class: "gapline" }, btn);
+      Object.assign(line.style, { left: `${r.left - f.left}px`, width: `${r.width}px`, top: `${y - f.top}px` });
+      box.append(line);
+    });
   }
   /** Whether the pick is a screen's photo (S.photo holds the screen's key; any other pick ends it). */
   const isPhoto = () => !!S.photo && S.photo === S.sel;
@@ -1557,6 +1902,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       else { if (v === "thanks") done = true; else if (v === "cover") { done = false; coverOn = true; } else { done = false; coverOn = false; stepAt = oneMap.length ? Math.max(0, oneMap.indexOf(v)) : v; } draw(); }
     };
     const at = editing ? S.view : done ? "thanks" : coverOn && cover ? "cover" : oneMap.length ? (oneMap[stepAt] ?? 0) : stepAt;
+    const count = (v) => { const sc = v === "cover" ? cover : v === "thanks" ? null : steps[v] || (steps.length ? null : src.querySelector("form")); return sc ? questionsIn(sc).length : 0; };
     const tab = (mark, text, v, menu, drag, cls = "") => {
       const on = at === v;
       const wrap = h("div", { class: `pg${on ? " on" : ""}${cls ? ` ${cls}` : ""}`, role: "listitem" });
@@ -1569,7 +1915,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         requestAnimationFrame(() => { i.focus(); i.select(); });
         return wrap;
       }
-      wrap.append(h("button", { class: "sp", "aria-pressed": String(on), onclick: () => go(v), ondblclick: () => { if (editing && typeof v === "number") { renaming = v; stepUi(); } } }, h("span", { class: "n", ...(mark.startsWith("<") ? { html: mark } : { text: mark }) }), h("span", { text })));
+      const n = count(v);
+      wrap.append(h("button", { class: "sp", "aria-pressed": String(on), onclick: () => go(v), ondblclick: () => { if (editing && typeof v === "number") { renaming = v; stepUi(); } } }, h("span", { class: "n", ...(mark.startsWith("<") ? { html: mark } : { text: mark }) }), h("span", { class: "pw", text }), ...(n ? [h("span", { class: "cnt", "aria-label": `${n} ${n === 1 ? "question" : "questions"}`, text: String(n) })] : [])));
       if (editing && menu) wrap.append(h("button", { class: "ib pm", "aria-label": `${text} options`, "data-tip": "Options", "aria-haspopup": "menu", html: SVG(P.more, 14), onclick: (e) => openMenu(e.currentTarget, menu(), 200) }));
       if (editing && drag !== undefined) {
         wrap.setAttribute("draggable", "true");
@@ -1596,10 +1943,41 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (cover && at === "cover") fieldRows(bar, cover, editing);
     if (steps.length) steps.forEach((st, i) => { bar.append(tab(String(++n), stepName(st, i), i, pageMenu(i), steps.length > 1 ? i : undefined)); if (at === i) fieldRows(bar, st, editing); });
     else { bar.append(tab(String(++n), "Page 1", 0, null)); if (at === 0) fieldRows(bar, null, editing); }
-    if (thanks) bar.append(tab(String(++n), endKindName(), "thanks", null, undefined, "end"));
+    if (thanks) bar.append(tab(SVG(P.check, 12), endKindName(), "thanks", null, undefined, "end"));
     if (thanks && at === "thanks") fieldRows(bar, thanks, editing);
+    topSteps(cover, steps, thanks, at, go);
+    subFootUi(go);
     pageTools();
     logicUi();
+  }
+  /**
+   * The pages as steps above the form (docs/forms-redesign-plan.md B3): the ones before the page in view ticked, the
+   * one in view black, the Ending last. A click opens that page, in Edit or in Preview.
+   */
+  function topSteps(cover, steps, thanks, at, go) {
+    const box = $("topSteps");
+    const all = [...(cover ? [["cover", "Welcome"]] : []), ...(steps.length ? steps.map((st, i) => [i, stepName(st, i)]) : [[0, "Page 1"]]), ...(thanks ? [["thanks", endKindName()]] : [])];
+    const here = all.findIndex(([v]) => v === at);
+    box.replaceChildren(...all.map(([v, name], i) => {
+      const end = v === "thanks";
+      const state = i === here ? "on" : i < here ? "done" : "next";
+      const mark = state === "done" || end ? SVG(P.check, 11) : String(i + 1);
+      const b = h("button", { type: "button", class: `ts ${state}${end ? " end" : ""}`, role: "listitem", "aria-current": state === "on" ? "step" : null, onclick: () => go(v) }, h("span", { class: "tn", ...(mark.startsWith("<") ? { html: mark } : { text: mark }) }), h("span", { class: "tw", text: name }));
+      return b;
+    }));
+    box.hidden = all.length < 2;
+  }
+  /** On submission at the foot of the pages: what the send does, with its rule count. It opens the Ending. */
+  function subFootUi(go) {
+    const f = $("subFoot");
+    f.hidden = S.mode !== "edit" || !built();
+    if (f.hidden) return;
+    const a = body().after;
+    const n = a?.kind === "meeting" && isRouting(a) ? (a.routes || []).map(cleanRoute).filter(Boolean).length : 0;
+    f.innerHTML = `${SVG(P.bolt, 14)}<span class="sfw">On submission</span><span class="cnt"></span>`;
+    f.querySelector(".cnt").textContent = n ? `${n} ${n === 1 ? "rule" : "rules"}` : endKindName();
+    f.setAttribute("aria-pressed", String(S.view === "thanks"));
+    f.onclick = () => go("thanks");
   }
   /**
    * What shows around the canvas. The pages, Add field, Design, Logic, the panel and the devices wait for a form: the
@@ -1628,20 +2006,42 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function fieldRows(bar, st, editing) {
     if (!editing || S.logic) return;
     const scope = st || src.querySelector("form") || src.firstElementChild || src;
-    const qs = [...new Set([...scope.querySelectorAll(CONTROLS)].map(qOf).filter((q) => q && q !== src))];
     const picked = S.sel ? byK(S.sel) : null;
-    for (const q of qs) {
+    for (const q of questionsIn(scope)) {
       const k = q.getAttribute("data-k");
       if (!k) continue;
-      const c = q.matches(CONTROLS) ? q : q.querySelector(CONTROLS);
-      let asked = "";
-      try { asked = (c && questionLabel(c, q)?.get()) || ""; } catch {}
-      const words = asked || c?.getAttribute("data-cl-label") || c?.getAttribute("placeholder") || questionKind(q) || nameIn(c || q) || "Question";
+      const words = fieldWords(q) || questionKind(q) || nameIn(controlOf(q) || q) || "Question";
       const on = !!picked && (picked === q || q.contains(picked));
-      const b = h("button", { class: "fq", type: "button", role: "listitem", "data-q": k, "aria-current": String(on), onclick: () => { select(k); requestAnimationFrame(() => { live(k)?.scrollIntoView?.({ block: "nearest" }); overlay(); }); } }, h("span", { text: String(words).replace(/\s+/g, " ").replace(/\s*\*$/, "").trim() }));
+      const b = h("button", { class: "fq", type: "button", role: "listitem", "data-q": k, "aria-current": String(on), html: `<i class="qi">${SVG(TI(iconOf(q)), 13)}</i><span class="qw"></span>`, onclick: () => { select(k); requestAnimationFrame(() => { live(k)?.scrollIntoView?.({ block: "nearest" }); overlay(); }); } });
+      b.querySelector(".qw").textContent = words;
+      if (isRequired(q)) b.append(h("span", { class: "req", "aria-label": "Required", text: "*" }));
       bar.append(b);
     }
-    bar.append(h("button", { class: "fq", type: "button", role: "listitem", "data-adds": "", "aria-haspopup": "true", html: `${SVG(P.plus, 14)}<span>Add field</span>`, onclick: () => addsOpen($("adds").hidden) }));
+    bar.append(h("button", { class: "fq add", type: "button", role: "listitem", "data-adds": "", "aria-haspopup": "true", html: `${SVG(P.plus, 14)}<span>Add question</span>`, onclick: (e) => addsOpen($("adds").hidden, e.currentTarget) }));
+  }
+  /** A question's answer box (or block), and the questions of a page, once each. */
+  const controlOf = (q) => (q.matches(CONTROLS) ? q : q.querySelector(CONTROLS));
+  const questionsIn = (scope) => [...new Set([...scope.querySelectorAll(CONTROLS)].map(qOf).filter((q) => q && q !== src && !q.matches(SCREENS)))];
+  /** The words a question asks with, as the pages list and the marks show them. */
+  function fieldWords(q) {
+    const c = controlOf(q);
+    let asked = "";
+    try { asked = (c && questionLabel(c, q)?.get()) || ""; } catch {}
+    // Runs of spaces become one, and a required star at the end goes: "Your  name *" reads "Your name"; a star inside,
+    // "5 * 3", stays. Try it at https://regex101.com/
+    return String(asked || c?.getAttribute("data-cl-label") || c?.getAttribute("placeholder") || "").replace(/\s+/g, " ").replace(/\s*\*$/, "").trim();
+  }
+  const isRequired = (q) => { const c = controlOf(q); if (!c) return false; if (c.hasAttribute("data-cl-required")) return true; const n = nameIn(c); return [...src.querySelectorAll(`[name="${CSS.escape(n)}"]`)].some((x) => x.hasAttribute("required")); };
+  /** A question's type as the Add list names its icon. */
+  function iconOf(q) {
+    const c = controlOf(q);
+    if (!c) return "short";
+    if (c.hasAttribute("data-cl-field")) { const t = c.getAttribute("data-cl-field"); return BLOCK_ICON[t] || t; }
+    if (c.tagName === "SELECT") return "dropdown";
+    if (c.tagName === "TEXTAREA") return "long";
+    const many = q.querySelectorAll(`[name="${CSS.escape(nameIn(c))}"]`).length > 1;
+    if (c.type === "checkbox") return many ? "checks" : "agree";
+    return INPUT_ICON[c.type] || (c.getAttribute("data-cl-save") === "name" ? "name" : "short");
   }
   const endKindName = () => { const k = body().after?.kind; return k === "page" ? "Redirect" : k === "meeting" ? "Booking page" : "Thank-you page"; };
   let dragPage = null, renaming = null;
@@ -1765,7 +2165,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (!snapped) snap();
     const c = st.cloneNode(false); c.removeAttribute("data-cl-show-if"); c.removeAttribute("data-k"); c.removeAttribute("data-cl-own"); c.id = `step${Date.now().toString(36).slice(-4)}`;
     const head = st.querySelector("h1,h2,h3,.heading");
-    c.append(head ? Object.assign(head.cloneNode(false), { textContent: "New page" }) : Object.assign(document.createElement("h2"), { textContent: "New page" }));
+    c.append(head ? Object.assign(head.cloneNode(false), { textContent: NEW_PAGE }) : Object.assign(document.createElement("h2"), { textContent: NEW_PAGE }));
     const nav = [...st.querySelectorAll("[data-cl-back],[data-cl-next],[type=submit]")].at(-1)?.parentElement;
     if (nav && nav !== st) { const row = nav.cloneNode(true); row.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); c.append(row); }
     else { const back = st.querySelector("[data-cl-back]"); if (back) c.append(back.cloneNode(true)); }
@@ -1828,13 +2228,18 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     p.innerHTML = "";
     const el = S.sel ? byK(S.sel) : null;
     const ending = !el && S.mode === "edit" && S.view === "thanks";
-    $("selName").textContent = S.design && !el ? "Design" : el && isPhoto() ? "Photo" : el ? nameOf(el) : ending ? "Ending" : "Form";
-    if (S.design && !el) return designPanel(p);
+    // Two tabs (docs/forms-redesign-plan.md B6): the first names what's picked (Question, Heading, Ending, Form), the
+    // second is the form's Design; Chat sits at the right.
+    $("selName").textContent = el && isPhoto() ? "Photo" : el ? (pickedField(el) ? "Question" : nameOf(el)) : ending ? "Ending" : "Form";
+    $("questionTab").setAttribute("aria-selected", String(!S.design));
+    $("designBtn").setAttribute("aria-selected", String(!!S.design));
+    $("designBtn").setAttribute("aria-pressed", String(!!S.design));
+    if (S.design) return designPanel(p);
     if (el && isPhoto()) return photoSec(p, el);
     if (ending) return renderAfter(p);
     if (!el) return formSettings(p);
-    settings(p, el);
-    quickStyle(p, el);
+    // A question keeps its style in a folded row of its own; words, buttons and boxes show Style as before.
+    if (settings(p, el) !== "question") quickStyle(p, el);
   }
   /**
    * Style, kept to what people change: the text (size, weight, align, color), the fill, the corners and the width.
@@ -1956,6 +2361,16 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     p.append(B);
     blockMore(p, bl, type);
   }
+  /** The question a pick opens in the Question tab: a block, or an answer box with its name; null for words and boxes. */
+  function pickedField(el) {
+    if (!el || el.matches(SCREENS)) return null;
+    const inner = el.querySelectorAll?.("[data-cl-field]");
+    const bl = el.closest?.("[data-cl-field]") || (inner?.length === 1 && namesIn(el).size <= 1 ? inner[0] : null);
+    if (bl) return { bl };
+    const FIELD = "input[name],textarea[name],select[name]";
+    const input = el.matches("input,textarea,select") ? el : (namesIn(el).size === 1 ? el.querySelector(FIELD) : null) || el.closest("label")?.querySelector(FIELD);
+    return input?.name ? { input } : null;
+  }
   function settings(p, el) {
     // A whole screen, or the page and card around the screens, is never one question: its settings never borrow a
     // field from inside it (a click on the Welcome screen's free space once showed Page 1's first field).
@@ -1966,14 +2381,18 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (bl) return blockSettings(p, bl);
     const FIELD = "input[name],textarea[name],select[name]";
     const input = el.matches("input,textarea,select") ? el : (!screen && namesIn(el).size === 1 ? el.querySelector(FIELD) : null) || el.closest("label")?.querySelector(FIELD);
-    if (input?.name) questionSettings(p, input);
+    if (input?.name) return questionSettings(p, input, el);
     if (!input?.name && leaf(el) && !el.matches("button,a,option")) textSettings(p, el);
     if (!input?.name && el.matches("button") && leaf(el)) buttonSettings(p, el);
     // The Welcome screen is always first, so it has no display condition; its photo is set here as on any page.
     if (el.hasAttribute("data-cl-cover")) return photoSec(p, el);
     // The page and card around the screens are shown with the form, never on a condition of their own.
     if (el.matches(".page,.form-card") && !el.matches("form,[data-cl-step],[data-cl-thanks]")) return;
-    // Width in the form's two-column grid: the whole row, or half of it beside the next field.
+    widthSec(p, input, el);
+    p.append(condSec(el));
+  }
+  /** Width in the form's two-column grid: the whole row, or half of it beside the next field. */
+  function widthSec(p, input, el) {
     const q = (input || el).closest?.(".q");
     if (q?.parentElement?.matches(".fields")) {
       const half = q.classList.contains("half");
@@ -1981,8 +2400,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         h("button", { "aria-pressed": String(!half), text: "Full", onclick: () => { if (!half) return; snap(); q.classList.remove("half"); commit(); } }),
         h("button", { "aria-pressed": String(half), text: "Half", onclick: () => { if (half) return; snap(); q.classList.add("half"); commit(); } })))));
     }
-    // Show if, with pickers. A page that a jump skips keeps its own condition apart (data-cl-own).
-    const C = h("div", { class: "sec" }, h("h4", { text: "Display condition" }));
+  }
+  /** Show if, with pickers. A page that a jump skips keeps its own condition apart (data-cl-own). */
+  function condSec(el, title = "Display condition") {
+    const C = h("div", { class: "sec" }, ...(title ? [h("h4", { text: title })] : []));
     const IF = el.hasAttribute("data-cl-own") ? "data-cl-own" : "data-cl-show-if";
     const raw = el.getAttribute(IF) || "";
     const qs = questions().filter((q) => !el.contains(src.querySelector(`[name="${CSS.escape(q.name)}"]`)));
@@ -2013,7 +2434,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         valueBox(),
         h("button", { class: "ib", "aria-label": "Remove the condition", html: SVG(P.x, 14), onclick: () => { snap(); el.removeAttribute(IF); commit(); } })));
     }
-    p.append(C);
+    return C;
   }
 
   // ── The no-code builder (docs/studio-v2-plan.md, Part 9): Add, "/", drag onto the form, change type, jumps, answers
@@ -2136,6 +2557,13 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const at = where || (cov && isLayout(type) ? (start ? { before: start } : { into: cov }) : spot());
     if (at.after) at.after.after(...nodes); else if (at.before) at.before.before(...nodes); else at.into.append(...nodes);
     ensureIds();
+    // A new page is named after its first question (docs/forms-redesign-plan.md B2), and its "New page" heading with it.
+    const page = !isLayout(type) && stepsIn(src).find((st) => st.contains(node));
+    if (page && !page.hasAttribute("data-cl-page") && questionsIn(page).length === 1) {
+      const head = page.querySelector("h1,h2,h3,.heading");
+      const words = fieldWords(qOf(controlOf(node) || node) || node).slice(0, PAGE_NAME_MAX);
+      if (words && (!head || head.textContent.trim() === NEW_PAGE)) { page.setAttribute("data-cl-page", words); if (head) head.textContent = words; }
+    }
     // A group of choices on a page whose style never mentions one: no browser frame around it.
     if (node.matches("fieldset") && !/fieldset/i.test(`${body().css}\n${brandOf(cur)?.css || ""}`)) { const r = rules(); r.fieldset = { border: "0", margin: "0", padding: "0", "min-width": "0" }; r.legend = { padding: "0" }; writeRules(r); }
     S.sel = node.getAttribute("data-k");
@@ -2145,54 +2573,70 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     toast(`${QNAME[type]} added`);
     requestAnimationFrame(() => live(S.sel)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   }
+  /**
+   * Add a question (docs/forms-redesign-plan.md B5): one menu with a search, Describe it (Tia writes the question and
+   * its choices), then the common types as tiles in five groups. A search, or the count at the bottom, reaches every
+   * type. Arrow keys move, Enter adds; a type still drags onto the form.
+   */
   function addsUi() {
     const list = $("addList"); list.innerHTML = "";
     const f = $("addQ").value.trim().toLowerCase();
-    for (const [g, xs] of QGROUPS) {
-      const shown = xs.filter(([, n]) => !f || n.toLowerCase().includes(f));
+    const groups = f || S.addAll ? QGROUPS.map(([g, xs]) => [g, xs.filter(([, n]) => !f || n.toLowerCase().includes(f))]) : FEATURED.map(([g, ts]) => [g, ts.map((t) => [t, QNAME[t]])]);
+    for (const [g, shown] of groups) {
       if (!shown.length) continue;
       list.append(h("div", { class: "ag", text: g }));
       for (const [t, n] of shown) {
         const lk = LOCKED[t];
-        const b = h("button", { draggable: lk ? "false" : "true", "data-add": t, title: lk ? lk.line : "Click to add, or drag onto the form", html: `<i>${SVG(TI(t), 13)}</i><span class="nm"></span>${lk ? '<span class="lk"></span>' : ""}`, onclick: () => addQuestion(t) });
+        const b = h("button", { type: "button", role: "option", draggable: lk ? "false" : "true", "data-add": t, title: lk ? lk.line : null, html: `<i>${SVG(TI(t), 14)}</i><span class="nm"></span>${lk ? '<span class="lk"></span>' : ""}`, onclick: () => addQuestion(t, S.addAt || undefined) });
         b.querySelector(".nm").textContent = n;
         if (lk) b.querySelector(".lk").textContent = lk.plan;
         // While a field is dragged, the list steps out of the way (still there, so the drag carries on).
         b.addEventListener("dragstart", (e) => { dragType = t; e.dataTransfer.effectAllowed = "copy"; try { e.dataTransfer.setData("text/plain", t); } catch {} setTimeout(() => $("adds").classList.add("dragging"), 0); });
         b.addEventListener("dragend", () => { dragType = null; $("dropl").hidden = true; $("adds").classList.remove("dragging"); addsOpen(false); });
+        b.addEventListener("mousemove", () => addsAct(b));
         list.append(b);
       }
     }
+    if (!list.querySelector("[data-add]")) list.append(h("p", { class: "anone", text: "No question type matches" }));
+    $("addAll").textContent = S.addAll || f ? "Common types" : `${ALL_TYPES} question types`;
+    $("addAll").hidden = !!f;
+    addsAct(list.querySelector("[data-add]"));
   }
+  /** The tile the arrow keys are on, and Enter adds. */
+  function addsAct(b) { $("addList").querySelectorAll(".act").forEach((x) => x.classList.remove("act")); if (b) { b.classList.add("act"); $("addQ").setAttribute("aria-activedescendant", ""); } }
+  $("addAll").onclick = () => { S.addAll = !S.addAll; addsUi(); $("addQ").focus(); };
+  $("addQ").addEventListener("keydown", (e) => {
+    const tiles = [...$("addList").querySelectorAll("[data-add]")];
+    const at = tiles.findIndex((x) => x.classList.contains("act"));
+    const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: ADD_COLS, ArrowUp: -ADD_COLS }[e.key];
+    if (step && tiles.length) {
+      e.preventDefault();
+      const next = tiles[Math.min(tiles.length - 1, Math.max(0, at + step))];
+      addsAct(next); next.scrollIntoView({ block: "nearest" });
+      return;
+    }
+    if (e.key === "Enter") { e.preventDefault(); (tiles[at] || tiles[0])?.click(); }
+  });
+  // Describe it: Tia writes the question (and its choices) where the menu was opened, from the words typed or asked.
+  $("addDescribe").onclick = () => {
+    const words = $("addQ").value.trim();
+    const at = S.addAt?.after || (S.sel ? byK(S.sel) : null);
+    const near = at ? qOf(at) : null;
+    const nearWords = near ? (fieldWords(near) || nameOf(near)) : "";
+    addsOpen(false);
+    const ask = `Add a question${nearWords ? ` after "${nearWords}"` : ""}: `;
+    if (words) return void send(`${ask}${words}. Write its choices if it has any.`);
+    $("askIn").value = ask; $("askIn").focus();
+  };
   $("addQ").addEventListener("input", addsUi);
   addsUi();
-  /** The type list as a menu with a search box: "/" on the form opens it. */
-  function typeMenu(anchor, onPick) {
-    const q = h("input", { class: "in", placeholder: "Search fields", "aria-label": "Search fields", style: "margin:4px 4px 6px;width:calc(100% - 8px)" });
-    const box = h("div", {});
-    const fill = () => {
-      box.innerHTML = "";
-      const f = q.value.trim().toLowerCase();
-      for (const [g, xs] of QGROUPS) {
-        const shown = xs.filter(([, n]) => !f || n.toLowerCase().includes(f));
-        if (!shown.length) continue;
-        box.append(h("div", { class: "mh", text: g }));
-        for (const [t, n] of shown) { const lk = LOCKED[t]; const b = h("button", { class: "mi small", role: "menuitem", html: `${SVG(TI(t), 14)}<span class="nm"></span>${lk ? '<span class="lk"></span>' : ""}`, onclick: () => { closeMenu(); if (lk) return void toast(lk.line); onPick(t); } }); b.querySelector(".nm").textContent = n; if (lk) b.querySelector(".lk").textContent = lk.plan; box.append(b); }
-      }
-    };
-    q.addEventListener("input", fill);
-    q.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); box.querySelector(".mi")?.click(); } if (e.key === "Escape") closeMenu(); });
-    fill();
-    openMenu(anchor, [q, box], 260);
-    setTimeout(() => q.focus(), 0);
-  }
   listen(document, "keydown", (e) => {
     if (!alive || S.mode !== "edit" || e.key !== "/" || editingK || e.metaKey || e.ctrlKey) return;
     const t = e.composedPath()[0];
     // A box on the form in Edit only holds focus from the click that picked it: "/" still opens the list there.
     if ((t?.closest?.("input,textarea,[contenteditable]") && !(root.contains(t) && !t.isContentEditable)) || menuEl) return;
     e.preventDefault();
-    typeMenu(S.sel && live(S.sel) && !$("fbar").hidden ? $("fbar") : $("canvas"), (type) => addQuestion(type));
+    addsOpen(true, S.sel && live(S.sel) && !$("fbar").hidden ? live(S.sel) : null);
   });
   // Drag a type from Add onto the form: a line shows where it lands.
   let dragType = null, dropAt = null;
@@ -2364,11 +2808,18 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const swap = (c) => (c.field !== name ? c : Array.isArray(c.value) ? { ...c, value: c.value.map((v) => (v === from ? to : v)) } : c.value === from ? { ...c, value: to } : c);
     body().after.routes = (body().after.routes || []).map((r) => ({ ...swap(r), ...(r.more ? { more: r.more.map(swap) } : {}) }));
   }
+  /**
+   * A question's choices (docs/forms-redesign-plan.md B6): each with a grip to drag it (or move it with the arrow keys),
+   * its words and remove; Paste a list and Add choice. The rest of the choice settings are in More settings.
+   */
   function optionsSec(p, input, q) {
     const name = input.name, kind = input.tagName === "SELECT" ? "select" : input.type;
     const opts = optionsOf(input);
-    const O = sec("Options");
+    const O = h("div", { class: "sec chs" });
     const list = h("div", { class: "opts" });
+    let dragFrom = -1, gripDown = false;
+    const moveOpt = (from, to) => { const a = opts[from], b = opts[to]; if (!a || !b || from === to) return; snap(); from < to ? b.node.after(a.node) : b.node.before(a.node); commit(); };
+    listen(document, "pointerup", () => { gripDown = false; });
     opts.forEach((o, i) => {
       const t = h("input", { class: "in", "aria-label": `Option ${i + 1}` }); t.value = o.words.get();
       t.addEventListener("change", () => {
@@ -2381,18 +2832,25 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         commit();
       });
       t.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); t.blur(); } });
-      const mv = (d) => { const other = opts[i + d]; if (!other) return; snap(); d < 0 ? other.node.before(o.node) : other.node.after(o.node); commit(); };
-      list.append(h("div", { class: "opt" }, t,
-        h("button", { class: "ib", "aria-label": "Move up", "data-tip": "Move up", html: SVG(P.up, 13), disabled: i === 0 || null, onclick: () => mv(-1) }),
-        h("button", { class: "ib", "aria-label": "Move down", "data-tip": "Move down", html: SVG(P.down, 13), disabled: i === opts.length - 1 || null, onclick: () => mv(1) }),
-        h("button", { class: "ib", "aria-label": "Remove the option", html: SVG(P.x, 13), disabled: opts.length < 2 || null, onclick: () => {
+      const grip = h("button", { type: "button", class: "grip", "aria-label": `Move option ${i + 1}`, "data-tip": "Drag, or use the arrow keys", html: SVG(P.grip, 13) });
+      grip.addEventListener("pointerdown", () => { gripDown = true; });
+      grip.addEventListener("keydown", (e) => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); moveOpt(i, i + d); requestAnimationFrame(() => $("pscroll").querySelectorAll(".chs .grip")[i + d]?.focus()); });
+      const rowEl = h("div", { class: "opt", draggable: "true" }, grip, t,
+        h("button", { type: "button", class: "ib", "aria-label": "Remove the option", html: SVG(P.x, 13), disabled: opts.length < 2 || null, onclick: () => {
           snap();
           const first = o.input && src.querySelector(`input[name="${CSS.escape(name)}"]`) === o.input;
           const keep = first ? ["required", "data-cl-label", "data-cl-id", "data-cl-key", "data-cl-save"].map((a) => [a, o.input.getAttribute(a)]).filter(([, v]) => v !== null) : [];
           o.node.remove();
           const nf = src.querySelector(`input[name="${CSS.escape(name)}"]`); if (nf) keep.forEach(([a, v]) => nf.setAttribute(a, v));
           commit();
-        } })));
+        } }));
+      // Only a drag that starts on the grip moves the choice, so its words can still be selected with the mouse.
+      rowEl.addEventListener("dragstart", (e) => { if (!gripDown) { e.preventDefault(); return; } dragFrom = i; e.dataTransfer.effectAllowed = "move"; try { e.dataTransfer.setData("text/plain", `option:${i}`); } catch {} });
+      rowEl.addEventListener("dragover", (e) => { if (dragFrom < 0 || dragFrom === i) return; e.preventDefault(); rowEl.classList.add("drop"); });
+      rowEl.addEventListener("dragleave", () => rowEl.classList.remove("drop"));
+      rowEl.addEventListener("drop", (e) => { e.preventDefault(); const from = dragFrom; dragFrom = -1; moveOpt(from, i); });
+      rowEl.addEventListener("dragend", () => { dragFrom = -1; list.querySelectorAll(".drop").forEach((x) => x.classList.remove("drop")); });
+      list.append(rowEl);
     });
     // One option at the end of the list, with its words; the saved value is the words (made unique).
     const addOne = (words) => {
@@ -2408,19 +2866,25 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (c !== inp) wordsOf(c).set(v);
       last.after(c);
     };
-    const pasteBtn = h("button", { class: "pill", html: `${SVG(P.qtext, 14)}Bulk add` });
+    const pasteBtn = h("button", { type: "button", class: "lnk", text: "Paste a list" });
     pasteBtn.onclick = () => {
-      const box = h("textarea", { class: "in", rows: "6", placeholder: "One option per line", "aria-label": "Options, one per line", style: "height:auto;padding:6px 8px" });
-      const go = h("button", { class: "pill primary", text: "Add options", onclick: () => {
-        const lines = box.value.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, 100);
+      const box = h("textarea", { class: "in", rows: "6", placeholder: "One choice per line", "aria-label": "Choices, one per line", style: "height:auto;padding:6px 8px" });
+      const go = h("button", { class: "pill primary", text: "Add choices", onclick: () => {
+        const lines = box.value.split(/\n+/).map((x) => x.trim()).filter(Boolean).slice(0, PASTE_MAX);
         closeMenu(); if (!lines.length) return;
         snap(); lines.forEach(addOne); commit();
-        toast(lines.length === 1 ? "Added 1 option" : `Added ${lines.length} options`);
+        toast(lines.length === 1 ? "Added 1 choice" : `Added ${lines.length} choices`);
       } });
       openMenu(pasteBtn, [h("div", { style: "padding:8px;display:flex;flex-direction:column;gap:8px" }, box, h("div", {}, go))], 260);
       setTimeout(() => box.focus(), 0);
     };
-    O.append(list, h("div", { style: "display:flex;gap:6px;flex-wrap:wrap" }, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Add option`, onclick: () => { snap(); addOne(`Option ${optionsOf(input).length + 1}`); commit(); } }), pasteBtn));
+    O.append(h("div", { class: "chead" }, h("span", { class: "slbl", text: "Choices" }), pasteBtn), list, h("div", {}, h("button", { type: "button", class: "addch", html: `${SVG(P.plus, 14)}<span>Add choice</span>`, onclick: () => { snap(); addOne(`Option ${optionsOf(input).length + 1}`); commit(); } })));
+    p.append(O);
+  }
+  /** The rest of a choice question's settings, in More settings: a dropdown's empty choice, Other, shuffle and the most picks. */
+  function choiceMore(O, input, q) {
+    const name = input.name, kind = input.tagName === "SELECT" ? "select" : input.type;
+    const opts = optionsOf(input);
     if (kind === "select") {
       const empty = [...input.options].find((o) => o.value === "");
       O.append(textRow("Placeholder", empty?.textContent.trim() || "", (t) => { if (empty) empty.textContent = t || "Choose one"; else { const o = document.createElement("option"); o.value = ""; o.textContent = t || "Choose one"; o.setAttribute("data-k", String(++kSeq)); input.prepend(o); } }, "Choose one"));
@@ -2444,62 +2908,38 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (box && box !== q.parentElement) O.append(swRow("Randomize order", box.hasAttribute("data-cl-shuffle"), (on) => (on ? box.setAttribute("data-cl-shuffle", "") : box.removeAttribute("data-cl-shuffle"))));
     }
     if (kind === "checkbox") O.append(textRow("Max selections", q.getAttribute("data-cl-limit"), (v) => (/^\d+$/.test(v) && Number(v) > 0 ? q.setAttribute("data-cl-limit", v) : q.removeAttribute("data-cl-limit")), "Any"));
-    p.append(O);
   }
-  function questionSettings(p, input) {
+  /**
+   * The Question tab for a question (docs/forms-redesign-plan.md B6): its words, Type and Required, then its choices,
+   * then rows that show their value and open in place: Saves to, Show only if, Books a meeting, More settings, Style.
+   */
+  function questionSettings(p, input, pickEl) {
     const name = input.name;
     const q = qOf(input) || input;
     const group = [...src.querySelectorAll(`[name="${CSS.escape(name)}"]`)].filter((x) => x.matches("input,select,textarea"));
     const kind = input.tagName === "SELECT" ? "select" : input.tagName === "TEXTAREA" ? "textarea" : input.type;
     const lone = (kind === "checkbox" || kind === "radio") && group.length === 1;
-    const Q = sec("Field");
+    const pickTarget = pickEl || q;
+    const Q = h("div", { class: "sec qsec" });
     const L = questionLabel(input, q);
-    if (L) Q.append(textRow(lone ? "Text" : "Label", L.get(), L.set));
+    if (L) Q.append(stackRow(lone ? "Text" : "Question", textBox(lone ? "Text" : "Label", L.get(), L.set)));
+    const kinds = kindsOf(q);
+    const kindName = kinds ? [...TEXT_KINDS, ...PICK_KINDS].find(([v]) => v === kinds.now)?.[1] : questionKind(q) || nameOf(q);
+    const typeBox = kinds
+      ? h("button", { type: "button", class: "dd tdd", "aria-label": "Type", "aria-haspopup": "menu", html: `<span class="ddl">${SVG(TI(KIND_ICON[kinds.now] || "short"), 14)}<span></span></span>${SVG(P.chev, 12)}`, onclick: (e) => typeChangeMenu(e.currentTarget) })
+      : h("div", { class: "tstatic", html: `${SVG(TI(iconOf(q)), 14)}<span></span>` });
+    typeBox.querySelector("span span, span:last-child").textContent = kindName || "Question";
+    Q.append(stackRow("Type", typeBox));
     const req = group.some((g) => g.hasAttribute("required"));
     Q.append(swRow("Required", req, (on) => { group.forEach((g) => g.removeAttribute("required")); if (on) group[0].setAttribute("required", ""); }));
-    const helpEl = q.querySelector(".help");
-    Q.append(textRow("Description", helpEl?.textContent.trim(), (v) => {
-      let e = q.querySelector(".help");
-      if (!v) return e?.remove();
-      if (!e) { e = document.createElement("p"); e.className = `${classMap().text || "text"} help`.trim(); e.setAttribute("data-k", String(++kSeq)); const anchor = q.querySelector("legend,label") || q; anchor === q ? q.before(e) : anchor.after(e); }
-      e.textContent = v;
-    }));
-    if (!["radio", "checkbox", "select"].includes(kind)) Q.append(textRow("Placeholder", input.getAttribute("placeholder"), (v) => (v ? input.setAttribute("placeholder", v) : input.removeAttribute("placeholder"))));
-    if (!lone) {
-      const SAVES = [["", "None"], ["email", "Email"], ["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["phone", "Phone"], ["company", "Company"], ["title", "Job title"], ["website", "Website"], ["country", "Country"]];
-      const sv = input.getAttribute("data-cl-save") || "";
-      Q.append(row("Contact field", pick((SAVES.find((s) => s[0] === sv) || SAVES[0])[1], SAVES.map(([v, t]) => [t, () => { snap(); group.forEach((g) => (v ? g.setAttribute("data-cl-save", v) : g.removeAttribute("data-cl-save"))); commit(); }, v === sv]))));
-    }
-    if (kind === "email") Q.append(swRow("Verify with a code", input.hasAttribute("data-cl-verify"), (on) => (on ? input.setAttribute("data-cl-verify", "") : input.removeAttribute("data-cl-verify"))));
-    // Formatted text: a format to match, with its own words for a miss.
-    if (kind === "text" && input.hasAttribute("pattern")) {
-      const FMT = [["[0-9]{5}", "ZIP code (5 digits)", "Enter 5 digits."], ["[A-Za-z0-9 -]{3,10}", "Postal code", "Enter a postal code."], ["[0-9]+", "Digits only", "Use digits only."], ["[A-Za-z ]+", "Letters only", "Use letters only."], ["[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}", "IBAN", "Enter a valid IBAN."]];
-      const pat = input.getAttribute("pattern");
-      const F = sec("Format");
-      F.append(row("Format", pick(FMT.find(([v]) => v === pat)?.[1] || "Custom", FMT.map(([v, t, m]) => [t, () => { snap(); input.setAttribute("pattern", v); input.setAttribute("title", m); commit(); }, v === pat]))));
-      F.append(textRow("Pattern", pat, (v) => { try { new RegExp(v); v && input.setAttribute("pattern", v); } catch { toast("That pattern can't be read"); } }), textRow("Error message", input.getAttribute("title"), (v) => (v ? input.setAttribute("title", v) : input.removeAttribute("title")), "Check the format."));
-      p.append(F);
-    }
-    const unitEl = q.querySelector(".cl-unit-tx");
-    if (unitEl) Q.append(textRow("Unit", unitEl.textContent, (v) => (unitEl.textContent = v || "kg"), "kg"));
-    const link = lone && kind === "checkbox" ? q.querySelector("label a[href]") : null;
-    if (link) Q.append(textRow("Terms link", link.getAttribute("href"), (v) => (/^https:\/\/\S+$/.test(v) ? link.setAttribute("href", v) : toast("Use an address that starts with https://")), "https://"));
     p.append(Q);
     if (!lone && ["radio", "checkbox", "select"].includes(kind)) optionsSec(p, input, q);
-    // A quiz question: which answer is right (it scores 1, the rest 0).
-    if (kind === "radio" && q.closest("[data-cl-quiz]")) {
-      const Z = sec("Quiz");
-      const right = group.find((g) => g.getAttribute("data-cl-score") === "1");
-      Z.append(row("Correct answer", pick(right ? right.value : "Pick", group.map((g) => [g.value, () => { snap(); group.forEach((x) => x.setAttribute("data-cl-score", x === g ? "1" : "0")); commit(); }, g === right]))));
-      p.append(Z);
-    }
-    // Limits on a typed answer.
-    const attr = (el, a) => (v) => (v && /^-?\d+(\.\d+)?$/.test(v) ? el.setAttribute(a, v) : el.removeAttribute(a));
-    if (["text", "textarea", "email", "tel", "url"].includes(kind)) { const A = sec("Validation"); A.append(textRow("Min characters", input.getAttribute("minlength"), attr(input, "minlength"), "None"), textRow("Max characters", input.getAttribute("maxlength"), attr(input, "maxlength"), "None")); p.append(A); }
-    if (kind === "number") { const A = sec("Validation"); A.append(textRow("Min value", input.getAttribute("min"), attr(input, "min"), "None"), textRow("Max value", input.getAttribute("max"), attr(input, "max"), "None")); p.append(A); }
-    if (kind === "radio" || kind === "select") jumpsSec(p, q, input);
-    // Where the answer is kept: its name in the submissions, the CRM and the rules that read it.
-    const N = sec("Data");
+    // Saves to: the contact field, and the answer's own key in the submissions, the CRM and the rules that read it.
+    const sv = input.getAttribute("data-cl-save") || "";
+    const SAVE_TO = [["", "None"], ["email", "Email"], ["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["phone", "Phone"], ["company", "Company"], ["title", "Job title"], ["website", "Website"], ["country", "Country"]];
+    const saveRow = () => row("Contact field", pick((SAVE_TO.find((s) => s[0] === sv) || SAVE_TO[0])[1], SAVE_TO.map(([v, t]) => [t, () => { snap(); group.forEach((g) => (v ? g.setAttribute("data-cl-save", v) : g.removeAttribute("data-cl-save"))); commit(); }, v === sv])));
+    fold(p, "saves", P.layers, "Saves to", (sv && SAVE_TO.find((x) => x[0] === sv)?.[1]) || name, (b) => {
+      if (!lone) b.append(saveRow());
     const nm = h("input", { class: "in", "aria-label": "Field key" }); nm.value = name;
     nm.addEventListener("change", () => {
       const v = nm.value.trim().replace(/[^\w-]/g, "_");
@@ -2516,9 +2956,89 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (body().ids?.[name]) { body().ids[v] = body().ids[name]; delete body().ids[name]; }
       commit();
     });
-    N.append(row("Field key", nm));
-    p.append(N);
+      b.append(row("Field key", nm));
+    });
+    // Show only if: the pick's display condition, in words.
+    const own = pickTarget.getAttribute(pickTarget.hasAttribute("data-cl-own") ? "data-cl-own" : "data-cl-show-if") || "";
+    // The condition's words without their start: "Shown if Mood is Tender" reads "Mood is Tender"; "Hidden" stays.
+    // Try it at https://regex101.com/
+    fold(p, "showif", P.branch, "Show only if", own ? ifWords(own).replace(/^Shown if /, "") : "Always", (b) => b.append(condSec(pickTarget, "")));
+    // Books a meeting: the Ending's rules that read this answer; they're edited in Logic.
+    const a = body().after;
+    if (a?.kind === "meeting" && (!a.tool || a.tool === "claritia") && isRouting(a) && MEETINGS.length) {
+      const routes = (a.routes || []).map(cleanRoute).filter(Boolean);
+      const mine = routes.filter((r) => condsOf(r).some((c) => c.field === name));
+      const qs = cleanPage(sourceHtml()).questions;
+      const qOf2 = (n) => qs.find((x) => x.name === n);
+      const fl = (f) => PAST_ROUTES.find((x) => x.field === f)?.label || qOf2(f)?.label || f;
+      const mName = (id) => MEETINGS.find((m) => m.id === id)?.name || "A meeting";
+      fold(p, "books", P.cal, "Books a meeting", mine.length ? `${mine.length} ${mine.length === 1 ? "rule" : "rules"}` : "No rules", (b) => {
+        mine.forEach((r) => b.append(h("p", { class: "rulew", text: `${ruleWords(r, qOf2, fl)} → ${mName(r.meeting)}` })));
+        b.append(h("div", {}, h("button", { type: "button", class: "pill", html: `${SVG(P.branch, 14)}<span>Edit rules in Logic</span>`, onclick: () => { S.logic = true; S.lsel = "thanks"; S.sel = null; setMode("edit"); endUi(); } })));
+      });
+    }
+    // More settings: help words, limits, formats, the choice extras, skips and the width.
+    fold(p, "more", P.set, "More settings", "", (b) => {
+      const p = b;
+      const Q2 = h("div", { class: "sec" });
+      const Q = Q2;
+    const helpEl = q.querySelector(".help");
+      Q.append(textRow("Description", helpEl?.textContent.trim(), (v) => {
+        let e = q.querySelector(".help");
+        if (!v) return e?.remove();
+        if (!e) { e = document.createElement("p"); e.className = `${classMap().text || "text"} help`.trim(); e.setAttribute("data-k", String(++kSeq)); const anchor = q.querySelector("legend,label") || q; anchor === q ? q.before(e) : anchor.after(e); }
+        e.textContent = v;
+      }));
+    if (!["radio", "checkbox", "select"].includes(kind)) Q.append(textRow("Placeholder", input.getAttribute("placeholder"), (v) => (v ? input.setAttribute("placeholder", v) : input.removeAttribute("placeholder"))));
+    if (kind === "email") Q.append(swRow("Verify with a code", input.hasAttribute("data-cl-verify"), (on) => (on ? input.setAttribute("data-cl-verify", "") : input.removeAttribute("data-cl-verify"))));
+      // Formatted text: a format to match, with its own words for a miss.
+      if (kind === "text" && input.hasAttribute("pattern")) {
+        const FMT = [["[0-9]{5}", "ZIP code (5 digits)", "Enter 5 digits."], ["[A-Za-z0-9 -]{3,10}", "Postal code", "Enter a postal code."], ["[0-9]+", "Digits only", "Use digits only."], ["[A-Za-z ]+", "Letters only", "Use letters only."], ["[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}", "IBAN", "Enter a valid IBAN."]];
+        const pat = input.getAttribute("pattern");
+        const F = sec("Format");
+        F.append(row("Format", pick(FMT.find(([v]) => v === pat)?.[1] || "Custom", FMT.map(([v, t, m]) => [t, () => { snap(); input.setAttribute("pattern", v); input.setAttribute("title", m); commit(); }, v === pat]))));
+        F.append(textRow("Pattern", pat, (v) => { try { new RegExp(v); v && input.setAttribute("pattern", v); } catch { toast("That pattern can't be read"); } }), textRow("Error message", input.getAttribute("title"), (v) => (v ? input.setAttribute("title", v) : input.removeAttribute("title")), "Check the format."));
+        p.append(F);
+      }
+      const unitEl = q.querySelector(".cl-unit-tx");
+      if (unitEl) Q.append(textRow("Unit", unitEl.textContent, (v) => (unitEl.textContent = v || "kg"), "kg"));
+      const link = lone && kind === "checkbox" ? q.querySelector("label a[href]") : null;
+      if (link) Q.append(textRow("Terms link", link.getAttribute("href"), (v) => (/^https:\/\/\S+$/.test(v) ? link.setAttribute("href", v) : toast("Use an address that starts with https://")), "https://"));
+      b.append(Q2);
+      if (!lone && ["radio", "checkbox", "select"].includes(kind)) { const O = h("div", { class: "sec" }); choiceMore(O, input, q); if (O.children.length) b.append(O); }
+    // A quiz question: which answer is right (it scores 1, the rest 0).
+      if (kind === "radio" && q.closest("[data-cl-quiz]")) {
+        const Z = sec("Quiz");
+        const right = group.find((g) => g.getAttribute("data-cl-score") === "1");
+        Z.append(row("Correct answer", pick(right ? right.value : "Pick", group.map((g) => [g.value, () => { snap(); group.forEach((x) => x.setAttribute("data-cl-score", x === g ? "1" : "0")); commit(); }, g === right]))));
+        p.append(Z);
+      }
+      // Limits on a typed answer.
+      const attr = (el, a) => (v) => (v && /^-?\d+(\.\d+)?$/.test(v) ? el.setAttribute(a, v) : el.removeAttribute(a));
+      if (["text", "textarea", "email", "tel", "url"].includes(kind)) { const A = sec("Validation"); A.append(textRow("Min characters", input.getAttribute("minlength"), attr(input, "minlength"), "None"), textRow("Max characters", input.getAttribute("maxlength"), attr(input, "maxlength"), "None")); p.append(A); }
+      if (kind === "number") { const A = sec("Validation"); A.append(textRow("Min value", input.getAttribute("min"), attr(input, "min"), "None"), textRow("Max value", input.getAttribute("max"), attr(input, "max"), "None")); p.append(A); }
+      if (kind === "radio" || kind === "select") jumpsSec(p, q, input);
+      widthSec(b, input, pickTarget);
+    });
+    // The whole question keeps its style in a row of its own; a part of it (a choice, its label) shows Style open.
+    if (pickTarget !== q) return "";
+    fold(p, "style", P.style, "Style", "", (b) => quickStyle(b, pickTarget));
+    return "question";
   }
+  /**
+   * A row that shows its value and opens in place (docs/forms-redesign-plan.md B6). Open rows stay open as the panel
+   * draws again after each change.
+   */
+  function fold(p, id, icon, label, value, build) {
+    const open = S.folds.has(id);
+    const head = h("button", { type: "button", class: "frow", "aria-expanded": String(open), "data-fold": id, onclick: () => { if (open) S.folds.delete(id); else S.folds.add(id); panel(); } }, h("i", { html: SVG(icon, 14) }), h("span", { class: "fl", text: label }), h("span", { class: "fv", text: value || "" }), h("span", { class: "fc", html: SVG(P.chev, 12) }));
+    const box = h("div", { class: `fx${open ? " open" : ""}` }, head);
+    if (open) { const b = h("div", { class: "fbody" }); build(b); box.append(b); }
+    p.append(box);
+  }
+  /** A setting with its name over it, full width (the question's words, its type). */
+  const stackRow = (label, ctl) => h("div", { class: "stack" }, h("span", { class: "slbl", text: label }), ctl);
+  const textBox = (label, value, set) => { const i = h("input", { class: "in", "aria-label": label }); i.value = value || ""; i.addEventListener("change", () => { snap(); set(i.value.trim()); commit(); }); i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }); return i; };
   /** A list kept in one setting ("Value::Words|Other"): a ranking's options, a grid's rows and columns. */
   function listSec(p, bl, attr, title) {
     const read = () => String(bl.getAttribute(attr) || "").split("|").map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf("::"); return i > 0 ? { value: x.slice(0, i), label: x.slice(i + 2) } : { value: x, label: x }; });
@@ -2750,13 +3270,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     api.pictures().then((list) => { if (!alive) return; for (const pic of list) grid.append(h("button", { "aria-label": pic.name || "Photo", "aria-pressed": String(pic.url === current || small(pic) === current), onclick: () => choose(pic) }, h("img", { src: small(pic), alt: "", loading: "lazy" }))); }, () => toast("Couldn't load your photos. Try again."));
     return grid;
   }
-  /** One question at a time: each question on its own screen, with Enter, letter keys and single picks moving on. */
-  function oneSec(p) {
-    const f = src.querySelector("form");
-    if (!f) return;
-    const on = f.hasAttribute("data-cl-one");
-    p.append(h("div", { class: "sec" }, h("h4", { text: "Layout" }), h("div", { class: "row2" }, h("span", { class: "lbl", text: "One question at a time" }), h("div", {}, h("button", { class: "sw", role: "switch", "aria-checked": String(on), "aria-label": "One question at a time", onclick: () => { snap(); on ? f.removeAttribute("data-cl-one") : f.setAttribute("data-cl-one", ""); commit(); panel(); } })))));
-  }
   /** Photo: the screen in view's photo from the library or an upload, where it goes, the spot kept in view, its words. */
   function photoSec(p, screen) {
     const el = screen || screenEl();
@@ -2769,7 +3282,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const acts = h("div", { class: "phacts" }, h("button", { class: "pill", "aria-expanded": String(!!S.photoLib), html: `${SVG(P.image, 14)}<span>${url ? "Change photo" : "Add photo"}</span>`, onclick: () => { S.photoLib = !S.photoLib; panel(); } }));
     if (url) acts.append(h("button", { class: "ib", "data-tip": "Remove photo", "aria-label": "Remove photo", html: SVG(P.del, 14), onclick: () => set([["data-cl-media", ""], ["data-cl-sizes", ""], ["data-cl-layout", ""], ["data-cl-focus", ""], ["data-cl-alt", ""]]) }));
     Ph.append(acts);
-    if (S.photoLib) Ph.append(photoGrid(url, (pic) => { S.photoLib = false; set([["data-cl-media", pic.url], ["data-cl-sizes", (pic.sizes || []).join(",")], ["data-cl-layout", el.getAttribute("data-cl-layout") || (page ? "top" : el.hasAttribute("data-cl-cover") ? "left" : "behind")]]); }));
+    if (S.photoLib) Ph.append(photoGrid(url, (pic) => {
+      const side = S.photoSide; S.photoLib = false; S.photoSide = false;
+      let lay = el.getAttribute("data-cl-layout") || (page ? "top" : el.hasAttribute("data-cl-cover") ? "left" : "behind");
+      if (side) lay = "left";
+      set([["data-cl-media", pic.url], ["data-cl-sizes", (pic.sizes || []).join(",")], ["data-cl-layout", lay]]);
+    }));
     if (url) {
       const lay = el.getAttribute("data-cl-layout") || "";
       const opts = [["left", "Left"], ["right", "Right"], ["top", "Top"], ...(page ? [] : [["behind", "Behind"]])];
@@ -2807,44 +3325,88 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   /** Rule changes made by Advanced, so Reset can take them all out at once. */
   const ADV = [[".page .form-card", ["max-width", "background", "box-shadow", "border", "padding"]], [":root", ["--brand-card-radius", "--brand-radius", "--brand-btn-radius", "--brand-field", "--brand-bw"]], ["h1.heading", ["font-size"]], [".label", ["font-weight", "font-size"]], [".field", ["border-color", "border-width", "border-radius", "padding-inline"]], [".choice", ["border-color", "background", "min-height"]], [".page .choices", ["gap"]], [".btn", ["min-height", "padding", "width", "font-size"]]];
+  /** Picture sizes on the Design tab (docs/forms-redesign-plan.md B7): looks shown, and swatches offered. */
+  const LOOKS_SHOWN = 5;
+  const SWATCHES_SHOWN = 8;
+  const BRAND_SWATCHES = 3;
+  /** Corners for the whole form: fields, buttons and the card, as Square, Soft (the theme's own) or Round. */
+  const CORNERS = [["square", "Square", [["--brand-radius", "2px"], ["--brand-btn-radius", "2px"], ["--brand-card-radius", "4px"]]], ["soft", "Soft", [["--brand-radius", ""], ["--brand-btn-radius", ""], ["--brand-card-radius", ""]]], ["round", "Round", [["--brand-radius", "14px"], ["--brand-btn-radius", "999px"], ["--brand-card-radius", "24px"]]]];
+  const SWATCH_COLORS = [["#111111", "black"], ["#1e6bf0", "blue"], ["#0c8c5e", "green"], ["#5429d6", "violet"], ["#d9480f", "orange"], ["#c2255c", "pink"]];
+  /**
+   * The Design tab (docs/forms-redesign-plan.md B7): Look as small pictures (your brand first, five styles, All 18
+   * opens the gallery), Layout as three pictures, the button and accent color, Font, Corners, Progress bar and Logo;
+   * Background, Custom CSS and More styling fold away. Every change goes into the form's own CSS, over the theme.
+   */
   function designSec(p) {
     if (!cur) return;
     const D = h("div", { class: "sec dsec" });
-    S.dlevel ||= "basic";
-    D.append(h("div", { class: "seg", role: "group", "aria-label": "Styling" }, ...[["basic", "Basic"], ["advanced", "Advanced"]].map(([v, t]) => h("button", { "aria-pressed": String(S.dlevel === v), text: t, onclick: () => { S.dlevel = v; panel(); } }))));
     const row = (label, ctl) => h("div", { class: "row2" }, h("span", { class: "lbl", text: label }), ctl);
     const segOf = choice;
     const sw = (label, on, fn) => h("div", {}, h("button", { class: "sw", role: "switch", "aria-checked": String(on), "aria-label": label, onclick: fn }));
-    if (S.dlevel === "basic") {
-      D.append(
-        row("Background", varColor("Background", ":root", "--brand-bg", ".page .form-card|.page|.cl-root", "backgroundColor")),
+    const head = (t) => h("span", { class: "slbl", text: t });
+    // Button and accent: the brand's own colors first, then a few that read on white.
+    const now = ruleGet(":root", "--brand-primary");
+    const shownNow = hexOf(shown(".btn", "backgroundColor"));
+    const sws = h("div", { class: "swatches", role: "group", "aria-label": "Button and accent" });
+    const offered = [...brandColors().filter(([, hex]) => hex.startsWith("#")).slice(0, BRAND_SWATCHES).map(([, hex, nm]) => [hex, nm]), ...SWATCH_COLORS].filter(([hex], i, all) => all.findIndex(([x]) => x.toLowerCase() === hex.toLowerCase()) === i).slice(0, SWATCHES_SHOWN);
+    // Reads "#1e6bf0" and "#fff" (as "#ffffff") for their brightness; rejects "blue". Try it at https://regex101.com/
+    const lum = (raw) => { const hex = /^#[0-9a-f]{3}$/i.test(raw) ? `#${[...raw.slice(1)].map((c) => c + c).join("")}` : raw; const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(hex); return m ? (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) / 255 : 0; };
+    const setAccent = (hex) => ruleSet(":root", [["--brand-primary", hex], ["--brand-on-primary", hex ? (lum(hex) > 0.6 ? "#111111" : "#ffffff") : ""]]);
+    offered.forEach(([hex, nm]) => sws.append(h("button", { type: "button", class: "swc", "aria-label": nm, "data-tip": nm, "aria-pressed": String((now || shownNow).toLowerCase() === hex.toLowerCase()), style: `background:${hex}`, onclick: () => setAccent(hex) })));
+    const more = h("button", { type: "button", class: "swc add", "aria-label": "Another color", "data-tip": "Another color", html: SVG(P.plus, 13) });
+    more.onclick = () => {
+      const hx = h("input", { class: "in", placeholder: "#hex", value: now, "aria-label": "Button and accent value" });
+      hx.addEventListener("keydown", (e) => { if (e.key === "Enter") { closeMenu(); setAccent(hx.value.trim()); } });
+      openMenu(more, [h("div", { style: "padding:8px;display:flex;gap:6px" }, hx, h("button", { class: "pill", text: "Reset", onclick: () => { closeMenu(); setAccent(""); } }))]);
+      setTimeout(() => hx.focus(), 0);
+    };
+    sws.append(more);
+    D.append(h("div", { class: "stack" }, head("Button and accent"), sws));
+    const font = (/^"([^"]+)"/.exec(ruleGet(":root", "--brand-font")) || [])[1] || "";
+    D.append(row("Font", pick(FONTS.find(([v]) => v === font)?.[1] || font, FONTS.map(([v, t]) => [t, () => setFont(v), v === font]), "Font")));
+    const r0 = ruleGet(":root", "--brand-radius");
+    const corner = (CORNERS.find(([, , vals]) => vals[0][1] === r0) || CORNERS[1])[0];
+    D.append(row("Corners", h("div", { class: "seg", role: "group", "aria-label": "Corners" }, ...CORNERS.map(([v, t, vals]) => h("button", { "aria-pressed": String(v === corner), text: t, onclick: () => ruleSet(":root", vals) })))));
+    const steps = stepsIn(src);
+    if (steps.length > 1) {
+      const bar = src.querySelector("[data-cl-progress]");
+      const on = !!bar && !bar.hasAttribute("hidden");
+      D.append(row("Progress bar", sw("Progress bar", on, () => {
+        snap();
+        if (bar) on ? bar.setAttribute("hidden", "") : bar.removeAttribute("hidden");
+        else { const b2 = clean('<div class="bar" data-cl-progress><i></i></div>').firstElementChild; [b2, ...b2.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq))); steps[0].before(b2); }
+        commit();
+      })));
+    }
+    const logoOff = ruleGet(".page .logo", "display") === "none";
+    D.append(row("Logo", sw("Logo", !logoOff, () => ruleSet(".page .logo", [["display", logoOff ? "" : "none"]]))));
+    p.append(D);
+    const bgNow = ruleGet(":root", "--brand-bg");
+    const shot = screenEl()?.getAttribute("data-cl-media");
+    let bgWords = "Theme";
+    if (shot) bgWords = "Photo";
+    else if (bgNow) bgWords = bgNow;
+    fold(p, "dbg", P.image, "Background", bgWords, (b) => {
+      b.append(row("Color", varColor("Background", ":root", "--brand-bg", ".page .form-card|.page|.cl-root", "backgroundColor")));
+      photoSec(b);
+    });
+    fold(p, "dcss", P.code, "Custom CSS", "", (b) => {
+      const box = h("textarea", { class: "in code", rows: "10", spellcheck: "false", "aria-label": "Custom CSS" });
+      box.value = body().css || "";
+      b.append(box, h("div", {}, h("button", { class: "pill", text: "Apply", onclick: () => { if (box.value === body().css) return; snap(); body().css = box.value; changed(); draw(); refresh(); } })));
+    });
+    fold(p, "dmore", P.style, "More styling", "", (b) => {
+      const M = h("div", { class: "sec" });
+      M.append(
         row("Questions", varColor("Questions", ":root", "--brand-text", ".label|.heading", "color")),
         row("Answers", varColor("Answers", ".field", "color", ".field|.choice", "color")),
-        row("Buttons", varColor("Buttons", ":root", "--brand-primary", ".btn", "backgroundColor")),
         row("Button text", varColor("Button text", ":root", "--brand-on-primary", ".btn", "color")),
       );
+      const D = M;
       const al = ruleGet(".page .form-card", "text-align") || "left";
       D.append(row("Alignment", segOf("Alignment", [["left", "Left"], ["center", "Center"]], al, (v) => { snap(); const r = rules(); const put = (sel, pairs) => { r[sel] = r[sel] || {}; for (const [k, x] of pairs) { if (!x) delete r[sel][k]; else r[sel][k] = x; } if (!Object.keys(r[sel]).length) delete r[sel]; }; const c = v === "center"; put(".page .form-card", [["text-align", c ? "center" : ""]]); put(".page .nav", [["justify-content", c ? "center" : ""]]); put(".page .choices", [["justify-items", c ? "center" : ""]]); writeRules(r); commit(); })));
-      const font = (/^"([^"]+)"/.exec(ruleGet(":root", "--brand-font")) || [])[1] || "";
-      D.append(row("Font", pick(FONTS.find(([v]) => v === font)?.[1] || font, FONTS.map(([v, t]) => [t, () => setFont(v), v === font]))));
       const fs = ruleGet(".page.page", "font-size");
       D.append(row("Font size", segOf("Font size", [["14px", "Small"], ["", "Medium"], ["17px", "Large"]], fs, (v) => ruleSet(".page.page", [["font-size", v]]))));
-      const logoOff = ruleGet(".page .logo", "display") === "none";
-      D.append(row("Logo", sw("Logo", !logoOff, () => ruleSet(".page .logo", [["display", logoOff ? "" : "none"]]))));
-      const square = ruleGet(":root", "--brand-radius") === "2px";
-      D.append(row("Round corners", sw("Round corners", !square, () => ruleSet(":root", [["--brand-radius", square ? "" : "2px"], ["--brand-btn-radius", square ? "" : "2px"], ["--brand-card-radius", square ? "" : "4px"]]))));
-      const steps = stepsIn(src);
-      if (steps.length > 1) {
-        const bar = src.querySelector("[data-cl-progress]");
-        const on = !!bar && !bar.hasAttribute("hidden");
-        D.append(row("Progress bar", sw("Progress bar", on, () => {
-          snap();
-          if (bar) on ? bar.setAttribute("hidden", "") : bar.removeAttribute("hidden");
-          else { const b2 = clean('<div class="bar" data-cl-progress><i></i></div>').firstElementChild; [b2, ...b2.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq))); steps[0].before(b2); }
-          commit();
-        })));
-      }
-    } else {
       const group = (id, title, build) => {
         const open = S.dopen === id;
         const g = h("div", { class: "agroup" }, h("button", { class: "ahead", "aria-expanded": String(open), onclick: () => { S.dopen = open ? "" : id; panel(); } }, h("span", { text: title }), h("span", { html: SVG(open ? P.up : P.down, 13) })));
@@ -2891,8 +3453,35 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         }),
         h("button", { class: "pill resetadv", text: "Reset advanced settings", onclick: () => { snap(); const r = rules(); for (const [sel, props] of ADV) { if (!r[sel]) continue; for (const k of props) delete r[sel][k]; if (!Object.keys(r[sel]).length) delete r[sel]; } writeRules(r); commit(); toast("Advanced settings reset"); } }),
       );
-    }
-    p.append(D);
+      b.append(M);
+    });
+  }
+  /** Layout as three pictures: all the questions at once, one at a time, or a picture beside the questions. */
+  function layoutSec(p) {
+    const f = src.querySelector("form");
+    if (!f) return;
+    const one = f.hasAttribute("data-cl-one");
+    const scr = screenEl();
+    const lay = scr?.getAttribute("data-cl-media") ? scr.getAttribute("data-cl-layout") || "" : "";
+    const side = !one && (lay === "left" || lay === "right");
+    let nowIs = "all";
+    if (one) nowIs = "one";
+    else if (side) nowIs = "side";
+    const set = (v) => {
+      if (v === nowIs) return;
+      if (v === "side" && !scr?.getAttribute("data-cl-media")) { S.photoSide = true; S.photoLib = true; S.folds.add("dbg"); panel(); return; }
+      snap();
+      if (v === "one") f.setAttribute("data-cl-one", ""); else f.removeAttribute("data-cl-one");
+      if (v === "side") scr.setAttribute("data-cl-layout", "left");
+      else if (side) scr.setAttribute("data-cl-layout", "top");
+      commit(); panel();
+    };
+    const pic = (v, label, aria, parts) => h("button", { type: "button", class: "lay", "aria-pressed": String(v === nowIs), "aria-label": aria, onclick: () => set(v) }, h("span", { class: `lp ${v}`, "aria-hidden": "true", html: parts }), h("span", { class: "lt", text: label }));
+    const bars = (n) => Array.from({ length: n }, () => "<i></i>").join("");
+    p.append(h("div", { class: "sec" }, h("span", { class: "slbl", text: "Layout" }), h("div", { class: "lays" },
+      pic("all", "All at once", "All questions at once", bars(3)),
+      pic("one", "One at a time", "One question at a time", "<i></i><u></u>"),
+      pic("side", "Picture side", "Picture beside the questions", `<b></b><span>${bars(2)}</span>`))));
   }
   /** A look's colors for its preview: a style's own, or what a brand's CSS sets. */
   const varOf = (css, k) => (new RegExp(`--brand-${k}\\s*:\\s*([^;}]+)`).exec(css || "") || [])[1]?.trim();
@@ -2907,11 +3496,17 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function themeCard(p) {
     if (!cur) return;
     const b = brandOf(cur);
-    const lk = lookOf(b);
-    const prev = b ? h("span", { class: "tprev", "aria-hidden": "true", style: `background:${lk.page}` }, h("i", { style: `background:${lk.text};width:70%` }), h("i", { style: `background:${lk.text};width:45%;opacity:.45` }), h("u", { style: `background:${lk.accent}` })) : h("span", { class: "tprev none", "aria-hidden": "true" });
-    const sec = h("div", { class: "sec themesec" }, h("div", { class: "tcard2", id: "themeCard" }, prev,
-      h("span", { class: "tmeta" }, h("b", { text: b ? (b.style ? b.name.replace(/ style$/, "") : b.name) : loaded ? "No theme yet" : "Loading brands" }), h("small", { text: b ? (b.style ? "Style" : "Your brand") : "Pick your brand or a style" })),
-      h("button", { class: "pill", id: "themeChange", text: b ? "Change" : "Pick", onclick: themeGallery })));
+    const pic = (lk) => h("span", { class: "lkp", "aria-hidden": "true", style: `background:${lk.page}` }, h("span", { class: "lkc", style: `background:${lk.bg}` }, h("i", { style: `background:${lk.text}` }), h("i", { style: `background:${lk.text};opacity:.35` }), h("u", { style: `background:${lk.accent};border-radius:${Math.min(lk.r, 6)}px` })));
+    const tile = (name, on, lk, fn) => h("button", { type: "button", class: "lkt", "aria-pressed": String(on), "aria-label": `${name} theme`, onclick: fn }, pic(lk), h("span", { class: "lkn", text: name }));
+    const grid = h("div", { class: "lks", id: "themeCard" });
+    // Your brand first (the one in use, else the workspace's first), then five styles, the one in use among them.
+    const mine = (b && !b.style && b) || brands[0];
+    if (mine) grid.append(tile(mine.name, !body().style && cur.brandId === mine.id, lookOf(mine), () => useBrand(mine.id)));
+    const using = THEMES.find((t) => t.id === body().style);
+    const five = THEMES.slice(0, LOOKS_SHOWN);
+    if (using && !five.includes(using)) five[LOOKS_SHOWN - 1] = using;
+    five.forEach((th) => grid.append(tile(th.name, body().style === th.id, lookOf({ style: th.id }), () => useStyle(th.id))));
+    const sec = h("div", { class: "sec themesec" }, h("div", { class: "shead" }, h("span", { class: "slbl", text: "Look" }), h("button", { type: "button", class: "lnk", id: "themeChange", text: `All ${THEMES.length}`, onclick: themeGallery })), grid);
     if (b?.profile) {
       const pb = h("button", { class: "profile", id: "themeProfile", "aria-haspopup": "menu", "aria-label": "Industry, country and language" }, h("span", { text: profileWords(b.profile) }), h("span", { html: SVG(P.chev, 12), style: "display:inline-flex;color:var(--muted)" }));
       pb.onclick = () => profileMenu(pb);
@@ -2972,9 +3567,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   /** Design: the brand or theme, Basic or Advanced, the background picture and one question at a time. */
   function designPanel(p) {
     themeCard(p);
+    layoutSec(p);
     designSec(p);
-    photoSec(p);
-    oneSec(p);
   }
   function formSettings(p) {
     // Hidden values from the link: ?utm_source=… or ?ref=… kept with each fill.
@@ -3158,12 +3752,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function snap() { const s = H(); s.past.push(state()); if (s.past.length > 80) s.past.shift(); s.future.length = 0; buttons(); }
   function restore(x) { if (x.look) { const l = JSON.parse(x.look); cur.brandId = l.b; if (l.s) { body().style = l.s; body().styleCss = l.c; } else { delete body().style; delete body().styleCss; } brandUi(); renderLog(); } body().css = x.css; body().after = JSON.parse(x.after); if (x.langs) { const l = JSON.parse(x.langs); body().langs = l.langs; body().langFrom = l.from; if (S.lang && !l.langs[S.lang]) S.lang = ""; } setSource(x.html); body().html = x.html; S.sel = null; changed(); draw(); refresh(); }
   // What Undo or Redo brings back stays as it was: the form check doesn't tune it again (runCheck).
-  function undo() { const s = H(); if (!s.past.length) return; tuneOff = true; s.future.push(state()); restore(s.past.pop()); }
-  function redo() { const s = H(); if (!s.future.length) return; tuneOff = true; s.past.push(state()); restore(s.future.pop()); }
+  function undo() { const s = H(); if (!s.past.length) return; clearMarks(); tuneOff = true; s.future.push(state()); restore(s.past.pop()); }
+  function redo() { const s = H(); if (!s.future.length) return; clearMarks(); tuneOff = true; s.past.push(state()); restore(s.future.pop()); }
   /** Undo and redo live in the page's header: it reads canUndo and canRedo from the state. */
   function buttons() { emit(); }
   function changed() { langUi(); if (cur.state === "live") cur.state = "changed"; if (cur.state === "new" && built()) cur.state = "draft"; S.pubMsg = ""; pubUi(); buttons(); save(); }
-  function commit() { compileJumps(); syncPipes(); syncQuiz(); body().html = sourceHtml(); changed(); draw(); refresh(); }
+  function commit() { clearMarks(); compileJumps(); syncPipes(); syncQuiz(); body().html = sourceHtml(); changed(); draw(); refresh(); }
   /** A quiz's score adds up every quiz question on the form. */
   function syncQuiz() {
     const scores = src.querySelectorAll('[data-cl-field="calc"][data-cl-quiz]');
@@ -3223,26 +3817,61 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   $("chatTab").onclick = () => setSide("ai");
   $("lastOpen").onclick = () => setSide("ai");
   // Add field: the fields list opens over the form, and closes once one is added or dragged out.
-  function addsOpen(on) {
-    $("adds").hidden = !on;
+  // Add a question opens where it was asked for (a + on the form, Add question in the pages, "/" on a pick), and closes
+  // once one is added or dragged out. `where` is the spot the question goes.
+  function addsOpen(on, anchor, where) {
+    const box = $("adds");
+    box.hidden = !on;
     $("addFieldBtn").setAttribute("aria-expanded", String(on));
-    if (on) { addsUi(); requestAnimationFrame(() => $("addQ").focus()); }
+    if (!on) { S.addAt = null; return; }
+    S.addAt = where || null;
+    $("addQ").value = "";
+    S.addAll = false;
+    addsUi();
+    const mid = $("mid").getBoundingClientRect();
+    const a = anchor?.getBoundingClientRect?.();
+    const inside = a && a.left >= mid.left && a.right <= mid.right;
+    const w = Math.min(ADD_WIDTH, mid.width - ADD_EDGE * 2);
+    const left = inside ? Math.min(Math.max(ADD_EDGE, a.left + a.width / 2 - mid.left - w / 2), mid.width - w - ADD_EDGE) : ADD_EDGE;
+    const below = inside ? a.bottom - mid.top + ADD_EDGE / 2 : $("bar").offsetHeight + ADD_EDGE / 2;
+    const roomBelow = mid.height - below - ADD_EDGE;
+    const roomAbove = inside ? a.top - mid.top - ADD_EDGE * 2 : 0;
+    box.style.width = `${w}px`;
+    box.style.left = `${left}px`;
+    box.style.maxHeight = "";
+    // Under the spot when it fits (or has the more room), else above it, never over the spot, always inside the column.
+    const tall = Math.min(box.scrollHeight, mid.height - ADD_EDGE * 2);
+    if (!inside) box.style.top = `${Math.max(ADD_EDGE, Math.min(below, mid.height - tall - ADD_EDGE))}px`;
+    else if (roomBelow >= tall || roomBelow >= roomAbove) { box.style.top = `${below}px`; box.style.maxHeight = `${Math.max(ADD_MIN, roomBelow)}px`; }
+    else { const h2 = Math.min(tall, roomAbove); box.style.top = `${Math.max(ADD_EDGE, a.top - mid.top - h2 - ADD_EDGE / 2)}px`; box.style.maxHeight = `${Math.max(ADD_MIN, h2)}px`; }
+    requestAnimationFrame(() => $("addQ").focus());
   }
   $("addFieldBtn").onclick = () => addsOpen($("adds").hidden);
   listen(document, "pointerdown", (e) => { if ($("adds").hidden) return; const path = e.composedPath(); if (!path.includes($("adds")) && !path.includes($("addFieldBtn")) && !path.some((x) => x?.hasAttribute?.("data-adds"))) addsOpen(false); });
   listen(document, "keydown", (e) => { if (e.key === "Escape" && !$("adds").hidden) addsOpen(false); });
   // Design: the right panel shows the form's look (theme, Basic, Advanced) until something is picked.
-  $("designBtn").onclick = () => { S.design = !S.design; if (S.design) { S.sel = null; overlay(); } panel(); stepUi(); };
+  // Design is the panel's second tab: the form's look, with the pick kept on the form. The first tab goes back to it.
+  $("designBtn").onclick = () => { S.design = true; panel(); stepUi(); };
+  $("questionTab").onclick = () => { S.design = false; panel(); stepUi(); };
   // Logic: the form's flow in place of the form, and the step picked on the right (jumps, or the Ending's routing).
   $("logicBtn").onclick = () => { S.logic = !S.logic; S.design = false; if (S.logic && S.lsel === undefined) S.lsel = S.view === "all" ? 0 : S.view; S.sel = null; overlay(); setMode("edit"); };
   function leaveLogic() { S.logic = false; S.sel = null; overlay(); setMode("edit"); }
   $("logicBack").onclick = leaveLogic;
   listen(document, "keydown", (e) => { if (e.key === "Escape" && S.logic && S.mode === "edit" && !menuEl && $("adds").hidden) leaveLogic(); });
+  /** Room around the Logic map's wires: how far a skip bends out beside the pages, and the curve of a wire. */
+  const WIRE_OUT = 36;
+  const WIRE_BEND = 0.5;
+  /**
+   * Logic as a map (docs/forms-redesign-plan.md B8): pages as cards with their rules inside, wires to the next page,
+   * to the page a rule skips to, to the Ending and from its rules to meetings; a page or meeting no path reaches says
+   * so. The side reads the picked rule as a sentence, and Test it shows where an answer ends up.
+   */
   function logicUi() {
     const on = !!S.logic && S.mode === "edit" && built();
     $("logicView").hidden = !on;
+    $("mid").classList.toggle("inlogic", on);
     $("logicBtn").setAttribute("aria-pressed", String(on));
-    $("addFieldBtn").hidden = on; $("designBtn").hidden = on;
+    $("addFieldBtn").hidden = on;
     // In Logic, one way back: Back to form in Logic's place (Esc does the same).
     $("logicBtn").hidden = on; $("logicBack").hidden = !on;
     if (S.mode === "edit") { $("canvas").hidden = on; $("panel").hidden = on || S.side === "ai" || !built(); }
@@ -3250,42 +3879,175 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const steps = stepsIn(src), cover = src.querySelector("[data-cl-cover]"), thanks = src.querySelector("[data-cl-thanks]");
     if (S.lsel === "cover" && !cover) S.lsel = 0;
     if (typeof S.lsel === "number" && S.lsel >= Math.max(1, steps.length)) S.lsel = 0;
+    const flowMap = logicMap(steps);
     const g = $("lgraph"); g.innerHTML = "";
-    const label = (q, c) => (q.querySelector("legend,label,.label")?.textContent || nameIn(c) || "").replace(/\s+/g, " ").replace(/\*$/, "").trim();
-    const chipsOf = (st, i) => {
-      const out = [];
+    const a = body().after;
+    const routes = a?.kind === "meeting" && (!a.tool || a.tool === "claritia") && isRouting(a) ? (a.routes || []).map(cleanRoute).filter(Boolean) : null;
+    const qs = cleanPage(sourceHtml()).questions;
+    const qOf2 = (n) => qs.find((x) => x.name === n);
+    const fl = (f) => PAST_ROUTES.find((x) => x.field === f)?.label || qOf2(f)?.label || f;
+    const mName = (id) => MEETINGS.find((m) => m.id === id)?.name || "A meeting";
+    // The meetings the Ending books: each rule's, and Otherwise's; a rule an earlier one always catches never runs.
+    const never = routes ? new Set(neverRuns(routes, qs)) : new Set();
+    const meetIds = a?.kind === "meeting" && (!a.tool || a.tool === "claritia") ? [...new Set([...(routes || []).map((r) => r.meeting), a.meeting].filter(Boolean))] : [];
+    const meetLive = (id) => id === a.meeting || (routes || []).some((r, i) => r.meeting === id && !never.has(i));
+    const pageCount = Math.max(1, steps.length);
+    g.append(h("div", { class: "lhead" }, h("b", { text: "Paths" }), h("span", { class: "lmeta", text: `${pageCount} ${pageCount === 1 ? "page" : "pages"}${meetIds.length ? `, ${meetIds.length} ${meetIds.length === 1 ? "meeting" : "meetings"}` : ""}` }), h("span", { class: "spacer" }),
+      h("button", { type: "button", class: "pill", id: "logicAddRule", html: `${SVG(P.plus, 14)}<span>Add rule</span>`, onclick: () => addRule(typeof S.lsel === "number" ? S.lsel : 0) }),
+      h("button", { type: "button", class: "pill ghost", id: "logicAsk", html: `${SPARK(14)}<span>Ask Tia</span>`, onclick: () => { leaveLogic(); setSide("ai"); $("askIn").value = "Add a rule: "; $("askIn").focus(); } })));
+    const canvas = h("div", { class: "lcanvas", id: "lcanvas" });
+    const pagesCol = h("div", { class: "lcolm pages" }), endCol = h("div", { class: "lcolm ends" }), meetCol = h("div", { class: "lcolm meets" });
+    const wires = [];
+    const card = (v, icon, name, sub, extra) => {
+      const c = h("div", { class: `lcard${S.lsel === v ? " on" : ""}`, "data-node": String(v) }, h("button", { type: "button", class: `lnode${v === "thanks" ? " end" : ""}`, "aria-pressed": String(S.lsel === v), onclick: () => { S.lsel = v; S.lrule = null; if (v !== "meet") S.view = v; endUi(); stepUi(); } }, h("i", { html: SVG(icon, 14) }), h("span", { class: "lnm" }, h("b", { text: name }), sub ? h("small", { text: sub }) : null)));
+      extra?.(c);
+      return c;
+    };
+    const dead = (c) => c.append(h("p", { class: "ldead", html: `${SVG(P.warn, 13)}<span>No path leads here</span>` }));
+    if (cover) pagesCol.append(card("cover", P.play, "Welcome", "Everyone starts here"));
+    const pageList = steps.length ? steps : [null];
+    pageList.forEach((st, i) => {
+      const n = st ? questionsIn(st).length : questionsIn(src).length;
+      const rs = flowMap.rules[i] || [];
+      pagesCol.append(card(i, P.qtext, st ? stepName(st, i) : "Page 1", `${n} ${n === 1 ? "question" : "questions"}`, (c) => {
+        rs.forEach((r) => {
+          const row = h("button", { type: "button", class: `lrule${S.lrule?.key === r.key && S.lsel === i ? " on" : ""}`, "data-rule": r.key, onclick: () => { S.lsel = i; S.lrule = { key: r.key }; S.view = i; endUi(); stepUi(); } }, h("span", { class: "lw", text: `${r.label} is ${r.words.join(", ")}` }), h("span", { class: "lto", html: `${SVG(P.arrow, 11)}<span></span>` }));
+          row.querySelector(".lto span").textContent = r.toName;
+          c.append(row);
+          wires.push({ from: row, to: () => pagesCol.querySelector(`[data-node="${r.to}"]`), skip: true, on: S.lrule?.key === r.key });
+        });
+        if (rs.length && !flowMap.blocks.has(i)) c.append(h("div", { class: "lrule other" }, h("span", { class: "lw", text: "Otherwise" }), h("span", { class: "lto", text: i < steps.length - 1 ? stepName(steps[i + 1], i + 1) : "Ending" })));
+        if (!flowMap.reach.has(i)) dead(c);
+      }));
+      if (i < pageList.length - 1 && !flowMap.blocks.has(i)) wires.push({ from: () => pagesCol.querySelector(`[data-node="${i}"]`), to: () => pagesCol.querySelector(`[data-node="${i + 1}"]`), down: true });
+    });
+    // The Ending, with a Team meeting's rules in order and Otherwise.
+    const endSub = { thanks: "Thank-you page", page: "Redirect", meeting: routes ? "Team meeting" : "Booking page" }[a?.kind] || "";
+    endCol.append(card("thanks", P.check, thanks ? endKindName() : "Ending", endSub === endKindName() ? "" : endSub, (c) => {
+      (routes || []).forEach((r, i) => {
+        const row = h("div", { class: `lrule${never.has(i) ? " never" : ""}` }, h("span", { class: "lw", text: `${i + 1}. ${r.name || `Rule ${i + 1}`}: ${ruleWords(r, qOf2, fl)}` }), h("span", { class: "lto", text: mName(r.meeting) }));
+        c.append(row);
+        wires.push({ from: row, to: () => meetCol.querySelector(`[data-meet="${CSS.escape(r.meeting)}"]`), dashed: never.has(i) });
+      });
+      if (routes) {
+        const row = h("div", { class: "lrule other" }, h("span", { class: "lw", text: "Otherwise" }), h("span", { class: "lto", text: a.meeting ? mName(a.meeting) : "Anyone on the team" }));
+        c.append(row);
+        if (a.meeting) wires.push({ from: row, to: () => meetCol.querySelector(`[data-meet="${CSS.escape(a.meeting)}"]`) });
+      } else if (a?.kind === "meeting" && a.meeting) wires.push({ from: () => endCol.querySelector('[data-node="thanks"]'), to: () => meetCol.querySelector(`[data-meet="${CSS.escape(a.meeting)}"]`) });
+    }));
+    wires.push({ from: () => pagesCol.querySelector(`[data-node="${pageList.length - 1}"]`), to: () => endCol.querySelector('[data-node="thanks"]') });
+    meetIds.forEach((id) => {
+      const m = MEETINGS.find((x) => x.id === id);
+      const c = h("div", { class: "lcard meet", "data-meet": id }, h("div", { class: "lnode static" }, h("i", { html: SVG(P.cal, 14) }), h("span", { class: "lnm" }, h("b", { text: mName(id) }), m?.length ? h("small", { text: `${m.length} min` }) : null)));
+      if (!meetLive(id)) dead(c);
+      meetCol.append(c);
+    });
+    canvas.append(pagesCol, endCol);
+    if (meetIds.length) canvas.append(meetCol);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "lwires"); svg.setAttribute("aria-hidden", "true");
+    canvas.append(svg);
+    g.append(canvas);
+    S.wires = { svg, canvas, list: wires };
+    requestAnimationFrame(drawWires);
+    logicSide(steps, flowMap, routes, qs);
+  }
+  /** The map's wires, drawn once its cards are laid out (and again when the window changes size). */
+  function drawWires() {
+    const w = S.wires;
+    if (!w || !w.canvas.isConnected) return;
+    const base = w.canvas.getBoundingClientRect();
+    w.svg.setAttribute("width", String(w.canvas.scrollWidth)); w.svg.setAttribute("height", String(w.canvas.scrollHeight));
+    const get = (x) => (typeof x === "function" ? x() : x);
+    w.svg.innerHTML = w.list.map((e) => {
+      const f = get(e.from)?.getBoundingClientRect(), t = get(e.to)?.getBoundingClientRect();
+      if (!f || !t) return "";
+      const fx = f.left - base.left, fy = f.top - base.top, tx = t.left - base.left, ty = t.top - base.top;
+      let d;
+      if (e.down) d = `M${fx + f.width / 2} ${fy + f.height}L${tx + t.width / 2} ${ty}`;
+      else if (e.skip) { const x1 = fx + f.width, y1 = fy + f.height / 2, x2 = tx + t.width, y2 = ty + t.height / 2, out = Math.max(x1, x2) + WIRE_OUT; d = `M${x1} ${y1}C${out} ${y1} ${out} ${y2} ${x2} ${y2}`; }
+      else { const x1 = fx + f.width, y1 = fy + f.height / 2, x2 = tx, y2 = ty + Math.min(t.height / 2, 24), mid = x1 + (x2 - x1) * WIRE_BEND; d = `M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`; }
+      return `<path d="${d}" class="${e.on ? "on" : ""}${e.dashed ? " dash" : ""}"/>`;
+    }).join("");
+  }
+  listen(window, "resize", () => { if (S.logic) drawWires(); });
+  /**
+   * The skip rules of every page, grouped as the map and the side read them (one rule per question and page it goes
+   * to, with all its answers), which pages a path reaches, and which pages never go on to the next one.
+   */
+  function logicMap(steps) {
+    const rules = steps.map((st, i) => {
+      const out = new Map();
       st.querySelectorAll("[data-cl-jump]").forEach((q) => {
         const c = q.matches(CONTROLS) ? q : q.querySelector(CONTROLS);
         if (!c) return;
-        const opts = [...q.querySelectorAll("input[value],option[value]")];
+        const name = nameIn(c), vals = answersOf(q, c);
         for (const j of readJumps(q.getAttribute("data-cl-jump"))) {
           const to = steps.findIndex((x) => x.id === j.to);
-          const ans = (opts.find((o) => o.value === j.value)?.closest("label")?.textContent || j.value).trim();
-          if (to > i) out.push(["", `If ${label(q, c)} is ${ans}, skip to ${stepName(steps[to], to)}`]);
+          if (to <= i) continue;
+          const key = `${name}|${j.to}`;
+          if (!out.has(key)) out.set(key, { key, name, q, c, to, toId: j.to, toName: stepName(steps[to], to), label: questionText(q, c), values: [], words: [] });
+          const r = out.get(key);
+          r.values.push(j.value); r.words.push(vals.find(([v]) => v === j.value)?.[1] || j.value);
         }
       });
-      const own = st.hasAttribute("data-cl-own") ? st.getAttribute("data-cl-own") : st.getAttribute("data-cl-show-if");
-      if (own) out.push(["if", ifWords(own)]);
-      return out;
-    };
-    const nodes = [...(cover ? [{ v: "cover", mark: "★", name: "Welcome" }] : []), ...(steps.length ? steps.map((st, i) => ({ v: i, mark: String(i + 1), name: stepName(st, i), chips: chipsOf(st, i) })) : [{ v: 0, mark: "1", name: "Page 1" }]), ...(thanks ? [{ v: "thanks", mark: SVG(P.check, 12), name: endKindName(), end: true }] : [])];
-    const arrow = () => h("span", { class: "larrow", "aria-hidden": "true", html: '<svg width="28" height="10" viewBox="0 0 28 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M0 5h24M20 1l4 4-4 4"/></svg>' });
-    nodes.forEach((n, i) => {
-      const col = h("div", { class: "lcol", role: "listitem" }, h("button", { class: `lnode${n.end ? " end" : ""}`, "aria-pressed": String(S.lsel === n.v), onclick: () => { S.lsel = n.v; S.view = n.v; endUi(); stepUi(); } }, h("span", { class: "n", ...(n.mark.startsWith("<") ? { html: n.mark } : { text: n.mark }) }), h("span", { text: n.name })), ...(n.chips || []).map(([cls, t]) => h("span", { class: `lchip${cls ? ` ${cls}` : ""}`, text: t })));
-      g.append(h("div", { class: "lstep" }, col, i < nodes.length - 1 ? arrow() : null));
+      return [...out.values()];
     });
-    // A Team meeting branches after the Ending: its rules in order, then Otherwise.
-    const a = body().after;
-    const routes = a?.kind === "meeting" && (!a.tool || a.tool === "claritia") && isRouting(a) ? (a.routes || []).map(cleanRoute).filter(Boolean) : null;
-    if (routes) {
-      const qs = cleanPage(sourceHtml()).questions;
-      const qOf2 = (n) => qs.find((x) => x.name === n);
-      const fl = (f) => PAST_ROUTES.find((x) => x.field === f)?.label || qOf2(f)?.label || f;
-      const mName = (id) => MEETINGS.find((m) => m.id === id)?.name || "A meeting";
-      g.append(arrow(), h("div", { class: "lroutes" }, ...routes.map((r, i) => h("div", { class: "lroute" }, h("b", { text: `${i + 1}. ${r.name || `Rule ${i + 1}`}` }), h("span", { text: `${ruleWords(r, qOf2, fl)} → ${mName(r.meeting)}` }))), h("div", { class: "lroute" }, h("b", { text: "Otherwise" }), h("span", { text: `→ ${mName(a.meeting)}` }))));
-    }
-    // The step picked.
+    // A page doesn't go on to the next one when every answer of a required question on it skips somewhere.
+    const blocks = new Set(steps.map((st, i) => {
+      const all = [...st.querySelectorAll("[data-cl-jump]")].some((q) => {
+        const c = q.matches(CONTROLS) ? q : q.querySelector(CONTROLS);
+        if (!c) return false;
+        const required = [...q.querySelectorAll(`[name="${CSS.escape(nameIn(c))}"]`), c].some((x) => x.hasAttribute("required"));
+        const jumped = new Set(readJumps(q.getAttribute("data-cl-jump")).filter((j) => steps.findIndex((x) => x.id === j.to) > i).map((j) => j.value));
+        return required && answersOf(q, c).every(([v]) => jumped.has(v));
+      });
+      return all ? i : -1;
+    }).filter((i) => i >= 0));
+    const reach = new Set([0]);
+    steps.forEach((st, i) => {
+      if (!reach.has(i)) return;
+      (rules[i] || []).forEach((r) => reach.add(r.to));
+      if (!blocks.has(i)) reach.add(i + 1);
+    });
+    return { rules, blocks, reach };
+  }
+  /** A choice question's answers, as [value, words]. */
+  const answersOf = (q, c) => (c.tagName === "SELECT" ? [...c.options].filter((o) => o.value).map((o) => [o.value, o.textContent.trim()]) : [...q.querySelectorAll(`input[name="${CSS.escape(nameIn(c))}"]`)].map((x) => [x.value, (x.closest("label")?.textContent || x.value).trim()]));
+  const questionText = (q, c) => fieldWords(q) || (q.querySelector("legend,label,.label")?.textContent || nameIn(c) || "").replace(/\s+/g, " ").replace(/\*$/, "").trim();
+  /** The choice questions on a page that a rule can read. */
+  const choiceQs = (st) => { const seen = new Set(); return [...st.querySelectorAll('input[type="radio"],select')].filter((c) => { const n = c.name; if (!n || seen.has(n)) return false; seen.add(n); return true; }).map((c) => ({ c, q: qOf(c) || c })); };
+  /**
+   * A rule changed in the sentence: the answers it had go back to the next page, and the answers it has now skip to
+   * its page. Each answer is one jump on its question (data-cl-jump), as the question's skip rules have always saved.
+   */
+  function writeRule(old, next) {
+    snap();
+    if (old) { const js = readJumps(old.q.getAttribute("data-cl-jump")).filter((j) => !(j.to === old.toId && old.values.includes(j.value))); js.length ? old.q.setAttribute("data-cl-jump", writeJumps(js)) : old.q.removeAttribute("data-cl-jump"); }
+    if (next && next.values.length) {
+      const js = readJumps(next.q.getAttribute("data-cl-jump")).filter((j) => !next.values.includes(j.value));
+      next.q.setAttribute("data-cl-jump", writeJumps([...js, ...next.values.map((value) => ({ value, to: next.toId }))]));
+      S.lrule = { key: `${nameIn(next.c)}|${next.toId}` };
+    } else S.lrule = null;
+    commit();
+  }
+  /** A new rule on a page: its first choice question's first answer with no rule yet skips to the last page. */
+  function addRule(i) {
+    const steps = stepsIn(src);
+    const st = steps[i];
+    const q0 = st && i < steps.length - 2 ? choiceQs(st)[0] : null;
+    if (!q0) return toast(steps.length < 3 ? "Rules need three pages or more" : "Add a choice question to this page first");
+    steps.forEach(stepId);
+    const used = new Set(readJumps(q0.q.getAttribute("data-cl-jump")).map((j) => j.value));
+    const free = answersOf(q0.q, q0.c).find(([v]) => !used.has(v));
+    if (!free) return toast("Every answer already has a rule");
+    S.lsel = i;
+    writeRule(null, { q: q0.q, c: q0.c, values: [free[0]], toId: steps.at(-1).id });
+  }
+  /** The side of the map: the picked page's rules as sentences, the rule picked, and Test it. */
+  function logicSide(steps, flowMap, routes, qs) {
     const box = $("lbody"); box.innerHTML = "";
+    const a = body().after;
     if (S.lsel === "thanks") {
       $("ltitle").textContent = routes ? "Team meeting" : endKindName();
       if (!routes) box.append(h("p", { class: "hint0", text: a?.kind === "meeting" ? "Everyone books the same meeting." : "Everyone sees the Ending." }), h("div", {}, h("button", { class: "pill", text: "Open the Ending", onclick: () => { S.logic = false; S.view = "thanks"; setMode("edit"); } })));
@@ -3296,15 +4058,67 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     $("ltitle").textContent = `After ${st ? stepName(st, i) : "Page 1"}`;
     // One page: nothing to skip yet, so one line and the way to a second page (Logic stays open on the new flow).
     if (!st) return void box.append(h("p", { class: "hint0", text: "Skip rules need two pages or more." }), h("div", {}, h("button", { class: "pill", id: "logicAddPage", html: `${SVG(P.plus, 13)}<span>Add page</span>`, onclick: () => addPage() })));
-    const seen = new Set();
-    st.querySelectorAll('input[type="radio"],select').forEach((c) => {
-      const n = c.name; if (!n || seen.has(n)) return; seen.add(n);
-      const q = qOf(c) || c;
-      jumpsSec(box, q, c, label(q, c));
-    });
-    if (!box.children.length) box.append(h("p", { class: "hint0", text: i >= steps.length - 2 ? "This page goes on to the next one." : "Add a choice question to this page to skip pages by answer." }));
+    steps.forEach(stepId);
+    const rs = flowMap.rules[i] || [];
+    const later = steps.map((x, k) => [x.id, stepName(x, k), k]).filter(([, , k]) => k > i + 1);
+    const nextName = i < steps.length - 1 ? stepName(steps[i + 1], i + 1) : "the Ending";
+    const picked = rs.find((r) => r.key === S.lrule?.key);
+    const qsHere = choiceQs(st);
+    if (picked) {
+      // The rule as a sentence: If [question] is [answers] go to [page]; Otherwise go to the next page.
+      const vals = answersOf(picked.q, picked.c);
+      const qBtn = pick(picked.label, qsHere.map(({ q, c }) => [questionText(q, c), () => { if (c === picked.c) return; const v0 = answersOf(q, c)[0]; writeRule(picked, { q, c, values: v0 ? [v0[0]] : [], toId: picked.toId }); }, c === picked.c]), "Question");
+      const ansBtn = h("button", { type: "button", class: "dd", "aria-label": "Answers", "aria-haspopup": "menu" }, h("span", { text: picked.words.join(", ") }), h("span", { html: SVG(P.chev, 12) }));
+      ansBtn.onclick = () => openMenu(ansBtn, vals.map(([v, t]) => {
+        const has = picked.values.includes(v);
+        return h("button", { class: "mi small", role: "menuitemcheckbox", "aria-checked": String(has), text: t, onclick: () => { closeMenu(); writeRule(picked, { q: picked.q, c: picked.c, values: has ? picked.values.filter((x) => x !== v) : [...picked.values, v], toId: picked.toId }); } });
+      }));
+      const toBtn = pick(picked.toName, later.map(([id, t]) => [t, () => writeRule(picked, { q: picked.q, c: picked.c, values: picked.values, toId: id }), id === picked.toId]), "Go to");
+      box.append(h("div", { class: "sec sent" },
+        h("div", { class: "shead" }, h("span", { class: "slbl", text: "Rule" }), h("button", { type: "button", class: "ib", "aria-label": "Delete rule", "data-tip": "Delete rule", html: SVG(P.del, 14), onclick: () => writeRule(picked, null) })),
+        h("div", { class: "srow" }, h("span", { class: "sw0", text: "If" }), qBtn, h("span", { class: "sw0", text: "is" })),
+        h("div", { class: "srow" }, ansBtn),
+        h("div", { class: "srow" }, h("span", { class: "sw0", text: "go to" }), toBtn)),
+        h("div", { class: "sec sent" }, h("span", { class: "slbl", text: "Otherwise" }), h("div", { class: "srow" }, h("span", { class: "sw0", text: "go to" }), h("span", { class: "sfix", text: nextName }))),
+        h("div", {}, h("button", { type: "button", class: "lnk", text: "All rules on this page", onclick: () => { S.lrule = null; logicUi(); } })));
+    } else {
+      const R = h("div", { class: "sec" }, h("span", { class: "slbl", text: "Rules" }));
+      rs.forEach((r) => R.append(h("button", { type: "button", class: "lsent", "data-rule": r.key, onclick: () => { S.lrule = { key: r.key }; logicUi(); } }, h("span", { text: `If ${r.label} is ${r.words.join(", ")}, go to ${r.toName}` }), h("span", { html: SVG(P.chev, 12) }))));
+      if (!rs.length) R.append(h("p", { class: "hint0", text: i >= steps.length - 2 ? "This page goes on to the next one." : qsHere.length ? "Everyone goes on to the next page." : "Add a choice question to this page to skip pages by answer." }));
+      if (i < steps.length - 2 && qsHere.length) R.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}<span>Add rule</span>`, onclick: () => addRule(i) })));
+      R.append(h("p", { class: "hint0", text: `Otherwise go to ${nextName}` }));
+      box.append(R);
+    }
+    // Test it: an answer, and the path it takes from here to the Ending (and the meeting it books).
+    if (qsHere.length) {
+      const T = h("div", { class: "sec ltest" }, h("span", { class: "slbl", text: "Test it" }));
+      const t0 = S.ltest && qsHere.find(({ c }) => nameIn(c) === S.ltest.name) ? S.ltest : { name: nameIn((picked || qsHere[0]).c), value: picked?.values[0] ?? answersOf(qsHere[0].q, qsHere[0].c)[0]?.[0] ?? "" };
+      const tq = qsHere.find(({ c }) => nameIn(c) === t0.name) || qsHere[0];
+      const tv = answersOf(tq.q, tq.c);
+      const words = tv.find(([v]) => v === t0.value)?.[1] || tv[0]?.[1] || "";
+      T.append(h("div", { class: "srow" }, pick(questionText(tq.q, tq.c), qsHere.map(({ q, c }) => [questionText(q, c), () => { S.ltest = { name: nameIn(c), value: answersOf(q, c)[0]?.[0] ?? "" }; logicUi(); }, c === tq.c]), "Test question"), pick(words, tv.map(([v, t]) => [t, () => { S.ltest = { name: t0.name, value: v }; logicUi(); }, v === t0.value]), "Test answer")));
+      T.append(h("p", { class: "lpath", id: "ltest", html: `${SVG(P.arrow, 12)}<span></span>` }));
+      T.querySelector("#ltest span").textContent = pathWords(steps, flowMap, i, t0, routes, qs);
+      box.append(T);
+    }
     const own = st.hasAttribute("data-cl-own") ? st.getAttribute("data-cl-own") : st.getAttribute("data-cl-show-if");
-    box.append(h("div", { class: "sec" }, h("h4", { text: "Display condition" }), h("p", { class: "hint0", text: own ? ifWords(own) : "Always shown" }), h("div", {}, h("button", { class: "pill", text: "Edit display condition", onclick: () => { S.logic = false; S.view = i; setMode("edit"); select(st.getAttribute("data-k")); panel(); } }))));
+    box.append(h("div", { class: "sec" }, h("span", { class: "slbl", text: "Display condition" }), h("p", { class: "hint0", text: own ? ifWords(own) : "Always shown" }), h("div", {}, h("button", { class: "pill", text: "Edit display condition", onclick: () => { S.logic = false; S.view = i; setMode("edit"); select(st.getAttribute("data-k")); } }))));
+  }
+  /** Where an answer on a page ends up: the pages it goes through, then the Ending, and the meeting it books. */
+  function pathWords(steps, flowMap, from, ans, routes, qs) {
+    const seen = [];
+    let at = from;
+    const jumped = (flowMap.rules[from] || []).find((r) => r.name === ans.name && r.values.includes(ans.value));
+    at = jumped ? jumped.to : from + 1;
+    while (at < steps.length) { seen.push(stepName(steps[at], at)); at += 1; }
+    const a = body().after;
+    let end = endKindName();
+    if (a?.kind === "meeting" && (!a.tool || a.tool === "claritia")) {
+      const id = routes ? routeMeeting(routes, a.meeting || "", { [ans.name]: ans.value }, qs) : a.meeting;
+      const m = MEETINGS.find((x) => x.id === id);
+      if (m) end = `${end} with ${m.name}`;
+    }
+    return [...seen, end].join(", then ");
   }
 
   // Ask Tia: the chat opens with the question sent; while Tia works the button stops it. With no brand or style yet,
@@ -3321,8 +4135,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   });
   $("askIn").addEventListener("focus", () => { if (!noLook() && (TH.open?.messages.length || !built())) setSide("ai"); });
   $("askIn").addEventListener("click", () => { if (noLook()) themeGallery(); });
-  function setDevice(d) { S.device = d; $("frame").className = `frame${d === "tab" ? " tablet" : d === "phone" ? " phone" : ""}`; for (const [id, v] of [["d-desk", "desk"], ["d-tab", "tab"], ["d-phone", "phone"]]) $(id).setAttribute("aria-pressed", String(d === v)); setTimeout(overlay, 340); }
-  $("d-desk").onclick = () => setDevice("desk"); $("d-tab").onclick = () => setDevice("tab"); $("d-phone").onclick = () => setDevice("phone");
+  // Desktop and phone (docs/forms-redesign-plan.md B3); the frame keeps its tablet width for a device set before.
+  function setDevice(d) { S.device = d; $("frame").classList.toggle("tablet", d === "tab"); $("frame").classList.toggle("phone", d === "phone"); for (const [id, v] of [["d-desk", "desk"], ["d-phone", "phone"]]) $(id).setAttribute("aria-pressed", String(d === v)); setTimeout(overlay, 340); }
+  $("d-desk").onclick = () => setDevice("desk"); $("d-phone").onclick = () => setDevice("phone");
 
   function showCode() { for (const [id, f] of [["c-html", "html"], ["c-css", "css"], ["c-brand", "brand"]]) $(id).setAttribute("aria-pressed", String(S.file === f)); $("codeText").value = S.file === "html" ? sourceHtml() : S.file === "css" ? body().css : brandOf(cur)?.css || ""; }
   for (const [id, f] of [["c-html", "html"], ["c-css", "css"], ["c-brand", "brand"]]) $(id).onclick = () => { S.file = f; showCode(); };
@@ -3808,8 +4623,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const b = $("langBtn");
     b.hidden = !cur || !built();
     b.classList.toggle("on", !!S.lang);
+    // Languages is an icon (docs/forms-redesign-plan.md B3): the language in view is in its name and tooltip.
     b.innerHTML = S.translating ? tiaSvg(14, true) : SVG(P.globe, 15);
-    b.append(h("span", { text: (S.lang || mainLang()).toUpperCase() }));
+    const code = (S.lang || mainLang()).toUpperCase();
+    b.setAttribute("data-lang", code);
+    b.setAttribute("aria-label", `Languages, ${code}`);
+    b.setAttribute("data-tip", `Languages (${code})`);
   }
   function langMenu() {
     const langs = Object.keys(body().langs || {});
@@ -4292,6 +5111,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (m.text) d.append(h("div", { class: "text", text: m.text }));
       if (m.status) d.append(h("div", { class: "status", text: m.status }));
       if (m.did) { const x = h("div", { class: "did", html: SVG(P.check, 13) }); x.append(h("span", { text: m.did })); d.append(x); }
+      if (m.changes?.length) d.append(h("div", { class: "chg" }, ...m.changes.map((x) => h("div", { class: `chr ${x.kind}` }, h("i", { html: SVG(x.kind === "new" ? P.plus : P.pen, 13) }), h("span", { class: "cw", text: x.was ? `${x.was} → ${x.words}` : x.words }), h("span", { class: "ck", text: x.kind === "new" ? "New" : "Changed" })))));
       if (m.ask && i === log.length - 1 && !S.busy) d.append(h("div", { class: "ask" }, h("strong", { text: m.ask.question }), h("div", { class: "chips" }, ...m.ask.options.map((o) => h("button", { class: "pill", text: o, onclick: () => send(o) })))));
       if (m.err) d.append(h("div", { class: "err", text: m.err }));
       boxEl.append(d);
@@ -4369,6 +5189,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const say = tagOf(t, "say"), ask = tagOf(t, "ask"), fh = tagOf(t, "form_html"), fc = tagOf(t, "form_css"), add = tagOf(t, "css_add"), did = tagOf(t, "did"), af = tagOf(t, "after");
     reply.text = say ? say.body.trim() : reply.text;
     const here = cur === c;
+    const beforeHtml = here && wasBuilt ? sourceHtml() : "";
     const tree0 = here ? src : clean(c.body.html);
     let changedSomething = false;
     if (fc?.closed) { c.body.css = fc.body.trim(); changedSomething = true; }
@@ -4397,7 +5218,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (fh?.closed) { stepAt = 0; done = false; }
       setSource(html);
       S.sel = null;
-      draw(); refresh(); pubUi(); buttons();
+      // What Tia added or changed is marked on the form and listed in the chat until it's kept.
+      const list = changedSomething && beforeHtml ? tiaChanges(beforeHtml, html) : [];
+      if (list.length) reply.changes = list.map(({ kind, words, was }) => ({ kind, words, ...(was ? { was } : {}) }));
+      S.marks = list.length ? { list, from: H().past.length } : null;
+      draw(); refresh(); pubUi(); buttons(); marksUi();
     }
   }
   function busyUi(b) {

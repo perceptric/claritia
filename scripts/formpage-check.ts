@@ -65,8 +65,9 @@ try {
   const action = page.locator("[data-form-action]");
   const tab = (name: string) => page.locator("header").first().getByRole("tab", { name: new RegExp(`^${name}`) });
   const studioReady = () => page.waitForFunction(() => !!document.querySelector("[data-studio-host]")?.shadowRoot?.getElementById("stepDock"), null, { timeout: 15000 });
-  // Share: the header's Share icon, or the one button when it says Share (a live form with nothing to publish).
-  const shareIcon = page.locator("header").first().locator('button[aria-label="Share"]:not([data-form-action])');
+  // Share: the header's Share button (in words, docs/forms-redesign-plan.md B1), or the one button when it says Share
+  // (a live form with nothing to publish).
+  const shareIcon = page.locator("header").first().locator("button[data-form-share]");
   const share = async () => {
     if (await shareIcon.count()) await shareIcon.click();
     else await action.click();
@@ -178,8 +179,9 @@ try {
   await page.waitForTimeout(600);
   await shot("4a-styled");
   await $s("#designBtn").click();
-  const look = (await $s("#themeCard").textContent()) ?? "";
-  check(look.includes("Poster") && look.includes("Style"), "a styled form opens in the Studio with its style as the look");
+  // Look is a row of pictures (docs/forms-redesign-plan.md B7): the style in use is among them, picked.
+  const look = (await $s('#themeCard .lkt[aria-pressed="true"]').getAttribute("aria-label")) ?? "";
+  check(look === "Poster theme", "a styled form opens in the Studio with its style as the look");
   const stage = await page.evaluate(() => {
     const outer = document.querySelector("[data-studio-host]")!.shadowRoot!;
     const inner = outer.getElementById("host")?.shadowRoot;

@@ -3,7 +3,7 @@
 // questions, newest 20), and a form's conversation from before moved into its "Earlier chat" by the same rule as 166.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanMessages, cleanTitle, earlierMessages, THREAD_MESSAGES, THREAD_TURNS, titleFrom, turnsOf, whenWords, type ThreadMessage } from "../src/lib/studio/threads.ts";
+import { CHANGES_MAX, cleanMessages, cleanTitle, earlierMessages, THREAD_MESSAGES, THREAD_TURNS, titleFrom, turnsOf, whenWords, type ThreadMessage } from "../src/lib/studio/threads.ts";
 
 test("messages are cleaned: unknown kinds and screen-only fields go, words are capped, the newest 100 stay", () => {
   const out = cleanMessages([
@@ -24,6 +24,21 @@ test("messages are cleaned: unknown kinds and screen-only fields go, words are c
   assert.equal(kept.length, THREAD_MESSAGES);
   assert.equal(kept.at(-1)!.text, "m149");
   assert.deepEqual(cleanMessages("nope"), []);
+});
+
+test("Tia's changes are kept with her message: new and changed questions, capped, a change's old words only when they differ", () => {
+  const changes = [
+    { kind: "new", words: "Your budget" },
+    { kind: "changed", words: "Team size", was: "How big is your team?" },
+    { kind: "changed", words: "Same", was: "Same" },
+    { kind: "removed", words: "Gone" },
+    { kind: "new", words: "  " },
+    ...Array.from({ length: 30 }, (_, i) => ({ kind: "new", words: `q${i}` })),
+  ];
+  const [m] = cleanMessages([{ who: "ai", text: "", did: "Changed the form", changes }]);
+  assert.deepEqual(m!.changes!.slice(0, 3), [{ kind: "new", words: "Your budget" }, { kind: "changed", words: "Team size", was: "How big is your team?" }, { kind: "changed", words: "Same" }]);
+  assert.equal(m!.changes!.length, CHANGES_MAX);
+  assert.equal(cleanMessages([{ who: "ai", text: "Hi", changes: "nope" }])[0]!.changes, undefined);
 });
 
 test("a chat is named after what was asked first, on one line", () => {

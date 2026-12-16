@@ -86,7 +86,34 @@ try {
   // The Ending page holds what happens after the send: Ending type in the sidebar, Team meeting's rules in the center.
   const toAfter = async () => { await toEdit(); if (await $("#thread").isVisible()) await $("#thFold").click(); await $("#stepBar .pg.end .sp").click(); };
   // Add field is the last row under the open page in the pages list (docs/redesign-plan.md R2).
+  // The editor at 1440 and 1024 wide, light and dark: nothing runs past the edge of its panel, row or bar (CLAUDE.md),
+  // and with SHOTS set each is saved.
+  const views = async (name: string) => {
+    const out: string[] = [];
+    for (const width of [1440, 1024]) {
+      for (const theme of ["light", "dark"]) {
+        await p.setViewportSize({ width, height: 900 });
+        await p.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+        await p.waitForTimeout(350);
+        const spill = await p.evaluate(() => {
+          const r = document.querySelector("#studio")!.shadowRoot!;
+          const boxes = [...r.querySelectorAll(".pscroll, .steps, .bar, #fbar, .adds, .lside, .tiabar, .lcard, .ptabs, .subfoot, .addfoot, .lhead")].filter((b) => (b as HTMLElement).offsetParent);
+          return boxes.flatMap((b) => { const br = b.getBoundingClientRect(); return [...b.querySelectorAll("button, input, .fv, .lw, .lto, span")].filter((x) => { const xr = x.getBoundingClientRect(); return xr.width > 0 && (xr.right > br.right + 1 || xr.left < br.left - 1) && getComputedStyle(b).overflowX !== "auto"; }).map((x) => `${(b as HTMLElement).className || b.id}>${(x.textContent || x.getAttribute("aria-label") || x.tagName).trim().slice(0, 24)}`); });
+        });
+        out.push(...spill.map((x) => `${width} ${theme}: ${x}`));
+        if (shots) await p.screenshot({ path: `${shots}/v-${name}-${width}-${theme}.png` });
+      }
+    }
+    await p.setViewportSize({ width: 1360, height: 860 });
+    await p.evaluate(() => document.documentElement.removeAttribute("data-theme"));
+    await p.waitForTimeout(200);
+    check(out.length === 0, `${name}: nothing runs past its box at 1440 and 1024, light and dark (${[...new Set(out)].slice(0, 6).join("; ")})`);
+  };
   const addField = async () => { if (await $("#adds").isHidden()) await $("[data-adds]").first().click(); };
+  // Add a question opens on the common types; the rest are a click (or a search) away.
+  const addType = async (t: string) => { await addField(); if (!(await $(`#addList [data-add='${t}']`).count())) await $("#addAll").click(); await $(`#addList [data-add='${t}']`).click(); };
+  // A row on the panel that shows its value and opens in place (docs/forms-redesign-plan.md B6, B7).
+  const openFold = async (id: string) => { const b = $(`#pscroll [data-fold='${id}']`); if ((await b.getAttribute("aria-expanded")) !== "true") await b.click(); };
   const addPageNow = async () => { await $("#pageTools [data-add-page]").click(); await $(".menu .mi").filter({ hasText: /^Page$/ }).click(); };
 
   // 0. While the form loads, the canvas is blank: the templates never flash before a form
@@ -248,11 +275,16 @@ try {
   await $("#chatTab").click();
   check((await $("#thread").isVisible()) && (await $("#panel").isHidden()), "the panel's Chat button opens the chat");
   await $("#thFold").click();
-  check((await $("#askBox #askIn").count()) === 1 && (await $("#tools #designBtn").count()) === 1, "Design sits over the form, the Tia box under it");
+  check((await $("#askBox #askIn").count()) === 1 && (await $("#panel .ptabs [role='tab']").count()) === 2 && ((await $("#panel .ptabs #designBtn").textContent()) ?? "").trim() === "Design" && (await $("#panel .ptabs #chatTab").count()) === 1, "Design is the panel's second tab, the Tia box under the form");
+  // Above the form: the pages as steps, done ones ticked, the one in view black, the Ending last (B3).
+  const steps0 = await $("#tools #topSteps .ts").evaluateAll((bs) => bs.map((b) => `${b.className}|${b.textContent!.trim()}`));
+  check(steps0.length === 3 && steps0[0]!.includes("done") && steps0[2]!.includes("on") && steps0[2]!.includes("end") && steps0[2]!.endsWith("Booking page"), `the pages show as steps above the form, done ones ticked, the one in view black, the Ending last (${steps0.join(", ")})`);
+  check((await $("#devGrp button").count()) === 2 && ((await $("#langBtn").getAttribute("aria-label")) ?? "").startsWith("Languages"), "beside the steps: desktop, phone and Languages as an icon");
   // Pages as numbered rows: one at a time, the Ending numbered last, the open page's questions under it
-  const tabs = async () => (await $("#stepBar .pg .sp span:last-child").allTextContents()).map((x) => x.trim());
+  const tabs = async () => (await $("#stepBar .pg .sp .pw").allTextContents()).map((x) => x.trim());
   const nums = async () => (await $("#stepBar .pg .sp .n").allTextContents()).map((x) => x.trim());
-  check(JSON.stringify(await tabs()) === JSON.stringify(["Page 1", "Page 2", "Booking page"]) && JSON.stringify(await nums()) === JSON.stringify(["1", "2", "3"]) && (await $("#stepBar .pg.end .sp .n").textContent())?.trim() === "3", "the sidebar lists each page as a numbered row, then the Ending, numbered last");
+  check(JSON.stringify(await tabs()) === JSON.stringify(["Page 1", "Page 2", "Booking page"]) && JSON.stringify(await nums()) === JSON.stringify(["1", "2", ""]) && (await $("#stepBar .pg.end .sp .n svg").count()) === 1, "the sidebar lists each page as a numbered row, then the Ending with a tick");
+  check(((await $("#subFoot").textContent()) ?? "").includes("On submission") && (await $("#subFoot").isVisible()), "On submission sits at the foot of the pages, with what it does");
   check((await $("#stepBar .pg.end ~ [data-adds]").count()) === 1, "Add field sits in the pages list under the page in view (here the Ending)");
   check((await $("#chat #stepBar").count()) === 1, "the pages sit in the left sidebar");
   check((await $("#stepBar .sp").nth(2).getAttribute("aria-pressed")) === "true", "Edit opens on the page the preview was showing (here the Ending)");
@@ -274,6 +306,11 @@ try {
   await $("#stepBar .sp").nth(0).click();
   await addPageNow();
   check((await $("#stepBar .pg").count()) === 4 && (await form.locator("section[data-cl-step]").nth(1).locator("[data-cl-next]").count()) === 1 && (await form.locator("section[data-cl-step]").nth(2).locator("[type=submit]").count()) === 1, "a new page goes in with Next, and the send button stays on the last page");
+  // A new page is named after its first question (docs/forms-redesign-plan.md B2).
+  await addType("short");
+  const newWords = ((await $("#stepBar .fq[data-q] .qw").first().textContent()) ?? "").trim();
+  check(!!newWords && ((await $("#stepBar .pg.on .pw").textContent()) ?? "").trim() === newWords && (await form.locator("section[data-cl-step]").nth(1).getAttribute("data-cl-page")) === newWords, `a new page takes its first question's words as its name (${newWords})`);
+  await p.locator("#undo").click();
   // Drag the new page past the last one: Next and send stay in order.
   await $("#stepBar .pg").nth(1).dragTo($("#stepBar .pg").nth(2));
   check((await form.locator("section[data-cl-step]").nth(2).locator("[type=submit]").count()) === 1 && (await form.locator("section[data-cl-step]").nth(1).locator("[type=submit]").count()) === 0 && (await form.locator("section[data-cl-step]").nth(1).locator('input[name="email"]').count()) === 1, "dragging a page moves it, keeping Next and send in order");
@@ -333,15 +370,50 @@ try {
   let o = await order();
   check(o.indexOf("textarea:details") > o.indexOf("span:err-name") && o.indexOf("textarea:details") < o.indexOf("#q"), "a question added from the list lands after the picked one, past its error line");
   check(((await form.locator("textarea[name='details']").getAttribute("class")) ?? "").includes("field") && ((await form.locator("label[for='q_details']").getAttribute("class")) ?? "") === "lbl", "it wears the page's own classes");
-  check((await $("#pscroll").textContent())!.includes("Min characters"), "and its settings open");
+  const qtab = (await $("#pscroll").textContent())!;
+  check(qtab.includes("Question") && qtab.includes("Type") && qtab.includes("Required") && (await $("#pscroll [data-fold]").count()) >= 3, "and its settings open: words, Type, Required, then rows that open in place");
+  check((await $("#pscroll [data-fold='more'] .fv").count()) === 1 && !(await $("#pscroll").textContent())!.includes("Min characters"), "More settings is a row, shut");
+  await openFold("more");
+  check((await $("#pscroll").textContent())!.includes("Min characters") && (await $("#pscroll [data-fold='more']").getAttribute("aria-expanded")) === "true", "More settings opens in place, with the limits");
+  await openFold("showif");
+  check((await $("#pscroll [data-fold='showif'] .fv").textContent()) === "Always" && ((await $("#pscroll").textContent()) ?? "").includes("Add display condition"), "Show only if says Always and opens on its condition");
+  await $("#pscroll [data-fold='showif']").click();
   await form.locator("#title").click();
   await p.keyboard.press("Escape");
   await form.locator("#nm").click();
   await p.keyboard.press("/");
-  await $("#layer .menu input").fill("date picker");
+  await $("#addQ").fill("date picker");
   await p.keyboard.press("Enter");
   check((await form.locator("[data-cl-field='date']").count()) === 1, "/ opens the list, and Enter adds the first match");
+  // The + on the line between two questions opens Add a question there, and the question lands at that spot (B4).
+  const gapAt = $("#gaps .gap[data-gap='0']");
+  check((await $("#gaps .gap").count()) >= 2, "a + sits on the line under each question");
+  await gapAt.click();
+  const gapBox = (await gapAt.boundingBox())!, addBox = (await $("#adds").boundingBox())!;
+  const addFocus = await $("#addQ").evaluate((e) => e === (e.getRootNode() as ShadowRoot).activeElement);
+  check((await $("#adds").isVisible()) && Math.abs(addBox.y - (gapBox.y + gapBox.height)) < 40 && addFocus, `the + opens Add a question right under it, its search ready (${Math.round(gapBox.y + gapBox.height)} / ${Math.round(addBox.y)} / ${addFocus})`);
+  check(((await $("#adds .adesc").textContent()) ?? "").includes("Describe it") && (await $("#addList .ag").count()) === 5, "the menu offers Describe it, then the groups as tiles");
+  await $("#addQ").press("ArrowRight");
+  check((await $("#addList [data-add].act").getAttribute("data-add")) === (await $("#addList [data-add]").nth(1).getAttribute("data-add")), "the arrow keys move along the tiles");
+  await $("#addQ").fill("number");
+  await $("#addList [data-add='number']").click();
+  const numName = await form.locator("input[type='number']").first().getAttribute("name");
+  o = await order();
+  const numAt = o.indexOf(`input:${numName}`);
+  check(numAt > o.indexOf("span:err-name") && numAt < o.indexOf("#q"), `the question goes in at the + it was asked from (${o.filter((x) => x.includes(":")).join(" ")})`);
+  await p.locator("#undo").click();
+  // The picked question's bar says what it does: its type (a menu), Move, Copy, Delete and Ask Tia.
+  await form.locator("#nm").click();
+  const fbar = (await $("#fbar").textContent()) ?? "";
+  check(fbar.includes("Short answer") && fbar.includes("Ask Tia") && (await $("#fbar #typeBtn").count()) === 1 && ["Move up", "Move down", "Duplicate", "Delete"].every(Boolean) && (await $("#fbar button[aria-label='Move down']").count()) === 1 && (await $("#fbar button[aria-label='Duplicate']").count()) === 1, `a click on a question picks the whole question, with a bar in words (${fbar})`);
+  await form.locator("label:has(input[name='mood'])").first().click();
+  await views("build");
+  await $("#gaps .gap[data-gap='0']").click();
+  await views("add");
+  await p.keyboard.press("Escape");
+  await form.locator("#nm").click();
   await addField();
+  await $("#addAll").click();
   // Dragged with the mouse: the list steps aside once the drag starts, so the drop spot behind it is free.
   const dsrc = (await $("#addList button[data-add='yesno']").boundingBox())!;
   await p.mouse.move(dsrc.x + 10, dsrc.y + 10);
@@ -366,6 +438,7 @@ try {
   check((await form.locator("input[name='mood'][type='radio']").count()) === 3, "undo brings the choice back");
   // Limits on an answer.
   await form.locator("#nm").click();
+  await openFold("more");
   await $("#pscroll input[aria-label='Max characters']").fill("40");
   await $("#pscroll input[aria-label='Max characters']").press("Enter");
   await $("#pscroll input[aria-label='Max characters']").blur();
@@ -381,17 +454,18 @@ try {
   await $("#pscroll input[aria-label='Option 1']").fill("Small team");
   await $("#pscroll input[aria-label='Option 1']").press("Enter");
   check((await dd.locator("option[value='Small team']").textContent()) === "Small team", "a renamed option saves what it says");
-  await $("#pscroll button").filter({ hasText: "Add option" }).click();
-  check((await dd.locator("option").count()) === 5, "Add option adds one to the dropdown");
-  await $("#pscroll button[aria-label='Move down']").first().click();
-  check((await dd.locator("option").nth(2).getAttribute("value")) === "Small team", "an option moves down");
-  await $("#pscroll button").filter({ hasText: "Bulk add" }).click();
+  await $("#pscroll button").filter({ hasText: "Add choice" }).click();
+  check((await dd.locator("option").count()) === 5, "Add choice adds one to the dropdown");
+  await $("#pscroll .grip").first().press("ArrowDown");
+  check((await dd.locator("option").nth(2).getAttribute("value")) === "Small team", "a choice moves down by its grip");
+  await $("#pscroll button").filter({ hasText: "Paste a list" }).click();
   await $("#layer .menu textarea").fill("Agency\nSchool");
-  await $("#layer .menu button").filter({ hasText: "Add options" }).click();
+  await $("#layer .menu button").filter({ hasText: "Add choices" }).click();
   const ddVals = await dd.locator("option").evaluateAll((os) => os.map((o) => (o as HTMLOptionElement).value));
   check(ddVals.slice(-2).join(",") === "Agency,School", `a pasted list adds each line in order (${ddVals.join(", ")})`);
   await $("#pscroll button[aria-label='Remove the option']").first().click();
   check((await dd.locator("option").count()) === 6, "an option can be removed");
+  await openFold("more");
   await $("#pscroll input[aria-label='Placeholder']").fill("Pick your team");
   await $("#pscroll input[aria-label='Placeholder']").press("Enter");
   await $("#pscroll input[aria-label='Placeholder']").blur();
@@ -402,6 +476,7 @@ try {
   await $("#pscroll input[aria-label='Option 1']").fill("Bright");
   await $("#pscroll input[aria-label='Option 1']").press("Enter");
   check(((await form.locator("label:has(input[value='sunny'])").textContent()) ?? "").includes("Bright"), "a choice's words change and its saved value (sunny) stays");
+  await openFold("more");
   await $("#pscroll button[aria-label='Allow Other']").click();
   check((await form.locator("input[name='mood'][value='Other']").count()) === 1 && (await form.locator("input[name='mood_other']").count()) === 1, "Other adds a choice and a box for their own words");
   await $("#pscroll input[aria-label='Label']").fill("How do you feel?");
@@ -409,12 +484,10 @@ try {
   await $("#pscroll input[aria-label='Label']").blur();
   check(((await form.locator("#q").textContent()) ?? "") === "How do you feel?", "a choice question's words are set from the panel, even in a line of their own");
   // Blocks: a ranking's list and a payment's price.
-  await addField();
-  await $("#addList button[data-add='ranking']").click();
+  await addType("ranking");
   await $("#pscroll button").filter({ hasText: /^Add$/ }).click();
   check(((await form.locator("[data-cl-field='ranking']").getAttribute("data-cl-options")) ?? "").split("|").length === 4, "a ranking's list takes another option");
-  await addField();
-  await $("#addList button[data-add='payment']").click();
+  await addType("payment");
   await $("#pscroll input[aria-label='Price']").fill("99");
   await $("#pscroll input[aria-label='Price']").press("Enter");
   await $("#pscroll input[aria-label='Price']").blur();
@@ -429,6 +502,7 @@ try {
   await addPageNow();
   await $("#stepBar .sp").nth(0).click();
   await form.locator("label:has(input[name='mood'])").first().click();
+  await openFold("more");
   await $("#pscroll button").filter({ hasText: "Add skip rule" }).click();
   await $("#pscroll .jrow .dd").first().click();
   await $("#layer .menu button").filter({ hasText: "Tender" }).click();
@@ -447,55 +521,112 @@ try {
   const back = await form.locator("section[data-cl-step]:not([hidden])").first().evaluate((e) => getComputedStyle(e).animationName);
   check(back === "cl-bk", `Back slides the other way (${back})`);
   await toEdit();
+  // Logic as a map (B8): the pages as cards with their rules, wires, the rule as a sentence, Test it, No path leads here.
+  await logic();
+  const map = (await $("#lgraph").textContent()) ?? "";
+  const rule0 = $("#lgraph [data-node='0'] .lrule[data-rule]").first();
+  check(map.includes("Paths") && (await $("#lgraph .lcard").count()) >= 4 && ((await rule0.textContent()) ?? "").includes("Tender") && (await $("#lgraph [data-node='0'] .lrule.other").count()) === 1, "Logic is a map: each page a card with its rules inside, then Otherwise");
+  await p.waitForFunction(() => (document.querySelector("#studio")!.shadowRoot!.querySelectorAll(".lwires path").length ?? 0) >= 3);
+  check(true, "wires join the pages, the rule's page, the Ending and its meetings");
+  await rule0.click();
+  const sentence = (await $("#lbody").textContent()) ?? "";
+  check(sentence.includes("If") && sentence.includes("go to") && sentence.includes("Otherwise") && ((await $("#lbody button[aria-label='Answers']").textContent()) ?? "").includes("Tender") && (await $("#lbody button[aria-label='Go to']").count()) === 1, "a rule reads as a sentence: If the question is the answers, go to a page; Otherwise the next");
+  const testTo = (await $("#ltest").textContent()) ?? "";
+  const page2 = (await $("#lgraph [data-node='1'] .lnm b").textContent()) ?? "", page3 = (await $("#lgraph [data-node='2'] .lnm b").textContent()) ?? "";
+  check(testTo.startsWith(page3) && !testTo.includes(page2), `Test it shows where Tender ends up (${testTo})`);
+  await $("#lbody button[aria-label='Test answer']").click();
+  await $("#layer .menu .mi").filter({ hasText: "Calm" }).click();
+  check(((await $("#ltest").textContent()) ?? "").startsWith(`${page2}, then ${page3}`), `and where another answer goes (${await $("#ltest").textContent()})`);
+  const jumpEl = form.locator("[data-cl-jump]");
+  const toId = ((await jumpEl.getAttribute("data-cl-jump")) ?? "").split("=>")[1];
+  await $("#lbody button[aria-label='Answers']").click();
+  await $("#layer .menu .mi").filter({ hasText: "Bright" }).click();
+  check((await jumpEl.getAttribute("data-cl-jump")) === `tender=>${toId}\nsunny=>${toId}`, "a rule changed in the sentence saves what the question's skip rules always saved: one jump per answer");
+  check(!((await $("#lgraph").textContent()) ?? "").includes("No path leads here"), "every page has a path while one answer still goes on");
+  await $("#lbody button[aria-label='Answers']").click();
+  await $("#layer .menu .mi").filter({ hasText: "Calm" }).click();
+  await $("#lbody button[aria-label='Answers']").click();
+  await $("#layer .menu .mi").filter({ hasText: "Other" }).click();
+  check((await $("#lgraph [data-node='1'] .ldead").textContent()) === "No path leads here", "a page no answer reaches says No path leads here");
+  if (shots) await p.screenshot({ path: `${shots}/4-logic-map.png` });
+  await views("logic");
+  await $("#lbody button[aria-label='Delete rule']").click();
+  check((await jumpEl.count()) === 0 && (await $("#lgraph .ldead").count()) === 0, "Delete rule takes its jumps out");
+  // Four changes back (the form check may have tuned the look as the window changed size, an undo step of its own).
+  for (let i = 0; i < 8 && ((await jumpEl.count()) === 0 || (await jumpEl.getAttribute("data-cl-jump")) !== `tender=>${toId}`); i++) await p.locator("#undo").click();
+  check(((await jumpEl.getAttribute("data-cl-jump")) ?? "") === `tender=>${toId}`, "undo puts the rule back as it was");
+  await logic();
   // The Form tab: the look over the brand's, and a hidden field.
-  check((await $("#panel [role='tab']").count()) === 0 && (await $("#p-theme").count()) === 0, "the panel is one panel: no Settings, Style or Theme tabs");
+  check((await $("#panel [role='tab']").count()) === 2 && (await $("#p-theme").count()) === 0, "the panel has two tabs, Question and Design, and Chat at the right");
   // Nothing picked: Settings is the whole form's, with its hidden fields.
   await $("#canvas").click({ position: { x: 6, y: 6 } });
   check((await $("#selName").textContent()) === "Form", "nothing picked shows the form's settings");
   await $("#pscroll input[aria-label='Add a hidden field']").fill("ref");
   await $("#pscroll input[aria-label='Add a hidden field']").press("Enter");
   check((await form.locator("[data-cl-field='hidden'][data-cl-param='ref']").count()) === 1, "a hidden field from the link is added");
-  // Design: a theme from the gallery, then Basic or Advanced styling.
+  // Design (docs/forms-redesign-plan.md B7): Look as pictures, Layout as pictures, swatches, Font, Corners, switches;
+  // Background, Custom CSS and More styling fold away.
+  const savedCss = (bit: string) => p.waitForFunction((b) => Object.values((window as unknown as { saved: Record<string, { body?: { css: string } }> }).saved).some((c) => c.body?.css.includes(b)), bit);
   await $("#designBtn").click();
-  check((await $("#selName").textContent()) === "Design" && (await $("#pscroll #themeCard").count()) === 1, "Design opens in the right panel, with the theme card on top");
+  check((await $("#designBtn").getAttribute("aria-selected")) === "true" && (await $("#pscroll #themeCard").count()) === 1, "Design opens in the right panel, with the looks on top");
   const cardText = (await $("#themeCard").textContent()) ?? "";
-  check(cardText.includes("Finch") && cardText.includes("Your brand") && (await $("#themeChange").textContent()) === "Change", "the card names the theme, says it's your brand, and offers Change");
-  check((await $("#pscroll h4").filter({ hasText: /^Design$/ }).count()) === 0 && !((await $("#pscroll").textContent()) ?? "").includes("Open theme gallery") && (await $("#pscroll .brandbtn").count()) === 0, "no second Design heading, no Theme row, no style menu: the card is the one place");
-  check(((await $("#themeProfile").textContent()) ?? "").startsWith("Hospitality and events"), "the industry sits under the card");
+  check(cardText.includes("Finch") && (await $("#themeCard .lkt").count()) === 6 && (await $("#themeCard .lkt").first().getAttribute("aria-pressed")) === "true" && (await $("#themeChange").textContent()) === "All 18", "Look shows your brand first and picked, five styles, and All 18");
+  check((await $("#pscroll h4").filter({ hasText: /^Design$/ }).count()) === 0 && !((await $("#pscroll").textContent()) ?? "").includes("Open theme gallery") && (await $("#pscroll .brandbtn").count()) === 0, "no second Design heading, no Theme row, no style menu: the looks are the one place");
+  check(((await $("#themeProfile").textContent()) ?? "").startsWith("Hospitality and events"), "the industry sits under the looks");
   if (shots) await p.screenshot({ path: `${shots}/2d0-theme-card.png` });
-  const design = $("#pscroll .dsec");
-  const basic = (await design.textContent())!;
-  check(["Background", "Questions", "Answers", "Buttons", "Button text", "Alignment", "Font size", "Logo", "Round corners"].every((x) => basic.includes(x)), "Design opens on Basic: five colors, alignment, font, size, logo and corners");
+  await views("design");
+  const design = $("#pscroll");
+  const basic = (await $("#pscroll .dsec").textContent())!;
+  check(["Button and accent", "Font", "Corners", "Logo"].every((x) => basic.includes(x)) && (await $("#pscroll .lays .lay").count()) === 3 && ["dbg", "dcss", "dmore"].length === (await $("#pscroll [data-fold]").count()), "Design holds Layout as three pictures, the button color, Font, Corners and Logo, then Background, Custom CSS and More styling folded");
   await $("#themeChange").click();
-  check((await $("#themeDlg .tcard").count()) >= 18 && (await $("#themeDlg .tsec").allTextContents()).join(",") === "Your brands,Styles", "Change opens one gallery: your brands, then every style");
+  check((await $("#themeDlg .tcard").count()) >= 18 && (await $("#themeDlg .tsec").allTextContents()).join(",") === "Your brands,Styles", "All 18 opens one gallery: your brands, then every style");
   if (shots) await p.screenshot({ path: `${shots}/2d-theme.png` });
   const styleBefore = await p.evaluate(() => Object.values((window as unknown as { saved: Record<string, { body?: { style?: string } }> }).saved).map((c) => c.body?.style ?? "").join(","));
   await $("#themeDlg .tcard").filter({ hasText: "Midnight" }).click();
   check((await $("#themeDlg").count()) === 0, "picking a theme closes the gallery");
   await p.waitForFunction(() => Object.values((window as unknown as { saved: Record<string, { body?: { style?: string } }> }).saved).some((c) => c.body?.style === "midnight"));
   check(!styleBefore.includes("midnight"), "the picked theme is the form's style");
-  check(((await $("#themeCard").textContent()) ?? "").includes("Midnight") && ((await $("#themeCard").textContent()) ?? "").includes("Style"), "the card shows the style picked");
+  check((await $("#themeCard .lkt[aria-pressed='true']").textContent()) === "Midnight", "the look picked shows among the pictures");
   await p.locator("#undo").click();
-  await design.locator(".seg button").filter({ hasText: "Advanced" }).click();
-  const adv = (await design.textContent())!;
-  check(["Form", "Typography", "Inputs", "Choices", "Buttons", "Reset advanced settings"].every((x) => adv.includes(x)) && !adv.includes("Answers"), "Advanced holds Form, Typography, Inputs, Choices and Buttons");
+  await $("#themeCard .lkt").nth(1).click();
+  await p.waitForFunction(() => Object.values((window as unknown as { saved: Record<string, { body?: { style?: string } }> }).saved).some((c) => !!c.body?.style));
+  check((await $("#themeCard .lkt").nth(1).getAttribute("aria-pressed")) === "true", "a look's picture applies it in one click");
+  await p.locator("#undo").click();
+  // Layout, Corners and the swatches change the form.
+  await $("#pscroll .lay[aria-label='One question at a time']").click();
+  check((await form.locator("form[data-cl-one]").count()) === 1 && (await $("#pscroll .lay[aria-label='One question at a time']").getAttribute("aria-pressed")) === "true", "Layout: One at a time turns it on");
+  await $("#pscroll .lay[aria-label='All questions at once']").click();
+  check((await form.locator("form[data-cl-one]").count()) === 0, "Layout: All at once turns it off");
+  await $("#pscroll .seg[aria-label='Corners'] button").filter({ hasText: "Round" }).click();
+  await savedCss("--brand-btn-radius:999px");
+  check((await $("#pscroll .seg[aria-label='Corners'] button").filter({ hasText: "Round" }).getAttribute("aria-pressed")) === "true", "Corners: Round rounds the form's buttons and fields");
+  await $("#pscroll .seg[aria-label='Corners'] button").filter({ hasText: "Soft" }).click();
+  await $("#pscroll button.sw[aria-label='Logo']").click();
+  await savedCss(".page .logo{display:none}");
+  check(true, "the Logo switch hides the logo");
+  await p.locator("#undo").click();
+  await openFold("dmore");
+  const adv = (await $("#pscroll [data-fold='dmore']").locator("xpath=..").textContent())!;
+  check(["Questions", "Answers", "Button text", "Alignment", "Font size", "Form", "Typography", "Inputs", "Choices", "Buttons", "Reset advanced settings"].every((x) => adv.includes(x)), "More styling opens in place: the other colors, alignment, size, then Form, Typography, Inputs, Choices and Buttons");
   await design.locator(".ahead").filter({ hasText: "Buttons" }).click();
   await design.locator("button[aria-label='Button shape']").click();
   await $("#layer .menu .mi").filter({ hasText: "Pill" }).click();
-  await p.waitForFunction(() => Object.values((window as unknown as { saved: Record<string, { body?: { css: string } }> }).saved).some((c) => c.body?.css.includes("--brand-btn-radius:999px")));
+  await savedCss("--brand-btn-radius:999px");
   await design.locator(".pill").filter({ hasText: "Reset advanced settings" }).click();
   await p.waitForFunction(() => !Object.values((window as unknown as { saved: Record<string, { body?: { css: string } }> }).saved).some((c) => c.body?.css.includes("--brand-btn-radius:999px")));
   check(true, "an Advanced change goes into the form's CSS, and Reset takes it out");
   const wrapped = await $("#pscroll").evaluate((box) => [...box.querySelectorAll(".seg")].filter((g) => { const b = [...g.querySelectorAll("button")]; return b.length > 1 && new Set(b.map((x) => Math.round(x.getBoundingClientRect().top))).size > 1; }).length);
   check(wrapped === 0, `no switch in the panel wraps onto two lines (${wrapped})`);
-  await design.locator(".seg button").filter({ hasText: "Basic" }).click();
-  await design.locator("button[aria-label='Buttons']").click();
-  await $("#layer .menu button[aria-label='blue']").click();
-  await p.waitForFunction(() => Object.values((window as unknown as { saved: Record<string, { body?: { css: string } }> }).saved).some((c) => c.body?.css.includes("--brand-primary:#1e6bf0")));
-  check(true, "Basic's brand color goes into the form's own CSS");
+  await $("#pscroll [data-fold='dmore']").click();
+  await openFold("dcss");
+  check((await $("#pscroll textarea[aria-label='Custom CSS']").count()) === 1, "Custom CSS opens in place");
+  await $("#pscroll [data-fold='dcss']").click();
+  await $("#pscroll .swatches button[aria-label='blue']").click();
+  await savedCss("--brand-primary:#1e6bf0");
+  check((await $("#pscroll .swatches button[aria-label='blue']").getAttribute("aria-pressed")) === "true", "a swatch puts the button and accent color in the form's own CSS");
   if (shots) await p.screenshot({ path: `${shots}/2b-builder.png` });
   // Back to the form as it was.
-  for (let i = 0; i < 30 && !(await p.locator("#undo").isDisabled()); i++) {
+  for (let i = 0; i < 60 && !(await p.locator("#undo").isDisabled()); i++) {
     if (!(await form.locator("[name='details'],[name='yes_no'],[name='pick'],[name='mood_other'],[data-cl-field='date'],[data-cl-field='hidden'],[data-cl-field='ranking'],[data-cl-field='payment']").count()) && !(await form.locator("#title").getAttribute("data-cl-pipe")) && (await form.locator("section[data-cl-step]").count()) === 2 && !(await form.locator("#nm").getAttribute("maxlength")) && ((await form.locator("label:has(input[value='sunny'])").textContent()) ?? "").includes("Sunny") && (await form.locator("#q").textContent()) === "How are you feeling today?") break;
     await p.locator("#undo").click();
   }
@@ -535,7 +666,7 @@ try {
   if (shots) await p.screenshot({ path: `${shots}/style.png` });
   await p.locator("#undo").click();
   check((await $("#publish").count()) + (await $("#checkBtn").count()) + (await $("#shareBtn").count()) + (await $("#backBtn").count()) === 0, "Publish, the check, Share and Back live in the page's header, never in the Studio's bar");
-  for (const id of ["d-desk", "d-tab", "d-phone"]) if (!(await $(`#${id}`).getAttribute("data-tip"))) check(false, `${id} has a tooltip`);
+  for (const id of ["d-desk", "d-phone", "langBtn"]) if (!(await $(`#${id}`).getAttribute("data-tip"))) check(false, `${id} has a tooltip`);
   check((await $("#t-edit").count()) + (await $("#t-preview").count()) + (await $("#t-after").count()) + (await $("#addBtn").count()) === 0, "no Preview, Edit and On submission tabs, and no Add button in the bar");
   // The pages, their questions, Add field and Add page in the sidebar; Design over the form; the Tia box under it.
   const canvasBox = await $("#canvas").boundingBox();
@@ -553,8 +684,9 @@ try {
   check((await $("#pscroll").textContent())!.includes("File upload") && (await $("#pscroll").textContent())!.includes("File types"), "a block's settings show its kind, label and the files it takes");
   await $("#stepBar .sp").nth(0).click();
   await form.locator('label:has(input[value="tender"])').first().click();
-  check((await $("#pscroll").textContent())!.includes("Field") && (await $("#pscroll").textContent())!.includes("Options"), "Settings shows the field and its options");
-  check((await $("#pscroll").textContent())!.includes("Contact field"), "Settings shows the contact field the answer saves to");
+  check((await $("#pscroll").textContent())!.includes("Question") && (await $("#pscroll").textContent())!.includes("Choices"), "picking a choice picks its question: the panel shows the question and its choices");
+  await openFold("saves");
+  check((await $("#pscroll").textContent())!.includes("Contact field") && (await $("#pscroll").textContent())!.includes("Field key"), "Saves to opens in place on the contact field and the answer's key");
   if (shots) await p.screenshot({ path: `${shots}/3-edit.png` });
 
   // 7. On submission (the form's code is on Share › Embed HTML, scripts/formpage-check.ts)
@@ -785,16 +917,16 @@ try {
 
   // 7c. Languages: Tia writes the form in French and Arabic; each previews, Arabic right to left
   await toPreview();
-  check((await $("#langBtn").textContent())!.trim() === "EN", "the form's own language shows in the bar");
+  check((await $("#langBtn").getAttribute("data-lang")) === "EN" && ((await $("#langBtn").getAttribute("aria-label")) ?? "").endsWith("EN"), "the form's own language is named on the Languages icon");
   await $("#langBtn").click();
   await $("#layer .menu .mi").filter({ hasText: "French" }).click();
-  await p.waitForFunction(() => document.querySelector("#studio")!.shadowRoot!.getElementById("langBtn")!.textContent!.trim() === "FR");
+  await p.waitForFunction(() => document.querySelector("#studio")!.shadowRoot!.getElementById("langBtn")!.getAttribute("data-lang") === "FR");
   check((await form.locator("#title").textContent()) === "Comment était ta journée ?", "Tia writes the form in French and it previews");
   const tr = (await calls()).find((c) => c.mode === "translate")!.body as { texts: string[] };
   check(tr.texts.includes("How was today?") && !tr.texts.some((t) => t.includes("<")), "only the words go to Tia for a translation");
   await $("#langBtn").click();
   await $("#layer .menu .mi").filter({ hasText: "Arabic" }).click();
-  await p.waitForFunction(() => document.querySelector("#studio")!.shadowRoot!.getElementById("langBtn")!.textContent!.trim() === "AR");
+  await p.waitForFunction(() => document.querySelector("#studio")!.shadowRoot!.getElementById("langBtn")!.getAttribute("data-lang") === "AR");
   check((await form.locator(".cl-root").getAttribute("dir")) === "rtl", "Arabic shows right to left");
   await p.waitForTimeout(900);
   check((await problems()) === 0, "both languages pass the form check at all three widths");
@@ -905,6 +1037,31 @@ try {
   await p.waitForFunction(() => (window as unknown as { calls: { mode: string }[] }).calls.some((c) => c.mode === "deleteThread"));
   check((await form.locator("#title").count()) === 1 && Object.values(await p.evaluate(() => (window as unknown as { threads: Record<string, unknown[]> }).threads)).some((l) => l.length === 1), "deleting a chat keeps the form and the other chats");
   await p.locator("#undo").click();
+  // Tia's changes (B9): a question she adds is marked New, one she changes Changed, until Keep; Undo puts it all back.
+  const tiaMark = async () => {
+    const n = (await calls()).filter((c) => c.mode === "tia").length;
+    await $("#askIn").fill("Ask when they want to start");
+    await $("#askIn").press("Enter");
+    await p.waitForFunction((k) => (window as unknown as { calls: { mode: string }[] }).calls.filter((c) => c.mode === "tia").length > k, n);
+    await idle();
+  };
+  await tiaMark();
+  check((await form.locator("input[name='start']").count()) === 1 && (await $("#tiaBar").isVisible()) && (await $("#tiaBarText").textContent()) === "Tia changed 2 questions", "Tia's change shows a bar: Tia changed 2 questions, with Undo and Keep");
+  const chg = (await $("#msgs .chg").last().textContent()) ?? "";
+  check(chg.includes("When do you want to start?") && chg.includes("New") && chg.includes("Want to share what's weighing on you? → What's weighing on you?") && chg.includes("Changed"), `the chat lists each change (${chg})`);
+  await $("#thFold").click();
+  await $("#stepBar .sp").nth(0).click();
+  await p.waitForFunction(() => document.querySelector("#studio")!.shadowRoot!.querySelectorAll("#marks .mark").length === 2);
+  check((await $("#marks .mark.new .mtag").textContent()) === "New" && (await $("#marks .mark.changed .mtag").textContent()) === "Changed" && (await $("#tiaBar").isVisible()), "on the form, the new question is marked New and the changed one Changed");
+  if (shots) await p.screenshot({ path: `${shots}/5-tia-changes.png` });
+  await views("tia");
+  await $("#tiaUndo").click();
+  check((await form.locator("input[name='start']").count()) === 0 && ((await form.locator("label[for='why']").textContent()) ?? "").startsWith("Want to share") && (await $("#tiaBar").isHidden()) && (await $("#marks .mark").count()) === 0, "Undo puts the form back as it was before Tia's change, in one step");
+  await tiaMark();
+  await $("#thFold").click();
+  await $("#tiaKeep").click();
+  check((await form.locator("input[name='start']").count()) === 1 && (await $("#tiaBar").isHidden()) && (await $("#marks .mark").count()) === 0, "Keep keeps the change and clears the marks");
+  await p.locator("#undo").click();
   // A new form, as the Forms list opens it: it starts empty, with ideas.
   const firstChat = await p.evaluate(() => (window as unknown as { studioState: { chatId: string } | null }).studioState?.chatId ?? "");
   await p.evaluate(() => (window as unknown as { openStudio: (s: unknown) => void }).openStudio({ fresh: true }));
@@ -925,30 +1082,25 @@ try {
   await p.locator("#undo").click();
   // The new fields: 39 in the Add list, each added in one click
   await addField();
+  check((await $("#addList [data-add]").count()) < 30 && (await $("#addList .ag").allTextContents()).join(",") === "Contact,Choice,Text and numbers,Dates and meetings,More", "Add a question opens on the common types in five groups");
+  await $("#addAll").click();
   check((await $("#addList [data-add]").count()) === 79, "the Add list has 79 fields");
-  await addField();
-  await $("#addList [data-add='nps']").click();
-  await addField();
-  await $("#addList [data-add='website']").click();
-  await addField();
-  await $("#addList [data-add='matrix']").click();
-  await addField();
-  await $("#addList [data-add='slider']").click();
+  await p.keyboard.press("Escape");
+  await addType("nps");
+  await addType("website");
+  await addType("matrix");
+  await addType("slider");
   const npsNums = await form.locator(".cl-rate .cl-num").allTextContents();
   check(npsNums[0] === "0" && npsNums.at(-1) === "10" && (await form.locator(".cl-ends").textContent())!.includes("Not likely"), "Net Promoter Score runs 0 to 10 with words at each end");
   check((await form.locator("input[type='url']").count()) === 1 && (await form.locator(".cl-grid tr").count()) === 4 && (await form.locator("input[type='range']").count()) === 1, "Website, Matrix and Slider add in one click");
   // A dependent dropdown comes with the list it follows; a quiz's score adds up its questions
-  await addField();
-  await $("#addList [data-add='dependent']").click();
+  await addType("dependent");
   check((await form.locator("select[name='category']").count()) === 1 && (await form.locator("[data-cl-field='list'][data-cl-by='category']").count()) === 1, "a dependent dropdown adds the list it follows");
-  await addField();
-  await $("#addList [data-add='quiz']").click();
-  await addField();
-  await $("#addList [data-add='score']").click();
+  await addType("quiz");
+  await addType("score");
   const quizName = await form.locator("[data-cl-quiz] input").first().getAttribute("name");
   check((await p.evaluate(() => document.querySelector("#studio")!.shadowRoot!.getElementById("host")!.shadowRoot!.querySelector('[data-cl-field="calc"][data-cl-quiz]')?.getAttribute("data-cl-formula"))) === `{${quizName}}`, "the score adds up the quiz questions");
-  await addField();
-  await $("#addList [data-add='video']").click();
+  await addType("video");
   check((await form.locator(".cl-media").last().textContent())!.includes("Video"), "a video shows where it plays");
   // A long form scrolls to its very end at 100%: the frame keeps its full height.
   const scrolled = await $("#canvas").evaluate((c) => { c.scrollTop = c.scrollHeight; const f = c.querySelector("#frame")!.getBoundingClientRect(); return [c.scrollHeight > c.clientHeight + 40, Math.round(f.bottom - c.getBoundingClientRect().bottom)]; });
@@ -1022,8 +1174,9 @@ try {
   await $("#pageTools [data-add-page]").click();
   check((await $(".menu .mi").filter({ hasText: "Welcome screen" }).count()) === 0, "and only once");
   await p.keyboard.press("Escape");
-  // The photo is part of Design.
+  // The photo is part of Design, under Background.
   await $("#designBtn").click();
+  await openFold("dbg");
   await $("#pscroll button").filter({ hasText: "Add photo" }).click();
   await $("#pscroll .phgrid button[aria-label='Team photo']").click();
   await form.locator(".page[data-cl-lay='left'] > .cl-fig img").waitFor();
@@ -1075,8 +1228,7 @@ try {
   check(!(await form.locator("[data-cl-cover]").getAttribute("data-cl-media")) && (await form.locator("[data-cl-cover] [data-cl-start]").count()) === 1, "the photo's bar removes the photo, not the screen");
   await p.locator("#undo").click();
   check(((await form.locator("[data-cl-cover]").getAttribute("data-cl-media")) ?? "").endsWith("bb.png"), "and undo puts it back");
-  await $("[data-adds]").first().click();
-  await $("#addList [data-add='text']").click();
+  await addType("text");
   check((await form.locator("[data-cl-cover] [data-cl-start]").evaluate((b) => !!b.previousElementSibling && !b.previousElementSibling.matches("p.text"))) || (await form.locator("[data-cl-cover] > *").count()) > 3, "Add puts words on the Welcome screen, above Start");
   await p.locator("#undo").click();
   await form.locator("[data-cl-cover] h1").click();
@@ -1096,7 +1248,7 @@ try {
   await $("#stepBar .sp").nth(1).click();
   await $("#designBtn").click();
   await $("#pscroll button[aria-label='One question at a time']").click();
-  check((await form.locator("form[data-cl-one]").count()) === 1, "the One question at a time switch turns it on");
+  check((await form.locator("form[data-cl-one]").count()) === 1, "the One at a time picture turns it on");
   await toPreview();
   await $("#stepBar .sp").nth(1).click();
   const visibleQs = () => form.locator("[data-cl-one-step]:not([hidden]) :is(input:not([type=hidden]):not([type=checkbox]),textarea)").count();
@@ -1106,7 +1258,7 @@ try {
   await toEdit();
   await $("#stepBar .sp").nth(1).click();
   await $("#designBtn").click();
-  await $("#pscroll button[aria-label='One question at a time']").click();
+  await $("#pscroll button[aria-label='All questions at once']").click();
   check((await form.locator("form[data-cl-one]").count()) === 0, "and off again");
 
   // 9b. Made right by code (docs/studio-v2-plan.md Part 16): a form whose CSS gives the calendar's cells fixed widths,
