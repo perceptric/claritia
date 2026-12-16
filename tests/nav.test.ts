@@ -9,6 +9,7 @@ import {
   GROUPS,
   meetingsPage,
   NAV,
+  pagesPage,
   resolveRoute,
   ROUTING_TABS,
   routingPage,
@@ -216,6 +217,7 @@ test("every page lights its one sidebar item", () => {
   assert.equal(activeItem("emails", "campaigns")?.label, "Campaigns");
   assert.equal(activeItem("chat")?.label, "Chat");
   assert.equal(activeItem("pages", "11111111-1111-4111-8111-111111111111")?.label, "Landing pages");
+  assert.equal(activeItem("pages", "sites")?.label, "Landing pages", "Where pages live lights Landing pages");
   assert.equal(activeItem("ads")?.label, "Ads");
   assert.equal(activeItem("emails", "automations/11111111-1111-4111-8111-111111111111")?.label, "Workflows");
   assert.equal(activeItem("emails", "automations/folder/11111111-1111-4111-8111-111111111111")?.label, "Workflows");
@@ -245,4 +247,12 @@ test("Analytics is an Email page, and Newsletters, Transactional and Email › B
   // Email › Brand was removed: its old addresses open Settings › Brand.
   for (const old of ["brand", "brand/snippets"]) assert.deepEqual(resolveRoute("emails", old), { route: "settings", id: "brand" }, old);
   assert.ok(!NAV.some((n) => ["Newsletters", "Transactional", "Brand"].includes(n.label)), "no Newsletters, Transactional or Brand item");
+});
+
+test("landing pages: the list, Where pages live and one page", () => {
+  assert.deepEqual(resolveRoute("pages", "sites"), { route: "pages", id: "sites" });
+  assert.deepEqual(pagesPage(""), { page: "list", id: "" });
+  assert.deepEqual(pagesPage("sites"), { page: "sites", id: "sites" });
+  assert.deepEqual(pagesPage("11111111-1111-4111-8111-111111111111"), { page: "page", id: "11111111-1111-4111-8111-111111111111" });
+  assert.deepEqual(pagesPage("nope"), { page: "list", id: "" });
 });

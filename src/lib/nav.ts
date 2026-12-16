@@ -251,6 +251,16 @@ export function schedulingPage(id: string): { page: SchedulingPageKey; sub: stri
   return { page: "types", sub: "", id: "types" };
 }
 
+/**
+ * Landing pages' screens (route "pages", docs/landing-sites-plan.md): the list (""), Where pages live ("sites") and one
+ * page's editor (<id>). Anything else opens the list. Each lights Landing pages.
+ */
+export function pagesPage(id: string): { page: "list" | "sites" | "page"; id: string } {
+  const [a = ""] = id.split("/");
+  if (a === "sites") return { page: "sites", id: "sites" };
+  return isUuid(a) ? { page: "page", id: a } : { page: "list", id: "" };
+}
+
 /** Availability's view from its address part ("" is Schedules). */
 export const availabilityPage = (sub: string): AvailabilityTab => (sub === "calendars" || sub === "team" || sub === "days-off" ? sub : "schedules");
 
