@@ -43,7 +43,9 @@ const FROM_TOOLS = [
   { domain: "tally.so", name: "Tally" },
   { domain: "forms.google.com", name: "Google Forms" },
 ];
-const LOGO_SIZE = 18;
+const LOGO_SIZE = 14;
+/** Books and Changed step aside on a narrow screen, so Share and ⋯ stay in view. */
+const NARROW_HIDE = "max-[1199px]:hidden";
 
 /** The meeting type's name for Claritia's calendar, the scheduler's name for an outside one, else "". */
 function bookedName(s: Books, names: Map<string, string>): string {
@@ -356,8 +358,8 @@ export function FormHome(props: ViewProps) {
                 <Th className="text-right">Views</Th>
                 <Th className="text-right">Fills</Th>
                 <Th className="text-right">Rate</Th>
-                <Th>Books</Th>
-                <Th>Changed</Th>
+                <Th className={NARROW_HIDE}>Books</Th>
+                <Th className={NARROW_HIDE}>Changed</Th>
                 <Th className="w-[76px]">
                   <span className="sr-only">Share and more</span>
                 </Th>
@@ -447,7 +449,7 @@ function FirstWays({ importing, onTia, onTemplates, onImport, onBlank }: { impor
       <Way icon={<Ic n="down" />} title="Bring a form over" line="Paste a link from another tool" onClick={onImport} busy={importing}>
         <span className="mt-1.5 flex flex-wrap gap-1.5">
           {FROM_TOOLS.map((t) => (
-            <span key={t.domain} title={t.name} className="inline-flex">
+            <span key={t.domain} title={t.name} className="inline-flex size-[22px] items-center justify-center overflow-hidden rounded-sm bg-card shadow-chip">
               <BrandLogo domain={t.domain} name={t.name} size={LOGO_SIZE} />
             </span>
           ))}
@@ -525,7 +527,7 @@ function FormRowView({ r, days, books, on, onPick, menuOpen, onOpen, onShare, on
       <Td className="text-right tabular-nums">{r.views ? r.views.toLocaleString("en-US") : <span className="text-faint">None yet</span>}</Td>
       <Td className="text-right tabular-nums">{r.views || r.fills ? r.fills.toLocaleString("en-US") : null}</Td>
       <Td className="text-right tabular-nums">{rateText(r.fills, r.views)}</Td>
-      <Td>
+      <Td className={NARROW_HIDE}>
         {books ? (
           <span className="inline-flex items-center gap-1.5 text-muted">
             <Ic n="cal" />
@@ -535,7 +537,7 @@ function FormRowView({ r, days, books, on, onPick, menuOpen, onOpen, onShare, on
           <span className="text-faint">None</span>
         )}
       </Td>
-      <Td className="text-muted">{changedOn(r.updated_at)}</Td>
+      <Td className={`text-muted ${NARROW_HIDE}`}>{changedOn(r.updated_at)}</Td>
       <Td className="w-[76px] pr-2 text-right">
         <span className="inline-flex items-center">
           <IconButton

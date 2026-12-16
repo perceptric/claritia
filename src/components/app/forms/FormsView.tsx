@@ -231,15 +231,18 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   const [saving, setSaving] = useState<Saving>("saved");
   const [error, setError] = useState("");
   // A Form Studio form shares from a dialog over the page (docs/forms-redesign-plan.md Part A 4): ?share=1 (the list's
-  // Share) or ?tab=share opens it over Build. A form that reads the site's own form keeps Share as its first tab.
+  // Share) or ?tab=share opens it over Results, so the Studio doesn't start under it. A form that reads the site's own
+  // form keeps Share as its first tab.
   const [sharing, setSharing] = useState(() => {
     if (typeof window === "undefined" || !isStudio) return false;
     const p = new URLSearchParams(window.location.search);
     return p.get("share") === "1" || p.get("tab") === "share";
   });
   const [tab, setTabRaw] = useState<Tab>(() => {
-    const t = typeof window === "undefined" ? "build" : tabOf(window.location.search);
-    if (isStudio && t === "share") return "build";
+    const search = typeof window === "undefined" ? "" : window.location.search;
+    const t = tabOf(search);
+    const p = new URLSearchParams(search);
+    if (isStudio && (t === "share" || (p.get("share") === "1" && !p.has("tab")))) return "submissions";
     return own && (t === "build" || t === "logic") ? "share" : t;
   });
   useEffect(() => {

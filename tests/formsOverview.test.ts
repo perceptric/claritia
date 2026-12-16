@@ -104,6 +104,8 @@ test("Where people stop: views, each page reached, then the fills", () => {
   const rows = stopRows(summary({ pages: ["Intro", "", "Your company"], steps: [{ step: 0, reached: STARTED }, { step: 1, reached: STARTED }, { step: TWO, reached: PAGE_2 }] }));
   assert.deepEqual(rows.map((r) => [r.label, r.n, r.bad]), [["Intro", RESULT_VIEWS, false], ["Page 2", STARTED, false], ["Your company", PAGE_2, true], ["Thank you", RESULT_FILLS, true]]);
   assert.equal(rows[0]!.drop, null);
+  const rise = stopRows(summary({ pages: ["Intro", "Your company"], steps: [{ step: 1, reached: 1 }] }));
+  assert.equal(rise.at(-1)!.drop, null, "more fills than reached the last page is no drop");
   const one = stopRows(summary());
   assert.deepEqual(one.map((r) => r.label), ["Saw the form", "Started", "Thank you"]);
   assert.ok(tiaWhy("Demo request", DAYS, one).startsWith("Why do people stop on my Demo request form? In the last 30 days: Saw the form 4,120, Started 2,980 (-28%)"));

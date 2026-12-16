@@ -1,10 +1,11 @@
 "use client";
 
 // Share, as a dialog over the form's page (docs/forms-redesign-plan.md Part A 4): the link with its ending typed in
-// place and Copy link on top, then four tabs. Link: the card the link shows in chats and its QR code. Embed: the code
-// for the picked site builder, Fit the page width, Clear background and Height, a preview on a computer or a phone,
-// and the pages it was filled on lately. Popup: the same for a form over the page. Landing page: the pages that hold
-// the form, and New page. Copy code is the one black button; Send the steps to a teammate writes an email.
+// place and Copy link on top, then the tabs. Link: the card the link shows in chats, its QR code and the link in an
+// email. Embed: the code for the picked site builder, Fit the page width, Clear background and Height, a preview on a
+// computer or a phone, and the pages it was filled on lately. Popup: the same for a form over the page. Landing page: the pages that hold
+// the form, and New page. Code: the form's own HTML and CSS, as Form Studio holds it. Copy code is the one black
+// button; Send the steps to a teammate writes an email.
 
 import { useState } from "react";
 import type { Op } from "@/lib/forms/ops";
@@ -21,10 +22,10 @@ import { Badge, Button, ErrorNote, errorText, IconButton, invalidate, must, Togg
 import { ago } from "./formModel";
 import { Ic } from "./ic";
 import { Dialog, Seg, useNote } from "./parts";
-import { PreviewCard } from "./Share";
+import { EmailPane, HtmlPane, PreviewCard } from "./Share";
 import type { FormRow, Kit } from "./shared";
 
-type Tab = "link" | "embed" | "popup" | "page";
+type Tab = "link" | "embed" | "popup" | "page" | "code";
 type Props = ViewProps & { form: Form; row: FormRow & { kind?: "built" | "captured" }; apply: (ops: Op | Op[], words?: string) => boolean; kit: Kit | null; site: string; onClose: () => void };
 type LinkParts = { ws: string; slug: string | null };
 type Places = { pages: { id: string; name: string; slug: string; status: "draft" | "live"; signups: number }[]; live_on: { page: string; url: string; way: string; at: string; fills: number }[] };
@@ -72,6 +73,8 @@ const END_DASHES = /^-+|-+$/g;
 // Anything but a lowercase letter, digit or dash. Matches " " in "demo request", rejects "demo-request".
 // https://regex101.com/?regex=%5B%5Ea-z0-9-%5D&flags=g&testString=demo%20request
 const NOT_SLUG = /[^a-z0-9-]/g;
+/** A form's name as a link ending, for the empty box: "Demo request" as "demo-request". */
+const slugOf = (name: string) => name.toLowerCase().replace(NOT_SLUG, "-").replace(END_DASHES, "") || "your-form";
 /** A database piece that isn't there yet (a migration not run): its part of the dialog hides. */
 const MISSING = ["schema cache", "could not find the function", "does not exist", "PGRST20"];
 const missing = (e: unknown) => MISSING.some((w) => errorText(e).toLowerCase().includes(w.toLowerCase()));
@@ -108,11 +111,13 @@ export function ShareDialog(props: Props) {
           { value: "embed", label: <><Ic n="code" />Embed</> },
           { value: "popup", label: <><Ic n="popup" />Popup</> },
           { value: "page", label: <><Ic n="globe" />Landing page</> },
+          ...(props.form.page ? [{ value: "code" as const, label: <><Ic n="code" />Code</> }] : []),
         ]}
       />
       {tab === "link" ? <LinkTab {...props} /> : null}
       {tab === "embed" || tab === "popup" ? <CodeTab key={tab} {...props} over={tab === "popup"} places={places.data ?? null} /> : null}
       {tab === "page" ? <PageTab {...props} places={places.data ?? null} error={places.error ?? ""} /> : null}
+      {tab === "code" ? <HtmlPane form={props.form} /> : null}
     </Dialog>
   );
 }
@@ -164,7 +169,7 @@ function LinkLine({ sb, session, ws, row }: Props) {
               <input
                 aria-label="Link ending"
                 value={shown}
-                placeholder="demo-request"
+                placeholder={slugOf(row.name)}
                 maxLength={50}
                 onChange={(e) => setTyped(e.target.value.toLowerCase().replace(NOT_SLUG, "-"))}
                 onBlur={() => void save()}
@@ -189,23 +194,28 @@ function LinkLine({ sb, session, ws, row }: Props) {
   );
 }
 
-/** Link: the card the link shows in chats, and its QR code. */
+/** Link: the card the link shows in chats, its QR code, and the link in an email. */
 function LinkTab(props: Props) {
   const { session, ws, form, row, apply } = props;
   const host = noScheme(origin()).split("/")[0] ?? "";
   return (
-    <div className="flex min-w-0 flex-wrap items-start gap-4">
-      <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
-        <span className={LABEL}>Link preview</span>
-        <PreviewCard session={session} ws={ws} form={form} row={row} apply={apply} host={host.toLowerCase()} />
-      </div>
-      <div className="flex min-w-0 flex-[0_1_220px] flex-col gap-2">
-        <span className={LABEL}>QR code</span>
-        <div className="flex justify-center rounded-xl bg-paper p-4 shadow-chip">
-          <QrCode url={viaLink(`${origin()}/f/${row.id}`, "qr")} name={row.name} center />
+    <>
+      <div className="flex min-w-0 flex-wrap items-start gap-4">
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
+          <span className={LABEL}>Link preview</span>
+          <PreviewCard session={session} ws={ws} form={form} row={row} apply={apply} host={host.toLowerCase()} />
+        </div>
+        <div className="flex min-w-0 flex-[0_1_220px] flex-col gap-2">
+          <span className={LABEL}>QR code</span>
+          <div className="flex justify-center rounded-xl bg-paper p-4 shadow-chip">
+            <div className="max-w-full min-w-0">
+              <QrCode url={viaLink(`${origin()}/f/${row.id}`, "qr")} name={row.name} center />
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+      <EmailPane {...props} />
+    </>
   );
 }
 
@@ -391,7 +401,7 @@ function PageTab({ session, ws, row, navigate, places, error }: Props & { places
               <Badge tone={p.status === "live" ? "green" : "gray"} dot>
                 {p.status === "live" ? "Live" : "Draft"}
               </Badge>
-              <span className="text-[12px] text-muted tabular-nums">{`${p.signups.toLocaleString("en-US")} sign-ups`}</span>
+              <span className="text-[12px] text-muted tabular-nums">{`${p.signups.toLocaleString("en-US")} ${p.signups === 1 ? "sign-up" : "sign-ups"}`}</span>
               <Button variant="ghost" size="sm" onClick={() => navigate("pages", p.id)}>
                 Open
               </Button>

@@ -5,6 +5,7 @@
 // from the page before, red when over half, and Ask Tia why) and Where fills come from (each channel, its fills and
 // share). One call: form_results_summary (214).
 
+import { useMemo } from "react";
 import { channelRows, count, dropText, resultLines, stopRows, tiaWhy, type Summary } from "@/lib/forms/overviewWords";
 import { AiMark } from "../Ai";
 import { ASK_TIA_EVENT } from "../AgentBar";
@@ -16,9 +17,21 @@ const PERCENT = 100;
 const CARD = "flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 shadow-rest";
 const TITLE = "text-[13px] font-semibold text-ink";
 
-export function ResultsTop({ sb, formId, name, days, tick }: Pick<ViewProps, "sb"> & { formId: string; name: string; days: number; tick: number }) {
+/**
+ * A Form Studio page's pages, in order, by name: each step's heading, else its first question's label. Its body holds
+ * one step, so the database knows only the first page's name. None for a page without steps.
+ */
+export function studioPages(html: string): string[] {
+  if (!html || typeof DOMParser === "undefined") return [];
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const steps = [...doc.querySelectorAll("[data-cl-step]")].filter((s) => !s.closest("[data-cl-thanks]"));
+  return steps.map((s) => (s.querySelector("h1, h2, h3, .heading")?.textContent ?? s.querySelector("label, [data-cl-label]")?.textContent ?? "").trim());
+}
+
+export function ResultsTop({ sb, formId, name, days, tick, html = "" }: Pick<ViewProps, "sb"> & { formId: string; name: string; days: number; tick: number; html?: string }) {
   const sum = useLoad(async () => must(await sb.rpc("form_results_summary", { p_form: formId, p_days: days })) as Summary, `${formId}:${days}:${tick}`);
-  const r = sum.data ?? null;
+  const named = useMemo(() => studioPages(html), [html]);
+  const r = sum.data ? { ...sum.data, pages: named.length > sum.data.pages.length ? named : sum.data.pages } : null;
   return (
     <>
       <NumbersStrip lines={r ? resultLines(r) : null} labels={LABELS} />

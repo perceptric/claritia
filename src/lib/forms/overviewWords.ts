@@ -166,7 +166,8 @@ export function stopRows(r: Summary): StopRow[] {
   const raw = [{ label: pages > 1 ? name(0) : r.pages[0]?.trim() || "Saw the form", n: r.views }, ...middle, { label: "Thank you", n: r.fills }];
   return raw.map((row, i) => {
     const prev = i ? raw[i - 1]!.n : 0;
-    const drop = i && prev ? Math.max(0, 1 - row.n / prev) : null;
+    // More than the page before (people who came back, fills not tracked page by page) is no drop.
+    const drop = i && prev && row.n < prev ? 1 - row.n / prev : null;
     return { ...row, drop, bad: drop !== null && drop > BAD_DROP };
   });
 }

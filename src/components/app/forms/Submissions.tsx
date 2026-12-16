@@ -292,7 +292,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
     <>
       <div className={`relative grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${openRow ? "grid-cols-[minmax(0,1fr)_400px] max-[860px]:grid-cols-1" : "grid-cols-[minmax(0,1fr)]"}`}>
         <div data-results-scroll="" className="flex min-h-0 min-w-0 flex-col overflow-auto">
-          <ResultsTop sb={sb} formId={formId} name={props.name ?? "this"} days={rangeDays(range)} tick={tick} />
+          <ResultsTop sb={sb} formId={formId} name={props.name ?? "this"} days={rangeDays(range)} tick={tick} html={props.form.page?.html ?? ""} />
           {sel.size && view !== "partial" ? (
             <div className="anim-rise-sm flex shrink-0 items-center gap-[8px] bg-ink px-[16px] py-[8px] text-card">
               <b className="font-semibold">{`${sel.size} selected`}</b>

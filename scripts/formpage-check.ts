@@ -1,9 +1,9 @@
 // The form page in a real browser (docs/form-ui-plan.md step 1), with a fake database and server
 // (scripts/formpage/entry.tsx): one header for a Form Studio form and an older form. A Studio form reaches
-// Submissions, Share, Sync and Settings and comes back to the Studio; a published form whose saved copy comes back
-// with its keys reordered reads Live with Share; an edit in the Studio turns the button into Publish changes, which
-// from another tab goes to Build and publishes through the Studio; a change in Share after that saves without
-// "changed in another window".
+// Submissions, Sync and Settings and comes back to the Studio, and opens Share as a dialog; a published form whose
+// saved copy comes back with its keys reordered reads Live with Share; an edit in the Studio turns the button into
+// Publish changes, which from another tab goes to Build and publishes through the Studio; a change in Share after
+// that saves without "changed in another window".
 //   CHROMIUM_PATH=… node scripts/formpage-check.ts   (SHOTS=dir saves screenshots)
 
 import { readFileSync } from "node:fs";
@@ -49,6 +49,8 @@ const css = (await postcss([tailwind()]).process(readFileSync(globals, "utf8"), 
 const server = createServer((req, res) => {
   if (req.url?.startsWith("/app.css")) return void res.writeHead(200, { "content-type": "text/css" }).end(css);
   if (req.url?.startsWith("/app.js")) return void res.writeHead(200, { "content-type": "text/javascript" }).end(js);
+  // The form's embed script, as Share's preview loads it: nothing to run here.
+  if (req.url?.split("?")[0]?.endsWith(".js")) return void res.writeHead(200, { "content-type": "text/javascript" }).end("");
   res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><link rel="stylesheet" href="/app.css"><body style="margin:0"><div id="root"></div><script>window.FIX=${JSON.stringify(FIX).replace(/</g, "\\u003c")}</script><script type="module" src="/app.js"></script></body>`);
 });
 await new Promise<void>((r) => server.listen(0, r));
@@ -69,7 +71,13 @@ try {
     if (await shareIcon.count()) await shareIcon.click();
     else await action.click();
   };
-  const onShare = () => new URL(page.url()).searchParams.get("tab") === "share";
+  // Share opens as a dialog over the form's page (docs/forms-redesign-plan.md Part A 4); Escape closes it.
+  const dialog = page.getByRole("dialog");
+  const onShare = async () => (await dialog.count()) > 0 && !!(await dialog.getAttribute("aria-label"))?.startsWith("Share");
+  const unshare = async () => {
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+  };
   const $s = (sel: string) => page.locator(`[data-studio-host] ${sel}`);
 
   // ── A Form Studio form ──
@@ -89,8 +97,9 @@ try {
   }
   await share();
   await page.waitForTimeout(250);
-  check(onShare() && (await page.getByRole("button", { name: "Embed HTML", exact: true }).isVisible()), "Share opens from a Studio form, with its address");
+  check((await onShare()) && (await dialog.getByRole("button", { name: "Copy code" }).isVisible()), "Share opens from a Studio form as a dialog, on Embed");
   await shot("2-settings");
+  await unshare();
   await tab("Build").click();
   await studioReady();
   check(true, "Build brings the Studio back");
@@ -109,10 +118,10 @@ try {
   await page.waitForFunction(() => document.querySelector("[data-form-action]")?.textContent?.trim() === "Publish changes");
   check(await page.getByText("Changes not live").isVisible(), "an edit in the Studio: Changes not live, and Publish changes");
 
-  // Share › Embed HTML: all of it in one block, then the form's HTML, its own CSS and the brand's stylesheet.
+  // Share › Code: all of it in one block, then the form's HTML, its own CSS and the brand's stylesheet.
   await share();
   check((await page.getByRole("button", { name: "Personal link", exact: true }).count()) === 0 && (await page.getByRole("button", { name: "Own form", exact: true }).count()) === 0, "Share has no Personal link or Own form");
-  await page.getByRole("button", { name: "Embed HTML", exact: true }).click();
+  await dialog.getByRole("radio", { name: "Code", exact: true }).click();
   const codeShown = () => page.locator("pre").last().textContent();
   const both = (await codeShown()) ?? "";
   check(both.startsWith("<style>") && both.includes("</style>") && both.includes("data-cl-") && /check-in/.test(both), "Embed HTML opens on HTML + CSS: the stylesheets, then the form's HTML");
@@ -122,21 +131,23 @@ try {
   check(((await codeShown()) ?? "").length > 20 && !((await codeShown()) ?? "").includes("<section"), "and the brand's stylesheet");
   await page.getByRole("radio", { name: "CSS", exact: true }).click();
   check(await page.getByRole("button", { name: "Copy code" }).isVisible(), "each with Copy code");
-  await page.getByRole("button", { name: "Link", exact: true }).click();
+  await unshare();
 
   // Publish changes from another tab goes to Build and publishes through the Studio.
-  await share();
+  await tab("Results").click();
   await page.waitForTimeout(250);
   await action.click();
   await page.waitForFunction(() => document.querySelector("[data-form-action]")?.textContent?.trim() === "Share", null, { timeout: 15000 });
   const calls = await page.evaluate(() => (window as unknown as { calls: { path: string; body: Record<string, unknown> }[] }).calls);
   const save = calls.find((c) => c.path === "/api/studio" && c.body.mode === "save");
-  check(!!save && String(save.body.html).includes("Morning check-in") && calls.some((c) => c.path === "/api/forms/publish"), "Publish changes from Share went to Build and published the Studio's page");
+  check(!!save && String(save.body.html).includes("Morning check-in") && calls.some((c) => c.path === "/api/forms/publish"), "Publish changes from Results went to Build and published the Studio's page");
   check((await tab("Build").getAttribute("aria-selected")) === "true", "it publishes from Build");
   await shot("3-published");
 
   // After the Studio wrote the draft on the server, a change on Share saves without "changed in another window".
+  await tab("Settings").click();
   await share();
+  await dialog.getByRole("radio", { name: "Link", exact: true }).click();
   await page.getByLabel("Title").fill("Check in with Finch");
   await page.getByLabel("Title").blur();
   await page.waitForFunction(() => (window as unknown as { rpcs: [string][] }).rpcs.some(([f]) => f === "form_save"), null, { timeout: 5000 });
@@ -145,9 +156,10 @@ try {
   check(saved.share?.title === "Check in with Finch" && !!saved.page?.html.includes("Morning check-in"), "the Share change saved on top of the Studio's new page");
   check(!(await page.getByText("changed in another window").isVisible()), "no 'changed in another window'");
   check((await action.textContent())?.trim() === "Publish changes", "a Share change is a change to publish");
+  await unshare();
   await action.click();
   await page.waitForFunction(() => document.querySelector("[data-form-action]")?.textContent?.trim() === "Share", null, { timeout: 10000 });
-  check(onShare() && (await tab("Build").getAttribute("aria-selected")) !== "true", "a settings-only change publishes where it is, without opening the Studio");
+  check((await tab("Settings").getAttribute("aria-selected")) === "true" && (await tab("Build").getAttribute("aria-selected")) !== "true", "a settings-only change publishes where it is, without opening the Studio");
 
   // ── A form made before the Studio: it moves into the Studio when it opens ──
   await page.goto(`${base}/?form=old`);
