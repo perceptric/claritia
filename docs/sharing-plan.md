@@ -81,14 +81,18 @@ The developer kit, in `docs/embed.md` and on the site at `/developers/embed` (`s
 Links on the workspace's own address, in Settings › Link domain (`src/components/app/views/LinkDomainSettings.tsx`).
 
 - **What a link host serves** (`src/lib/domains/hosts.ts`, `linkPath`): `/` and `/book` the team's booking page,
-  `/book/<type>` a meeting type, `/book/l|m|p/<token>` single-use, manage and poll links, `/<ending>` a form by its link
-  ending. Everything else is "Page not found." The app is never served there. `src/proxy.ts` rewrites the path and
+  `/book/<type>` a meeting type, `/book/l|m|p/<token>` single-use, manage and poll links, `/<x>` the workspace's live
+  landing page with address x when it has one (its plain copy, `docs/landing-sites-plan.md`), else the form with link
+  ending x (`src/app/lp/[ws]/[x]` decides). Everything else is "Page not found." The app is never served there. `src/proxy.ts` rewrites the path and
   marks the request, so a moved ending redirects to `/<ending>` on the same host and the link preview names that host.
 - **Subdomain**: `<workspace>.tryclaritia.com`, the workspace's booking name. Reserved names (app, www, api, mail and
   others) are never a workspace's. Served only when `LINK_SUBDOMAINS=1`.
 - **Custom domain** (`supabase/migrations/118_link_domains.sql`): one per workspace, owners only, paid plans. A
   subdomain of a domain the team owns (`forms.acme.com`), never a bare domain or ours (`src/lib/domains/hostname.ts`).
-  One CNAME to the app's Fly address. Adding it asks Fly for a certificate (`src/lib/domains/fly.ts`); Check now
+  One CNAME to `LINK_DOMAIN_TARGET` (default `app.tryclaritia.com`, which points straight at the OVH server). Once
+  its DNS points at us, Traefik gets it a certificate from Let's Encrypt (`/api/domains/traefik`,
+  `docs/landing-sites-plan.md` section 2), and the secure link counts as ready when `https://<domain>/api/version`
+  answers over a valid certificate (`secureReady` in `src/lib/domains/check.ts`); Check now
   looks at DNS and the certificate. It serves only while Live: DNS points at us and the certificate is issued
   (`nextState` in `src/lib/domains/check.ts`).
 - **Re-check** (`worker-intel/jobs/linkDomains.ts`): every 30 minutes the worker checks domains not checked in 25
@@ -96,17 +100,21 @@ Links on the workspace's own address, in Settings › Link domain (`src/componen
   The proxy caches each host for 60 seconds; a removed domain is forgotten at once.
 - **Where the address shows**: Form › Share › Link, Meetings › Share and "Send the link" use the live custom domain,
   else the subdomain when on, else the usual link. QR codes keep the id link.
-- Tests: `tests/linkDomains.test.ts` (hosts, paths, hostnames, DNS, states, Fly calls, the cache, the proxy),
+- Tests: `tests/linkDomains.test.ts` (hosts, paths, hostnames, DNS, states, the HTTPS probe, Traefik's
+  configuration and key, the cache, the proxy),
   `tests/pg/linkDomains.pg.ts` (one host one workspace, only active serves, members read only, the re-check, two
   workers at once).
 
 Setup (once):
 
 1. Apply `118_link_domains.sql`.
-2. `fly tokens create deploy -a claritia-web`, then `fly secrets set FLY_API_TOKEN=<token> -a claritia-web` so custom
-   domains get certificates.
-3. Subdomains: DNS `*.tryclaritia.com` CNAME to `claritia-web.fly.dev`, `fly certs add "*.tryclaritia.com" -a
-   claritia-web` (it asks for one more DNS record), then `fly secrets set LINK_SUBDOMAINS=1 -a claritia-web`.
+2. Certificates through Traefik on the server, once (`docs/landing-sites-plan.md` section 6): set
+   `TRAEFIK_PROVIDER_KEY` (a long random value) on `claritia-web`, add
+   `--providers.http.endpoint=http://claritia-web:3000/api/domains/traefik?key=<that value>` and
+   `--providers.http.pollInterval=30s` to Traefik's static configuration, and restart Traefik. Until then a custom
+   domain waits at "Secure links aren't set up on this server yet."
+3. Subdomains: DNS `*.tryclaritia.com` pointing at the server, a wildcard certificate for it in Traefik (a DNS
+   challenge: check with the DNS host), then `LINK_SUBDOMAINS=1` on `claritia-web`.
 
 ## Step 5: where each fill came from (built)
 
@@ -186,7 +194,7 @@ A form link for one person, which fills in what Claritia knows about them (`src/
 
 | Stage | Steps 1–3 | Step 4 (domains) | Total |
 |---|---|---|---|
-| Beta (50 teams) | $0 | about $1: a wildcard certificate, about 10 custom domains on Fly, first 10 free then $0.10 each (check) | about $1 |
+| Beta (50 teams) | $0 | $0: certificates from Let's Encrypt through Traefik on the OVH server | $0 |
 | Growth (500 teams) | about $1 for "Email the link" sends on Resend, inside the current plan (check) | about $10, about 100 custom domains (check) | about $11 |
 
 No Claude calls. QR codes and email HTML are made in the browser.

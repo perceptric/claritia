@@ -1,10 +1,11 @@
 // Link hosts and custom domains (docs/sharing-plan.md step 4): which host is which, what a path opens there, which
-// domains a team may add, whether DNS points at Claritia, the states a domain moves through, Fly's certificate calls,
-// the proxy's cached lookup, and the proxy itself on a workspace subdomain.
+// domains a team may add, whether DNS points at Claritia, the states a domain moves through, the HTTPS probe that says
+// its secure link is ready, Traefik's configuration and key, the proxy's cached lookup, and the proxy itself on a
+// workspace subdomain. No test reaches a real host: the probe gets a fake fetch.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nextState, pointsAt, type Resolver } from "../src/lib/domains/check.ts";
-import { addCert, certReady, checkCert, removeCert } from "../src/lib/domains/fly.ts";
+import { domainError, linkTarget, nextState, pointsAt, secureReady, type Resolver } from "../src/lib/domains/check.ts";
+import { keyMatches, routerName, traefikConfig } from "../src/lib/domains/traefik.ts";
 import { hostnameProblem } from "../src/lib/domains/hostname.ts";
 import { hostKind, linkPath, plainHost } from "../src/lib/domains/hosts.ts";
 import { domainSlug } from "../src/lib/domains/resolve.ts";
@@ -29,11 +30,15 @@ test("on a link host only its links answer, never the app", () => {
   assert.equal(linkPath("acme", "/book"), "/book/acme");
   assert.equal(linkPath("acme", "/book/demo"), "/book/acme/demo");
   assert.equal(linkPath("acme", "/book/m/abcdefghijklmnopqrstuv"), "/book/m/abcdefghijklmnopqrstuv", "manage, single-use and poll links as they are");
-  assert.equal(linkPath("acme", "/demo-request"), "/f/acme/demo-request");
-  assert.equal(linkPath("acme", "/demo-request/"), "/f/acme/demo-request");
+  assert.equal(linkPath("acme", "/demo-request"), "/lp/acme/demo-request", "a live page with that address, else the form");
+  assert.equal(linkPath("acme", "/demo-request/"), "/lp/acme/demo-request");
+  const long = `spring-${"a".repeat(50)}`;
+  assert.equal(linkPath("acme", `/${long}`), `/lp/acme/${long}`, "a page address may be longer than a form ending");
+  assert.equal(linkPath("acme", `/${"a".repeat(61)}`), null);
+  assert.equal(linkPath("acme", "/l/spring"), null, "the /l/ address stays on the app's host");
   for (const app of ["/forms", "/settings/team", "/scheduling", "/workflows", "/f/11111111-1111-4111-8111-111111111111", "/book/other/demo", "/booking/dana", "/Demo"]) {
     const to = linkPath("acme", app);
-    assert.ok(to === null || to.startsWith("/f/acme/") || to.startsWith("/book/acme"), `${app} → ${to}`);
+    assert.ok(to === null || to.startsWith("/lp/acme/") || to.startsWith("/book/acme"), `${app} → ${to}`);
   }
   assert.equal(linkPath("acme", "/settings/team"), null);
   assert.equal(linkPath("acme", "/f/11111111-1111-4111-8111-111111111111"), null, "another workspace's form by its id never opens here");
@@ -84,25 +89,76 @@ test("a domain serves only with DNS and a certificate, stops when its DNS moves,
   assert.deepEqual(nextState({ status: "active", certOk: true }, true, false), { status: "active", certOk: false }, "a live domain keeps serving on its issued certificate while Fly renews it");
 });
 
-test("Fly's certificate calls: add, check and remove send the hostname; an error comes back as an error", async () => {
-  const sent: { body: { query: string; variables: Record<string, string> }; auth: string | null }[] = [];
-  const fetcher = (async (_u: string, init: RequestInit) => {
-    const body = JSON.parse(String(init.body));
-    sent.push({ body, auth: new Headers(init.headers).get("authorization") });
-    if (body.variables.hostname === "bad.acme.com") return new Response(JSON.stringify({ errors: [{ message: "Hostname is invalid" }] }), { status: 200 });
-    if (body.query.includes("addCertificate")) return new Response(JSON.stringify({ data: { addCertificate: { certificate: { configured: false, clientStatus: "Awaiting configuration" } } } }));
-    if (body.query.includes("certificate(hostname")) return new Response(JSON.stringify({ data: { app: { certificate: { configured: true, clientStatus: "Ready" } } } }));
-    return new Response(JSON.stringify({ data: { deleteCertificate: { app: { name: "claritia-web" } } } }));
-  }) as unknown as typeof fetch;
-  const f = { token: "tok", app: "claritia-web", fetcher };
-  assert.deepEqual(await addCert(f, "forms.acme.com"), { configured: false, status: "Awaiting configuration" });
-  const c = await checkCert(f, "forms.acme.com");
-  assert.ok(certReady(c));
-  assert.ok(!certReady({ configured: false, status: "Awaiting configuration" }));
-  assert.ok(!certReady(null));
-  await removeCert(f, "forms.acme.com");
-  assert.deepEqual(sent.map((s) => [s.body.variables.hostname, s.auth]), [["forms.acme.com", "Bearer tok"], ["forms.acme.com", "Bearer tok"], ["forms.acme.com", "Bearer tok"]]);
-  await assert.rejects(addCert(f, "bad.acme.com"), /Hostname is invalid/);
+const answer = (status: number, body: unknown) => new Response(typeof body === "string" ? body : JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+test("the secure link: ready only when https://<host>/api/version is Claritia's answer", async () => {
+  const asked: string[] = [];
+  const fake = (r: Response | Error) =>
+    (async (u: string, init: RequestInit) => {
+      asked.push(`${u} ${init.redirect}`);
+      if (r instanceof Error) throw r;
+      return r;
+    }) as unknown as typeof fetch;
+  assert.equal(await secureReady("go.acme.com", { fetcher: fake(answer(200, { commit: "abc", ses: {} })) }), true);
+  assert.deepEqual(asked, ["https://go.acme.com/api/version manual"], "https, no redirects followed");
+  assert.equal(await secureReady("go.acme.com", { fetcher: fake(answer(200, { commit: null })) }), true, "a server without a commit id is still ours");
+  assert.equal(await secureReady("go.acme.com", { fetcher: fake(new TypeError("certificate has expired")) }), false, "a bad certificate is not ready");
+  assert.equal(await secureReady("go.acme.com", { fetcher: fake(answer(200, "<html>parked</html>")) }), false, "another server's page");
+  assert.equal(await secureReady("go.acme.com", { fetcher: fake(answer(200, { ok: true })) }), false);
+  assert.equal(await secureReady("go.acme.com", { fetcher: fake(answer(301, {})) }), false);
+  assert.equal(await secureReady("go.acme.com", { fetcher: fake(answer(502, {})) }), false);
+  const LATE_MS = 1000;
+  const QUICK_MS = 20;
+  const slow = (async (_u: string, init: RequestInit) =>
+    new Promise((ok, no) => {
+      const t = setTimeout(() => ok(answer(200, { commit: "late" })), LATE_MS);
+      init.signal?.addEventListener("abort", () => (clearTimeout(t), no(new Error("aborted"))));
+    })) as unknown as typeof fetch;
+  assert.equal(await secureReady("go.acme.com", { fetcher: slow, timeoutMs: QUICK_MS }), false, "a timeout is not ready, never a hang");
+});
+
+test("the CNAME target and the plain line for a domain that isn't serving", () => {
+  const before = { target: process.env.LINK_DOMAIN_TARGET, key: process.env.TRAEFIK_PROVIDER_KEY };
+  delete process.env.LINK_DOMAIN_TARGET;
+  assert.equal(linkTarget(), "app.tryclaritia.com");
+  process.env.LINK_DOMAIN_TARGET = "edge.tryclaritia.com";
+  assert.equal(linkTarget(), "edge.tryclaritia.com");
+  delete process.env.TRAEFIK_PROVIDER_KEY;
+  assert.match(domainError("go.acme.com", "app.tryclaritia.com", false, false)!, /CNAME for go.acme.com doesn't point at app.tryclaritia.com/);
+  assert.match(domainError("go.acme.com", "app.tryclaritia.com", true, false)!, /Secure links aren't set up on this server yet/);
+  process.env.TRAEFIK_PROVIDER_KEY = "k".repeat(40);
+  assert.match(domainError("go.acme.com", "app.tryclaritia.com", true, false)!, /Waiting for the secure link/);
+  assert.equal(domainError("go.acme.com", "app.tryclaritia.com", true, true), null);
+  process.env.LINK_DOMAIN_TARGET = before.target ?? "";
+  if (before.target === undefined) delete process.env.LINK_DOMAIN_TARGET;
+  if (before.key === undefined) delete process.env.TRAEFIK_PROVIDER_KEY;
+  else process.env.TRAEFIK_PROVIDER_KEY = before.key;
+});
+
+test("Traefik's configuration: one router per host, each once, never a host that could break the rule", () => {
+  const c = traefikConfig(["go.acme.com", "GO.acme.com", "t.shop.co.uk", "evil.com`) || Host(`x.com", "", "localhost"]);
+  assert.deepEqual(c, {
+    http: {
+      routers: {
+        claritia_go_acme_com: { rule: "Host(`go.acme.com`)", entryPoints: ["websecure"], service: "claritia-web@docker", tls: { certResolver: "letsencrypt" } },
+        claritia_t_shop_co_uk: { rule: "Host(`t.shop.co.uk`)", entryPoints: ["websecure"], service: "claritia-web@docker", tls: { certResolver: "letsencrypt" } },
+      },
+    },
+  });
+  assert.deepEqual(traefikConfig([]), {});
+  const own = traefikConfig(["go.acme.com"], { resolver: "le", service: "web@file" }).http!.routers.claritia_go_acme_com!;
+  assert.deepEqual([own.tls.certResolver, own.service], ["le", "web@file"]);
+  assert.notEqual(routerName("a-b.c.com"), routerName("a.b-c.com"), "two hosts never share a router name");
+});
+
+test("Traefik's key: only the exact key, compared in constant time; no key set opens nothing", () => {
+  const key = "s3cret-".repeat(6);
+  assert.ok(keyMatches(key, key));
+  assert.ok(!keyMatches(`${key}x`, key));
+  assert.ok(!keyMatches("", key));
+  assert.ok(!keyMatches(null, key));
+  assert.ok(!keyMatches(key, ""), "no key on the server: nothing matches");
+  assert.ok(!keyMatches(undefined, undefined));
 });
 
 test("the proxy's lookup: kept a minute, a failed lookup never kept", async () => {
@@ -134,7 +190,7 @@ test("the proxy on a workspace subdomain: its links, and 'not found' for the app
   const { NextRequest } = req("next/server") as typeof import("next/server");
   const at = (url: string) => proxy(new NextRequest(url, { headers: { host: new URL(url).host } }));
   const form = await at("https://acme.tryclaritia.com/demo-request?utm_source=x");
-  assert.equal(new URL(form.headers.get("x-middleware-rewrite")!).pathname, "/f/acme/demo-request");
+  assert.equal(new URL(form.headers.get("x-middleware-rewrite")!).pathname, "/lp/acme/demo-request");
   assert.equal(new URL(form.headers.get("x-middleware-rewrite")!).search, "?utm_source=x");
   assert.equal(new URL((await at("https://acme.tryclaritia.com/book/demo")).headers.get("x-middleware-rewrite")!).pathname, "/book/acme/demo");
   assert.equal((await at("https://acme.tryclaritia.com/settings/team")).status, 404, "never the app");

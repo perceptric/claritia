@@ -1,15 +1,15 @@
 // Tracking domains on claritia-intel (docs/transactional-newsletter-v4-plan.md K20): every 30 minutes each custom
 // tracking domain's DNS is checked again, the same way as link domains (linkDomains.ts), so one pointed elsewhere stops
-// being used for links ('failed') and one pointed back is used again. One worker at a time, 20 a round.
+// being used for links ('failed') and one pointed back is used again, and its secure link is probed the same way.
+// One worker at a time, 20 a round.
 
 import type pg from "pg";
-import { nextState, pointsAt, systemResolver, type DomainState, type Resolver } from "../../src/lib/domains/check.ts";
-import { linkTarget } from "../../src/lib/domains/fly.ts";
-import { RECHECK_MIN } from "./linkDomains.ts";
+import type { DomainState } from "../../src/lib/domains/check.ts";
+import { RECHECK_MIN, recheckOne, type RecheckOpts } from "./linkDomains.ts";
 
 const PER_ROUND = 20;
 
-export async function recheckTracking(pool: pg.Pool, o: { resolver?: Resolver; target?: string } = {}): Promise<number> {
+export async function recheckTracking(pool: pg.Pool, o: RecheckOpts = {}): Promise<number> {
   const c = await pool.connect();
   try {
     await c.query("begin");
@@ -19,9 +19,8 @@ export async function recheckTracking(pool: pg.Pool, o: { resolver?: Resolver; t
       : [];
     await rows.reduce(async (acc, r) => {
       await acc;
-      const dnsOk = await pointsAt(r.hostname, o.target ?? linkTarget(), o.resolver ?? systemResolver);
-      const next = nextState({ status: r.status, certOk: r.cert_ok }, dnsOk, null);
-      await c.query(`update tracking_domains set status = $2, dns_ok = $3, checked_at = now(), last_error = case when $2 = 'active' then null when $3 then last_error else $4 end where workspace_id = $1`, [r.workspace_id, next.status, dnsOk, `The CNAME for ${r.hostname} doesn't point at Claritia any more.`]);
+      const next = await recheckOne(r, o);
+      await c.query(`update tracking_domains set status = $2, dns_ok = $3, cert_ok = $5, checked_at = now(), last_error = case when $2 = 'active' then null when $3 then last_error else $4 end where workspace_id = $1`, [r.workspace_id, next.status, next.dnsOk, `The CNAME for ${r.hostname} doesn't point at Claritia any more.`, next.certOk]);
     }, Promise.resolve());
     await c.query("commit");
     return rows.length;

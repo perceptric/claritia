@@ -134,3 +134,36 @@ Until then, custom domains wait at "Secure link" with a plain line saying so. Th
 | Serving pages on our server (a little more traffic) | about $0 | about $0 (check) |
 | Claude tokens | $0, no AI calls added | $0 |
 | **Total added** | **about $0 a month** | **about $0 a month (check)** |
+
+## 8. As built (server)
+
+- **Where things are:** `supabase/migrations/213_landing_sites.sql`; `src/lib/pages/siteServer.ts` (publish, check,
+  connections), `sites.ts` (WordPress and Shopify calls), `snippets.ts`, `check.ts` (Check now), `plain.ts`,
+  `plainCopy.tsx`, `markup.ts` (renders the blocks to HTML: route handlers can't use `react-dom/server`), `embed.ts`;
+  `scripts/build-pages-css.mts` (the stylesheet, `npm run build:pages` for dev); `src/lib/domains/traefik.ts`,
+  `src/app/api/domains/traefik`; the host rule's deciding route is `src/app/lp/[ws]/[x]`.
+- **claritia:** "publish at `/l/<slug>` only" sets `target_url` to the app's host and `/l/<slug>`.
+- **Sign-ups:** besides `target_url`, a fill on `<active link domain>/<slug>` counts for that page, so a page opened
+  on the domain without being published there still gets its sign-ups.
+- **Answers:**
+  - `POST /api/pages/<id>/publish` `{ workspaceId, target, url? }` → `{ id, status, target, target_url, remote_id,
+    link, snippets? (path), snippet? (embed) }`, or `{ error, code? }` with 4xx.
+  - `POST /api/pages/<id>/check` `{ workspaceId }` → `{ ok, error, checked_at, target, target_url }`.
+  - `GET /api/pages/sites?workspaceId=` → `{ sites: [{ kind, site, username, created_at }] }`;
+    `POST` → `{ ok: true, site }`; `DELETE ?workspaceId=&kind=` → `{ ok: true }`.
+  - The editor's Publish (`/api/pages`, action publish) also pushes again to WordPress or Shopify, and its answer
+    carries `site: { error }` when that failed.
+- **The stylesheet** is scoped under `:is(.claritia-page,#claritia-page-scope)`, so it weighs as an id and wins over a
+  theme's own `p`, `h2` and margins; rem sizes are turned to px, so a theme's `html { font-size: 62.5% }` doesn't
+  shrink the page. Light only: the plain copy and `?embed=1` have no dark mode.
+- **Traefik's list** also carries tracking domains whose DNS points at us.
+- **Not done:** Unpublish leaves the WordPress or Shopify page in place; the browser check
+  (`scripts/landing-sites-check.ts`) is the screens' part.
+- **To check against the vendors' docs** (each also marked "check" in a comment in the code):
+  - Cloudflare keeps the Worker's own `x-forwarded-for` on its subrequest (else visits count the Worker's address).
+  - Traefik reads `{}` as no routers, and keeps its last configuration when the endpoint answers 500.
+  - WordPress: the error codes for a wrong password or user; `wpautop` leaving a `wp:html` block alone; users without
+    `unfiltered_html` getting the script stripped; `/wp-json` under plain permalinks.
+  - Shopify: the shape of `ACCESS_DENIED`; the `pageCreate` and `pageUpdate` inputs; a page body keeping `<script>`
+    and `<link>`; the `currentAppInstallation.accessScopes` query.
+  - `inter.woff2` being the variable font with weights 100 to 900.

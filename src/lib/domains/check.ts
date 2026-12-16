@@ -1,5 +1,6 @@
-// Checking a custom link domain (docs/sharing-plan.md step 4): does its DNS point at Claritia, and what its state
-// becomes. Runs on the server and in the worker; the resolver can be swapped for tests.
+// Checking a custom link domain (docs/sharing-plan.md step 4, docs/landing-sites-plan.md section 2): does its DNS
+// point at Claritia, is its secure link ready (Traefik on our server got it a certificate), and what its state
+// becomes. Runs on the server and in the worker; the resolver and the HTTPS probe can be swapped for tests.
 
 import dns from "node:dns/promises";
 
@@ -7,6 +8,34 @@ export type Resolver = { cname: (h: string) => Promise<string[]>; a: (h: string)
 export const systemResolver: Resolver = { cname: (h) => dns.resolveCname(h), a: (h) => dns.resolve4(h) };
 
 export type DomainState = "pending" | "active" | "failed";
+
+/** The address a custom domain's CNAME points at: the app's own host, which points straight at the server. */
+export const linkTarget = () => process.env.LINK_DOMAIN_TARGET?.trim() || "app.tryclaritia.com";
+
+/** Whether the secure link answers: true only when https://<host>/api/version is Claritia's answer. */
+export type Probe = (host: string) => Promise<boolean>;
+const PROBE_TIMEOUT_MS = 5_000;
+const OK = 200;
+
+/**
+ * The HTTPS probe: `https://<host>/api/version` answers 200 with Claritia's version answer (it has `commit`), over a
+ * certificate Node trusts (fetch verifies TLS; an expired, self-signed or wrong-host certificate fails). Redirects,
+ * timeouts, other servers' pages and every error are "not ready", never a throw.
+ */
+export async function secureReady(host: string, o: { fetcher?: typeof fetch; timeoutMs?: number } = {}): Promise<boolean> {
+  try {
+    const res = await (o.fetcher ?? fetch)(`https://${host}/api/version`, { redirect: "manual", cache: "no-store", signal: AbortSignal.timeout(o.timeoutMs ?? PROBE_TIMEOUT_MS) });
+    if (res.status !== OK) return false;
+    const body = (await res.json()) as unknown;
+    return !!body && typeof body === "object" && !Array.isArray(body) && "commit" in body;
+  } catch {
+    return false;
+  }
+}
+export const systemProbe: Probe = (host) => secureReady(host);
+
+/** Whether Traefik on this server is set up to get certificates for custom domains (docs/landing-sites-plan.md 6). */
+export const certificatesOn = () => !!process.env.TRAEFIK_PROVIDER_KEY?.trim();
 
 const quiet = <T>(p: Promise<T[]>) => p.catch(() => [] as T[]);
 const bare = (h: string) => h.toLowerCase().replace(/\.$/, "");
@@ -27,11 +56,19 @@ export async function pointsAt(host: string, target: string, r: Resolver = syste
 /**
  * The next state from a check. It serves only with both the DNS and the certificate; a domain that served and whose
  * DNS now points elsewhere stops ('failed') until it points back. `cert` is null when the certificate wasn't asked
- * (the worker's re-check): the last answer stands.
+ * (the DNS doesn't point at us, so the probe would reach someone else): the last answer stands.
  */
 export function nextState(o: { status: DomainState; certOk: boolean }, dnsOk: boolean, cert: boolean | null): { status: DomainState; certOk: boolean } {
   const certOk = cert ?? o.certOk;
   if (dnsOk && certOk) return { status: "active", certOk };
   if (o.status === "active" || o.status === "failed") return { status: dnsOk ? o.status : "failed", certOk };
   return { status: "pending", certOk };
+}
+
+/** The plain line for a domain that isn't serving yet, or null when it is. */
+export function domainError(host: string, target: string, dnsOk: boolean, certOk: boolean): string | null {
+  if (!dnsOk) return `The CNAME for ${host} doesn't point at ${target} yet.`;
+  if (certOk) return null;
+  if (!certificatesOn()) return "Secure links aren't set up on this server yet.";
+  return "Waiting for the secure link. It's usually ready a few minutes after the DNS.";
 }

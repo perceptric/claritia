@@ -3,7 +3,8 @@
 //   /                 the team's booking page             (/book/<workspace>)
 //   /book, /book/<t>  a meeting type's page               (/book/<workspace>/<t>)
 //   /book/l|m|p/<tok> single-use, manage and poll links   (as they are)
-//   /<ending>         a form by its link ending           (/f/<workspace>/<ending>)
+//   /<x>              the workspace's live landing page with address x, else the form with link ending x
+//                                                        (/lp/<workspace>/<x>, src/app/lp, which decides)
 // Anything else is "not found". Assets, the forms script and the public APIs pass through (src/proxy.ts's matcher
 // leaves them out). Runs in the proxy and in tests.
 
@@ -14,6 +15,9 @@ const SLUG = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 const ENDING = /^[a-z0-9]([a-z0-9-]{0,48}[a-z0-9])?$/;
 const TYPE = /^[a-z0-9][a-z0-9-]{0,59}$/;
 const TOKEN = /^\/book\/[lmp]\/[A-Za-z0-9_-]{20,64}\/?$/;
+// A landing page's address (197): "spring-sale" matches; "-sale" and "ab" don't.
+// https://regex101.com/?regex=%5E%5Ba-z0-9%5D%5Ba-z0-9-%5D%7B1%2C58%7D%5Ba-z0-9%5D%24&testString=spring-sale
+const PAGE = /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/;
 
 export type HostKind = { kind: "site" } | { kind: "sub"; slug: string } | { kind: "other" };
 
@@ -42,6 +46,7 @@ export function linkPath(slug: string, pathname: string): string | null {
   if (TOKEN.test(pathname)) return p;
   const parts = p.slice(1).split("/");
   if (parts[0] === "book" && parts.length === 2 && TYPE.test(parts[1]!)) return `/book/${slug}/${parts[1]}`;
-  if (parts.length === 1 && ENDING.test(parts[0]!) && parts[0] !== "book" && parts[0] !== "booking") return `/f/${slug}/${parts[0]}`;
+  const x = parts[0]!;
+  if (parts.length === 1 && (ENDING.test(x) || PAGE.test(x)) && x !== "book" && x !== "booking") return `/lp/${slug}/${x}`;
   return null;
 }

@@ -2,13 +2,15 @@ import { checkDoc, readDoc, slugProblem } from "@/lib/pages/blocks";
 import { dbError } from "@/lib/errors";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { isUuid } from "@/lib/uuid";
+import { pageContext, republishBuilder } from "@/lib/pages/siteServer";
 import { bad, fail } from "@/lib/http";
 
 // Landing pages (docs/conversion-layout-plan.md Part 5): POST { workspaceId, action, ... } as the signed-in member.
 //   save: { id?, name, slug?, doc } → { id, slug, updated_at }. The page is cleaned first (readDoc). No id makes a
 //     new page; no slug keeps the page's address (or makes one from the name for a new page).
-//   publish: { id } → { status, published_at }. The page as saved becomes the public copy at /l/<slug>, once
-//     checkDoc finds nothing missing.
+//   publish: { id } → { status, published_at, site? }. The page as saved becomes the public copy at /l/<slug>, once
+//     checkDoc finds nothing missing. A page that lives in WordPress or Shopify gets the new copy there too
+//     (docs/landing-sites-plan.md section 3): site is { error } with error null when that worked.
 //   unpublish: { id } → { status }. The public page goes away.
 //   delete: { id } → {}.
 // Every write runs as the member (landing_page_save, _publish, _delete in 197 check membership).
@@ -44,7 +46,10 @@ export async function POST(request: Request) {
       if (!data) return bad("Page not found.", NOT_FOUND);
       const problems = checkDoc(readDoc((data as { doc: unknown }).doc));
       if (problems.length > 0) return Response.json({ error: problems[0].text, problems }, { status: BAD_REQUEST });
-      return Response.json(await rpc("landing_page_publish", { p_id: id, p_live: true }));
+      const live = (await rpc("landing_page_publish", { p_id: id, p_live: true })) as Record<string, unknown>;
+      const ctx = await pageContext(request, id, ws);
+      const site = "denied" in ctx ? null : await republishBuilder(ctx);
+      return Response.json(site ? { ...live, site } : live);
     }
     if (b.action === "unpublish") return Response.json(await rpc("landing_page_publish", { p_id: id, p_live: false }));
     if (b.action === "delete") {

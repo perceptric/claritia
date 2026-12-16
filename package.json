@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/build-forms.mts",
+    "build": "next build && node scripts/build-forms.mts && node scripts/build-pages-css.mts",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit -p tsconfig.check.json",
@@ -12,6 +12,7 @@
     "test:db": "bash scripts/test-db.sh",
     "pack:extension": "node scripts/pack-extension.ts",
     "build:forms": "node scripts/build-forms.mts --dev",
+    "build:pages": "node scripts/build-pages-css.mts --dev",
     "build:embed": "tsc -p packages/embed/tsconfig.json"
   },
   "engines": {

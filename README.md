@@ -153,6 +153,15 @@ To turn on the SSH deploy, once:
 
 One app (`claritia-web`) serves both domains. `src/proxy.ts` sends `/` on `tryclaritia.com` to the site, and everything on `app.tryclaritia.com` to the app. `www.` goes to the bare domain. Point `tryclaritia.com`, `www.tryclaritia.com` and `app.tryclaritia.com` at the OVH server in the domain's DNS.
 
+Custom domains (link domains, tracking domains and landing pages on a customer's own domain) get their certificates from Let's Encrypt through Traefik, which reads the list from the app. Once (`docs/landing-sites-plan.md` section 6):
+
+1. Run `213_landing_sites.sql`.
+2. Set `TRAEFIK_PROVIDER_KEY` (a long random value) on `claritia-web`. Without it `/api/domains/traefik` answers 404 and custom domains wait at "Secure links aren't set up on this server yet."
+3. Add to Traefik's static configuration `--providers.http.endpoint=http://claritia-web:3000/api/domains/traefik?key=<that value>` and `--providers.http.pollInterval=30s`. `TRAEFIK_RESOLVER` (default `letsencrypt`) and `TRAEFIK_SERVICE` (default `claritia-web@docker`) on `claritia-web` name Traefik's certificate resolver and the app's service if yours differ.
+4. Restart Traefik.
+
+Customers point a CNAME at `LINK_DOMAIN_TARGET` (default `app.tryclaritia.com`).
+
 Fly (`docs/fly.md`) and Render (`render.yaml`) are no longer used.
 
 ## Launch numbers

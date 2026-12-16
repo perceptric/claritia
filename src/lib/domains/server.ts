@@ -1,8 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_HOST } from "../site.ts";
-import { nextState, pointsAt, systemResolver, type DomainState, type Resolver } from "./check.ts";
-import { certReady, checkCert, linkTarget, type Fly } from "./fly.ts";
+import { domainError, linkTarget, nextState, pointsAt, systemProbe, systemResolver, type DomainState, type Probe, type Resolver } from "./check.ts";
 import { forgetDomain } from "./resolve.ts";
 import { dbError } from "../errors.ts";
 
@@ -10,23 +9,20 @@ import { dbError } from "../errors.ts";
 
 export type DomainRow = { workspace_id: string; hostname: string; status: DomainState; dns_ok: boolean; cert_ok: boolean; last_error: string | null; checked_at: string | null };
 
-/** Check the DNS (and the certificate, when Fly is set up here) and save the new state. */
-export async function checkDomain(db: SupabaseClient, row: DomainRow, o: { fly: Fly | null; resolver?: Resolver; target?: string }): Promise<DomainRow> {
+const ERROR_CHARS = 300;
+
+/**
+ * Check the DNS, then (only when it points at us) the secure link with an HTTPS probe, and save the new state.
+ * `table` is link_domains or tracking_domains (same columns).
+ */
+export async function checkDomain(db: SupabaseClient, row: DomainRow, o: { probe?: Probe; resolver?: Resolver; target?: string; table?: "link_domains" | "tracking_domains" } = {}): Promise<DomainRow> {
   const target = o.target ?? linkTarget();
   const dnsOk = await pointsAt(row.hostname, target, o.resolver ?? systemResolver);
-  let cert: boolean | null = null;
-  let error: string | null = null;
-  if (o.fly) {
-    try {
-      cert = certReady(await checkCert(o.fly, row.hostname));
-    } catch (e) {
-      error = `Certificate: ${(e as Error).message}`.slice(0, 300);
-    }
-  } else if (!row.cert_ok) error = "Certificates aren't set up on this server yet.";
-  if (!dnsOk) error = `The CNAME for ${row.hostname} doesn't point at ${target} yet.`;
+  const cert = dnsOk ? await (o.probe ?? systemProbe)(row.hostname) : null;
   const next = nextState({ status: row.status, certOk: row.cert_ok }, dnsOk, cert);
-  const patch = { status: next.status, dns_ok: dnsOk, cert_ok: next.certOk, last_error: next.status === "active" ? null : error, checked_at: new Date().toISOString() };
-  const { error: e } = await db.from("link_domains").update(patch).eq("workspace_id", row.workspace_id);
+  const error = next.status === "active" ? null : domainError(row.hostname, target, dnsOk, next.certOk)?.slice(0, ERROR_CHARS) ?? null;
+  const patch = { status: next.status, dns_ok: dnsOk, cert_ok: next.certOk, last_error: error, checked_at: new Date().toISOString() };
+  const { error: e } = await db.from(o.table ?? "link_domains").update(patch).eq("workspace_id", row.workspace_id);
   if (e) throw dbError(e);
   forgetDomain(row.hostname);
   return { ...row, ...patch };

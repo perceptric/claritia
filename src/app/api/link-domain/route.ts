@@ -1,6 +1,6 @@
 import { allows } from "@/lib/plans";
 import { cleanHostname, hostnameProblem } from "@/lib/domains/hostname";
-import { addCert, flyFromEnv, linkTarget, removeCert } from "@/lib/domains/fly";
+import { linkTarget } from "@/lib/domains/check";
 import { forgetDomain } from "@/lib/domains/resolve";
 import { checkDomain, type DomainRow } from "@/lib/domains/server";
 import { requireUser, roleIn } from "@/lib/serverAuth";
@@ -12,10 +12,11 @@ import { bad, fail } from "@/lib/http";
 // Settings › Link domain (docs/sharing-plan.md step 4).
 //   GET ?workspaceId=      the workspace's subdomain (when those are on), its custom domain and its state, and the
 //                          CNAME target
-//   POST { workspaceId, action: "add", hostname }   owners, on Business: one domain a workspace; its certificate is
-//                                                   asked for and it's checked at once
-//   POST { workspaceId, action: "check" }           check the DNS and the certificate again
-//   POST { workspaceId, action: "remove" }          owners: the domain stops serving and its certificate goes
+//   POST { workspaceId, action: "add", hostname }   owners, on Business: one domain a workspace, checked at once.
+//                                                   Once its DNS points at us, Traefik gets it a certificate
+//                                                   (/api/domains/traefik, docs/landing-sites-plan.md section 2)
+//   POST { workspaceId, action: "check" }           check the DNS and the secure link again
+//   POST { workspaceId, action: "remove" }          owners: the domain stops serving (and leaves Traefik's list)
 
 const COLS = "workspace_id, hostname, status, dns_ok, cert_ok, last_error, checked_at";
 
@@ -57,7 +58,6 @@ export async function POST(request: Request) {
   const c = await context(request, b.workspaceId);
   if ("denied" in c) return c.denied;
   const { db, ws, role } = c;
-  const fly = flyFromEnv();
   const cur = await state(db, ws);
   if (cur.missing) return bad("Link domains aren't set up on the server yet.", 503);
 
@@ -71,21 +71,12 @@ export async function POST(request: Request) {
     const hostname = cleanHostname(raw);
     const ins = await db.from("link_domains").insert({ workspace_id: ws, hostname }).select(COLS).single();
     if (ins.error) return ins.error.code === "23505" ? bad("That domain is already in use.", 409) : fail(ins.error, 500);
-    let row = ins.data as DomainRow;
-    if (fly) {
-      try {
-        await addCert(fly, hostname);
-      } catch (e) {
-        await db.from("link_domains").update({ last_error: `Certificate: ${(e as Error).message}`.slice(0, 300) }).eq("workspace_id", ws);
-      }
-    }
-    row = await checkDomain(db, row, { fly });
-    return Response.json({ ...cur, domain: row });
+    return Response.json({ ...cur, domain: await checkDomain(db, ins.data as DomainRow) });
   }
 
   if (b.action === "check") {
     if (!cur.domain) return bad("Add a domain first.", 404);
-    return Response.json({ ...cur, domain: await checkDomain(db, cur.domain, { fly }) });
+    return Response.json({ ...cur, domain: await checkDomain(db, cur.domain) });
   }
 
   if (b.action === "remove") {
@@ -94,7 +85,6 @@ export async function POST(request: Request) {
     const del = await db.from("link_domains").delete().eq("workspace_id", ws);
     if (del.error) return fail(del.error, 500);
     forgetDomain(cur.domain.hostname);
-    if (fly) await removeCert(fly, cur.domain.hostname).catch(() => undefined);
     return Response.json({ ...cur, domain: null });
   }
 

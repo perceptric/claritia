@@ -8,7 +8,7 @@ import type { Connector, Ctx, HookEvent, HookRequest, Intake } from "./types.ts"
 import { hmac, same } from "../sign.ts";
 
 /** Shopify's Admin API version these calls are written for. */
-const SHOPIFY_API = "2025-01";
+export const SHOPIFY_API = "2025-01";
 /** Signatures older than this are refused (Stripe, Svix, Ghost). */
 const MAX_AGE_S = 300;
 const MS_PER_S = 1000;
