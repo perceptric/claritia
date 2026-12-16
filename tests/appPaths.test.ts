@@ -14,3 +14,12 @@ test("a form's page goes to the app; the script and everything else stay", () =>
   assert.equal(appShellPath("/forms"), null);
   assert.equal(appShellPath("/contacts/abc"), null);
 });
+
+test("Landing pages' screens go to the app; the files a published page loads stay", () => {
+  assert.equal(appShellPath("/pages/sites"), "/app-shell/pages/sites");
+  assert.equal(appShellPath("/pages/d1569387-1b2c-4d3e-8f90-a1b2c3d4e5f6"), "/app-shell/pages/d1569387-1b2c-4d3e-8f90-a1b2c3d4e5f6");
+  assert.equal(appShellPath("/pages/site.css"), null);
+  assert.equal(appShellPath("/pages/embed.js"), null);
+  assert.equal(appShellPath("/pages/inter.woff2"), null);
+  assert.equal(appShellPath("/pages"), null);
+});

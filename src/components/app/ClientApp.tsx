@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase, type SupaConfig } from "@/lib/supa";
-import { emailsPage, NAV, resolveRoute, routingPage, schedulingPage, START, START_PATH } from "@/lib/nav";
+import { emailsPage, NAV, pagesPage, resolveRoute, routingPage, schedulingPage, START, START_PATH } from "@/lib/nav";
 import { LogOut, Moon, Sun } from "../Icons";
 import { Logo } from "../Logo";
 import { AuthScreen, isAuthPath, takeNext } from "./AuthScreen";
@@ -91,6 +91,7 @@ const readLoc = (): Loc => {
   if (r.route === "routing") return { route: r.route, id: routingPage(r.id).id };
   if (r.route === "scheduling") return { route: r.route, id: schedulingPage(r.id).id };
   if (r.route === "emails") return { route: r.route, id: emailsPage(r.id).id };
+  if (r.route === "pages") return { route: r.route, id: pagesPage(r.id).id };
   return { route: r.route, id: WITH_ID.has(r.route) && isUuid(a) ? a : "" };
 };
 

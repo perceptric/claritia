@@ -7,6 +7,11 @@ export const APP_SHELL = "/app-shell";
 
 /** Where the proxy sends an app address that a route would catch, or null to leave it alone. */
 export function appShellPath(pathname: string): string | null {
+  // Landing pages' screens (/pages/sites, /pages/<id>) sit beside the files a published page loads from /pages
+  // (site.css, embed.js, inter.woff2, src/app/pages): an address whose last part has no file ending is the app's.
+  // Matches "/pages/sites" and "/pages/1b2c/x"; not "/pages/site.css" or "/pages".
+  // https://regex101.com/?regex=%5E%5C%2Fpages%5C%2F(%3F%3A%5B%5E%2F%5D%2B%5C%2F)*%5B%5E%2F.%5D%2B%5C%2F%3F%24
+  if (/^\/pages\/(?:[^/]+\/)*[^/.]+\/?$/.test(pathname)) return `${APP_SHELL}${pathname}`;
   const m = pathname.match(/^\/forms\/([^/]+)(\/.*)?$/);
   if (!m) return null;
   // The script itself: v1.js and v1.<hash>.js.
