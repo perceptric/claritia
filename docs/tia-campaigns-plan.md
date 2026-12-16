@@ -106,9 +106,15 @@ To turn it on:
 3. Add `app.tryclaritia.com` to Capybaroar's `PARTNER_RETURN_HOSTS`, so the networks can send people back.
 4. Later: point Capybaroar's partner webhook (`PUT /api/partner/webhook`) at Claritia for lost accounts.
 
+## Part 7: no blog posts or SEO
+
+Campaigns are emails, forms, pages, workflows, meetings and social posts. The blog chip, the blog idea, Tia's blog
+tools and the write_blog skill are gone, Tia is told never to plan or offer blog posts, and Arrowsterr is gone from
+Apps. Old blog pieces still show on their campaigns. The blog code stays in `campaignTools.ts` unused.
+
 ## Running cost
 
-No new server. Arrowsterr bills the team on its own plan. Social accounts run on Claritia's own Capybaroar partner
+No new server. Social accounts run on Claritia's own Capybaroar partner
 account, billed per brand (one per workspace) at Capybaroar's partner price (check); it's our own product, so the cost
 is its servers, already paid. The cost is Claude
 tokens for Tia (Sonnet 5.5 at $2 in and $10 out per million tokens, from `src/lib/ai/cache.ts`, check).

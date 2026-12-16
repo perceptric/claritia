@@ -338,11 +338,6 @@ const DETAILS: Record<string, ToolDetail> = {
     permissions: ["Send events to Segment, like a form fill or a booked meeting."],
     useCases: ["See form fills and bookings in Segment next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
   },
-  arrowsterr: {
-    about: "Arrowsterr tracks how search and AI answers talk about your brand, and plans and scores blog posts. It is the blog and search tool beside Claritia.",
-    permissions: ["Read your brand voice and each post's brief.", "Write blog posts as drafts, change them and score them.", "Publish a post to your site, only after you confirm it."],
-    useCases: ["Tia writes a campaign's blog post in your brand's voice.", "Score a post and fix what it misses before it goes out.", "Put the blog post on the same calendar as the emails and posts."],
-  },
   posthog: {
     about: "PostHog is a product analytics tool. Teams use it to see what people do in their app, watch session replays and turn features on and off.",
     permissions: ["Send events to PostHog, like a form fill or a booked meeting."],

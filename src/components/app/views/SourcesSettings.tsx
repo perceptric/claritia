@@ -53,7 +53,6 @@ async function hookUrlOf(session: ViewProps["session"], id: string): Promise<str
 
 /** What each tool is, in one line, as an app store shows it. */
 const ABOUT: Record<string, string> = {
-  arrowsterr: "Tia writes your campaign's blog posts in Arrowsterr, in your brand's voice.",
   shopify: "Shopify customers join your lists, and orders and checkouts start workflows.",
   stripe: "Stripe customers join your lists, and payments start workflows.",
   clerk: "Clerk sign-ups join your lists and start your welcome series.",

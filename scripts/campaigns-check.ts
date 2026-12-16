@@ -174,7 +174,7 @@ try {
     check((await page.getByRole("textbox", { name: "Ask Tia" }).count()) === 1, "the first screen is one prompt to Tia");
     check((await page.getByRole("dialog").count()) === 0, "no name box");
     check((await page.getByRole("button", { name: "Connect accounts" }).count()) === 1, "social posts ask to connect accounts");
-    check((await page.getByRole("button", { name: "Connect", exact: true }).count()) === 1, "Arrowsterr shows Connect");
+    check((await page.getByText(/Blog posts|Arrowsterr/).count()) === 0, "no blog posts or Arrowsterr");
     check((await page.getByText(/capybaroar/i).count()) === 0, "the tool behind social accounts isn't named");
   });
 

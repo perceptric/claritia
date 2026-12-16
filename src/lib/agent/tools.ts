@@ -14,4 +14,4 @@ import type { SuiteApp } from "./suite.ts";
 export const AGENT_TOOLS: Tool<ApiCaller>[] = [...formTools, ...routerTools, ...emailTools, ...CAMPAIGN_TOOLS];
 
 /** Tia's tools for a workspace: the social and blog tools only when Capybaroar or Arrowsterr is connected. */
-export const agentTools = (connected: SuiteApp[]): Tool<ApiCaller>[] => [...AGENT_TOOLS, ...connected.flatMap((app) => SUITE_TOOLS[app])];
+export const agentTools = (connected: SuiteApp[]): Tool<ApiCaller>[] => [...AGENT_TOOLS, ...connected.filter((app) => app !== "arrowsterr").flatMap((app) => SUITE_TOOLS[app])];

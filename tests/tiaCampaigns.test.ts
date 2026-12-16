@@ -17,7 +17,7 @@ const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const GOAL = 300;
-const SKILL_COUNT = 8;
+const SKILL_COUNT = 7;
 const A_FRACTION = 0.4;
 const NOT_A_NAME = 3;
 

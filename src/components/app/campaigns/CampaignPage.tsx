@@ -409,7 +409,7 @@ function Props({ plan, signups, setPlan }: { plan: Plan; signups: number; setPla
         <ListField label="Audience" value={plan.audience} onSave={(audience) => setPlan({ audience })} placeholder="Lists or segments, by name" />
       </Prop>
       <Prop icon={<Message size={14} />} label="Channels">
-        <ListField label="Channels" value={plan.channels} onSave={(channels) => setPlan({ channels })} placeholder="Email, LinkedIn, X, Blog" />
+        <ListField label="Channels" value={plan.channels} onSave={(channels) => setPlan({ channels })} placeholder="Email, LinkedIn, X" />
       </Prop>
       <Prop icon={<FileText size={14} />} label="Link tag">
         <code className="rounded-sm bg-paper px-1.5 py-0.5 font-mono text-[12px] break-all shadow-chip">utm_campaign={plan.tag || "none"}</code>

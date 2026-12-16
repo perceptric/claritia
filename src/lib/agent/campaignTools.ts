@@ -91,7 +91,7 @@ const campaignTools: Tool<ApiCaller>[] = [
         ends_on: { type: "string", description: "YYYY-MM-DD" },
         brief: { type: "string", description: "Who it's for, the one action, the offer, key dates, tone. Plain lines." },
         audience: { type: "array", items: { type: "string" }, description: "Lists or segments by name." },
-        channels: { type: "array", items: { type: "string" }, description: "Like email, linkedin, x, blog." },
+        channels: { type: "array", items: { type: "string" }, description: "Like email, linkedin, x." },
         tag: { type: "string", description: "The utm_campaign tag. Made from the name when left out." },
         status: { type: "string", enum: [...PLAN_STATUSES] },
       },
@@ -136,15 +136,15 @@ const campaignTools: Tool<ApiCaller>[] = [
   {
     name: "add_piece",
     title: "Add a piece",
-    description: "Put a piece on a campaign's calendar: an email, social post, blog post, form, landing page, workflow, meeting or other. ref is its id in its own app when it exists.",
+    description: "Put a piece on a campaign's calendar: an email, social post, form, landing page, workflow, meeting or other. ref is its id in its own app when it exists.",
     inputSchema: {
       type: "object",
       properties: {
         campaign: { type: "string" },
-        kind: { type: "string", enum: [...ITEM_KINDS] },
+        kind: { type: "string", enum: ITEM_KINDS.filter((k) => k !== "blog") },
         title: { type: "string" },
         goes_out: { type: "string", description: "ISO 8601 time with an offset." },
-        channel: { type: "string", description: "Like email, linkedin, x, blog." },
+        channel: { type: "string", description: "Like email, linkedin, x." },
         status: { type: "string", enum: [...ITEM_STATUSES] },
         ref: { type: "string" },
         note: { type: "string" },

@@ -12,9 +12,9 @@ export const SKILLS: Skill[] = [
 2. If the goal, the date or who it's for is missing and you can't guess well, ask one short question with choices. Otherwise go.
 3. create_campaign with name, goal, goal_count, starts_on, ends_on, a brief and the audience. The tag is made from the name; every link you write carries it.
 4. The brief: who it's for, the one thing they should do, the offer, the key dates, the tone. Plain words, short lines, no headings.
-5. Add the pieces with add_piece, each with kind, title, goes_out and channel. A usual shape for an event: the form or landing page first, an invite email 2 to 3 weeks before, a social post or thread the week before, a blog post if it helps search, a reminder email the day before and an hour before, a follow-up after.
+5. Add the pieces with add_piece, each with kind, title, goes_out and channel. A usual shape for an event: the form or landing page first, an invite email 2 to 3 weeks before, a social post or thread the week before, a reminder email the day before and an hour before, a follow-up after.
 6. Add tasks only for what a person must do (pick a speaker, approve the copy, record the video).
-7. Then write the pieces that are due first (skills write_email, write_social, write_blog), or ask whether to.
+7. Then write the pieces that are due first (skills write_email, write_social), or ask whether to.
 8. Reply in two or three sentences: what you made and what's next. The pieces show as links under your reply.`,
   },
   {
@@ -50,16 +50,6 @@ export const SKILLS: Skill[] = [
 6. Never invent numbers, quotes or customer names.`,
   },
   {
-    name: "write_blog",
-    about: "Write a blog post into Arrowsterr from its brief, then score and fix it.",
-    body: `Write a blog post (Arrowsterr)
-1. blog_voice for how the brand writes, then blog_brief with the keyword (or a piece id) for the outline, terms, FAQs and the word target.
-2. Write the whole post in Markdown: one # title, ## sections that follow the brief, short paragraphs, the terms used naturally, the FAQs, the call to action with the campaign's tagged link (utm_source blog).
-3. blog_draft saves it in Arrowsterr (it puts it on the campaign's calendar too). Then blog_score.
-4. Fix what the score says to fix first, with blog_change, and score again. Stop at a score of 80 or after two passes.
-5. Publishing is the person's call: blog_publish shows them a card. Say the score in your reply.`,
-  },
-  {
     name: "build_pieces",
     about: "Make the form, landing page and reminder workflow a campaign needs.",
     body: `Build the pieces
@@ -79,10 +69,10 @@ export const SKILLS: Skill[] = [
   },
   {
     name: "report_results",
-    about: "Say how a campaign is doing, from sign-ups, emails, posts and blog.",
+    about: "Say how a campaign is doing, from sign-ups, emails and posts.",
     body: `Report results
 1. get_campaign gives sign-ups in all, by source and by day, from form fills that carry the campaign's tag.
-2. email_results for the emails, social_results for the posts (reach and engagement over 7, 30 or 90 days), blog_score or the blog's own numbers when asked.
+2. email_results for the emails, social_results for the posts (reach and engagement over 7, 30 or 90 days).
 3. Lead with the number against the goal ("212 of 300 sign-ups, 71%"), then the best source, then one thing to do next.
 4. Never guess a number a tool can tell you. If a source isn't connected, say so in one line.
 5. When something worked or didn't, keep it as a lesson with remember (kind lesson), like "LinkedIn threads brought 3x the sign-ups of X posts".`,
