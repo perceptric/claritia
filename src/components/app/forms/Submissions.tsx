@@ -1,6 +1,7 @@
 "use client";
 
-// Submissions (docs/forms-plan.md 1.1): the funnel for the last 30 days (saw the form, started, sent, booked), then
+// Submissions (docs/forms-plan.md 1.1), a form's Results tab: the numbers and the two cards on top for the range picked
+// (ResultsTop, docs/forms-redesign-plan.md Part A 3), then
 // Leads, Left early and Spam. Leads and Spam are fills in pages of 50 with search, a date range, the columns the team
 // picked, check boxes and a black bulk bar; a row opens its 400 px panel with the answers, the lead, where it synced
 // (with Try again), where it came from, and Mark as spam or Delete. Left early is visits that started the form and
@@ -23,6 +24,7 @@ import { Eyebrow, PanelFooter, PanelSection } from "../scheduling/panel";
 import { ago } from "./formModel";
 import { Ic } from "./ic";
 import { GHOST, GHOST_SM, GHOST_SM_RED, IB, LINK, Seg, SegN, useNote, Tg } from "./parts";
+import { ResultsTop } from "./ResultsTop";
 import type { Destination, SourceRow } from "./shared";
 import { UserError } from "@/lib/errors";
 
@@ -68,9 +70,12 @@ const SPAM_WHY: Record<string, string> = {
   routing: "It failed the spam check before routing.",
 };
 
+/** The days the numbers on top cover: the range picked, or the last 12 months for Any time. */
+const YEAR_DAYS = 365;
+const rangeDays = (range: string) => RANGES.find((r) => r.value === range)?.days || YEAR_DAYS;
 const slot = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
-export function Submissions(props: ViewProps & { form: Form; formId: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View }) {
+export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View }) {
   const { sb, session, ws, form, formId, dests, sources } = props;
   const plan = useQuery(`workspace_plan:${ws.id}`, async () => ((await sb.from("workspace_billing").select("plan").eq("workspace_id", ws.id).maybeSingle()).data as { plan?: string } | null)?.plan ?? "free", { staleMs: 60_000 });
   // Left early (partial fills) is on Business (docs/pricing.md).
@@ -103,18 +108,6 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
   const filters = useMemo(() => cleanFilters({ kind: view === "spam" ? "spam" : "leads", q, from, channel }), [view, q, from, channel]);
   const fkey = JSON.stringify(filters);
 
-  // The funnel: views and starts from the form's beacons, sends and bookings from its fills.
-  const funnel = useLoad(async () => {
-    const since = new Date(Date.now() - 30 * 86_400_000);
-    const day = since.toISOString().slice(0, 10);
-    const [daily, sent, booked] = await Promise.all([
-      sb.from("form_daily").select("views, starts").eq("form_id", formId).gte("day", day),
-      sb.rpc("form_fill_count", { p_form: formId, p_filters: { kind: "leads", from: since.toISOString() } }),
-      sb.rpc("form_fill_count", { p_form: formId, p_filters: { kind: "leads", from: since.toISOString(), booked: true } }),
-    ]);
-    const d = (daily.data ?? []) as { views: number; starts: number }[];
-    return { views: d.reduce((a, x) => a + x.views, 0), starts: d.reduce((a, x) => a + x.starts, 0), sent: Number(must(sent) ?? 0), booked: Number(must(booked) ?? 0) };
-  }, `${formId}:${tick}`);
   const counts = useLoad(async () => {
     const [leads, spam, left] = await Promise.all([
       sb.rpc("form_fill_count", { p_form: formId, p_filters: cleanFilters({ kind: "leads", from }) }),
@@ -226,7 +219,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
       throw e;
     }
     counts.reload();
-    funnel.reload();
+    setTick((t) => t + 1);
   };
   const picked = (rows ?? []).filter((r) => sel.has(r.id));
   const replay = (list: Fill[]) =>
@@ -298,7 +291,8 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
   return (
     <>
       <div className={`relative grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] ${openRow ? "grid-cols-[minmax(0,1fr)_400px] max-[860px]:grid-cols-1" : "grid-cols-[minmax(0,1fr)]"}`}>
-        <div className="flex min-h-0 min-w-0 flex-col">
+        <div data-results-scroll="" className="flex min-h-0 min-w-0 flex-col overflow-auto">
+          <ResultsTop sb={sb} formId={formId} name={props.name ?? "this"} days={rangeDays(range)} tick={tick} />
           {sel.size && view !== "partial" ? (
             <div className="anim-rise-sm flex shrink-0 items-center gap-[8px] bg-ink px-[16px] py-[8px] text-card">
               <b className="font-semibold">{`${sel.size} selected`}</b>
@@ -355,8 +349,8 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; des
             </div>
           ) : null}
           <ErrorNote message={error} onClose={() => setError("")} />
-          <ErrorNote message={loadErr || funnel.error || counts.error} onRetry={reload} />
-          <div className="min-h-0 flex-1 overflow-auto">
+          <ErrorNote message={loadErr || counts.error} onRetry={reload} />
+          <div className="flex-1">
             {view === "partial" ? (
               !counts.data ? (
                 <Loading />

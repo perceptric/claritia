@@ -203,7 +203,7 @@ function LinkPane({ sb, session, ws, role, navigate, form, row, apply }: Props) 
 }
 
 /** The card a link shows in chats and social posts, edited on the card itself: the picture, the title, the line. */
-function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props, "session" | "ws" | "form" | "row" | "apply"> & { host: string }) {
+export function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props, "session" | "ws" | "form" | "row" | "apply"> & { host: string }) {
   const share = form.share ?? {};
   const [title, setTitle] = useState<string | null>(null);
   const [line, setLine] = useState<string | null>(null);

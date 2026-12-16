@@ -28,6 +28,8 @@ export type FormEmbed = {
   width?: number | null;
   /** In the page: a fixed height in pixels (the form scrolls inside it), else it fits the form. */
   height?: number | null;
+  /** In the page or full page: no background of its own, so the site's shows through. */
+  clear?: boolean;
 };
 
 export type MeetingMode = "inline" | "button" | "link";
@@ -83,6 +85,7 @@ export function formEmbedCode(origin: string, formId: string, o: FormEmbed): str
   if ((o.mode === "popup" || o.mode === "slider") && opens === "click") button = `\n<button data-claritia-open="${id}">${safe(o.text || "Open the form")}</button>`;
   if (o.once && (o.mode === "popup" || o.mode === "slider") && opens !== "click") attrs.push("once");
   if (overPage(o.mode) && o.phoneFull === false) attrs.push(`mobile="keep"`);
+  if (o.clear && (o.mode === "inline" || o.mode === "full")) attrs.push("clear");
   if (o.mode === "inline") {
     const px = (n: number | null | undefined, lo: number, hi: number) => (typeof n === "number" && Number.isFinite(n) ? Math.round(Math.min(hi, Math.max(lo, n))) : null);
     const w = px(o.width, 280, 2000);
@@ -103,11 +106,12 @@ export function meetingEmbedCode(origin: string, type: string, o: MeetingEmbed):
 }
 
 /** The site builders Share has steps for. */
-export type Plat = "webflow" | "wordpress" | "framer" | "squarespace" | "shopify" | "html";
+export type Plat = "webflow" | "wordpress" | "framer" | "wix" | "squarespace" | "shopify" | "html";
 export const PLATS: { v: Plat; l: string; domain?: string; how: string }[] = [
   { v: "webflow", l: "Webflow", domain: "webflow.com", how: "A Code Embed element" },
   { v: "wordpress", l: "WordPress", domain: "wordpress.org", how: "A Custom HTML block" },
   { v: "framer", l: "Framer", domain: "framer.com", how: "An Embed, set to HTML" },
+  { v: "wix", l: "Wix", domain: "wix.com", how: "An Embed HTML element" },
   { v: "squarespace", l: "Squarespace", domain: "squarespace.com", how: "An Embed block" },
   { v: "shopify", l: "Shopify", domain: "shopify.com", how: "The page's HTML view" },
   { v: "html", l: "Any site", how: "The page's HTML" },
@@ -129,6 +133,10 @@ export function embedSteps(p: Plat, over: boolean): string[] {
       return over
         ? ["Open Site settings, then General, then Custom code.", "Paste the code in End of <body> tag.", "Click Save, then publish the site."]
         : ["Open the page in Framer.", "Click Insert, search for Embed and drag it to where the form goes.", "In the right panel, set the type to HTML and paste the code.", "Set its width to Fill, or a fixed width of 600 or more.", "Set its height to Fit, or a fixed height tall enough for the whole form.", "Publish the site."];
+    case "wix":
+      return over
+        ? ["Open your site's Settings, then Custom code.", "Click Add Custom Code and paste the code.", "Pick All pages and Body - end, then click Apply. Custom code needs a Premium plan."]
+        : ["Open the page in the Wix Editor.", "Click Add Elements, then Embed Code, then Embed HTML.", "Click Enter Code, paste the code and click Update.", "Drag the box to where the form goes and make it tall enough, then publish."];
     case "squarespace":
       return over
         ? ["Open Settings, then Advanced, then Code injection.", "Paste the code in Footer.", "Click Save. Code injection needs the Business plan or higher."]

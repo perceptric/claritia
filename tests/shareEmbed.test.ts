@@ -38,6 +38,13 @@ test("in the page: a fixed width never grows past its space, a fixed height scro
   assert.equal(tag(formEmbedCode(O, ID, { mode: "popup", opens: "exit", width: 640, height: 600 })), `<claritia-form form-id="${ID}" popup="exit" size="m"></claritia-form>`);
 });
 
+test("Clear background: in the page or full page only", () => {
+  assert.equal(tag(formEmbedCode(O, ID, { mode: "inline", clear: true })), `<claritia-form form-id="${ID}" clear></claritia-form>`);
+  assert.equal(tag(formEmbedCode(O, ID, { mode: "full", clear: true })), `<claritia-form form-id="${ID}" full clear></claritia-form>`);
+  assert.equal(tag(formEmbedCode(O, ID, { mode: "popup", clear: true })), `<claritia-form form-id="${ID}" popup="click" size="m"></claritia-form>`);
+  assert.ok(PLATS.some((p) => p.v === "wix"));
+});
+
 test("every site builder has steps in the page and over it; Embed HTML in one block puts the styles first", () => {
   for (const p of PLATS) for (const over of [false, true]) assert.ok(embedSteps(p.v, over).length >= 3, `${p.v} ${over}`);
   assert.ok(PLATS.some((p) => p.v === "shopify"));
