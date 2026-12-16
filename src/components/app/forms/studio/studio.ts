@@ -3916,7 +3916,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
           c.append(row);
           wires.push({ from: row, to: () => pagesCol.querySelector(`[data-node="${r.to}"]`), skip: true, on: S.lrule?.key === r.key });
         });
-        if (rs.length) c.append(h("div", { class: "lrule other" }, h("span", { class: "lw", text: "Otherwise" }), h("span", { class: "lto", text: i < steps.length - 1 ? stepName(steps[i + 1], i + 1) : "Ending" })));
+        if (rs.length && !flowMap.blocks.has(i)) c.append(h("div", { class: "lrule other" }, h("span", { class: "lw", text: "Otherwise" }), h("span", { class: "lto", text: i < steps.length - 1 ? stepName(steps[i + 1], i + 1) : "Ending" })));
         if (!flowMap.reach.has(i)) dead(c);
       }));
       if (i < pageList.length - 1 && !flowMap.blocks.has(i)) wires.push({ from: () => pagesCol.querySelector(`[data-node="${i}"]`), to: () => pagesCol.querySelector(`[data-node="${i + 1}"]`), down: true });
