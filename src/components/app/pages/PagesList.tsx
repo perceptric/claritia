@@ -1,8 +1,10 @@
 "use client";
 
-// Landing pages, the list (docs/redesign-plan.md R2): a table of pages with All, Live and Drafts tabs and a search, each
-// page with Draft or Live, its visits, sign-ups and rate, and when it last changed. New page asks what the page is for
-// and Tia writes the first version. Before there are pages, the first screen says what they're for once.
+// Landing pages, the list (docs/redesign-plan.md R2, docs/landing-sites-plan.md section 4): a table of pages with All,
+// Live and Drafts tabs and a search, each page with Draft or Live, where it's live, its visits, sign-ups and rate, and
+// when it last changed. The header shows the workspace's domain with its state (or Connect a domain), which opens Where
+// pages live, beside New page. New page asks what the page is for and Tia writes the first version. Before there are
+// pages, the first screen says where they can live, once.
 
 import { useMemo, useState } from "react";
 import { ExternalLink, Plus, Search } from "../../Icons";
@@ -10,14 +12,19 @@ import { AiMark } from "../Ai";
 import { askConfirm, askText } from "../Dialogs";
 import { MoreMenu } from "../StatCards";
 import { toast } from "../Toaster";
-import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, Empty, ErrorNote, errorText, Input, invalidate, Loading, Page, Tabs, Td, Th, useQuery, type ViewProps } from "../ui";
-import { deletePage, fetchPages, listKey, publicAddress, writePage, type PageRow } from "./data";
+import { appHost, deletePage, fetchPages, listKey, writePage, type PageRow } from "./data";
+import { PagesStart, type SitesCard } from "./PagesStart";
+import { DomainChip, WhereMark } from "./SiteParts";
+import { fetchLinkDomain, linkDomainKey } from "./sitesApi";
+import { liveOn } from "@/lib/pages/sites";
 
 type Filter = "all" | "live" | "draft";
 
 const n = (v: number) => v.toLocaleString("en-US");
 const PERCENT = 100;
+/** How long the header's domain state is good for before it is fetched again. */
+const DOMAIN_STALE_MS = 60_000;
 const rate = (p: PageRow) => (p.visits ? `${((p.signups / p.visits) * PERCENT).toFixed(1)}%` : "");
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 
@@ -64,22 +71,28 @@ async function copy(text: string) {
 
 function Row({ p, open, onDelete }: { p: PageRow; open: () => void; onDelete: () => void }) {
   const live = p.status === "live";
-  const address = publicAddress(p.slug);
+  const where = liveOn(p, appHost());
+  const address = where.href;
   const unseen = !live && !p.visits;
   return (
     <tr onClick={open} className="cursor-pointer hover:bg-hover">
       <Td className="whitespace-normal">
         <button type="button" className="flex min-w-0 flex-col rounded-sm text-left focus-visible:shadow-focus focus-visible:outline-none">
           <span className="font-medium break-words text-ink">{p.name}</span>
-          <span className="max-w-[320px] truncate text-muted" title={`/l/${p.slug}`}>
-            /l/{p.slug}
-          </span>
         </button>
       </Td>
       <Td>
         <Badge tone={live ? "green" : "gray"} dot>
           {live ? "Live" : "Draft"}
         </Badge>
+      </Td>
+      <Td>
+        <span className="flex max-w-[360px] min-w-0 items-center gap-1.5">
+          <WhereMark icon={where.icon} />
+          <span className="min-w-0 truncate text-muted" title={where.full || undefined}>
+            {where.text}
+          </span>
+        </span>
       </Td>
       <Td className="text-right tabular-nums">{unseen ? <span className="text-faint">None yet</span> : n(p.visits)}</Td>
       <Td className="text-right tabular-nums">{unseen ? "" : n(p.signups)}</Td>
@@ -105,10 +118,20 @@ function Row({ p, open, onDelete }: { p: PageRow; open: () => void; onDelete: ()
   );
 }
 
+/** The header's domain chip, once the link domain has answered (none on an error: New page stays). */
+function useDomainChip({ session, ws, navigate }: ViewProps) {
+  const d = useQuery(linkDomainKey(ws.id), () => fetchLinkDomain(session, ws.id), { staleMs: DOMAIN_STALE_MS });
+  if (!d.data) return null;
+  const domain = d.data.domain;
+  return <DomainChip hostname={domain?.hostname ?? null} status={domain?.status ?? ""} onOpen={() => navigate("pages", "sites", domain ? "card=domain" : "")} />;
+}
+
 export function PagesList(props: ViewProps) {
   const { sb, session, ws, navigate } = props;
   const q = useQuery(listKey(ws.id), () => fetchPages(sb, ws.id));
   const action = useNewPage(props);
+  const chip = useDomainChip(props);
+  const openSites = (card: SitesCard) => navigate("pages", "sites", `card=${card}`);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const pages = useMemo(() => q.data ?? [], [q.data]);
@@ -142,12 +165,22 @@ export function PagesList(props: ViewProps) {
   if (pages.length === 0)
     return (
       <Page title="Landing pages">
-        <ToolIntro drawing="pages" title="Make your first page" lead="A page with a sign-up form, live at its own link." action={action} />
+        <PagesStart action={action} onWay={openSites} />
       </Page>
     );
   const live = pages.filter((p) => p.status === "live").length;
   return (
-    <Page title="Landing pages" count={pages.length} actions={action} flush>
+    <Page
+      title="Landing pages"
+      count={pages.length}
+      actions={
+        <>
+          {chip}
+          {action}
+        </>
+      }
+      flush
+    >
       <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2">
         <Tabs<Filter>
           inline
@@ -166,11 +199,12 @@ export function PagesList(props: ViewProps) {
       </div>
       {rows.length ? (
         <div className="min-w-0 overflow-x-auto">
-          <table aria-label="Landing pages" className="w-full min-w-[720px] border-separate border-spacing-0">
+          <table aria-label="Landing pages" className="w-full min-w-[880px] border-separate border-spacing-0">
             <thead>
               <tr>
                 <Th>Page</Th>
                 <Th>Status</Th>
+                <Th>Live on</Th>
                 <Th className="text-right">Visits</Th>
                 <Th className="text-right">Sign-ups</Th>
                 <Th className="text-right">Rate</Th>

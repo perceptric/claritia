@@ -4,7 +4,8 @@
 // drawn as the public page draws it (render.tsx). A click picks a block: a green tag with its name and a small dark bar
 // to move it up or down, duplicate or delete it. The picked block's settings sit on the right (the page's own when
 // nothing is picked). The + under the page adds a block, and the Ask Tia bar under it changes the page from plain
-// words. Changes save on their own; Publish makes the page as it is now the public page at /l/<slug>.
+// words. Changes save on their own; Publish asks where the page goes (PublishDialog.tsx: the workspace's domain, a path on
+// the team's site, WordPress or Shopify, or an embed) and makes the page as it is now live there.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, CalendarIcon, Columns, Copy, Cursor, ExternalLink, Footer, FormIcon, ImageIcon, Layers, Plus, QuoteIcon, AlignLeft, Send, Trash, Undo } from "../../Icons";
@@ -15,9 +16,12 @@ import { Popover } from "../FilterBar";
 import { toast } from "../Toaster";
 import { Badge, Button, Empty, ErrorNote, errorText, Field, IconButton, Input, invalidate, Loading, Page, setLeaveGuard, useQuery, type ViewProps } from "../ui";
 import { BlockSettings } from "./BlockSettings";
-import { changePage, deletePage, fetchForms, fetchMeetings, fetchPage, formsKey, meetingsKey, pageKey, publicAddress, publishPage, savePage, type PageFull, type PageStatus, type Pickable } from "./data";
+import { appHost, changePage, deletePage, fetchForms, fetchMeetings, fetchPage, formsKey, meetingsKey, pageKey, publicAddress, publishPage, savePage, type PageFull, type PageStatus, type Pickable } from "./data";
+import { PublishDialog } from "./PublishDialog";
+import type { Published } from "./sitesApi";
 import { anchorFor, anchorsOf, BlockView, type RenderCtx } from "./render";
 import { ASK_MAX, BLOCK_KINDS, blockLabel, checkDoc, cleanSlug, copyBlock, moveBlock, newBlock, readDoc, slugProblem, type Block, type BlockType, type PageDoc } from "@/lib/pages/blocks";
+import { liveAddress, type Target } from "@/lib/pages/sites";
 
 const SAVE_DELAY_MS = 800;
 const HISTORY_MAX = 50;
@@ -264,7 +268,9 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
   const [past, setPast] = useState<PageDoc[]>([]);
   const [rev, setRev] = useState(0);
   const [saving, setSaving] = useState<"" | "saving" | "saved">("");
-  const [busy, setBusy] = useState<"" | "publish" | "unpublish" | "tia">("");
+  const [busy, setBusy] = useState<"" | "unpublish" | "tia">("");
+  const [place, setPlace] = useState<{ target: Target; target_url: string | null }>({ target: page.target, target_url: page.target_url });
+  const [asking, setAsking] = useState(false);
   const [say, setSay] = useState("");
 
   const docRef = useRef(doc);
@@ -395,26 +401,23 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
     }
   };
 
-  const publish = async () => {
+  /** Publish asks where the page goes, once its blocks are ready. */
+  const publish = () => {
     const problems = checkDoc(docRef.current);
     if (problems.length > 0) {
       if (problems[0].id) setPicked(problems[0].id);
       return toast({ text: problems[0].text, tone: "error" });
     }
-    setBusy("publish");
-    try {
-      if (!(await saveNow())) return;
-      await publishPage(session, ws.id, page.id, true);
-      setStatus("live");
-      keep({ status: "live", published: docRef.current });
-      setPublished(JSON.stringify(docRef.current));
-      invalidate("landing_pages");
-      toast(status === "live" ? "Your changes are live." : "Your page is live.");
-    } catch (e) {
-      toast({ text: errorText(e), tone: "error" });
-    } finally {
-      setBusy("");
-    }
+    setAsking(true);
+  };
+
+  const markLive = (r: Published) => {
+    const next = { target: r.target, target_url: r.targetUrl || null };
+    setStatus("live");
+    setPlace(next);
+    keep({ status: "live", published: docRef.current, ...next });
+    setPublished(JSON.stringify(docRef.current));
+    invalidate("landing_pages");
   };
 
   const unpublish = async () => {
@@ -469,7 +472,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
 
   const live = status === "live";
   const changed = live && JSON.stringify(doc) !== published;
-  const address = publicAddress(slug);
+  const address = live ? liveAddress({ status: "live", slug, ...place }, appHost()) : publicAddress(slug);
   const pickedBlock = doc.blocks.find((b) => b.id === picked);
   const anchors = anchorsOf(doc);
   const ctx: RenderCtx = {
@@ -514,7 +517,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
             </Button>
           ) : null}
           {!live || changed ? (
-            <Button onClick={() => void publish()} busy={busy === "publish"}>
+            <Button onClick={publish}>
               {live ? "Publish changes" : "Publish"}
             </Button>
           ) : null}
@@ -581,6 +584,18 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
           )}
         </aside>
       </div>
+      {asking ? (
+        <PublishDialog
+          session={session}
+          ws={ws}
+          page={{ id: page.id, name, slug, ...place }}
+          save={saveNow}
+          onSlug={changeSlug}
+          onPublished={markLive}
+          openSites={(card, connect) => navigate("pages", "sites", [`card=${card}`, connect ? `connect=${connect}` : "", `page=${page.id}`].filter(Boolean).join("&"))}
+          onClose={() => setAsking(false)}
+        />
+      ) : null}
     </Page>
   );
 }
