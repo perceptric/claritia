@@ -190,11 +190,17 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
   const t = useTiaChat({ session, ws, on: open, page: { route, id, title } });
   const input = useRef<HTMLTextAreaElement>(null);
 
+  const { setText } = t;
   useEffect(() => {
-    const show = () => setOpen(true);
+    // An event with words (a page's Ask Tia why) puts them in the box, ready to send.
+    const show = (e: Event) => {
+      const text = (e as CustomEvent<{ text?: string } | null>).detail?.text;
+      if (text) setText(text);
+      setOpen(true);
+    };
     window.addEventListener(ASK_TIA_EVENT, show);
     return () => window.removeEventListener(ASK_TIA_EVENT, show);
-  }, []);
+  }, [setText]);
   useEffect(() => {
     if (open) input.current?.focus();
   }, [open]);

@@ -22,6 +22,7 @@ import { Menu } from "./Menu";
 import { BTN, Dialog, EYEBROW, GHOST, GHOST_SM, useNote } from "./parts";
 import { Setup, type SetupSub } from "./Setup";
 import { Share } from "./Share";
+import { ShareDialog } from "./ShareDialog";
 import type { Destination, FormRow, Kit, SourceRow } from "./shared";
 import { Submissions } from "./Submissions";
 import { Sync } from "./Sync";
@@ -229,10 +230,27 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   const [custom] = useState<CustomField[]>(data.custom);
   const [saving, setSaving] = useState<Saving>("saved");
   const [error, setError] = useState("");
+  // A Form Studio form shares from a dialog over the page (docs/forms-redesign-plan.md Part A 4): ?share=1 (the list's
+  // Share) or ?tab=share opens it over Results, so the Studio doesn't start under it. A form that reads the site's own
+  // form keeps Share as its first tab.
+  const [sharing, setSharing] = useState(() => {
+    if (typeof window === "undefined" || !isStudio) return false;
+    const p = new URLSearchParams(window.location.search);
+    return p.get("share") === "1" || p.get("tab") === "share";
+  });
   const [tab, setTabRaw] = useState<Tab>(() => {
-    const t = typeof window === "undefined" ? "build" : tabOf(window.location.search);
+    const search = typeof window === "undefined" ? "" : window.location.search;
+    const t = tabOf(search);
+    const p = new URLSearchParams(search);
+    if (isStudio && (t === "share" || (p.get("share") === "1" && !p.has("tab")))) return "submissions";
     return own && (t === "build" || t === "logic") ? "share" : t;
   });
+  useEffect(() => {
+    const u = new URL(window.location.href);
+    if (!u.searchParams.has("share")) return;
+    u.searchParams.delete("share");
+    history.replaceState(null, "", u);
+  }, []);
   // Logic is the Studio's flow view: asked for before the Studio is ready (?tab=logic, or from another tab), it opens
   // once the Studio has the form.
   const wantLogic = useRef(tab === "logic");
@@ -271,6 +289,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   );
   /** A tab from the header: Build and Logic switch the open Studio between the form and its flow. */
   const pickTab = (t: Tab) => {
+    if (t === "share" && isStudio) return setSharing(true);
     const inStudio = tab === "build" || tab === "logic";
     if (isStudio && (t === "build" || t === "logic")) {
       if (inStudio && control.current) control.current.logic(t === "logic");
@@ -540,7 +559,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
     isStudio && studio?.publishing
       ? { label: "Publishing", onClick: () => undefined, disabled: true, busy: true }
       : pill === "live"
-        ? { label: "Share", onClick: () => setTab("share") }
+        ? { label: "Share", onClick: () => pickTab("share") }
         : { label: pill === "changed" ? "Publish changes" : "Go live", onClick: onPublish, problems };
   const studioMsg = isStudio && studio?.msg && !/first$/.test(studio.msg) ? studio.msg : "";
 
@@ -602,7 +621,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
         {(tab === "build" || tab === "logic") && isStudio ? (
           <Studio sb={sb} session={session} ws={ws} navigate={navigate} formId={row.id} onState={onStudio} controlRef={control} />
         ) : tab === "submissions" ? (
-          <Submissions key={subsView} {...props} form={form} formId={row.id} dests={data.dests} sources={data.sources} onFix={goto} start={subsView} />
+          <Submissions key={subsView} {...props} form={form} formId={row.id} name={name} dests={data.dests} sources={data.sources} onFix={goto} start={subsView} />
         ) : tab === "share" ? (
           <Share {...props} form={form} row={row} apply={apply} kit={kit} site={data.site} />
         ) : tab === "sync" ? (
@@ -611,6 +630,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
           <Setup {...props} form={form} apply={apply} sub={sub} setSub={setSub} formId={row.id} types={data.types} routing={live.data?.body ?? null} onReview={() => (setSubsView("spam"), setTab("submissions"))} subs={data.subs} name={name} paused={row.version ? row.status === "paused" : null} onStatus={(st) => void setStatus(st)} />
         )}
       </div>
+      {sharing ? <ShareDialog {...props} form={form} row={row} apply={apply} kit={kit} site={data.site} onClose={() => setSharing(false)} /> : null}
       {dialog === "publish" ? <PublishDialog checks={checks} live={!!row.version} onClose={() => setDialog(null)} onPublish={publish} onGo={goto} error={error} /> : null}
       {checkAt && isStudio && studio ? <FormCheck anchor={checkAt} issues={studio.issues} onGo={(w) => control.current?.go(w)} onClose={() => setCheckAt(null)} /> : null}
       {note.node}

@@ -203,7 +203,7 @@ function LinkPane({ sb, session, ws, role, navigate, form, row, apply }: Props) 
 }
 
 /** The card a link shows in chats and social posts, edited on the card itself: the picture, the title, the line. */
-function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props, "session" | "ws" | "form" | "row" | "apply"> & { host: string }) {
+export function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props, "session" | "ws" | "form" | "row" | "apply"> & { host: string }) {
   const share = form.share ?? {};
   const [title, setTitle] = useState<string | null>(null);
   const [line, setLine] = useState<string | null>(null);
@@ -279,7 +279,7 @@ function PreviewCard({ session, ws, form, row, apply, host }: Pick<Props, "sessi
 }
 
 /** The form's own code, as Form Studio holds it: all of it in one block, or its HTML, its own CSS or the brand's stylesheet. */
-function HtmlPane({ form }: Props) {
+export function HtmlPane({ form }: Pick<Props, "form">) {
   const [file, setFile] = useState<"both" | "html" | "css" | "brand">("both");
   const pg = form.page;
   if (!pg) return null;
@@ -331,7 +331,7 @@ const MAILS: { v: "send" | "inside"; l: string; draw: React.ReactNode }[] = [
   },
 ];
 
-function EmailPane(props: Props) {
+export function EmailPane(props: Props) {
   const { form, row, kit } = props;
   const note = useNote();
   const [pick, setPick] = useState<"send" | "inside">("send");

@@ -28,6 +28,25 @@ Files: `src/components/app/forms/FormHome.tsx`, `FormsView.tsx`, `Submissions.ts
    Clear background, a Height Select, and a small preview with desktop and phone; "Live on" lists the pages it was
    filled on lately. Copy code is the one black button. Landing page lists the pages that hold the form and New page.
 
+**As built** (214, `scripts/forms-list-check.ts`). Changes from the plan:
+- A third function, `form_share_places(p_form)`, gives the Share dialog its landing pages and its Live on list (the top
+  five pages of the last 90 days). All three check membership and read one form or one workspace.
+- Every number is about fills, so "Where fills come from" counts fills by channel (Link, Embed, Popup, Email…), not
+  views: views aren't stored by channel.
+- Results' numbers and cards follow the fills table's range (Any time counts the last 12 months).
+- Share opens as a dialog for Studio forms: from the header's Share, or from a row's Share (`?share=1`, over Results);
+  captured forms keep their Share tab. Beside the four tabs, the dialog keeps what the Share tab had: Link also holds
+  the link in an email, and a fifth tab, Code, holds the form's own HTML and CSS. Wix joins the builders, and Clear
+  background is a new `clear` attribute on the form element (`src/lib/forms/element.ts`), in the page or full page
+  only.
+- A Studio form's pages are named from its page (each step's heading, else its first question), since its saved body
+  holds one step; more fills than reached the last page is no drop.
+- Start blank makes a one-question form (Email) and opens it; Bring a form over also stays as an icon button beside
+  Templates and New form.
+- Landing page › New page makes a draft page holding the form (hero and form block) and opens it. "Send the steps to
+  a teammate" is an email link with the steps.
+- Ask Tia why opens Tia's chat with the question filled in (`ASK_TIA_EVENT` with `detail.text`), not sent.
+
 ## Part B. The editor (Form Studio)
 
 Files: `src/components/app/forms/studio/studio.ts`, `Studio.tsx`, `FormHeader.tsx`, `src/lib/studio/*` as needed,
