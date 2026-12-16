@@ -1,6 +1,8 @@
 // Campaigns that Tia plans (docs/tia-campaigns-plan.md, 216): the shapes and the cleaning of what comes in, shared
 // by Tia's tools, the screens and the tests. Data only, so the browser can load it.
 
+import { isUuid } from "../uuid.ts";
+
 export const PLAN_STATUSES = ["planning", "running", "done"] as const;
 export const ITEM_KINDS = ["email", "social", "blog", "form", "page", "workflow", "meeting", "other"] as const;
 export const ITEM_APPS = ["claritia", "capybaroar", "arrowsterr"] as const;
@@ -182,4 +184,12 @@ export function taggedLink(url: string, tag: string, source: string, content?: s
   } catch {
     return url;
   }
+}
+
+const CAMPAIGN_HREF = "/campaigns/";
+/** The campaign a turn made, from its "Made Campaign" link ("/campaigns/<id>"), or null. */
+export function madePlanOf(made: { verb: string; kind: string; href: string }[]): string | null {
+  const m = made.find((x) => x.verb === "Made" && x.kind === "Campaign" && x.href.startsWith(CAMPAIGN_HREF));
+  const id = m ? m.href.slice(CAMPAIGN_HREF.length) : "";
+  return isUuid(id) ? id : null;
 }

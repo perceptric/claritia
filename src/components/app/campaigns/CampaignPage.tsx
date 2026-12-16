@@ -5,16 +5,16 @@
 // on the right in the campaign's own chat. Everything Tia made can be changed here by hand; a piece a person changed
 // is marked theirs, and Tia leaves it alone unless asked.
 
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { APP_OF, ITEM_KINDS, KIND_LABEL, PLAN_STATUSES, PLAN_STATUS_LABEL, STATUS_LABEL, type Item, type ItemKind, type ItemStatus, type Plan, type PlanStatus, type Signups, type Task } from "@/lib/campaigns/shape";
-import { CalendarIcon, FileText, FormIcon, ListIcon, Mail, Megaphone, Message, Plus, Trash, Branch, Users } from "../../Icons";
-import { AiTag } from "../Ai";
+import { CalendarIcon, Check, FileText, FormIcon, ListIcon, Mail, Megaphone, Message, Plus, Trash, Branch, Users } from "../../Icons";
+import { AiMark, AiTag } from "../Ai";
 import { askConfirm } from "../Dialogs";
 import { DatePick } from "../DatePick";
 import { Select } from "../Select";
 import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Page, Segmented, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { fmtDay, fmtWhen, plansKey, STATUS_TONE } from "./CampaignsView";
-import { TiaPanel } from "./TiaPanel";
+import { handTia, TiaPanel, useCampaignTia, useTiaHandle } from "./TiaPanel";
 
 type Full = { plan: Plan; items: Item[]; tasks: Task[]; signups: Signups };
 const ITEM_TONE: Record<ItemStatus, Tone> = { idea: "gray", draft: "gray", ready: "violet", scheduled: "sky", live: "green", done: "green", failed: "red" };
@@ -29,7 +29,7 @@ const KIND_ICON: Record<ItemKind, React.ReactNode> = {
   meeting: <CalendarIcon size={14} />,
   other: <ListIcon size={14} />,
 };
-const IDEAS = ["Write the invite email", "Draft a LinkedIn post for this", "How is this campaign doing?"];
+const IDEAS = ["Write every piece that isn't written yet", "Move everything a week later", "How is this campaign doing?"];
 const PERCENT = 100;
 const WEEK_DAYS = 7;
 const DAY_CHARS = 10;
@@ -68,10 +68,14 @@ export function CampaignPage(props: ViewProps & { planId: string }) {
   });
   const [error, setError] = useState("");
   const [view, setView] = useState<"table" | "calendar">("table");
+  // Headless: the page reads like a report and Tia makes the changes. Edit opens every field for a change by hand.
+  const [editing, setEditing] = useState(false);
   const reload = () => {
     q.reload();
     invalidate(plansKey(ws.id));
   };
+  const name = q.data?.plan.name ?? "Campaign";
+  const tia = useTiaHandle(useCampaignTia({ session: props.session, ws, planId, title: name, onChanged: reload }));
   const run = async (f: () => PromiseLike<{ error: { message: string } | null }>) => {
     setError("");
     const r = await f();
@@ -88,6 +92,11 @@ export function CampaignPage(props: ViewProps & { planId: string }) {
     void run(() => sb.from("campaign_plans").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", plan.id));
   };
   const setItem = (i: Item, patch: Partial<Item>) => void run(() => sb.from("campaign_items").update({ ...patch, made_by: "person", updated_at: new Date().toISOString() }).eq("id", i.id));
+  // An OK changes only the status: the words stay Tia's, so she may still polish them.
+  const approve = (list: Item[]) => {
+    q.set({ ...q.data!, items: items.map((i) => (list.some((x) => x.id === i.id) ? { ...i, status: "ready" } : i)) });
+    void run(() => sb.from("campaign_items").update({ status: "ready", updated_at: new Date().toISOString() }).in("id", list.map((i) => i.id)));
+  };
   const open = (i: Item) => {
     const t = pieceTarget(i);
     if (t) navigate(t.route, t.id);
@@ -100,26 +109,40 @@ export function CampaignPage(props: ViewProps & { planId: string }) {
           icon={<Megaphone size={16} />}
           title={plan.name}
           trail={[back]}
-          onRename={(name) => setPlan({ name })}
+          onRename={(n) => setPlan({ name: n })}
           badge={plan.made_by === "tia" ? <AiTag /> : null}
           actions={
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={async () => {
-                if (!(await askConfirm(`Delete ${plan.name}?`, { body: "Its emails, posts and drafts stay in their apps.", ok: "Delete", danger: true }))) return;
-                await run(() => sb.from("campaign_plans").delete().eq("id", plan.id));
-                navigate("campaigns");
-              }}
-            >
-              Delete
-            </Button>
+            <>
+              <Button variant={editing ? "primary" : "ghost"} size="sm" onClick={() => setEditing(!editing)}>
+                {editing ? "Done" : "Edit"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={async () => {
+                  if (!(await askConfirm(`Delete ${plan.name}?`, { body: "Its emails, posts and drafts stay in their apps.", ok: "Delete", danger: true }))) return;
+                  await run(() => sb.from("campaign_plans").delete().eq("id", plan.id));
+                  navigate("campaigns");
+                }}
+              >
+                Delete
+              </Button>
+            </>
           }
         >
           <div className="mx-auto flex max-w-[880px] min-w-0 flex-col gap-8 pb-16">
             <ErrorNote message={error} onClose={() => setError("")} />
-            <Props plan={plan} signups={signups.total} setPlan={setPlan} />
-            <Brief plan={plan} setPlan={setPlan} />
+            {editing ? (
+              <>
+                <Props plan={plan} signups={signups.total} setPlan={setPlan} />
+                <Brief plan={plan} setPlan={setPlan} />
+              </>
+            ) : (
+              <>
+                <Summary plan={plan} items={items} signups={signups.total} />
+                <NeedsYou items={items} open={open} approve={approve} change={(i) => handTia(tia, `Change "${i.title}": `)} write={(i) => void tia.t.ask(`Write "${i.title}".`)} schedule={() => void tia.t.ask("Schedule every piece that's ready.")} busy={!!tia.t.busy} />
+              </>
+            )}
             <section className="flex min-w-0 flex-col gap-3">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
                 <h2 className="text-[15px] font-semibold text-ink">Plan</h2>
@@ -127,16 +150,206 @@ export function CampaignPage(props: ViewProps & { planId: string }) {
                 <span className="flex-1" />
                 <Segmented size="sm" label="View" value={view} onChange={setView} options={[{ value: "table", label: "Table" }, { value: "calendar", label: "Calendar" }]} />
               </div>
-              {view === "table" ? <PlanTable items={items} open={open} setItem={setItem} remove={(i) => void run(() => sb.from("campaign_items").delete().eq("id", i.id))} /> : <PlanCalendar plan={plan} items={items} open={open} />}
-              <AddPiece add={(kind, title) => run(() => sb.from("campaign_items").insert({ plan_id: plan.id, workspace_id: ws.id, kind, app: APP_OF[kind], title, made_by: "person", position: items.length }))} />
+              {view === "calendar" ? <PlanCalendar plan={plan} items={items} open={open} /> : editing ? <PlanTable items={items} open={open} setItem={setItem} remove={(i) => void run(() => sb.from("campaign_items").delete().eq("id", i.id))} /> : <PlanList items={items} open={open} />}
+              {editing ? <AddPiece add={(kind, title) => run(() => sb.from("campaign_items").insert({ plan_id: plan.id, workspace_id: ws.id, kind, app: APP_OF[kind], title, made_by: "person", position: items.length }))} /> : null}
             </section>
+            {editing ? null : <About plan={plan} />}
             <Tasks tasks={tasks} toggle={(t, done) => void run(() => sb.from("campaign_tasks").update({ done }).eq("id", t.id))} add={(text) => run(() => sb.from("campaign_tasks").insert({ plan_id: plan.id, workspace_id: ws.id, text, position: tasks.length }))} remove={(t) => void run(() => sb.from("campaign_tasks").delete().eq("id", t.id))} />
             <Results plan={plan} signups={signups} />
           </div>
         </Page>
       </div>
-      <TiaPanel session={props.session} ws={ws} navigate={navigate} planId={plan.id} title={plan.name} ideas={IDEAS} onChanged={reload} />
+      <TiaPanel h={tia} navigate={navigate} title={plan.name} ideas={IDEAS} />
     </div>
+  );
+}
+
+const OUT: ItemStatus[] = ["scheduled", "live", "done"];
+const WAITING: ItemStatus[] = ["idea", "draft"];
+
+/** The campaign at a glance: where it stands toward the goal, how much is out, and what goes out next. */
+function Summary({ plan, items, signups }: { plan: Plan; items: Item[]; signups: number }) {
+  const out = items.filter((i) => OUT.includes(i.status)).length;
+  const now = Date.now();
+  const next = items.find((i) => i.goes_out && new Date(i.goes_out).getTime() >= now && !["done", "failed"].includes(i.status));
+  const share = plan.goal_count ? Math.min(PERCENT, Math.round((signups / plan.goal_count) * PERCENT)) : null;
+  return (
+    <section aria-label="Where it stands" className="flex min-w-0 flex-col gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-muted">
+        <Badge tone={STATUS_TONE[plan.status]}>{PLAN_STATUS_LABEL[plan.status]}</Badge>
+        {plan.starts_on ? <span className="tabular-nums">{`${fmtDay(plan.starts_on)} to ${fmtDay(plan.ends_on)}`}</span> : null}
+      </div>
+      <div className="grid min-w-0 grid-cols-1 overflow-hidden rounded-xl bg-card shadow-rest sm:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-2 border-b border-line-light px-4 py-3.5 sm:border-r sm:border-b-0">
+          <span className="text-[12px] text-muted">Goal</span>
+          <span className="text-[15px] font-semibold text-ink tabular-nums">
+            {signups}
+            <span className="font-normal text-muted">{plan.goal_count ? ` of ${plan.goal_count} ${plan.goal || "sign-ups"}` : ` ${plan.goal || "sign-ups"}`}</span>
+          </span>
+          {share !== null ? (
+            <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={share} aria-valuemin={0} aria-valuemax={PERCENT} aria-label="Toward the goal">
+              <div className="h-full rounded-full bg-brand" style={{ width: `${share}%` }} />
+            </div>
+          ) : null}
+        </div>
+        <div className="flex min-w-0 flex-col gap-2 border-b border-line-light px-4 py-3.5 sm:border-r sm:border-b-0">
+          <span className="text-[12px] text-muted">Pieces out</span>
+          <span className="text-[15px] font-semibold text-ink tabular-nums">
+            {out}
+            <span className="font-normal text-muted">{` of ${items.length}`}</span>
+          </span>
+        </div>
+        <div className="flex min-w-0 flex-col gap-2 px-4 py-3.5">
+          <span className="text-[12px] text-muted">Next</span>
+          {next ? (
+            <span className="min-w-0 text-[13.5px] break-words text-ink">
+              <span className="font-medium">{next.title}</span>
+              <span className="block text-[12.5px] text-muted">{fmtWhen(next.goes_out)}</span>
+            </span>
+          ) : (
+            <span className="text-[13.5px] text-muted">Nothing dated</span>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** What waits on a person: pieces to write or to OK, then the ready ones to schedule. Changes go to Tia. */
+function NeedsYou({ items, open, approve, change, write, schedule, busy }: { items: Item[]; open: (i: Item) => void; approve: (list: Item[]) => void; change: (i: Item) => void; write: (i: Item) => void; schedule: () => void; busy: boolean }) {
+  const waiting = items.filter((i) => WAITING.includes(i.status));
+  const drafts = waiting.filter((i) => i.status === "draft");
+  const ready = items.filter((i) => i.status === "ready");
+  if (!waiting.length && !ready.length) return null;
+  return (
+    <section aria-label="Needs you" className="flex min-w-0 flex-col gap-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <h2 className="text-[15px] font-semibold text-ink">Needs you</h2>
+        <span className="text-[13px] text-faint tabular-nums">{waiting.length || ready.length}</span>
+        <span className="flex-1" />
+        {drafts.length > 1 ? (
+          <Button size="sm" onClick={() => approve(drafts)}>
+            Approve all {drafts.length}
+          </Button>
+        ) : null}
+      </div>
+      {waiting.length ? (
+        <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+          {waiting.map((i) => (
+            <li key={i.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-light px-4 py-3 last:border-b-0">
+              <span className="shrink-0 text-muted">{KIND_ICON[i.kind]}</span>
+              <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+                {pieceTarget(i) ? (
+                  <button type="button" onClick={() => open(i)} className="rounded-sm text-left font-medium hover:underline focus-visible:shadow-focus">
+                    {i.title}
+                  </button>
+                ) : (
+                  <span className="font-medium">{i.title}</span>
+                )}
+                <span className="block text-[12.5px] text-muted">{[`${KIND_LABEL[i.kind]} in ${APP_LABEL[i.app]}`, fmtWhen(i.goes_out)].filter(Boolean).join(", ")}</span>
+              </span>
+              <span className="flex shrink-0 flex-wrap items-center gap-1.5">
+                <Button variant="plain" size="sm" onClick={() => change(i)}>
+                  Change
+                </Button>
+                {i.status === "idea" ? (
+                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => write(i)}>
+                    <AiMark size={13} />
+                    Write it
+                  </Button>
+                ) : (
+                  <Button variant="ghost" size="sm" onClick={() => approve([i])}>
+                    <Check size={13} />
+                    Approve
+                  </Button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {ready.length ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-rest">
+          <span className="min-w-0 flex-1 text-[13.5px] text-ink">
+            <span className="font-medium tabular-nums">{ready.length}</span> {ready.length === 1 ? "piece is" : "pieces are"} approved and ready to go out
+          </span>
+          <Button variant={waiting.length ? "ghost" : "primary"} size="sm" disabled={busy} onClick={schedule}>
+            <AiMark size={13} />
+            Schedule with Tia
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+/** The plan as Tia keeps it: read here, changed through Tia or with Edit. */
+function PlanList({ items, open }: { items: Item[]; open: (i: Item) => void }) {
+  if (!items.length) return <p className="text-[13px] text-muted">Nothing planned yet. Ask Tia to plan it.</p>;
+  return (
+    <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
+      <table className="w-full min-w-[460px] text-[13px]">
+        <thead>
+          <tr>
+            <Th>Name</Th>
+            <Th>Goes out</Th>
+            <Th>Status</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((i) => (
+            <tr key={i.id} className={pieceTarget(i) ? "cursor-pointer hover:bg-hover" : ""} onClick={() => open(i)}>
+              <Td className="py-1.5 whitespace-normal!">
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="shrink-0 text-muted">{KIND_ICON[i.kind]}</span>
+                  <span className="min-w-0 break-words text-ink">
+                    {pieceTarget(i) ? (
+                      <button type="button" onClick={(e) => { e.stopPropagation(); open(i); }} className="rounded-sm text-left hover:underline focus-visible:shadow-focus">
+                        {i.title}
+                      </button>
+                    ) : (
+                      i.title
+                    )}
+                    <span className="block text-[12px] text-muted">{`${KIND_LABEL[i.kind]} in ${APP_LABEL[i.app]}`}{i.made_by === "person" ? ", changed by hand" : ""}</span>
+                  </span>
+                </span>
+              </Td>
+              <Td className="text-muted tabular-nums">{i.goes_out ? fmtWhen(i.goes_out) : "No date"}</Td>
+              <Td>
+                <Badge tone={ITEM_TONE[i.status]}>{STATUS_LABEL[i.status]}</Badge>
+              </Td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The brief and who and where, as text. */
+function About({ plan }: { plan: Plan }) {
+  const rows: [string, React.ReactNode][] = [
+    ["Audience", plan.audience.join(", ")],
+    ["Channels", plan.channels.join(", ")],
+    ["Link tag", plan.tag ? <code className="rounded-sm bg-paper px-1.5 py-0.5 font-mono text-[12px] break-all shadow-chip">utm_campaign={plan.tag}</code> : ""],
+  ];
+  const shown = rows.filter(([, v]) => v);
+  if (!plan.brief && !shown.length) return null;
+  return (
+    <section className="flex min-w-0 flex-col gap-3">
+      <h2 className="text-[15px] font-semibold text-ink">Brief</h2>
+      {plan.brief ? <p className="min-w-0 text-[14px] leading-relaxed break-words whitespace-pre-wrap text-body">{plan.brief}</p> : null}
+      {shown.length ? (
+        <dl className="grid min-w-0 grid-cols-[minmax(90px,120px)_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13px]">
+          {shown.map(([k, v]) => (
+            <Fragment key={k}>
+              <dt className="text-muted">{k}</dt>
+              <dd className="min-w-0 break-words text-ink">{v}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      ) : null}
+    </section>
   );
 }
 
@@ -403,21 +616,9 @@ function Tasks({ tasks, toggle, add, remove }: { tasks: Task[]; toggle: (t: Task
 }
 
 function Results({ plan, signups }: { plan: Plan; signups: Signups }) {
-  const share = plan.goal_count ? Math.round((signups.total / plan.goal_count) * PERCENT) : null;
   return (
     <section className="flex min-w-0 flex-col gap-3">
-      <h2 className="text-[15px] font-semibold text-ink">Results</h2>
-      <div className="flex min-w-0 flex-wrap items-baseline gap-2">
-        <span className="text-[24px] font-semibold text-ink tabular-nums">{signups.total}</span>
-        <span className="text-[13px] text-muted">
-          {plan.goal_count ? `of ${plan.goal_count} ${plan.goal || "sign-ups"}, ${share}%` : plan.goal || "sign-ups"}
-        </span>
-      </div>
-      {plan.goal_count ? (
-        <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={share ?? 0} aria-valuemin={0} aria-valuemax={PERCENT} aria-label="Toward the goal">
-          <div className="h-full rounded-full bg-brand" style={{ width: `${Math.min(PERCENT, share ?? 0)}%` }} />
-        </div>
-      ) : null}
+      <h2 className="text-[15px] font-semibold text-ink">Where sign-ups came from</h2>
       {signups.by_source.length ? (
         <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
           <table className="w-full text-[13px]">

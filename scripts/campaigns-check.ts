@@ -149,8 +149,11 @@ try {
   await q(`update workspaces set named = true, name = 'Acme' where id = $1`, [ws]);
 
   // No campaigns yet: the first screen, with Tia beside it.
-  await everyView("start", "Plan a campaign with Tia");
-  check((await page.getByRole("button", { name: "New campaign" }).count()) === 1, "the first screen has New campaign");
+  await everyView("start", "What are we launching?", async () => {
+    check((await page.getByRole("textbox", { name: "Ask Tia" }).count()) === 1, "the first screen is one prompt to Tia");
+    check((await page.getByRole("dialog").count()) === 0, "no name box");
+    check((await page.getByRole("button", { name: "Connect" }).count()) === 2, "Capybaroar and Arrowsterr show Connect");
+  });
 
   // A campaign Tia planned: pieces in three apps, tasks, a chat with what she made, and tagged form fills.
   const plan = (
@@ -189,12 +192,14 @@ try {
 
   await everyView(
     "campaign",
-    "Brief",
+    "Needs you",
     async () => {
-      check((await page.getByText("Newsletter subscribers").count()) + (await page.locator("input[value*='Newsletter subscribers']").count()) > 0, "the audience shows");
-      check((await page.getByText("X thread, 5 posts").count()) > 0, "the plan's table lists the pieces");
+      check((await page.getByText("Newsletter subscribers, Trial sign-ups").count()) > 0, "the audience shows as text");
+      check((await page.getByText("X thread, 5 posts").count()) > 0, "the plan lists the pieces");
       check((await page.getByText("Book the speaker").count()) > 0, "the tasks show");
-      check((await page.getByText(`of 300 sign-ups`).count()) > 0, "the results count tagged fills against the goal");
+      check((await page.getByText(`of 300 sign-ups`).count()) > 0, "the summary counts tagged fills against the goal");
+      check((await page.getByRole("button", { name: "Approve all 4" }).count()) === 1, "Needs you holds the 4 drafts");
+      check((await page.getByRole("button", { name: "Goes out" }).count()) + (await page.getByRole("textbox", { name: "Brief" }).count()) === 0, "no editing controls until Edit");
       check((await page.getByRole("link", { name: /LinkedIn announcement/ }).count()) > 0, "Tia's reply shows what she made as a link");
     },
     plan,
@@ -202,7 +207,18 @@ try {
 
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
-  await open("Brief", plan);
+  await open("Needs you", plan);
+  await page.getByRole("button", { name: "Change", exact: true }).first().click();
+  check((await page.getByRole("textbox", { name: "Ask Tia" }).inputValue()).startsWith('Change "'), "Change hands the piece to Tia");
+  await page.getByRole("button", { name: "Approve", exact: true }).first().click();
+  await page.getByRole("button", { name: "Approve all 3" }).waitFor({ timeout: PAGE_WAIT_MS });
+  const approved = (await q(`select count(*)::int n from campaign_items where plan_id = $1 and status = 'ready'`, [plan]))[0].n as number;
+  check(approved === 2, "Approve marks the piece ready");
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: "Pick a day" }).or(page.getByRole("button", { name: "Goes out" })).first().waitFor({ timeout: PAGE_WAIT_MS });
+  check((await page.getByRole("textbox", { name: "Brief" }).count()) === 1, "Edit opens the fields");
+  await shot("campaign-edit-light-1440");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("radio", { name: "Calendar" }).or(page.getByRole("button", { name: "Calendar" })).first().click();
   await page.waitForTimeout(SETTLE_MS);
   check((await page.getByRole("button", { name: /Which emails bring in leads/ }).count()) > 0, "the calendar shows the pieces on their days");

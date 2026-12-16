@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type Anthropic from "@anthropic-ai/sdk";
-import { cleanItem, cleanPlan, cleanTask, dayOf, tagOf, taggedLink } from "../src/lib/campaigns/shape.ts";
+import { cleanItem, cleanPlan, cleanTask, dayOf, madePlanOf, tagOf, taggedLink } from "../src/lib/campaigns/shape.ts";
 import { readRpc, suiteCall } from "../src/lib/agent/suite.ts";
 import { draftIdOf, postIdOf } from "../src/lib/agent/campaignTools.ts";
 import { skillIndex, skillOf, SKILLS } from "../src/lib/agent/skills.ts";
@@ -138,4 +138,12 @@ test("what Tia made comes back as links, and the team's notes reach the model", 
   assert.equal(out.reply, "Made it.");
   assert.deepEqual(out.made, [{ verb: "Made", kind: "Campaign", name: "Webinar", href: "/campaigns/c1" }]);
   assert.ok(systems[0]!.includes("300 sign-ups a webinar"));
+});
+
+test("a chat that makes a campaign becomes that campaign's chat", () => {
+  const id = "11111111-2222-4333-8444-555555555555";
+  assert.equal(madePlanOf([{ verb: "Made", kind: "Social post", href: `/campaigns/${id}/piece/x` }, { verb: "Made", kind: "Campaign", href: `/campaigns/${id}` }]), id);
+  assert.equal(madePlanOf([{ verb: "Changed", kind: "Campaign", href: `/campaigns/${id}` }]), null);
+  assert.equal(madePlanOf([{ verb: "Made", kind: "Campaign", href: "/campaigns/notes" }]), null);
+  assert.equal(madePlanOf([]), null);
 });

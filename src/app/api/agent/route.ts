@@ -9,6 +9,7 @@ import { bad, publicMessage } from "@/lib/http";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
+import { madePlanOf } from "@/lib/campaigns/shape";
 
 // Ask Tia, the agent bar (docs/audienceful-gaps-plan.md G10). Chats are kept for each person (agent_chats, 190).
 //   GET ?workspaceId= → { chat }: the person's latest chat.
@@ -91,14 +92,14 @@ export async function POST(request: Request) {
     role,
     tools: agentTools(connected),
   };
-  const save = async (c: { title: string; messages: AgentMsg[]; pending: Pending | null }) => {
-    const row = { title: c.title, messages: c.messages.slice(-KEEP), pending: c.pending, updated_at: new Date().toISOString() };
+  const save = async (c: { title: string; messages: AgentMsg[]; pending: Pending | null }, madePlan: string | null = null) => {
+    const row = { title: c.title, messages: c.messages.slice(-KEEP), pending: c.pending, updated_at: new Date().toISOString(), ...(madePlan ? { plan_id: madePlan } : {}) };
     if (chat) {
       const { error } = await db.from("agent_chats").update(row).eq("id", chat.id);
       if (error) throw error;
       return { ...chat, ...row };
     }
-    const { data, error } = await db.from("agent_chats").insert({ ...row, workspace_id: ws, user_id: auth.user.id, plan_id: plan }).select("id, title, messages, pending").single();
+    const { data, error } = await db.from("agent_chats").insert({ plan_id: plan, ...row, workspace_id: ws, user_id: auth.user.id }).select("id, title, messages, pending").single();
     if (error) throw error;
     return data as Chat;
   };
@@ -120,7 +121,10 @@ export async function POST(request: Request) {
     const out = await agentTurn(deps, { message, history, page: pageOf(b.page) });
     const reply = out.reply || (out.pending ? "This needs your OK." : "Done.");
     const title = chat?.title || message.slice(0, TITLE);
-    return Response.json({ chat: shown(await save({ title, messages: [...history, { role: "user", text: message }, { role: "assistant", text: reply, ...(out.made.length ? { made: out.made } : {}) }], pending: out.pending })) });
+    // A chat outside any campaign that makes one becomes that campaign's chat, and the page opens it.
+    const madePlan = plan ? null : madePlanOf(out.made);
+    const saved = await save({ title, messages: [...history, { role: "user", text: message }, { role: "assistant", text: reply, ...(out.made.length ? { made: out.made } : {}) }], pending: out.pending }, madePlan);
+    return Response.json({ chat: shown(saved), ...(madePlan ? { planId: madePlan } : {}) });
   } catch (e) {
     return bad(publicMessage(e), 502);
   }

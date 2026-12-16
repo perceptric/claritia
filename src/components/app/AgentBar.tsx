@@ -32,6 +32,8 @@ export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "s
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<"" | "ask" | "confirm">("");
   const [error, setError] = useState("");
+  // The campaign a reply just made (216), for a page that opens it.
+  const [madePlan, setMadePlan] = useState<string | null>(null);
 
   useEffect(() => {
     if (!on || loaded) return;
@@ -45,8 +47,9 @@ export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "s
     setBusy(kind);
     setError("");
     try {
-      const r = await postJson<{ chat: Chat | null }>(session, "/api/agent", { workspaceId: ws.id, chatId: chat?.id, ...(planId ? { planId } : {}), ...body });
+      const r = await postJson<{ chat: Chat | null; planId?: string }>(session, "/api/agent", { workspaceId: ws.id, chatId: chat?.id, ...(planId ? { planId } : {}), ...body });
       setChat(r.chat);
+      if (r.planId) setMadePlan(r.planId);
       return true;
     } catch (e) {
       setError(errorText(e));
@@ -68,7 +71,7 @@ export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "s
     setChat(null);
     setError("");
   };
-  return { chat, loaded, text, setText, busy, error, setError, post, ask, fresh, messages: chat?.messages ?? [] };
+  return { chat, loaded, text, setText, busy, error, setError, post, ask, fresh, madePlan, messages: chat?.messages ?? [] };
 }
 
 /** The links under a reply: what Tia made or changed, each opening where it lives. */
@@ -171,7 +174,7 @@ export function TiaThread({ t, ideas = IDEAS, size = "sm", onOpen }: { t: TiaCha
 }
 
 /** The box: Enter asks, Shift+Enter adds a line. `lg` is the Chat page's card, with Send under the text. */
-export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm" }: { t: TiaChat; inputRef?: React.RefObject<HTMLTextAreaElement | null>; rows?: number; className?: string; size?: "sm" | "lg" }) {
+export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm", placeholder = "Ask Tia anything" }: { t: TiaChat; inputRef?: React.RefObject<HTMLTextAreaElement | null>; rows?: number; className?: string; size?: "sm" | "lg"; placeholder?: string }) {
   const keys = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -187,7 +190,7 @@ export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm" }:
           void t.ask(t.text);
         }}
       >
-        <textarea ref={inputRef} value={t.text} onChange={(e) => t.setText(e.target.value)} onKeyDown={keys} rows={rows} placeholder="Ask Tia anything" aria-label="Ask Tia" className="min-h-10 min-w-0 resize-none bg-transparent text-[14px] leading-relaxed text-ink outline-none placeholder:text-faint" />
+        <textarea ref={inputRef} value={t.text} onChange={(e) => t.setText(e.target.value)} onKeyDown={keys} rows={rows} placeholder={placeholder} aria-label="Ask Tia" className="min-h-10 min-w-0 resize-none bg-transparent text-[14px] leading-relaxed text-ink outline-none placeholder:text-faint" />
         <div className="flex min-w-0 items-center justify-end">
           <IconButton label="Send" type="submit" disabled={!t.text.trim() || !!t.busy} className="bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand">
             <Send size={14} />
@@ -209,7 +212,7 @@ export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm" }:
         onChange={(e) => t.setText(e.target.value)}
         onKeyDown={keys}
         rows={rows}
-        placeholder="Ask Tia anything"
+        placeholder={placeholder}
         aria-label="Ask Tia"
         className="min-w-0 flex-1 resize-none rounded-lg bg-paper px-3 py-2 text-[13.5px] text-ink shadow-input outline-none placeholder:text-faint"
       />

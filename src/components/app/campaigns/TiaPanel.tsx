@@ -1,12 +1,13 @@
 "use client";
 
-// Tia docked on the right of Campaigns (docs/tia-campaigns-plan.md Part 4): the same chat as Ask Tia, kept per
-// campaign (`planId`), with what she made as links under each reply. Folds away to a button.
+// Tia docked on the right of a campaign (docs/tia-campaigns-plan.md Part 4): the same chat as Ask Tia, kept per
+// campaign (`planId`), with what she made as links under each reply. The page owns the chat (useCampaignTia), so it
+// can hand Tia a request ("Change this piece: ") or send one ("Schedule what's ready").
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, X } from "../../Icons";
 import { AiMark } from "../Ai";
-import { TiaInput, TiaThread, useTiaChat } from "../AgentBar";
+import { TiaInput, TiaThread, useTiaChat, type TiaChat } from "../AgentBar";
 import { IconButton, type Route, type ViewProps } from "../ui";
 
 /** "/campaigns/<id>/piece/<id>" → navigate("campaigns", "<id>/piece/<id>"). */
@@ -15,26 +16,43 @@ export const openHref = (navigate: ViewProps["navigate"]) => (href: string) => {
   navigate(first as Route, rest.join("/"));
 };
 
-export function TiaPanel({
-  session,
-  ws,
-  navigate,
-  planId,
-  title,
-  ideas,
-  onChanged,
-}: Pick<ViewProps, "session" | "ws" | "navigate"> & { planId?: string; title: string; ideas: string[]; onChanged?: () => void }) {
-  const [open, setOpen] = useState(true);
+/** The chat for a campaign (or for a new one, with no planId), calling onChanged after each reply. */
+export function useCampaignTia({ session, ws, planId, title, onChanged }: Pick<ViewProps, "session" | "ws"> & { planId?: string; title: string; onChanged?: () => void }) {
   const t = useTiaChat({ session, ws, on: true, page: { route: "campaigns", id: planId ?? "", title }, planId });
-  // Each reply may have changed the campaign: the page reads it again.
   const [seen, setSeen] = useState(0);
   if (t.messages.length !== seen) {
     setSeen(t.messages.length);
     if (seen && t.messages.at(-1)?.role === "assistant") onChanged?.();
   }
-  if (!open)
+  return t;
+}
+
+export type TiaHandle = { t: TiaChat; input: React.RefObject<HTMLTextAreaElement | null>; open: boolean; setOpen: (v: boolean) => void };
+
+/** Tia's chat plus what a page needs to hand her a request: the input to focus, and the panel's fold. */
+export function useTiaHandle(t: TiaChat): TiaHandle {
+  const input = useRef<HTMLTextAreaElement | null>(null);
+  const [open, setOpen] = useState(true);
+  return { t, input, open, setOpen };
+}
+
+/** Puts words in Tia's box and focuses it, the cursor at the end. */
+export function handTia(h: TiaHandle, words: string) {
+  h.setOpen(true);
+  h.t.setText(words);
+  requestAnimationFrame(() => {
+    const el = h.input.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(words.length, words.length);
+  });
+}
+
+export function TiaPanel({ h, navigate, title, ideas }: { h: TiaHandle; navigate: ViewProps["navigate"]; title: string; ideas: string[] }) {
+  const { t } = h;
+  if (!h.open)
     return (
-      <button type="button" onClick={() => setOpen(true)} className="press fixed right-4 bottom-4 z-20 flex items-center gap-1.5 rounded-sm bg-card px-3 py-2 text-[13px] font-medium text-ink shadow-hover hover:bg-hover focus-visible:shadow-focus">
+      <button type="button" onClick={() => h.setOpen(true)} className="press fixed right-4 bottom-4 z-20 flex items-center gap-1.5 rounded-sm bg-card px-3 py-2 text-[13px] font-medium text-ink shadow-hover hover:bg-hover focus-visible:shadow-focus">
         <AiMark size={14} />
         Tia
       </button>
@@ -48,7 +66,7 @@ export function TiaPanel({
         <IconButton label="New chat" onClick={t.fresh}>
           <Plus size={14} />
         </IconButton>
-        <IconButton label="Fold Tia away" onClick={() => setOpen(false)}>
+        <IconButton label="Fold Tia away" onClick={() => h.setOpen(false)}>
           <X size={14} />
         </IconButton>
       </div>
@@ -56,7 +74,7 @@ export function TiaPanel({
         <TiaThread t={t} ideas={ideas} onOpen={openHref(navigate)} />
       </div>
       <div className="shrink-0 border-t border-line p-3">
-        <TiaInput t={t} rows={3} />
+        <TiaInput t={t} rows={3} inputRef={h.input} />
       </div>
     </aside>
   );

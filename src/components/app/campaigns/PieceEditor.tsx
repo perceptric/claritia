@@ -12,7 +12,7 @@ import { Select } from "../Select";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, getJson, IconButton, Input, invalidate, Loading, must, Page, postJson, useQuery, type ViewProps } from "../ui";
 import { planKey } from "./CampaignPage";
-import { TiaPanel } from "./TiaPanel";
+import { TiaPanel, useCampaignTia, useTiaHandle } from "./TiaPanel";
 
 type Channel = { id: string; name: string; network: string; character_limit: number; thread: boolean };
 type Social = { text: string; thread: string[]; publish_at: string; status: string; channel_ids: string[]; channels: Channel[] };
@@ -70,6 +70,7 @@ export function PieceEditor(props: ViewProps & { planId: string; pieceId: string
   ];
   const notConnected = error.includes("in Apps");
   const title = data?.piece.title ?? "Piece";
+  const tia = useTiaHandle(useCampaignTia({ session, ws, planId, title }));
 
   const body = () => {
     if (notConnected)
@@ -93,7 +94,7 @@ export function PieceEditor(props: ViewProps & { planId: string; pieceId: string
           <div className="mx-auto flex max-w-[760px] min-w-0 flex-col gap-5 pb-16">{body()}</div>
         </Page>
       </div>
-      <TiaPanel session={session} ws={ws} navigate={navigate} planId={planId} title={title} ideas={IDEAS} />
+      <TiaPanel h={tia} navigate={navigate} title={title} ideas={IDEAS} />
     </div>
   );
 }

@@ -1,24 +1,23 @@
 "use client";
 
-// Campaigns (docs/tia-campaigns-plan.md Part 4): Tia plans a campaign from one prompt, and people finish it in each
-// piece's own editor. The list is a table of campaigns beside Tia; a campaign opens on its own page (CampaignPage);
+// Campaigns (docs/tia-campaigns-plan.md Part 5): headless. The page opens on one prompt: Tia plans the campaign, makes
+// every piece in its app and the campaign opens as soon as she has made it. The campaigns sit in a table under it; a campaign opens on its own page (CampaignPage);
 // a social or blog piece opens in its editor (PieceEditor); Tia's notes have a page of their own (NotesPage).
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { campaignsPage } from "@/lib/nav";
-import { tagOf, PLAN_STATUS_LABEL, type PlanRow, type PlanStatus } from "@/lib/campaigns/shape";
+import { PLAN_STATUS_LABEL, type PlanRow, type PlanStatus } from "@/lib/campaigns/shape";
 import { Megaphone, Plus } from "../../Icons";
-import { AiTag } from "../Ai";
-import { askText } from "../Dialogs";
-import { Badge, Button, Empty, ErrorNote, errorText, Loading, must, Page, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
-import { ToolIntro } from "../ToolIntro";
+import { AiAvatar, AiTag } from "../Ai";
+import { TiaInput, TiaThread, useTiaChat } from "../AgentBar";
+import { Badge, Button, Empty, ErrorNote, errorText, invalidate, Loading, must, Page, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { CampaignPage } from "./CampaignPage";
 import { NotesPage } from "./NotesPage";
 import { PieceEditor } from "./PieceEditor";
-import { TiaPanel } from "./TiaPanel";
+import { openHref } from "./TiaPanel";
 
 export const STATUS_TONE: Record<PlanStatus, Tone> = { planning: "amber", running: "green", done: "gray" };
-const IDEAS = ["Plan a webinar on Dec 10 with 300 sign-ups", "Plan a product launch for next month", "How are my campaigns doing?"];
+const IDEAS = ["A webinar next month for 300 sign-ups", "A product launch with emails, LinkedIn and a blog post", "A 3-email welcome series for new trials"];
 type TabKey = "all" | PlanStatus;
 
 const DAY_CHARS = 10;
@@ -36,110 +35,158 @@ export function CampaignsView(props: ViewProps) {
   return <CampaignsList {...props} />;
 }
 
+/** Which content apps are connected in Apps: they decide where Tia can write social and blog posts. */
+function useSuiteApps(props: ViewProps) {
+  const { sb, ws } = props;
+  return useQuery(`suite_apps:${ws.id}`, async () => {
+    const rows = must(await sb.from("sources").select("kind").eq("workspace_id", ws.id).in("kind", ["capybaroar", "arrowsterr"]).neq("status", "disconnected")) as { kind: string }[];
+    return new Set(rows.map((r) => r.kind));
+  });
+}
+
+const APPS_LINE = [
+  { kind: "claritia", name: "Claritia", does: "Emails, forms and pages" },
+  { kind: "capybaroar", name: "Capybaroar", does: "Social posts" },
+  { kind: "arrowsterr", name: "Arrowsterr", does: "Blog posts" },
+] as const;
+
+/** Where Tia makes each kind of piece, with Connect on an app that isn't connected yet. */
+function AppsLine({ on, navigate }: { on: Set<string> | null | undefined; navigate: ViewProps["navigate"] }) {
+  return (
+    <ul aria-label="Where Tia makes each piece" className="flex min-w-0 flex-wrap justify-center gap-2">
+      {APPS_LINE.map((a) => {
+        const live = a.kind === "claritia" || !!on?.has(a.kind);
+        return (
+          <li key={a.kind} className="flex min-w-0 items-center gap-2 rounded-sm bg-card py-1 pr-1 pl-2.5 text-[12.5px] shadow-chip">
+            <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${live ? "bg-sage" : "bg-line-strong"}`} />
+            <span className="text-muted">{a.does}</span>
+            <span className="font-medium text-ink">{a.name}</span>
+            {live ? <span className="pr-1.5" /> : (
+              <button type="button" onClick={() => navigate("apps")} className="press rounded-sm px-1.5 py-0.5 font-medium text-ink underline-offset-2 hover:bg-hover hover:underline focus-visible:shadow-focus">
+                Connect
+              </button>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function CampaignsList(props: ViewProps) {
   const { sb, ws, navigate } = props;
   const rows = useQuery(plansKey(ws.id), async () => must(await sb.rpc("campaign_plans_overview", { p_ws: ws.id })) as PlanRow[]);
+  const apps = useSuiteApps(props);
   const [tab, setTab] = useState<TabKey>("all");
-  const [error, setError] = useState("");
   const list = useMemo(() => (rows.data ?? []).filter((r) => tab === "all" || r.status === tab), [rows.data, tab]);
   const count = (s: PlanStatus) => (rows.data ?? []).filter((r) => r.status === s).length;
-
-  const create = async () => {
-    const name = (await askText("New campaign", { placeholder: "Name", ok: "Create" }))?.trim();
-    if (!name) return;
-    try {
-      const { data, error: e } = await sb.from("campaign_plans").insert({ workspace_id: ws.id, name, tag: tagOf(name), made_by: "person", created_by: props.session.user.id, owner_id: props.session.user.id }).select("id").single();
-      if (e) throw e;
-      navigate("campaigns", (data as { id: string }).id);
-    } catch (err) {
-      setError(errorText(err));
-    }
+  // A fresh chat each visit (on: false loads nothing); the campaign it makes opens as soon as it's made.
+  const t = useTiaChat({ session: props.session, ws, on: false, page: { route: "campaigns", id: "", title: "New campaign" } });
+  const input = useRef<HTMLTextAreaElement | null>(null);
+  useEffect(() => {
+    if (!t.madePlan) return;
+    invalidate(plansKey(ws.id));
+    navigate("campaigns", t.madePlan);
+  }, [t.madePlan, navigate, ws.id]);
+  const focusAsk = () => {
+    input.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    input.current?.focus();
   };
+  const some = !!rows.data?.length;
 
-  const body = () => {
+  const table = () => {
     if (rows.error) return <ErrorNote message={errorText(rows.error)} onRetry={rows.reload} />;
     if (!rows.data) return <Loading />;
-    if (!rows.data.length) return <ToolIntro drawing="campaigns" title="Plan a campaign with Tia" lead="Tell Tia the goal and the date. She plans the emails, posts and blog posts on one calendar." action={<Button onClick={() => void create()}>New campaign</Button>} />;
-    if (!list.length) return <Empty drawing="nomatch" title="No campaigns here" />;
+    if (!rows.data.length) return null;
     return (
-      <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
-        <table className="w-full min-w-[720px] text-[13px]">
-          <thead>
-            <tr>
-              <Th>Name</Th>
-              <Th>Status</Th>
-              <Th>Dates</Th>
-              <Th className="text-right">Pieces</Th>
-              <Th>Next</Th>
-              <Th className="text-right">Sign-ups</Th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((r) => (
-              <tr key={r.id} className="cursor-pointer hover:bg-hover" onClick={() => navigate("campaigns", r.id)}>
-                <Td>
-                  <button type="button" onClick={() => navigate("campaigns", r.id)} className="flex min-w-0 items-center gap-2 rounded-sm text-left font-medium break-words text-ink focus-visible:shadow-focus">
-                    <Megaphone size={14} className="shrink-0 text-muted" />
-                    {r.name}
-                    {r.made_by === "tia" ? <AiTag /> : null}
-                  </button>
-                </Td>
-                <Td>
-                  <Badge tone={STATUS_TONE[r.status]}>{PLAN_STATUS_LABEL[r.status]}</Badge>
-                </Td>
-                <Td className="whitespace-nowrap text-muted">{r.starts_on ? `${fmtDay(r.starts_on)} to ${fmtDay(r.ends_on)}` : ""}</Td>
-                <Td className="text-right tabular-nums">{r.items}</Td>
-                <Td className="whitespace-nowrap text-muted">{fmtWhen(r.next)}</Td>
-                <Td className="text-right tabular-nums">
-                  {r.signups}
-                  {r.goal_count ? <span className="text-faint"> / {r.goal_count}</span> : null}
-                </Td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <section aria-label="Your campaigns" className="flex min-w-0 flex-col gap-3">
+        <Tabs
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: "all", label: "All", count: rows.data.length },
+            { value: "planning", label: "Planning", count: count("planning") },
+            { value: "running", label: "Running", count: count("running") },
+            { value: "done", label: "Done", count: count("done") },
+          ]}
+        />
+        {list.length ? (
+          <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
+            <table className="w-full min-w-[720px] text-[13px]">
+              <thead>
+                <tr>
+                  <Th>Name</Th>
+                  <Th>Status</Th>
+                  <Th>Dates</Th>
+                  <Th className="text-right">Pieces</Th>
+                  <Th>Next</Th>
+                  <Th className="text-right">Sign-ups</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map((r) => (
+                  <tr key={r.id} className="cursor-pointer hover:bg-hover" onClick={() => navigate("campaigns", r.id)}>
+                    <Td>
+                      <button type="button" onClick={() => navigate("campaigns", r.id)} className="flex min-w-0 items-center gap-2 rounded-sm text-left font-medium break-words text-ink focus-visible:shadow-focus">
+                        <Megaphone size={14} className="shrink-0 text-muted" />
+                        {r.name}
+                        {r.made_by === "tia" ? <AiTag /> : null}
+                      </button>
+                    </Td>
+                    <Td>
+                      <Badge tone={STATUS_TONE[r.status]}>{PLAN_STATUS_LABEL[r.status]}</Badge>
+                    </Td>
+                    <Td className="whitespace-nowrap text-muted">{r.starts_on ? `${fmtDay(r.starts_on)} to ${fmtDay(r.ends_on)}` : ""}</Td>
+                    <Td className="text-right tabular-nums">{r.items}</Td>
+                    <Td className="whitespace-nowrap text-muted">{fmtWhen(r.next)}</Td>
+                    <Td className="text-right tabular-nums">
+                      {r.signups}
+                      {r.goal_count ? <span className="text-faint"> / {r.goal_count}</span> : null}
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <Empty drawing="nomatch" title="No campaigns here" />
+        )}
+      </section>
     );
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col lg:flex-row">
-      <div className="min-h-0 min-w-0 flex-1">
-        <Page
-          icon={<Megaphone size={16} />}
-          title="Campaigns"
-          count={rows.data?.length || undefined}
-          actions={
-            <>
-              <Button variant="ghost" size="sm" onClick={() => navigate("campaigns", "notes")}>
-                Tia&apos;s notes
-              </Button>
-              <Button size="sm" onClick={() => void create()}>
-                <Plus size={14} />
-                New
-              </Button>
-            </>
-          }
-        >
-          {rows.data?.length ? (
-            <div className="mb-4">
-              <Tabs
-                value={tab}
-                onChange={setTab}
-                tabs={[
-                  { value: "all", label: "All", count: rows.data.length },
-                  { value: "planning", label: "Planning", count: count("planning") },
-                  { value: "running", label: "Running", count: count("running") },
-                  { value: "done", label: "Done", count: count("done") },
-                ]}
-              />
-            </div>
+    <Page
+      icon={<Megaphone size={16} />}
+      title="Campaigns"
+      count={rows.data?.length || undefined}
+      actions={
+        <>
+          <Button variant="ghost" size="sm" onClick={() => navigate("campaigns", "notes")}>
+            Tia&apos;s notes
+          </Button>
+          {some ? (
+            <Button size="sm" onClick={focusAsk}>
+              <Plus size={14} />
+              New
+            </Button>
           ) : null}
-          <ErrorNote message={error} onClose={() => setError("")} className="mb-3" />
-          {body()}
-        </Page>
+        </>
+      }
+    >
+      <div className="mx-auto flex w-full max-w-[1080px] min-w-0 flex-col gap-10 pb-16">
+        <section aria-label="New campaign" className={`mx-auto flex w-full max-w-[680px] min-w-0 flex-col gap-5 ${some ? "pt-4" : "pt-[10vh]"}`}>
+          <div className="flex min-w-0 flex-col items-center gap-2 text-center">
+            <AiAvatar size={32} />
+            <h1 className="text-[22px] font-semibold tracking-tight text-balance text-ink">What are we launching?</h1>
+            {some ? null : <p className="max-w-[520px] text-[13.5px] text-pretty text-muted">Give Tia the goal and the date. She plans the campaign, writes every piece and puts it all on one calendar for your OK.</p>}
+          </div>
+          <TiaInput t={t} size="lg" rows={3} inputRef={input} placeholder="A webinar on Jan 20 for 300 sign-ups, with emails, LinkedIn posts and a blog post" />
+          <TiaThread t={t} size="lg" ideas={IDEAS} onOpen={openHref(navigate)} />
+          <AppsLine on={apps.data} navigate={navigate} />
+        </section>
+        {table()}
       </div>
-      <TiaPanel session={props.session} ws={ws} navigate={navigate} title="New campaign" ideas={IDEAS} onChanged={rows.reload} />
-    </div>
+    </Page>
   );
 }

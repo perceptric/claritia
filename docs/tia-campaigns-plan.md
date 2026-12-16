@@ -62,6 +62,23 @@ campaign. People see and delete notes on Campaigns › Tia's notes.
   (`/api/campaigns/piece`). Emails, forms, pages and workflows open in their own Claritia editors.
 - Addresses: `/campaigns`, `/campaigns/notes`, `/campaigns/<id>`, `/campaigns/<id>/piece/<piece>`.
 
+## Part 5: headless
+
+People tell Tia what they want and say yes or no. Editing by hand is the exception.
+
+- Campaigns opens on one prompt, "What are we launching?", with three ideas and a line showing where each piece is made
+  (Claritia, and Capybaroar and Arrowsterr with Connect until they're connected). There's no name box: the chat that
+  makes a campaign becomes that campaign's chat, and the campaign opens as soon as Tia has made it (`madePlanOf`,
+  the reply's `planId`). The campaigns sit in a table under the prompt. New focuses the prompt.
+- A campaign opens as a report: status and dates, then Goal (sign-ups of the goal with a bar), Pieces out and Next.
+- Needs you lists the pieces that wait on a person. A draft has Approve (it becomes Ready; the words stay Tia's) and
+  Change (puts `Change "<piece>": ` in Tia's box). A piece not written yet has Write it. Approve all takes every
+  draft. Approved pieces get Schedule with Tia, which asks Tia to schedule them, with her Confirm card first.
+- The plan is read-only (table or calendar), with "changed by hand" on a person's piece. The brief, audience,
+  channels and link tag show as text. Tasks and Where sign-ups came from stay.
+- Edit opens every field (status, dates, goal, audience, channels, brief, each piece's day and status, adding and
+  removing pieces). Done closes them.
+
 ## Running cost
 
 No new server or paid service. Capybaroar and Arrowsterr bill the team on their own plans. The cost is Claude
