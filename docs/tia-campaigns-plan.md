@@ -79,9 +79,38 @@ People tell Tia what they want and say yes or no. Editing by hand is the excepti
 - Edit opens every field (status, dates, goal, audience, channels, brief, each piece's day and status, adding and
   removing pieces). Done closes them.
 
+## Part 6: social accounts built in (Capybaroar's partner API)
+
+Social posts work the way Morning Telos does it: Capybaroar runs behind Claritia and nobody sees it.
+
+- Claritia holds one partner key (`CAPYBAROAR_PARTNER_KEY`, from Settings › API › New partner key in Claritia's own
+  Capybaroar workspace). Each Claritia workspace gets one Capybaroar brand (`external_id` is the workspace id) and a
+  brand key that sees only that brand, saved sealed as the workspace's `capybaroar` source (`ensureBrand`,
+  `src/lib/social/partner.ts`). Tia uses the brand key on Capybaroar's MCP like before (`suiteKey`).
+- Campaigns › Social accounts (`/campaigns/accounts`, `AccountsPage.tsx`) lists the connected accounts with
+  Connected or Needs reconnect, Reconnect and Disconnect, and a button per network. A network button calls
+  `POST /api/social` (connect), which makes the brand the first time (owners only), starts the connect and sends the
+  person straight to the network's own sign-in. The network sends them back to `/campaigns/accounts` with
+  `cb_status`: connected shows a toast, an error shows its reason in plain words (`REASON_TEXT`), and a pick shows
+  the Pages or accounts the network shared, with checkboxes and Connect N.
+- Capybaroar is gone from Apps (`builtIn` in the catalog). The start page shows Social posts with the connected
+  networks, or No accounts yet and Connect accounts. Every word people and Tia see says social accounts; Tia is told
+  never to name the tool behind them. Arrowsterr stays a key in Apps.
+- Checks: `tests/socialAccounts.test.ts`, and `scripts/campaigns-check.ts` against a stand-in partner API (the list,
+  Needs reconnect, a connect that comes back with a pick).
+
+To turn it on:
+
+1. In Claritia's own Capybaroar workspace, make a partner key (Settings › API › New partner key).
+2. Set `CAPYBAROAR_PARTNER_KEY` on `claritia-web`. Without it, Social accounts says it isn't set up yet.
+3. Add `app.tryclaritia.com` to Capybaroar's `PARTNER_RETURN_HOSTS`, so the networks can send people back.
+4. Later: point Capybaroar's partner webhook (`PUT /api/partner/webhook`) at Claritia for lost accounts.
+
 ## Running cost
 
-No new server or paid service. Capybaroar and Arrowsterr bill the team on their own plans. The cost is Claude
+No new server. Arrowsterr bills the team on its own plan. Social accounts run on Claritia's own Capybaroar partner
+account, billed per brand (one per workspace) at Capybaroar's partner price (check); it's our own product, so the cost
+is its servers, already paid. The cost is Claude
 tokens for Tia (Sonnet 5.5 at $2 in and $10 out per million tokens, from `src/lib/ai/cache.ts`, check).
 
 - A campaign built in chat takes about 10 turns of up to 12 steps, around 150k tokens in and 15k out: about $0.45.

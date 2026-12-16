@@ -18,7 +18,7 @@ import { handTia, TiaPanel, useCampaignTia, useTiaHandle } from "./TiaPanel";
 
 type Full = { plan: Plan; items: Item[]; tasks: Task[]; signups: Signups };
 const ITEM_TONE: Record<ItemStatus, Tone> = { idea: "gray", draft: "gray", ready: "violet", scheduled: "sky", live: "green", done: "green", failed: "red" };
-const APP_LABEL = { claritia: "Claritia", capybaroar: "Capybaroar", arrowsterr: "Arrowsterr" } as const;
+const APP_LABEL = { claritia: "Claritia", capybaroar: "Social", arrowsterr: "Arrowsterr" } as const;
 const KIND_ICON: Record<ItemKind, React.ReactNode> = {
   email: <Mail size={14} />,
   social: <Message size={14} />,
@@ -43,7 +43,7 @@ const SUNDAY = Date.UTC(2026, 1, 1);
 const DAY_MS = 86_400_000;
 export const planKey = (id: string) => `campaign_plan:${id}`;
 
-/** Where a piece opens: its own page in Claritia, or its editor here for Capybaroar and Arrowsterr. */
+/** Where a piece opens: its own page in Claritia, or its editor here for social posts and Arrowsterr. */
 export function pieceTarget(i: Item): { route: "emails" | "forms" | "pages" | "campaigns"; id: string } | null {
   if (i.app !== "claritia") return { route: "campaigns", id: `${i.plan_id}/piece/${i.id}` };
   if (!i.ref) return null;

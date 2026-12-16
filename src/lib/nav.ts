@@ -105,9 +105,10 @@ export type Tab<T extends string = string> = { value: T; label: string };
  * Campaigns (docs/tia-campaigns-plan.md): the list (""), Tia's notes ("notes"), one campaign (<id>), and one of its
  * social or blog pieces in its editor (<id>/piece/<piece id>). Anything else opens the list.
  */
-export function campaignsPage(id: string): { page: "list" | "notes" | "plan" | "piece"; plan: string; piece: string; id: string } {
+export function campaignsPage(id: string): { page: "list" | "notes" | "accounts" | "plan" | "piece"; plan: string; piece: string; id: string } {
   const [a = "", b = "", c = ""] = id.split("/");
   if (a === "notes") return { page: "notes", plan: "", piece: "", id: "notes" };
+  if (a === "accounts") return { page: "accounts", plan: "", piece: "", id: "accounts" };
   if (!isUuid(a)) return { page: "list", plan: "", piece: "", id: "" };
   if (b === "piece" && isUuid(c)) return { page: "piece", plan: a, piece: c, id: `${a}/piece/${c}` };
   return { page: "plan", plan: a, piece: "", id: a };

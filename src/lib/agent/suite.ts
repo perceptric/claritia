@@ -7,7 +7,13 @@ import { unseal } from "../seal.ts";
 import { dbError, UserError } from "../errors.ts";
 
 export type SuiteApp = "capybaroar" | "arrowsterr";
-export const SUITE_LABEL: Record<SuiteApp, string> = { capybaroar: "Capybaroar", arrowsterr: "Arrowsterr" };
+/** What people and Tia call each app. Capybaroar is built in (white label), so its name never shows. */
+export const SUITE_LABEL: Record<SuiteApp, string> = { capybaroar: "Social accounts", arrowsterr: "Arrowsterr" };
+/** Where the team connects each app: social accounts on their own page, Arrowsterr in Apps. */
+export const SUITE_CONNECT: Record<SuiteApp, string> = {
+  capybaroar: "Connect your social accounts in Campaigns › Social accounts",
+  arrowsterr: "Connect Arrowsterr in Apps",
+};
 const DEFAULT_BASE: Record<SuiteApp, string> = { capybaroar: "https://app.capybaroar.com", arrowsterr: "https://app.arrowsterr.com" };
 const ENV_BASE: Record<SuiteApp, string> = { capybaroar: "CAPYBAROAR_URL", arrowsterr: "ARROWSTERR_URL" };
 const PROTOCOL = "2025-06-18";
@@ -98,7 +104,7 @@ export async function suiteCall(app: SuiteApp, key: string, name: string, args: 
     const session = await handshake(base, key, fetcher);
     res = await post(base, key, call, session, fetcher);
   }
-  if (res.status === HTTP_UNAUTHORIZED || res.status === HTTP_FORBIDDEN) throw new UserError(`${SUITE_LABEL[app]} turned down the key. Connect it again in Apps.`);
+  if (res.status === HTTP_UNAUTHORIZED || res.status === HTTP_FORBIDDEN) throw new UserError(`${SUITE_LABEL[app]} turned down the key. ${SUITE_CONNECT[app]} again.`);
   const body = await res.text();
   if (!res.ok) throw new UserError(`${SUITE_LABEL[app]} didn't answer (${res.status}). Try again in a minute.`);
   const msg = readRpc(body, res.headers.get("content-type") ?? "");

@@ -68,7 +68,8 @@ export function PieceEditor(props: ViewProps & { planId: string; pieceId: string
     { label: "Campaigns", onClick: () => navigate("campaigns") },
     { label: planName.data ?? "Campaign", onClick: () => navigate("campaigns", planId) },
   ];
-  const notConnected = error.includes("in Apps");
+  const socialMissing = error.includes("Campaigns › Social accounts");
+  const notConnected = socialMissing || error.includes("in Apps");
   const title = data?.piece.title ?? "Piece";
   const tia = useTiaHandle(useCampaignTia({ session, ws, planId, title }));
 
@@ -77,7 +78,11 @@ export function PieceEditor(props: ViewProps & { planId: string; pieceId: string
       return (
         <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-[10px] bg-card px-4 py-3 text-[13px] shadow-rest">
           <span className="min-w-0 flex-1 text-body">{error}</span>
-          <Button onClick={() => navigate("apps")}>Open Apps</Button>
+          {socialMissing ? (
+            <Button onClick={() => navigate("campaigns", "accounts")}>Connect accounts</Button>
+          ) : (
+            <Button onClick={() => navigate("apps")}>Open Apps</Button>
+          )}
         </div>
       );
     if (error) return <ErrorNote message={error} />;
@@ -124,7 +129,7 @@ function SocialEditor({ session, ws, planId, piece, social }: ViewProps & { plan
       const publish_at = day ? new Date(`${day}T${time}:00`).toISOString() : "";
       await postJson(session, "/api/campaigns/piece", { workspaceId: ws.id, pieceId: piece.id, social: { text, thread, publish_at } });
       invalidate(planKey(planId));
-      toast("Saved to Capybaroar");
+      toast("Saved");
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -134,7 +139,7 @@ function SocialEditor({ session, ws, planId, piece, social }: ViewProps & { plan
   return (
     <>
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-muted">
-        <span>In Capybaroar</span>
+        <span>Posts to</span>
         {used.map((c) => (
           <span key={c.id} className="rounded-sm bg-paper px-1.5 py-0.5 text-ink shadow-chip">
             {c.network} {c.name}

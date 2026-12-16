@@ -338,11 +338,6 @@ const DETAILS: Record<string, ToolDetail> = {
     permissions: ["Send events to Segment, like a form fill or a booked meeting."],
     useCases: ["See form fills and bookings in Segment next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
   },
-  capybaroar: {
-    about: "Capybaroar plans and schedules social posts for LinkedIn, X, Instagram and more from one calendar. It is the social tool beside Claritia.",
-    permissions: ["See your social channels and their limits.", "Write posts and threads as drafts, and change them.", "Schedule a post, only after you confirm it."],
-    useCases: ["Tia writes a campaign's LinkedIn post or X thread as a draft.", "Edit those posts in Claritia and save them back to Capybaroar.", "See reach and engagement next to a campaign's sign-ups."],
-  },
   arrowsterr: {
     about: "Arrowsterr tracks how search and AI answers talk about your brand, and plans and scores blog posts. It is the blog and search tool beside Claritia.",
     permissions: ["Read your brand voice and each post's brief.", "Write blog posts as drafts, change them and score them.", "Publish a post to your site, only after you confirm it."],
@@ -405,7 +400,7 @@ export const PAGE_TOOLS: Entry[] = [
       // Ecommerce, sign-in and website tools (docs/audienceful-gaps-plan.md G3 to G5).
       ...CATALOG.filter((e) => e.shop || e.auth || e.site),
       // Capybaroar and Arrowsterr, for Tia's campaigns (docs/tia-campaigns-plan.md).
-      ...CATALOG.filter((e) => e.content),
+      ...CATALOG.filter((e) => e.content && !e.builtIn),
     ].map((e) => [e.kind, e]),
   ).values(),
 ];

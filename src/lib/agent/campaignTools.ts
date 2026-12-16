@@ -9,7 +9,7 @@ import { addItem, addNote, addTask, createPlan, findItem, findPlan, getPlan, lis
 import { cleanNoteText, KIND_LABEL, NOTE_KINDS, PLAN_STATUSES, ITEM_KINDS, ITEM_STATUSES, type Item, type NoteKind, type Plan } from "../campaigns/shape.ts";
 import { UserError } from "../errors.ts";
 import { skillOf, SKILLS } from "./skills.ts";
-import { suiteCall, suiteKey, SUITE_LABEL, type SuiteApp, type SuiteResult } from "./suite.ts";
+import { suiteCall, suiteKey, SUITE_CONNECT, SUITE_LABEL, type SuiteApp, type SuiteResult } from "./suite.ts";
 
 export type Made = { verb: "Made" | "Changed" | "Saved"; kind: string; name: string; href: string };
 const planHref = (p: Pick<Plan, "id">) => `/campaigns/${p.id}`;
@@ -261,7 +261,7 @@ const memoryTools: Tool<ApiCaller>[] = [
 /** One call on a sister app with the team's key, or a plain line when it isn't connected. */
 async function onApp(ctx: ApiCaller, app: SuiteApp, name: string, a: Record<string, unknown>): Promise<SuiteResult> {
   const key = await suiteKey(ctx.sb, ctx.workspaceId, app);
-  if (!key) throw new ToolError(`${SUITE_LABEL[app]} isn't connected. Tell the person to connect it in Apps.`);
+  if (!key) throw new ToolError(`${SUITE_LABEL[app]} aren't connected. Tell the person: ${SUITE_CONNECT[app]}.`);
   const r = await guard(() => suiteCall(app, key, name, a));
   if (r.isError) throw new ToolError(`${SUITE_LABEL[app]}: ${r.text}`);
   return r;
@@ -299,7 +299,7 @@ const socialTools: Tool<ApiCaller>[] = [
   {
     name: "social_channels",
     title: "Social channels",
-    description: "The team's social channels in Capybaroar: id, network, name, character limit, whether it takes threads, and required settings. Call before writing posts.",
+    description: "The team's connected social accounts: id, network, name, character limit, whether it takes threads, and required settings. Call before writing posts.",
     inputSchema: { type: "object", properties: {} },
     readOnly: true,
     run: async (ctx) => {
@@ -310,7 +310,7 @@ const socialTools: Tool<ApiCaller>[] = [
   {
     name: "social_draft",
     title: "Write a social post",
-    description: "Save a post or thread as a draft in Capybaroar, on the campaign's calendar. It isn't sent. Read the write_social skill first.",
+    description: "Save a post or thread as a draft for the team's social accounts, on the campaign's calendar. It isn't sent. Read the write_social skill first.",
     inputSchema: {
       type: "object",
       properties: {
@@ -331,13 +331,13 @@ const socialTools: Tool<ApiCaller>[] = [
       const id = postIdOf(r.json);
       const title = text(a.title) || `${text(a.network) || "Social"} ${thread.length ? "thread" : "post"}`;
       const i = await pieceFor(ctx, a.campaign, { kind: "social", app: "capybaroar", title, channel: text(a.network), goes_out: a.publish_at, status: "draft", ref: id });
-      return { text: `Saved as a draft in Capybaroar${id ? ` (${id})` : ""}. Nothing is sent.`, data: { post: r.json, ...(i ? { piece: i, made: [madeItem("Made", i)] } : {}) } };
+      return { text: `Saved as a social draft${id ? ` (${id})` : ""}. Nothing is sent.`, data: { post: r.json, ...(i ? { piece: i, made: [madeItem("Made", i)] } : {}) } };
     },
   },
   {
     name: "social_change",
     title: "Change a social post",
-    description: "Change a Capybaroar post that hasn't gone out: its text, thread, channels or time. A draft stays a draft.",
+    description: "Change a social post that hasn't gone out: its text, thread, channels or time. A draft stays a draft.",
     inputSchema: {
       type: "object",
       properties: { id: { type: "string" }, text: { type: "string" }, thread: { type: "array", items: { type: "string" } }, channel_ids: { type: "array", items: { type: "string" } }, publish_at: { type: "string" } },
@@ -354,7 +354,7 @@ const socialTools: Tool<ApiCaller>[] = [
   {
     name: "social_schedule",
     title: "Schedule a social post",
-    description: "Schedule a Capybaroar post to go out at publish_at. The person confirms on a card.",
+    description: "Schedule a social post to go out at publish_at. The person confirms on a card.",
     inputSchema: { type: "object", properties: { id: { type: "string" }, publish_at: { type: "string" } }, required: ["id", "publish_at"] },
     run: async (ctx, a) => {
       await onApp(ctx, "capybaroar", "update_post", { id: text(a.id), publish_at: text(a.publish_at), mode: "schedule" });
@@ -365,7 +365,7 @@ const socialTools: Tool<ApiCaller>[] = [
   {
     name: "social_results",
     title: "Social results",
-    description: "Reach and engagement in Capybaroar for the last 7, 30 or 90 days against the period before, with the top posts.",
+    description: "Reach and engagement on the team's social accounts for the last 7, 30 or 90 days against the period before, with the top posts.",
     inputSchema: { type: "object", properties: { days: { type: "number", enum: RESULT_DAYS } } },
     readOnly: true,
     run: async (ctx, a) => {

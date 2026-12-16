@@ -85,7 +85,7 @@ test("a server that keeps sessions gets the handshake, then the call again", asy
 
 test("a turned-down key says to connect again", async () => {
   const fetcher = (async () => new Response("nope", { status: HTTP_UNAUTHORIZED })) as unknown as typeof fetch;
-  await assert.rejects(suiteCall("arrowsterr", "bad", "list_brands", {}, { fetcher, base: "https://arr.test" }), (e: Error) => e.message.includes("Connect it again in Apps"));
+  await assert.rejects(suiteCall("arrowsterr", "bad", "list_brands", {}, { fetcher, base: "https://arr.test" }), (e: Error) => e.message.includes("Connect Arrowsterr in Apps again"));
 });
 
 test("a stream's last answer is the one read", () => {

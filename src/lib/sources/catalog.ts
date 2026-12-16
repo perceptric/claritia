@@ -61,6 +61,9 @@ export type Entry = {
    * for blog posts. Connected by key; nothing is pulled on a schedule.
    */
   content?: boolean;
+  /** Built into Claritia, never listed in Apps: Capybaroar runs Campaigns › Social accounts through its partner API
+   *  (src/lib/social/partner.ts), with the workspace's brand key saved like any app's key. */
+  builtIn?: boolean;
   /** Only connects for Move from another tool (G7): nothing is sent to it or pulled on a schedule. */
   move?: boolean;
   /** The name the tool gives its signing secret, for the connect form. */
@@ -81,7 +84,7 @@ export const CATALOG: Entry[] = [
     twoWay: true,
   },
   { kind: "omniscient", label: "Omniscient", group: "crm", domain: "tryomniscient.com", objects: ["companies", "contacts", "opportunities"], twoWay: true },
-  { kind: "capybaroar", label: "Capybaroar", group: "content", domain: "capybaroar.com", keys: key("API key"), objects: [], content: true },
+  { kind: "capybaroar", label: "Capybaroar", group: "content", domain: "capybaroar.com", keys: key("API key"), objects: [], content: true, builtIn: true },
   { kind: "arrowsterr", label: "Arrowsterr", group: "content", domain: "arrowsterr.com", keys: key("API key"), objects: [], content: true },
   { kind: "pipedrive", label: "Pipedrive", group: "crm", domain: "pipedrive.com", oauth: true, keys: key("API token"), pushes: true, objects: ["companies", "contacts", "opportunities"] },
   { kind: "attio", label: "Attio", group: "crm", domain: "attio.com", oauth: true, keys: key("Access token"), pushes: true, objects: ["companies", "contacts", "opportunities"] },

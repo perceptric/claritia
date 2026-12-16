@@ -1,15 +1,19 @@
 // Campaigns that Tia plans (216, docs/tia-campaigns-plan.md), in a real browser against the whole app: the local stack
 // and `next dev`, signed in as one test user. With no campaigns: the first screen. With one: the table, the campaign's
 // page (properties, brief, the plan as a table and a calendar, tasks, results counted from tagged form fills) with Tia
-// on the right showing what she made as links, Tia's notes, and a social piece that asks for Capybaroar in Apps. No page
+// on the right showing what she made as links, Tia's notes, a social piece that asks to connect social accounts, and
+// Campaigns › Social accounts against a stand-in for the partner API: the list, Needs reconnect, and a connect that
+// comes back with accounts to pick. No page
 // errors and nothing spilling out of its box, at 1440px and 1024px, in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/campaigns-check.ts   (SHOTS=dir saves screenshots)
 
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
+import { seal } from "../src/lib/seal.ts";
 import pw from "playwright-core";
 
 const failures: string[] = [];
@@ -18,6 +22,8 @@ const check = (ok: boolean, what: string) => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
 };
 const POLL_MS = 500;
+const HTTP_OK = 200;
+const HTTP_NOT_FOUND = 404;
 const STACK_WAIT_MS = 240_000;
 const DEV_WAIT_MS = 300_000;
 const PAGE_WAIT_MS = 60_000;
@@ -81,9 +87,24 @@ await until(async () => existsSync(out), STACK_WAIT_MS, "the local stack");
 const st = JSON.parse(readFileSync(out, "utf8")) as { env: Record<string, string>; pg: string; session: object; storageKey: string; user: { id: string } };
 rmSync(out, { force: true });
 const base = `http://localhost:${appPort}`;
+
+// A stand-in for the social partner API: networks, one brand with two accounts, a connect that returns a pick.
+const partnerPort = appPort + 1;
+const partnerHits: string[] = [];
+const partner = createServer((req, res) => {
+  const path = (req.url ?? "").replace("/api/partner", "");
+  partnerHits.push(`${req.method} ${path}`);
+  const send = (body: unknown) => res.writeHead(HTTP_OK, { "content-type": "application/json" }).end(JSON.stringify(body));
+  if (path === "/networks") return send({ networks: [{ id: "linkedin", name: "LinkedIn", kind: "profile" }, { id: "x", name: "X", kind: "profile" }, { id: "instagram", name: "Instagram", kind: "profile" }] });
+  if (path === "/brands/brand_1") return send({ id: "brand_1", status: "active", channels: [{ id: "ch_1", network: "LinkedIn", name: "Acme", status: "active" }, { id: "ch_2", network: "X", name: "@acme", status: "reconnect" }] });
+  if (path === "/brands/brand_1/connect/start") return send({ url: `${base}/campaigns/accounts?cb_status=pick&network=instagram&pick=tok_1` });
+  if (path === "/connect/pick/tok_1" && req.method === "GET") return send({ network: "instagram", options: [{ id: "ig_1", name: "acme.studio" }, { id: "ig_2", name: "acme.events" }] });
+  if (path === "/connect/pick/tok_1") return send({ channels: [{ id: "ch_3", network: "Instagram", name: "acme.studio", status: "active" }] });
+  return res.writeHead(HTTP_NOT_FOUND, { "content-type": "application/json" }).end(JSON.stringify({ error: { code: "not_found", message: "Not found" } }));
+}).listen(partnerPort);
 /** Starts `next dev` and waits for it; a dev server that stops on its first try gets one more. */
 const startApp = async (tries = 0): Promise<void> => {
-  const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", String(appPort)], { env: { ...process.env, ...st.env, SECRETS_KEY: SECRET, APP_URL: base, NEXT_TELEMETRY_DISABLED: "1" }, stdio: ["ignore", "ignore", "ignore"], detached: true });
+  const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", String(appPort)], { env: { ...process.env, ...st.env, SECRETS_KEY: SECRET, APP_URL: base, CAPYBAROAR_URL: `http://localhost:${partnerPort}`, CAPYBAROAR_PARTNER_KEY: "cb_partner_test", NEXT_TELEMETRY_DISABLED: "1" }, stdio: ["ignore", "ignore", "ignore"], detached: true });
   kids.push(app);
   let exited = false;
   app.on("exit", () => (exited = true));
@@ -152,7 +173,9 @@ try {
   await everyView("start", "What are we launching?", async () => {
     check((await page.getByRole("textbox", { name: "Ask Tia" }).count()) === 1, "the first screen is one prompt to Tia");
     check((await page.getByRole("dialog").count()) === 0, "no name box");
-    check((await page.getByRole("button", { name: "Connect" }).count()) === 2, "Capybaroar and Arrowsterr show Connect");
+    check((await page.getByRole("button", { name: "Connect accounts" }).count()) === 1, "social posts ask to connect accounts");
+    check((await page.getByRole("button", { name: "Connect", exact: true }).count()) === 1, "Arrowsterr shows Connect");
+    check((await page.getByText(/capybaroar/i).count()) === 0, "the tool behind social accounts isn't named");
   });
 
   // A campaign Tia planned: pieces in three apps, tasks, a chat with what she made, and tagged form fills.
@@ -226,15 +249,35 @@ try {
   await shot("calendar-light-1440");
 
   await page.getByRole("link", { name: /LinkedIn announcement/ }).first().click();
-  await page.getByText("Connect Capybaroar in Apps").first().waitFor({ timeout: PAGE_WAIT_MS });
+  await page.getByText("Connect your social accounts in Campaigns › Social accounts").first().waitFor({ timeout: PAGE_WAIT_MS });
+  check((await page.getByRole("button", { name: "Connect accounts" }).count()) === 1, "the social piece offers Connect accounts");
   check(page.url().includes(`/campaigns/${plan}/piece/${social}`), "a made link opens the piece in its editor");
   await shot("piece-light-1440");
 
   await everyView("notes", "300 sign-ups for each webinar", async () => {}, "notes");
+
+  // Social accounts: the workspace's brand is saved, its accounts listed, and a connect comes back with a pick.
+  const src = (await q(`insert into sources (workspace_id, kind, name, status) values ($1, 'capybaroar', 'Social accounts', 'active') returning id`, [ws]))[0].id as string;
+  await q(`insert into source_secrets (source_id, sealed) values ($1, $2)`, [src, seal(JSON.stringify({ type: "key", values: { api_key: "cbr_brand_test", brand_id: "brand_1" } }), SECRET)]);
+  await everyView("accounts", "Social accounts", async () => {
+    check((await page.getByText("Needs reconnect").count()) === 1, "an account that lost access says Needs reconnect");
+    check((await page.getByRole("button", { name: "Disconnect" }).count()) === 2, "each account can be disconnected");
+    check((await page.getByText(/capybaroar/i).count()) === 0, "the tool behind social accounts isn't named");
+  }, "accounts");
+  await page.getByRole("button", { name: "Instagram" }).first().click();
+  await page.getByText("Which Instagram accounts?").waitFor({ timeout: PAGE_WAIT_MS });
+  await page.getByRole("checkbox", { name: "acme.studio" }).click();
+  check(partnerHits.includes("POST /brands/brand_1/connect/start"), "a network button starts the connect for the workspace's brand");
+  check(!page.url().includes("cb_status"), "the address is cleaned after the return");
+  await shot("accounts-pick-light-1440");
+  await page.getByRole("button", { name: "Connect 1" }).click();
+  await until(async () => partnerHits.includes("POST /connect/pick/tok_1"), PAGE_WAIT_MS, "the pick");
+  check(errors.length === 0, `the accounts page has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
 } catch (e) {
   check(false, `the check ran: ${(e as Error).message}`);
 } finally {
   await browser.close();
+  partner.close();
   await db.end();
   stop();
 }

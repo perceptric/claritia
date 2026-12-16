@@ -1,6 +1,6 @@
 import { isMember } from "@/lib/contacts/server";
 import { findItem, updateItem } from "@/lib/campaigns/server";
-import { suiteCall, suiteKey, SUITE_LABEL, type SuiteApp } from "@/lib/agent/suite";
+import { suiteCall, suiteKey, SUITE_CONNECT, type SuiteApp } from "@/lib/agent/suite";
 import { bad, publicMessage } from "@/lib/http";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
@@ -67,7 +67,7 @@ async function setup(request: Request, wsRaw: unknown, pieceRaw: unknown) {
   if (piece.app === "claritia") return { denied: bad("This piece is edited in Claritia.") };
   const app = piece.app as SuiteApp;
   const key = await suiteKey(db, ws, app);
-  if (!key) return { denied: bad(`Connect ${SUITE_LABEL[app]} in Apps to edit this piece.`, NOT_CONNECTED) };
+  if (!key) return { denied: bad(`${SUITE_CONNECT[app]} to edit this piece.`, NOT_CONNECTED) };
   return { db, ws, piece, app, key };
 }
 

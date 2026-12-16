@@ -6,13 +6,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { campaignsPage } from "@/lib/nav";
+import type { SocialView } from "@/lib/social/shape";
 import { PLAN_STATUS_LABEL, type PlanRow, type PlanStatus } from "@/lib/campaigns/shape";
 import { Megaphone, Plus } from "../../Icons";
 import { AiAvatar, AiTag } from "../Ai";
 import { TiaInput, TiaThread, useTiaChat } from "../AgentBar";
-import { Badge, Button, Empty, ErrorNote, errorText, invalidate, Loading, must, Page, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
+import { Badge, Button, Empty, ErrorNote, errorText, getJson, invalidate, Loading, must, Page, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { CampaignPage } from "./CampaignPage";
 import { NotesPage } from "./NotesPage";
+import { AccountsPage, socialKey } from "./AccountsPage";
 import { PieceEditor } from "./PieceEditor";
 import { openHref } from "./TiaPanel";
 
@@ -32,43 +34,47 @@ export function CampaignsView(props: ViewProps) {
   if (p.page === "plan") return <CampaignPage {...props} planId={p.plan} />;
   if (p.page === "piece") return <PieceEditor {...props} planId={p.plan} pieceId={p.piece} />;
   if (p.page === "notes") return <NotesPage {...props} />;
+  if (p.page === "accounts") return <AccountsPage {...props} />;
   return <CampaignsList {...props} />;
 }
 
-/** Which content apps are connected in Apps: they decide where Tia can write social and blog posts. */
-function useSuiteApps(props: ViewProps) {
-  const { sb, ws } = props;
-  return useQuery(`suite_apps:${ws.id}`, async () => {
-    const rows = must(await sb.from("sources").select("kind").eq("workspace_id", ws.id).in("kind", ["capybaroar", "arrowsterr"]).neq("status", "disconnected")) as { kind: string }[];
-    return new Set(rows.map((r) => r.kind));
-  });
+/** Where Tia makes each piece: the social accounts built in, and Arrowsterr connected in Apps. */
+function usePlaces(props: ViewProps) {
+  const { sb, ws, session } = props;
+  const social = useQuery(socialKey(ws.id), () => getJson<SocialView>(session, `/api/social?workspaceId=${ws.id}`));
+  const blog = useQuery(`blog_app:${ws.id}`, async () => (must(await sb.from("sources").select("kind").eq("workspace_id", ws.id).eq("kind", "arrowsterr").neq("status", "disconnected")) as unknown[]).length > 0);
+  return { social: social.data, blog: blog.data };
 }
 
-const APPS_LINE = [
-  { kind: "claritia", name: "Claritia", does: "Emails, forms and pages" },
-  { kind: "capybaroar", name: "Capybaroar", does: "Social posts" },
-  { kind: "arrowsterr", name: "Arrowsterr", does: "Blog posts" },
-] as const;
+/** The networks of the connected accounts, each once: "LinkedIn, X". */
+const networksOf = (v: SocialView | null | undefined) => [...new Set((v?.channels ?? []).map((c) => v?.networks.find((n) => n.id === c.network)?.name ?? c.network))].join(", ");
 
-/** Where Tia makes each kind of piece, with Connect on an app that isn't connected yet. */
-function AppsLine({ on, navigate }: { on: Set<string> | null | undefined; navigate: ViewProps["navigate"] }) {
+function Place({ live, what, where, action, onAction }: { live: boolean; what: string; where: string; action?: string; onAction?: () => void }) {
+  return (
+    <li className="flex min-w-0 items-center gap-2 rounded-sm bg-card py-1 pr-1 pl-2.5 text-[12.5px] shadow-chip">
+      <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${live ? "bg-sage" : "bg-line-strong"}`} />
+      <span className="text-muted">{what}</span>
+      <span className="min-w-0 font-medium break-words text-ink">{where}</span>
+      {action ? (
+        <button type="button" onClick={onAction} className="press rounded-sm px-1.5 py-0.5 font-medium text-ink underline-offset-2 hover:bg-hover hover:underline focus-visible:shadow-focus">
+          {action}
+        </button>
+      ) : (
+        <span className="pr-1.5" />
+      )}
+    </li>
+  );
+}
+
+/** Where Tia makes each kind of piece, with a way to connect what isn't connected yet. */
+function Places({ places, navigate }: { places: ReturnType<typeof usePlaces>; navigate: ViewProps["navigate"] }) {
+  const nets = networksOf(places.social);
+  const socialOn = places.social?.on !== false;
   return (
     <ul aria-label="Where Tia makes each piece" className="flex min-w-0 flex-wrap justify-center gap-2">
-      {APPS_LINE.map((a) => {
-        const live = a.kind === "claritia" || !!on?.has(a.kind);
-        return (
-          <li key={a.kind} className="flex min-w-0 items-center gap-2 rounded-sm bg-card py-1 pr-1 pl-2.5 text-[12.5px] shadow-chip">
-            <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${live ? "bg-sage" : "bg-line-strong"}`} />
-            <span className="text-muted">{a.does}</span>
-            <span className="font-medium text-ink">{a.name}</span>
-            {live ? <span className="pr-1.5" /> : (
-              <button type="button" onClick={() => navigate("apps")} className="press rounded-sm px-1.5 py-0.5 font-medium text-ink underline-offset-2 hover:bg-hover hover:underline focus-visible:shadow-focus">
-                Connect
-              </button>
-            )}
-          </li>
-        );
-      })}
+      <Place live what="Emails, forms and pages" where="Claritia" />
+      {socialOn ? <Place live={!!nets} what="Social posts" where={nets || "No accounts yet"} action={nets ? "Manage" : "Connect accounts"} onAction={() => navigate("campaigns", "accounts")} /> : null}
+      <Place live={!!places.blog} what="Blog posts" where="Arrowsterr" action={places.blog ? undefined : "Connect"} onAction={() => navigate("apps")} />
     </ul>
   );
 }
@@ -76,7 +82,7 @@ function AppsLine({ on, navigate }: { on: Set<string> | null | undefined; naviga
 function CampaignsList(props: ViewProps) {
   const { sb, ws, navigate } = props;
   const rows = useQuery(plansKey(ws.id), async () => must(await sb.rpc("campaign_plans_overview", { p_ws: ws.id })) as PlanRow[]);
-  const apps = useSuiteApps(props);
+  const places = usePlaces(props);
   const [tab, setTab] = useState<TabKey>("all");
   const list = useMemo(() => (rows.data ?? []).filter((r) => tab === "all" || r.status === tab), [rows.data, tab]);
   const count = (s: PlanStatus) => (rows.data ?? []).filter((r) => r.status === s).length;
@@ -162,6 +168,9 @@ function CampaignsList(props: ViewProps) {
       count={rows.data?.length || undefined}
       actions={
         <>
+          <Button variant="ghost" size="sm" onClick={() => navigate("campaigns", "accounts")}>
+            Social accounts
+          </Button>
           <Button variant="ghost" size="sm" onClick={() => navigate("campaigns", "notes")}>
             Tia&apos;s notes
           </Button>
@@ -183,7 +192,7 @@ function CampaignsList(props: ViewProps) {
           </div>
           <TiaInput t={t} size="lg" rows={3} inputRef={input} placeholder="A webinar on Jan 20 for 300 sign-ups, with emails, LinkedIn posts and a blog post" />
           <TiaThread t={t} size="lg" ideas={IDEAS} onOpen={openHref(navigate)} />
-          <AppsLine on={apps.data} navigate={navigate} />
+          <Places places={places} navigate={navigate} />
         </section>
         {table()}
       </div>

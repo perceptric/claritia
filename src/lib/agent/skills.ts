@@ -40,13 +40,13 @@ export const SKILLS: Skill[] = [
   },
   {
     name: "write_social",
-    about: "Write social posts and threads into Capybaroar as drafts.",
-    body: `Write social posts (Capybaroar)
+    about: "Write social posts and threads as drafts for the team's social accounts.",
+    body: `Write social posts
 1. social_channels first. Use only the ids it gives, and keep each post within the channel's character limit.
 2. One idea per post. Open with the point, not a warm-up. No hashtag walls: two at most, only if the brand uses them.
 3. A thread: the first post stands alone; each next post adds one point; the last one has the link.
 4. Links carry the campaign's tag with utm_source set to the network (linkedin, x, threads...) and utm_content naming the post.
-5. social_draft saves it as a draft in Capybaroar and puts it on the campaign's calendar. Never schedule without a person's OK: social_schedule shows them a card.
+5. social_draft saves it as a draft and puts it on the campaign's calendar. Never schedule without a person's OK: social_schedule shows them a card.
 6. Never invent numbers, quotes or customer names.`,
   },
   {
