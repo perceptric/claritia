@@ -66,7 +66,9 @@ test("the database says the same line and holds the same plans (171_plan_locks.s
     assert.ok(sql.includes(`when '${f}' then '${lockLine(f).replace(/'/g, "''")}'`), `plan_line says ${lockLine(f)}`);
     assert.match(sql, new RegExp(`when '${f}' then ${rank[FEATURES[f] as keyof typeof rank]}\\b`), `plan_feature_rank holds ${f} on ${FEATURES[f]}`);
   }
-  for (const k of FREE_TOOLS) assert.ok(sql.includes(`'${k}'`), `plan_tool keeps ${k} on every plan`);
+  // plan_tool's latest version: 216 adds Capybaroar and Arrowsterr.
+  const tools = readFileSync(new URL("../supabase/migrations/216_campaign_plans.sql", import.meta.url), "utf8");
+  for (const k of FREE_TOOLS) assert.ok(tools.includes(`'${k}'`), `plan_tool keeps ${k} on every plan`);
 });
 
 test("links, tools and destinations map to their feature", () => {

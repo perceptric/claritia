@@ -1,0 +1,79 @@
+# Campaigns run by chat (Tia's tools, skills and memory)
+
+Campaigns is a sidebar item above Audiences. A team asks Tia for a campaign ("Plan a webinar on Dec 10 with 300
+sign-ups"), and she writes the plan, makes each piece in the app it belongs to, and keeps a running list of what
+she made. Every piece opens in its own editor, so a person can change the final words by hand. Email moved to
+"Emails" in the sidebar so the two names don't clash.
+
+Migration: `supabase/migrations/216_campaign_plans.sql`. Browser check: `scripts/campaigns-check.ts`.
+
+## Part 1: the data (216)
+
+- `campaign_plans`: name, status (planning, running, done), start and end days, owner, goal and goal count, brief,
+  link tag (`utm_campaign`), audience, channels, made by Tia or a person.
+- `campaign_items`: one row per piece. Kind (email, social, blog, form, page, workflow, meeting, other), app
+  (Claritia, Capybaroar, Arrowsterr), title, channel, when it goes out, status (idea to done, or failed), `ref` (the
+  id in its app), note, made by.
+- `campaign_tasks`: the to-do list (text, done, who, due).
+- `tia_notes`: Tia's memory for the team (goal, audience, lesson, fact; 500 characters each).
+- `agent_chats.plan_id`: a campaign's chat.
+- Limits per team: 200 campaigns, 300 pieces and 200 tasks per campaign, 60 notes.
+- `campaign_plans_overview` gives the list with pieces, the next piece and sign-ups. `campaign_plan_signups` counts
+  form fills whose `utm_campaign` matches the link tag, by source and by day, with spam and tests left out.
+- Capybaroar and Arrowsterr are on every plan (`plan_tool`).
+
+## Part 2: Tia's tools (`src/lib/agent/campaignTools.ts`)
+
+- Campaigns: `list_campaigns`, `get_campaign`, `create_campaign`, `change_campaign`, `add_piece`, `change_piece`,
+  `remove_piece`, `add_task`, `check_task`.
+- Memory and skills: `remember`, `forget`, `read_skill`.
+- Social (Capybaroar): `social_channels`, `social_draft`, `social_change`, `social_schedule`, `social_results`.
+- Blog (Arrowsterr): `blog_voice`, `blog_brief`, `blog_draft`, `blog_score`, `blog_change`, `blog_publish`.
+- `social_schedule` and `blog_publish` show a Confirm card first. Posts and drafts are saved as drafts otherwise.
+- The social and blog tools are offered only when the app is connected in Apps.
+- Every tool returns what it made, and the chat shows each as a link to the campaign or the piece.
+- A piece a person changed by hand is theirs: Tia changes it only when asked.
+- Tia can take up to 12 steps a turn (was 6).
+
+Both apps are reached over their MCP endpoints (`https://app.capybaroar.com/api/mcp`,
+`https://app.arrowsterr.com/api/mcp`) with the team's API key, saved sealed like other app keys
+(`src/lib/agent/suite.ts`, `src/lib/sources/suiteApps.ts`).
+
+## Part 3: skills and memory
+
+Skills are short playbooks in `src/lib/agent/skills.ts`: `plan_campaign`, `find_people`, `write_email`,
+`write_social`, `write_blog`, `build_pieces`, `respect_edits`, `report_results`. Tia sees a one-line index of them
+on every turn and reads a full skill with `read_skill` when she needs it, so the long text is only paid for on the
+turns that use it.
+
+Memory is the team's notes. Tia saves a note with `remember` when she learns something that should last (a goal, an
+audience, what worked), and every turn starts with the notes, today's date, the connected apps and the open
+campaign. People see and delete notes on Campaigns › Tia's notes.
+
+## Part 4: the screens (`src/components/app/campaigns`)
+
+- Campaigns: a first screen ("Plan a campaign with Tia") until there's one, then a table with tabs All, Planning,
+  Running and Done (name, status, dates, pieces, next, sign-ups of the goal). Tia's chat is docked on the right.
+- A campaign: Notion-style properties (status, dates, goal, audience, channels, link tag), the brief, the plan as a
+  table or a calendar, tasks, and results (sign-ups of the goal and where they came from). Tia's chat on the right
+  is the campaign's own.
+- A piece: social posts open in a post editor (text with each channel's limit, a thread, a day and time) and blog
+  posts in a draft editor (title, meta, Markdown, word count, Score). Save writes back to Capybaroar or Arrowsterr
+  (`/api/campaigns/piece`). Emails, forms, pages and workflows open in their own Claritia editors.
+- Addresses: `/campaigns`, `/campaigns/notes`, `/campaigns/<id>`, `/campaigns/<id>/piece/<piece>`.
+
+## Running cost
+
+No new server or paid service. Capybaroar and Arrowsterr bill the team on their own plans. The cost is Claude
+tokens for Tia (Sonnet 5.5 at $2 in and $10 out per million tokens, from `src/lib/ai/cache.ts`, check).
+
+- A campaign built in chat takes about 10 turns of up to 12 steps, around 150k tokens in and 15k out: about $0.45.
+- A skill read adds 2k to 5k tokens on the turns that use it. Notes add at most 60 short lines.
+- Assume 20 campaigns per team a month, plus everyday chat about them.
+
+| Stage | Servers | Services | Claude tokens | Total |
+| --- | --- | --- | --- | --- |
+| Beta (50 teams) | $0 | $0 | about $300 (check) | about $300 a month |
+| Growth (500 teams) | $0 | $0 | about $3,000 (check) | about $3,000 a month |
+
+Each turn goes through the step cache, so a repeated question costs nothing.

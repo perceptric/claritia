@@ -15,7 +15,7 @@ test("each tab of a campaign has its own address, and a bad tab opens the campai
   assert.deepEqual(emailsPage(`campaigns/${ID}/design`), { page: "campaigns", id: `campaigns/${ID}/design`, open: ID, tab: "design" });
   assert.deepEqual(resolveRoute("emails", `campaigns/${ID}/recipients`), { route: "emails", id: `campaigns/${ID}/recipients` }, "the tab survives a reload");
   assert.deepEqual(emailsPage(`campaigns/${ID}/nope`), { page: "campaigns", id: `campaigns/${ID}`, open: ID });
-  assert.equal(activeItem("emails", `campaigns/${ID}/performance`)?.label, "Campaigns");
+  assert.equal(activeItem("emails", `campaigns/${ID}/performance`)?.label, "Emails");
 });
 
 test("the filter's menu has three groups, and Audiences' segment menu keeps its own kinds", () => {

@@ -5,6 +5,7 @@ import type { Entry } from "./catalog.ts";
 
 /** The page's categories, in the order the dropdown and the Apps page's groups list them. */
 export const CATS = [
+  { id: "content", label: "Social and blog" },
   { id: "crm", label: "CRMs" },
   { id: "email", label: "Email lists" },
   { id: "sheets", label: "Sheets and databases" },
@@ -25,6 +26,7 @@ export const CATS = [
 export type Cat = (typeof CATS)[number]["id"];
 
 export function catOf(e: Entry): Cat {
+  if (e.content) return "content";
   if (e.shop) return "shop";
   if (e.auth) return "auth";
   if (e.site) return "site";

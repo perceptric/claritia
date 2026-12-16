@@ -112,7 +112,7 @@ export function linkFeature(kind: unknown): Feature | null {
  * Settings › Integrations is on Starter and up, and Salesforce on Business. Kept in step with plan_tool in
  * supabase/migrations/171_plan_locks.sql.
  */
-export const FREE_TOOLS: readonly string[] = ["api", "google_forms"];
+export const FREE_TOOLS: readonly string[] = ["api", "google_forms", "capybaroar", "arrowsterr"];
 
 /** The feature connecting or sending to a tool needs, or null when it's on every plan. */
 export function toolFeature(kind: string | null | undefined): Feature | null {

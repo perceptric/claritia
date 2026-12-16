@@ -14,28 +14,38 @@ import type { Tool } from "../mcpProtocol.ts";
 
 export const AGENT_MODEL = CHAT_MODEL;
 /** Tools that send, schedule or make something live: a Confirm card first, and only for owners. */
-export const CONFIRM_TOOLS = new Set(["send_test", "schedule_campaign", "publish_form"]);
-const MAX_ROUNDS = 6;
+export const CONFIRM_TOOLS = new Set(["send_test", "schedule_campaign", "publish_form", "social_schedule", "blog_publish"]);
+const MAX_ROUNDS = 12;
 const MAX_HISTORY = 12;
 const MAX_TEXT = 4000;
 const MAX_RESULT = 8000;
 const TOKEN_BYTES = 12;
 
-export type AgentMsg = { role: "user" | "assistant"; text: string };
+/** Something a tool made or changed, shown as a link under Tia's reply (docs/tia-campaigns-plan.md). */
+export type Made = { verb: string; kind: string; name: string; href: string };
+export type AgentMsg = { role: "user" | "assistant"; text: string; made?: Made[] };
 export type Pending = { token: string; tool: string; args: Record<string, unknown>; summary: string };
 export type PageCtx = { route: string; id?: string; title?: string };
-export type AgentDeps = { model: Model | null; rpc: Rpc; ctx: ApiCaller & { userId: string }; role: string | null; tools: Tool<ApiCaller>[] };
-export type TurnOut = { reply: string; pending: Pending | null; ran: string[]; usage: Usage };
+/** `extra`: what this team's chat adds to the instructions (today, skills, Tia's notes, the campaign it's about). */
+export type AgentDeps = { model: Model | null; rpc: Rpc; ctx: ApiCaller & { userId: string }; role: string | null; tools: Tool<ApiCaller>[]; extra?: string };
+export type TurnOut = { reply: string; pending: Pending | null; ran: string[]; usage: Usage; made: Made[] };
 
 const SYSTEM = [
   "You are Tia, the assistant inside Claritia: forms that turn visitors into leads, meetings that book them, and workflows and emails that follow up.",
   "Answer questions about the account by calling the tools, then reply in two or three short sentences with the numbers that matter. Never guess a number a tool can tell you.",
-  "Do work when asked: write emails, make and edit forms, explain routing. Drafts are safe to change.",
+  "Do work when asked: plan campaigns, write emails, social posts and blog posts, make and edit forms, explain routing. Drafts are safe to change.",
+  "Before a kind of work you have a skill for, read the skill with read_skill. Keep lasting facts about the team with remember.",
+  "A piece a person changed by hand is theirs: change it only when they ask.",
   "Sending, scheduling and publishing show the person a Confirm card: call the tool with the right arguments and say in one sentence what will happen. Don't ask in words first.",
   "Plain words, no markdown headings, no emoji.",
 ].join("\n");
 
 const zero = (): Usage => ({ input: 0, output: 0, cache_read: 0, cache_write: 0 });
+const MAX_MADE = 12;
+const madeOf = (data: unknown): Made[] => {
+  const list = data && typeof data === "object" ? (data as { made?: unknown }).made : null;
+  return Array.isArray(list) ? (list.filter((m) => m && typeof m === "object" && typeof (m as Made).href === "string") as Made[]) : [];
+};
 
 /** The tool list as the model sees it, cached as one block. */
 export function toolDefs(tools: Tool<ApiCaller>[]): Anthropic.Beta.BetaTool[] {
@@ -59,10 +69,13 @@ const pageLine = (p?: PageCtx) => (p ? `The person is on ${p.title || p.route}${
 
 /** One turn: the person's words, tool calls in order, and Tia's reply or a Confirm card. */
 export async function agentTurn(d: AgentDeps, input: { message: string; history: AgentMsg[]; page?: PageCtx }): Promise<TurnOut> {
-  if (!d.model) return { reply: "The AI isn't set up on this server.", pending: null, ran: [], usage: zero() };
+  if (!d.model) return { reply: "The AI isn't set up on this server.", pending: null, ran: [], usage: zero(), made: [] };
   const byName = new Map(d.tools.map((t) => [t.name, t]));
   const defs = toolDefs(d.tools);
-  const system: Anthropic.Beta.BetaTextBlockParam[] = [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }];
+  const system: Anthropic.Beta.BetaTextBlockParam[] = [
+    { type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } },
+    ...(d.extra ? [{ type: "text" as const, text: d.extra }] : []),
+  ];
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     ...input.history.slice(-MAX_HISTORY).map((h) => ({ role: h.role, content: h.text.slice(0, MAX_TEXT) }) as Anthropic.Beta.BetaMessageParam),
     { role: "user", content: `${pageLine(input.page)}\n\n${input.message.slice(0, MAX_TEXT)}`.trim() },
@@ -71,20 +84,21 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
   let usage = zero();
   const ran: string[] = [];
   const said: string[] = [];
+  const made: Made[] = [];
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const key = hashKey(AGENT_MODEL, "agent-1", SYSTEM, defs, messages, d.ctx.userId);
+    const key = hashKey(AGENT_MODEL, "agent-2", SYSTEM, d.extra ?? "", defs, messages, d.ctx.userId);
     const step = await cachedStep(d.rpc, d.ctx.workspaceId, "agent_chat", key, async () => {
       const res = await d.model!({ system, tools: defs, messages });
       return { result: { content: res.content, stop: res.stop_reason }, model: AGENT_MODEL, usage: usageOf(res.usage), keep: res.stop_reason !== "refusal" };
     });
     usage = addUsage(usage, step.usage);
     const { content, stop } = step.result as { content: Anthropic.Beta.BetaContentBlock[]; stop: string | null };
-    if (stop === "refusal") return { reply: "I can't help with that one.", pending: null, ran, usage };
+    if (stop === "refusal") return { reply: "I can't help with that one.", pending: null, ran, usage, made };
     const text = content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
     if (text) said.push(text);
     const calls = content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
-    if (!calls.length || stop !== "tool_use") return { reply: said.join("\n\n") || "Done.", pending: null, ran, usage };
+    if (!calls.length || stop !== "tool_use") return { reply: said.join("\n\n") || "Done.", pending: null, ran, usage, made: made.slice(0, MAX_MADE) };
 
     messages.push({ role: "assistant", content: content as Anthropic.Beta.BetaContentBlockParam[] });
     const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
@@ -102,11 +116,12 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
           continue;
         }
         const pending: Pending = { token: randomBytes(TOKEN_BYTES).toString("base64url"), tool: tool.name, args, summary: summaryOf(tool, args) };
-        return { reply: said.join("\n\n"), pending, ran, usage };
+        return { reply: said.join("\n\n"), pending, ran, usage, made: made.slice(0, MAX_MADE) };
       }
       try {
         const r = await tool.run(d.ctx, args);
         ran.push(tool.name);
+        made.push(...madeOf(r.data));
         results.push({ type: "tool_result", tool_use_id: c.id, content: r.text.slice(0, MAX_RESULT), ...(r.isError ? { is_error: true } : {}) });
       } catch (e) {
         results.push({ type: "tool_result", tool_use_id: c.id, content: publicMessage(e).slice(0, MAX_RESULT), is_error: true });
@@ -114,7 +129,7 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
     }
     messages.push({ role: "user", content: results });
   }
-  return { reply: said.join("\n\n") || "That took too many steps. Try asking in smaller parts.", pending: null, ran, usage };
+  return { reply: said.join("\n\n") || "That took too many steps. Try asking in smaller parts.", pending: null, ran, usage, made: made.slice(0, MAX_MADE) };
 }
 
 /** The person pressed Confirm: run the action the card holds, if the token is the one Tia gave. */

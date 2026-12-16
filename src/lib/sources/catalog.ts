@@ -56,6 +56,11 @@ export type Entry = {
   site?: boolean;
   /** Nothing to connect: the card opens the steps for adding a Claritia form to that site builder. */
   guide?: boolean;
+  /**
+   * A content app Tia writes into for a campaign (docs/tia-campaigns-plan.md): Capybaroar for social posts, Arrowsterr
+   * for blog posts. Connected by key; nothing is pulled on a schedule.
+   */
+  content?: boolean;
   /** Only connects for Move from another tool (G7): nothing is sent to it or pulled on a schedule. */
   move?: boolean;
   /** The name the tool gives its signing secret, for the connect form. */
@@ -76,6 +81,8 @@ export const CATALOG: Entry[] = [
     twoWay: true,
   },
   { kind: "omniscient", label: "Omniscient", group: "crm", domain: "tryomniscient.com", objects: ["companies", "contacts", "opportunities"], twoWay: true },
+  { kind: "capybaroar", label: "Capybaroar", group: "content", domain: "capybaroar.com", keys: key("API key"), objects: [], content: true },
+  { kind: "arrowsterr", label: "Arrowsterr", group: "content", domain: "arrowsterr.com", keys: key("API key"), objects: [], content: true },
   { kind: "pipedrive", label: "Pipedrive", group: "crm", domain: "pipedrive.com", oauth: true, keys: key("API token"), pushes: true, objects: ["companies", "contacts", "opportunities"] },
   { kind: "attio", label: "Attio", group: "crm", domain: "attio.com", oauth: true, keys: key("Access token"), pushes: true, objects: ["companies", "contacts", "opportunities"] },
   { kind: "close", label: "Close", group: "crm", domain: "close.com", keys: key(), pushes: true, objects: ["contacts"] },

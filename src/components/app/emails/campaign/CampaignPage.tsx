@@ -42,7 +42,7 @@ export const campaignKey = (id: string) => `campaign:${id}`;
 export function CampaignPage(props: ViewProps & { emailId: string; tab?: CampaignTab }) {
   const { sb, ws, navigate, emailId } = props;
   const row = useQuery(campaignKey(emailId), async () => must(await sb.from("emails").select(COLS).eq("id", emailId).eq("workspace_id", ws.id).eq("kind", "broadcast").maybeSingle()) as CampaignRow | null, { staleMs: 0 });
-  const back = { label: "Campaigns", onClick: () => navigate("emails", "campaigns") };
+  const back = { label: "Emails", onClick: () => navigate("emails", "campaigns") };
   if (row.error) return <ErrorNote message={row.error} onRetry={row.reload} />;
   if (!row.loaded) return <Loading />;
   if (!row.data)
@@ -221,7 +221,7 @@ function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: Ca
   return (
     <Page
       title={name}
-      back={{ label: "Campaigns", onClick: () => navigate("emails", "campaigns") }}
+      back={{ label: "Emails", onClick: () => navigate("emails", "campaigns") }}
       onRename={draft ? (v) => void rename(v) : undefined}
       badge={
         <Badge tone={CAMPAIGN_TONE[row.status] ?? "gray"} dot>

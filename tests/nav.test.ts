@@ -24,17 +24,17 @@ test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, 
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Audiences", "Campaigns", "Performance", "Workflows", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Landing pages", "Ads", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Audiences", "Emails", "Performance", "Workflows", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Landing pages", "Ads", "Apps", "Settings"]);
   assert.deepEqual(by("top"), ["Chat"]);
   assert.deepEqual(NAV.filter((n) => n.section === "meetings").map((n) => n.page), SCHEDULING_TABS.map((t) => t.value), "every Scheduling page is an item");
   // Every page of the emails route is an item: Email's five, then Workflows and Audiences on their own.
   assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).sort());
-  assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.label), ["Campaigns", "Performance"]);
+  assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.label), ["Emails", "Performance"]);
   assert.deepEqual(by("settings"), ["Apps", "Settings"]);
   // Contacts live in Audiences.
   assert.deepEqual(resolveRoute("contacts", ""), { route: "emails", id: "audiences" });
   assert.deepEqual(resolveRoute("audiences", ""), { route: "emails", id: "audiences" });
-  assert.deepEqual(resolveRoute("campaigns", ""), { route: "emails", id: "campaigns" });
+  assert.deepEqual(resolveRoute("campaigns", ""), { route: "campaigns", id: "" }, "Campaigns is its own page now");
   assert.deepEqual(resolveRoute("performance", ""), { route: "emails", id: "analytics" });
   assert.deepEqual(resolveRoute("landing-pages", ""), { route: "pages", id: "" });
   assert.deepEqual(resolveRoute("pages", ""), { route: "pages", id: "" });
@@ -210,11 +210,11 @@ test("every page lights its one sidebar item", () => {
   assert.equal(activeItem("scheduling", "availability/team")?.label, "Availability");
   assert.equal(activeItem("scheduling", "links")?.label, "Links and polls");
   assert.equal(activeItem("emails", "")?.label, "Workflows", "the old Emails address opens Workflows");
-  assert.equal(activeItem("emails", "campaigns/group/11111111-1111-4111-8111-111111111111")?.label, "Campaigns", "a group of campaigns lights Campaigns");
+  assert.equal(activeItem("emails", "campaigns/group/11111111-1111-4111-8111-111111111111")?.label, "Emails", "a group of campaigns lights Campaigns");
   assert.equal(activeItem("emails", "campaigns/group/wf:11111111-1111-4111-8111-111111111111")?.label, "Workflows", "a workflow's emails light Workflows");
   assert.equal(activeItem("emails", "campaigns/group/system")?.label, "Workflows", "the meeting emails light Workflows");
-  assert.equal(activeItem("emails", "campaigns/11111111-1111-4111-8111-111111111111")?.label, "Campaigns");
-  assert.equal(activeItem("emails", "campaigns")?.label, "Campaigns");
+  assert.equal(activeItem("emails", "campaigns/11111111-1111-4111-8111-111111111111")?.label, "Emails");
+  assert.equal(activeItem("emails", "campaigns")?.label, "Emails");
   assert.equal(activeItem("chat")?.label, "Chat");
   assert.equal(activeItem("pages", "11111111-1111-4111-8111-111111111111")?.label, "Landing pages");
   assert.equal(activeItem("pages", "sites")?.label, "Landing pages", "Where pages live lights Landing pages");
@@ -255,4 +255,15 @@ test("landing pages: the list, Where pages live and one page", () => {
   assert.deepEqual(pagesPage("sites"), { page: "sites", id: "sites" });
   assert.deepEqual(pagesPage("11111111-1111-4111-8111-111111111111"), { page: "page", id: "11111111-1111-4111-8111-111111111111" });
   assert.deepEqual(pagesPage("nope"), { page: "list", id: "" });
+});
+
+test("Campaigns opens its list, Tia's notes, one campaign and one piece", () => {
+  const plan = "11111111-1111-4111-8111-111111111111";
+  const piece = "22222222-2222-4222-8222-222222222222";
+  assert.deepEqual(resolveRoute("campaigns", ""), { route: "campaigns", id: "" });
+  assert.deepEqual(resolveRoute("campaigns", "notes"), { route: "campaigns", id: "notes" });
+  assert.deepEqual(resolveRoute("campaigns", plan), { route: "campaigns", id: plan });
+  assert.deepEqual(resolveRoute("campaigns", `${plan}/piece/${piece}`), { route: "campaigns", id: `${plan}/piece/${piece}` });
+  assert.deepEqual(resolveRoute("campaigns", "nope/zzz"), { route: "campaigns", id: "" });
+  assert.equal(activeItem("campaigns", plan)?.label, "Campaigns");
 });

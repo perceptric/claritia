@@ -29,6 +29,7 @@ import {
   Link,
   LogOut,
   Mail,
+  Megaphone,
   Monitor,
   Moon,
   Plus,
@@ -46,6 +47,7 @@ import { Avatar, type Route } from "./ui";
 /** One icon per sidebar item, by its key. */
 export const NAV_ICONS: Record<string, React.ReactNode> = {
   chat: <Chat size={14} />,
+  campaigns: <Megaphone size={14} />,
   audiences: <Users size={14} />,
   pages: <FileText size={14} />,
   ads: <Radar size={14} />,

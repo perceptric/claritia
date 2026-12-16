@@ -4,6 +4,14 @@ import type { Tool } from "../mcpProtocol.ts";
 import { formTools } from "../forms/mcp.ts";
 import { routerTools } from "../router/mcp.ts";
 import { emailTools } from "../emails/mcp.ts";
+import { CAMPAIGN_TOOLS, SUITE_TOOLS } from "./campaignTools.ts";
+import type { SuiteApp } from "./suite.ts";
 
-/** Ask Tia's tools: the MCP server's forms, routing and email tools (src/lib/mcpTools.ts), without the testing ones. */
-export const AGENT_TOOLS: Tool<ApiCaller>[] = [...formTools, ...routerTools, ...emailTools];
+/**
+ * Ask Tia's tools: the MCP server's forms, routing and email tools (src/lib/mcpTools.ts), without the testing ones,
+ * then campaigns, memory and skills (docs/tia-campaigns-plan.md).
+ */
+export const AGENT_TOOLS: Tool<ApiCaller>[] = [...formTools, ...routerTools, ...emailTools, ...CAMPAIGN_TOOLS];
+
+/** Tia's tools for a workspace: the social and blog tools only when Capybaroar or Arrowsterr is connected. */
+export const agentTools = (connected: SuiteApp[]): Tool<ApiCaller>[] => [...AGENT_TOOLS, ...connected.flatMap((app) => SUITE_TOOLS[app])];

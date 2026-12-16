@@ -1,6 +1,9 @@
 import { isMember } from "@/lib/contacts/server";
 import { agentConfirm, agentTurn, type AgentDeps, type AgentMsg, type PageCtx, type Pending } from "@/lib/agent/agent";
-import { AGENT_TOOLS } from "@/lib/agent/tools";
+import { agentTools } from "@/lib/agent/tools";
+import { memoryLines } from "@/lib/agent/campaignTools";
+import { skillIndex } from "@/lib/agent/skills";
+import { suiteConnected, SUITE_LABEL, type SuiteApp } from "@/lib/agent/suite";
 import { claudeChat } from "@/lib/forms/claude";
 import { bad, publicMessage } from "@/lib/http";
 import { requireUser } from "@/lib/serverAuth";
@@ -14,8 +17,10 @@ import { isUuid } from "@/lib/uuid";
 //   POST { workspaceId, chatId, confirm: token } → { chat }: runs the waiting action when the token matches.
 //   POST { workspaceId, chatId, cancel: token } → { chat }: drops it.
 //   POST { workspaceId, fresh: true } → { chat: null }: the next message starts a new chat.
+// A campaign's Tia panel passes planId (216): its chats are kept apart from the Ask Tia ones, and Tia is told which
+// campaign it's about. Each reply keeps what Tia made (`made`), shown as links under it.
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 const KEEP = 40;
 const TITLE = 80;
 
@@ -29,19 +34,40 @@ function pageOf(v: unknown): PageCtx | undefined {
   return s(p.route) ? { route: s(p.route)!, id: s(p.id), title: s(p.title) } : undefined;
 }
 
+const planOf = (v: unknown) => (typeof v === "string" && isUuid(v) ? v : null);
+
+/** What this team's chat adds to Tia's instructions: today, her skills, her notes, the apps on and the campaign. */
+async function extraFor(ctx: AgentDeps["ctx"], connected: SuiteApp[], planId: string | null): Promise<string> {
+  const notes = await memoryLines(ctx);
+  const { data: plan } = planId ? await ctx.sb.from("campaign_plans").select("id, name").eq("id", planId).eq("workspace_id", ctx.workspaceId).maybeSingle() : { data: null };
+  const p = plan as { id: string; name: string } | null;
+  return [
+    `Today is ${new Date().toISOString().slice(0, 10)} (UTC).`,
+    `Your skills (read one with read_skill before that kind of work):\n${skillIndex()}`,
+    notes ? `What you remember about this team:\n${notes}` : "You have no notes about this team yet.",
+    connected.length ? `Connected: ${connected.map((a) => SUITE_LABEL[a]).join(" and ")}.` : "Capybaroar (social) and Arrowsterr (blog) aren't connected: for those pieces, add them to the plan and say they can be connected in Apps.",
+    p ? `This chat is about the campaign ${p.name} (${p.id}). Work on it unless the person says otherwise.` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
 export async function GET(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const ws = new URL(request.url).searchParams.get("workspaceId") ?? "";
+  const params = new URL(request.url).searchParams;
+  const ws = params.get("workspaceId") ?? "";
   if (!(await isMember(auth, ws))) return bad("Workspace not found.", 404);
-  const { data } = await auth.sb.from("agent_chats").select("id, title, messages, pending").eq("workspace_id", ws).eq("user_id", auth.user.id).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+  const plan = planOf(params.get("planId"));
+  const q = auth.sb.from("agent_chats").select("id, title, messages, pending").eq("workspace_id", ws).eq("user_id", auth.user.id);
+  const { data } = await (plan ? q.eq("plan_id", plan) : q.is("plan_id", null)).order("updated_at", { ascending: false }).limit(1).maybeSingle();
   return Response.json({ chat: shown(data as Chat | null) }, { headers: { "cache-control": "no-store" } });
 }
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; chatId?: unknown; message?: unknown; page?: unknown; confirm?: unknown; cancel?: unknown; fresh?: unknown };
+  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; chatId?: unknown; planId?: unknown; message?: unknown; page?: unknown; confirm?: unknown; cancel?: unknown; fresh?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : "";
   const role = ws ? await isMember(auth, ws) : null;
   if (!role) return bad("Workspace not found.", 404);
@@ -55,12 +81,15 @@ export async function POST(request: Request) {
     chat = data as Chat | null;
     if (!chat) return bad("Chat not found.", 404);
   }
+  const plan = planOf(b.planId);
+  const ctx = { sb: db, keyId: "", workspaceId: ws, userId: auth.user.id };
+  const connected = await suiteConnected(db, ws).catch(() => [] as SuiteApp[]);
   const deps: AgentDeps = {
     model: claudeChat(),
     rpc: (fn, args) => db.rpc(fn, args),
-    ctx: { sb: db, keyId: "", workspaceId: ws, userId: auth.user.id },
+    ctx,
     role,
-    tools: AGENT_TOOLS,
+    tools: agentTools(connected),
   };
   const save = async (c: { title: string; messages: AgentMsg[]; pending: Pending | null }) => {
     const row = { title: c.title, messages: c.messages.slice(-KEEP), pending: c.pending, updated_at: new Date().toISOString() };
@@ -69,7 +98,7 @@ export async function POST(request: Request) {
       if (error) throw error;
       return { ...chat, ...row };
     }
-    const { data, error } = await db.from("agent_chats").insert({ ...row, workspace_id: ws, user_id: auth.user.id }).select("id, title, messages, pending").single();
+    const { data, error } = await db.from("agent_chats").insert({ ...row, workspace_id: ws, user_id: auth.user.id, plan_id: plan }).select("id, title, messages, pending").single();
     if (error) throw error;
     return data as Chat;
   };
@@ -87,10 +116,11 @@ export async function POST(request: Request) {
     const message = typeof b.message === "string" ? b.message.trim() : "";
     if (!message) return bad("Ask something.");
     const history = chat?.messages ?? [];
+    deps.extra = await extraFor(ctx, connected, plan);
     const out = await agentTurn(deps, { message, history, page: pageOf(b.page) });
     const reply = out.reply || (out.pending ? "This needs your OK." : "Done.");
     const title = chat?.title || message.slice(0, TITLE);
-    return Response.json({ chat: shown(await save({ title, messages: [...history, { role: "user", text: message }, { role: "assistant", text: reply }], pending: out.pending })) });
+    return Response.json({ chat: shown(await save({ title, messages: [...history, { role: "user", text: message }, { role: "assistant", text: reply, ...(out.made.length ? { made: out.made } : {}) }], pending: out.pending })) });
   } catch (e) {
     return bad(publicMessage(e), 502);
   }

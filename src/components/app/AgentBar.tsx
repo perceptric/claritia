@@ -11,19 +11,22 @@ import { Send, X } from "../Icons";
 import { AiAvatar, AiMark } from "./Ai";
 import { Button, ErrorNote, errorText, getJson, IconButton, postJson, type ViewProps } from "./ui";
 
-type Msg = { role: "user" | "assistant"; text: string };
+/** What Tia made or changed in a reply, as a link (docs/tia-campaigns-plan.md). */
+export type MadeLink = { verb: string; kind: string; name: string; href: string };
+type Msg = { role: "user" | "assistant"; text: string; made?: MadeLink[] };
 type Chat = { id: string; title: string; messages: Msg[]; pending: { token: string; summary: string } | null };
 
 export const ASK_TIA_EVENT = "claritia:ask-tia";
 const IDEAS = ["How did my last email do?", "Which forms got the most fills this month?", "Draft a welcome email for new customers"];
 
 /** Pages with their own Tia bar (Form Studio, the email canvas) keep theirs; the pill stays out of the way there. */
-export const hidesPill = (route: string, id: string) => route === "chat" || (route === "forms" && !!id && id !== "templates") || (route === "emails" && id.startsWith("campaigns/")) || (route === "pages" && !!id);
+export const hidesPill = (route: string, id: string) => route === "chat" || route === "campaigns" || (route === "forms" && !!id && id !== "templates") || (route === "emails" && id.startsWith("campaigns/")) || (route === "pages" && !!id);
 
 export type TiaChat = ReturnType<typeof useTiaChat>;
 
 /** One chat with Tia: the saved chat (loaded once `on`), asking, confirming and starting over. */
-export function useTiaChat({ session, ws, on, page }: Pick<ViewProps, "session" | "ws"> & { on: boolean; page: { route: string; id: string; title: string } }) {
+/** `planId`: a campaign's own chat (its Tia panel), kept apart from Ask Tia's. */
+export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "session" | "ws"> & { on: boolean; page: { route: string; id: string; title: string }; planId?: string }) {
   const [chat, setChat] = useState<Chat | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState("");
@@ -32,17 +35,17 @@ export function useTiaChat({ session, ws, on, page }: Pick<ViewProps, "session" 
 
   useEffect(() => {
     if (!on || loaded) return;
-    getJson<{ chat: Chat | null }>(session, `/api/agent?workspaceId=${ws.id}`)
+    getJson<{ chat: Chat | null }>(session, `/api/agent?workspaceId=${ws.id}${planId ? `&planId=${planId}` : ""}`)
       .then((r) => setChat(r.chat))
       .catch((e) => setError(errorText(e)))
       .finally(() => setLoaded(true));
-  }, [on, loaded, session, ws.id]);
+  }, [on, loaded, session, ws.id, planId]);
 
   const post = async (body: object, kind: "ask" | "confirm") => {
     setBusy(kind);
     setError("");
     try {
-      const r = await postJson<{ chat: Chat | null }>(session, "/api/agent", { workspaceId: ws.id, chatId: chat?.id, ...body });
+      const r = await postJson<{ chat: Chat | null }>(session, "/api/agent", { workspaceId: ws.id, chatId: chat?.id, ...(planId ? { planId } : {}), ...body });
       setChat(r.chat);
       return true;
     } catch (e) {
@@ -68,8 +71,33 @@ export function useTiaChat({ session, ws, on, page }: Pick<ViewProps, "session" 
   return { chat, loaded, text, setText, busy, error, setError, post, ask, fresh, messages: chat?.messages ?? [] };
 }
 
+/** The links under a reply: what Tia made or changed, each opening where it lives. */
+function MadeLinks({ made, onOpen }: { made: MadeLink[]; onOpen?: (href: string) => void }) {
+  return (
+    <ul className="mt-2 flex min-w-0 flex-col gap-1">
+      {made.map((m, i) => (
+        <li key={`${i}:${m.href}`} className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px]">
+          <span className="text-muted">{m.verb}</span>
+          <a
+            href={m.href}
+            onClick={(e) => {
+              if (!onOpen || e.metaKey || e.ctrlKey) return;
+              e.preventDefault();
+              onOpen(m.href);
+            }}
+            className="min-w-0 rounded-sm bg-paper px-1.5 py-0.5 break-words text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus"
+          >
+            <span className="text-muted">{m.kind}: </span>
+            {m.name}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** The messages, Tia working, the ideas before the first question, the Confirm card and any error. */
-export function TiaThread({ t, ideas = IDEAS, size = "sm" }: { t: TiaChat; ideas?: string[]; size?: "sm" | "lg" }) {
+export function TiaThread({ t, ideas = IDEAS, size = "sm", onOpen }: { t: TiaChat; ideas?: string[]; size?: "sm" | "lg"; onOpen?: (href: string) => void }) {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -82,7 +110,14 @@ export function TiaThread({ t, ideas = IDEAS, size = "sm" }: { t: TiaChat; ideas
           {t.messages.map((m, i) => (
             <li key={i} className={`flex min-w-0 ${big ? "gap-3" : "gap-2.5"} ${m.role === "user" ? "justify-end" : ""}`}>
               {m.role === "assistant" ? <AiAvatar size={big ? 24 : 22} /> : null}
-              <p className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap ${big ? "text-[14px]" : "text-[13.5px]"} ${m.role === "user" ? (big ? "max-w-[min(85%,520px)] rounded-xl bg-paper-deep px-3.5 py-2.5 text-ink" : "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 text-ink shadow-chip") : `flex-1 text-body ${big ? "pt-0.5" : ""}`}`}>{m.text}</p>
+              {m.role === "assistant" && m.made?.length ? (
+                <div className={`min-w-0 flex-1 ${big ? "pt-0.5" : ""}`}>
+                  <p className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap text-body ${big ? "text-[14px]" : "text-[13.5px]"}`}>{m.text}</p>
+                  <MadeLinks made={m.made} onOpen={onOpen} />
+                </div>
+              ) : (
+                <p className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap ${big ? "text-[14px]" : "text-[13.5px]"} ${m.role === "user" ? (big ? "max-w-[min(85%,520px)] rounded-xl bg-paper-deep px-3.5 py-2.5 text-ink" : "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 text-ink shadow-chip") : `flex-1 text-body ${big ? "pt-0.5" : ""}`}`}>{m.text}</p>
+              )}
             </li>
           ))}
           {t.busy === "ask" ? (

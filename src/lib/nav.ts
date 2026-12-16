@@ -6,7 +6,7 @@ import { isUuid } from "./uuid.ts";
 // with its own address; the pages have no tab rows. The app opens on Forms. Old addresses keep working: they forward
 // to their new page, and the removed CRM, Enrichment, Scoring and Visitors open Forms.
 
-export type Route = "chat" | "meetings" | "workflows" | "routing" | "forms" | "scheduling" | "emails" | "pages" | "ads" | "apps" | "settings";
+export type Route = "chat" | "campaigns" | "meetings" | "workflows" | "routing" | "forms" | "scheduling" | "emails" | "pages" | "ads" | "apps" | "settings";
 
 /** "top": Chat, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
 export type GroupKey = "top" | "main" | "settings";
@@ -42,8 +42,10 @@ const pageItem = (section: NavSection, route: Route, page: string, label: string
  */
 export const NAV: NavItem[] = [
   item("top", "chat", "Chat"),
+  // Campaigns that Tia plans with everything on one calendar (docs/tia-campaigns-plan.md); one-off emails are Email › Emails.
+  item("main", "campaigns", "Campaigns"),
   mainPage("audiences", "emails", "audiences", "Audiences"),
-  pageItem("emails", "emails", "campaigns", "Campaigns"),
+  pageItem("emails", "emails", "campaigns", "Emails"),
   pageItem("emails", "emails", "analytics", "Performance"),
   mainPage("workflows", "emails", "automations", "Workflows"),
   item("main", "forms", "Forms"),
@@ -98,6 +100,18 @@ export function inboundDots(r: { routing_action?: number }): { routing: boolean 
 export type Tab<T extends string = string> = { value: T; label: string };
 
 
+
+/**
+ * Campaigns (docs/tia-campaigns-plan.md): the list (""), Tia's notes ("notes"), one campaign (<id>), and one of its
+ * social or blog pieces in its editor (<id>/piece/<piece id>). Anything else opens the list.
+ */
+export function campaignsPage(id: string): { page: "list" | "notes" | "plan" | "piece"; plan: string; piece: string; id: string } {
+  const [a = "", b = "", c = ""] = id.split("/");
+  if (a === "notes") return { page: "notes", plan: "", piece: "", id: "notes" };
+  if (!isUuid(a)) return { page: "list", plan: "", piece: "", id: "" };
+  if (b === "piece" && isUuid(c)) return { page: "piece", plan: a, piece: c, id: `${a}/piece/${c}` };
+  return { page: "plan", plan: a, piece: "", id: a };
+}
 
 /** One meeting (<id>); the list of upcoming meetings lives in Meetings › Upcoming. Anything else opens the list. */
 export function meetingsPage(id: string): { page: "list" | "meeting"; id: string } {
@@ -274,7 +288,6 @@ const MOVED: Record<string, { route: Route; id?: string; keepId?: boolean }> = {
   analytics: { route: "emails", id: "analytics" },
   performance: { route: "emails", id: "analytics" },
   audiences: { route: "emails", id: "audiences" },
-  campaigns: { route: "emails", id: "campaigns" },
   contacts: { route: "emails", id: "audiences" },
   integrations: { route: "apps" },
   "landing-pages": { route: "pages" },
@@ -306,6 +319,7 @@ const SETTINGS_MOVED: Record<string, { route: Route; id: string }> = {
  */
 export function resolveRoute(first: string, id: string): { route: Route; id: string } {
   const [a = "", ...rest] = id.split("/");
+  if (first === "campaigns") return { route: "campaigns", id: campaignsPage(id).id };
   // Meeting types lived under Meetings; booking forms under Scheduling. The list of meetings is Meetings › Upcoming;
   // one meeting keeps its own page. Availability lives in Meetings (it was Routing › Teams'); the old Reps page is
   // Routing › Teams.
