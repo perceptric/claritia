@@ -86,6 +86,29 @@ try {
   // The Ending page holds what happens after the send: Ending type in the sidebar, Team meeting's rules in the center.
   const toAfter = async () => { await toEdit(); if (await $("#thread").isVisible()) await $("#thFold").click(); await $("#stepBar .pg.end .sp").click(); };
   // Add field is the last row under the open page in the pages list (docs/redesign-plan.md R2).
+  // The editor at 1440 and 1024 wide, light and dark: nothing runs past the edge of its panel, row or bar (CLAUDE.md),
+  // and with SHOTS set each is saved.
+  const views = async (name: string) => {
+    const out: string[] = [];
+    for (const width of [1440, 1024]) {
+      for (const theme of ["light", "dark"]) {
+        await p.setViewportSize({ width, height: 900 });
+        await p.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
+        await p.waitForTimeout(350);
+        const spill = await p.evaluate(() => {
+          const r = document.querySelector("#studio")!.shadowRoot!;
+          const boxes = [...r.querySelectorAll(".pscroll, .steps, .bar, #fbar, .adds, .lside, .tiabar, .lcard, .ptabs, .subfoot, .addfoot, .lhead")].filter((b) => (b as HTMLElement).offsetParent);
+          return boxes.flatMap((b) => { const br = b.getBoundingClientRect(); return [...b.querySelectorAll("button, input, .fv, .lw, .lto, span")].filter((x) => { const xr = x.getBoundingClientRect(); return xr.width > 0 && (xr.right > br.right + 1 || xr.left < br.left - 1) && getComputedStyle(b).overflowX !== "auto"; }).map((x) => `${(b as HTMLElement).className || b.id}>${(x.textContent || x.getAttribute("aria-label") || x.tagName).trim().slice(0, 24)}`); });
+        });
+        out.push(...spill.map((x) => `${width} ${theme}: ${x}`));
+        if (shots) await p.screenshot({ path: `${shots}/v-${name}-${width}-${theme}.png` });
+      }
+    }
+    await p.setViewportSize({ width: 1360, height: 860 });
+    await p.evaluate(() => document.documentElement.removeAttribute("data-theme"));
+    await p.waitForTimeout(200);
+    check(out.length === 0, `${name}: nothing runs past its box at 1440 and 1024, light and dark (${[...new Set(out)].slice(0, 6).join("; ")})`);
+  };
   const addField = async () => { if (await $("#adds").isHidden()) await $("[data-adds]").first().click(); };
   // Add a question opens on the common types; the rest are a click (or a search) away.
   const addType = async (t: string) => { await addField(); if (!(await $(`#addList [data-add='${t}']`).count())) await $("#addAll").click(); await $(`#addList [data-add='${t}']`).click(); };
@@ -383,6 +406,12 @@ try {
   await form.locator("#nm").click();
   const fbar = (await $("#fbar").textContent()) ?? "";
   check(fbar.includes("Short answer") && fbar.includes("Ask Tia") && (await $("#fbar #typeBtn").count()) === 1 && ["Move up", "Move down", "Duplicate", "Delete"].every(Boolean) && (await $("#fbar button[aria-label='Move down']").count()) === 1 && (await $("#fbar button[aria-label='Duplicate']").count()) === 1, `a click on a question picks the whole question, with a bar in words (${fbar})`);
+  await form.locator("label:has(input[name='mood'])").first().click();
+  await views("build");
+  await $("#gaps .gap[data-gap='0']").click();
+  await views("add");
+  await p.keyboard.press("Escape");
+  await form.locator("#nm").click();
   await addField();
   await $("#addAll").click();
   // Dragged with the mouse: the list steps aside once the drag starts, so the drop spot behind it is free.
@@ -520,9 +549,11 @@ try {
   await $("#layer .menu .mi").filter({ hasText: "Other" }).click();
   check((await $("#lgraph [data-node='1'] .ldead").textContent()) === "No path leads here", "a page no answer reaches says No path leads here");
   if (shots) await p.screenshot({ path: `${shots}/4-logic-map.png` });
+  await views("logic");
   await $("#lbody button[aria-label='Delete rule']").click();
   check((await jumpEl.count()) === 0 && (await $("#lgraph .ldead").count()) === 0, "Delete rule takes its jumps out");
-  for (let i = 0; i < 4; i++) await p.locator("#undo").click();
+  // Four changes back (the form check may have tuned the look as the window changed size, an undo step of its own).
+  for (let i = 0; i < 8 && ((await jumpEl.count()) === 0 || (await jumpEl.getAttribute("data-cl-jump")) !== `tender=>${toId}`); i++) await p.locator("#undo").click();
   check(((await jumpEl.getAttribute("data-cl-jump")) ?? "") === `tender=>${toId}`, "undo puts the rule back as it was");
   await logic();
   // The Form tab: the look over the brand's, and a hidden field.
@@ -543,6 +574,7 @@ try {
   check((await $("#pscroll h4").filter({ hasText: /^Design$/ }).count()) === 0 && !((await $("#pscroll").textContent()) ?? "").includes("Open theme gallery") && (await $("#pscroll .brandbtn").count()) === 0, "no second Design heading, no Theme row, no style menu: the looks are the one place");
   check(((await $("#themeProfile").textContent()) ?? "").startsWith("Hospitality and events"), "the industry sits under the looks");
   if (shots) await p.screenshot({ path: `${shots}/2d0-theme-card.png` });
+  await views("design");
   const design = $("#pscroll");
   const basic = (await $("#pscroll .dsec").textContent())!;
   check(["Button and accent", "Font", "Corners", "Logo"].every((x) => basic.includes(x)) && (await $("#pscroll .lays .lay").count()) === 3 && ["dbg", "dcss", "dmore"].length === (await $("#pscroll [data-fold]").count()), "Design holds Layout as three pictures, the button color, Font, Corners and Logo, then Background, Custom CSS and More styling folded");
@@ -1022,6 +1054,7 @@ try {
   await p.waitForFunction(() => document.querySelector("#studio")!.shadowRoot!.querySelectorAll("#marks .mark").length === 2);
   check((await $("#marks .mark.new .mtag").textContent()) === "New" && (await $("#marks .mark.changed .mtag").textContent()) === "Changed" && (await $("#tiaBar").isVisible()), "on the form, the new question is marked New and the changed one Changed");
   if (shots) await p.screenshot({ path: `${shots}/5-tia-changes.png` });
+  await views("tia");
   await $("#tiaUndo").click();
   check((await form.locator("input[name='start']").count()) === 0 && ((await form.locator("label[for='why']").textContent()) ?? "").startsWith("Want to share") && (await $("#tiaBar").isHidden()) && (await $("#marks .mark").count()) === 0, "Undo puts the form back as it was before Tia's change, in one step");
   await tiaMark();

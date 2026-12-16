@@ -691,6 +691,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 #fbar .fw { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 0; border-radius: 6px; background: transparent; color: var(--bg); font-size: 12.5px; font-weight: 500; white-space: nowrap; }
 #fbar button.fw:hover { background: rgb(255 255 255 / .16); }
 #fbar .fw svg { flex: none; }
+#seltag { visibility: hidden; }
 #fbar .fsep { width: 1px; height: 16px; background: rgb(255 255 255 / .22); margin: 0 3px; flex: none; }
 #fbar .ib { border-radius: 6px; }
 
@@ -810,8 +811,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .lhead .lmeta { color: var(--muted); }
 .lhead .pill.ghost { border-color: transparent; background: transparent; }
 .lhead .pill.ghost:hover { background: var(--hover); }
-.lcanvas { position: relative; display: flex; align-items: flex-start; gap: 72px; padding: 28px 24px 40px; min-width: max-content; }
-.lcolm { position: relative; z-index: 1; width: 240px; flex: none; display: flex; flex-direction: column; gap: 28px; }
+.lcanvas { position: relative; display: flex; align-items: flex-start; gap: 48px; padding: 28px 24px 40px; min-width: max-content; }
+.lcolm { position: relative; z-index: 1; width: 212px; flex: none; display: flex; flex-direction: column; gap: 28px; }
 .lcolm.pages { gap: 32px; margin-right: 16px; }
 .lcard { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 12px; background: var(--bg); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(0 0 0 / .05); }
 .lcard.on { box-shadow: 0 0 0 2px var(--brand); }
@@ -1796,7 +1797,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (!r || (!r.width && !r.height)) return;
       const nextLv = qs[i + 1] && live(startOf(qs[i + 1]).getAttribute("data-k"));
       const nr = nextLv?.getBoundingClientRect();
-      const y = nr && nr.top > r.bottom ? (r.bottom + nr.top) / 2 : r.bottom + GAP_BELOW;
+      // Just under the question, or halfway to the next one when they sit close (never over the next one's words).
+      const room = nr ? nr.top - r.bottom : Infinity;
+      const y = room < GAP_BELOW * 2 ? r.bottom + Math.max(0, room) / 2 : r.bottom + GAP_BELOW;
       const btn = h("button", { type: "button", class: "gap", "data-gap": String(i), "aria-label": "Add a question here", "data-tip": "Add a question", html: SVG(P.plus, 12), onclick: (e) => { e.stopPropagation(); addsOpen(true, e.currentTarget, { after: endOf(q) }); } });
       const line = h("div", { class: "gapline" }, btn);
       Object.assign(line.style, { left: `${r.left - f.left}px`, width: `${r.width}px`, top: `${y - f.top}px` });
@@ -4011,7 +4014,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   /** A choice question's answers, as [value, words]. */
   const answersOf = (q, c) => (c.tagName === "SELECT" ? [...c.options].filter((o) => o.value).map((o) => [o.value, o.textContent.trim()]) : [...q.querySelectorAll(`input[name="${CSS.escape(nameIn(c))}"]`)].map((x) => [x.value, (x.closest("label")?.textContent || x.value).trim()]));
-  const questionText = (q, c) => (q.querySelector("legend,label,.label")?.textContent || nameIn(c) || "").replace(/\s+/g, " ").replace(/\*$/, "").trim();
+  const questionText = (q, c) => fieldWords(q) || (q.querySelector("legend,label,.label")?.textContent || nameIn(c) || "").replace(/\s+/g, " ").replace(/\*$/, "").trim();
   /** The choice questions on a page that a rule can read. */
   const choiceQs = (st) => { const seen = new Set(); return [...st.querySelectorAll('input[type="radio"],select')].filter((c) => { const n = c.name; if (!n || seen.has(n)) return false; seen.add(n); return true; }).map((c) => ({ c, q: qOf(c) || c })); };
   /**
