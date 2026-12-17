@@ -46,7 +46,7 @@ import { validZone } from "../../src/lib/meetings/time.ts";
 import { DEFAULT_SETTINGS, type MeetingType, type TypeSettings } from "../../src/lib/meetings/types.ts";
 import type { SystemKey } from "../../src/lib/meetings/systemEmails.ts";
 import { flowReminders } from "../../src/lib/workflows/meetingFlows.ts";
-import { meetingFields, readSystemSet, systemOff, systemParts, timesFields, type SystemSet } from "../../src/lib/meetings/systemSend.ts";
+import { forType, meetingFields, readSystemSet, systemOff, systemParts, timesFields, type SystemSet } from "../../src/lib/meetings/systemSend.ts";
 import { isUuid } from "../../src/lib/uuid.ts";
 
 const MIN = 60_000;
@@ -336,12 +336,13 @@ async function load(rpc: Rpc, meeting: string): Promise<Info | null> {
 
 /**
  * The workspace's System emails (164_system_emails.sql), or null: then the built-in emails go. A read that fails
- * (before 164, a hiccup) is null too, so a meeting email is never held up by it.
+ * (before 164, a hiccup) is null too, so a meeting email is never held up by it. The meeting workflows that count are
+ * the meeting type's own, then the workspace's (218, forType).
  */
-export async function systemSet(rpc: Rpc, ws: string): Promise<SystemSet | null> {
+export async function systemSet(rpc: Rpc, ws: string, typeId: string | null = null): Promise<SystemSet | null> {
   try {
     const { data, error } = await rpc("meeting_system_emails", { p_ws: ws });
-    return error ? null : readSystemSet(data);
+    return error ? null : forType(readSystemSet(data), typeId);
   } catch {
     return null;
   }
@@ -424,7 +425,7 @@ export const meetingNotify =
         const extras = await inviteExtras(rpc, m.id, { base: o.base, secret: o.secret });
         const moved = event === "moved";
         const from = info.moved_from ? ms(info.moved_from) : null;
-        const sys = await systemSet(rpc, ws);
+        const sys = await systemSet(rpc, ws, info.meeting.type_id);
         const guestKey = moved ? "update" : "confirm";
         const hostKey = moved ? "host_moved" : "host_booked";
         results.push(
@@ -483,7 +484,7 @@ export const meetingNotify =
         await call(rpc, "meeting_jobs_drop", { p_meeting: m.id, p_keep: [] });
         const t = info.type;
         const bookAgain = t && t.active && !t.secret ? bookingUrl(o.base, { workspace: info.workspace.slug, type: t.slug, name: m.guest_name, email: m.guest_email }) : null;
-        const sys = await systemSet(rpc, ws);
+        const sys = await systemSet(rpc, ws, info.meeting.type_id);
         // The guest who canceled still gets the cancel, so their calendar drops the invite.
         results.push(
           await sendOne(rpc, o, info.sending, {
@@ -535,7 +536,7 @@ export const meetingNotify =
 
       // no_show: one follow-up per meeting, with the host's next times, when the type allows it.
       if (m.status !== "no_show" || !info.type || settingsOf(info.type).noShowFollowUp === false) return;
-      const sys = await systemSet(rpc, ws);
+      const sys = await systemSet(rpc, ws, info.meeting.type_id);
       if (systemOff(sys, "no_show")) return;
       const t = typeOf(info.type);
       const host = info.hosts[0];
@@ -584,7 +585,7 @@ export const meetingRemind =
       // A reminder workflow went live after this was scheduled: it sends the reminders now.
       if (await remindersByWorkflow(rpc, m.workspace_id)) return;
       // The team turned reminders off on Emails.
-      const sys = await systemSet(rpc, m.workspace_id);
+      const sys = await systemSet(rpc, m.workspace_id, info.meeting.type_id);
       if (systemOff(sys, "reminder")) return;
       const manage = manageLink(o, m);
       const left = Math.max(1, Math.round((start - now) / MIN));
@@ -632,7 +633,7 @@ export const meetingAfter =
       const now = o.now?.() ?? Date.now();
       const m = info.meeting;
       const results: Outcome[] = [];
-      const sys = await systemSet(rpc, m.workspace_id);
+      const sys = await systemSet(rpc, m.workspace_id, info.meeting.type_id);
       for (const h of systemOff(sys, "after") ? [] : info.hosts) {
         const nonce = newNonce();
         const link = (outcome: "held" | "no_show") => outcomeUrl(o.base, outcomeToken({ meeting: m.id, outcome, nonce }, o.secret));

@@ -127,7 +127,9 @@ test("each workspace gets its meeting workflows live once, and the older startin
   const old1 = (await q(`insert into workflows (workspace_id, name, draft) values ($1, 'Meeting announcement', '{}') returning id`, [w.ws]))[0].id;
   const old2 = (await q(`insert into workflows (workspace_id, name, draft, live_version, status) values ($1, 'No-show follow-up', '{}', 1, 'live') returning id`, [w.ws]))[0].id;
   const a = await flows(w);
-  assert.deepEqual(a.map((f) => [f.kind, f.status]), ["confirmed", "reminders", "moved", "canceled", "after", "no_show", "pick_time"].map((k) => [k, "live"]));
+  // With a meeting type (218): Pick a time is the workspace's own, the other six the type's.
+  assert.deepEqual(a.map((f) => [f.kind, f.status]).sort(), ["confirmed", "reminders", "moved", "canceled", "after", "no_show", "pick_time"].map((k) => [k, "live"]).sort());
+  assert.deepEqual(a.filter((f) => (f as Flow & { type: string | null }).type === w.type).length, 6);
   const live = await q(`select w.name, v.version, f.name folder from workflows w join workflow_versions v on v.workflow_id = w.id and v.version = w.live_version join workflow_folders f on f.id = w.folder_id where w.workspace_id = $1 and w.meeting_kind is not null`, [w.ws]);
   assert.equal(live.length, 7);
   assert.ok(live.every((r) => r.version === 1 && r.folder === "Meetings"));

@@ -37,7 +37,7 @@ const TENTHS = 10;
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * PER_MILLE) / TENTHS}%` : "");
 
 /** A new email: only the footer, so Tia can start it from any template without asking first. */
-const blankDoc = (): EmailDoc => ({ ...readEmailDoc({}), sections: [newSection([newBlock("footer")])] });
+export const blankDoc = (): EmailDoc => ({ ...readEmailDoc({}), sections: [newSection([newBlock("footer")])] });
 
 const VIEW_KEY = "claritia:campaigns-view";
 

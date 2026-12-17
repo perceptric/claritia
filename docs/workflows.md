@@ -9,14 +9,11 @@ Journeys, Emails, Library and Brand tabs are gone, and the senders stay in Setti
 
 ## The page
 
-- Three screens, one after another (`src/components/app/workflows/Home.tsx`):
-  - **Folders**: a card for each folder with a fan of its emails, its name and how many workflows, live ones and
-    emails it holds, then **New folder**. Workflows outside any folder show as No folder. A folder's menu adds a
-    workflow to it, renames it, moves it left or right, or deletes it (its workflows stay, under No folder).
-  - **A folder** (`/emails/automations/folder/<id>`): a card for each workflow with its emails, Always on for the
-    three with the calendar invite, its status, trigger and email count, then **New workflow** (filed there,
-    `?folder=<id>`). A card's menu moves it to another folder. Workflows goes back.
-  - **A workflow** (`/emails/automations/<id>`): the editor at full width, with its folder to go back.
+- Emails › Workflows lists every workflow and every one-time send in one table, with a rail of folders, tabs and a
+  search; New workflow asks what starts it. Meeting workflows sit under their meeting type. See
+  `docs/email-workflows-plan.md` (`src/components/app/workflows/Home.tsx`).
+- **A folder** (`/emails/automations/folder/<id>`) shows only what's in it; **a workflow**
+  (`/emails/automations/<id>`) opens the editor at full width, with its folder to go back.
 - The workflow sits on a dotted canvas (`flow-dots`), like Scoring's flowchart. Scoring's lines are measured from the
   cards (`src/components/app/FlowLines.tsx`): one near-black weight, smooth S-curves and an arrowhead into each card. The
   first column is ICP fit.
@@ -53,7 +50,8 @@ draft; Publish reads the copies, so the two can never disagree. An email edited 
 ## The meeting workflows
 
 The emails Claritia sends for every meeting are workflows in a **Meetings** folder, made live the first time Workflows
-or Emails opens (`src/lib/workflows/meetingFlows.ts`, `supabase/migrations/165_meeting_flows.sql`,
+or Emails opens. Since 218 each meeting type has its own six, and Pick a time stays one per workspace
+(`docs/email-workflows-plan.md`) (`src/lib/workflows/meetingFlows.ts`, `supabase/migrations/165_meeting_flows.sql`,
 `src/components/app/workflows/meetingSetup.ts`):
 
 | Workflow | Trigger | Steps |

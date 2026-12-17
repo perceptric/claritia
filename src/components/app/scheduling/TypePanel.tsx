@@ -13,7 +13,7 @@ import { anyoneOn, count, MEMBER, Members } from "@/lib/words";
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_AVAILABILITY, DEFAULT_SETTINGS, type Availability, type Location, type TypeSettings } from "@/lib/meetings/types";
 import type { Queue } from "@/lib/router/types";
-import { AlignLeft, Bell, Bolt, CalendarIcon, Card, Check, Clock, Copy, Eye, Hourglass, Link as LinkIcon, ListIcon, MapPin, PhoneCall, Plus, Users, X } from "../../Icons";
+import { AlignLeft, Bolt, Branch, CalendarIcon, Card, Check, Clock, Copy, Eye, Hourglass, Link as LinkIcon, ListIcon, MapPin, PhoneCall, Plus, Users, X } from "../../Icons";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
 import { Select } from "../Select";
@@ -34,6 +34,7 @@ import { Arrow } from "../forms/parts";
 import { bookingBase } from "@/lib/meetings/handles";
 import { ShareMeeting, type Pane as SharePane } from "./ShareMeeting";
 import { toast } from "../Toaster";
+import { typeFlows, TypeWorkflows } from "./TypeWorkflows";
 
 export type HostStatus = { cal: boolean; out: { from: string; to: string }[] };
 export type Named = { user_id: string; name: string } & Availability;
@@ -111,6 +112,7 @@ function hoursOf(user: string | undefined, schedule: string | undefined, d: Pane
 }
 
 export function TypePanel({
+  sb,
   session,
   ws,
   role,
@@ -121,7 +123,7 @@ export function TypePanel({
   onClose,
   onSaved,
   onDuplicate,
-}: Pick<ViewProps, "session" | "ws" | "role" | "navigate"> & {
+}: Pick<ViewProps, "sb" | "session" | "ws" | "role" | "navigate"> & {
   row: TypeRow | null;
   /** The draft a new type starts from. */
   start: Draft;
@@ -192,6 +194,9 @@ export function TypePanel({
       if (isNew) {
         setLeaveGuard(null);
         navigate("scheduling", `types/${r.id}`);
+        // Its own meeting workflows, made now (218); the next open of Workflows makes them if this fails.
+        const made = await typeFlows(sb, ws.id, r.id).catch(() => []);
+        if (made.length) toast({ text: `${sent.name || "Meeting type"} is ready, with ${made.length} workflows`, action: { label: "Open", run: () => navigate("workflows") } });
       }
     } catch (e) {
       setError(errorText(e));
@@ -554,16 +559,14 @@ export function TypePanel({
           ) : null}
         </PanelSection>
 
-        <PanelSection icon={<Bell />} title="Notifications" summary={s.noShowFollowUp !== false ? "Confirmation, no-show follow-up" : "Confirmation"} open={open === "notify"} onToggle={() => toggle("notify")} locked={isLocked("noShowFollowUp")}>
-          <span className="flex items-center gap-2.5 text-[12.5px] text-ink">
-            <span className="flex-1">Confirmation email</span>
-            <Badge>Always on</Badge>
-          </span>
-          <span className="flex items-center gap-2.5 text-[12.5px] text-ink">
-            <span className="flex-1">No-show follow-up</span>
-            <Toggle label="No-show follow-up" on={s.noShowFollowUp !== false} disabled={isLocked("noShowFollowUp")} onChange={(v) => setS("noShowFollowUp", v)} />
-          </span>
-          <TextLink onClick={() => navigate("workflows")}>Reminders</TextLink>
+        <PanelSection icon={<Branch />} title="Workflows" summary="Confirmation, reminders, follow-ups" open={open === "notify"} onToggle={() => toggle("notify")}>
+          {row ? <TypeWorkflows sb={sb} ws={ws.id} type={row.id} navigate={navigate} /> : <span className="text-[12.5px] text-muted">Made when you save.</span>}
+          {s.noShowFollowUp === false ? (
+            <span className="flex items-center gap-2.5 text-[12.5px] text-ink">
+              <span className="flex-1">No-show follow-up</span>
+              <Toggle label="No-show follow-up" on={false} disabled={isLocked("noShowFollowUp")} onChange={(v) => setS("noShowFollowUp", v)} />
+            </span>
+          ) : null}
         </PanelSection>
 
         <PanelSection icon={<Check />} title="On successful booking" summary={confirmationWords(s.confirmation)} open={open === "confirm"} onToggle={() => toggle("confirm")} locked={isLocked("confirmation")}>

@@ -92,8 +92,8 @@ test("fallbacks: quoted, with &quot; from the editor, a bar inside quotes, a mis
   assert.deepEqual(usedData('{{order}}', '{{event.order}} {{name | "x"}}'), ["order", "name"]);
 });
 
-test("old Transactional addresses open Email › Campaigns", () => {
+test("old Transactional addresses open Workflows", () => {
   const id = "6f1c2a4e-0b7d-4a31-9d55-1d2c7f0a9e10";
   for (const old of [`transactional/logs/${id}`, "transactional/requests", "transactional/approve/Ab3_x-Ab3_x-Ab3_x-Ab3_x-Ab3"])
-    assert.deepEqual(resolveRoute("emails", old), { route: "emails", id: "campaigns" }, old);
+    assert.deepEqual(resolveRoute("emails", old), { route: "emails", id: "automations" }, old);
 });

@@ -1,7 +1,7 @@
 import { isReady } from "./emails/audienceWords.ts";
 import { isUuid } from "./uuid.ts";
 // The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): Chat at the top, then Marketing:
-// Audiences, Email (Campaigns, Performance), Workflows, Forms, Scheduling (each meeting page), Landing pages and Ads,
+// Audiences, Emails (Workflows, Performance; docs/email-workflows-plan.md), Forms, Scheduling (each meeting page), Landing pages and Ads,
 // with Apps and Settings at the very bottom. Each item is a route and a page,
 // with its own address; the pages have no tab rows. The app opens on Forms. Old addresses keep working: they forward
 // to their new page, and the removed CRM, Enrichment, Scoring and Visitors open Forms.
@@ -15,7 +15,7 @@ export const GROUPS: { key: GroupKey }[] = [{ key: "top" }, { key: "main" }, { k
 export const MAIN_LABEL = "Marketing";
 
 export type NavSection = "social" | "meetings" | "emails";
-export const SECTION_LABEL: Record<NavSection, string> = { social: "Social", meetings: "Scheduling", emails: "Email" };
+export const SECTION_LABEL: Record<NavSection, string> = { social: "Social", meetings: "Scheduling", emails: "Emails" };
 
 export type NavItem = {
   /** Unique, for keys and the command bar. */
@@ -51,9 +51,10 @@ export const NAV: NavItem[] = [
   pageItem("social", "social", "analytics", "Analytics"),
   pageItem("social", "social", "accounts", "Accounts"),
   mainPage("audiences", "emails", "audiences", "Audiences"),
-  pageItem("emails", "emails", "campaigns", "Emails"),
+  // Emails (docs/email-workflows-plan.md): every email lives in a workflow, and a one-time send is a workflow of one
+  // email, so Workflows is the one list of them; its old Campaigns page and canvas addresses still open.
+  pageItem("emails", "emails", "automations", "Workflows"),
   pageItem("emails", "emails", "analytics", "Performance"),
-  mainPage("workflows", "emails", "automations", "Workflows"),
   item("main", "forms", "Forms"),
   pageItem("meetings", "scheduling", "types", "Meeting types"),
   pageItem("meetings", "scheduling", "upcoming", "Upcoming"),
@@ -69,9 +70,9 @@ export const NAV: NavItem[] = [
 const ROUTES = new Set<string>([...NAV.map((n) => n.route), "meetings", "routing"]);
 
 export const defaultRoute: Route = "emails";
-/** Where the app opens: Email › Campaigns. Unknown and removed addresses open it too. */
-export const START = { route: "emails" as Route, id: "campaigns" };
-export const START_PATH = "/emails/campaigns";
+/** Where the app opens: Emails › Workflows. */
+export const START = { route: "emails" as Route, id: "automations" };
+export const START_PATH = "/emails/automations";
 
 /**
  * The sidebar item an address belongs to: the route and its page. One meeting lights Upcoming, a routing page lights
@@ -90,8 +91,8 @@ export function activeItem(route: Route, id = ""): NavItem | null {
   }
   if (route === "emails") {
     const p = emailsPage(id);
-    // A workflow's emails (wf:<id>) and the System emails open on the canvas but belong to Workflows.
-    if (p.page === "campaigns" && p.group && (p.group.startsWith("wf:") || p.group === "system")) return find("emails", "automations");
+    // One-time sends, their canvas and every workflow's emails are part of Workflows.
+    if (p.page === "campaigns") return find("emails", "automations");
     return find("emails", p.page);
   }
   return NAV.find((n) => n.route === route) ?? null;
@@ -254,8 +255,7 @@ export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?
     const tab = (CAMPAIGN_TABS as readonly string[]).includes(c) ? (c as CampaignTab) : undefined;
     return { page: "campaigns", id: tab ? `campaigns/${b}/${tab}` : `campaigns/${b}`, open: b, ...(tab ? { tab } : {}) };
   }
-  // Email › Campaigns: every one-off email, as groups or a list (docs/conversion-layout-plan.md Part 3).
-  if (raw === "campaigns" && !b) return { page: "campaigns", id: "campaigns" };
+  // One-time sends live in Workflows now (docs/email-workflows-plan.md): the old Campaigns list opens there.
   if (raw === "performance") return { page: "analytics", id: "analytics" };
   const a = ({ journeys: "automations" } as Record<string, string>)[raw] ?? raw;
   if (a === "automations" || a === "audiences" || a === "analytics") return { page: a, id: a };
@@ -318,7 +318,7 @@ const MOVED: Record<string, { route: Route; id?: string; keepId?: boolean }> = {
 
 /** Reports' old pages, now inside the sections they're about. */
 const REPORTS: Record<string, { route: Route; id: string }> = {
-  "": { route: "emails", id: "campaigns" },
+  "": { route: "emails", id: "automations" },
   reps: { route: "forms", id: "" },
   speed: { route: "scheduling", id: "upcoming" },
   forms: { route: "forms", id: "" },

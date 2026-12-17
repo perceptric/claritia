@@ -7,7 +7,7 @@ import { readEmailDoc } from "../design/email/doc.ts";
 import { compileWithKit, type KitRow } from "../design/email/server.ts";
 import { MERGE } from "../workflows/merge.ts";
 import { addToCalendar, fmtDay, fmtRange, fmtShort, fmtWhen, names, type MailParts, type MeetingView, type TimesView } from "./emails.ts";
-import { keyOn, type FlowState } from "../workflows/meetingFlows.ts";
+import { flowsFor, keyOn, type FlowState } from "../workflows/meetingFlows.ts";
 import { HTML_FIELDS, isSystemKey, SYSTEM_FIELDS, SYSTEM_META, type SystemField, type SystemKey } from "./systemEmails.ts";
 
 /** A workspace's System emails as meeting_system_emails gives them, with its brand kits. */
@@ -29,8 +29,13 @@ export function readSystemSet(raw: unknown): SystemSet | null {
     .map((e) => ({ key: String(e.key), subject: typeof e.subject === "string" ? e.subject : "", preheader: typeof e.preheader === "string" ? e.preheader : "", doc: e.doc, off: e.off === true }));
   const flows = (Array.isArray(r.flows) ? r.flows : [])
     .filter((f): f is Record<string, unknown> => !!f && typeof f === "object" && typeof (f as { kind?: unknown }).kind === "string")
-    .map((f) => ({ kind: String(f.kind), status: String(f.status ?? ""), body: f.body }));
+    .map((f) => ({ kind: String(f.kind), status: String(f.status ?? ""), body: f.body, type: typeof f.type === "string" ? f.type : null }));
   return { emails, kits: (Array.isArray(r.kits) ? r.kits : []) as KitRow[], flows };
+}
+
+/** The set as it counts for one meeting: its meeting type's own workflows first (218, flowsFor). */
+export function forType(set: SystemSet | null, typeId: string | null | undefined): SystemSet | null {
+  return set ? { ...set, flows: flowsFor(set.flows, typeId) } : null;
 }
 
 /**

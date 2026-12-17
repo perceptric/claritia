@@ -104,8 +104,23 @@ export function reminderMinutes(body: Pick<Body, "steps">): number[] {
   return [...new Set(out)].sort((a, b) => b - a);
 }
 
-/** A meeting workflow as the worker reads it: its kind, status and live body. */
-export type FlowState = { kind: string; status: string; body: unknown };
+/** A meeting workflow as the worker reads it: its kind, status and live body, and its meeting type (218; null for the workspace's own). */
+export type FlowState = { kind: string; status: string; body: unknown; type?: string | null };
+
+/** The kinds each meeting type has its own copy of (218); Pick a time stays one per workspace. */
+export const TYPE_FLOW_KINDS: readonly MeetingFlowKind[] = ["confirmed", "reminders", "moved", "canceled", "after", "no_show"];
+
+/**
+ * The meeting workflows that count for one meeting (218): for each kind, the meeting type's own copy when it has one,
+ * else the workspace's own. Other types' copies never count. With no type (or before 218, when no flow has a type),
+ * the workspace's own.
+ */
+export function flowsFor(flows: FlowState[] | null | undefined, typeId: string | null | undefined): FlowState[] | undefined {
+  if (!flows) return undefined;
+  const own = typeId ? flows.filter((f) => f.type === typeId) : [];
+  const shared = flows.filter((f) => !f.type && !own.some((o) => o.kind === f.kind));
+  return [...own, ...shared];
+}
 
 const bodyOf = (raw: unknown): Pick<Body, "steps"> => (raw && typeof raw === "object" && Array.isArray((raw as { steps?: unknown }).steps) ? (raw as Body) : { steps: [] });
 

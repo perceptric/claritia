@@ -24,12 +24,12 @@ test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, 
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Emails", "Performance", "Workflows", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Landing pages", "Ads", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Landing pages", "Ads", "Apps", "Settings"]);
   assert.deepEqual(by("top"), ["Chat"]);
   assert.deepEqual(NAV.filter((n) => n.section === "meetings").map((n) => n.page), SCHEDULING_TABS.map((t) => t.value), "every Scheduling page is an item");
-  // Every page of the emails route is an item: Email's five, then Workflows and Audiences on their own.
-  assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).sort());
-  assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.label), ["Emails", "Performance"]);
+  // Every page of the emails route but Campaigns is an item: one-time sends live in Workflows (docs/email-workflows-plan.md).
+  assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).filter((v) => v !== "campaigns").sort());
+  assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.label), ["Workflows", "Performance"]);
   assert.deepEqual(by("settings"), ["Apps", "Settings"]);
   // Social is a section of its own (docs/social-plan.md); its accounts moved there from Campaigns.
   assert.deepEqual(NAV.filter((n) => n.section === "social").map((n) => n.page), ["", "posts", "inbox", "analytics", "accounts"]);
@@ -49,7 +49,7 @@ test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, 
   assert.deepEqual(resolveRoute("chat", ""), { route: "chat", id: "" });
   // The CRM, Enrichment, Scoring, Segments and Visitors are gone: their addresses open Email › Campaigns.
   for (const gone of ["companies", "opportunities", "objects", "enrichment", "scoring", "segments", "visitors", "signals", "leads", "people", "accounts"])
-    assert.deepEqual(resolveRoute(gone, "11111111-1111-4111-8111-111111111111"), { route: "emails", id: "campaigns" }, gone);
+    assert.deepEqual(resolveRoute(gone, "11111111-1111-4111-8111-111111111111"), { route: "emails", id: "automations" }, gone);
   assert.equal(defaultRoute, "emails");
   assert.equal(new Set(NAV.map((n) => `${n.route}/${n.page}`)).size, NAV.length, "one item per page");
   assert.equal(new Set(NAV.map((n) => n.key)).size, NAV.length, "keys are unique");
@@ -75,14 +75,14 @@ test("old addresses open their new home", () => {
   assert.deepEqual(resolveRoute("emails", "nope"), { route: "emails", id: "automations" });
   assert.deepEqual(resolveRoute("emails", "campaigns/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "campaigns/11111111-1111-4111-8111-111111111111" });
   assert.deepEqual(resolveRoute("emails", "campaigns/nope"), { route: "emails", id: "automations" });
-  assert.deepEqual(resolveRoute("emails", "campaigns"), { route: "emails", id: "campaigns" }, "Email › Campaigns");
+  assert.deepEqual(resolveRoute("emails", "campaigns"), { route: "emails", id: "automations" }, "one-time sends live in Workflows");
   assert.deepEqual(resolveRoute("emails", "performance"), { route: "emails", id: "analytics" });
   assert.deepEqual(resolveRoute("emails", "campaigns/group/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "campaigns/group/11111111-1111-4111-8111-111111111111" });
   assert.deepEqual(resolveRoute("emails", "campaigns/group/nope"), { route: "emails", id: "automations" });
   assert.deepEqual(resolveRoute("emails", "campaigns/group/ungrouped"), { route: "emails", id: "campaigns/group/ungrouped" }, "Ungrouped is a canvas too");
   assert.deepEqual(resolveRoute("emails", "journeys/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "automations/11111111-1111-4111-8111-111111111111" });
   // Reports moved into their sections.
-  assert.deepEqual(resolveRoute("reports", ""), { route: "emails", id: "campaigns" });
+  assert.deepEqual(resolveRoute("reports", ""), { route: "emails", id: "automations" });
   assert.deepEqual(resolveRoute("reports", "reps"), { route: "forms", id: "" });
   assert.deepEqual(resolveRoute("reports", "speed"), { route: "scheduling", id: "upcoming" });
   assert.deepEqual(resolveRoute("reports", "forms"), { route: "forms", id: "" });
@@ -153,7 +153,7 @@ test("Inbound's old addresses open their new home", () => {
 });
 
 test("the testing screens, Home and unknown addresses open Email › Campaigns, where the app starts", () => {
-  for (const old of ["tests", "blocks", "map", "runs", "environments", "schedules", "approvals", "insights", "home", "nope", ""]) assert.deepEqual(resolveRoute(old, "x"), { route: "emails", id: "campaigns" });
+  for (const old of ["tests", "blocks", "map", "runs", "environments", "schedules", "approvals", "insights", "home", "nope", ""]) assert.deepEqual(resolveRoute(old, "x"), { route: "emails", id: "automations" });
 });
 
 test("current addresses keep their record", () => {
@@ -217,11 +217,11 @@ test("every page lights its one sidebar item", () => {
   assert.equal(activeItem("scheduling", "availability/team")?.label, "Availability");
   assert.equal(activeItem("scheduling", "links")?.label, "Links and polls");
   assert.equal(activeItem("emails", "")?.label, "Workflows", "the old Emails address opens Workflows");
-  assert.equal(activeItem("emails", "campaigns/group/11111111-1111-4111-8111-111111111111")?.label, "Emails", "a group of campaigns lights Campaigns");
+  assert.equal(activeItem("emails", "campaigns/group/11111111-1111-4111-8111-111111111111")?.label, "Workflows", "a group of one-time sends lights Workflows");
   assert.equal(activeItem("emails", "campaigns/group/wf:11111111-1111-4111-8111-111111111111")?.label, "Workflows", "a workflow's emails light Workflows");
   assert.equal(activeItem("emails", "campaigns/group/system")?.label, "Workflows", "the meeting emails light Workflows");
-  assert.equal(activeItem("emails", "campaigns/11111111-1111-4111-8111-111111111111")?.label, "Emails");
-  assert.equal(activeItem("emails", "campaigns")?.label, "Emails");
+  assert.equal(activeItem("emails", "campaigns/11111111-1111-4111-8111-111111111111")?.label, "Workflows", "a one-time send lights Workflows");
+  assert.equal(activeItem("emails", "campaigns")?.label, "Workflows");
   assert.equal(activeItem("chat")?.label, "Chat");
   assert.equal(activeItem("pages", "11111111-1111-4111-8111-111111111111")?.label, "Landing pages");
   assert.equal(activeItem("pages", "sites")?.label, "Landing pages", "Publishing lights Landing pages");
@@ -248,9 +248,9 @@ test("Analytics is an Email page, and Newsletters, Transactional and Email › B
   assert.deepEqual(resolveRoute("analytics", ""), { route: "emails", id: "analytics" });
   assert.equal(activeItem("emails", "analytics")?.label, "Performance");
   const id = "11111111-1111-4111-8111-111111111111";
-  // Newsletters and Transactional were removed: their old addresses open Email › Campaigns.
+  // Newsletters and Transactional were removed: their old addresses open Workflows.
   for (const old of ["newsletters", `newsletters/${id}`, `newsletters/${id}/posts`, `newsletters/${id}/write/${id}`, "transactional", "transactional/logs", `transactional/${id}`])
-    assert.deepEqual(resolveRoute("emails", old), { route: "emails", id: "campaigns" }, old);
+    assert.deepEqual(resolveRoute("emails", old), { route: "emails", id: "automations" }, old);
   // Email › Brand was removed: its old addresses open Settings › Brand.
   for (const old of ["brand", "brand/snippets"]) assert.deepEqual(resolveRoute("emails", old), { route: "settings", id: "brand" }, old);
   assert.ok(!NAV.some((n) => ["Newsletters", "Transactional", "Brand"].includes(n.label)), "no Newsletters, Transactional or Brand item");
