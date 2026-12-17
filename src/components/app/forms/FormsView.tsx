@@ -668,6 +668,7 @@ function PublishDialog({ checks, live, onClose, onPublish, onGo, error }: { chec
       <ErrorNote message={error} />
       <div className="mt-[4px] flex justify-end gap-[8px]">
         <button type="button" className={GHOST} onClick={onClose}>
+          <Ic n="x" />
           Cancel
         </button>
         <button

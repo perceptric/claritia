@@ -611,6 +611,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
               <div className={`${CARD} flex flex-col items-center gap-[8px] px-[16px] py-[48px] text-center`}>
                 <p className="text-[14px] font-medium text-ink">No matches</p>
                 <button type="button" className={GHOST} onClick={clear}>
+                  <Ic n="x" />
                   Clear
                 </button>
               </div>

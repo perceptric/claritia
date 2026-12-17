@@ -13,6 +13,7 @@
 // ↑ and ↓ follow reading order, Tab goes to siblings, Alt+Shift+↑ and ↓ move, ⌘D duplicates, Delete removes, ⌘Z and
 // ⇧⌘Z undo and redo in that email. Changes show in the frame at once and save 800 ms after the last one.
 
+import { MenuIcon } from "../../actionIcons";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { boundsOf, dropSlot, firstView, nearView, rowLayout, snapWidth, toolbarSpot, toScreen, toWorld, type Box, type Camera, type Size } from "@/lib/canvas/view";
@@ -1960,8 +1961,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   historyGo("undo");
                   setUndoNote("");
                 }}
-                className="rounded-full px-2.5 py-1 hover:bg-brand-hover"
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 hover:bg-brand-hover"
               >
+                <Undo size={12} />
                 Undo
               </button>
             </div>
@@ -2063,7 +2065,10 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   }}
                   className={`flex min-h-8 items-center justify-between gap-3 rounded-md px-2.5 py-1 text-left text-[13px] hover:bg-hover disabled:pointer-events-none disabled:opacity-40 ${i.danger ? "text-rose" : "text-ink"}`}
                 >
-                  <span className="min-w-0 break-words">{i.label}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <MenuIcon label={i.label} danger={i.danger} />
+                    <span className="min-w-0 break-words">{i.label}</span>
+                  </span>
                   {i.hint ? <span className="shrink-0 text-[11.5px] text-faint">{i.hint}</span> : null}
                 </button>
               </div>

@@ -585,6 +585,7 @@ function DocPane({ sb, session, ws, formId, dests, failed, reload, patchDests, s
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
+          <Ic n="trash" />
           Remove
         </button>
       ) : null}
@@ -699,6 +700,7 @@ function FilesPane({ sb, session, ws, form, formId, dests, failed, reload, patch
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
+          <Ic n="trash" />
           Remove
         </button>
       ) : null}
@@ -772,6 +774,7 @@ function EventPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
+          <Ic n="trash" />
           Remove
         </button>
       ) : null}
@@ -866,6 +869,7 @@ function AlertPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
+          <Ic n="trash" />
           Remove
         </button>
       ) : null}
@@ -1189,6 +1193,7 @@ function WebhookPane({ sb, session, ws, formId, reload, patchDests, dests, hooks
                 await quick((ds) => ds.filter((x) => x.id !== h.id), async () => must(await sb.rpc("form_destination_delete", { p_id: h.id })));
               }}
             >
+              <Ic n="trash" />
               Remove
             </button>
           </div>

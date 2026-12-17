@@ -172,6 +172,7 @@ function LinkPane({ sb, session, ws, role, navigate, form, row, apply }: Props) 
               {busy ? "Saving" : "Save"}
             </button>
             <button type="button" className={GHOST_SM} disabled={busy} onClick={stop}>
+              <Ic n="x" />
               Cancel
             </button>
           </>

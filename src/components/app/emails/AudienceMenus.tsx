@@ -3,6 +3,7 @@
 // Audiences' menus: the … beside an open list or segment, + Filter (Tag is), a button that opens a menu (New and Add
 // people), and the rows they hold.
 
+import { MenuIcon } from "../actionIcons";
 import { useState } from "react";
 import { ChevronDown, Hash, MoreHorizontal, Plus } from "../../Icons";
 import { Popover } from "../FilterBar";
@@ -39,7 +40,7 @@ export function ButtonMenu({ label, icon, items, variant = "primary" }: { label:
           <div role="menu" aria-label={label} className="flex flex-col p-1">
             {rows.map((it) => (
               <MenuRow key={it.label} danger={it.danger} onClick={() => (setAnchor(null), it.run())}>
-                {it.icon ? <span className="flex shrink-0 text-muted">{it.icon}</span> : null}
+                {it.icon ? <span className="flex shrink-0 text-muted">{it.icon}</span> : <MenuIcon label={it.label} danger={it.danger} />}
                 {it.label}
               </MenuRow>
             ))}
@@ -63,6 +64,7 @@ export function MoreMenu({ label, items }: { label: string; items: MenuItem[] })
           <div role="menu" aria-label={label} className="flex flex-col p-1">
             {items.map((it) => (
               <MenuRow key={it.label} danger={it.danger} onClick={() => (setAnchor(null), it.run())}>
+                {it.icon ? <span className="flex shrink-0 text-muted">{it.icon}</span> : <MenuIcon label={it.label} danger={it.danger} />}
                 {it.label}
               </MenuRow>
             ))}

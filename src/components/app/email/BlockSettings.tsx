@@ -10,7 +10,7 @@ import { cleanHtml } from "@/lib/design/email/html";
 import { findEl, setColumns, setSettings, updateBlock, updateSection } from "@/lib/design/email/ops";
 import { cancelEdit, deleteComponent, detach, finishEdit, lockComponent, saveAsComponent, setProp as setUseProp, startEdit, componentUseOf } from "@/lib/design/email/components";
 import type { DesignSystem } from "@/lib/design/model";
-import { Plus, Trash } from "../../Icons";
+import { Plus, Save, Trash, X } from "../../Icons";
 import { askConfirm, askText, tell } from "../Dialogs";
 import { Select } from "../Select";
 import { ImagePicker, type AssetCtx } from "./ImagePicker";
@@ -62,10 +62,12 @@ export function BlockSettings({
   const bar = editing ? (
     <Group title={`Changing ${editing.name}`} first>
       <div className="flex gap-1.5">
-        <button type="button" onClick={() => onEdit(finishEdit({ system, doc }, f.section.id))} className="press h-7 rounded-sm bg-ink px-3 text-[12px] font-medium text-paper">
+        <button type="button" onClick={() => onEdit(finishEdit({ system, doc }, f.section.id))} className="press inline-flex h-7 items-center gap-1.5 rounded-sm bg-ink px-3 text-[12px] font-medium text-paper">
+          <Save size={12} />
           Save to component
         </button>
-        <button type="button" onClick={() => onChange(cancelEdit(doc, system, f.section.id))} className="press h-7 rounded-sm border border-line-strong px-3 text-[12px] text-ink hover:border-ink">
+        <button type="button" onClick={() => onChange(cancelEdit(doc, system, f.section.id))} className="press inline-flex h-7 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-[12px] text-ink hover:border-ink">
+          <X size={12} />
           Cancel
         </button>
       </div>
@@ -93,8 +95,9 @@ export function BlockSettings({
               if ("error" in r) return void tell(r.error);
               onEdit(r);
             }}
-            className="press h-7 self-start rounded-sm border border-line-strong px-3 text-[12px] text-ink hover:border-ink"
+            className="press inline-flex h-7 items-center gap-1.5 self-start rounded-sm border border-line-strong px-3 text-[12px] text-ink hover:border-ink"
           >
+            <Save size={12} />
             Save as component
           </button>
         </Group>
@@ -143,8 +146,9 @@ function UseForm({
               if (!(await askConfirm(`Delete ${comp.name}?`, { body: "Emails using it keep their copy.", ok: "Delete", danger: true }))) return;
               onEdit(deleteComponent({ system, doc }, comp.id));
             }}
-            className="press h-7 rounded-sm border border-line-strong px-3 text-[12px] text-rose hover:border-rose"
+            className="press inline-flex h-7 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-[12px] text-rose hover:border-rose"
           >
+            <Trash size={12} />
             Delete
           </button>
         </div>

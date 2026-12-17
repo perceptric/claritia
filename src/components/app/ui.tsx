@@ -1,5 +1,6 @@
 "use client";
 
+import { actionGlyph, plainText } from "./actionIcons";
 import { Drawing, type DrawingKind } from "./Drawing";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { Component, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -534,7 +535,24 @@ export function Loading() {
   );
 }
 
-export function Button({ variant = "primary", size = "md", className = "", busy = false, children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "plain" | "danger"; size?: "sm" | "md"; /** Working: a spinner before the label, and no second click. */ busy?: boolean }) {
+export function Button({
+  variant = "primary",
+  size = "md",
+  className = "",
+  busy = false,
+  icon,
+  children,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: "primary" | "ghost" | "plain" | "danger";
+  size?: "sm" | "md";
+  /** Working: a spinner in place of the icon, and no second click. */
+  busy?: boolean;
+  /** The icon before the label. Left out, a label made only of words gets its action's icon (actionIcons.tsx); false for none. */
+  icon?: React.ReactNode | false;
+}) {
+  const iconSize = size === "sm" ? 13 : 14;
+  const lead = icon === undefined ? actionGlyph(plainText(children), iconSize) : icon || null;
   const look =
     variant === "primary"
       ? "bg-brand text-on-brand shadow-primary hover:bg-brand-hover"
@@ -550,7 +568,7 @@ export function Button({ variant = "primary", size = "md", className = "", busy 
       aria-busy={busy || undefined}
       className={`press inline-flex max-w-full min-w-0 items-center justify-center gap-1.5 rounded-sm font-medium whitespace-nowrap transition-[background-color,box-shadow,transform] duration-[150ms] disabled:pointer-events-none ${busy ? "cursor-progress" : "disabled:opacity-45"} ${size === "sm" ? "h-7 px-3 text-[12.5px]" : "h-8 px-3.5 text-[13px]"} ${look} ${className}`}
     >
-      {busy ? <Spinner size={size === "sm" ? 12 : 14} /> : null}
+      {busy ? <Spinner size={size === "sm" ? 12 : 14} /> : lead}
       {children}
     </button>
   );

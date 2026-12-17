@@ -3,6 +3,7 @@
 // Numbers first (docs/app-structure.md Part 2.2): three or four numbers in one strip, each a big number and one
 // sentence under it. Numbers count up on load (slow, ease-out) and show at once under reduced motion.
 
+import { MenuIcon } from "./actionIcons";
 import { useEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "../Icons";
 import { Popover } from "./FilterBar";
@@ -134,9 +135,10 @@ export function MoreMenu({ label = "More", items, icon, small = false }: { label
                   setOpen(false);
                   i.run();
                 }}
-                className={`flex h-8 items-center rounded-md px-2.5 text-left text-[13px] hover:bg-hover ${i.danger ? "text-rose" : "text-ink"}`}
+                className={`flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px] break-words hover:bg-hover ${i.danger ? "text-rose" : "text-ink"}`}
               >
-                {i.label}
+                <MenuIcon label={i.label} danger={i.danger} />
+                <span className="min-w-0">{i.label}</span>
               </button>
             ))}
           </div>

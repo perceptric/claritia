@@ -5,6 +5,7 @@
 // shows where it lands; sections only move among sections; Escape cancels). Keys: ↑ and ↓ through rows, ← and → close
 // and open, Enter picks, Alt+Shift+↑ and ↓ move, Delete removes. Right-click or ⋯ for Duplicate, Delete and Hide.
 
+import { MenuIcon } from "../../actionIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KIND_LABEL, type Drop, type Layer, type LayerKind } from "@/lib/design/email/tree";
 import { AlignLeft, Box, ChevronDown, CircleDot, Grid, Layers, ListIcon, Mail, Minus, MoreHorizontal, TypeIcon } from "../../../Icons";
@@ -296,8 +297,9 @@ export function LayerTree({
                   setMenu(null);
                   i.run();
                 }}
-                className={`flex min-h-8 items-center rounded-md px-2.5 text-left text-[13px] hover:bg-hover disabled:pointer-events-none disabled:opacity-40 ${"danger" in i && i.danger ? "text-rose" : "text-ink"}`}
+                className={`flex min-h-8 items-center gap-2 rounded-md px-2.5 text-left text-[13px] hover:bg-hover disabled:pointer-events-none disabled:opacity-40 ${"danger" in i && i.danger ? "text-rose" : "text-ink"}`}
               >
+                <MenuIcon label={i.label} danger={"danger" in i && !!i.danger} />
                 {i.label}
               </button>
             ))}

@@ -766,3 +766,31 @@ export const HomeIcon = (p: P) => (
     <path d="M10 19v-5h4v5" />
   </Svg>
 );
+
+export const ArrowUpRight = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 17L17 7M8 7h9v9" />
+  </Svg>
+);
+
+/** A folder with an arrow into it: Move to folder. */
+export const FolderMove = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+    <path d="M9 13h6M13 11l2 2-2 2" />
+  </Svg>
+);
+
+export const Share = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 3v12M8 7l4-4 4 4" />
+    <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+  </Svg>
+);
+
+export const Save = (p: P) => (
+  <Svg {...p}>
+    <path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+    <path d="M7 3v5h8M7 21v-7h10v7" />
+  </Svg>
+);

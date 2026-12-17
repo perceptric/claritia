@@ -5,7 +5,7 @@
 // The QR code is drawn here, in the browser, so the link never goes to another service.
 
 import { useEffect, useState } from "react";
-import { Download, Link as LinkIcon } from "../../Icons";
+import { Download, Grid, Link as LinkIcon, Mail } from "../../Icons";
 import { copyText } from "../CopyButton";
 import { Popover } from "../FilterBar";
 import { Button, ErrorNote, errorText, IconButton } from "../ui";
@@ -47,12 +47,13 @@ export function ShareMenu({ get, name, onError }: { get: () => Promise<string>; 
           <div role="menu" className="flex flex-col p-1">
             {(
               [
-                ["copy", "Copy link"],
-                ["qr", "QR code"],
-                ["sig", "Email signature"],
+                ["copy", "Copy link", LinkIcon],
+                ["qr", "QR code", Grid],
+                ["sig", "Email signature", Mail],
               ] as const
-            ).map(([k, label]) => (
-              <button key={k} type="button" role="menuitem" onClick={() => void run(k)} className="flex h-8 items-center rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover">
+            ).map(([k, label, Icon]) => (
+              <button key={k} type="button" role="menuitem" onClick={() => void run(k)} className="flex h-8 items-center gap-2 rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover">
+                <Icon size={14} className="text-muted" />
                 {label}
               </button>
             ))}

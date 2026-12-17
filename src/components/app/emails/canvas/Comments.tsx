@@ -5,7 +5,7 @@
 // and the box for a new comment. The page places them; these only draw them.
 
 import { useState } from "react";
-import { Message } from "../../../Icons";
+import { Message, Trash } from "../../../Icons";
 import { Button, timeAgo } from "../../ui";
 
 export type CommentRow = { id: string; email_id: string; element_id: string | null; thread_id: string; author: string; body: string; created_at: string; resolved_at: string | null };
@@ -102,7 +102,8 @@ export function ThreadCard({ comments, me, owner, onReply, onResolve, onDelete }
               <span className="font-medium text-ink">{c.author === me ? "You" : "Teammate"}</span>
               <span className="text-faint">{timeAgo(c.created_at)}</span>
               {c.author === me || owner ? (
-                <button type="button" onClick={() => onDelete(c)} className="ml-auto text-muted hover:text-rose">
+                <button type="button" onClick={() => onDelete(c)} className="ml-auto inline-flex items-center gap-1 text-muted hover:text-rose">
+                  <Trash size={12} />
                   Delete
                 </button>
               ) : null}

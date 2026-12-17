@@ -223,10 +223,12 @@ try {
   if (shots) await hm.screenshot({ path: `${shots}/workflows-type.png` });
   await hm.locator('[data-item="s:dddddddd-0000-4000-8000-000000000001"]').getByRole("button", { name: "Spring launch options" }).click();
   const menuText = await hm.getByRole("menu").innerText();
+  if (shots) await hm.screenshot({ path: `${shots}/workflows-menu.png` });
   check(["Open", "Rename", "Duplicate", "Move to folder", "Send a test"].every((m) => menuText.includes(m)) && !menuText.includes("Delete"), `a sent one-time send's menu (${menuText.replace(/\s+/g, " / ")})`);
   await hm.keyboard.press("Escape");
   await hm.locator('[data-item="w:bbbbbbbb-0000-4000-8000-000000000009"]').getByRole("checkbox").click();
   const picked = (await hm.getByRole("toolbar", { name: "Picked" }).innerText()).replace(/\s+/g, " ");
+  if (shots) await hm.screenshot({ path: `${shots}/workflows-picked.png` });
   check(picked.includes("1 picked") && picked.includes("Move") && picked.includes("Duplicate") && picked.includes("Delete"), `picking rows shows Move, Duplicate and Delete (${picked})`);
   await hm.getByRole("toolbar", { name: "Picked" }).getByRole("button", { name: "Clear" }).click().catch(() => undefined);
   await hm.getByRole("button", { name: "New workflow" }).click();
