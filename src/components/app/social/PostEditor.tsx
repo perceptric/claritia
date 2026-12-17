@@ -6,14 +6,14 @@
 
 import { useState } from "react";
 import { postTitle, type Post, type PostChannel, type PostPiece, type PostsView } from "@/lib/social/shape";
-import { Plus, Trash } from "../../Icons";
+import { Pencil, Plus, Trash } from "../../Icons";
 import { AiTag } from "../Ai";
 import { askConfirm } from "../Dialogs";
 import { DatePick } from "../DatePick";
 import { Select } from "../Select";
 import { toast } from "../Toaster";
 import { Avatar, Button, ErrorNote, errorText, getJson, IconButton, invalidate, Loading, must, Page, postJson, Tabs, useQuery, type ViewProps } from "../ui";
-import { clock, ConnectBar, dayName, noAccounts, isoOf, isPostsKey, localParts, PostStatusTag, takeDay, TIMES, useAccounts } from "./parts";
+import { clock, dayName, NoAccounts, noAccounts, isoOf, isPostsKey, localParts, PostStatusTag, takeDay, TIMES, useAccounts } from "./parts";
 
 type Loaded = { post: Post | null; channels: PostChannel[]; piece: PostPiece | null; slot: string | null; plans: { id: string; name: string }[] };
 const DAY_MS = 86_400_000;
@@ -34,7 +34,14 @@ export function PostEditor(props: ViewProps & { postId: string }) {
     const [one, p] = await Promise.all([getJson<{ post: Post; channels: PostChannel[]; piece: PostPiece | null }>(session, `/api/social/posts?workspaceId=${ws.id}&id=${postId}`), plans]);
     return { ...one, slot: null, plans: must(p) as Loaded["plans"] };
   });
+  const accounts = useAccounts(props);
   const back = { label: "Social", onClick: () => props.navigate("social") };
+  if (isNew && noAccounts(accounts))
+    return (
+      <Page title="New post" trail={[back]}>
+        <NoAccounts q={accounts} navigate={props.navigate} icon={<Pencil size={20} />} title="No account to post as" />
+      </Page>
+    );
   if (q.error) return <Page title="Post" trail={[back]}><ErrorNote message={errorText(q.error)} onRetry={q.reload} /></Page>;
   if (!q.data) return <Page title="Post" trail={[back]}><Loading /></Page>;
   return <Editor key={`${postId}:${q.data.post?.text ?? ""}:${q.data.post?.publish_at ?? ""}`} {...props} data={q.data} back={back} reload={q.reload} />;
@@ -43,7 +50,6 @@ export function PostEditor(props: ViewProps & { postId: string }) {
 function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { data: Loaded; back: { label: string; onClick: () => void }; reload: () => void }) {
   const { post, channels, piece, slot, plans } = data;
   const [picked] = useState(() => (post ? null : takeDay()));
-  const accounts = useAccounts({ session, ws });
   const start = post?.publish_at ?? picked ?? null;
   const [ids, setIds] = useState<string[]>(post ? post.channels.map((c) => c.channel_id) : channels.filter((c) => c.status === "active").slice(0, 1).map((c) => c.id));
   const [text, setText] = useState(post?.text ?? "");
@@ -133,7 +139,6 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
       }
     >
       <div className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-6 pb-16">
-        <ConnectBar q={accounts} navigate={navigate} />
         {post?.status === "failed" ? (
           <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-rose-wash px-4 py-3 text-[13px] text-rose">
             <span className="min-w-0 flex-1 break-words">{post.channels.map((c) => c.error).find(Boolean) ?? "It didn't go out."}</span>
@@ -242,10 +247,10 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
             ) : null}
             <Select ariaLabel="Campaign" value={plan} onChange={setPlan} options={planOptions} disabled={!!piece} down />
             <span className="flex-1" />
-            <Button variant="ghost" busy={busy === "draft"} disabled={!!busy || noAccounts(accounts)} onClick={() => void save("draft")}>
+            <Button variant="ghost" busy={busy === "draft"} disabled={!!busy} onClick={() => void save("draft")}>
               Save draft
             </Button>
-            <Button variant={noAccounts(accounts) ? "ghost" : "primary"} busy={busy === "schedule"} disabled={!!busy || noAccounts(accounts)} onClick={() => void save("schedule")}>
+            <Button busy={busy === "schedule"} disabled={!!busy} onClick={() => void save("schedule")}>
               Schedule
             </Button>
           </div>

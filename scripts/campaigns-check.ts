@@ -340,10 +340,11 @@ try {
   empty = true;
   const bare: [string, string][] = [["calendar", "/social"], ["posts", "/social/posts"], ["inbox", "/social/inbox"], ["analytics", "/social/analytics"], ["post", "/social/post/new"]];
   await inOrder(bare, ([name, path]) =>
-    everyView(`social-none-${name}`, "No social accounts yet.", async () => {
+    everyView(`social-none-${name}`, "Connect an account to start.", async () => {
       check((await page.getByRole("button", { name: "Connect an account" }).count()) === 1, `${name} offers to connect an account`);
       check((await page.getByRole("button", { name: "New post" }).count()) === 0, `${name} hides New post with no accounts`);
       check((await page.getByText("Post to every network from one calendar").count()) === 0, `${name} shows its own screen`);
+      check((await page.getByText("Reach").count()) + (await page.getByRole("tab").count()) === 0, `${name} shows no data or tabs`);
     }, path),
   );
 } catch (e) {

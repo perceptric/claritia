@@ -5,11 +5,11 @@
 
 import { useEffect, useState } from "react";
 import { addDays, approvable, dayKey, parseDay, postTitle, weekDays, weekStart, type Post, type PostsView } from "@/lib/social/shape";
-import { ArrowLeft, ArrowRight, Plus } from "../../Icons";
+import { ArrowLeft, ArrowRight, CalendarIcon, Plus } from "../../Icons";
 import { AiMark, AiTag } from "../Ai";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, IconButton, invalidate, Loading, Page, postJson, type ViewProps } from "../ui";
-import { Account, clock, ConnectBar, isPostsKey, noAccounts, pickDay, PostStatusTag, useAccounts, usePosts } from "./parts";
+import { Account, clock, isPostsKey, NoAccounts, noAccounts, pickDay, PostStatusTag, useAccounts, usePosts } from "./parts";
 
 const WEEK = 7;
 const MONTH_DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
@@ -65,36 +65,39 @@ export function CalendarPage(props: ViewProps) {
         )
       }
     >
-      <div className="flex min-w-0 flex-col gap-4 pb-16">
-        <ConnectBar q={accounts} navigate={navigate} />
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <IconButton label="Last week" onClick={() => setStart(addDays(start, -WEEK))}>
-            <ArrowLeft size={15} />
-          </IconButton>
-          <IconButton label="Next week" onClick={() => setStart(addDays(start, WEEK))}>
-            <ArrowRight size={15} />
-          </IconButton>
-          <h2 className="text-[15px] font-semibold text-ink tabular-nums">{range}</h2>
-          <Button size="sm" variant="ghost" onClick={() => setStart(weekStart(new Date()))}>
-            Today
-          </Button>
-        </div>
-        <ErrorNote message={error || (q.error ? errorText(q.error) : "")} onClose={() => setError("")} onRetry={q.error ? q.reload : undefined} />
-        {waiting.length ? (
-          <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-rest">
-            <AiMark size={16} />
-            <span className="min-w-0 flex-1 text-[13px] text-ink">{waiting.length === 1 ? "1 draft waits for your OK." : `${waiting.length} drafts wait for your OK.`}</span>
-            <Button size="sm" variant="ghost" onClick={() => navigate("social", `post/${waiting[0]!.id}`)}>
-              Review one by one
-            </Button>
-            <Button size="sm" busy={busy} onClick={() => void approve(waiting)}>
-              {waiting.length === 1 ? "Approve" : `Approve all ${waiting.length}`}
+      {none ? (
+        <NoAccounts q={accounts} navigate={navigate} icon={<CalendarIcon size={20} />} title="Nothing on the calendar yet" />
+      ) : (
+        <div className="flex min-w-0 flex-col gap-4 pb-16">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <IconButton label="Last week" onClick={() => setStart(addDays(start, -WEEK))}>
+              <ArrowLeft size={15} />
+            </IconButton>
+            <IconButton label="Next week" onClick={() => setStart(addDays(start, WEEK))}>
+              <ArrowRight size={15} />
+            </IconButton>
+            <h2 className="text-[15px] font-semibold text-ink tabular-nums">{range}</h2>
+            <Button size="sm" variant="ghost" onClick={() => setStart(weekStart(new Date()))}>
+              Today
             </Button>
           </div>
-        ) : null}
-        {q.data ? <Week start={start} view={q.data} open={(p) => navigate("social", `post/${p.id}`)} add={none ? null : newPost} /> : null}
-        {!q.data && !q.error ? <Loading /> : null}
-      </div>
+          <ErrorNote message={error || (q.error ? errorText(q.error) : "")} onClose={() => setError("")} onRetry={q.error ? q.reload : undefined} />
+          {waiting.length ? (
+            <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-rest">
+              <AiMark size={16} />
+              <span className="min-w-0 flex-1 text-[13px] text-ink">{waiting.length === 1 ? "1 draft waits for your OK." : `${waiting.length} drafts wait for your OK.`}</span>
+              <Button size="sm" variant="ghost" onClick={() => navigate("social", `post/${waiting[0]!.id}`)}>
+                Review one by one
+              </Button>
+              <Button size="sm" busy={busy} onClick={() => void approve(waiting)}>
+                {waiting.length === 1 ? "Approve" : `Approve all ${waiting.length}`}
+              </Button>
+            </div>
+          ) : null}
+          {q.data ? <Week start={start} view={q.data} open={(p) => navigate("social", `post/${p.id}`)} add={newPost} /> : null}
+          {!q.data && !q.error ? <Loading /> : null}
+        </div>
+      )}
     </Page>
   );
 }

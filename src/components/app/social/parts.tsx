@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { POST_STATUS_LABEL, type PostChannel, type PostStatus, type PostsView, type SocialView } from "@/lib/social/shape";
 import { useTiaChat } from "../AgentBar";
-import { Badge, Button, getJson, useQuery, type ViewProps } from "../ui";
+import { Badge, Button, Empty, getJson, useQuery, type ViewProps } from "../ui";
 import { socialKey } from "./AccountsPage";
 
 export const postsKey = (ws: string, from: string, to: string) => `social-posts:${ws}:${from}:${to}`;
@@ -28,19 +28,23 @@ export function useAccounts({ session, ws }: Pick<ViewProps, "session" | "ws">) 
 /** True once the accounts are loaded and there are none. */
 export const noAccounts = (q: ReturnType<typeof useAccounts>) => !!q.data && q.data.channels.length === 0;
 
-/** The line on top of a Social page while no account is connected. */
-export function ConnectBar({ q, navigate }: { q: ReturnType<typeof useAccounts>; navigate: ViewProps["navigate"] }) {
-  if (!noAccounts(q)) return null;
-  const on = q.data!.on;
+/** A Social page while no account is connected: its icon, what will show here, and the way to connect one. */
+export function NoAccounts({ q, navigate, icon, title }: { q: ReturnType<typeof useAccounts>; navigate: ViewProps["navigate"]; icon: React.ReactNode; title: string }) {
+  const on = q.data?.on ?? true;
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-rest">
-      <span className="min-w-0 flex-1 text-[13px] text-ink">{on ? "No social accounts yet." : "Social isn't set up on this server yet."}</span>
-      {on ? (
-        <Button size="sm" onClick={() => navigate("social", "accounts")}>
-          Connect an account
-        </Button>
-      ) : null}
-    </div>
+    <Empty
+      icon={icon}
+      title={title}
+      action={
+        on ? (
+          <Button size="sm" onClick={() => navigate("social", "accounts")}>
+            Connect an account
+          </Button>
+        ) : null
+      }
+    >
+      {on ? "Connect an account to start." : "Social isn't set up on this server yet."}
+    </Empty>
   );
 }
 

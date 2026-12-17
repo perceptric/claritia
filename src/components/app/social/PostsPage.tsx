@@ -5,12 +5,12 @@
 
 import { useState } from "react";
 import { inTab, POST_TABS, postTitle, type Post, type PostTab } from "@/lib/social/shape";
-import { Plus } from "../../Icons";
+import { ListIcon, Plus } from "../../Icons";
 import { AiTag } from "../Ai";
 import { Select } from "../Select";
 import { toast } from "../Toaster";
-import { Button, ErrorNote, errorText, invalidate, Loading, Page, postJson, Tabs, Td, Th, type ViewProps } from "../ui";
-import { Account, ConnectBar, isPostsKey, noAccounts, PostStatusTag, useAccounts, usePosts, when } from "./parts";
+import { Button, Empty, ErrorNote, errorText, invalidate, Loading, Page, postJson, Tabs, Td, Th, type ViewProps } from "../ui";
+import { Account, isPostsKey, NoAccounts, noAccounts, PostStatusTag, useAccounts, usePosts, when } from "./parts";
 
 const DAY_MS = 86_400_000;
 const SPAN_DAYS = 60;
@@ -53,6 +53,7 @@ export function PostsPage(props: ViewProps) {
     if (q.error) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
     if (!q.data) return <Loading />;
     const { channels, posts, pieces } = q.data;
+    if (!posts.some((p) => p.status !== "deleted")) return <Empty icon={<ListIcon size={20} />} title="No posts yet" />;
     const chans = new Map(channels.map((c) => [c.id, c]));
     const filtered = posts.filter(
       (p) =>
@@ -149,10 +150,7 @@ export function PostsPage(props: ViewProps) {
         )
       }
     >
-      <div className="flex min-w-0 flex-col gap-4 pb-16">
-        <ConnectBar q={accounts} navigate={navigate} />
-        {body()}
-      </div>
+      {noAccounts(accounts) ? <NoAccounts q={accounts} navigate={navigate} icon={<ListIcon size={20} />} title="No posts yet" /> : <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>}
     </Page>
   );
 }

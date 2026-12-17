@@ -6,11 +6,11 @@
 
 import { useState } from "react";
 import type { InboxItem, InboxThread, InboxThreadView, InboxView } from "@/lib/social/shape";
-import { Check, Send } from "../../Icons";
+import { Check, Inbox as InboxIcon, Send } from "../../Icons";
 import { AiMark } from "../Ai";
 import { toast } from "../Toaster";
-import { Avatar, Button, ErrorNote, errorText, getJson, invalidate, Loading, Page, postJson, Tabs, timeAgo, useQuery, type ViewProps } from "../ui";
-import { Account, ConnectBar, useAccounts } from "./parts";
+import { Avatar, Button, Empty, ErrorNote, errorText, getJson, invalidate, Loading, Page, postJson, Tabs, timeAgo, useQuery, type ViewProps } from "../ui";
+import { Account, NoAccounts, noAccounts, useAccounts } from "./parts";
 
 type Status = "open" | "done";
 const inboxKey = (ws: string) => (k: string) => k.startsWith(`social-inbox:${ws}`);
@@ -55,7 +55,7 @@ export function InboxPage({ session, ws, navigate }: ViewProps) {
             {shown ? <Conversation key={shown.key} session={session} ws={ws.id} thread={shown} account={<Account c={chans.get(shown.channel_id)} />} /> : null}
           </div>
         ) : (
-          <p className="text-[13px] text-muted">{status === "open" ? "Nothing to answer." : "Nothing here yet."}</p>
+          <Empty icon={<InboxIcon size={20} />} title={status === "open" ? "Nothing to answer" : "Nothing here yet"} />
         )}
       </>
     );
@@ -63,10 +63,7 @@ export function InboxPage({ session, ws, navigate }: ViewProps) {
 
   return (
     <Page title="Inbox">
-      <div className="flex min-w-0 flex-col gap-4 pb-16">
-        <ConnectBar q={accounts} navigate={navigate} />
-        {body()}
-      </div>
+      {noAccounts(accounts) ? <NoAccounts q={accounts} navigate={navigate} icon={<InboxIcon size={20} />} title="No comments or messages yet" /> : <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>}
     </Page>
   );
 }

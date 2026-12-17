@@ -7,8 +7,9 @@
 import { useState } from "react";
 import { INSIGHT_DAYS, type Insights } from "@/lib/social/shape";
 import { SubscriberChart } from "../emails/SubscriberChart";
-import { ErrorNote, errorText, getJson, Loading, Page, Segmented, Td, Th, useQuery, type ViewProps } from "../ui";
-import { ConnectBar, useAccounts } from "./parts";
+import { BarChart } from "../../Icons";
+import { Empty, ErrorNote, errorText, getJson, Loading, Page, Segmented, Td, Th, useQuery, type ViewProps } from "../ui";
+import { NoAccounts, noAccounts, useAccounts } from "./parts";
 
 type Days = Insights["days"];
 const DAY_MS = 86_400_000;
@@ -48,6 +49,7 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
     if (q.error) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
     if (!q.data) return <Loading />;
     const { current: c, previous: p, signups, best_times, top_posts } = q.data;
+    if (!c.posts && !p.posts && !signups.total && !signups.previous) return <Empty icon={<BarChart size={20} />} title="No numbers yet" />;
     const kpis = [
       { label: "Reach", value: nf(c.reach), delta: change(c.reach, p.reach) },
       { label: "Engagements", value: nf(c.engagements), delta: change(c.engagements, p.engagements) },
@@ -139,11 +141,8 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
   };
 
   return (
-    <Page title="Analytics" well actions={<Segmented size="sm" label="Period" value={String(days)} onChange={(v) => setDays(Number(v) as Days)} options={INSIGHT_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))} />}>
-      <div className="flex min-w-0 flex-col gap-4 pb-16">
-        <ConnectBar q={accounts} navigate={navigate} />
-        {body()}
-      </div>
+    <Page title="Analytics" well actions={noAccounts(accounts) ? null : <Segmented size="sm" label="Period" value={String(days)} onChange={(v) => setDays(Number(v) as Days)} options={INSIGHT_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))} />}>
+      {noAccounts(accounts) ? <NoAccounts q={accounts} navigate={navigate} icon={<BarChart size={20} />} title="No numbers yet" /> : <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>}
     </Page>
   );
 }
