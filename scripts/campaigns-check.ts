@@ -106,13 +106,17 @@ const V1_POSTS = [
   { id: "post_3", status: "failed", text: "Why your dashboard and your bank account disagree.", publish_at: soon(-30), media_ids: [], thread: [], channels: [{ channel_id: "ch_2", status: "failed", error: "X signed out. Reconnect @acme." }] },
 ];
 const V1_ITEM = { id: "msg_1", channel_id: "ch_1", thread_id: "urn:li:1", kind: "comment", author_name: "Priya N.", author_handle: null, author_avatar_url: null, url: null, text: "Will the replay be up for people in APAC?", created_at: soon(-1), from_us: false, liked: false, hidden: false, status: "open" };
+/** Set once the checks move on to a workspace with no accounts. */
+let empty = false;
 const v1 = (path: string, method: string): unknown => {
-  if (path === "/channels") return { channels: V1_CHANNELS };
-  if (path.startsWith("/posts?")) return { posts: V1_POSTS };
+  if (path === "/channels") return { channels: empty ? [] : V1_CHANNELS };
+  if (path.startsWith("/posts?")) return { posts: empty ? [] : V1_POSTS };
   if (path === `/posts/${POST_ID}` && method === "GET") return { post: V1_POSTS[0] };
   if (path === "/queue") return { publish_at: soon(5) };
+  if (path.startsWith("/analytics") && empty) return { analytics: { current: { posts: 0, reach: 0, engagements: 0, engagement_rate: 0, posts_with_results: 0 }, previous: { posts: 0, reach: 0, engagements: 0, engagement_rate: 0, posts_with_results: 0 }, best_times: [], top_posts: [] } };
   if (path.startsWith("/analytics")) return { analytics: { current: { posts: 12, reach: 18420, engagements: 760, engagement_rate: 0.041, posts_with_results: 10 }, previous: { posts: 9, reach: 15100, engagements: 610, engagement_rate: 0.04, posts_with_results: 8 }, best_times: [{ weekday: "Tue", hour: 9 }], top_posts: [{ id: "post_9", channel_id: "ch_1", published_at: soon(-48), text: "We turned off paid social for 2 weeks. Here's what happened.", url: null, engagements: 412, engagement_rate: 0.068 }] } };
   if (path.startsWith("/inbox/thread")) return { post: { text: "We turned off paid social for 2 weeks.", url: null }, items: [V1_ITEM] };
+  if (path.startsWith("/inbox?") && empty) return { threads: [], open_count: 0, errors: {} };
   if (path.startsWith("/inbox?")) return { threads: [{ channel_id: "ch_1", thread_id: "urn:li:1", last: V1_ITEM, count: 1, open_count: 1 }], open_count: 1, errors: {} };
   return null;
 };
@@ -127,6 +131,7 @@ const partner = createServer((req, res) => {
   const path = (req.url ?? "").replace("/api/partner", "");
   partnerHits.push(`${req.method} ${path}`);
   if (path === "/networks") return send({ networks: [{ id: "linkedin", name: "LinkedIn", kind: "profile" }, { id: "x", name: "X", kind: "profile" }, { id: "instagram", name: "Instagram", kind: "profile" }] });
+  if (path === "/brands/brand_1" && empty) return send({ id: "brand_1", status: "active", channels: [] });
   if (path === "/brands/brand_1") return send({ id: "brand_1", status: "active", channels: [{ id: "ch_1", network: "LinkedIn", name: "Acme", status: "active" }, { id: "ch_2", network: "X", name: "@acme", status: "reconnect" }] });
   if (path === "/brands/brand_1/connect/start") return send({ url: `${base}/social/accounts?cb_status=pick&network=instagram&pick=tok_1` });
   if (path === "/connect/pick/tok_1" && req.method === "GET") return send({ network: "instagram", options: [{ id: "ig_1", name: "acme.studio" }, { id: "ig_2", name: "acme.events" }] });
@@ -330,6 +335,17 @@ try {
     check((await page.getByText("18,420").count()) === 1, "the reach shows");
     check((await page.getByText("Tue 9:00").count()) === 1, "the best time shows");
   }, "/social/analytics");
+
+  // No accounts: each page still shows itself, under one line to connect an account.
+  empty = true;
+  const bare: [string, string][] = [["calendar", "/social"], ["posts", "/social/posts"], ["inbox", "/social/inbox"], ["analytics", "/social/analytics"], ["post", "/social/post/new"]];
+  await inOrder(bare, ([name, path]) =>
+    everyView(`social-none-${name}`, "No social accounts yet.", async () => {
+      check((await page.getByRole("button", { name: "Connect an account" }).count()) === 1, `${name} offers to connect an account`);
+      check((await page.getByRole("button", { name: "New post" }).count()) === 0, `${name} hides New post with no accounts`);
+      check((await page.getByText("Post to every network from one calendar").count()) === 0, `${name} shows its own screen`);
+    }, path),
+  );
 } catch (e) {
   check(false, `the check ran: ${(e as Error).message}`);
 } finally {

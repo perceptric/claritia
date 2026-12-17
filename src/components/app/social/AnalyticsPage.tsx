@@ -8,6 +8,7 @@ import { useState } from "react";
 import { INSIGHT_DAYS, type Insights } from "@/lib/social/shape";
 import { SubscriberChart } from "../emails/SubscriberChart";
 import { ErrorNote, errorText, getJson, Loading, Page, Segmented, Td, Th, useQuery, type ViewProps } from "../ui";
+import { ConnectBar, useAccounts } from "./parts";
 
 type Days = Insights["days"];
 const DAY_MS = 86_400_000;
@@ -38,7 +39,8 @@ function daily(days: number, byDay: { day: string; n: number }[]) {
 /** "Tue 9:00". */
 const slotWords = (t: { weekday: string; hour: number }) => `${t.weekday} ${t.hour}:00`;
 
-export function AnalyticsPage({ session, ws }: ViewProps) {
+export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
+  const accounts = useAccounts({ session, ws });
   const [days, setDays] = useState<Days>(DEFAULT_DAYS);
   const q = useQuery(`social-insights:${ws.id}:${days}`, () => getJson<Insights>(session, `/api/social/insights?workspaceId=${ws.id}&days=${days}`));
 
@@ -138,7 +140,10 @@ export function AnalyticsPage({ session, ws }: ViewProps) {
 
   return (
     <Page title="Analytics" well actions={<Segmented size="sm" label="Period" value={String(days)} onChange={(v) => setDays(Number(v) as Days)} options={INSIGHT_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))} />}>
-      <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>
+      <div className="flex min-w-0 flex-col gap-4 pb-16">
+        <ConnectBar q={accounts} navigate={navigate} />
+        {body()}
+      </div>
     </Page>
   );
 }

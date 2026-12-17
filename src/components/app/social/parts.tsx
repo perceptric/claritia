@@ -4,9 +4,10 @@
 // account's name with its network, a post's status tag, and Tia's chat for the page.
 
 import { useState } from "react";
-import { POST_STATUS_LABEL, type PostChannel, type PostStatus, type PostsView } from "@/lib/social/shape";
+import { POST_STATUS_LABEL, type PostChannel, type PostStatus, type PostsView, type SocialView } from "@/lib/social/shape";
 import { useTiaChat } from "../AgentBar";
-import { Badge, getJson, useQuery, type ViewProps } from "../ui";
+import { Badge, Button, getJson, useQuery, type ViewProps } from "../ui";
+import { socialKey } from "./AccountsPage";
 
 export const postsKey = (ws: string, from: string, to: string) => `social-posts:${ws}:${from}:${to}`;
 export const isPostsKey = (ws: string) => (k: string) => k.startsWith(`social-posts:${ws}:`);
@@ -18,6 +19,29 @@ export function usePosts({ session, ws }: Pick<ViewProps, "session" | "ws">, fro
   const f = from.toISOString();
   const t = to.toISOString();
   return useQuery(postsKey(ws.id, f, t), () => getJson<PostsView>(session, `/api/social/posts?workspaceId=${ws.id}&from=${encodeURIComponent(f)}&to=${encodeURIComponent(t)}`));
+}
+
+/** The workspace's accounts, the same query Accounts uses. */
+export function useAccounts({ session, ws }: Pick<ViewProps, "session" | "ws">) {
+  return useQuery(socialKey(ws.id), () => getJson<SocialView>(session, `/api/social?workspaceId=${ws.id}`));
+}
+/** True once the accounts are loaded and there are none. */
+export const noAccounts = (q: ReturnType<typeof useAccounts>) => !!q.data && q.data.channels.length === 0;
+
+/** The line on top of a Social page while no account is connected. */
+export function ConnectBar({ q, navigate }: { q: ReturnType<typeof useAccounts>; navigate: ViewProps["navigate"] }) {
+  if (!noAccounts(q)) return null;
+  const on = q.data!.on;
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-rest">
+      <span className="min-w-0 flex-1 text-[13px] text-ink">{on ? "No social accounts yet." : "Social isn't set up on this server yet."}</span>
+      {on ? (
+        <Button size="sm" onClick={() => navigate("social", "accounts")}>
+          Connect an account
+        </Button>
+      ) : null}
+    </div>
+  );
 }
 
 type Tone = "gray" | "green" | "amber" | "red" | "sky";

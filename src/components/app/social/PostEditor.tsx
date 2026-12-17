@@ -13,7 +13,7 @@ import { DatePick } from "../DatePick";
 import { Select } from "../Select";
 import { toast } from "../Toaster";
 import { Avatar, Button, ErrorNote, errorText, getJson, IconButton, invalidate, Loading, must, Page, postJson, Tabs, useQuery, type ViewProps } from "../ui";
-import { clock, dayName, isoOf, isPostsKey, localParts, PostStatusTag, takeDay, TIMES } from "./parts";
+import { clock, ConnectBar, dayName, noAccounts, isoOf, isPostsKey, localParts, PostStatusTag, takeDay, TIMES, useAccounts } from "./parts";
 
 type Loaded = { post: Post | null; channels: PostChannel[]; piece: PostPiece | null; slot: string | null; plans: { id: string; name: string }[] };
 const DAY_MS = 86_400_000;
@@ -43,6 +43,7 @@ export function PostEditor(props: ViewProps & { postId: string }) {
 function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { data: Loaded; back: { label: string; onClick: () => void }; reload: () => void }) {
   const { post, channels, piece, slot, plans } = data;
   const [picked] = useState(() => (post ? null : takeDay()));
+  const accounts = useAccounts({ session, ws });
   const start = post?.publish_at ?? picked ?? null;
   const [ids, setIds] = useState<string[]>(post ? post.channels.map((c) => c.channel_id) : channels.filter((c) => c.status === "active").slice(0, 1).map((c) => c.id));
   const [text, setText] = useState(post?.text ?? "");
@@ -132,6 +133,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
       }
     >
       <div className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-6 pb-16">
+        <ConnectBar q={accounts} navigate={navigate} />
         {post?.status === "failed" ? (
           <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-rose-wash px-4 py-3 text-[13px] text-rose">
             <span className="min-w-0 flex-1 break-words">{post.channels.map((c) => c.error).find(Boolean) ?? "It didn't go out."}</span>
@@ -240,10 +242,10 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
             ) : null}
             <Select ariaLabel="Campaign" value={plan} onChange={setPlan} options={planOptions} disabled={!!piece} down />
             <span className="flex-1" />
-            <Button variant="ghost" busy={busy === "draft"} disabled={!!busy} onClick={() => void save("draft")}>
+            <Button variant="ghost" busy={busy === "draft"} disabled={!!busy || noAccounts(accounts)} onClick={() => void save("draft")}>
               Save draft
             </Button>
-            <Button busy={busy === "schedule"} disabled={!!busy} onClick={() => void save("schedule")}>
+            <Button variant={noAccounts(accounts) ? "ghost" : "primary"} busy={busy === "schedule"} disabled={!!busy || noAccounts(accounts)} onClick={() => void save("schedule")}>
               Schedule
             </Button>
           </div>

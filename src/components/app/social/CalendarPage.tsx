@@ -9,7 +9,7 @@ import { ArrowLeft, ArrowRight, Plus } from "../../Icons";
 import { AiMark, AiTag } from "../Ai";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, IconButton, invalidate, Loading, Page, postJson, type ViewProps } from "../ui";
-import { Account, clock, isPostsKey, pickDay, PostStatusTag, usePosts } from "./parts";
+import { Account, clock, ConnectBar, isPostsKey, noAccounts, pickDay, PostStatusTag, useAccounts, usePosts } from "./parts";
 
 const WEEK = 7;
 const MONTH_DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
@@ -21,6 +21,8 @@ export function CalendarPage(props: ViewProps) {
   const [start, setStart] = useState(weekFromAddress);
   const end = addDays(start, WEEK);
   const q = usePosts(props, start, end);
+  const accounts = useAccounts(props);
+  const none = noAccounts(accounts);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -55,13 +57,16 @@ export function CalendarPage(props: ViewProps) {
     <Page
       title="Calendar"
       actions={
-        <Button size="sm" variant={waiting.length ? "ghost" : "primary"} onClick={() => newPost(null)}>
-          <Plus size={14} />
-          New post
-        </Button>
+        none ? null : (
+          <Button size="sm" variant={waiting.length ? "ghost" : "primary"} onClick={() => newPost(null)}>
+            <Plus size={14} />
+            New post
+          </Button>
+        )
       }
     >
       <div className="flex min-w-0 flex-col gap-4 pb-16">
+        <ConnectBar q={accounts} navigate={navigate} />
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <IconButton label="Last week" onClick={() => setStart(addDays(start, -WEEK))}>
             <ArrowLeft size={15} />
@@ -87,14 +92,14 @@ export function CalendarPage(props: ViewProps) {
             </Button>
           </div>
         ) : null}
-        {q.data ? <Week start={start} view={q.data} open={(p) => navigate("social", `post/${p.id}`)} add={newPost} /> : null}
+        {q.data ? <Week start={start} view={q.data} open={(p) => navigate("social", `post/${p.id}`)} add={none ? null : newPost} /> : null}
         {!q.data && !q.error ? <Loading /> : null}
       </div>
     </Page>
   );
 }
 
-function Week({ start, view, open, add }: { start: Date; view: PostsView; open: (p: Post) => void; add: (at: string | null) => void }) {
+function Week({ start, view, open, add }: { start: Date; view: PostsView; open: (p: Post) => void; add: ((at: string | null) => void) | null }) {
   const chans = new Map(view.channels.map((c) => [c.id, c]));
   const today = dayKey(new Date());
   const byDay = view.posts.reduce<Record<string, Post[]>>((acc, p) => {
@@ -119,13 +124,13 @@ function Week({ start, view, open, add }: { start: Date; view: PostsView; open: 
               {posts.map((p) => (
                 <PostCard key={p.id} post={p} account={p.channels.map((c) => chans.get(c.channel_id)).find(Boolean)} more={p.channels.length - 1} piece={view.pieces[p.id]} open={() => open(p)} />
               ))}
-              {slotDay === k ? (
+              {add && slotDay === k ? (
                 <button type="button" onClick={() => add(view.slot)} className="press flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[12px] text-muted shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-hover hover:text-ink focus-visible:shadow-focus">
                   <Plus size={12} className="shrink-0" />
                   <span className="min-w-0 break-words">Free {clock(view.slot)}</span>
                 </button>
               ) : null}
-              {past ? null : (
+              {past || !add ? null : (
                 <button type="button" aria-label={`New post on ${d.toLocaleDateString([], { weekday: "long" })}`} onClick={() => add(`${k}T09:00`)} className="press mt-auto flex h-7 items-center justify-center rounded-md text-faint hover:bg-hover hover:text-ink focus-visible:shadow-focus">
                   <Plus size={13} />
                 </button>

@@ -10,12 +10,13 @@ import { Check, Send } from "../../Icons";
 import { AiMark } from "../Ai";
 import { toast } from "../Toaster";
 import { Avatar, Button, ErrorNote, errorText, getJson, invalidate, Loading, Page, postJson, Tabs, timeAgo, useQuery, type ViewProps } from "../ui";
-import { Account } from "./parts";
+import { Account, ConnectBar, useAccounts } from "./parts";
 
 type Status = "open" | "done";
 const inboxKey = (ws: string) => (k: string) => k.startsWith(`social-inbox:${ws}`);
 
-export function InboxPage({ session, ws }: ViewProps) {
+export function InboxPage({ session, ws, navigate }: ViewProps) {
+  const accounts = useAccounts({ session, ws });
   const [status, setStatus] = useState<Status>("open");
   const q = useQuery(`social-inbox:${ws.id}:${status}`, () => getJson<InboxView>(session, `/api/social/inbox?workspaceId=${ws.id}&status=${status}`));
   const [open, setOpen] = useState<InboxThread | null>(null);
@@ -62,7 +63,10 @@ export function InboxPage({ session, ws }: ViewProps) {
 
   return (
     <Page title="Inbox">
-      <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>
+      <div className="flex min-w-0 flex-col gap-4 pb-16">
+        <ConnectBar q={accounts} navigate={navigate} />
+        {body()}
+      </div>
     </Page>
   );
 }

@@ -10,7 +10,7 @@ import { AiTag } from "../Ai";
 import { Select } from "../Select";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, invalidate, Loading, Page, postJson, Tabs, Td, Th, type ViewProps } from "../ui";
-import { Account, isPostsKey, PostStatusTag, usePosts, when } from "./parts";
+import { Account, ConnectBar, isPostsKey, noAccounts, PostStatusTag, useAccounts, usePosts, when } from "./parts";
 
 const DAY_MS = 86_400_000;
 const SPAN_DAYS = 60;
@@ -23,6 +23,7 @@ const MADE_BY = [
 
 export function PostsPage(props: ViewProps) {
   const { session, ws, navigate } = props;
+  const accounts = useAccounts(props);
   const [range] = useState(() => {
     const now = Date.now();
     return { from: new Date(now - SPAN_DAYS * DAY_MS), to: new Date(now + SPAN_DAYS * DAY_MS) };
@@ -140,13 +141,18 @@ export function PostsPage(props: ViewProps) {
     <Page
       title="Posts"
       actions={
-        <Button size="sm" onClick={() => navigate("social", "post/new")}>
-          <Plus size={14} />
-          New post
-        </Button>
+        noAccounts(accounts) ? null : (
+          <Button size="sm" onClick={() => navigate("social", "post/new")}>
+            <Plus size={14} />
+            New post
+          </Button>
+        )
       }
     >
-      <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>
+      <div className="flex min-w-0 flex-col gap-4 pb-16">
+        <ConnectBar q={accounts} navigate={navigate} />
+        {body()}
+      </div>
     </Page>
   );
 }
