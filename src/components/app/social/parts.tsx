@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { POST_STATUS_LABEL, type PostChannel, type PostStatus, type PostsView, type SocialView } from "@/lib/social/shape";
 import { useTiaChat } from "../AgentBar";
+import type { DrawingKind } from "../Drawing";
 import { Badge, Button, Empty, getJson, useQuery, type ViewProps } from "../ui";
 import { socialKey } from "./AccountsPage";
 
@@ -28,12 +29,13 @@ export function useAccounts({ session, ws }: Pick<ViewProps, "session" | "ws">) 
 /** True once the accounts are loaded and there are none. */
 export const noAccounts = (q: ReturnType<typeof useAccounts>) => !!q.data && q.data.channels.length === 0;
 
-/** A Social page while no account is connected: its icon, what will show here, and the way to connect one. */
-export function NoAccounts({ q, navigate, icon, title }: { q: ReturnType<typeof useAccounts>; navigate: ViewProps["navigate"]; icon: React.ReactNode; title: string }) {
+/** A Social page while no account is connected: its drawing, what will show here, and the way to connect one. */
+export function NoAccounts({ q, navigate, drawing, title }: { q: ReturnType<typeof useAccounts>; navigate: ViewProps["navigate"]; drawing: DrawingKind; title: string }) {
   const on = q.data?.on ?? true;
   return (
     <Empty
-      icon={icon}
+      drawing={drawing}
+      mini="social"
       title={title}
       action={
         on ? (

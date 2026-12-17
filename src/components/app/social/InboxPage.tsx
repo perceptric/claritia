@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import type { InboxItem, InboxThread, InboxThreadView, InboxView } from "@/lib/social/shape";
-import { Check, Inbox as InboxIcon, Send } from "../../Icons";
+import { Check, Send } from "../../Icons";
 import { AiMark } from "../Ai";
 import { toast } from "../Toaster";
 import { Avatar, Button, Empty, ErrorNote, errorText, getJson, invalidate, Loading, Page, postJson, Tabs, timeAgo, useQuery, type ViewProps } from "../ui";
@@ -55,7 +55,7 @@ export function InboxPage({ session, ws, navigate }: ViewProps) {
             {shown ? <Conversation key={shown.key} session={session} ws={ws.id} thread={shown} account={<Account c={chans.get(shown.channel_id)} />} /> : null}
           </div>
         ) : (
-          <Empty icon={<InboxIcon size={20} />} title={status === "open" ? "Nothing to answer" : "Nothing here yet"} />
+          <Empty drawing="inbox" title={status === "open" ? "Nothing to answer" : "Nothing here yet"} />
         )}
       </>
     );
@@ -63,7 +63,7 @@ export function InboxPage({ session, ws, navigate }: ViewProps) {
 
   return (
     <Page title="Inbox">
-      {noAccounts(accounts) ? <NoAccounts q={accounts} navigate={navigate} icon={<InboxIcon size={20} />} title="No comments or messages yet" /> : <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>}
+      {noAccounts(accounts) ? <NoAccounts q={accounts} navigate={navigate} drawing="inbox" title="No comments or messages yet" /> : <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>}
     </Page>
   );
 }

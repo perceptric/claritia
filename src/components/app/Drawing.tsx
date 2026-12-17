@@ -23,7 +23,12 @@ export type DrawingKind =
   | "target"
   | "records"
   | "apps"
-  | "settings";
+  | "settings"
+  | "social"
+  | "calendar"
+  | "posts"
+  | "inbox"
+  | "write";
 
 const SIGNS: Record<DrawingKind, React.ReactNode> = {
   audience: (
@@ -130,6 +135,44 @@ const SIGNS: Record<DrawingKind, React.ReactNode> = {
       <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
       <circle cx="16" cy="7" r="2" />
       <circle cx="8" cy="17" r="2" />
+    </>
+  ),
+  social: (
+    <>
+      <circle cx="18" cy="5.5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="18.5" r="3" />
+      <path d="m8.7 10.6 6.6-3.7M8.7 13.4l6.6 3.7" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+      <rect x="12" y="13" width="6" height="5" rx="1" />
+    </>
+  ),
+  posts: (
+    <>
+      <rect x="3" y="3" width="18" height="8" rx="1.5" />
+      <circle cx="7" cy="7" r="1.8" />
+      <path d="M11 6h7M11 8.5h4" />
+      <rect x="3" y="13" width="18" height="8" rx="1.5" />
+      <circle cx="7" cy="17" r="1.8" />
+      <path d="M11 16h7M11 18.5h4" />
+    </>
+  ),
+  inbox: (
+    <>
+      <path d="M3 13 5.5 5h13L21 13v6H3z" />
+      <path d="M3 13h5l1.5 2.5h5L16 13h5" />
+    </>
+  ),
+  write: (
+    <>
+      <path d="M4 20.5h7" />
+      <path d="m15.5 4 4.5 4.5L9.5 19l-5.5 1.5L5.5 15z" />
+      <path d="m13.5 6 4.5 4.5" />
     </>
   ),
 };

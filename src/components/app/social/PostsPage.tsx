@@ -5,7 +5,7 @@
 
 import { useState } from "react";
 import { inTab, POST_TABS, postTitle, type Post, type PostTab } from "@/lib/social/shape";
-import { ListIcon, Plus } from "../../Icons";
+import { Plus } from "../../Icons";
 import { AiTag } from "../Ai";
 import { Select } from "../Select";
 import { toast } from "../Toaster";
@@ -53,7 +53,7 @@ export function PostsPage(props: ViewProps) {
     if (q.error) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
     if (!q.data) return <Loading />;
     const { channels, posts, pieces } = q.data;
-    if (!posts.some((p) => p.status !== "deleted")) return <Empty icon={<ListIcon size={20} />} title="No posts yet" />;
+    if (!posts.some((p) => p.status !== "deleted")) return <Empty drawing="posts" title="No posts yet" />;
     const chans = new Map(channels.map((c) => [c.id, c]));
     const filtered = posts.filter(
       (p) =>
@@ -150,7 +150,7 @@ export function PostsPage(props: ViewProps) {
         )
       }
     >
-      {noAccounts(accounts) ? <NoAccounts q={accounts} navigate={navigate} icon={<ListIcon size={20} />} title="No posts yet" /> : <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>}
+      {noAccounts(accounts) ? <NoAccounts q={accounts} navigate={navigate} drawing="posts" title="No posts yet" /> : <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>}
     </Page>
   );
 }

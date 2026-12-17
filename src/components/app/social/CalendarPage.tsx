@@ -5,7 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { addDays, approvable, dayKey, parseDay, postTitle, weekDays, weekStart, type Post, type PostsView } from "@/lib/social/shape";
-import { ArrowLeft, ArrowRight, CalendarIcon, Plus } from "../../Icons";
+import { ArrowLeft, ArrowRight, Plus } from "../../Icons";
 import { AiMark, AiTag } from "../Ai";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, IconButton, invalidate, Loading, Page, postJson, type ViewProps } from "../ui";
@@ -66,7 +66,7 @@ export function CalendarPage(props: ViewProps) {
       }
     >
       {none ? (
-        <NoAccounts q={accounts} navigate={navigate} icon={<CalendarIcon size={20} />} title="Nothing on the calendar yet" />
+        <NoAccounts q={accounts} navigate={navigate} drawing="calendar" title="Nothing on the calendar yet" />
       ) : (
         <div className="flex min-w-0 flex-col gap-4 pb-16">
           <div className="flex min-w-0 flex-wrap items-center gap-2">

@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import { postTitle, type Post, type PostChannel, type PostPiece, type PostsView } from "@/lib/social/shape";
-import { Pencil, Plus, Trash } from "../../Icons";
+import { Plus, Trash } from "../../Icons";
 import { AiTag } from "../Ai";
 import { askConfirm } from "../Dialogs";
 import { DatePick } from "../DatePick";
@@ -39,7 +39,7 @@ export function PostEditor(props: ViewProps & { postId: string }) {
   if (isNew && noAccounts(accounts))
     return (
       <Page title="New post" trail={[back]}>
-        <NoAccounts q={accounts} navigate={props.navigate} icon={<Pencil size={20} />} title="No account to post as" />
+        <NoAccounts q={accounts} navigate={props.navigate} drawing="write" title="No account to post as" />
       </Page>
     );
   if (q.error) return <Page title="Post" trail={[back]}><ErrorNote message={errorText(q.error)} onRetry={q.reload} /></Page>;
