@@ -118,3 +118,29 @@ test("an unknown tool and a failing tool come back as errors Tia can read", asyn
   assert.match(results, /is_error/);
   assert.equal(out.reply, "Here's what I found.");
 });
+
+test("the model picked in the chat box keeps its own cache: switching models asks again", async () => {
+  const { tiaModelOf, CHAT_MODEL } = await import("../src/lib/ai/chatModel.ts");
+  assert.equal(tiaModelOf("claude-opus-5-5"), "claude-opus-5-5");
+  assert.equal(tiaModelOf("claude-haiku-5-5"), "claude-haiku-5-5");
+  assert.equal(tiaModelOf("gpt-5"), CHAT_MODEL);
+  assert.equal(tiaModelOf(undefined), CHAT_MODEL);
+  const m = scripted([reply([text("Hello.")], "end_turn")]);
+  const rpc = memoryRpc();
+  const t = tools();
+  const ask = (modelId?: string) => agentTurn({ ...deps(m.model, "owner", t.list, rpc), modelId }, { message: "Hi", history: [] });
+  await ask();
+  await ask();
+  assert.equal(m.calls(), 1);
+  await ask("claude-opus-5-5");
+  assert.equal(m.calls(), 2);
+});
+
+test("an attached file's words reach Tia with the question", async () => {
+  const m = scripted([reply([text("Got it.")], "end_turn")]);
+  const file = "name,email\n" + "Ana,ana@example.com\n".repeat(400);
+  await agentTurn(deps(m.model, "owner", tools().list), { message: `Who is in this list?\n\nAttached file "list.csv":\n${file}`, history: [] });
+  const sent = m.seen[0]!.at(-1)!.content as string;
+  assert.ok(sent.includes("Ana,ana@example.com"));
+  assert.ok(sent.length > 4000);
+});

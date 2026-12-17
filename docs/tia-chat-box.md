@@ -1,0 +1,44 @@
+# Tia's chat box
+
+One chat box for Tia everywhere she shows: the Chat page, the Ask Tia panel, and the Tia panel on Campaigns and Social (`TiaInput` in `src/components/app/AgentBar.tsx`).
+
+## What it has
+
+- **Type a message...** in a large box with round corners.
+- **Chips on top**: the page Tia is looking at (only a page about one thing, such as a campaign or a form) and an attached file. Each chip has an x to leave it out.
+- **Attach**: one text file (CSV, .txt, .md, .json, .html) up to 1 MB. Tia reads the first 40,000 characters with the question. The chat keeps only the file's name.
+- **Model picker** with Claude's logo: Opus 5.5, Sonnet 5.5 (the default) and Haiku 5.5 (`TIA_MODELS` in `src/lib/ai/chatModel.ts`). The pick is kept on this computer (`claritia:tia-model`) and sent with each message. Each model has its own step cache, so switching asks again.
+- **Mic**: talk and the words land in the box. It uses the browser's own speech (Web Speech API) and shows only where the browser has it.
+- **Send**: a round black button that turns on once there are words.
+
+## Server
+
+`/api/agent` takes `model` and `file`. `tiaModelOf` turns anything unknown into Sonnet 5.5. `claudeChat(model)` sends the server-side fallback only for Opus and Sonnet (Haiku has none).
+
+## Checks
+
+- `tests/agent.test.ts`: the picked model keeps its own cache; an attached file's words reach Tia.
+- `scripts/campaigns-check.ts`: the Chat page shows Attach, Send waits for words, and the model menu lists the three models with Claude's logo, in light and dark at two widths.
+
+## Running cost
+
+No new servers or services. Speech runs in the browser and costs nothing. The cost moves only with the model people pick and the files they attach.
+
+Per message, at about 20,000 tokens in and 1,000 out (prices per million tokens, "check"):
+
+| Model | In / out | One message |
+|---|---|---|
+| Opus 5.5 | $4 / $20 ("check") | about $0.10 |
+| Sonnet 5.5 | $2 / $10 ("check") | about $0.05 |
+| Haiku 5.5 | $0.10 / $0.50 ("check") | about $0.003 |
+
+A full attached file adds about 10,000 tokens: about $0.02 on Sonnet, $0.04 on Opus.
+
+Monthly change, at 300 messages a team, if 1 in 5 messages uses Opus, 1 in 5 uses Haiku and 1 in 20 has a file:
+
+| Stage | Opus extra | Haiku saving | Files | Change |
+|---|---|---|---|---|
+| Beta (50 teams) | +$150 | −$141 | +$15 | about +$24 a month ("check") |
+| Growth (500 teams) | +$1,500 | −$1,410 | +$150 | about +$240 a month ("check") |
+
+If nobody changes the picker, the bill stays the same as today.

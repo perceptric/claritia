@@ -4,5 +4,14 @@
 import type Anthropic from "@anthropic-ai/sdk";
 
 export const CHAT_MODEL = "claude-sonnet-5-5";
+/** The models a person can pick in Tia's chat box, best first. Sonnet is the default. */
+export const TIA_MODELS = [
+  { id: "claude-opus-5-5", name: "Opus 5.5", hint: "Best for plans and long emails" },
+  { id: "claude-sonnet-5-5", name: "Sonnet 5.5", hint: "Fast and smart, for most work" },
+  { id: "claude-haiku-5-5", name: "Haiku 5.5", hint: "Quickest, for short edits" },
+] as const;
+export type TiaModel = (typeof TIA_MODELS)[number]["id"];
+/** A picked model, or the default when it isn't one of Tia's. */
+export const tiaModelOf = (v: unknown): TiaModel => TIA_MODELS.find((m) => m.id === v)?.id ?? CHAT_MODEL;
 /** One chat call: the system prompt, the tools and the messages so far. Tests pass a fake. */
 export type Model = (params: { system: Anthropic.Beta.BetaTextBlockParam[]; tools: Anthropic.Beta.BetaTool[]; messages: Anthropic.Beta.BetaMessageParam[] }) => Promise<Anthropic.Beta.BetaMessage>;

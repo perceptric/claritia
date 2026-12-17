@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import { Check, ChevronDown, ChevronsUpDown } from "../Icons";
 
 /** `hint`: a gray line under the label. `group`: a small heading shown above the first option of each group. */
-export type Option<T extends string | number> = { value: T; label: string; hint?: string; group?: string };
+/** `icon`: drawn before the label (a model's logo). */
+export type Option<T extends string | number> = { value: T; label: string; hint?: string; group?: string; icon?: React.ReactNode };
 
 /**
  * The app's own dropdown, so menus look the same on every computer. The menu opens in a layer above the
@@ -171,6 +172,7 @@ export function Select<T extends string | number>({
                   onClick={() => pickAt(i)}
                   className={`flex cursor-pointer gap-2 rounded-sm px-2.5 ${o.hint ? "items-start py-1.5" : "h-8 items-center whitespace-nowrap"} ${i === active ? "bg-hover" : ""}`}
                 >
+                  {o.icon ? <span className={`flex shrink-0 ${o.hint ? "mt-0.5" : ""}`}>{o.icon}</span> : null}
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="whitespace-nowrap text-ink">{o.label}</span>
                     {o.hint ? <span className="max-w-[260px] text-[11.5px] leading-snug text-muted">{o.hint}</span> : null}

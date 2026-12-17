@@ -4,6 +4,7 @@ import { agentTools } from "@/lib/agent/tools";
 import { memoryLines } from "@/lib/agent/campaignTools";
 import { skillIndex } from "@/lib/agent/skills";
 import { suiteConnected, SUITE_LABEL, type SuiteApp } from "@/lib/agent/suite";
+import { tiaModelOf } from "@/lib/ai/chatModel";
 import { claudeChat } from "@/lib/forms/claude";
 import { bad, publicMessage } from "@/lib/http";
 import { requireUser } from "@/lib/serverAuth";
@@ -27,6 +28,18 @@ const TITLE = 80;
 
 type Chat = { id: string; title: string; messages: AgentMsg[]; pending: Pending | null };
 const shown = (c: Chat | null) => (c ? { id: c.id, title: c.title, messages: c.messages, pending: c.pending ? { token: c.pending.token, summary: c.pending.summary } : null } : null);
+
+/** The most of an attached file's text Tia reads. */
+const FILE_TEXT = 40_000;
+const FILE_NAME = 120;
+
+/** A text file the person attached in the chat box: its name and words, cut to size. */
+function fileOf(v: unknown): { name: string; text: string } | null {
+  if (!v || typeof v !== "object") return null;
+  const f = v as { name?: unknown; text?: unknown };
+  if (typeof f.name !== "string" || typeof f.text !== "string" || !f.text.trim()) return null;
+  return { name: f.name.slice(0, FILE_NAME), text: f.text.slice(0, FILE_TEXT) };
+}
 
 function pageOf(v: unknown): PageCtx | undefined {
   if (!v || typeof v !== "object") return undefined;
@@ -71,7 +84,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; chatId?: unknown; planId?: unknown; message?: unknown; page?: unknown; confirm?: unknown; cancel?: unknown; fresh?: unknown };
+  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; chatId?: unknown; planId?: unknown; message?: unknown; page?: unknown; confirm?: unknown; cancel?: unknown; fresh?: unknown; model?: unknown; file?: unknown };
   const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : "";
   const role = ws ? await isMember(auth, ws) : null;
   if (!role) return bad("Workspace not found.", 404);
@@ -88,8 +101,10 @@ export async function POST(request: Request) {
   const plan = planOf(b.planId);
   const ctx = { sb: db, keyId: "", workspaceId: ws, userId: auth.user.id };
   const connected = await suiteConnected(db, ws).catch(() => [] as SuiteApp[]);
+  const modelId = tiaModelOf(b.model);
   const deps: AgentDeps = {
-    model: claudeChat(),
+    model: claudeChat(modelId),
+    modelId,
     rpc: (fn, args) => db.rpc(fn, args),
     ctx,
     role,
@@ -121,12 +136,15 @@ export async function POST(request: Request) {
     if (!message) return bad("Ask something.");
     const history = chat?.messages ?? [];
     deps.extra = await extraFor(ctx, connected, plan);
-    const out = await agentTurn(deps, { message, history, page: pageOf(b.page) });
+    const file = fileOf(b.file);
+    // The file's words go to Tia with this question only; the chat keeps its name.
+    const asked = file ? `${message}\n\nAttached file "${file.name}":\n${file.text}` : message;
+    const out = await agentTurn(deps, { message: asked, history, page: pageOf(b.page) });
     const reply = out.reply || (out.pending ? "This needs your OK." : "Done.");
     const title = chat?.title || message.slice(0, TITLE);
     // A chat outside any campaign that makes one becomes that campaign's chat, and the page opens it.
     const madePlan = plan ? null : madePlanOf(out.made);
-    const saved = await save({ title, messages: [...history, { role: "user", text: message }, { role: "assistant", text: reply, ...(out.made.length ? { made: out.made } : {}) }], pending: out.pending }, madePlan);
+    const saved = await save({ title, messages: [...history, { role: "user", text: file ? `${message}\n\nAttached: ${file.name}` : message }, { role: "assistant", text: reply, ...(out.made.length ? { made: out.made } : {}) }], pending: out.pending }, madePlan);
     return Response.json({ chat: shown(saved), ...(madePlan ? { planId: madePlan } : {}) });
   } catch (e) {
     return bad(publicMessage(e), 502);

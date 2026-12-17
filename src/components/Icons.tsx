@@ -523,6 +523,12 @@ export const Card = (p: P) => (
   </Svg>
 );
 
+export const Paperclip = (p: P) => (
+  <Svg {...p}>
+    <path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" />
+  </Svg>
+);
+
 export const Mic = (p: P) => (
   <Svg {...p}>
     <rect x="9" y="2" width="6" height="12" rx="3" />

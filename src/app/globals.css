@@ -56,6 +56,8 @@
   --color-butter-wash: #ffe9cc;
   --color-rose: #b42318;
   --color-rose-wash: #fdecea;
+  /* Claude's own orange, for its logo in the model picker (same in dark) */
+  --color-claude: #d97757;
 
   /* The primary action, the open link, picked tabs and focus: black */
   --color-brand: #0a0a0a;

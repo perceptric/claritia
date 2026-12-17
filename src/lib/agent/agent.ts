@@ -18,6 +18,8 @@ export const CONFIRM_TOOLS = new Set(["send_test", "schedule_campaign", "publish
 const MAX_ROUNDS = 12;
 const MAX_HISTORY = 12;
 const MAX_TEXT = 4000;
+/** The question being asked can be longer: it may carry an attached file (the chat box's Attach). */
+const MAX_ASK = 44_000;
 const MAX_RESULT = 8000;
 const TOKEN_BYTES = 12;
 
@@ -27,7 +29,7 @@ export type AgentMsg = { role: "user" | "assistant"; text: string; made?: Made[]
 export type Pending = { token: string; tool: string; args: Record<string, unknown>; summary: string };
 export type PageCtx = { route: string; id?: string; title?: string };
 /** `extra`: what this team's chat adds to the instructions (today, skills, Tia's notes, the campaign it's about). */
-export type AgentDeps = { model: Model | null; rpc: Rpc; ctx: ApiCaller & { userId: string }; role: string | null; tools: Tool<ApiCaller>[]; extra?: string };
+export type AgentDeps = { model: Model | null; rpc: Rpc; ctx: ApiCaller & { userId: string }; role: string | null; tools: Tool<ApiCaller>[]; extra?: string; /** The model picked in the chat box; Sonnet when left out. */ modelId?: string };
 export type TurnOut = { reply: string; pending: Pending | null; ran: string[]; usage: Usage; made: Made[] };
 
 const SYSTEM = [
@@ -78,7 +80,7 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
   ];
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     ...input.history.slice(-MAX_HISTORY).map((h) => ({ role: h.role, content: h.text.slice(0, MAX_TEXT) }) as Anthropic.Beta.BetaMessageParam),
-    { role: "user", content: `${pageLine(input.page)}\n\n${input.message.slice(0, MAX_TEXT)}`.trim() },
+    { role: "user", content: `${pageLine(input.page)}\n\n${input.message.slice(0, MAX_ASK)}`.trim() },
   ];
   while (messages.length && messages[0]!.role !== "user") messages.shift();
   let usage = zero();
@@ -87,10 +89,11 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
   const made: Made[] = [];
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const key = hashKey(AGENT_MODEL, "agent-2", SYSTEM, d.extra ?? "", defs, messages, d.ctx.userId);
+    const modelId = d.modelId ?? AGENT_MODEL;
+    const key = hashKey(modelId, "agent-2", SYSTEM, d.extra ?? "", defs, messages, d.ctx.userId);
     const step = await cachedStep(d.rpc, d.ctx.workspaceId, "agent_chat", key, async () => {
       const res = await d.model!({ system, tools: defs, messages });
-      return { result: { content: res.content, stop: res.stop_reason }, model: AGENT_MODEL, usage: usageOf(res.usage), keep: res.stop_reason !== "refusal" };
+      return { result: { content: res.content, stop: res.stop_reason }, model: modelId, usage: usageOf(res.usage), keep: res.stop_reason !== "refusal" };
     });
     usage = addUsage(usage, step.usage);
     const { content, stop } = step.result as { content: Anthropic.Beta.BetaContentBlock[]; stop: string | null };

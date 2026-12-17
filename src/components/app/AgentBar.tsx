@@ -7,8 +7,10 @@
 // useTiaChat holds it, TiaThread draws the messages and the Confirm card, TiaInput the box.
 
 import { useEffect, useRef, useState } from "react";
-import { Send, X } from "../Icons";
-import { AiAvatar, AiMark } from "./Ai";
+import { CHAT_MODEL, TIA_MODELS, tiaModelOf, type TiaModel } from "@/lib/ai/chatModel";
+import { ArrowUp, Mic, Paperclip, X } from "../Icons";
+import { AiAvatar, AiMark, ClaudeLogo } from "./Ai";
+import { Select } from "./Select";
 import { Button, ErrorNote, errorText, getJson, IconButton, postJson, type ViewProps } from "./ui";
 
 /** What Tia made or changed in a reply, as a link (docs/tia-campaigns-plan.md). */
@@ -26,8 +28,24 @@ export type TiaChat = ReturnType<typeof useTiaChat>;
 
 /** One chat with Tia: the saved chat (loaded once `on`), asking, confirming and starting over. */
 /** `planId`: a campaign's own chat (its Tia panel), kept apart from Ask Tia's. */
+/** Where the picked model is kept on this computer. */
+const MODEL_KEY = "claritia:tia-model";
+/** A file sent to Tia: its name and words. */
+export type TiaFile = { name: string; text: string };
+
 export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "session" | "ws"> & { on: boolean; page: { route: string; id: string; title: string }; planId?: string }) {
   const [chat, setChat] = useState<Chat | null>(null);
+  const [model, setModelState] = useState<TiaModel>(CHAT_MODEL);
+  const [file, setFile] = useState<TiaFile | null>(null);
+  // The page goes with each question unless its chip is taken off the box.
+  const [withPage, setWithPage] = useState(true);
+  useEffect(() => {
+    setModelState(tiaModelOf(localStorage.getItem(MODEL_KEY)));
+  }, []);
+  const setModel = (m: TiaModel) => {
+    setModelState(m);
+    localStorage.setItem(MODEL_KEY, m);
+  };
   const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<"" | "ask" | "confirm">("");
@@ -64,14 +82,15 @@ export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "s
     setText("");
     // Shown at once; the saved chat replaces it.
     setChat((c) => ({ id: c?.id ?? "", title: c?.title ?? "", pending: null, messages: [...(c?.messages ?? []), { role: "user", text: message }] }));
-    const ok = await post({ message, page }, "ask");
+    const ok = await post({ message, model, ...(withPage ? { page } : {}), ...(file ? { file } : {}) }, "ask");
     if (!ok) setText(message);
+    else setFile(null);
   };
   const fresh = () => {
     setChat(null);
     setError("");
   };
-  return { chat, loaded, text, setText, busy, error, setError, post, ask, fresh, madePlan, messages: chat?.messages ?? [] };
+  return { chat, loaded, text, setText, busy, error, setError, post, ask, fresh, madePlan, messages: chat?.messages ?? [], model, setModel, file, setFile, withPage, setWithPage, page };
 }
 
 /** The links under a reply: what Tia made or changed, each opening where it lives. */
@@ -173,52 +192,164 @@ export function TiaThread({ t, ideas = IDEAS, size = "sm", onOpen }: { t: TiaCha
   );
 }
 
-/** The box: Enter asks, Shift+Enter adds a line. `lg` is the Chat page's card, with Send under the text. */
-export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm", placeholder = "Ask Tia anything" }: { t: TiaChat; inputRef?: React.RefObject<HTMLTextAreaElement | null>; rows?: number; className?: string; size?: "sm" | "lg"; placeholder?: string }) {
+/** The most of a file the box reads, and the words it keeps from it. */
+const FILE_BYTES = 1_000_000;
+const FILE_CHARS = 40_000;
+/** The text kinds Attach takes. */
+const FILE_TYPES = ".txt,.csv,.tsv,.md,.json,.html,.xml,.yaml,.yml,text/*";
+
+type Speech = { continuous: boolean; interimResults: boolean; lang: string; start(): void; stop(): void; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null };
+const speechMaker = (): (new () => Speech) | null => {
+  const w = window as unknown as { SpeechRecognition?: new () => Speech; webkitSpeechRecognition?: new () => Speech };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+};
+
+/** Talking into the box: the browser's own speech to text, where it has one. Each finished phrase is handed on. */
+function useDictation(onWords: (words: string) => void) {
+  const [on, setOn] = useState(false);
+  const [supported, setSupported] = useState(false);
+  const rec = useRef<Speech | null>(null);
+  useEffect(() => {
+    setSupported(!!speechMaker());
+    return () => rec.current?.stop();
+  }, []);
+  const toggle = () => {
+    if (on) {
+      rec.current?.stop();
+      return;
+    }
+    const Maker = speechMaker();
+    if (!Maker) return;
+    const r = new Maker();
+    r.continuous = true;
+    r.interimResults = false;
+    r.lang = navigator.language;
+    r.onresult = (e) => {
+      const words = Array.from(e.results)
+        .slice(e.resultIndex)
+        .filter((x) => x.isFinal)
+        .map((x) => x[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
+      if (words) onWords(words);
+    };
+    r.onend = () => setOn(false);
+    rec.current = r;
+    r.start();
+    setOn(true);
+  };
+  return { on, supported, toggle };
+}
+
+/** A chip on top of the box: what goes with the question, with an x to leave it out. */
+function BoxChip({ label, icon, onRemove }: { label: string; icon?: React.ReactNode; onRemove: () => void }) {
+  return (
+    <span className="inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-sm bg-paper-deep pr-1 pl-2 text-[12px] font-medium text-body">
+      {icon}
+      <span className="min-w-0 break-words">{label}</span>
+      <button type="button" aria-label={`Leave out ${label}`} title="Leave out" onClick={onRemove} className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-faint hover:text-ink focus-visible:shadow-focus">
+        <X size={11} />
+      </button>
+    </span>
+  );
+}
+
+const MODEL_OPTIONS = TIA_MODELS.map((m) => ({ value: m.id as TiaModel, label: m.name, hint: m.hint, icon: <ClaudeLogo size={16} /> }));
+
+/**
+ * The box: Enter asks, Shift+Enter adds a line. Under the words: Attach (a text file goes with the next question),
+ * the model picker with Claude's logo, the mic where the browser can turn speech into text, and a round Send.
+ * The page Tia is asked from shows as a chip on top; its x leaves the page out. `lg` is the Chat page's bigger text.
+ */
+export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm", placeholder = "Type a message..." }: { t: TiaChat; inputRef?: React.RefObject<HTMLTextAreaElement | null>; rows?: number; className?: string; size?: "sm" | "lg"; placeholder?: string }) {
+  const picker = useRef<HTMLInputElement>(null);
+  const [fileError, setFileError] = useState("");
+  const { setText } = t;
+  const mic = useDictation((words) => setText((v) => (v.trim() ? `${v.trimEnd()} ${words}` : words)));
+  const ready = !!t.text.trim() && !t.busy;
+  // Only a page about one thing (a campaign, a form) shows as a chip.
+  const showPage = !!t.page.id && !!t.page.title && t.withPage;
+  const picked = TIA_MODELS.find((m) => m.id === t.model) ?? TIA_MODELS[1];
+  const textSize = size === "lg" ? "text-[14px]" : "text-[13.5px]";
+  const sendLook = ready ? "bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand" : "bg-faint text-on-brand hover:bg-faint hover:text-on-brand";
+
   const keys = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       void t.ask(t.text);
     }
   };
-  if (size === "lg")
-    return (
-      <form
-        className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-card pt-3 pr-3 pb-2 pl-4 shadow-hover ${className}`}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void t.ask(t.text);
-        }}
-      >
-        <textarea ref={inputRef} value={t.text} onChange={(e) => t.setText(e.target.value)} onKeyDown={keys} rows={rows} placeholder={placeholder} aria-label="Ask Tia" className="min-h-10 min-w-0 resize-none bg-transparent text-[14px] leading-relaxed text-ink outline-none placeholder:text-faint" />
-        <div className="flex min-w-0 items-center justify-end">
-          <IconButton label="Send" type="submit" disabled={!t.text.trim() || !!t.busy} className="bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand">
-            <Send size={14} />
-          </IconButton>
-        </div>
-      </form>
-    );
+  const attach = async (f: File | undefined) => {
+    setFileError("");
+    if (!f) return;
+    if (f.size > FILE_BYTES) {
+      setFileError("That file is over 1 MB.");
+      return;
+    }
+    const text = await f.text();
+    // A NUL character means the file isn't text (a picture, a PDF).
+    if (!text.trim() || text.includes("\u0000")) {
+      setFileError("Attach a text file, such as a CSV or a .txt.");
+      return;
+    }
+    t.setFile({ name: f.name, text: text.slice(0, FILE_CHARS) });
+  };
+
   return (
     <form
-      className={`flex min-w-0 items-end gap-2 ${className}`}
+      className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-card pt-3 pr-2.5 pb-2.5 pl-4 shadow-hover ${className}`}
       onSubmit={(e) => {
         e.preventDefault();
         void t.ask(t.text);
       }}
     >
-      <textarea
-        ref={inputRef}
-        value={t.text}
-        onChange={(e) => t.setText(e.target.value)}
-        onKeyDown={keys}
-        rows={rows}
-        placeholder={placeholder}
-        aria-label="Ask Tia"
-        className="min-w-0 flex-1 resize-none rounded-lg bg-paper px-3 py-2 text-[13.5px] text-ink shadow-input outline-none placeholder:text-faint"
-      />
-      <IconButton label="Send" type="submit" disabled={!t.text.trim() || !!t.busy} className="bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand">
-        <Send size={14} />
-      </IconButton>
+      {showPage || t.file ? (
+        <div className="flex min-w-0 flex-wrap gap-1.5">
+          {showPage ? <BoxChip label={t.page.title} onRemove={() => t.setWithPage(false)} /> : null}
+          {t.file ? <BoxChip label={t.file.name} icon={<Paperclip size={12} className="text-muted" />} onRemove={() => t.setFile(null)} /> : null}
+        </div>
+      ) : null}
+      <textarea ref={inputRef} value={t.text} onChange={(e) => t.setText(e.target.value)} onKeyDown={keys} rows={rows} placeholder={placeholder} aria-label="Ask Tia" className={`min-h-10 min-w-0 resize-none bg-transparent leading-relaxed text-ink outline-none placeholder:text-faint ${textSize}`} />
+      {fileError ? <p className="text-[12px] text-rose">{fileError}</p> : null}
+      <div className="flex min-w-0 flex-wrap items-center gap-1">
+        <IconButton label="Attach a file" onClick={() => picker.current?.click()} className="-ml-1.5">
+          <Paperclip size={16} />
+        </IconButton>
+        <input
+          ref={picker}
+          type="file"
+          accept={FILE_TYPES}
+          className="hidden"
+          onChange={(e) => {
+            void attach(e.target.files?.[0]);
+            e.target.value = "";
+          }}
+        />
+        <Select
+          value={t.model}
+          options={MODEL_OPTIONS}
+          onChange={t.setModel}
+          ariaLabel="Model"
+          down
+          menuWidth={260}
+          shown={
+            <span className="inline-flex items-center gap-1.5">
+              <ClaudeLogo size={15} />
+              {picked.name}
+            </span>
+          }
+          className="h-8 rounded-sm px-2 text-[13px] font-medium text-body hover:bg-hover focus-visible:shadow-focus"
+        />
+        <span className="flex-1" />
+        {mic.supported ? (
+          <IconButton label={mic.on ? "Stop talking" : "Talk"} onClick={mic.toggle} className={mic.on ? "bg-hover text-ink" : ""}>
+            <Mic size={16} />
+          </IconButton>
+        ) : null}
+        <IconButton label="Send" type="submit" disabled={!ready} className={`disabled:opacity-100 ${sendLook}`}>
+          <ArrowUp size={15} />
+        </IconButton>
+      </div>
     </form>
   );
 }
@@ -283,7 +414,9 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         <TiaThread t={t} />
       </div>
-      <TiaInput t={t} inputRef={input} className="border-t border-line p-3" />
+      <div className="border-t border-line p-3">
+        <TiaInput t={t} inputRef={input} />
+      </div>
     </aside>
   );
 }
