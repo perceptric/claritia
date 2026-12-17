@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { POST_STATUS_LABEL, type PostChannel, type PostStatus, type PostsView, type SocialView } from "@/lib/social/shape";
 import { useTiaChat } from "../AgentBar";
+import { NetworkLogo } from "../NetworkLogo";
 import type { DrawingKind } from "../Drawing";
 import { Badge, Button, Empty, getJson, useQuery, type ViewProps } from "../ui";
 import { socialKey } from "./AccountsPage";
@@ -68,8 +69,13 @@ export const when = (iso: string | null) => (iso ? `${new Date(iso).toLocaleDate
 export function Account({ c }: { c: PostChannel | undefined }) {
   if (!c) return <span className="text-muted">Removed account</span>;
   return (
-    <span className="min-w-0 break-words">
-      <span className="font-medium text-ink">{c.name}</span> <span className="text-muted">{c.network_name}</span>
+    <span className="inline-flex min-w-0 items-start gap-1.5 break-words">
+      <span className="mt-px">
+        <NetworkLogo id={c.network} name={c.network_name} size={16} />
+      </span>
+      <span className="min-w-0">
+        <span className="font-medium text-ink">{c.name}</span> <span className="text-muted">{c.network_name}</span>
+      </span>
     </span>
   );
 }

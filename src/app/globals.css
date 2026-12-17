@@ -56,6 +56,19 @@
   --color-butter-wash: #ffe9cc;
   --color-rose: #b42318;
   --color-rose-wash: #fdecea;
+  /* Section hues (docs/brand.md, Color by section): one per sidebar item, for its icon tile and nothing else. */
+  --color-pink: #be185d;
+  --color-pink-wash: #fce7f3;
+  --color-teal: #0f766e;
+  --color-teal-wash: #d5f5ef;
+  --color-indigo: #4338ca;
+  --color-indigo-wash: #e4e7ff;
+  --color-amber: #b45309;
+  --color-amber-wash: #fdf0c7;
+  --color-orange: #c2410c;
+  --color-orange-wash: #ffeadb;
+  --color-cyan: #0e7490;
+  --color-cyan-wash: #d4f4fa;
   /* Claude's own orange, for its logo in the model picker (same in dark) */
   --color-claude: #d97757;
 
@@ -146,6 +159,18 @@
   --color-butter-wash: #3a2410;
   --color-rose: #f87171;
   --color-rose-wash: #2e1512;
+  --color-pink: #f9a8d4;
+  --color-pink-wash: #3b1328;
+  --color-teal: #5eead4;
+  --color-teal-wash: #0f2e2b;
+  --color-indigo: #a5b4fc;
+  --color-indigo-wash: #1f1d48;
+  --color-amber: #fcd34d;
+  --color-amber-wash: #33270b;
+  --color-orange: #fdba74;
+  --color-orange-wash: #3a1d0b;
+  --color-cyan: #67e8f9;
+  --color-cyan-wash: #0b2d36;
   --color-brand: #f5f5f0;
   --color-brand-hover: #e5e5e0;
   --color-on-brand: #171717;
@@ -265,11 +290,17 @@ body {
   }
   /* Cards rest on a soft ring; on hover the shadow deepens */
   .lift {
-    transition: box-shadow var(--duration-quick) var(--ease-calm), border-color var(--duration-quick) var(--ease-calm);
+    transition: box-shadow var(--duration-quick) var(--ease-calm), border-color var(--duration-quick) var(--ease-calm), transform var(--duration-quick) var(--ease-out);
   }
   .lift:hover {
     border-color: var(--color-line-strong);
     box-shadow: var(--shadow-hover);
+  }
+  .lift:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+  .lift:active:not(:disabled) {
+    transform: translateY(0) scale(0.99);
   }
   .press {
     transition: transform var(--duration-quick) var(--ease-out);
@@ -810,6 +841,18 @@ input[type="radio"] {
   --color-butter-wash: #fff1e2;
   --color-rose: #b23a26;
   --color-rose-wash: #fdecea;
+  --color-pink: #be185d;
+  --color-pink-wash: #fce7f3;
+  --color-teal: #0f766e;
+  --color-teal-wash: #d5f5ef;
+  --color-indigo: #4338ca;
+  --color-indigo-wash: #e4e7ff;
+  --color-amber: #b45309;
+  --color-amber-wash: #fdf0c7;
+  --color-orange: #c2410c;
+  --color-orange-wash: #ffeadb;
+  --color-cyan: #0e7490;
+  --color-cyan-wash: #d4f4fa;
 }
 /* Workflows and Scoring: the automation canvas, dots that scroll with the cards. */
 .flow-dots {

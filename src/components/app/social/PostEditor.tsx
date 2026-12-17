@@ -4,6 +4,7 @@
 // a thread where a network has them, a preview, when it goes out (the next free slot or a picked time) and its
 // campaign. Save draft keeps it waiting for an OK; Schedule sends it out at its time. Tia sits on the right.
 
+import { NetworkLogo } from "../NetworkLogo";
 import { useState } from "react";
 import { postTitle, type Post, type PostChannel, type PostPiece, type PostsView } from "@/lib/social/shape";
 import { Plus, Trash } from "../../Icons";
@@ -163,6 +164,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
                       onClick={() => flip(c.id)}
                       className={`press flex min-w-0 items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-[12.5px] focus-visible:shadow-focus disabled:opacity-50 ${on ? "bg-brand text-on-brand" : "bg-card text-ink shadow-chip hover:bg-hover"}`}
                     >
+                      <NetworkLogo id={c.network} name={c.network_name} size={16} />
                       <span className="font-medium break-words">{c.name}</span>
                       <span className={on ? "text-on-brand/70" : "text-muted"}>{c.network_name}</span>
                     </button>
@@ -220,7 +222,14 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
             <h2 className="text-[12.5px] font-medium text-muted">Preview</h2>
             <div className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-3.5 shadow-rest">
               <div className="flex min-w-0 items-center gap-2">
-                <Avatar label={preview?.name ?? "?"} size={32} />
+                <span className="relative shrink-0">
+                  <Avatar label={preview?.name ?? "?"} size={32} />
+                  {preview ? (
+                    <span className="absolute -right-1 -bottom-1 rounded-[5px] ring-2 ring-card">
+                      <NetworkLogo id={preview.network} name={preview.network_name} size={14} />
+                    </span>
+                  ) : null}
+                </span>
                 <span className="min-w-0 text-[13px] break-words">
                   <span className="block font-semibold text-ink">{preview?.name ?? "Pick an account"}</span>
                   <span className="block text-[12px] text-muted">{preview?.network_name ?? ""}</span>

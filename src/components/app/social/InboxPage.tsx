@@ -4,6 +4,7 @@
 // list on the left, the open conversation on the right with the post it's under, a like on each comment, a reply
 // box Tia can fill in, and Done to clear it.
 
+import { NetworkLogo } from "../NetworkLogo";
 import { useState } from "react";
 import type { InboxItem, InboxThread, InboxThreadView, InboxView } from "@/lib/social/shape";
 import { Check, Send } from "../../Icons";
@@ -42,6 +43,7 @@ export function InboxPage({ session, ws, navigate }: ViewProps) {
                       <span className="min-w-0 flex-1">
                         <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[12.5px]">
                           <span className="font-medium break-words text-ink">{t.last.author_name ?? t.last.author_handle ?? "Someone"}</span>
+                          {chans.get(t.channel_id) ? <span className="self-center"><NetworkLogo id={chans.get(t.channel_id)?.network} name={chans.get(t.channel_id)?.network_name} size={14} /></span> : null}
                           <span className="text-muted">{chans.get(t.channel_id)?.network_name ?? ""}</span>
                           <span className="ml-auto text-[12px] text-faint">{timeAgo(t.last.created_at)}</span>
                         </span>

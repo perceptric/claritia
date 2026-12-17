@@ -381,3 +381,14 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   if (m.keepId && id) return { route: m.route, id: m.id ? `${m.id}/${id}` : id };
   return { route: m.route, id: m.id && !m.keepId ? m.id : "" };
 }
+
+// Color by section (docs/brand.md) -----------------------------------------------------------------------------------
+
+/** The hues a sidebar item's icon tile can take. Gray is for Apps and Settings. */
+export type Hue = "lilac" | "pink" | "sky" | "teal" | "amber" | "indigo" | "sage" | "rose" | "orange" | "cyan" | "gray";
+
+/** Each part of the app's hue: Chat is Tia's lilac, each Marketing item its own, Apps and Settings gray. */
+const HUES: Record<string, Hue> = { chat: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", meetings: "rose", scheduling: "rose", pages: "orange", ads: "cyan" };
+
+/** A sidebar item's hue: its section's, else its own key's, else its route's. */
+export const hueOf = (n: Pick<NavItem, "key" | "route" | "section">): Hue => HUES[n.section ?? ""] ?? HUES[n.key] ?? HUES[n.route] ?? "gray";

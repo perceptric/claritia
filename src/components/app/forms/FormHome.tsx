@@ -7,6 +7,7 @@
 // to pause or delete them together. One call (forms_overview, 214) fills the page. With no forms yet the page is the
 // tool's first screen: four ways to make the first form.
 
+import { HueBox } from "../Hue";
 import { useEffect, useState } from "react";
 import type { Form } from "@/lib/forms/schema";
 import { SCHEDULERS } from "@/lib/forms/schedule";
@@ -430,7 +431,7 @@ export function FormHome(props: ViewProps) {
 function Way({ icon, title, line, onClick, busy = false, children }: { icon: React.ReactNode; title: string; line: string; onClick: () => void; busy?: boolean; children?: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} disabled={busy} className="press flex min-w-0 items-start gap-3 rounded-xl bg-card p-3.5 text-left shadow-rest transition-shadow duration-[150ms] hover:shadow-hover disabled:opacity-60">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-paper-deep text-ink">{busy ? <Spinner size={12} /> : icon}</span>
+      <HueBox>{busy ? <Spinner size={12} /> : icon}</HueBox>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <b className="text-[13px] font-medium break-words text-ink">{title}</b>
         <span className="text-[13px] break-words text-muted">{line}</span>

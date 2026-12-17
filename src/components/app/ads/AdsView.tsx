@@ -10,7 +10,7 @@
 import { useState } from "react";
 import { AD_PLATFORMS, NEEDS, type AdPlatform } from "@/lib/ads/types";
 import { Plus, Warn } from "../../Icons";
-import { BrandLogo } from "../BrandLogo";
+import { NetworkLogo } from "../NetworkLogo";
 import { askConfirm } from "../Dialogs";
 import { Popover } from "../FilterBar";
 import { Select } from "../Select";
@@ -269,7 +269,7 @@ function AddAccount({ platforms, ready, onConnect }: { platforms: AdPlatform[]; 
                   }}
                   className="flex min-h-8 items-center gap-2 rounded-md px-2.5 py-1 text-left text-[13px] text-ink hover:bg-hover disabled:text-faint disabled:hover:bg-transparent"
                 >
-                  <BrandLogo domain={p.domain} name={p.name} size={16} />
+                  <NetworkLogo id={p.short} name={p.name} size={16} />
                   <span className="min-w-0">{on ? p.name : `${p.name} isn't set up yet`}</span>
                 </button>
               );
@@ -339,14 +339,14 @@ function ConnectButton({ platform, ready, onConnect }: { platform: AdPlatform; r
   if (!ready) {
     return (
       <span className="inline-flex h-8 max-w-full min-w-0 items-center gap-2 rounded-sm px-3.5 text-[13px] text-faint shadow-outline">
-        <BrandLogo domain={p.domain} name={p.name} size={16} />
+        <NetworkLogo id={p.short} name={p.name} size={16} />
         <span className="min-w-0">{p.short} isn&apos;t set up yet</span>
       </span>
     );
   }
   return (
     <Button variant="ghost" onClick={() => onConnect(platform)}>
-      <BrandLogo domain={p.domain} name={p.name} size={16} />
+      <NetworkLogo id={p.short} name={p.name} size={16} />
       Connect {p.short}
     </Button>
   );
@@ -362,7 +362,7 @@ function AccountRow({ source, d, owner, onConnect }: { source: Source; d: AdsDat
   const fix = owner && lines.length > 0;
   return (
     <li className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3">
-      <BrandLogo domain={p.domain} name={p.name} size={20} />
+      <NetworkLogo id={p.short} name={p.name} size={20} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="min-w-0 text-[13px] font-medium break-words text-ink">{p.name}</span>
         <span className="min-w-0 text-[13px] break-words text-muted">
@@ -418,7 +418,7 @@ function CampaignsCard({ report }: { report: Report | null }) {
             className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-outline"
             shown={
               <span className="flex min-w-0 items-center gap-1.5">
-                {account === ALL ? platforms.map((k) => <BrandLogo key={k} domain={PLATFORM[k].domain} name={PLATFORM[k].name} size={14} />) : null}
+                {account === ALL ? platforms.map((k) => <NetworkLogo key={k} id={PLATFORM[k].short} name={PLATFORM[k].name} size={14} />) : null}
                 <span className="min-w-0">{chosen ? accountName(chosen) : "All accounts"}</span>
               </span>
             }
@@ -457,7 +457,7 @@ function Campaigns({ rows, loaded }: { rows: Campaign[]; loaded: boolean }) {
               <tr key={`${r.platform}:${r.account_id}:${r.campaign_id}`} className="hover:bg-hover">
                 <Td className="whitespace-normal">
                   <span className="flex min-w-0 items-center gap-2.5 py-1.5">
-                    <BrandLogo domain={p.domain} name={p.name} size={20} />
+                    <NetworkLogo id={p.short} name={p.name} size={20} />
                     <span className="flex min-w-0 flex-col">
                       <span className="font-medium break-words text-ink">{name}</span>
                       <span className="break-words text-muted">
@@ -490,7 +490,7 @@ function Audiences({ d, owner, onUnlink }: { d: AdsData; owner: boolean; onUnlin
         const s = AD_STATUS[a.status];
         return (
           <li key={a.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3">
-            <BrandLogo domain={p.domain} name={p.name} size={18} />
+            <NetworkLogo id={p.short} name={p.name} size={18} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <span className="min-w-0 text-[13.5px] font-medium break-words text-ink">{d.lists.find((l) => l.id === a.list_id)?.name ?? "List"}</span>
               <span className="min-w-0 text-[12.5px] break-words text-muted">{account?.name || a.account_id}</span>

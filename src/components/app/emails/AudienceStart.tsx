@@ -4,6 +4,7 @@
 // table area holds the drawing, "Add your first people" and four ways in: Import a file, Connect a form, Connect an
 // app (Shopify and Stripe) and Add by hand.
 
+import { HueBox } from "../Hue";
 import { BrandLogo } from "../BrandLogo";
 import { Drawing } from "../Drawing";
 import { FileText, Store, Upload, UserPlus } from "../../Icons";
@@ -15,8 +16,8 @@ const ICON = 16;
 
 function Way({ icon, title, line, extra, onClick }: { icon: React.ReactNode; title: string; line: string; extra?: React.ReactNode; onClick: (el: HTMLElement) => void }) {
   return (
-    <button type="button" onClick={(e) => onClick(e.currentTarget)} className="press flex min-w-0 items-start gap-3 rounded-xl bg-card p-3.5 text-left shadow-rest transition-shadow duration-[120ms] hover:shadow-hover focus-visible:shadow-focus">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-paper-deep text-ink">{icon}</span>
+    <button type="button" onClick={(e) => onClick(e.currentTarget)} className="press flex min-w-0 items-start gap-3 rounded-xl bg-card p-3.5 text-left shadow-rest lift focus-visible:shadow-focus">
+      <HueBox>{icon}</HueBox>
       <span className="flex min-w-0 flex-col">
         <span className="font-semibold break-words text-ink">{title}</span>
         <span className="text-[13px] break-words text-muted">{line}</span>

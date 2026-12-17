@@ -349,6 +349,18 @@ try {
     await page.keyboard.press("Escape");
   }, "/chat");
 
+  // TOUR=1 saves a picture of every sidebar page, in light and dark at 1440px, to look over the whole app.
+  if (process.env.TOUR) {
+    const TOUR_PAGES = ["/chat", "/campaigns", "/social", "/social/posts", "/social/inbox", "/social/analytics", "/social/accounts", "/emails/audiences", "/emails/campaigns", "/emails/analytics", "/emails/automations", "/forms", "/scheduling/types", "/scheduling/upcoming", "/scheduling/availability", "/scheduling/booking", "/scheduling/links", "/pages", "/pages/sites", "/ads", "/apps", "/settings"];
+    await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
+    await inOrder(["light", "dark"].flatMap((theme) => TOUR_PAGES.map((path) => ({ theme, path }))), async ({ theme, path }) => {
+      await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
+      await page.goto(`${base}${path}`);
+      await page.waitForTimeout(SETTLE_MS);
+      await shot(`tour-${theme}-${path.slice(1).replace(/\//g, "-")}`);
+    });
+  }
+
   // No accounts: each page still shows itself, under one line to connect an account.
   empty = true;
   const bare: [string, string][] = [["calendar", "/social"], ["posts", "/social/posts"], ["inbox", "/social/inbox"], ["analytics", "/social/analytics"], ["post", "/social/post/new"]];

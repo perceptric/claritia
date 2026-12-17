@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import { REASON_TEXT, returnOf, type Channel, type Network, type PickOption, type SocialView } from "@/lib/social/shape";
 import { Plus } from "../../Icons";
+import { NetworkLogo } from "../NetworkLogo";
 import { askConfirm } from "../Dialogs";
 import { toast } from "../Toaster";
 import { Badge, Button, Checkbox, ErrorNote, errorText, getJson, Loading, Page, postJson, useQuery, type ViewProps } from "../ui";
@@ -78,6 +79,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
             <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
               {channels.map((c) => (
                 <li key={c.id} className="flex min-w-0 flex-wrap items-center gap-3 border-b border-line-light px-4 py-3 last:border-b-0">
+                  <NetworkLogo id={c.network} name={nameOf(c.network)} size={32} />
                   <span className="min-w-[160px] flex-1 text-[13.5px] break-words text-ink">
                     <span className="font-medium">{c.name}</span>
                     <span className="block text-[12.5px] text-muted">{nameOf(c.network)}</span>
@@ -109,11 +111,17 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
                   type="button"
                   disabled={!!busy}
                   onClick={() => void connect(n.id)}
-                  className="press flex w-full min-w-0 items-center gap-2 rounded-[10px] bg-card px-3.5 py-3 text-left text-[13.5px] text-ink shadow-rest hover:bg-hover focus-visible:shadow-focus disabled:opacity-60"
+                  className="lift group flex w-full min-w-0 items-center gap-3 rounded-xl bg-card px-3.5 py-3 text-left text-[13.5px] text-ink shadow-rest focus-visible:shadow-focus disabled:opacity-60"
                 >
-                  <Plus size={14} className="shrink-0 text-muted" />
+                  <NetworkLogo id={n.id} name={n.name} size={32} />
                   <span className="min-w-0 flex-1 font-medium break-words">{n.name}</span>
-                  {busy === n.id ? <span className="text-[12px] text-muted">Opening</span> : null}
+                  {busy === n.id ? (
+                    <span className="text-[12px] text-muted">Opening</span>
+                  ) : (
+                    <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full bg-chip text-muted transition-colors duration-[150ms] group-hover:bg-brand group-hover:text-on-brand">
+                      <Plus size={13} />
+                    </span>
+                  )}
                 </button>
               </li>
             ))}

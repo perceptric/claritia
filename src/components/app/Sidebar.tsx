@@ -10,7 +10,7 @@
 // over the page while the pointer is on it and folds again when the pointer leaves.
 
 import { useEffect, useRef, useState } from "react";
-import { activeItem, MAIN_LABEL, NAV, SECTION_LABEL, type NavItem, type NavSection, type Route as NavRoute } from "@/lib/nav";
+import { activeItem, hueOf, MAIN_LABEL, NAV, SECTION_LABEL, type NavItem, type NavSection, type Route as NavRoute } from "@/lib/nav";
 import {
   BarChart,
   Box,
@@ -44,6 +44,7 @@ import {
   Users,
 } from "../Icons";
 import { Logo } from "../Logo";
+import { HUE_TEXT, HueTile } from "./Hue";
 import { Popover } from "./FilterBar";
 import { Avatar, type Route } from "./ui";
 
@@ -272,9 +273,7 @@ export function Sidebar(p: SidebarProps) {
                 onClick={() => toggleSection(sec)}
                 className={`hidden h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] md:flex ${md("md:justify-center")} ${lit ? "bg-card font-medium text-ink shadow-chip" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
               >
-                <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center ${lit ? "text-ink" : "text-muted"}`}>
-                  {sec === "meetings" ? <CalendarIcon size={14} /> : sec === "social" ? <Message size={14} /> : <Mail size={14} />}
-                </span>
+                <HueTile hue={hueOf({ key: sec, route: "emails", section: sec })}>{sec === "meetings" ? <CalendarIcon size={14} /> : sec === "social" ? <Message size={14} /> : <Mail size={14} />}</HueTile>
                 <span className={`whitespace-nowrap ${md("md:hidden")}`}>{SECTION_LABEL[sec]}</span>
                 <span aria-hidden="true" className={`ml-auto text-faint transition-transform duration-[150ms] ${md("md:hidden")} ${shut ? "-rotate-90" : ""}`}>
                   <ChevronDown size={13} />
@@ -332,8 +331,8 @@ function NavLink({ n, on, count, dot, navigate, icon, preload, rail }: { n: NavI
       title={n.label}
       className={`flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-brand font-medium text-on-brand" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
     >
-      <span aria-hidden="true" className={`relative flex size-5 shrink-0 items-center justify-center ${on ? "text-on-brand" : "text-muted"}`}>
-        {glyph}
+      <span aria-hidden="true" className={`relative flex size-5 shrink-0 items-center justify-center ${n.section ? (on ? "text-on-brand" : HUE_TEXT[hueOf(n)]) : ""}`}>
+        {n.section ? glyph : <HueTile hue={hueOf(n)}>{glyph}</HueTile>}
         {dot && rail ? <span className="absolute -top-0.5 -right-0.5 hidden size-1.5 rounded-full bg-butter md:block" /> : null}
       </span>
       <span className={`whitespace-nowrap ${md("md:hidden")}`}>{n.label}</span>

@@ -44,6 +44,12 @@ waiting and paused, `rose` red for errors, `sky` blue for kinds and information,
 
 Black is the one accent. Green only marks the logo and live states. Other hues only mean status. No gradients.
 
+**Color by section.** Each sidebar item has its own hue (`hueOf` in `src/lib/nav.ts`, tokens `--color-<hue>` and `--color-<hue>-wash`): Chat lilac, Campaigns pink, Social sky, Audiences teal, Email amber, Workflows indigo, Forms sage, Scheduling rose, Landing pages orange, Ads cyan, Apps and Settings gray. The hue shows only on icons: the item's tile in the sidebar (items inside a section show their icon in the section's hue), the tile beside the page title, the icon boxes on its start screens (`HueBox`) and its drawings, whose plate takes the wash and whose signs take the hue (`src/components/app/Hue.tsx`). Hues never fill buttons, rows or text.
+
+**Logos.** Networks and tools show their real logos (`NetworkLogo` in `src/components/app/NetworkLogo.tsx`, from Simple Icons): the mark in white on a tile in the brand's own color, or on an ink tile for a black mark. Brand colors are the one place a hex is allowed. Other tools fall back to `BrandLogo`.
+
+**Motion.** Pages fade in at the calm speed, the page tile pops in, and cards with `lift` rise 1px on hover.
+
 ### Type
 
 Inter for every word. Mono only for code, keys and ids; numbers use Inter with tabular figures (`.num`).
@@ -150,6 +156,7 @@ pages and emails a customer builds use the customer's design system instead.
 - Buttons, chips and segmented controls have 6px corners, like status tags. Round icon buttons, on/off switches and avatars stay round. Status tags 6px, inputs 8px, cards 10 to 12px, dialogs 16px.
 - Raised things use ring shadows; dividers inside them stay hairlines.
 - Black is the one accent: one black primary button per view. Green marks the logo and live states only. No gradients. No emoji.
+- Each section's hue colors only its icons (sidebar tile, page tile, start-screen icons, drawings). Real logos for networks and tools.
 - The sparkle marks AI. Anything AI made gets the "AI" tag.
 - Nothing spills out of its box at any width: rows of buttons wrap, long words truncate (`tests/overflow.test.ts`).
 - Kept: no `<select>` or browser pop-ups, minimal copy, the `ToolIntro` pattern, running cost on every build.

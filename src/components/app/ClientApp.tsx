@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase, type SupaConfig } from "@/lib/supa";
-import { emailsPage, NAV, campaignsPage, socialPage, pagesPage, resolveRoute, routingPage, schedulingPage, START, START_PATH } from "@/lib/nav";
+import { activeItem, emailsPage, hueOf, NAV, campaignsPage, socialPage, pagesPage, resolveRoute, routingPage, schedulingPage, START, START_PATH } from "@/lib/nav";
 import { LogOut, Moon, Sun } from "../Icons";
 import { Logo } from "../Logo";
 import { AuthScreen, isAuthPath, takeNext } from "./AuthScreen";
@@ -20,6 +20,7 @@ import { cache, ErrorBoundary, ErrorNote, errorText, Loading, mayLeave, must, po
 import { ToastHost } from "./Toaster";
 import { NAV_ICONS, Sidebar, type CreateItem, type WorkspaceChoice } from "./Sidebar";
 import { GetStarted } from "./GetStarted";
+import { PageLookProvider } from "./Hue";
 import { AgentBar, ASK_TIA_EVENT } from "./AgentBar";
 import { readSetup, Welcome } from "./Welcome";
 import { setupStep, type SetupStep } from "@/lib/setup";
@@ -321,6 +322,9 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
     { id: "out", label: "Sign out", group: "Account", icon: <LogOut size={15} />, run: () => void sb.auth.signOut() },
   ];
 
+  // The open page's hue and icon (docs/brand.md, Color by section), shown beside its title.
+  const lit = activeItem(route, loc.id ?? "");
+  const look = lit ? { hue: hueOf(lit), icon: NAV_ICONS[lit.key] ?? NAV_ICONS[lit.route] } : null;
   return (
     <div className="flex h-screen min-h-0 flex-col bg-shell md:flex-row">
       <DialogHost />
@@ -353,7 +357,9 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
         ) : null}
         {/* A crash in one section shows the error box in its place; moving to another section starts it over. */}
         <ErrorBoundary key={route}>
-          <OpenView route={route} {...props} />
+          <PageLookProvider look={look}>
+            <OpenView route={route} {...props} />
+          </PageLookProvider>
         </ErrorBoundary>
         <AgentBar session={session} ws={ws} route={route} id={loc.id ?? ""} title={NAV.find((n) => n.route === route && (n.page || "") === (loc.id ?? "").split("/")[0])?.label ?? ""} />
       </main>

@@ -5,6 +5,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { Component, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cache, type Snap } from "@/lib/queryCache";
 import { Throbber } from "./Throbber";
+import { HueTile, usePageLook } from "./Hue";
 import { Check, Minus, Plus } from "../Icons";
 
 import type { Route } from "@/lib/nav";
@@ -329,6 +330,7 @@ export function Page({
 }) {
   const section = useContext(SectionCtx);
   const inset = useContext(InsetCtx);
+  const look = usePageLook();
   const path = trail ?? (back ? [back] : []);
   const tabs = section && !path.length ? section : null;
   const heading = tabs ? tabs.title : title;
@@ -348,6 +350,7 @@ export function Page({
     <div className={`flex h-full min-h-0 flex-col ${well ? "bg-paper" : "bg-card"}`}>
       <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-1.5 border-b border-line bg-card px-3 py-2">
         <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1">
+          {look ? <HueTile hue={look.hue} size={22} className="anim-pop mr-1">{icon ?? look.icon}</HueTile> : null}
           {path.map((p, i) => (
             <span key={`${i}:${p.label}`} className="contents">
               <button type="button" onClick={p.onClick} className="min-w-0 rounded-sm px-1 py-0.5 text-[13px] break-words text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink">
@@ -357,7 +360,7 @@ export function Page({
             </span>
           ))}
           <span className="flex min-w-0 items-center gap-1.5 px-1">
-            {icon ? <span className="flex shrink-0 items-center text-muted [&_svg]:size-4">{icon}</span> : null}
+            {icon && !look ? <span className="flex shrink-0 items-center text-muted [&_svg]:size-4">{icon}</span> : null}
             {onRename ? (
               <TitleInput value={heading} onChange={onRename} />
             ) : (
@@ -373,7 +376,7 @@ export function Page({
         {actions ? <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
       </header>
       {tabs?.banner ?? null}
-      <div className={`min-h-0 flex-1 overflow-auto ${flush ? "" : "p-4 md:p-6"}`}>{children}</div>
+      <div className={`anim-fade min-h-0 flex-1 overflow-auto ${flush ? "" : "p-4 md:p-6"}`}>{children}</div>
     </div>
   );
 }

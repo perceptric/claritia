@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { usePageLook } from "./Hue";
 
 // The drawing on an empty screen, from Omniscient (its src/components/Drawing.tsx, docs/redesign-plan.md): a tile seen
 // from above at an angle, sitting on a soft plate, with the tool's sign drawn on its top. Black lines, white top,
@@ -196,7 +197,7 @@ const VIEW_WITH_MINI = [-108, -66, 252, 148] as const;
 const VIEW_ALONE = [-110, -62, 220, 150] as const;
 
 /** One tile at (ox, oy) on the ground: its two dotted sides, its white top and its sign. */
-function Tile({ ox, oy, h, t, k, dots, children }: { ox: number; oy: number; h: number; t: number; k: number; dots: string; children: React.ReactNode }) {
+function Tile({ ox, oy, h, t, k, dots, ink, children }: { ox: number; oy: number; h: number; t: number; k: number; dots: string; ink: string; children: React.ReactNode }) {
   const P = (x: number, y: number, z = 0) => iso(ox + x, oy + y, z);
   const top = [P(-h, -h, t), P(h, -h, t), P(h, h, t), P(-h, h, t)];
   const left = [P(-h, h, t), P(h, h, t), P(h, h), P(-h, h)];
@@ -211,7 +212,7 @@ function Tile({ ox, oy, h, t, k, dots, children }: { ox: number; oy: number; h: 
         <polygon points={pts(right)} fill={`url(#${dots})`} />
         <polygon points={pts(top)} fill="var(--color-card)" />
       </g>
-      <g transform={sign} stroke="var(--color-text)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" className="[&_*]:[vector-effect:non-scaling-stroke]">
+      <g transform={sign} stroke={ink} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" className="[&_*]:[vector-effect:non-scaling-stroke]">
         {children}
       </g>
     </>
@@ -222,6 +223,11 @@ export function Drawing({ kind, mini, size = DEFAULT_SIZE }: { kind: DrawingKind
   // useId gives ":r1:"; the colons go so the id works inside url(#...). Matches ":", leaves "r1".
   // https://regex101.com/?regex=%3A&testString=%3Ar1%3A&flags=g
   const dots = `dots-${useId().replace(/:/g, "")}`;
+  // The page's section hue (docs/brand.md): the plate in its wash and the signs drawn in it.
+  const hue = usePageLook()?.hue;
+  const tinted = hue && hue !== "gray";
+  const plate = tinted ? `var(--color-${hue}-wash)` : "var(--color-paper-deep)";
+  const ink = tinted ? `var(--color-${hue})` : "var(--color-text)";
   const h = TILE.half;
   const [x0, y0, x1, y1] = mini ? PLATE_WITH_MINI : [-h - PLATE_MARGIN, -h - PLATE_MARGIN, h + PLATE_MARGIN, h + PLATE_MARGIN];
   const [vx, vy, vw, vh] = mini ? VIEW_WITH_MINI : VIEW_ALONE;
@@ -233,13 +239,13 @@ export function Drawing({ kind, mini, size = DEFAULT_SIZE }: { kind: DrawingKind
         </pattern>
       </defs>
       <g transform={`matrix(${C} ${HALF} ${-C} ${HALF} 0 0)`}>
-        <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} rx="22" fill="var(--color-paper-deep)" stroke="var(--color-text)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <rect x={x0} y={y0} width={x1 - x0} height={y1 - y0} rx="22" fill={plate} stroke="var(--color-text)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       </g>
-      <Tile ox={0} oy={0} h={h} t={TILE.thick} k={TILE.scale} dots={dots}>
+      <Tile ox={0} oy={0} h={h} t={TILE.thick} k={TILE.scale} dots={dots} ink={ink}>
         {SIGNS[kind]}
       </Tile>
       {mini ? (
-        <Tile ox={MINI.x} oy={MINI.y} h={MINI.half} t={MINI.thick} k={MINI.scale} dots={dots}>
+        <Tile ox={MINI.x} oy={MINI.y} h={MINI.half} t={MINI.thick} k={MINI.scale} dots={dots} ink={ink}>
           {SIGNS[mini]}
         </Tile>
       ) : null}

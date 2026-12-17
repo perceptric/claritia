@@ -4,6 +4,7 @@
 // first page", one line, and the four places a page can live. Each card opens Where pages live at its card; New page
 // is the one primary.
 
+import { HueBox } from "../Hue";
 import { Code, Globe, Link } from "../../Icons";
 import { Drawing } from "../Drawing";
 import { BuilderLogo } from "./SiteParts";
@@ -18,7 +19,7 @@ export type SitesCard = "domain" | "path" | "builders";
 function Way({ icon, title, line, onClick }: { icon: React.ReactNode; title: string; line: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="press flex min-w-0 items-start gap-3 rounded-xl bg-card p-3.5 text-left shadow-rest transition-shadow duration-[150ms] hover:shadow-hover focus-visible:shadow-focus focus-visible:outline-none">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-paper-deep text-ink">{icon}</span>
+      <HueBox>{icon}</HueBox>
       <span className="flex min-w-0 flex-col">
         <span className="font-medium break-words text-ink">{title}</span>
         <span className="text-[13px] break-words text-muted">{line}</span>
