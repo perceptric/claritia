@@ -11,7 +11,7 @@ export type SuiteApp = "capybaroar" | "arrowsterr";
 export const SUITE_LABEL: Record<SuiteApp, string> = { capybaroar: "Social accounts", arrowsterr: "Arrowsterr" };
 /** Where the team connects each app: social accounts on their own page, Arrowsterr in Apps. */
 export const SUITE_CONNECT: Record<SuiteApp, string> = {
-  capybaroar: "Connect your social accounts in Campaigns › Social accounts",
+  capybaroar: "Connect your social accounts in Social › Accounts",
   arrowsterr: "Connect Arrowsterr in Apps",
 };
 const DEFAULT_BASE: Record<SuiteApp, string> = { capybaroar: "https://app.capybaroar.com", arrowsterr: "https://app.arrowsterr.com" };

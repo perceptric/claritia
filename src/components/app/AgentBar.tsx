@@ -20,7 +20,7 @@ export const ASK_TIA_EVENT = "claritia:ask-tia";
 const IDEAS = ["How did my last email do?", "Which forms got the most fills this month?", "Draft a welcome email for new customers"];
 
 /** Pages with their own Tia bar (Form Studio, the email canvas) keep theirs; the pill stays out of the way there. */
-export const hidesPill = (route: string, id: string) => route === "chat" || route === "campaigns" || (route === "forms" && !!id && id !== "templates") || (route === "emails" && id.startsWith("campaigns/")) || (route === "pages" && !!id);
+export const hidesPill = (route: string, id: string) => route === "chat" || route === "campaigns" || route === "social" || (route === "forms" && !!id && id !== "templates") || (route === "emails" && id.startsWith("campaigns/")) || (route === "pages" && !!id);
 
 export type TiaChat = ReturnType<typeof useTiaChat>;
 

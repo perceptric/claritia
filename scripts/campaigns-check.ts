@@ -1,9 +1,10 @@
 // Campaigns that Tia plans (216, docs/tia-campaigns-plan.md), in a real browser against the whole app: the local stack
 // and `next dev`, signed in as one test user. With no campaigns: the first screen. With one: the table, the campaign's
 // page (properties, brief, the plan as a table and a calendar, tasks, results counted from tagged form fills) with Tia
-// on the right showing what she made as links, Tia's notes, a social piece that asks to connect social accounts, and
-// Campaigns › Social accounts against a stand-in for the partner API: the list, Needs reconnect, and a connect that
-// comes back with accounts to pick. No page
+// on the right showing what she made as links, Tia's notes, a social piece that asks to connect social accounts,
+// Social › Accounts against a stand-in for the partner API (the list, Needs reconnect, and a connect that comes back
+// with accounts to pick), and Social's Calendar, Posts, a post, Inbox and Analytics against a stand-in for the v1 API
+// (docs/social-plan.md). No page
 // errors and nothing spilling out of its box, at 1440px and 1024px, in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/campaigns-check.ts   (SHOTS=dir saves screenshots)
 
@@ -88,16 +89,46 @@ const st = JSON.parse(readFileSync(out, "utf8")) as { env: Record<string, string
 rmSync(out, { force: true });
 const base = `http://localhost:${appPort}`;
 
-// A stand-in for the social partner API: networks, one brand with two accounts, a connect that returns a pick.
+// A stand-in for the social partner API (networks, one brand with two accounts, a connect that returns a pick) and the
+// brand's v1 API (its accounts, a week of posts, the next free slot, analytics and the inbox).
 const partnerPort = appPort + 1;
 const partnerHits: string[] = [];
+const POST_ID = "0f6f3c4e-2a51-4f0e-9a43-6d1c5d0c2a11";
+const HOUR_MS = 3_600_000;
+const soon = (hours: number) => new Date(Date.now() + hours * HOUR_MS).toISOString();
+const V1_CHANNELS = [
+  { id: "ch_1", network: "linkedin", network_name: "LinkedIn", name: "Acme", username: null, status: "active", character_limit: 3000, needs_media: false, thread: false },
+  { id: "ch_2", network: "x", network_name: "X", name: "@acme", username: "acme", status: "active", character_limit: 280, needs_media: false, thread: true },
+];
+const V1_POSTS = [
+  { id: POST_ID, status: "draft", text: "Most teams can't say which channel brought the lead. Here's the 3-step check we use.", publish_at: soon(2), media_ids: [], thread: [], channels: [{ channel_id: "ch_1", status: "draft" }] },
+  { id: "post_2", status: "scheduled", text: "Last-click gets the credit. The first touch did the work.", publish_at: soon(3), media_ids: [], thread: [], channels: [{ channel_id: "ch_2", status: "scheduled" }] },
+  { id: "post_3", status: "failed", text: "Why your dashboard and your bank account disagree.", publish_at: soon(-30), media_ids: [], thread: [], channels: [{ channel_id: "ch_2", status: "failed", error: "X signed out. Reconnect @acme." }] },
+];
+const V1_ITEM = { id: "msg_1", channel_id: "ch_1", thread_id: "urn:li:1", kind: "comment", author_name: "Priya N.", author_handle: null, author_avatar_url: null, url: null, text: "Will the replay be up for people in APAC?", created_at: soon(-1), from_us: false, liked: false, hidden: false, status: "open" };
+const v1 = (path: string, method: string): unknown => {
+  if (path === "/channels") return { channels: V1_CHANNELS };
+  if (path.startsWith("/posts?")) return { posts: V1_POSTS };
+  if (path === `/posts/${POST_ID}` && method === "GET") return { post: V1_POSTS[0] };
+  if (path === "/queue") return { publish_at: soon(5) };
+  if (path.startsWith("/analytics")) return { analytics: { current: { posts: 12, reach: 18420, engagements: 760, engagement_rate: 0.041, posts_with_results: 10 }, previous: { posts: 9, reach: 15100, engagements: 610, engagement_rate: 0.04, posts_with_results: 8 }, best_times: [{ weekday: "Tue", hour: 9 }], top_posts: [{ id: "post_9", channel_id: "ch_1", published_at: soon(-48), text: "We turned off paid social for 2 weeks. Here's what happened.", url: null, engagements: 412, engagement_rate: 0.068 }] } };
+  if (path.startsWith("/inbox/thread")) return { post: { text: "We turned off paid social for 2 weeks.", url: null }, items: [V1_ITEM] };
+  if (path.startsWith("/inbox?")) return { threads: [{ channel_id: "ch_1", thread_id: "urn:li:1", last: V1_ITEM, count: 1, open_count: 1 }], open_count: 1, errors: {} };
+  return null;
+};
 const partner = createServer((req, res) => {
+  const send = (body: unknown) => res.writeHead(HTTP_OK, { "content-type": "application/json" }).end(JSON.stringify(body));
+  if ((req.url ?? "").startsWith("/api/v1")) {
+    const path = (req.url ?? "").replace("/api/v1", "");
+    partnerHits.push(`${req.method} v1${path}`);
+    const body = v1(path, req.method ?? "GET");
+    return body ? send(body) : res.writeHead(HTTP_NOT_FOUND, { "content-type": "application/json" }).end(JSON.stringify({ error: { code: "not_found", message: "Not found" } }));
+  }
   const path = (req.url ?? "").replace("/api/partner", "");
   partnerHits.push(`${req.method} ${path}`);
-  const send = (body: unknown) => res.writeHead(HTTP_OK, { "content-type": "application/json" }).end(JSON.stringify(body));
   if (path === "/networks") return send({ networks: [{ id: "linkedin", name: "LinkedIn", kind: "profile" }, { id: "x", name: "X", kind: "profile" }, { id: "instagram", name: "Instagram", kind: "profile" }] });
   if (path === "/brands/brand_1") return send({ id: "brand_1", status: "active", channels: [{ id: "ch_1", network: "LinkedIn", name: "Acme", status: "active" }, { id: "ch_2", network: "X", name: "@acme", status: "reconnect" }] });
-  if (path === "/brands/brand_1/connect/start") return send({ url: `${base}/campaigns/accounts?cb_status=pick&network=instagram&pick=tok_1` });
+  if (path === "/brands/brand_1/connect/start") return send({ url: `${base}/social/accounts?cb_status=pick&network=instagram&pick=tok_1` });
   if (path === "/connect/pick/tok_1" && req.method === "GET") return send({ network: "instagram", options: [{ id: "ig_1", name: "acme.studio" }, { id: "ig_2", name: "acme.events" }] });
   if (path === "/connect/pick/tok_1") return send({ channels: [{ id: "ch_3", network: "Instagram", name: "acme.studio", status: "active" }] });
   return res.writeHead(HTTP_NOT_FOUND, { "content-type": "application/json" }).end(JSON.stringify({ error: { code: "not_found", message: "Not found" } }));
@@ -141,9 +172,10 @@ const spills = () =>
       })
       .map((el) => (el.textContent ?? "").slice(0, SNIPPET)),
   );
+/** Opens a Campaigns page, or any page when `path` starts with a slash. */
 const open = async (waitFor: string, path = "") => {
   errors.length = 0;
-  await page.goto(`${base}/campaigns${path ? `/${path}` : ""}`);
+  await page.goto(path.startsWith("/") ? `${base}${path}` : `${base}/campaigns${path ? `/${path}` : ""}`);
   await page.getByText(waitFor).first().waitFor({ timeout: PAGE_WAIT_MS });
   await page.waitForTimeout(SETTLE_MS);
 };
@@ -162,7 +194,6 @@ const everyView = (name: string, waitFor: string, also: () => Promise<void> = as
     await shot(`${name}-${theme}-${width}`);
   });
 
-const SIGNUPS = 3;
 try {
   await page.goto(`${base}/`);
   await until(async () => (await q(`select 1 from workspace_members where user_id = $1`, [st.user.id])).length > 0, PAGE_WAIT_MS, "the workspace");
@@ -171,9 +202,9 @@ try {
 
   // No campaigns yet: the first screen, with Tia beside it.
   await everyView("start", "What are we launching?", async () => {
-    check((await page.getByRole("textbox", { name: "Ask Tia" }).count()) === 1, "the first screen is one prompt to Tia");
+    check((await page.getByRole("textbox", { name: "Ask Tia" }).count()) === 1, "Tia sits beside the first screen");
     check((await page.getByRole("dialog").count()) === 0, "no name box");
-    check((await page.getByRole("button", { name: "Connect accounts" }).count()) === 1, "social posts ask to connect accounts");
+    check((await page.getByRole("button", { name: "Social accounts" }).count()) === 0, "social accounts live in Social now");
     check((await page.getByText(/Blog posts|Arrowsterr/).count()) === 0, "no blog posts or Arrowsterr");
     check((await page.getByText(/capybaroar/i).count()) === 0, "the tool behind social accounts isn't named");
   });
@@ -192,13 +223,14 @@ try {
     ["form", "claritia", "Webinar sign-up", 0, "live", "tia"],
     ["email", "claritia", "Invite: see which emails bring leads", 1, "scheduled", "person"],
     ["social", "capybaroar", "LinkedIn announcement", 1, "draft", "tia"],
-    ["social", "capybaroar", "X thread, 5 posts", 4, "draft", "tia"],
+    ["social", "capybaroar", "X thread, 5 posts", 4, "draft", "tia", POST_ID],
     ["blog", "arrowsterr", "Which emails bring in leads?", 3, "draft", "tia"],
     ["workflow", "claritia", "Reminders: 1 day and 1 hour before", 16, "ready", "tia"],
     ["email", "claritia", "Replay and slides", 18, "draft", "tia"],
   ] as const;
-  await inOrder([...pieces], async ([kind, app, title, days, status, by]) => {
-    await q(`insert into campaign_items (plan_id, workspace_id, kind, app, title, goes_out, status, made_by, ref) values ($1, $2, $3, $4, $5, now() + make_interval(days => $6), $7, $8, $9)`, [plan, ws, kind, app, title, days, status, by, app === "claritia" ? "" : "ext-1"]);
+  // The LinkedIn piece isn't made yet (no post), so it opens in the piece editor; the X thread is a post in Social.
+  await inOrder([...pieces], async ([kind, app, title, days, status, by, ref]) => {
+    await q(`insert into campaign_items (plan_id, workspace_id, kind, app, title, goes_out, status, made_by, ref) values ($1, $2, $3, $4, $5, now() + make_interval(days => $6), $7, $8, $9)`, [plan, ws, kind, app, title, days, status, by, ref ?? (app === "arrowsterr" ? "ext-1" : "")]);
   });
   await q(`insert into campaign_tasks (plan_id, workspace_id, text, done) values ($1, $2, 'Book the speaker', true), ($1, $2, 'Approve the invite email', false)`, [plan, ws]);
   const social = (await q(`select id from campaign_items where plan_id = $1 and title = 'LinkedIn announcement'`, [plan]))[0].id as string;
@@ -210,7 +242,9 @@ try {
 
   await everyView("list", "Attribution Webinar", async () => {
     check((await page.getByText("Planning").count()) > 0, "the table shows the status");
-    check((await page.getByText(`${SIGNUPS} / 300`, { exact: true }).count()) > 0, "the table shows the sign-ups");
+    check((await page.getByText(" of 300", { exact: true }).count()) > 0 && (await page.getByRole("progressbar", { name: "Toward the goal" }).count()) > 0, "the table shows the way toward the goal");
+    check((await page.getByRole("button", { name: "Open in Social" }).count()) > 0, "Needs you sends social drafts to Social");
+    check((await page.getByText("4 wait for you").count()) === 1, "the campaign says what waits for you");
   });
 
   await everyView(
@@ -222,6 +256,7 @@ try {
       check((await page.getByText("Book the speaker").count()) > 0, "the tasks show");
       check((await page.getByText(`of 300 sign-ups`).count()) > 0, "the summary counts tagged fills against the goal");
       check((await page.getByRole("button", { name: "Approve all 4" }).count()) === 1, "Needs you holds the 4 drafts");
+      check((await page.getByRole("button", { name: "Open in Social" }).count()) === 1, "a social draft can be opened in Social");
       check((await page.getByRole("button", { name: "Goes out" }).count()) + (await page.getByRole("textbox", { name: "Brief" }).count()) === 0, "no editing controls until Edit");
       check((await page.getByRole("link", { name: /LinkedIn announcement/ }).count()) > 0, "Tia's reply shows what she made as a link");
     },
@@ -249,7 +284,7 @@ try {
   await shot("calendar-light-1440");
 
   await page.getByRole("link", { name: /LinkedIn announcement/ }).first().click();
-  await page.getByText("Connect your social accounts in Campaigns › Social accounts").first().waitFor({ timeout: PAGE_WAIT_MS });
+  await page.getByText("Connect your social accounts in Social › Accounts").first().waitFor({ timeout: PAGE_WAIT_MS });
   check((await page.getByRole("button", { name: "Connect accounts" }).count()) === 1, "the social piece offers Connect accounts");
   check(page.url().includes(`/campaigns/${plan}/piece/${social}`), "a made link opens the piece in its editor");
   await shot("piece-light-1440");
@@ -259,7 +294,8 @@ try {
   // Social accounts: the workspace's brand is saved, its accounts listed, and a connect comes back with a pick.
   const src = (await q(`insert into sources (workspace_id, kind, name, status) values ($1, 'capybaroar', 'Social accounts', 'active') returning id`, [ws]))[0].id as string;
   await q(`insert into source_secrets (source_id, sealed) values ($1, $2)`, [src, seal(JSON.stringify({ type: "key", values: { api_key: "cbr_brand_test", brand_id: "brand_1" } }), SECRET)]);
-  await everyView("accounts", "Social accounts", async () => {
+  await everyView("accounts", "Add an account", async () => {
+    check(page.url().includes("/social/accounts"), "the old Campaigns address opens Social › Accounts");
     check((await page.getByText("Needs reconnect").count()) === 1, "an account that lost access says Needs reconnect");
     check((await page.getByRole("button", { name: "Disconnect" }).count()) === 2, "each account can be disconnected");
     check((await page.getByText(/capybaroar/i).count()) === 0, "the tool behind social accounts isn't named");
@@ -273,6 +309,27 @@ try {
   await page.getByRole("button", { name: "Connect 1" }).click();
   await until(async () => partnerHits.includes("POST /connect/pick/tok_1"), PAGE_WAIT_MS, "the pick");
   check(errors.length === 0, `the accounts page has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
+
+  // Social, against the v1 stand-in: the week, the list, one post, the inbox and the numbers.
+  await everyView("social-calendar", "1 draft waits for your OK.", async () => {
+    check((await page.getByRole("button", { name: "Approve", exact: true }).count()) === 1, "the calendar offers to approve the draft");
+    check((await page.getByText(/capybaroar/i).count()) === 0, "the tool behind Social isn't named");
+  }, "/social");
+  await everyView("social-posts", "Why your dashboard and your bank account disagree.", async () => {
+    check((await page.getByText("X signed out. Reconnect @acme.").count()) === 1, "a failed post says why");
+    check((await page.getByRole("button", { name: "Try again" }).count()) === 1, "a failed post can go out again");
+  }, "/social/posts");
+  await everyView("social-post", "Post as", async () => {
+    check((await page.getByRole("textbox", { name: "Post" }).inputValue()).startsWith("Most teams"), "the editor holds the post");
+    check((await page.getByText("X thread, 5 posts").count()) + (await page.getByText("Attribution Webinar").count()) > 0, "the post shows its campaign");
+  }, `/social/post/${POST_ID}`);
+  await everyView("social-inbox", "Will the replay be up for people in APAC?", async () => {
+    check((await page.getByRole("button", { name: "Write with Tia" }).count()) === 1, "Tia can write the reply");
+  }, "/social/inbox");
+  await everyView("social-analytics", "Sign-ups from social", async () => {
+    check((await page.getByText("18,420").count()) === 1, "the reach shows");
+    check((await page.getByText("Tue 9:00").count()) === 1, "the best time shows");
+  }, "/social/analytics");
 } catch (e) {
   check(false, `the check ran: ${(e as Error).message}`);
 } finally {

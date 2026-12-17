@@ -12,14 +12,14 @@ import { AiMark, AiTag } from "../Ai";
 import { askConfirm } from "../Dialogs";
 import { DatePick } from "../DatePick";
 import { Select } from "../Select";
-import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Page, Segmented, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
+import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Page, postJson, Segmented, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { fmtDay, fmtWhen, plansKey, STATUS_TONE } from "./CampaignsView";
 import { handTia, TiaPanel, useCampaignTia, useTiaHandle } from "./TiaPanel";
 
 type Full = { plan: Plan; items: Item[]; tasks: Task[]; signups: Signups };
 const ITEM_TONE: Record<ItemStatus, Tone> = { idea: "gray", draft: "gray", ready: "violet", scheduled: "sky", live: "green", done: "green", failed: "red" };
 const APP_LABEL = { claritia: "Claritia", capybaroar: "Social", arrowsterr: "Arrowsterr" } as const;
-const KIND_ICON: Record<ItemKind, React.ReactNode> = {
+export const KIND_ICON: Record<ItemKind, React.ReactNode> = {
   email: <Mail size={14} />,
   social: <Message size={14} />,
   blog: <FileText size={14} />,
@@ -44,7 +44,9 @@ const DAY_MS = 86_400_000;
 export const planKey = (id: string) => `campaign_plan:${id}`;
 
 /** Where a piece opens: its own page in Claritia, or its editor here for social posts and Arrowsterr. */
-export function pieceTarget(i: Item): { route: "emails" | "forms" | "pages" | "campaigns"; id: string } | null {
+export function pieceTarget(i: Item): { route: "emails" | "forms" | "pages" | "campaigns" | "social"; id: string } | null {
+  // A social post opens in Social's editor (docs/social-plan.md); one not made yet keeps the piece editor.
+  if (i.app === "capybaroar" && i.ref) return { route: "social", id: `post/${i.ref}` };
   if (i.app !== "claritia") return { route: "campaigns", id: `${i.plan_id}/piece/${i.id}` };
   if (!i.ref) return null;
   if (i.kind === "email") return { route: "emails", id: `campaigns/${i.ref}` };
@@ -92,10 +94,18 @@ export function CampaignPage(props: ViewProps & { planId: string }) {
     void run(() => sb.from("campaign_plans").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", plan.id));
   };
   const setItem = (i: Item, patch: Partial<Item>) => void run(() => sb.from("campaign_items").update({ ...patch, made_by: "person", updated_at: new Date().toISOString() }).eq("id", i.id));
-  // An OK changes only the status: the words stay Tia's, so she may still polish them.
+  // An OK changes only the status: the words stay Tia's, so she may still polish them. A social post's OK schedules
+  // it in Social, at its own time or the next free slot.
   const approve = (list: Item[]) => {
-    q.set({ ...q.data!, items: items.map((i) => (list.some((x) => x.id === i.id) ? { ...i, status: "ready" } : i)) });
-    void run(() => sb.from("campaign_items").update({ status: "ready", updated_at: new Date().toISOString() }).in("id", list.map((i) => i.id)));
+    const posts = list.filter(isSocialPost);
+    const rest = list.filter((i) => !isSocialPost(i));
+    q.set({ ...q.data!, items: items.map((i) => (rest.some((x) => x.id === i.id) ? { ...i, status: "ready" } : i)) });
+    if (rest.length) void run(() => sb.from("campaign_items").update({ status: "ready", updated_at: new Date().toISOString() }).in("id", rest.map((i) => i.id)));
+    if (posts.length)
+      void postJson<{ failed: { error: string }[] }>(props.session, "/api/social/posts", { workspaceId: ws.id, action: "approve", ids: posts.map((i) => i.ref) })
+        .then((r) => setError(r.failed[0]?.error ?? ""))
+        .catch((e) => setError(errorText(e)))
+        .finally(reload);
   };
   const open = (i: Item) => {
     const t = pieceTarget(i);
@@ -140,7 +150,7 @@ export function CampaignPage(props: ViewProps & { planId: string }) {
             ) : (
               <>
                 <Summary plan={plan} items={items} signups={signups.total} />
-                <NeedsYou items={items} open={open} approve={approve} change={(i) => handTia(tia, `Change "${i.title}": `)} write={(i) => void tia.t.ask(`Write "${i.title}".`)} schedule={() => void tia.t.ask("Schedule every piece that's ready.")} busy={!!tia.t.busy} />
+                <NeedsYou items={items} open={open} social={() => navigate("social")} approve={approve} change={(i) => handTia(tia, `Change "${i.title}": `)} write={(i) => void tia.t.ask(`Write "${i.title}".`)} schedule={() => void tia.t.ask("Schedule every piece that's ready.")} busy={!!tia.t.busy} />
               </>
             )}
             <section className="flex min-w-0 flex-col gap-3">
@@ -216,7 +226,9 @@ function Summary({ plan, items, signups }: { plan: Plan; items: Item[]; signups:
 }
 
 /** What waits on a person: pieces to write or to OK, then the ready ones to schedule. Changes go to Tia. */
-function NeedsYou({ items, open, approve, change, write, schedule, busy }: { items: Item[]; open: (i: Item) => void; approve: (list: Item[]) => void; change: (i: Item) => void; write: (i: Item) => void; schedule: () => void; busy: boolean }) {
+const isSocialPost = (i: Item) => i.app === "capybaroar" && !!i.ref;
+
+function NeedsYou({ items, open, social, approve, change, write, schedule, busy }: { items: Item[]; open: (i: Item) => void; social: () => void; approve: (list: Item[]) => void; change: (i: Item) => void; write: (i: Item) => void; schedule: () => void; busy: boolean }) {
   const waiting = items.filter((i) => WAITING.includes(i.status));
   const drafts = waiting.filter((i) => i.status === "draft");
   const ready = items.filter((i) => i.status === "ready");
@@ -227,6 +239,11 @@ function NeedsYou({ items, open, approve, change, write, schedule, busy }: { ite
         <h2 className="text-[15px] font-semibold text-ink">Needs you</h2>
         <span className="text-[13px] text-faint tabular-nums">{waiting.length || ready.length}</span>
         <span className="flex-1" />
+        {waiting.some(isSocialPost) ? (
+          <Button variant="ghost" size="sm" onClick={social}>
+            Open in Social
+          </Button>
+        ) : null}
         {drafts.length > 1 ? (
           <Button size="sm" onClick={() => approve(drafts)}>
             Approve all {drafts.length}

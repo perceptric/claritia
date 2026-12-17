@@ -61,7 +61,7 @@ export type Entry = {
    * for blog posts. Connected by key; nothing is pulled on a schedule.
    */
   content?: boolean;
-  /** Never listed in Apps. Capybaroar is built into Campaigns › Social accounts through its partner API
+  /** Never listed in Apps. Capybaroar is built into Social › Accounts through its partner API
    *  (src/lib/social/partner.ts), with the workspace's brand key saved like any app's key. Arrowsterr isn't used:
    *  Campaigns have no blog posts or SEO. */
   builtIn?: boolean;

@@ -1,6 +1,6 @@
 "use client";
 
-// Social accounts, built in (docs/tia-campaigns-plan.md Part 6): the accounts Tia posts to, connected right here.
+// Social › Accounts, built in (docs/tia-campaigns-plan.md Part 6, docs/social-plan.md): the accounts Tia posts to, connected right here.
 // Connect sends the person straight to the network's own sign-in and the network sends them back to this page,
 // which finishes a pick when the network shared several Pages or accounts. Capybaroar runs it underneath and never
 // shows (/api/social).
@@ -97,7 +97,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
               ))}
             </ul>
           ) : (
-            <p className="text-[13px] text-muted">No accounts yet. Connect one below and Tia can post to it.</p>
+            <p className="text-[13px] text-muted">No accounts yet.</p>
           )}
         </section>
         <section aria-label="Add an account" className="flex min-w-0 flex-col gap-3">
@@ -124,7 +124,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
   };
 
   return (
-    <Page title="Social accounts" trail={[{ label: "Campaigns", onClick: () => navigate("campaigns") }]}>
+    <Page title="Accounts" trail={[{ label: "Social", onClick: () => navigate("social") }]}>
       <div className="mx-auto flex max-w-[760px] min-w-0 flex-col gap-8 pb-16">
         <ErrorNote message={error} onClose={() => setError("")} />
         {body()}

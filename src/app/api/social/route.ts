@@ -1,12 +1,9 @@
-import { isMember } from "@/lib/contacts/server";
 import { bad, publicMessage } from "@/lib/http";
-import { requireUser } from "@/lib/serverAuth";
-import { serviceClient } from "@/lib/serviceClient";
 import { APP_URL } from "@/lib/site";
 import { connectSource } from "@/lib/sources/server";
 import { brandOf, ensureBrand, partnerCall, socialView } from "@/lib/social/partner";
 import { returnUrl, type PickOption } from "@/lib/social/shape";
-import { isUuid } from "@/lib/uuid";
+import { gate, NO_STORE } from "@/lib/social/gate";
 
 // Social accounts, built in (docs/tia-campaigns-plan.md Part 6), through Capybaroar's partner API. Nobody sees
 // Capybaroar: Claritia makes the workspace's brand on the first connect and keeps its key.
@@ -19,22 +16,10 @@ import { isUuid } from "@/lib/uuid";
 export const dynamic = "force-dynamic";
 const NOT_FOUND = 404;
 const FORBIDDEN = 403;
-const NO_STORE = { "cache-control": "no-store" };
 const MAX_IDS = 20;
 /** Capybaroar's ids: letters, digits, dashes and underscores. */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,200}$/;
 const safe = (v: unknown): v is string => typeof v === "string" && SAFE_ID.test(v);
-
-async function gate(request: Request, wsRaw: unknown) {
-  const auth = await requireUser(request);
-  if ("denied" in auth) return { denied: auth.denied };
-  const ws = typeof wsRaw === "string" && isUuid(wsRaw) ? wsRaw : "";
-  const role = ws ? await isMember(auth, ws) : null;
-  if (!role) return { denied: bad("Workspace not found.", NOT_FOUND) };
-  const db = serviceClient();
-  if (!db) return { denied: bad("The server is not set up for this.", 500) };
-  return { auth, ws, role, db };
-}
 
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;

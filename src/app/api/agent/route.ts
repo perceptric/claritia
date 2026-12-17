@@ -46,7 +46,9 @@ async function extraFor(ctx: AgentDeps["ctx"], connected: SuiteApp[], planId: st
     `Today is ${new Date().toISOString().slice(0, 10)} (UTC).`,
     `Your skills (read one with read_skill before that kind of work):\n${skillIndex()}`,
     notes ? `What you remember about this team:\n${notes}` : "You have no notes about this team yet.",
-    connected.includes("capybaroar") ? "Social accounts are connected." : "Social accounts aren't connected: for social pieces, add them to the plan and say social accounts are connected in Campaigns › Social accounts. Never name the tool behind social accounts.",
+    connected.includes("capybaroar")
+      ? "Social accounts are connected. Every post you write is a draft on the Social calendar (Social in the sidebar) until the person approves it there."
+      : "Social accounts aren't connected: for social pieces, add them to the plan and say social accounts are connected in Social › Accounts. Never name the tool behind social accounts.",
     "Campaigns have no blog posts or SEO: never plan, write or offer them",
     p ? `This chat is about the campaign ${p.name} (${p.id}). Work on it unless the person says otherwise.` : "",
   ]

@@ -87,7 +87,8 @@ Social posts work the way Morning Telos does it: Capybaroar runs behind Claritia
   Capybaroar workspace). Each Claritia workspace gets one Capybaroar brand (`external_id` is the workspace id) and a
   brand key that sees only that brand, saved sealed as the workspace's `capybaroar` source (`ensureBrand`,
   `src/lib/social/partner.ts`). Tia uses the brand key on Capybaroar's MCP like before (`suiteKey`).
-- Campaigns › Social accounts (`/campaigns/accounts`, `AccountsPage.tsx`) lists the connected accounts with
+- Social › Accounts (`/social/accounts`, `src/components/app/social/AccountsPage.tsx`; it was Campaigns › Social
+  accounts, and `/campaigns/accounts` still opens it, `docs/social-plan.md`) lists the connected accounts with
   Connected or Needs reconnect, Reconnect and Disconnect, and a button per network. A network button calls
   `POST /api/social` (connect), which makes the brand the first time (owners only), starts the connect and sends the
   person straight to the network's own sign-in. The network sends them back to `/campaigns/accounts` with

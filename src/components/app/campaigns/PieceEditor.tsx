@@ -68,7 +68,7 @@ export function PieceEditor(props: ViewProps & { planId: string; pieceId: string
     { label: "Campaigns", onClick: () => navigate("campaigns") },
     { label: planName.data ?? "Campaign", onClick: () => navigate("campaigns", planId) },
   ];
-  const socialMissing = error.includes("Campaigns › Social accounts");
+  const socialMissing = error.includes("Social › Accounts");
   const notConnected = socialMissing || error.includes("in Apps");
   const title = data?.piece.title ?? "Piece";
   const tia = useTiaHandle(useCampaignTia({ session, ws, planId, title }));
@@ -79,7 +79,7 @@ export function PieceEditor(props: ViewProps & { planId: string; pieceId: string
         <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-[10px] bg-card px-4 py-3 text-[13px] shadow-rest">
           <span className="min-w-0 flex-1 text-body">{error}</span>
           {socialMissing ? (
-            <Button onClick={() => navigate("campaigns", "accounts")}>Connect accounts</Button>
+            <Button onClick={() => navigate("social", "accounts")}>Connect accounts</Button>
           ) : (
             <Button onClick={() => navigate("apps")}>Open Apps</Button>
           )}

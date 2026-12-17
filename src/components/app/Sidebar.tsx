@@ -30,6 +30,9 @@ import {
   LogOut,
   Mail,
   Megaphone,
+  Message,
+  ListIcon,
+  Inbox,
   Monitor,
   Moon,
   Plus,
@@ -52,6 +55,11 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   pages: <FileText size={14} />,
   ads: <Radar size={14} />,
   "emails-campaigns": <Send size={14} />,
+  "social-home": <CalendarIcon size={14} />,
+  "social-posts": <ListIcon size={14} />,
+  "social-inbox": <Inbox size={14} />,
+  "social-analytics": <BarChart size={14} />,
+  "social-accounts": <Users size={14} />,
   meetings: <CalendarIcon size={14} />,
   objects: <Box size={14} />,
   workflows: <Branch size={14} />,
@@ -265,7 +273,7 @@ export function Sidebar(p: SidebarProps) {
                 className={`hidden h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] md:flex ${md("md:justify-center")} ${lit ? "bg-card font-medium text-ink shadow-chip" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
               >
                 <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center ${lit ? "text-ink" : "text-muted"}`}>
-                  {sec === "meetings" ? <CalendarIcon size={14} /> : <Mail size={14} />}
+                  {sec === "meetings" ? <CalendarIcon size={14} /> : sec === "social" ? <Message size={14} /> : <Mail size={14} />}
                 </span>
                 <span className={`whitespace-nowrap ${md("md:hidden")}`}>{SECTION_LABEL[sec]}</span>
                 <span aria-hidden="true" className={`ml-auto text-faint transition-transform duration-[150ms] ${md("md:hidden")} ${shut ? "-rotate-90" : ""}`}>

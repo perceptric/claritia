@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase, type SupaConfig } from "@/lib/supa";
-import { emailsPage, NAV, campaignsPage, pagesPage, resolveRoute, routingPage, schedulingPage, START, START_PATH } from "@/lib/nav";
+import { emailsPage, NAV, campaignsPage, socialPage, pagesPage, resolveRoute, routingPage, schedulingPage, START, START_PATH } from "@/lib/nav";
 import { LogOut, Moon, Sun } from "../Icons";
 import { Logo } from "../Logo";
 import { AuthScreen, isAuthPath, takeNext } from "./AuthScreen";
@@ -32,6 +32,7 @@ import { isUuid } from "@/lib/uuid";
 const LOADERS = {
   chat: () => import("./ChatView").then((m) => m.ChatView),
   campaigns: () => import("./campaigns/CampaignsView").then((m) => m.CampaignsView),
+  social: () => import("./social/SocialView").then((m) => m.SocialView),
   pages: () => import("./pages/PagesView").then((m) => m.PagesView),
   ads: () => import("./ads/AdsView").then((m) => m.AdsView),
   apps: () => import("./views/AppsView").then((m) => m.AppsView),
@@ -49,6 +50,7 @@ const loading = () => <Loading />;
 const VIEWS: Record<ViewRoute, React.ComponentType<ViewProps>> = {
   chat: dynamic(LOADERS.chat, { ssr: false, loading }),
   campaigns: dynamic(LOADERS.campaigns, { ssr: false, loading }),
+  social: dynamic(LOADERS.social, { ssr: false, loading }),
   pages: dynamic(LOADERS.pages, { ssr: false, loading }),
   ads: dynamic(LOADERS.ads, { ssr: false, loading }),
   meetings: dynamic(LOADERS.meetings, { ssr: false, loading }),
@@ -95,6 +97,7 @@ const readLoc = (): Loc => {
   if (r.route === "emails") return { route: r.route, id: emailsPage(r.id).id };
   if (r.route === "pages") return { route: r.route, id: pagesPage(r.id).id };
   if (r.route === "campaigns") return { route: r.route, id: campaignsPage(r.id).id };
+  if (r.route === "social") return { route: r.route, id: socialPage(r.id).id };
   return { route: r.route, id: WITH_ID.has(r.route) && isUuid(a) ? a : "" };
 };
 

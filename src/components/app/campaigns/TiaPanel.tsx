@@ -48,7 +48,7 @@ export function handTia(h: TiaHandle, words: string) {
   });
 }
 
-export function TiaPanel({ h, navigate, title, ideas }: { h: TiaHandle; navigate: ViewProps["navigate"]; title: string; ideas: string[] }) {
+export function TiaPanel({ h, navigate, title, ideas, placeholder }: { h: TiaHandle; navigate: ViewProps["navigate"]; title: string; ideas: string[]; placeholder?: string }) {
   const { t } = h;
   if (!h.open)
     return (
@@ -74,7 +74,7 @@ export function TiaPanel({ h, navigate, title, ideas }: { h: TiaHandle; navigate
         <TiaThread t={t} ideas={ideas} onOpen={openHref(navigate)} />
       </div>
       <div className="shrink-0 border-t border-line p-3">
-        <TiaInput t={t} rows={3} inputRef={h.input} />
+        <TiaInput t={t} rows={3} inputRef={h.input} placeholder={placeholder} />
       </div>
     </aside>
   );

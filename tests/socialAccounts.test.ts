@@ -18,7 +18,7 @@ test("the network's return reads as connected, a pick or an error", () => {
   assert.equal(returnOf(new URLSearchParams("cb_status=error&reason=taken")).reason, "taken");
   assert.equal(returnOf(new URLSearchParams("cb_status=weird")).status, "none");
   assert.equal(returnOf(new URLSearchParams("")).status, "none");
-  assert.equal(returnUrl("https://app.tryclaritia.com"), "https://app.tryclaritia.com/campaigns/accounts");
+  assert.equal(returnUrl("https://app.tryclaritia.com"), "https://app.tryclaritia.com/social/accounts");
 });
 
 test("every reason the network can send has words, and none names the tool behind it", () => {

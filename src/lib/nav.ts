@@ -6,7 +6,7 @@ import { isUuid } from "./uuid.ts";
 // with its own address; the pages have no tab rows. The app opens on Forms. Old addresses keep working: they forward
 // to their new page, and the removed CRM, Enrichment, Scoring and Visitors open Forms.
 
-export type Route = "chat" | "campaigns" | "meetings" | "workflows" | "routing" | "forms" | "scheduling" | "emails" | "pages" | "ads" | "apps" | "settings";
+export type Route = "chat" | "campaigns" | "social" | "meetings" | "workflows" | "routing" | "forms" | "scheduling" | "emails" | "pages" | "ads" | "apps" | "settings";
 
 /** "top": Chat, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
 export type GroupKey = "top" | "main" | "settings";
@@ -14,8 +14,8 @@ export const GROUPS: { key: GroupKey }[] = [{ key: "top" }, { key: "main" }, { k
 /** The small label over the main items. */
 export const MAIN_LABEL = "Marketing";
 
-export type NavSection = "meetings" | "emails";
-export const SECTION_LABEL: Record<NavSection, string> = { meetings: "Scheduling", emails: "Email" };
+export type NavSection = "social" | "meetings" | "emails";
+export const SECTION_LABEL: Record<NavSection, string> = { social: "Social", meetings: "Scheduling", emails: "Email" };
 
 export type NavItem = {
   /** Unique, for keys and the command bar. */
@@ -44,6 +44,12 @@ export const NAV: NavItem[] = [
   item("top", "chat", "Chat"),
   // Campaigns that Tia plans with everything on one calendar (docs/tia-campaigns-plan.md); one-off emails are Email › Emails.
   item("main", "campaigns", "Campaigns"),
+  // Social (docs/social-plan.md): posts in Capybaroar through its partner API, run from here.
+  pageItem("social", "social", "", "Calendar"),
+  pageItem("social", "social", "posts", "Posts"),
+  pageItem("social", "social", "inbox", "Inbox"),
+  pageItem("social", "social", "analytics", "Analytics"),
+  pageItem("social", "social", "accounts", "Accounts"),
   mainPage("audiences", "emails", "audiences", "Audiences"),
   pageItem("emails", "emails", "campaigns", "Emails"),
   pageItem("emails", "emails", "analytics", "Performance"),
@@ -78,6 +84,10 @@ export function activeItem(route: Route, id = ""): NavItem | null {
   if (route === "routing") return find("scheduling", "types");
   if (route === "workflows") return find("emails", "automations");
   if (route === "scheduling") return find("scheduling", schedulingPage(id).page);
+  if (route === "social") {
+    const p = socialPage(id).page;
+    return find("social", p === "calendar" || p === "post" ? "" : p);
+  }
   if (route === "emails") {
     const p = emailsPage(id);
     // A workflow's emails (wf:<id>) and the System emails open on the canvas but belong to Workflows.
@@ -105,13 +115,24 @@ export type Tab<T extends string = string> = { value: T; label: string };
  * Campaigns (docs/tia-campaigns-plan.md): the list (""), Tia's notes ("notes"), one campaign (<id>), and one of its
  * social or blog pieces in its editor (<id>/piece/<piece id>). Anything else opens the list.
  */
-export function campaignsPage(id: string): { page: "list" | "notes" | "accounts" | "plan" | "piece"; plan: string; piece: string; id: string } {
+export function campaignsPage(id: string): { page: "list" | "notes" | "plan" | "piece"; plan: string; piece: string; id: string } {
   const [a = "", b = "", c = ""] = id.split("/");
   if (a === "notes") return { page: "notes", plan: "", piece: "", id: "notes" };
-  if (a === "accounts") return { page: "accounts", plan: "", piece: "", id: "accounts" };
   if (!isUuid(a)) return { page: "list", plan: "", piece: "", id: "" };
   if (b === "piece" && isUuid(c)) return { page: "piece", plan: a, piece: c, id: `${a}/piece/${c}` };
   return { page: "plan", plan: a, piece: "", id: a };
+}
+
+export type SocialPageKey = "calendar" | "posts" | "inbox" | "analytics" | "accounts" | "post";
+/**
+ * Social (docs/social-plan.md): the Calendar (""), Posts, Inbox, Analytics, Accounts, a new post ("post/new") and
+ * one post ("post/<id>"). Capybaroar's ids are uuids. Anything else opens the Calendar.
+ */
+export function socialPage(id: string): { page: SocialPageKey; post: string; id: string } {
+  const [a = "", b = ""] = id.split("/");
+  if (a === "post" && (b === "new" || isUuid(b))) return { page: "post", post: b, id: `post/${b}` };
+  if (a === "posts" || a === "inbox" || a === "analytics" || a === "accounts") return { page: a, post: "", id: a };
+  return { page: "calendar", post: "", id: "" };
 }
 
 /** One meeting (<id>); the list of upcoming meetings lives in Meetings › Upcoming. Anything else opens the list. */
@@ -320,7 +341,10 @@ const SETTINGS_MOVED: Record<string, { route: Route; id: string }> = {
  */
 export function resolveRoute(first: string, id: string): { route: Route; id: string } {
   const [a = "", ...rest] = id.split("/");
+  // Social accounts moved from Campaigns to Social (docs/social-plan.md).
+  if (first === "campaigns" && a === "accounts") return { route: "social", id: "accounts" };
   if (first === "campaigns") return { route: "campaigns", id: campaignsPage(id).id };
+  if (first === "social") return { route: "social", id: socialPage(id).id };
   // Meeting types lived under Meetings; booking forms under Scheduling. The list of meetings is Meetings › Upcoming;
   // one meeting keeps its own page. Availability lives in Meetings (it was Routing › Teams'); the old Reps page is
   // Routing › Teams.

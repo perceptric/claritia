@@ -24,13 +24,20 @@ test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, 
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Audiences", "Emails", "Performance", "Workflows", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Landing pages", "Ads", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Emails", "Performance", "Workflows", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Landing pages", "Ads", "Apps", "Settings"]);
   assert.deepEqual(by("top"), ["Chat"]);
   assert.deepEqual(NAV.filter((n) => n.section === "meetings").map((n) => n.page), SCHEDULING_TABS.map((t) => t.value), "every Scheduling page is an item");
   // Every page of the emails route is an item: Email's five, then Workflows and Audiences on their own.
   assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).sort());
   assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.label), ["Emails", "Performance"]);
   assert.deepEqual(by("settings"), ["Apps", "Settings"]);
+  // Social is a section of its own (docs/social-plan.md); its accounts moved there from Campaigns.
+  assert.deepEqual(NAV.filter((n) => n.section === "social").map((n) => n.page), ["", "posts", "inbox", "analytics", "accounts"]);
+  assert.deepEqual(resolveRoute("campaigns", "accounts"), { route: "social", id: "accounts" });
+  assert.deepEqual(resolveRoute("social", "post/11111111-1111-4111-8111-111111111111"), { route: "social", id: "post/11111111-1111-4111-8111-111111111111" });
+  assert.deepEqual(resolveRoute("social", "post/nope"), { route: "social", id: "" });
+  assert.equal(activeItem("social", "post/new")?.label, "Calendar", "a post lights the Calendar");
+  assert.equal(activeItem("social", "inbox")?.label, "Inbox");
   // Contacts live in Audiences.
   assert.deepEqual(resolveRoute("contacts", ""), { route: "emails", id: "audiences" });
   assert.deepEqual(resolveRoute("audiences", ""), { route: "emails", id: "audiences" });

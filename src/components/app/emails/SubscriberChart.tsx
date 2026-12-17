@@ -24,7 +24,8 @@ const ROOM = 0.1;
 const nf = (x: number) => x.toLocaleString("en-US");
 const dayWords = (iso: string) => new Date(`${iso.slice(0, DAY_END)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-export function SubscriberChart({ series, before = [], period }: { series: Point[]; before?: Point[]; period: string }) {
+/** `summary` replaces the sentence screen readers get, for a chart of something other than people on lists. */
+export function SubscriberChart({ series, before = [], period, summary: said }: { series: Point[]; before?: Point[]; period: string; summary?: string }) {
   const [at, setAt] = useState<number | null>(null);
   const id = useId();
   const last = series.length - 1;
@@ -41,7 +42,7 @@ export function SubscriberChart({ series, before = [], period }: { series: Point
   const end = series[last];
   if (!first || !end) return null;
   const change = end.n - first.n;
-  const summary = `${nf(end.n)} people on your lists, ${change >= 0 ? "up" : "down"} ${nf(Math.abs(change))} in ${period}.`;
+  const summary = said ?? `${nf(end.n)} people on your lists, ${change >= 0 ? "up" : "down"} ${nf(Math.abs(change))} in ${period}.`;
   const shown = at === null ? null : series[at];
   const then = at === null ? null : before[at];
   const move = (i: number) => setAt(Math.max(0, Math.min(last, i)));
