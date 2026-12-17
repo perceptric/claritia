@@ -1,4 +1,5 @@
-// Meta (Facebook and Instagram ads) on the Marketing API, with the system user's token the team pasted. Reading needs
+// Meta (Facebook and Instagram ads) on the Marketing API, with the long-lived token from Continue with Facebook (or a
+// token pasted before sign-in came). Reading needs
 // ads_read (or ads_management); audiences need ads_management. Building requests and reading answers only.
 
 import { decimalToMicros, isAccountId, toAmount, toCount } from "./numbers.ts";

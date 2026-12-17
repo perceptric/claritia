@@ -91,7 +91,9 @@ export const adsSync =
       await call(rpc, "ads_accounts_save", { p_source: source, p_accounts: accounts });
       const w = windowOf(begun.first ? FIRST_DAYS : DAILY_DAYS, (o.now ?? Date.now)());
       const after = typeof job.payload.after === "string" ? job.payload.after : "";
-      const todo = accounts.filter((a) => a.id > after);
+      // Accounts the team left out (Select ad accounts, 217_ad_account_picks.sql) aren't read.
+      const off = new Set(await call<string[] | null>(rpc, "ads_accounts_off", { p_source: source }) ?? []);
+      const todo = accounts.filter((a) => a.id > after && !off.has(a.id));
       const round = budget(o.roundMs ?? ROUND_MS);
       const step = async (i: number, note: string | null): Promise<void> => {
         if (signal.aborted) return;

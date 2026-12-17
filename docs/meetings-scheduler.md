@@ -174,8 +174,9 @@ and polls, Settings):
 - **One frame.** Every tab's body starts at the tabs' left edge and runs full width (`TabBody` and `TAB_X` in
   `src/components/app/scheduling/frame.tsx`); Settings pages keep one 720 px reading width. Each tab has at most one
   primary button. Dates use the app's own picker (`DatePick`), never the browser's. `tests/meetingsFrame.test.ts`.
-- **Get set up.** Under the tabs until it's done or closed, once per browser: Connect a calendar, Make a meeting
-  type, Set your link (`Setup.tsx`). Then the Connect your calendar line takes its place when a calendar needs it.
+- **Calendars.** No setup line. With no meeting types and no calendar, Meeting types opens on "No meeting types yet"
+  and one black Connect a calendar button with Google Calendar and Outlook in its menu (`ConnectCalendarButton`). A
+  calendar that needs signing in again gets a Reconnect line across the top (`ConnectCalendar.tsx`).
 - **Meeting types.** Cards with length, place logo, host faces, "4 booked this week", a share menu and an on/off
   switch. One-click starters (Intro call 30 min, Demo 45 min, Team round robin) open the new panel already filled in.
 - **Upcoming.** Numbers first (booked this week, show rate and no-shows over 30 days, top source), then one row of

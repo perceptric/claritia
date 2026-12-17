@@ -1,6 +1,6 @@
 "use client";
 
-// Landing pages (route "pages"): the list at /pages, Where pages live at /pages/sites, one page's editor at /pages/<id>.
+// Landing pages (route "pages"): the list at /pages, Publishing at /pages/sites, one page's editor at /pages/<id>.
 
 import { pagesPage } from "@/lib/nav";
 import type { ViewProps } from "../ui";

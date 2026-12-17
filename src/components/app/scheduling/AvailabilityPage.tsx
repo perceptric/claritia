@@ -559,7 +559,7 @@ function DaysOff(props: Pick<ViewProps, "sb" | "session" | "ws">) {
 
 /** Your calendars: each account, which of its calendars count as busy, and where new bookings go. */
 function Calendars({ sb, session, ws }: ViewProps) {
-  // Shared with the Connect your calendar line, in one query with the calendars.
+  // Shared with the Reconnect line and Connect a calendar, in one query with the calendars.
   const data = useMyCalendars({ sb, session, ws });
   // Back from a provider's sign-in: /scheduling/availability/calendars?connected=google or ?error=... The address's
   // own words aren't shown (a provider's text, or anything typed into the link): one plain line instead.

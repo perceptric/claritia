@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { markOf, NetworkLogo } from "./NetworkLogo";
 
-// A tool's logo, with its name for screen readers. Falls back to the first letter in a round tile.
+// A tool's logo, with its name for screen readers: the real mark on its brand tile when NetworkLogo has it, else the
+// site's icon, else the first letter in a round tile.
 export function BrandLogo({ domain, name, size = 20 }: { domain: string; name: string; size?: number }) {
   const [failed, setFailed] = useState(false);
+  if (markOf(name)) return <NetworkLogo name={name} size={size} />;
   const box = { width: size, height: size };
   if (!domain || failed)
     return (

@@ -7,7 +7,8 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { getJson, must, postJson } from "../ui";
 import { getLinkDomain, type LinkDomainState } from "../views/LinkDomainSettings";
 import { GENERIC, newRef, UserError } from "@/lib/errors";
-import { BUILDERS, PATH_HOSTS, readTarget, type Builder, type PathHost, type Target } from "@/lib/pages/siteWords";
+import type { DevPlatform, DevTopic } from "@/lib/pages/developerEmail";
+import { BUILDERS, KNOWN_HOSTS, PATH_HOSTS, readTarget, type Builder, type PathHost, type Registrar, type Target } from "@/lib/pages/siteWords";
 
 export type { LinkDomainState };
 export const linkDomainKey = (ws: string) => `link_domain:${ws}`;
@@ -105,3 +106,24 @@ export async function publishTo(session: Session, ws: string, id: string, target
   const raw = await postJson<Rec>(session, `/api/pages/${id}/publish`, { workspaceId: ws, target, ...(url ? { url } : {}) });
   return readPublished(rec(raw), target);
 }
+
+// Publishing's helpers -------------------------------------------------------------------------------------------------
+
+/** GET /api/pages/registrar: who the domain is registered with, or null (the lookup fails quietly). */
+export async function fetchRegistrar(session: Session, ws: string, domain: string): Promise<Registrar | null> {
+  try {
+    const r = rec(await getJson<Rec>(session, `/api/pages/registrar?workspaceId=${ws}&domain=${encodeURIComponent(domain)}`));
+    const g = rec(r.registrar);
+    const name = text(g.name);
+    if (!name) return null;
+    const known = (v: unknown) => KNOWN_HOSTS.find((k) => k === v) ?? null;
+    return { name, key: known(g.key), dnsKey: known(g.dnsKey), dnsUrl: text(g.dnsUrl) || null };
+  } catch {
+    return null;
+  }
+}
+
+export type InstructionsBody = { email: string; topic: DevTopic; platform?: DevPlatform; pageId?: string; hostname?: string };
+
+/** POST /api/pages/developer: emails the setup steps to the team's developer. */
+export const sendInstructions = (session: Session, ws: string, body: InstructionsBody) => postJson(session, "/api/pages/developer", { workspaceId: ws, ...body });

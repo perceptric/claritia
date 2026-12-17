@@ -140,7 +140,7 @@ const google: AdsPlatform = {
   },
 };
 
-/** Meta's token is the pasted key; it rides in the address (auth: false). */
+/** Meta's token (kept as access_token by the sign-in, or a key pasted before); it rides in the address (auth: false). */
 const metaToken = (ctx: Ctx) => ctx.secret("access_token");
 
 const meta: AdsPlatform = {

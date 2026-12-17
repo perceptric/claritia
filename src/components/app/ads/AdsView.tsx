@@ -3,9 +3,11 @@
 // Ads (docs/conversion-layout-plan.md Part 6, docs/redesign-plan.md R2): every ad account in one place. The totals in
 // one strip, each campaign's spend, clicks, conversions, sign-ups and cost per sign-up over 7, 30 or 90 days (one ad
 // account or all), lists sent up as ad audiences, and each connection (its last sync, what its sign-in lacks). Add
-// account connects another platform; with none connected, the first screen offers each. Sign-ups (leads) are the
-// team's own form fills whose utm_campaign is the campaign's name or id. The ads_sync and ads_audience_sync jobs (worker-intel/jobs/ads.ts) fill the tables in
-// supabase/migrations/198_ads.sql; Google Ads and LinkedIn sign in through /api/sources/connect, Meta takes a token.
+// account connects another platform; with none connected, the first screen offers each. Every platform signs in
+// through /api/sources/connect (Meta with Continue with Facebook); back from it, Select ad accounts picks the accounts
+// Claritia reads (ads_accounts_pick, 217_ad_account_picks.sql), and Choose accounts on a connection opens it again.
+// Sign-ups (leads) are the team's own form fills whose utm_campaign is the campaign's name or id. The ads_sync and
+// ads_audience_sync jobs (worker-intel/jobs/ads.ts) fill the tables in supabase/migrations/198_ads.sql.
 
 import { useState } from "react";
 import { AD_PLATFORMS, NEEDS, type AdPlatform } from "@/lib/ads/types";
@@ -17,15 +19,16 @@ import { Select } from "../Select";
 import { Sheet } from "../Sheet";
 import { StatCards, type StatCard } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
-import { Badge, Button, CardHead, Checkbox, ErrorNote, Field, Input, Loading, must, Page, Panel, postJson, Segmented, Td, Th, errorText, getJson, timeAgo, useQuery, usePoll, type Tone, type ViewProps } from "../ui";
+import { Badge, Button, CardHead, Checkbox, ErrorNote, Field, Loading, must, Page, Panel, postJson, Segmented, Td, Th, errorText, getJson, timeAgo, useQuery, usePoll, type Tone, type ViewProps } from "../ui";
 
 type Days = "7" | "30" | "90";
 type Source = { id: string; kind: AdPlatform; name: string; account: string | null; status: string };
 type Sync = { source_id: string; synced_at: string | null; started_at: string | null; error: string | null; missing: string[] };
-export type Account = { source_id: string; platform: AdPlatform; account_id: string; name: string; currency: string | null };
+export type Account = { source_id: string; platform: AdPlatform; account_id: string; name: string; currency: string | null; off: boolean };
 export type Audience = { id: string; list_id: string; source_id: string; platform: AdPlatform; account_id: string; status: "pending" | "syncing" | "ready" | "error"; sent: number; synced_at: string | null; error: string | null };
 type List = { id: string; name: string };
-export type AdsData = { sources: Source[]; syncs: Sync[]; accounts: Account[]; audiences: Audience[]; lists: List[] };
+/** `accounts`: the ones Claritia reads; `everyAccount` adds the ones the team left out, for Select ad accounts. */
+export type AdsData = { sources: Source[]; syncs: Sync[]; accounts: Account[]; everyAccount: Account[]; audiences: Audience[]; lists: List[] };
 type Campaign = {
   platform: AdPlatform;
   account_id: string;
@@ -47,10 +50,10 @@ const PERIODS: { value: Days; label: string }[] = [
   { value: "90", label: "90 days" },
 ];
 
-export const PLATFORM: Record<AdPlatform, { name: string; short: string; domain: string; signIn: boolean }> = {
-  google_ads: { name: "Google Ads", short: "Google Ads", domain: "ads.google.com", signIn: true },
-  meta_ads: { name: "Meta Ads", short: "Meta", domain: "meta.com", signIn: false },
-  linkedin_ads: { name: "LinkedIn Ads", short: "LinkedIn", domain: "linkedin.com", signIn: true },
+export const PLATFORM: Record<AdPlatform, { name: string; short: string; domain: string }> = {
+  google_ads: { name: "Google Ads", short: "Google Ads", domain: "ads.google.com" },
+  meta_ads: { name: "Meta Ads", short: "Meta", domain: "meta.com" },
+  linkedin_ads: { name: "LinkedIn Ads", short: "LinkedIn", domain: "linkedin.com" },
 };
 
 /** The order the page offers them in. */
@@ -60,8 +63,8 @@ export const AD_ORDER: AdPlatform[] = ["meta_ads", "google_ads", "linkedin_ads"]
 const LACKS: Record<string, string> = {
   adwords: "Reconnect to read reports.",
   datamanager: "Reconnect to send audiences.",
-  ads_read: "Add ads_read to the token to read reports.",
-  ads_management: "Add ads_management to the token to send audiences.",
+  ads_read: "Reconnect to read reports.",
+  ads_management: "Reconnect to send audiences.",
   r_ads: "Reconnect to read reports.",
   r_ads_reporting: "Reconnect to read reports.",
   rw_dmp_segments: "Reconnect to send audiences.",
@@ -141,18 +144,20 @@ export async function loadAds(sb: ViewProps["sb"], ws: string): Promise<AdsData>
   const [sources, syncs, accounts, audiences, lists] = await Promise.all([
     sb.from("sources").select("id, kind, name, account, status").eq("workspace_id", ws).in("kind", [...AD_PLATFORMS]).neq("status", "disconnected").order("created_at"),
     sb.from("ad_syncs").select("source_id, synced_at, started_at, error, missing").eq("workspace_id", ws),
-    sb.from("ad_accounts").select("source_id, platform, account_id, name, currency").eq("workspace_id", ws).order("name"),
+    sb.from("ad_accounts").select("source_id, platform, account_id, name, currency, off").eq("workspace_id", ws).order("name"),
     sb.from("ad_audiences").select("id, list_id, source_id, platform, account_id, status, sent, synced_at, error").eq("workspace_id", ws).order("created_at"),
     sb.from("lists").select("id, name").eq("workspace_id", ws).order("name"),
   ]);
-  return { sources: must(sources) as Source[], syncs: must(syncs) as Sync[], accounts: must(accounts) as Account[], audiences: must(audiences) as Audience[], lists: must(lists) as List[] };
+  const every = must(accounts) as Account[];
+  return { sources: must(sources) as Source[], syncs: must(syncs) as Sync[], accounts: every.filter((a) => !a.off), everyAccount: every, audiences: must(audiences) as Audience[], lists: must(lists) as List[] };
 }
 
 export function AdsView({ sb, session, ws, role }: ViewProps) {
   const owner = role === "owner";
   const [days, setDays] = useState<Days>("30");
-  const [metaOpen, setMetaOpen] = useState(false);
   const [linking, setLinking] = useState(false);
+  // Back from a sign-in, the connection it made: Select ad accounts opens for it.
+  const [picking, setPicking] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("connected") ?? "")));
   // A sign-in that came back with an error lands here with it in the address.
   const [note, setNote] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("error") ?? "")));
   const setup = useQuery("ads_setup", () => getJson<Record<AdPlatform, boolean>>(session, "/api/ads/setup"), { staleMs: Infinity });
@@ -175,10 +180,6 @@ export function AdsView({ sb, session, ws, role }: ViewProps) {
   };
 
   const connect = async (kind: AdPlatform) => {
-    if (!PLATFORM[kind].signIn) {
-      setMetaOpen(true);
-      return;
-    }
     try {
       const r = await postJson<{ url?: string }>(session, "/api/sources/connect", { workspaceId: ws.id, kind });
       if (r.url) window.location.assign(r.url);
@@ -213,15 +214,20 @@ export function AdsView({ sb, session, ws, role }: ViewProps) {
       <div className="flex w-full min-w-0 flex-col gap-4">
         <ErrorNote message={note} onClose={() => setNote("")} />
         <ErrorNote message={data.error || report.error} onRetry={reload} />
-        <Body d={d} empty={empty} owner={owner} ready={setup.data} report={report.data} onConnect={connect} onLink={() => setLinking(true)} onUnlink={unlink} />
+        <Body d={d} empty={empty} owner={owner} ready={setup.data} report={report.data} onConnect={connect} onPick={setPicking} onLink={() => setLinking(true)} onUnlink={unlink} />
       </div>
-      {metaOpen ? (
-        <MetaSheet
-          session={session}
-          ws={ws.id}
-          onClose={() => setMetaOpen(false)}
+      {owner && picking && d?.sources.some((s) => s.id === picking) ? (
+        <PickSheet
+          sb={sb}
+          d={d}
+          source={picking}
+          onClose={() => {
+            setPicking("");
+            forgetConnected();
+          }}
           onDone={() => {
-            setMetaOpen(false);
+            setPicking("");
+            forgetConnected();
             reload();
           }}
         />
@@ -288,11 +294,12 @@ type BodyProps = {
   ready: Record<AdPlatform, boolean> | null;
   report: Report | null;
   onConnect: (p: AdPlatform) => void;
+  onPick: (source: string) => void;
   onLink: () => void;
   onUnlink: (a: Audience) => void;
 };
 
-function Body({ d, empty, owner, ready, report, onConnect, onLink, onUnlink }: BodyProps) {
+function Body({ d, empty, owner, ready, report, onConnect, onPick, onLink, onUnlink }: BodyProps) {
   if (!d) return <Loading />;
   if (empty) {
     return (
@@ -300,7 +307,7 @@ function Body({ d, empty, owner, ready, report, onConnect, onLink, onUnlink }: B
         drawing="ads"
         mini="target"
         title="Connect an ad account"
-        lead="See what each ad brings in, down to each sign-up."
+        lead="Track spend, leads and cost per lead for every campaign."
         action={owner ? AD_ORDER.map((p) => <ConnectButton key={p} platform={p} ready={ready?.[p] ?? true} onConnect={onConnect} />) : null}
       />
     );
@@ -325,7 +332,7 @@ function Body({ d, empty, owner, ready, report, onConnect, onLink, onUnlink }: B
           <CardHead label="Accounts" count={d.sources.length} />
           <ul className="flex min-w-0 flex-col divide-y divide-line">
             {d.sources.map((source) => (
-              <AccountRow key={source.id} source={source} d={d} owner={owner} onConnect={onConnect} />
+              <AccountRow key={source.id} source={source} d={d} owner={owner} onConnect={onConnect} onPick={onPick} />
             ))}
           </ul>
         </Panel>
@@ -353,11 +360,12 @@ function ConnectButton({ platform, ready, onConnect }: { platform: AdPlatform; r
 }
 
 /** A connected platform: its name, how many ad accounts it reaches, its last sync, what its sign-in lacks. */
-function AccountRow({ source, d, owner, onConnect }: { source: Source; d: AdsData; owner: boolean; onConnect: (p: AdPlatform) => void }) {
+function AccountRow({ source, d, owner, onConnect, onPick }: { source: Source; d: AdsData; owner: boolean; onConnect: (p: AdPlatform) => void; onPick: (source: string) => void }) {
   const platform = source.kind;
   const p = PLATFORM[platform];
   const y = d.syncs.find((s) => s.source_id === source.id);
   const accounts = d.accounts.filter((a) => a.source_id === source.id).length;
+  const reachable = d.everyAccount.filter((a) => a.source_id === source.id).length;
   const lines = [y?.error ?? "", ...lackLines(y)].filter(Boolean);
   const fix = owner && lines.length > 0;
   return (
@@ -377,9 +385,14 @@ function AccountRow({ source, d, owner, onConnect }: { source: Source; d: AdsDat
         ))}
       </div>
       <SyncState y={y} />
+      {owner && reachable > 1 ? (
+        <Button variant="ghost" size="sm" onClick={() => onPick(source.id)}>
+          Choose accounts
+        </Button>
+      ) : null}
       {fix ? (
         <Button variant="ghost" size="sm" onClick={() => onConnect(platform)}>
-          {p.signIn ? "Reconnect" : "New token"}
+          Reconnect
         </Button>
       ) : null}
     </li>
@@ -512,15 +525,36 @@ function Audiences({ d, owner, onUnlink }: { d: AdsData; owner: boolean; onUnlin
   );
 }
 
-function MetaSheet({ session, ws, onClose, onDone }: { session: ViewProps["session"]; ws: string; onClose: () => void; onDone: () => void }) {
-  const [token, setToken] = useState("");
+/** Drops ?connected= from the address, so a reload doesn't open Select ad accounts again. */
+function forgetConnected() {
+  const u = new URL(window.location.href);
+  if (!u.searchParams.has("connected")) return;
+  u.searchParams.delete("connected");
+  window.history.replaceState(window.history.state, "", u.pathname + (u.search ? u.search : "") + u.hash);
+}
+
+/** Select ad accounts: after a sign-in (and from Choose accounts), the accounts it reaches, the ones Claritia reads
+ * checked. Until the first sync has found them, it waits. */
+function PickSheet({ sb, d, source, onClose, onDone }: { sb: ViewProps["sb"]; d: AdsData; source: string; onClose: () => void; onDone: () => void }) {
+  const s = d.sources.find((x) => x.id === source)!;
+  const p = PLATFORM[s.kind];
+  const all = d.everyAccount.filter((a) => a.source_id === source);
+  const y = d.syncs.find((x) => x.source_id === source);
+  const [on, setOn] = useState<Set<string> | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const picked = on ?? new Set(all.filter((a) => !a.off).map((a) => a.account_id));
+  const toggle = (id: string, yes: boolean) => {
+    const next = new Set(picked);
+    if (yes) next.add(id);
+    else next.delete(id);
+    setOn(next);
+  };
   const save = async () => {
     setBusy(true);
     setError("");
     try {
-      await postJson(session, "/api/sources/connect", { workspaceId: ws, kind: "meta_ads", keys: { access_token: token.trim() } });
+      must(await sb.rpc("ads_accounts_pick", { p_source: source, p_on: [...picked] }));
       onDone();
     } catch (e) {
       setError(errorText(e));
@@ -528,33 +562,56 @@ function MetaSheet({ session, ws, onClose, onDone }: { session: ViewProps["sessi
       setBusy(false);
     }
   };
+  // The account column holds who signed in (a name or an email); a bare number is an id, not worth showing.
+  const who = s.account && !/^[0-9]+$/.test(s.account) ? s.account : "";
+  const waiting = !all.length && isSyncing(y);
+  const n = picked.size;
   return (
     <Sheet
-      title="Connect Meta Ads"
+      title="Select ad accounts"
       onClose={onClose}
       footer={
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
             Cancel
           </Button>
-          <Button busy={busy} disabled={!token.trim()} onClick={() => void save()}>
-            Connect
+          <Button busy={busy} disabled={!n} onClick={() => void save()}>
+            {n === 1 ? "Connect 1 account" : `Connect ${count(n)} accounts`}
           </Button>
         </div>
       }
     >
-      <form
-        className="flex min-w-0 flex-col gap-4 p-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (token.trim()) void save();
-        }}
-      >
-        <ErrorNote message={error} />
-        <Field label="System user token">
-          <Input value={token} onChange={(e) => setToken(e.target.value)} type="password" autoComplete="off" autoFocus placeholder="With ads_read and ads_management" />
-        </Field>
-      </form>
+      <div className="flex min-w-0 flex-col gap-4 p-5">
+        <div className="flex min-w-0 items-center gap-2.5 rounded-[10px] px-3 py-2.5 shadow-rest">
+          <NetworkLogo id={p.short} name={p.name} size={20} />
+          <span className="min-w-0 text-[13px] break-words text-body">
+            {who ? (
+              <>
+                Connected to {p.short} as <span className="font-medium text-ink">{who}</span>
+              </>
+            ) : (
+              <>Connected to {p.short}</>
+            )}
+          </span>
+        </div>
+        <ErrorNote message={error || (!all.length && !waiting ? (y?.error ?? "No ad accounts found.") : "")} />
+        {waiting ? (
+          <Loading />
+        ) : (
+          <ul className="flex min-w-0 flex-col divide-y divide-line rounded-[10px] shadow-rest">
+            {all.map((a) => (
+              <li key={a.account_id} className="flex min-w-0 items-center px-3 py-2.5">
+                <Checkbox on={picked.has(a.account_id)} onChange={(yes) => toggle(a.account_id, yes)}>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="min-w-0 text-[13px] font-medium break-words text-ink">{a.name || a.account_id}</span>
+                    <span className="min-w-0 text-[12.5px] text-muted tabular-nums">ID {a.account_id}</span>
+                  </span>
+                </Checkbox>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </Sheet>
   );
 }

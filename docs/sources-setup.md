@@ -261,8 +261,9 @@ An app with no secret set can't sign in: its approve screen says it isn't set up
 
 Form › Settings › Tracking sends fills and bookings to them (docs/integrations-plan.md, Next step 2).
 
-- **Meta Conversions API:** in Meta's Events Manager, make a system user token with access to the pixel, then
-  connect it in Settings › Integrations. Nothing to set on the server.
+- **Meta Ads (and the Conversions API):** Continue with Facebook, on Claritia's Meta app: set `META_CLIENT_ID` and
+  `META_CLIENT_SECRET`, add `https://app.tryclaritia.com/api/sources/callback` as its redirect, and pass Meta's App
+  Review for `ads_read` and `ads_management`. The sign-in also needs access to the pixel for the Conversions API.
 - **Google Ads:** uses the Google app the calendars use. Add the `https://www.googleapis.com/auth/adwords` scope to
   its consent screen and Google Ads' return address next to the Sheets one. Set the developer token from a Google
   Ads manager account (API Center) on both apps:

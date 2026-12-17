@@ -1,20 +1,19 @@
 "use client";
 
-// Landing pages' first screen, before there are pages (docs/landing-sites-plan.md section 4): the drawing, "Make your
-// first page", one line, and the four places a page can live. Each card opens Where pages live at its card; New page
+// Landing pages' first screen, before there are pages (docs/landing-sites-plan.md section 9): the drawing, "Make your
+// first page", one line, and the three ways a page is published. Each card opens Publishing (at its sheet); New page
 // is the one primary.
 
 import { HueBox } from "../Hue";
-import { Code, Globe, Link } from "../../Icons";
+import { FileText, Globe, Monitor } from "../../Icons";
 import { Drawing } from "../Drawing";
-import { BuilderLogo } from "./SiteParts";
+import type { SitesCard } from "@/lib/pages/siteWords";
+
+export type { SitesCard };
 
 /** Sizes in px: the drawing and the icons. */
 const DRAWING = 220;
 const ICON = 16;
-
-/** The card on Where pages live each way opens at (?card=). */
-export type SitesCard = "domain" | "path" | "builders";
 
 function Way({ icon, title, line, onClick }: { icon: React.ReactNode; title: string; line: string; onClick: () => void }) {
   return (
@@ -34,21 +33,10 @@ export function PagesStart({ action, onWay }: { action: React.ReactNode; onWay: 
       <Drawing kind="pages" size={DRAWING} />
       <h2 className="mt-5 text-[16px] leading-6 font-medium tracking-[-0.01em] text-ink">Make your first page</h2>
       <p className="mt-1 max-w-sm text-[13px] leading-5 break-words text-muted">A page with a sign-up form, live on your own site.</p>
-      <div className="mt-6 grid w-full max-w-[620px] grid-cols-1 gap-2.5 sm:grid-cols-2">
-        <Way icon={<Globe size={ICON} />} title="Your own domain" line="go.acme.com, with one DNS record" onClick={() => onWay("domain")} />
-        <Way icon={<Link size={ICON} />} title="A path on your site" line="acme.com/offer, through Cloudflare or Vercel" onClick={() => onWay("path")} />
-        <Way
-          icon={
-            <span className="flex gap-0.5">
-              <BuilderLogo kind="wordpress" />
-              <BuilderLogo kind="shopify" />
-            </span>
-          }
-          title="Your web builder"
-          line="A real page in WordPress or Shopify"
-          onClick={() => onWay("builders")}
-        />
-        <Way icon={<Code size={ICON} />} title="Embed" line="One snippet for Webflow, Framer, Wix or any site" onClick={() => onWay("builders")} />
+      <div className="mt-6 grid w-full max-w-[720px] grid-cols-1 gap-2.5 sm:grid-cols-3">
+        <Way icon={<FileText size={ICON} />} title="Claritia domain" line="Default. Hosted and secured by Claritia." onClick={() => onWay("claritia")} />
+        <Way icon={<Globe size={ICON} />} title="Custom domain" line="Publish on a domain you own, such as go.acme.com" onClick={() => onWay("domain")} />
+        <Way icon={<Monitor size={ICON} />} title="Website integration" line="Publish pages directly to your existing website" onClick={() => onWay("integration")} />
       </div>
       <div className="mt-6 flex flex-wrap items-center justify-center gap-2">{action}</div>
     </section>

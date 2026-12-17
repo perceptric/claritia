@@ -26,6 +26,13 @@ export type OauthCfg = {
   keep?: string[];
   /** More fields for the code exchange and each refresh. */
   tokenBody?: Record<string, string>;
+  /**
+   * Meta: the code gives a token for an hour or two; this address swaps it for one that lasts about 60 days
+   * (grant_type fb_exchange_token). There is no refresh token: when it runs out, the page asks to reconnect.
+   */
+  longLived?: string;
+  /** Also keep the access token in `extra` under this name, for a connector that reads it as a key (Meta's access_token). */
+  tokenAs?: string;
 };
 
 export const OAUTH: Record<string, OauthCfg> = {
@@ -61,6 +68,16 @@ export const OAUTH: Record<string, OauthCfg> = {
     scope: "https://www.googleapis.com/auth/adwords https://www.googleapis.com/auth/datamanager https://www.googleapis.com/auth/userinfo.email",
     extra: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
     keep: ["scope"],
+  },
+  // The Ads page's Meta (Continue with Facebook): ad accounts and reports (ads_read), custom audiences
+  // (ads_management), and the Conversions API in Settings › Tracking, on one sign-in. Needs Meta's app review for both.
+  meta_ads: {
+    env: "META",
+    authorize: "https://www.facebook.com/v25.0/dialog/oauth",
+    token: "https://graph.facebook.com/v25.0/oauth/access_token",
+    scope: "ads_read,ads_management",
+    longLived: "https://graph.facebook.com/v25.0/oauth/access_token",
+    tokenAs: "access_token",
   },
   // The Ads page's LinkedIn (docs/conversion-layout-plan.md Part 6): ad accounts and reports, and matched audiences.
   // r_ads and r_ads_reporting need LinkedIn's Advertising API access; rw_dmp_segments its Audiences program.
@@ -310,8 +327,24 @@ async function tokenCall(kind: string, params: Record<string, string>, fetcher: 
   };
 }
 
-export const oauthExchange = (kind: string, code: string, redirectUri: string, verifier?: string, fetcher?: typeof fetch, server?: string) =>
-  tokenCall(kind, { grant_type: "authorization_code", code, redirect_uri: redirectUri, ...(verifier ? { code_verifier: verifier } : {}) }, fetcher, { server });
+export async function oauthExchange(kind: string, code: string, redirectUri: string, verifier?: string, fetcher: typeof fetch = fetch, server?: string): Promise<Token> {
+  const c = OAUTH[kind];
+  let t = await tokenCall(kind, { grant_type: "authorization_code", code, redirect_uri: redirectUri, ...(verifier ? { code_verifier: verifier } : {}) }, fetcher, { server });
+  if (c.longLived) t = await longLived(kind, t, fetcher);
+  if (c.tokenAs) t = { ...t, extra: { ...t.extra, [c.tokenAs]: t.access } };
+  return t;
+}
+
+/** Swaps a short token for a long one (Meta's fb_exchange_token); the short one stays if the swap is refused. */
+async function longLived(kind: string, t: Token, fetcher: typeof fetch): Promise<Token> {
+  const q = new URLSearchParams({ grant_type: "fb_exchange_token", client_id: clientId(kind), client_secret: clientSecret(kind), fb_exchange_token: t.access });
+  const res = await fetcher(`${OAUTH[kind].longLived}?${q}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(10_000) }).catch(() => null);
+  const a = ((await res?.json().catch(() => ({}))) ?? {}) as Record<string, unknown>;
+  if (!res?.ok || typeof a.access_token !== "string") return t;
+  // Meta leaves out expires_in on some long tokens: count them as 60 days.
+  const sixtyDays = 60 * 86_400;
+  return { ...t, access: a.access_token, expiresAt: Date.now() + (Number(a.expires_in) || sixtyDays) * 1000 };
+}
 
 /**
  * The refresh call for a token to another resource (Dynamics: the team's own address), for a connector to send

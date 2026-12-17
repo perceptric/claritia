@@ -1,82 +1,81 @@
 "use client";
 
-// Where pages live › Your domain (docs/landing-sites-plan.md section 4): the workspace's link domain, the same one
-// Settings › Link domain manages (/api/link-domain: owners add and remove it, on paid plans). The address, the CNAME
-// to add with copy buttons, the three steps with check marks, Check now and a menu with Remove. Without a domain: the
-// box to add one, or the plain line about the plan.
+// Publishing › Connect custom domain (docs/landing-sites-plan.md section 9): the workspace's link domain, the same
+// one Settings › Link domain manages (/api/link-domain: owners add and remove it, on paid plans). The Domain field
+// looks up who the domain is registered with (/api/pages/registrar) and shows the one DNS record to add, with Open
+// <registrar> when we know its DNS page and Send instructions to your developer. Once saved it shows whether the
+// record is found, the three steps, Check now and Remove. Nothing here is set up for the team: they add the record.
 
-import { useState } from "react";
-import { Check, Globe, Refresh } from "../../Icons";
-import { CopyButton } from "../CopyButton";
+import { useEffect, useState } from "react";
+import { Check, ExternalLink, Mail } from "../../Icons";
 import { askConfirm } from "../Dialogs";
-import { ago } from "../forms/formModel";
-import { MoreMenu } from "../StatCards";
-import { Badge, Button, ErrorNote, errorText, Input, invalidate, Loading, Td, Th, useQuery, type Role, type ViewProps } from "../ui";
-import { ICON } from "./SiteParts";
-import { fetchLinkDomain, linkDomainAct, linkDomainKey, type LinkDomainState } from "./sitesApi";
-import { apexOf, dnsName, domainSteps, domainWords } from "@/lib/pages/siteWords";
+import { NetworkLogo } from "../NetworkLogo";
+import { Sheet } from "../Sheet";
+import { Badge, Button, ErrorNote, errorText, Field, Input, invalidate, type Role, type ViewProps } from "../ui";
+import { DeveloperSheet } from "./DeveloperSheet";
+import { DnsRecord, ICON } from "./SiteParts";
+import { fetchRegistrar, linkDomainAct, linkDomainKey, type LinkDomainState } from "./sitesApi";
+import { apexOf, domainSteps, domainWords, HOST_NAME, typedHost, type Registrar } from "@/lib/pages/siteWords";
 
-/** "Checked just now", "checked 5 min ago", "checked Nov 2". */
-const checkedWords = (iso: string) => {
-  const w = ago(iso);
-  return ["Just now", "Yesterday"].includes(w) ? w.toLowerCase() : w;
-};
+const TITLE = "Connect custom domain";
+/** The registrar is looked up once typing stops for this long. */
+const LOOKUP_PAUSE_MS = 500;
+const LOGO = 20;
+const FORM_ID = "custom-domain";
 
 /** The certificate service's own words aren't for people: they read as this plain line. */
-const lastErrorWords = (e: string) => (e.startsWith("Certificate:") ? "The certificate isn't ready yet. Check again in a few minutes." : e);
+const lastErrorWords = (e: string) => (e.startsWith("Certificate:") ? "The secure connection isn't ready yet. Check again in a few minutes." : e);
 
 type Domain = NonNullable<LinkDomainState["domain"]>;
 
-export function CardHeader({ icon, title, children }: { icon: React.ReactNode; title: string; children?: React.ReactNode }) {
+/** Who `host` is registered with, once typing stops; null while looking or when it can't be told. */
+function useRegistrar(session: ViewProps["session"], ws: string, host: string): Registrar | null {
+  const [found, setFound] = useState<{ host: string; registrar: Registrar | null } | null>(null);
+  useEffect(() => {
+    if (!host) return;
+    let current = true;
+    const look = async () => {
+      const registrar = await fetchRegistrar(session, ws, host);
+      if (current) setFound({ host, registrar });
+    };
+    const timer = setTimeout(() => void look(), LOOKUP_PAUSE_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [session, ws, host]);
+  return found && found.host === host ? found.registrar : null;
+}
+
+/** "Registered with GoDaddy", with its logo, on a gray row. */
+function RegistrarRow({ registrar }: { registrar: Registrar }) {
   return (
-    <div className="flex min-h-12 min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line px-4 py-2">
-      <span className="flex shrink-0 items-center text-ink">{icon}</span>
-      <h2 className="text-[14px] font-medium tracking-[-0.01em] break-words text-ink">{title}</h2>
-      {children}
+    <div className="flex min-w-0 items-center gap-2.5 rounded-lg bg-paper px-3 py-2.5">
+      <NetworkLogo id={registrar.key} name={registrar.name} size={LOGO} />
+      <span className="min-w-0 text-[13px] break-words text-body">
+        Registered with <b className="font-medium text-ink">{registrar.name}</b>
+      </span>
     </div>
   );
 }
 
-function DnsRecord({ d, target }: { d: Domain; target: string }) {
-  const name = dnsName(d.hostname);
+/** The record to add, where to add it, and the two ways to get it added. */
+function AddRecord({ hostname, target, registrar, found, onDeveloper }: { hostname: string; target: string; registrar: Registrar | null; found?: boolean; onDeveloper: () => void }) {
+  const dnsName = registrar?.dnsKey ? HOST_NAME[registrar.dnsKey] : "";
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-[12.5px] text-muted">Add this record where you manage {apexOf(d.hostname)}</span>
-      <div className="min-w-0 overflow-x-auto">
-        <table aria-label="DNS record" className="w-full border-separate border-spacing-0">
-          <thead>
-            <tr>
-              <Th>Type</Th>
-              <Th>Name</Th>
-              <Th>Value</Th>
-              <Th className="text-right">
-                <span className="sr-only">State</span>
-              </Th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <Td className="font-mono text-[12px]">CNAME</Td>
-              <Td>
-                <span className="inline-flex items-center gap-1 font-mono text-[12px]">
-                  {name}
-                  <CopyButton text={name} label="Copy name" size={13} />
-                </span>
-              </Td>
-              <Td>
-                <span className="inline-flex items-center gap-1 font-mono text-[12px]">
-                  {target}
-                  <CopyButton text={target} label="Copy value" size={13} />
-                </span>
-              </Td>
-              <Td className="text-right">
-                <Badge tone={d.dns_ok ? "green" : "amber"} dot>
-                  {d.dns_ok ? "Found" : "Not found yet"}
-                </Badge>
-              </Td>
-            </tr>
-          </tbody>
-        </table>
+    <div className="flex min-w-0 flex-col gap-3">
+      <span className="text-[13px] font-medium break-words text-ink">{dnsName ? `Add this record in ${dnsName}` : `Add this record where you manage ${apexOf(hostname)}`}</span>
+      <DnsRecord hostname={hostname} target={target} found={found} />
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
+        {registrar?.dnsUrl && dnsName ? (
+          <a href={registrar.dnsUrl} target="_blank" rel="noopener noreferrer" className="press inline-flex h-8 items-center gap-1.5 rounded-sm px-3 text-[13px] font-medium text-ink shadow-chip transition-colors duration-[150ms] hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none">
+            Open {dnsName}
+            <ExternalLink size={ICON} className="text-muted" />
+          </a>
+        ) : null}
+        <Button variant="ghost" size="sm" onClick={onDeveloper}>
+          <Mail size={ICON} /> Send instructions to your developer
+        </Button>
       </div>
     </div>
   );
@@ -86,7 +85,7 @@ function Steps({ d }: { d: Domain }) {
   return (
     <ol className="flex flex-col">
       {domainSteps(d).map((s) => (
-        <li key={s.label} className="flex min-w-0 items-center gap-2.5 py-2">
+        <li key={s.label} className="flex min-w-0 items-center gap-2.5 py-1.5">
           <span aria-hidden="true" className={`flex size-[22px] shrink-0 items-center justify-center rounded-full ${s.done ? "bg-sage-wash text-sage" : "bg-paper-deep text-faint"}`}>
             <Check size={12} />
           </span>
@@ -98,44 +97,36 @@ function Steps({ d }: { d: Domain }) {
   );
 }
 
-function AddDomain({ busy, onAdd }: { busy: boolean; onAdd: (host: string) => void }) {
-  const [host, setHost] = useState("");
-  return (
-    <form
-      className="flex min-w-0 flex-wrap items-center gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        onAdd(host.trim());
-      }}
-    >
-      <div className="min-w-[200px] flex-1">
-        <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder="go.acme.com" aria-label="Domain" autoComplete="off" />
-      </div>
-      <Button type="submit" disabled={!host.trim()} busy={busy}>
-        Add domain
-      </Button>
-    </form>
-  );
-}
+/** Why the domain can't be added from here, or "". */
+const blockedWords = (paid: boolean, owner: boolean) => {
+  if (!paid) return "Custom domains are on the Business plan.";
+  if (!owner) return "Only an owner can connect a domain.";
+  return "";
+};
 
-/** What the card holds when there's no domain yet: the plan's line, the box to add one, or who adds it. */
-function NoDomain({ paid, owner, busy, onAdd }: { paid: boolean; owner: boolean; busy: boolean; onAdd: (host: string) => void }) {
-  if (!paid) return <p className="text-[13px] text-muted">Your own domain is on Business.</p>;
-  if (!owner) return <p className="text-[13px] text-muted">An owner adds the domain.</p>;
-  return <AddDomain busy={busy} onAdd={onAdd} />;
-}
+type Props = Pick<ViewProps, "session" | "ws"> & {
+  role: Role;
+  state: LinkDomainState | null;
+  onState: (next: LinkDomainState) => void;
+  onClose: () => void;
+};
 
-export function DomainCard({ session, ws, role }: Pick<ViewProps, "session" | "ws"> & { role: Role }) {
-  const q = useQuery(linkDomainKey(ws.id), () => fetchLinkDomain(session, ws.id), { staleMs: 0 });
+export function DomainSheet({ session, ws, role, state, onState, onClose }: Props) {
+  const d = state?.domain ?? null;
+  const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState<"" | "add" | "check" | "remove">("");
   const [error, setError] = useState("");
+  const [developer, setDeveloper] = useState(false);
   const owner = role === "owner";
+  const host = d ? d.hostname : typedHost(typed);
+  const registrar = useRegistrar(session, ws.id, host);
+  const target = state?.target ?? "";
 
   const act = async (action: "add" | "check" | "remove", hostname?: string) => {
     setBusy(action);
     setError("");
     try {
-      q.set(await linkDomainAct(session, ws.id, action, hostname));
+      onState(await linkDomainAct(session, ws.id, action, hostname));
       invalidate(linkDomainKey(ws.id));
     } catch (e) {
       setError(errorText(e));
@@ -148,49 +139,62 @@ export function DomainCard({ session, ws, role }: Pick<ViewProps, "session" | "w
     if (ok) void act("remove");
   };
 
-  const d = q.data?.domain ?? null;
-  const words = domainWords(d?.status ?? "");
+  if (developer) return <DeveloperSheet session={session} ws={ws} title={TITLE} ask={{ topic: "domain", hostname: host }} onBack={() => setDeveloper(false)} onClose={onClose} />;
+
+  const blocked = blockedWords(state?.paid ?? true, owner);
+  const active = d?.status === "active";
+  const footer = d ? (
+    <>
+      {owner ? (
+        <Button variant="plain" disabled={!!busy} busy={busy === "remove"} onClick={() => void remove(d.hostname)}>
+          Remove
+        </Button>
+      ) : null}
+      <Button variant={active ? "ghost" : "primary"} disabled={!!busy} busy={busy === "check"} onClick={() => void act("check")}>
+        Check now
+      </Button>
+      {active ? <Button onClick={onClose}>Done</Button> : null}
+    </>
+  ) : (
+    <>
+      <Button variant="plain" onClick={onClose}>
+        Cancel
+      </Button>
+      <Button type="submit" form={FORM_ID} disabled={!host || !!blocked || !state} busy={busy === "add"}>
+        Connect domain
+      </Button>
+    </>
+  );
+
   return (
-    <section aria-label="Your domain" className="min-w-0 overflow-hidden rounded-xl bg-card shadow-rest">
-      <CardHeader icon={<Globe size={ICON} />} title="Your domain">
+    <Sheet title={TITLE} onClose={onClose} footer={footer}>
+      <form
+        id={FORM_ID}
+        className="flex min-w-0 flex-col gap-4 p-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!d && host && !blocked) void act("add", host);
+        }}
+      >
         {d ? (
-          <Badge tone={words.tone} dot>
-            {words.label}
-          </Badge>
-        ) : null}
-        {d ? (
-          <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
-            {d.checked_at ? <span className="text-[12px] text-faint">Checked {checkedWords(d.checked_at)}</span> : null}
-            <Button variant="ghost" size="sm" disabled={!!busy} busy={busy === "check"} onClick={() => void act("check")}>
-              <Refresh size={ICON} /> Check now
-            </Button>
-            {owner ? <MoreMenu items={[{ label: "Remove", danger: true, run: () => void remove(d.hostname) }]} /> : null}
-          </span>
-        ) : null}
-      </CardHeader>
-      <div className="flex min-w-0 flex-col gap-4 p-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="min-w-0 text-[15px] font-medium break-all text-ink">{d.hostname}</span>
+            <Badge tone={active ? "green" : domainWords(d.status).tone} dot>
+              {active ? "Active" : domainWords(d.status).label}
+            </Badge>
+          </div>
+        ) : (
+          <Field label="Domain">
+            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="go.acme.com" autoComplete="off" autoFocus />
+          </Field>
+        )}
+        {registrar ? <RegistrarRow registrar={registrar} /> : null}
+        {blocked && !d ? <p className="text-[13px] break-words text-muted">{blocked}</p> : null}
+        {host && target ? <AddRecord hostname={host} target={target} registrar={registrar} found={d ? d.dns_ok : undefined} onDeveloper={() => setDeveloper(true)} /> : null}
+        {d ? <Steps d={d} /> : null}
+        {d?.last_error && !active ? <p className="text-[12.5px] break-words text-muted">{lastErrorWords(d.last_error)}</p> : null}
         {error ? <ErrorNote message={error} onClose={() => setError("")} /> : null}
-        {q.error && !q.data ? <ErrorNote message={q.error} onRetry={q.reload} /> : null}
-        {!q.data && !q.error ? <Loading /> : null}
-        {q.data && !d ? <NoDomain paid={q.data.paid} owner={owner} busy={busy === "add"} onAdd={(h) => void act("add", h)} /> : null}
-        {d ? (
-          <>
-            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-              <span className="flex h-9 max-w-full min-w-0 items-center rounded-md bg-card px-3 font-mono text-[12.5px] text-ink shadow-input">
-                <span className="min-w-0 truncate" title={d.hostname}>
-                  {d.hostname}
-                </span>
-              </span>
-              <span className="min-w-0 text-[13px] break-words text-muted">
-                Your pages: {d.hostname}/&lt;page&gt;
-              </span>
-            </div>
-            <DnsRecord d={d} target={q.data?.target ?? ""} />
-            <Steps d={d} />
-            {d.last_error && d.status !== "active" ? <p className="text-[12.5px] break-words text-muted">{lastErrorWords(d.last_error)}</p> : null}
-          </>
-        ) : null}
-      </div>
-    </section>
+      </form>
+    </Sheet>
   );
 }

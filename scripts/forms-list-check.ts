@@ -264,9 +264,9 @@ try {
   const signup = await fill(webinar, 1, { page: `${base}/l/webinar-jan`, channel: "inline" });
   await q(`insert into landing_page_signups (page_id, submission_id) values ($1, $2) on conflict do nothing`, [lp, signup]);
 
-  // The list: numbers, tabs with counts, where each form lives and its trend.
+  // The list: tabs with counts, where each form lives and its trend; no strip of numbers over it.
   await everyView("list", "/forms", "Demo request", async () => {
-    check((await count("Meetings booked")) > 0, "the list opens on its numbers");
+    check((await count("Meetings booked")) === 0, "the list opens on its table, with no strip of numbers");
     check((await page.locator("[data-form-row]").count()) === PAGES + 2, "the list shows every form");
     check((await count("Lives on")) > 0 && (await page.locator("[data-lives]").count()) > 0, "the list has a Lives on column");
     check((await count("acme.io/pricing")) > 0, "the list shows the page Demo was last filled on");

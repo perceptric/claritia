@@ -224,7 +224,7 @@ test("every page lights its one sidebar item", () => {
   assert.equal(activeItem("emails", "campaigns")?.label, "Emails");
   assert.equal(activeItem("chat")?.label, "Chat");
   assert.equal(activeItem("pages", "11111111-1111-4111-8111-111111111111")?.label, "Landing pages");
-  assert.equal(activeItem("pages", "sites")?.label, "Landing pages", "Where pages live lights Landing pages");
+  assert.equal(activeItem("pages", "sites")?.label, "Landing pages", "Publishing lights Landing pages");
   assert.equal(activeItem("ads")?.label, "Ads");
   assert.equal(activeItem("emails", "automations/11111111-1111-4111-8111-111111111111")?.label, "Workflows");
   assert.equal(activeItem("emails", "automations/folder/11111111-1111-4111-8111-111111111111")?.label, "Workflows");
@@ -256,7 +256,7 @@ test("Analytics is an Email page, and Newsletters, Transactional and Email › B
   assert.ok(!NAV.some((n) => ["Newsletters", "Transactional", "Brand"].includes(n.label)), "no Newsletters, Transactional or Brand item");
 });
 
-test("landing pages: the list, Where pages live and one page", () => {
+test("landing pages: the list, Publishing and one page", () => {
   assert.deepEqual(resolveRoute("pages", "sites"), { route: "pages", id: "sites" });
   assert.deepEqual(pagesPage(""), { page: "list", id: "" });
   assert.deepEqual(pagesPage("sites"), { page: "sites", id: "sites" });

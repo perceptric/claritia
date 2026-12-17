@@ -35,6 +35,18 @@ export const wayOf = (t: Target): Way => WAY_OF[t];
 
 export const isBuilder = (t: Target): t is Builder => t === "wordpress" || t === "shopify";
 
+/**
+ * The three ways Publishing and the Publish dialog name (docs/landing-sites-plan.md section 9): Claritia domain
+ * (/l/<slug>), Custom domain (the workspace's link domain), and Website integration (WordPress, Shopify, an embed, or
+ * a path on the team's own site for "Other platform").
+ */
+export type Choice = "claritia" | "domain" | "site";
+const CHOICE_OF: Record<Target, Choice> = { claritia: "claritia", domain: "domain", path: "site", wordpress: "site", shopify: "site", embed: "site" };
+/** The Publish choice a saved target opens on. */
+export const choiceOf = (t: Target): Choice => CHOICE_OF[t];
+/** Website integration's ways: a connected builder, the embed code, or the path code ("Other platform"). */
+export type SiteWay = Builder | "embed" | "path";
+
 /** "https://acme.com/spring/" as "acme.com/spring". */
 export function bareAddress(raw: string): string {
   const s = raw.trim();
@@ -125,6 +137,17 @@ export function liveOn(p: WherePage, appHost: string): Where {
   return { icon: ICON_OF[target], text: `${shortAddress(url)}${suffix}`, full: `${url}${suffix}`, href: `https://${url}` };
 }
 
+/**
+ * The address Publishing's green bar shows, without https: the custom domain when it's working (every live page answers
+ * there), else the address of the newest live page. "" when nothing is published. `pages` come newest first.
+ */
+export function liveAt(pages: WherePage[], appHost: string, activeDomain: string | null): string {
+  const newest = pages.find((p) => p.status === "live");
+  if (!newest) return "";
+  if (activeDomain) return activeDomain;
+  return bareAddress(liveAddress(newest, appHost));
+}
+
 // The link domain (Settings › Link domain, /api/link-domain) -----------------------------------------------------
 
 export type DomainStatus = "pending" | "active" | "failed";
@@ -145,8 +168,8 @@ export type DomainCheck = { hostname: string; status: string; dns_ok: boolean; c
 /** The three steps a domain goes through, each done or not. */
 export function domainSteps(d: DomainCheck): { label: string; done: boolean }[] {
   return [
-    { label: "DNS record found", done: d.dns_ok },
-    { label: "Secure link ready", done: d.cert_ok },
+    { label: "Record found", done: d.dns_ok },
+    { label: "Secure connection ready", done: d.cert_ok },
     { label: `Pages live at ${d.hostname}`, done: d.status === "active" },
   ];
 }
@@ -170,3 +193,57 @@ export function pathSnippet(host: PathHost, address: string, source: string): st
 
 /** The snippet that embeds the page on any site. */
 export const embedSnippet = (origin: string, slug: string) => [`<div data-claritia-page="${slug}"></div>`, `<script src="${origin}/pages/embed.js" async></script>`].join("\n");
+
+// Registrars (src/lib/pages/registrar.ts does the lookup on the server) ------------------------------------------------
+
+/** Registrars and DNS hosts we know by name, with a logo in NetworkLogo. */
+export const KNOWN_HOSTS = ["godaddy", "namecheap", "cloudflare", "squarespace", "wix"] as const;
+export type KnownHost = (typeof KNOWN_HOSTS)[number];
+export const HOST_NAME: Record<KnownHost, string> = { godaddy: "GoDaddy", namecheap: "Namecheap", cloudflare: "Cloudflare", squarespace: "Squarespace", wix: "Wix" };
+
+/** Who a domain is registered with (name, its key when we know it) and where its DNS is managed, with that page. */
+export type Registrar = { name: string; key: KnownHost | null; dnsKey: KnownHost | null; dnsUrl: string | null };
+
+// Publishing's address query (?card=, ?connect=) ----------------------------------------------------------------------
+
+/** What Publishing opens on (?card=): a sheet, or none for "claritia". "path" and "builders" are the older cards. */
+export const SITES_CARDS = ["claritia", "domain", "integration", "path", "builders"] as const;
+export type SitesCard = (typeof SITES_CARDS)[number];
+/** Website integration's steps: pick a platform, connect a builder, the embed code, or the email to a developer. */
+export type IntegrationStep = "pick" | Builder | EmbedPlatform | "developer";
+/** The site builders that take the embed code. */
+export const EMBED_PLATFORMS = ["webflow", "framer", "wix", "squarespace"] as const;
+export type EmbedPlatform = (typeof EMBED_PLATFORMS)[number];
+export type Opening = { sheet: "domain" | "integration" | null; step: IntegrationStep };
+
+/**
+ * The sheet an address opens: ?card=domain the custom domain; ?card=integration or the older builders the platform
+ * grid; the older path (the code for a developer) the developer step; ?connect=wordpress|shopify that builder's step.
+ */
+export function openingOf(card: string | null, connect: string | null): Opening {
+  const builder = BUILDERS.find((b) => b === connect);
+  if (builder) return { sheet: "integration", step: builder };
+  if (card === "domain") return { sheet: "domain", step: "pick" };
+  if (card === "path") return { sheet: "integration", step: "developer" };
+  if (card === "integration" || card === "builders") return { sheet: "integration", step: "pick" };
+  return { sheet: null, step: "pick" };
+}
+
+// A hostname typed into the Domain field: "go.acme.com" and "acme.co.uk" match; "acme", "acme." and "a b.com" don't.
+// https://regex101.com/?flavor=javascript&regex=%5E(%5Ba-z0-9%5D(%5Ba-z0-9-%5D%7B0%2C61%7D%5Ba-z0-9%5D)%3F%5C.)%2B%5Ba-z%5D%7B2%2C63%7D%24&testString=go.acme.com
+const HOSTNAME = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+// A scheme at the start: "https://" in "https://go.acme.com" matches; "go.acme.com" has none.
+// https://regex101.com/?flavor=javascript&regex=%5E%5Ba-z%5D%2B%3A%5C%2F%5C%2F&testString=https%3A%2F%2Fgo.acme.com
+const SCHEME = /^[a-z]+:\/\//;
+// A path, query or port after the host: "/x" in "go.acme.com/x" and ":8080" in "acme.com:8080" match.
+// https://regex101.com/?flavor=javascript&regex=%5B%2F%3F%23%3A%5D.*%24&testString=go.acme.com%2Fx
+const AFTER_HOST = /[/?#:].*$/;
+// A trailing dot: "." in "acme.com." matches; "acme.com" has none.
+// https://regex101.com/?flavor=javascript&regex=%5C.%24&testString=acme.com.
+const TRAILING_DOT = /\.$/;
+
+/** "HTTPS://Go.Acme.com/x" as "go.acme.com"; "" when it isn't a hostname. */
+export function typedHost(raw: string): string {
+  const h = raw.trim().toLowerCase().replace(SCHEME, "").replace(AFTER_HOST, "").replace(TRAILING_DOT, "");
+  return HOSTNAME.test(h) ? h : "";
+}

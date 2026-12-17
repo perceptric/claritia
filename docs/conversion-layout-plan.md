@@ -81,7 +81,7 @@ Tia's page calls use credits like the rest of Tia: 2 to write a page, 1 for a ch
 ## What the founder needs for Ads
 
 - Google: the Google Ads API and the Data Manager API on the project behind `GOOGLE_CLIENT_ID`, with the adwords and datamanager scopes verified on the consent screen. Explorer access (2,880 operations a day) covers Beta; apply for Basic (15,000 a day) before Growth. Existing Google sign-ins show "Reconnect to send audiences".
-- Meta: each team pastes a system user token with `ads_read` and `ads_management` and accepts the Custom Audience terms; the Ads page says which permission is missing. Claritia's own Meta app would need App Review later.
+- Meta: Continue with Facebook on Claritia's own Meta app (`META_CLIENT_ID`, `META_CLIENT_SECRET`, the redirect `https://app.tryclaritia.com/api/sources/callback`), asking for `ads_read` and `ads_management`. Meta's App Review for both and Business Verification come first; until the two variables are set, the Ads page says Meta isn't set up yet. The code's short token is swapped for a 60-day one (no refresh token: when it runs out, the page shows Reconnect). Tokens pasted before keep working. Back from the sign-in, Select ad accounts picks the accounts Claritia reads (217, `ads_accounts_pick`); the rest lose their numbers and audiences, and the job skips them.
 - LinkedIn: a developer app with Advertising API access (`r_ads`, `r_ads_reporting`) and the Audiences program (`rw_dmp_segments`), the redirect `https://app.tryclaritia.com/api/sources/callback`, then `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET`. Set them only after both approvals.
 - Migration 198 adds an index on `list_members`; on the live database, make it with `create index concurrently` first so the migration skips it.
 

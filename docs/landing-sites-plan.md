@@ -90,7 +90,7 @@ app connection can pass `{ kind: "shopify", useApp: true }` to reuse that store 
     site, which builder, the address of the page it's embedded on.
   - A choice that isn't set up yet shows Connect.
   - After publishing it shows the link, plus the code to copy for a path or an embed.
-- **Where pages live** (`/pages/sites`), three cards:
+- **Where pages live** (`/pages/sites`), three cards (replaced by Publishing, section 9):
   - **Your domain:** the address, the DNS record with copy buttons, three steps with check marks, Check now and a menu
     with Remove. It uses `/api/link-domain`: owners only, paid plans.
   - **A path on your site:** a page picker, the address, and Cloudflare, Vercel, Netlify and Next.js tabs, each with
@@ -167,3 +167,79 @@ Until then, custom domains wait at "Secure link" with a plain line saying so. Th
   - Shopify: the shape of `ACCESS_DENIED`; the `pageCreate` and `pageUpdate` inputs; a page body keeping `<script>`
     and `<link>`; the `currentAppInstallation.accessScopes` query.
   - `inter.woff2` being the variable font with weights 100 to 900.
+
+## 9. Publishing (replaces Where pages live)
+
+The owner found Where pages live messy and its words ("Where pages live", "A path on your site") unclear. The page
+is rebuilt for people with little technical skill: plain words first, the technical parts inside sheets. Every
+server feature above stays.
+
+- **The page** (`/pages/sites`, `SitesView.tsx`): "Landing pages / Publishing" in the header, one centered column
+  (640px) on the white page.
+  - The heading "Publishing", then a green bar, "Pages are live at **<address>**": the custom domain when it's
+    active (every live page answers there), else the address of the newest live page (`liveAt` in `siteWords.ts`).
+    No bar while nothing is published.
+  - One card, three rows, each a 32px hue tile, a title, one line and its state:
+    - **Claritia domain** (orange, page icon): "Default. Hosted and secured by Claritia." Active while no custom
+      domain is working.
+    - **Custom domain** (sky, globe): "Publish on a domain you own, such as go.acme.com". Connect, or its state
+      (Active, Waiting, Not pointing) and Manage.
+    - **Website integration** (teal, site icon): "Publish pages directly to your existing website". Set up, or
+      Active and Manage once WordPress or Shopify is connected.
+- **Connect custom domain** (`DomainCard.tsx`, a sheet): a Domain field. Once typed, `/api/pages/registrar` looks up
+  who it's registered with and the sheet shows the registrar's logo and "Registered with **GoDaddy**". Then the one
+  CNAME record to add, Open <the DNS host> when we know its DNS page, and Send instructions to your developer.
+  Connect domain saves it through `/api/link-domain` (owners, paid plans; others see one line saying why). Once
+  saved, the sheet shows whether the record is found, the three steps, Check now and Remove. Nothing claims to set
+  the record up for the team.
+- **Website integration** (`IntegrationSheet.tsx`, a sheet): "Select your website platform", six logo tiles
+  (WordPress, Shopify, Webflow, Framer, Wix, Squarespace; the picked one has a 2px black ring), Other platform, and
+  Continue with <platform>.
+  - WordPress and Shopify continue to their keys (`site_connections`, as before), or to the connection with Remove.
+  - Webflow, Framer, Wix and Squarespace continue to the embed code with one line on where to paste it.
+  - Other platform, and Send instructions to your developer, open the developer step: "Send setup instructions to
+    your developer", "Setup takes about 5 minutes.", Developer email, and "You'll be notified when the integration is
+    live." Send instructions emails them (`DeveloperSheet.tsx`).
+- **Old addresses** (`openingOf` in `siteWords.ts`): `?card=domain` opens the custom domain sheet, `?card=builders`
+  and `?card=integration` the platform grid, `?card=path` the developer step, `?connect=wordpress|shopify` that
+  builder's step, and `?page=` picks the page for the code.
+- **Publish dialog** and the first screen use the same three names. Website integration in Publish picks a connected
+  builder, Embed code, or Other platform (the address on the team's own site; the code shows after publishing).
+- Logos are `NetworkLogo` everywhere on these screens.
+
+### Server
+
+- `GET /api/pages/registrar?workspaceId=&domain=` (any member, 30 a minute) → `{ registrar: { name, key, dnsKey,
+  dnsUrl } | null }`. One RDAP lookup of the registered domain through `https://rdap.org/domain/<domain>`, 5 s at
+  most, read for the registrar entity's name (`src/lib/pages/registrar.ts`). Failures answer null. The DNS link
+  follows the name servers: Cloudflare's, GoDaddy's (`domaincontrol.com`) and Namecheap's (`registrar-servers.com`)
+  are known; other name servers mean no link, since the DNS lives elsewhere; with none listed, the registrar's own
+  page. Known pages: GoDaddy's DNS tab, Namecheap's Advanced DNS, Cloudflare's dashboard. rdap.org answers 403 to
+  Node's own user agent ("node"), so the lookup sends its own; a `.com` answer takes 1 to 5 s, so some lookups time
+  out and the row is left out.
+- `POST /api/pages/developer { workspaceId, email, topic: "site" | "domain", platform?, pageId?, hostname? }` (any
+  member, 3 a minute) → `{ ok: true }`. It emails the steps through `systemSend` from the alerts address
+  (`src/lib/pages/developerEmail.ts`):
+  - **site:** who asked and for which team, then Option 1, the code for Cloudflare, Vercel, Netlify and Next.js
+    (`pathSnippet`, at `yoursite.com/<slug>`, to be changed to the address they want), Option 2, the embed code, and
+    the page's Claritia link. The page is the one asked for, else the newest live one, else the newest.
+  - **domain:** the one CNAME record (type, name, value) and what happens once it's found.
+  - Each send is kept in `audit_log` as `pages.developer_instructions` (the address, topic, platform, page, domain,
+    who asked).
+- **Not built:** nothing tells the team yet when the integration goes live. The request is recorded so a later job
+  can (for a domain: when `link_domains.status` turns active; for a site: when Check finds the page).
+
+### Running cost
+
+| | Beta (50 teams) | Growth (500 teams) |
+| --- | --- | --- |
+| RDAP lookups (rdap.org, free) | $0 | $0 |
+| Developer emails (a few a month, on the existing sender) | about $0 | about $0 |
+| Claude tokens | $0, no AI calls | $0 |
+| **Total added** | **about $0 a month** | **about $0 a month** |
+
+### Tests
+
+- `tests/publishing.test.ts`: reading RDAP answers (registrar entity, name servers, no link for unknown ones), the
+  lookup failing quietly, the developer email's code and escaping, the green bar's address and the old addresses.
+- `scripts/landing-sites-check.ts`: Publishing and each sheet, light and dark.

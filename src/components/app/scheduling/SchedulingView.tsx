@@ -3,15 +3,15 @@
 // Inbound › Meetings (route "scheduling", once Calendar): Meetings (what people can book, one card each; a card opens
 // its panel, or the full editor at types/<id>/all), Upcoming (every meeting on the calendar, once CRM › Meetings),
 // Availability (everyone's hours, calendars and who's away, which forms and booking pages both read), Booking page,
-// and Links and polls (Stripe and webhooks live in Settings). Get set up (then Connect your calendar) is one slim line
-// under the tabs until it's done.
+// and Links and polls (Stripe and webhooks live in Settings). A calendar that needs signing in again gets a Reconnect
+// line across the top; there is no setup line.
 
 import { NAV, schedulingPage } from "@/lib/nav";
 import { Section, type ViewProps } from "../ui";
 import { TypeEditor } from "../meetings/TypeEditor";
 import { AvailabilityPage } from "./AvailabilityPage";
 import { BookingPage } from "./BookingPage";
-import { SetupLine } from "./Setup";
+import { ConnectCalendar } from "./ConnectCalendar";
 import { MailLine } from "../meetings/MailHealth";
 import { LinksPage } from "./LinksPage";
 import { TypesPage } from "./TypesPage";
@@ -23,7 +23,7 @@ export function SchedulingView(props: ViewProps) {
   const title = NAV.find((n) => n.route === "scheduling" && n.page === p.page)?.label ?? "Meetings";
   const nav = { title, tabs: [], current: p.page, onPick: (t: string) => props.navigate("scheduling", t), banner: (
       <>
-        <SetupLine sb={props.sb} session={props.session} ws={props.ws} navigate={props.navigate} />
+        <ConnectCalendar sb={props.sb} session={props.session} ws={props.ws} />
         <MailLine session={props.session} ws={props.ws} />
       </>
     ),

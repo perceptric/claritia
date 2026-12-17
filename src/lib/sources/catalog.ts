@@ -230,7 +230,7 @@ export const CATALOG: Entry[] = [
     grant: "Make a service principal with CAN USE on the SQL warehouse and SELECT on the tables, and an access token for it.",
   },
   // Sheets and databases (docs/integrations-plan.md step 2): a row per form fill, nothing read back.
-  { kind: "meta_ads", label: "Meta Conversions API", group: "ads", domain: "meta.com", keys: [{ key: "access_token", label: "Access token", secret: true }], objects: [], ads: true },
+  { kind: "meta_ads", label: "Meta Ads", group: "ads", domain: "meta.com", oauth: true, objects: [], ads: true },
   { kind: "google_ads", label: "Google Ads", group: "ads", domain: "ads.google.com", oauth: true, objects: [], ads: true },
   { kind: "linkedin_ads", label: "LinkedIn Ads", group: "ads", domain: "linkedin.com", oauth: true, objects: [], ads: true },
   {

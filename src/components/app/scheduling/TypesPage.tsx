@@ -5,7 +5,8 @@
 // over it. A row opens its panel on the right (/scheduling/types/<id>); New meeting type opens the template picker
 // (Start blank or a template from src/lib/meetings/templates.ts), then the same panel (/scheduling/types/new). Copy
 // link is on each row; share, single-use links, times for an email, on and off, Use in a form, duplicate, all
-// settings and delete sit in its more menu. With no types yet, the tool's first screen.
+// settings and delete sit in its more menu. With no types yet, the tool's first screen: Connect a calendar until one is
+// connected, then Add your first meeting type.
 
 import { useMemo, useState } from "react";
 import type { Availability, Kind } from "@/lib/meetings/types";
@@ -28,6 +29,7 @@ import { useLiveBody } from "../routing/screenParts";
 import { lengthWords, PLACE_WORDS } from "./model";
 import { newDraft, placeIcon, TypePanel, type HostStatus, type Named, type PanelData } from "./TypePanel";
 import { KindTip } from "../meetings/KindTip";
+import { ConnectCalendarButton, useCalendarAccounts } from "./ConnectCalendar";
 import { bookingBase } from "@/lib/meetings/handles";
 import { UserError, dbError } from "@/lib/errors";
 import { toast } from "../Toaster";
@@ -56,6 +58,7 @@ export function TypesPage(props: ViewProps & { open: string }) {
   const slug = useWorkspaceSlug(session, ws.id);
   const live = useLiveBody(sb, ws.id);
   const list = useMeetingTypes(sb, ws.id);
+  const calendars = useCalendarAccounts({ sb, session, ws });
   // Hours, schedules, the last 30 days' bookings and who can host, for the rows' gray words and the panel.
   const extra = useQuery(`meeting_types:${ws.id}:page`, async () => {
     const monthAgo = new Date(Date.now() - 30 * 86_400_000).toISOString();
@@ -179,12 +182,19 @@ export function TypesPage(props: ViewProps & { open: string }) {
       New meeting type
     </Button>
   );
+  const hasCalendar = (calendars.data ?? []).some((a) => a.provider !== "zoom" && a.status === "ok");
   const picker = picking ? <TemplatePicker onPick={startWith} onClose={() => setPicking(false)} /> : null;
   if (types && !types.length)
     return (
       <Page title="Meeting types" flush>
         <div className="relative h-full min-h-0 overflow-y-auto">
-          <ToolIntro drawing="meetings" mini="people" title="Add your first meeting type" lead="Set how long it runs and who takes it." action={actions} />
+          {!calendars.data ? (
+            <Loading />
+          ) : hasCalendar ? (
+            <ToolIntro drawing="meetings" mini="people" title="Add your first meeting type" lead="Set how long it runs and who takes it." action={actions} />
+          ) : (
+            <ToolIntro drawing="meetings" mini="people" title="No meeting types yet" lead="Connect a calendar to start offering meeting types." action={<ConnectCalendarButton session={props.session} ws={props.ws.id} />} />
+          )}
           {picker}
           {panel}
         </div>

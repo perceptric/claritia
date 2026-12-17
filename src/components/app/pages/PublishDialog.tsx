@@ -1,25 +1,29 @@
 "use client";
 
-// Publish (docs/landing-sites-plan.md sections 3 and 4): the editor's Publish opens this dialog. Four choices as radio
-// cards, each with its own field: the page's ending under the workspace's domain (or Claritia's link while there's
-// no domain), the address on the team's own site, WordPress or Shopify, and the address of the page it's embedded on.
-// A choice that isn't set up shows Connect, which opens Where pages live at its card. It opens on the page's saved
-// place. Once published it shows the link, and for a path or an embed the code to copy, from the API's answer.
+// Publish (docs/landing-sites-plan.md section 9): the editor's Publish opens this dialog. Three choices as radio
+// cards, named as on Publishing: Claritia domain (the page's ending under Claritia's link), Custom domain (the ending
+// under the workspace's domain) and Website integration (a connected WordPress or Shopify, the embed code, or Other
+// platform: the address on the team's own site, served by their developer's code). A choice that isn't set up shows
+// Connect or Set up, which opens Publishing at its sheet. It opens on the page's saved place. Once published it shows
+// the link, and for an embed or another platform the code to copy, from the API's answer.
 
 import { useState } from "react";
-import { Code, ExternalLink, Globe, Link } from "../../Icons";
+import { Code, ExternalLink, FileText, Globe, Link, Monitor } from "../../Icons";
 import { CopyButton } from "../CopyButton";
+import { HueTile } from "../Hue";
 import { Modal } from "../meetings/parts";
+import { NetworkLogo } from "../NetworkLogo";
 import { Badge, Button, errorText, Input, Segmented, useQuery, type ViewProps } from "../ui";
 import { appHost, appOrigin } from "./data";
-import type { SitesCard } from "./PagesStart";
-import { BuilderLogo, CodeBlock, ICON } from "./SiteParts";
+import { CodeBlock, ICON } from "./SiteParts";
 import { fetchLinkDomain, fetchSites, linkDomainKey, publishTo, sitesKey, type Published } from "./sitesApi";
 import { cleanSlug, slugProblem } from "@/lib/pages/blocks";
+import type { Hue } from "@/lib/nav";
 import {
   BUILDER_NAME,
   BUILDERS,
   bareAddress,
+  choiceOf,
   cleanAddress,
   domainWords,
   embedSnippet,
@@ -28,11 +32,12 @@ import {
   PATH_HOSTS,
   pathProblem,
   pathSnippet,
-  wayOf,
   type Builder,
+  type Choice,
   type PathHost,
+  type SitesCard,
+  type SiteWay,
   type Target,
-  type Way,
 } from "@/lib/pages/siteWords";
 
 export type PublishPage = { id: string; name: string; slug: string; target: Target; target_url: string | null };
@@ -44,7 +49,7 @@ type Props = Pick<ViewProps, "session" | "ws"> & {
   /** Change the page's ending; answers the error, or "". */
   onSlug: (next: string) => Promise<string>;
   onPublished: (r: Published) => void;
-  /** Open Where pages live at a card (and a builder's sheet). */
+  /** Open Publishing at a sheet (and a builder's step). */
   openSites: (card: SitesCard, connect?: Builder) => void;
   onClose: () => void;
 };
@@ -52,7 +57,11 @@ type Props = Pick<ViewProps, "session" | "ws"> & {
 /** The left edge of a choice's field, under its title: radio, gap, icon tile, gap. */
 const FIELD_INDENT = "pl-[60px]";
 
-function Choice({ on, pick, icon, title, line, connect, children }: { on: boolean; pick: () => void; icon: React.ReactNode; title: string; line: React.ReactNode; connect?: () => void; children?: React.ReactNode }) {
+/** The icon tile's size in px, as on Publishing. */
+const TILE = 32;
+const LOGO = 14;
+
+function Choice({ on, pick, hue, icon, title, line, connect, connectLabel = "Connect", children }: { on: boolean; pick: () => void; hue: Hue; icon: React.ReactNode; title: string; line: React.ReactNode; connect?: () => void; connectLabel?: string; children?: React.ReactNode }) {
   return (
     <div className={`min-w-0 rounded-xl p-3 transition-shadow duration-[150ms] ${on ? "shadow-[0_0_0_1.5px_var(--color-brand)]" : "shadow-rest"}`}>
       <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-2">
@@ -60,7 +69,9 @@ function Choice({ on, pick, icon, title, line, connect, children }: { on: boolea
           <span aria-hidden="true" className={`mt-2 grid size-4 shrink-0 place-items-center rounded-full ${on ? "shadow-[inset_0_0_0_1.5px_var(--color-brand)]" : "shadow-[inset_0_0_0_1.5px_var(--color-faint)]"}`}>
             {on ? <span className="size-2 rounded-full bg-brand" /> : null}
           </span>
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-paper-deep text-ink">{icon}</span>
+          <HueTile hue={hue} size={TILE}>
+            {icon}
+          </HueTile>
           <span className="flex min-w-0 flex-col">
             <span className="font-medium break-words text-ink">{title}</span>
             <span className="min-w-0 text-[12.5px] break-words text-muted">{line}</span>
@@ -68,7 +79,7 @@ function Choice({ on, pick, icon, title, line, connect, children }: { on: boolea
         </button>
         {connect ? (
           <Button variant="ghost" size="sm" onClick={connect}>
-            Connect
+            {connectLabel}
           </Button>
         ) : null}
       </div>
@@ -89,20 +100,26 @@ function Prefixed({ prefix, value, onChange, label }: { prefix: string; value: s
   );
 }
 
-function BuilderPick({ value, connected, onPick }: { value: Builder | null; connected: Builder[]; onPick: (b: Builder) => void }) {
+/** Website integration's ways: each connected builder, the embed code, and another platform. */
+function SitePick({ value, connected, onPick }: { value: SiteWay; connected: Builder[]; onPick: (w: SiteWay) => void }) {
+  const ways: { id: SiteWay; label: string; icon: React.ReactNode }[] = [
+    ...connected.map((b) => ({ id: b, label: BUILDER_NAME[b], icon: <NetworkLogo id={b} name={BUILDER_NAME[b]} size={LOGO} /> })),
+    { id: "embed", label: "Embed code", icon: <Code size={ICON} /> },
+    { id: "path", label: "Other platform", icon: <Link size={ICON} /> },
+  ];
   return (
-    <div role="radiogroup" aria-label="Web builder" className="flex min-w-0 flex-wrap gap-1.5">
-      {connected.map((b) => (
+    <div role="radiogroup" aria-label="Website" className="flex min-w-0 flex-wrap gap-1.5">
+      {ways.map((w) => (
         <button
-          key={b}
+          key={w.id}
           type="button"
           role="radio"
-          aria-checked={value === b}
-          onClick={() => onPick(b)}
-          className={`press inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-[12.5px] font-medium text-ink transition-shadow duration-[150ms] focus-visible:shadow-focus focus-visible:outline-none ${value === b ? "shadow-[0_0_0_1.5px_var(--color-brand)]" : "shadow-chip hover:bg-hover"}`}
+          aria-checked={value === w.id}
+          onClick={() => onPick(w.id)}
+          className={`press inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-[12.5px] font-medium text-ink transition-shadow duration-[150ms] focus-visible:shadow-focus focus-visible:outline-none ${value === w.id ? "shadow-[0_0_0_1.5px_var(--color-brand)]" : "shadow-chip hover:bg-hover"}`}
         >
-          <BuilderLogo kind={b} />
-          {BUILDER_NAME[b]}
+          {w.icon}
+          {w.label}
         </button>
       ))}
     </div>
@@ -144,11 +161,11 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
   const sitesQ = useQuery(sitesKey(ws.id), () => fetchSites(session, ws.id));
   const saved = page.target;
   const savedUrl = page.target_url ?? "";
-  const [way, setWay] = useState<Way>(wayOf(saved));
+  const [choice, setChoice] = useState<Choice>(choiceOf(saved));
   const [ending, setEnding] = useState(page.slug);
+  const [siteWay, setSiteWay] = useState<SiteWay | null>(saved === "path" || saved === "embed" || isBuilder(saved) ? saved : null);
   const [pathUrl, setPathUrl] = useState(saved === "path" ? savedUrl : "");
   const [embedUrl, setEmbedUrl] = useState(saved === "embed" ? savedUrl : "");
-  const [picked, setPicked] = useState<Builder | null>(isBuilder(saved) ? saved : null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Published | null>(null);
@@ -156,20 +173,22 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
   const domain = domainQ.data?.domain ?? null;
   const domainReady = domain?.status === "active";
   const connected = BUILDERS.filter((b) => (sitesQ.data ?? []).some((s) => s.kind === b));
-  const builder = picked && connected.includes(picked) ? picked : (connected[0] ?? null);
-  const pick = (w: Way) => {
-    setWay(w);
+  /** The picked way, else the first connected builder, else the embed code. A builder that's gone falls back too. */
+  const way: SiteWay = siteWay && (!isBuilder(siteWay) || connected.includes(siteWay)) ? siteWay : (connected[0] ?? "embed");
+  const pick = (c: Choice) => {
+    setChoice(c);
     setError("");
   };
 
   /** The target and address to send, or the reason it can't go yet. */
   const plan = (): { target: Target; url: string } | { problem: string } => {
-    if (way === "domain") return { target: domainReady ? "domain" : "claritia", url: "" };
+    if (choice === "claritia") return { target: "claritia", url: "" };
+    if (choice === "domain") return domainReady ? { target: "domain", url: "" } : { problem: "Connect your custom domain first." };
+    if (isBuilder(way)) return { target: way, url: "" };
     if (way === "path") {
       const problem = pathProblem(pathUrl);
       return problem ? { problem } : { target: "path", url: cleanAddress(pathUrl) };
     }
-    if (way === "builder") return builder ? { target: builder, url: "" } : { problem: "Connect WordPress or Shopify first." };
     const url = cleanAddress(embedUrl);
     if (embedUrl.trim() && !url) return { problem: "Type an address like acme.com/pricing." };
     return { target: "embed", url };
@@ -182,7 +201,7 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
     setError("");
     try {
       const next = cleanSlug(ending);
-      const wrong = way === "domain" && next !== page.slug ? slugProblem(next) || (await onSlug(next)) : "";
+      const wrong = choice !== "site" && next !== page.slug ? slugProblem(next) || (await onSlug(next)) : "";
       if (wrong) return setError(wrong);
       if (!(await save())) return setError("The page couldn't be saved. Try again.");
       const r = await publishTo(session, ws.id, page.id, p.target, p.url);
@@ -201,7 +220,7 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
       {domainReady ? null : <Badge tone={domainWords(domain.status).tone}>{domainWords(domain.status).label}</Badge>}
     </span>
   ) : (
-    appHost()
+    "Publish on a domain you own, such as go.acme.com"
   );
   const footer = result ? (
     <Button onClick={onClose}>Done</Button>
@@ -215,6 +234,10 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
       </Button>
     </>
   );
+  const siteField: Record<"embed" | "path", React.ReactNode> = {
+    embed: <Input value={embedUrl} onChange={(e) => setEmbedUrl(e.target.value)} placeholder="acme.com/pricing" aria-label="Address of the page it's on" autoComplete="off" />,
+    path: <Input value={pathUrl} onChange={(e) => setPathUrl(e.target.value)} placeholder={`acme.com/${page.slug}`} aria-label="Address on your site" autoComplete="off" />,
+  };
 
   return (
     <Modal title={result ? `${page.name} is live` : `Publish ${page.name}`} onClose={onClose} footer={footer} wide>
@@ -223,29 +246,26 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
       ) : (
         <div className="flex min-w-0 flex-col gap-2.5">
           <div role="radiogroup" aria-label="Where it goes" className="flex min-w-0 flex-col gap-2.5">
-            <Choice on={way === "domain"} pick={() => pick("domain")} icon={<Globe size={ICON} />} title="Your domain" line={domainLine} connect={domainReady ? undefined : () => openSites("domain")}>
-              <Prefixed prefix={domainReady ? `${domain.hostname}/` : `${appHost()}/l/`} value={ending} onChange={setEnding} label="Page ending" />
+            <Choice on={choice === "claritia"} pick={() => pick("claritia")} hue="orange" icon={<FileText size={ICON} />} title="Claritia domain" line="Default. Hosted and secured by Claritia.">
+              <Prefixed prefix={`${appHost()}/l/`} value={ending} onChange={setEnding} label="Page ending" />
             </Choice>
-            <Choice on={way === "path"} pick={() => pick("path")} icon={<Link size={ICON} />} title="A path on your site" line="acme.com/spring, through Cloudflare, Vercel, Netlify or Next.js">
-              <Input value={pathUrl} onChange={(e) => setPathUrl(e.target.value)} placeholder={`acme.com/${page.slug}`} aria-label="Address on your site" autoComplete="off" />
+            <Choice on={choice === "domain"} pick={() => pick("domain")} hue="sky" icon={<Globe size={ICON} />} title="Custom domain" line={domainLine} connect={domainReady || !domainQ.data ? undefined : () => openSites("domain")}>
+              {domainReady ? <Prefixed prefix={`${domain.hostname}/`} value={ending} onChange={setEnding} label="Page ending" /> : null}
             </Choice>
             <Choice
-              on={way === "builder"}
-              pick={() => pick("builder")}
-              icon={
-                <span className="flex gap-0.5">
-                  <BuilderLogo kind="wordpress" />
-                  <BuilderLogo kind="shopify" />
-                </span>
-              }
-              title="Your web builder"
-              line="A real page in your site's pages"
-              connect={connected.length < BUILDERS.length && sitesQ.loaded ? () => openSites("builders", BUILDERS.find((b) => !connected.includes(b))) : undefined}
+              on={choice === "site"}
+              pick={() => pick("site")}
+              hue="teal"
+              icon={<Monitor size={ICON} />}
+              title="Website integration"
+              line="Publish pages directly to your existing website"
+              connect={sitesQ.loaded && connected.length < BUILDERS.length ? () => openSites("integration", BUILDERS.find((b) => !connected.includes(b))) : undefined}
+              connectLabel="Set up"
             >
-              {connected.length ? <BuilderPick value={builder} connected={connected} onPick={setPicked} /> : null}
-            </Choice>
-            <Choice on={way === "embed"} pick={() => pick("embed")} icon={<Code size={ICON} />} title="Embed" line="One snippet for Webflow, Framer, Wix, Squarespace or any site">
-              <Input value={embedUrl} onChange={(e) => setEmbedUrl(e.target.value)} placeholder="acme.com/pricing" aria-label="Address of the page it's on" autoComplete="off" />
+              <div className="flex min-w-0 flex-col gap-2">
+                <SitePick value={way} connected={connected} onPick={setSiteWay} />
+                {isBuilder(way) ? null : siteField[way]}
+              </div>
             </Choice>
           </div>
           {error ? (

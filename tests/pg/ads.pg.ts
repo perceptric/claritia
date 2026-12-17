@@ -60,6 +60,8 @@ const FIRST_SEGMENT = 900;
 const ALL_SCOPES = "https://www.googleapis.com/auth/adwords https://www.googleapis.com/auth/datamanager https://www.googleapis.com/auth/userinfo.email";
 const FAR = Date.parse("2030-01-01T00:00:00Z");
 const TAG_LENGTH = 8;
+/** YYYY-MM-DD. */
+const DATE_LENGTH = 10;
 
 const json = (body: unknown, status = OK) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const noSleep = async () => {};
@@ -254,6 +256,49 @@ test("owners link lists to an ad account; members can't, and Google asks for its
   const queued = await q(`select payload from jobs where workspace_id = $1 and kind = 'ads_audience_sync'`, [s.ws]);
   assert.equal(queued.length, 1);
   assert.equal(queued[0].payload.audience, id);
+});
+
+test("owners pick the ad accounts Claritia reads: the rest lose their numbers and audiences, and stay out", async () => {
+  const s = await setup("google_ads", googleCreds);
+  await sync(s, googleApi().fetcher);
+  const [kept, dropped] = ACCOUNTS as [string, string];
+  const list = (await one<{ id: string }>(`insert into lists (workspace_id, name) values ($1, 'Customers') returning id`, [s.ws])).id;
+  const asOwner = async <T,>(sql: string, p: unknown[]) => {
+    await q(`select set_config('request.jwt.claim.sub', $1, false)`, [s.owner]);
+    try {
+      return await one<T>(sql, p);
+    } finally {
+      await q(`select set_config('request.jwt.claim.sub', '', false)`);
+    }
+  };
+  await asOwner(`select ads_audience_link($1, $2, $3, $4, true) id`, [s.ws, list, s.source, dropped]);
+  const pick = (user: string, on: string[]) => as<{ n: number }>(user, `select ads_accounts_pick($1, $2) n`, [s.source, on]);
+  await failsWith(pick(s.member, [kept]), "Only owners");
+  await failsWith(pick(s.owner, []), "at least one");
+  await failsWith(pick(s.owner, ["3333333333"]), "at least one");
+  assert.equal((await asOwner<{ n: number }>(`select ads_accounts_pick($1, $2) n`, [s.source, [kept]])).n, 1);
+  const left = await q(`select distinct account_id from ad_stats where source_id = $1`, [s.source]);
+  assert.deepEqual(left.map((r) => r.account_id), [kept]);
+  assert.equal((await q(`select 1 from ad_audiences where source_id = $1`, [s.source])).length, 0);
+
+  // A sync that was already running when the pick was saved writes nothing for the account that's off.
+  await q(`select ads_stats_save($1, $2, current_date - 1, current_date, $3)`, [s.source, dropped, JSON.stringify([{ campaign_id: "9", campaign_name: "Late", day: new Date().toISOString().slice(0, DATE_LENGTH), spend_micros: 1 }])]);
+  assert.equal((await q(`select 1 from ad_stats where source_id = $1 and account_id = $2`, [s.source, dropped])).length, 0);
+  await failsWith(asOwner(`select ads_audience_link($1, $2, $3, $4, true) id`, [s.ws, list, s.source, dropped]), "turned off");
+
+  // The next sync, even on a flaky platform, reads only the account that's on.
+  const api = googleApi({ [kept]: 1 });
+  await sync(s, api.fetcher);
+  assert.ok(!api.reports.includes(dropped));
+  assert.equal((await q(`select 1 from ad_stats where source_id = $1 and account_id = $2`, [s.source, dropped])).length, 0);
+  assert.equal((await one<{ off: boolean }>(`select off from ad_accounts where source_id = $1 and account_id = $2`, [s.source, dropped])).off, true);
+
+  // Picked again, it's read again.
+  await asOwner(`select ads_accounts_pick($1, $2) n`, [s.source, ACCOUNTS]);
+  const again = googleApi();
+  await sync(s, again.fetcher);
+  assert.ok(again.reports.includes(dropped));
+  assert.ok((await q(`select 1 from ad_stats where source_id = $1 and account_id = $2`, [s.source, dropped])).length > 0);
 });
 
 // Audiences ------------------------------------------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 // Landing pages on your own site (213, docs/landing-sites-plan.md), in a real browser against the whole app: the local
 // stack and `next dev`, signed in as one test user. With no pages the first screen shows its four ways; with pages the
-// list shows where each one is live; Publish opens its dialog of four choices; Where pages live shows its three cards.
+// list shows where each one is live; Publish opens its dialog of three choices; Publishing shows its three ways and
+// each of its sheets (custom domain, website integration, an embed, the developer step) opens.
 // No page errors and nothing spilling out of its box, at 1440px and 1024px, in light and dark. A live page's plain
 // copy opens with its stylesheet and only absolute addresses.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/landing-sites-check.ts   (SHOTS=dir saves screenshots)
@@ -22,6 +23,7 @@ const STACK_WAIT_MS = 240_000;
 const DEV_WAIT_MS = 300_000;
 const PAGE_WAIT_MS = 60_000;
 const SETTLE_MS = 3000;
+const REGISTRAR_WAIT_MS = 10_000;
 const OPEN_WIDTH = 1440;
 const FOLDED_WIDTH = 1024;
 const HEIGHT = 900;
@@ -170,11 +172,47 @@ try {
     check((await page.getByText("Live on").count()) > 0, "the list has a Live on column");
     check((await page.getByText("acme.io/audit").count()) > 0, "the list shows where a page lives");
   });
-  await everyView("sites", "/pages/sites", "Where pages live", async () => {
-    check((await page.getByText("A path on your site").count()) > 0 && (await page.getByText("Web builders").count()) > 0, "Where pages live shows its cards");
+  await everyView("sites", "/pages/sites", "Website integration", async () => {
+    check((await page.getByText("Claritia domain").count()) > 0 && (await page.getByText("Custom domain").count()) > 0, "Publishing shows its three ways");
+    check((await page.getByText("Pages are live at").count()) > 0, "Publishing says where pages are live");
   });
 
-  // Publish opens the dialog with four choices.
+  // Each sheet, in light and dark: its picture, no page errors and nothing spilling.
+  const sheets: [string, string, string, (() => Promise<void>)?][] = [
+    ["sheet-domain", "/pages/sites?card=domain", "Connect custom domain", async () => void (await page.getByPlaceholder("go.acme.com").fill("go.namecheap.com"))],
+    ["sheet-integration", "/pages/sites?card=integration", "Select your website platform", async () => void (await page.getByRole("radio", { name: "Webflow" }).click())],
+    ["sheet-embed", "/pages/sites?card=integration", "Select your website platform", async () => {
+      await page.getByRole("radio", { name: "Framer" }).click();
+      await page.getByRole("button", { name: "Continue with Framer" }).click();
+    }],
+    ["sheet-wordpress", "/pages/sites?card=builders&connect=wordpress", "Application Password"],
+    ["sheet-developer", "/pages/sites?card=path", "Send setup instructions to your developer"],
+  ];
+  await inOrder(["light", "dark"], async (theme) => {
+    await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
+    await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
+    await inOrder(sheets, async ([name, path, waitFor, act]) => {
+      if (!(await tried(() => open(path, waitFor), `${name} opens (${theme})`))) return void (await shot(`${name}-${theme}-failed`));
+      if (act) await tried(act, `${name} works (${theme})`);
+      await page.waitForTimeout(SETTLE_MS);
+      // The registrar lookup goes out to rdap.org: wait for it, and note (not fail) when it can't be reached.
+      if (name === "sheet-domain") {
+        let shown = "shown";
+        try {
+          await page.getByText("Registered with").waitFor({ timeout: REGISTRAR_WAIT_MS });
+        } catch {
+          shown = "not shown (rdap.org didn't answer)";
+        }
+        console.log(`note the registrar row is ${shown} (${theme})`);
+      }
+      check(errors.length === 0, `${name} has no page errors (${theme})${errors.length ? `: ${errors[0]}` : ""}`);
+      const spilled = await spills();
+      check(spilled.length === 0, `${name} has nothing spilling (${theme})${spilled.length ? `: ${spilled.slice(0, SHOWN_SPILLS).join(" | ")}` : ""}`);
+      await shot(`${name}-${theme}`);
+    });
+  });
+
+  // Publish opens the dialog with three choices.
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
   await inOrder(["light", "dark"], async (theme) => {
@@ -182,9 +220,14 @@ try {
     if (!(await tried(() => open(`/pages/${draft}`, "Spring is when teams book more"), `the editor opens (${theme})`))) return;
     await page.getByRole("button", { name: "Publish", exact: true }).first().click();
     await page.waitForTimeout(SETTLE_MS);
-    check((await page.getByText("A path on your site").count()) > 0 && (await page.getByText("Embed").count()) > 0, `Publish shows its choices (${theme})`);
+    check((await page.getByText("Custom domain").count()) > 0 && (await page.getByText("Website integration").count()) > 0, `Publish shows its choices (${theme})`);
     check(errors.length === 0, `the Publish dialog has no page errors (${theme})${errors.length ? `: ${errors[0]}` : ""}`);
     await shot(`publish-${theme}-1440`);
+    if (await tried(() => page.getByRole("radio", { name: "Website integration" }).click(), `Website integration can be picked (${theme})`)) {
+      await page.waitForTimeout(SETTLE_MS);
+      check((await page.getByText("Embed code").count()) > 0, `Website integration shows its ways (${theme})`);
+      await shot(`publish-site-${theme}-1440`);
+    }
   });
 
   // A live page's plain copy: a whole document, its stylesheet, and no address that starts with "/".

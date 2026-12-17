@@ -1,5 +1,5 @@
-// Ad tools for Settings › Tracking (docs/integrations-plan.md, Next step 2): Meta's Conversions API (a system user's
-// access token, pasted) and Google Ads (signed in with Google, on the Google app the calendars use, with the adwords
+// Ad tools for Settings › Tracking (docs/integrations-plan.md, Next step 2) and the Ads page: Meta (Continue with
+// Facebook, a long-lived token kept as access_token; tokens pasted before still work) and Google Ads (signed in with Google, on the Google app the calendars use, with the adwords
 // scope and the server's developer token). Neither pulls or pushes contacts; the track_send job sends their events
 // (src/lib/track/server.ts).
 
@@ -13,7 +13,8 @@ export const metaAds: Connector = {
   async account(ctx) {
     const token = ctx.secret("access_token");
     const d = await ctx.api<{ id: string; name?: string }>(`https://graph.facebook.com/${META_VERSION}/me?fields=id,name&access_token=${encodeURIComponent(token)}`, { auth: false });
-    return { id: d.id, label: d.name ?? "Meta" };
+    // The person's name, so the Ads page can say who it's connected as.
+    return { id: d.name || d.id, label: d.name ?? "Meta" };
   },
   defaults: { contact: {} },
 };

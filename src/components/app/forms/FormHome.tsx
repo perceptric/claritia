@@ -1,8 +1,7 @@
 "use client";
 
-// Forms (docs/forms-redesign-plan.md Part A): a strip of four numbers for the range in view (Views, Fills, Rate,
-// Meetings booked, each against the range before), tabs All, Live, Paused and Drafts with counts, a search and the
-// range, then one table of forms: its state, where it lives, a small line of fills a day (gray when falling), views,
+// Forms (docs/forms-redesign-plan.md Part A): tabs All, Live, Paused and Drafts with counts, a search and the range,
+// then one table of forms: its state, where it lives, a small line of fills a day (gray when falling), views,
 // fills, rate, the meeting it books and when it changed, with Share and the more menu on each row. Rows can be picked
 // to pause or delete them together. One call (forms_overview, 214) fills the page. With no forms yet the page is the
 // tool's first screen: four ways to make the first form.
@@ -11,7 +10,7 @@ import { HueBox } from "../Hue";
 import { useEffect, useState } from "react";
 import type { Form } from "@/lib/forms/schema";
 import { SCHEDULERS } from "@/lib/forms/schedule";
-import { DEFAULT_DAYS, LIST_RANGES, rateText, stripLines, type Overview, type OverviewForm } from "@/lib/forms/overviewWords";
+import { DEFAULT_DAYS, LIST_RANGES, rateText, type Overview, type OverviewForm } from "@/lib/forms/overviewWords";
 import { AiMark } from "../Ai";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm, askLines, tell } from "../Dialogs";
@@ -22,7 +21,7 @@ import { meetingTypes } from "../meetings/TypesList";
 import { Ic } from "./ic";
 import { copyText, useNote } from "./parts";
 import { Menu } from "./Menu";
-import { LivesOn, NumbersStrip, Spark } from "./Numbers";
+import { LivesOn, Spark } from "./Numbers";
 import { confirmPause } from "./pause";
 import { formLink } from "@/lib/forms/linkImport";
 import { UserError } from "@/lib/errors";
@@ -37,7 +36,6 @@ type Books = { tool?: string; meetingTypeId?: string } | null;
 /** The longest error kept from Google's sign-in, and the longest name a copy gets. */
 const ERROR_MAX = 200;
 const NAME_MAX = 120;
-const STRIP_LABELS = ["Views", "Fills", "Rate", "Meetings booked"];
 /** The tools a form can be brought over from, as logos on the first screen. */
 const FROM_TOOLS = [
   { domain: "typeform.com", name: "Typeform" },
@@ -287,7 +285,6 @@ export function FormHome(props: ViewProps) {
         </>
       }
     >
-      <NumbersStrip lines={list.data ? stripLines(list.data.overview.strip, shownDays) : null} labels={STRIP_LABELS} />
       <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-line py-2 pr-3 pl-4">
         {chosen.length ? (
           <div className="flex min-w-0 flex-wrap items-center gap-2">

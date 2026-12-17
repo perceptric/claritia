@@ -2,9 +2,9 @@
 
 // Landing pages, the list (docs/redesign-plan.md R2, docs/landing-sites-plan.md section 4): a table of pages with All,
 // Live and Drafts tabs and a search, each page with Draft or Live, where it's live, its visits, sign-ups and rate, and
-// when it last changed. The header shows the workspace's domain with its state (or Connect a domain), which opens Where
-// pages live, beside New page. New page asks what the page is for and Tia writes the first version. Before there are
-// pages, the first screen says where they can live, once.
+// when it last changed. The header shows the workspace's domain with its state (or Connect domain), which opens
+// Publishing at the custom domain, beside New page. New page asks what the page is for and Tia writes the first version. Before there are
+// pages, the first screen says how they're published, once.
 
 import { useMemo, useState } from "react";
 import { ExternalLink, Plus, Search } from "../../Icons";
@@ -123,7 +123,7 @@ function useDomainChip({ session, ws, navigate }: ViewProps) {
   const d = useQuery(linkDomainKey(ws.id), () => fetchLinkDomain(session, ws.id), { staleMs: DOMAIN_STALE_MS });
   if (!d.data) return null;
   const domain = d.data.domain;
-  return <DomainChip hostname={domain?.hostname ?? null} status={domain?.status ?? ""} onOpen={() => navigate("pages", "sites", domain ? "card=domain" : "")} />;
+  return <DomainChip hostname={domain?.hostname ?? null} status={domain?.status ?? ""} onOpen={() => navigate("pages", "sites", "card=domain")} />;
 }
 
 export function PagesList(props: ViewProps) {
