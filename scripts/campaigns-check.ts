@@ -276,8 +276,8 @@ try {
   check((await page.getByRole("textbox", { name: "Ask Tia" }).inputValue()).startsWith('Change "'), "Change hands the piece to Tia");
   await page.getByRole("button", { name: "Approve", exact: true }).first().click();
   await page.getByRole("button", { name: "Approve all 3" }).waitFor({ timeout: PAGE_WAIT_MS });
-  const approved = (await q(`select count(*)::int n from campaign_items where plan_id = $1 and status = 'ready'`, [plan]))[0].n as number;
-  check(approved === 2, "Approve marks the piece ready");
+  const readyCount = async () => (await q(`select count(*)::int n from campaign_items where plan_id = $1 and status = 'ready'`, [plan]))[0].n as number;
+  check(await tried(() => until(async () => (await readyCount()) === 2, PAGE_WAIT_MS, "the approval to save"), "Approve saves"), "Approve marks the piece ready");
   await page.getByRole("tab", { name: /Tasks/ }).click();
   await page.getByText("Book the speaker").first().waitFor({ timeout: PAGE_WAIT_MS });
   check((await page.getByText("Approve the invite email").count()) > 0, "the Tasks tab lists the tasks");
