@@ -67,7 +67,7 @@ export const emailTools: Tool<ApiCaller>[] = [
     async run(ctx) {
       const { data, error } = await ctx.sb.rpc("email_campaigns", { p_ws: ctx.workspaceId });
       if (error) throw dbError(error);
-      const rows = (data ?? []) as { id: string; name: string; status: string; sent: number; opened: number; clicked: number; meetings: number; forms: number }[];
+      const rows = (data ?? []) as { id: string; name: string; status: string; sent: number; opened: number; clicked: number; forms: number }[];
       if (!rows.length) return { text: "No emails yet. Write one with create_email.", data: { emails: [] } };
       return { text: rows.map((e) => `${e.name} (${e.status}${e.sent ? `, sent ${e.sent}, opened ${e.opened}, clicked ${e.clicked}, ${e.forms} forms` : ""}) ${e.id}`).join("\n"), data: { emails: rows } };
     },

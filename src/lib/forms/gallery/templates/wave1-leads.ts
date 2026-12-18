@@ -101,7 +101,7 @@ export const WAVE1_LEADS = [
       },
     ],
     submit: "Continue",
-    end: { title: "Thanks, we got it", text: "Pick a time below to meet a solutions specialist.", booking: true },
+    end: { title: "Thanks, we got it", text: "A solutions specialist will reach out to meet with you." },
   }),
   tpl("saas.quick-demo", "saas", "Quick demo request", ["lead", "booking"], "Five short questions, then straight to the calendar.", {
     cats: "demo-request lead-generation",
@@ -116,7 +116,7 @@ export const WAVE1_LEADS = [
       one("What would you like to see first?", ["The main workflow", "Reports", "Integrations", "Admin and security", "Plans and pricing"], { save: "demo_focus" }),
     ],
     submit: "See times",
-    end: { title: "Pick a time", text: "A 20-minute demo, shaped around what you picked.", booking: true },
+    end: { title: "Thanks, we got it", text: "We'll reach out to set up a 20-minute demo, shaped around what you picked." },
   }),
   tpl("saas.partner-program", "saas", "Partner program application", ["lead", "application"], "Sign up referral, reseller and service partners in one form.", {
     cats: "partner referral",
@@ -144,7 +144,7 @@ export const WAVE1_LEADS = [
         ],
       },
     ],
-    end: { title: "Application received", text: "Our partner team replies within a week. Book an intro call if you'd like to talk sooner.", booking: true },
+    end: { title: "Application received", text: "Our partner team replies within a week." },
   }),
   tpl("saas.early-access", "saas", "Early access waitlist", ["lead", "registration"], "Line up early users and learn who to invite first.", {
     cats: "waitlist signup",
@@ -183,7 +183,7 @@ export const WAVE1_LEADS = [
       one("When do you want to start?", TIMELINE, { save: "timeline" }),
     ],
     submit: "Continue",
-    end: { title: "Pick a time", text: "Choose a slot for your strategy call.", booking: true },
+    end: { title: "Thanks, we got it", text: "We'll reach out to set up your strategy call." },
   }),
   tpl("agency.referral-partner", "agency", "Referral partner sign-up", ["lead", "application"], "Sign up freelancers and advisors who send you clients.", {
     cats: "referral partner",
@@ -261,7 +261,7 @@ export const WAVE1_LEADS = [
       phone(undefined, { half: true }),
     ],
     submit: "Get my quote",
-    end: { title: "Thanks, your estimate is saved", text: "Book a short call so we can confirm the price for your setup.", booking: true },
+    end: { title: "Thanks, your estimate is saved", text: "We'll reach out to set up a short call so we can confirm the price for your setup." },
   }),
 
   // Coaching
@@ -281,7 +281,7 @@ export const WAVE1_LEADS = [
       one("When would you like to start?", TIMELINE, { save: "timeline" }),
     ],
     submit: "Continue",
-    end: { title: "Pick a time", text: "Choose a slot for your discovery call.", booking: true },
+    end: { title: "Thanks, we got it", text: "We'll reach out to set up your discovery call." },
   }),
   tpl("coaching.program-waitlist", "coaching", "Group program waitlist", ["lead", "registration"], "Fill your next group program before enrollment opens.", {
     cats: "waitlist",
@@ -351,7 +351,7 @@ export const WAVE1_LEADS = [
       { title: "About you", fields: [fullName(), email(), company(undefined, { half: true }), phone(undefined, { half: true }), long("Anything else we should know?")] },
     ],
     submit: "Get my quote",
-    end: { title: "Thanks, we have your details", text: "Book a scoping call and we'll turn this estimate into a firm quote.", booking: true },
+    end: { title: "Thanks, we have your details", text: "We'll reach out for a scoping call to turn this estimate into a firm quote." },
   }),
 
   // Architecture
@@ -376,7 +376,7 @@ export const WAVE1_LEADS = [
       { title: "About you", fields: [fullName(), email("Email"), phone()] },
     ],
     submit: "Continue",
-    end: { title: "Pick a time", text: "Book a first meeting with one of our architects.", booking: true },
+    end: { title: "Thanks, we got it", text: "We'll reach out to set up a first meeting with one of our architects." },
   }),
   tpl("architecture.fee-estimate", "architecture", "Design fee estimate", ["lead", "request"], "Show a rough design fee from budget, services and complexity.", {
     cats: "estimate calculator",
@@ -395,7 +395,7 @@ export const WAVE1_LEADS = [
       long("Anything we should know?"),
     ],
     submit: "Send my estimate",
-    end: { title: "Thanks, your estimate is saved", text: "Book a short call so we can confirm scope and fee.", booking: true },
+    end: { title: "Thanks, your estimate is saved", text: "We'll reach out to set up a short call so we can confirm scope and fee." },
   }),
   tpl("architecture.planning-guide", "architecture", "Home design guide download", ["lead"], "Offer a planning guide to people thinking about building.", {
     cats: "content-download lead-generation",
@@ -470,7 +470,7 @@ export const WAVE1_LEADS = [
       },
     ],
     submit: "Send inquiry",
-    end: { title: "Thanks, we'll be in touch", text: "Pick a time for a site walk with our account manager.", booking: true },
+    end: { title: "Thanks, we'll be in touch", text: "We'll reach out to set up a site walk with our account manager." },
   }),
   tpl("security.camera-demo", "security", "Camera system demo", ["lead", "booking"], "Book on-site or online demos of video surveillance.", {
     cats: "demo-request consultation",
@@ -488,7 +488,7 @@ export const WAVE1_LEADS = [
       address("Site address", { show: when("Where should we show it?", "is", "At my site") }),
     ],
     submit: "Continue",
-    end: { title: "Pick a time", text: "Choose a slot for your demo.", booking: true },
+    end: { title: "Thanks, we got it", text: "We'll reach out to set up your demo." },
   }),
 
   // Agriculture
@@ -520,7 +520,7 @@ export const WAVE1_LEADS = [
       },
     ],
     submit: "Continue",
-    end: { title: "Pick a time", text: "Choose a day for your demo. We'll confirm the place by phone.", booking: true },
+    end: { title: "Thanks, we got it", text: "We'll call to set a day and place for your demo." },
   }),
   tpl("agriculture.market-report", "agriculture", "Market report sign-up", ["lead"], "Send grain and livestock prices to growers who ask for them.", {
     cats: "newsletter",

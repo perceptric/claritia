@@ -180,7 +180,7 @@ test("in a round, an unclear SES answer is unknown and never sent again; Resend'
 test("teammate alerts: a batch with any SES email is refused before anything goes, so each goes over the mailer", async () => {
   const { calls, resend, ses } = fakes();
   const b = routedBatcher({ resend, ses, onSes: sesDomains({ EMAIL_SES_DOMAINS: "tryclaritia.com" }) })!;
-  const e = await b.batch([{ out: msg("Claritia <meetings@mail.tryclaritia.com>", "a@x.co"), key: "k1" }, { out: msg("Claritia <meetings@mail.tryclaritia.com>", "b@x.co"), key: "k2" }]).catch((x: SendError) => x);
+  const e = await b.batch([{ out: msg("Claritia <hello@mail.tryclaritia.com>", "a@x.co"), key: "k1" }, { out: msg("Claritia <hello@mail.tryclaritia.com>", "b@x.co"), key: "k2" }]).catch((x: SendError) => x);
   assert.ok(e instanceof SendError && e.invalid);
   assert.deepEqual(calls, [], "nothing was sent");
   assert.deepEqual(await b.batch([{ out: msg("x@acme.com", "c@x.co"), key: "k3" }]), ["rb-c@x.co"]);
@@ -197,10 +197,10 @@ test("raw mail (meeting invites): SES's raw send for its domains, one SMTP conne
   };
   const mailer = routedMailer({ smtp, ses, onSes: sesDomains({ EMAIL_SES_DOMAINS: "tryclaritia.com" }) })!;
   const mail = (from: string, to: string): RawMail => ({ from, to, raw: "x", tags: {} });
-  assert.equal(await mailer.send(mail("meetings@mail.tryclaritia.com", "a@x.co")), "sesraw-a@x.co");
+  assert.equal(await mailer.send(mail("hello@mail.tryclaritia.com", "a@x.co")), "sesraw-a@x.co");
   assert.equal(await mailer.send(mail("meetings@acme.com", "b@x.co")), "smtp-id");
   const s = mailer.session!();
-  await s.send(mail("meetings@mail.tryclaritia.com", "c@x.co"));
+  await s.send(mail("hello@mail.tryclaritia.com", "c@x.co"));
   assert.equal(opened, 0, "no SMTP connection for SES mail");
   await s.send(mail("meetings@acme.com", "d@x.co"));
   await s.send(mail("meetings@acme.com", "e@x.co"));

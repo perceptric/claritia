@@ -18,8 +18,8 @@ export const SAAS = [
         ],
       },
     ],
-    submit: "Book my demo",
-    end: { title: "Pick a time", text: "Choose a slot and we'll tailor the demo to your team.", booking: true },
+    submit: "Request my demo",
+    end: { title: "Thanks, we got it", text: "We'll reach out to set up a demo shaped to your team." },
   }),
   tpl("saas.free-trial", "saas", "Free trial sign-up", ["registration", "lead"], "Start trials with the context sales needs later.", {
     featured: true,
@@ -46,7 +46,7 @@ export const SAAS = [
       one("Budget per year", BUDGET, { save: "budget" }),
       long("Anything else?"),
     ],
-    end: { title: "Thanks, a specialist will reach out", text: "Want to talk now? Pick a time below.", booking: true },
+    end: { title: "Thanks, a specialist will reach out", text: "We'll reach out soon to talk." },
   }),
   tpl("saas.onboarding-survey", "saas", "Onboarding survey", ["survey", "intake"], "Learn each new user's goal to personalize setup.", {
     featured: true,
@@ -180,7 +180,7 @@ export const SAAS = [
       many("Topics you'd like to weigh in on", ["Roadmap", "Pricing", "Integrations", "Reporting", "Security"], { required: true }),
       one("Availability", ["Quarterly calls", "Twice a year", "Once a year"], { required: true }),
     ],
-    end: { title: "Thanks for applying", text: "We'll be in touch before the next session. Book a quick intro if you like.", booking: true },
+    end: { title: "Thanks for applying", text: "We'll be in touch before the next session." },
   }),
   tpl("saas.security-review", "saas", "Security review request", ["request"], "Take in security questionnaires from buyers.", {
     fields: [fullName(), email(), company(undefined, { required: true }), file("Questionnaire", { required: true }), date("Due date", { required: true }), many("Also send", ["SOC 2 report", "Pen test summary", "Data processing agreement", "Insurance certificate"])],

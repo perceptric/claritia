@@ -55,7 +55,7 @@ New domains start with both off (check).
 fly secrets set --app claritia-intel \
   RESEND_API_KEY='re_…' \
   RESEND_REGION='us-east-1' \
-  MEETINGS_FROM='meetings@mail.tryclaritia.com'
+  SYSTEM_FROM='hello@mail.tryclaritia.com'
 
 fly secrets set --app claritia-web \
   RESEND_API_KEY='re_…' \

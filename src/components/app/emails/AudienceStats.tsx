@@ -2,10 +2,10 @@
 
 // Audiences' small parts (docs/audiences-clean-plan.md): the numbers over the table for the view on screen
 // (audience_stats), a person's stars (1 to 5, black for theirs and gray for the rest) and their activity (emails
-// opened, then forms filled and meetings booked when there are any).
+// opened, then forms filled when there are any).
 
 import { statLines, STARS_MAX, type AudienceStats } from "@/lib/emails/audienceWords";
-import { CalendarIcon, FileText, MailOpen, Star } from "../../Icons";
+import { FileText, MailOpen, Star } from "../../Icons";
 import type { Tone } from "../ui";
 
 /** A person's email status, as a tag. */
@@ -52,8 +52,8 @@ export function Stars({ stars, size = STAR_SIZE }: { stars: number | null | unde
   );
 }
 
-/** Emails opened, then forms filled and meetings booked when there are any. */
-export function ActivityCounts({ opened, forms, meetings }: { opened: number; forms: number; meetings: number }) {
+/** Emails opened, then forms filled when there are any. */
+export function ActivityCounts({ opened, forms }: { opened: number; forms: number }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 text-body tabular-nums">
       <span title="Emails opened" className="inline-flex items-center gap-1">
@@ -64,12 +64,6 @@ export function ActivityCounts({ opened, forms, meetings }: { opened: number; fo
         <span title="Forms filled" className="inline-flex items-center gap-1">
           <FileText size={14} className="text-muted" />
           {count(forms)}
-        </span>
-      ) : null}
-      {meetings > 0 ? (
-        <span title="Meetings booked" className="inline-flex items-center gap-1">
-          <CalendarIcon size={14} className="text-muted" />
-          {count(meetings)}
         </span>
       ) : null}
     </span>

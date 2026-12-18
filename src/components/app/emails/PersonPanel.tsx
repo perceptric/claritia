@@ -2,7 +2,7 @@
 
 // One person's panel (docs/audiences-clean-plan.md): a click on a person in Audiences opens it on the right
 // (audience_person). Their name and status, email, stars and a word for them, four numbers (opened of got, clicked,
-// forms, meetings), their lists and tags, and what they did, newest first. Edit opens the person's sheet; Escape and
+// forms), their lists and tags, and what they did, newest first. Edit opens the person's sheet; Escape and
 // the X close it.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -104,7 +104,6 @@ function PersonBody({ p }: { p: PersonCard }) {
     ["Opened", `${count(p.opened)} of ${count(p.received)}`],
     ["Clicked", count(p.clicked)],
     ["Forms", count(p.forms)],
-    ["Meetings", count(p.meetings)],
   ];
   return (
     <div className="flex flex-col gap-4 p-4">

@@ -4,14 +4,6 @@
 import { keyFrom } from "../key.ts";
 import type { Cond, FieldKind, FormEnd, FormField, FormPage, FormSchema, FormTemplate, Industry, PageJump, TemplateKit, UseCase } from "../types.ts";
 
-/**
- * A template's ending as written. `booking` ended on a booking calendar, which went with Scheduling: that ending now
- * says thanks and that the team will be in touch.
- */
-type DraftEnd = FormEnd & { booking?: boolean };
-const BOOKED_END = { title: "Thanks, we got it", text: "We'll be in touch soon to find a time." };
-const endOf = ({ booking, ...end }: DraftEnd): FormEnd => (booking ? { ...end, ...BOOKED_END } : end);
-
 type Draft = Omit<FormField, "key" | "show"> & { key?: string; save?: string; show?: Cond };
 type Opts = Partial<Omit<Draft, "kind" | "label">>;
 
@@ -100,7 +92,7 @@ type Def = {
   /** A PDF copy of the answers after the send. */
   copy?: boolean;
   submit?: string;
-  end: DraftEnd | [string, string];
+  end: FormEnd | [string, string];
   featured?: boolean;
   phi?: boolean;
   internal?: boolean;
@@ -154,7 +146,7 @@ export function tpl(id: string, industry: Industry, name: string, tags: UseCase[
     if (p.skip) pages[i]!.skip = path(p.skip, "skip");
     if (p.jumps?.length) pages[i]!.jumps = p.jumps.map((j) => path(j, "path"));
   });
-  const end: FormEnd = Array.isArray(d.end) ? { title: d.end[0], text: d.end[1] } : endOf(d.end);
+  const end: FormEnd = Array.isArray(d.end) ? { title: d.end[0], text: d.end[1] } : d.end;
   return {
     id,
     version: d.version ?? 1,
@@ -202,7 +194,7 @@ export const quick = (
   teams: string,
   fields: Draft[],
   submit: string,
-  end: DraftEnd | [string, string],
+  end: FormEnd | [string, string],
   more: Partial<Def> = {},
 ): FormTemplate => tpl(id, industry, name, tags, blurb, { cats, teams, added: "2026-11-08", simple: true, fields, submit, end, ...more });
 

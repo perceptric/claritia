@@ -60,7 +60,7 @@ export const WAVE1_EVENTS = [
     teams: "sales events",
     subs: "weddings",
     added: ADDED,
-    cover: { title: "Tell us about your wedding", text: "About 5 minutes. At the end, pick a time to talk with a planner.", button: "Start" },
+    cover: { title: "Tell us about your wedding", text: "About 5 minutes. A planner will reach out after.", button: "Start" },
     pages: [
       { title: "About you", fields: [fullName("Your name"), email("Email"), phone(), text("Your partner's name"), one("Best way to reach you", CONTACT_PREF)] },
       {
@@ -113,7 +113,7 @@ export const WAVE1_EVENTS = [
       },
     ],
     submit: "Send my inquiry",
-    end: { title: "Thanks, let's talk", text: "Pick a time for a call with one of our planners.", booking: true },
+    end: { title: "Thanks, let's talk", text: "We'll reach out to set up a call with one of our planners." },
   }),
   tpl("events.wedding-show-exhibitor", "events", "Wedding show exhibitor application", ["application", "registration"], "Vendor applications for a bridal show, with booth and vendor type.", {
     cats: "exhibitor wedding vendor",
@@ -181,7 +181,7 @@ export const WAVE1_EVENTS = [
       },
     ],
     submit: "Check availability",
-    end: { title: "Thanks for your inquiry", text: "Book a tour or a call and we'll walk you through open dates.", booking: true },
+    end: { title: "Thanks for your inquiry", text: "We'll reach out to walk you through open dates." },
   }),
   // Events: conferences
   tpl("events.conference-registration", "events", "Conference registration with tickets", ["registration", "order"], "Passes, add-ons and payment for a paid conference.", {

@@ -51,7 +51,7 @@ export const WAVE1_APPLY = [
       one("Investment you're ready to make", ["Under $1,000", "$1,000–$3,000", "$3,000–$7,500", "Over $7,500"], { save: "budget" }),
     ],
     submit: "Apply",
-    end: { title: "Thanks for applying", text: "Pick a time for a short call to see if the program fits.", booking: true },
+    end: { title: "Thanks for applying", text: "We'll reach out to set up a short call to see if the program fits." },
   }),
 
   // Creative
@@ -136,7 +136,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
-    end: { title: "Thanks", text: "Pick a time for a first call with our team.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a first call with our team." },
   }),
 
   // Media
@@ -184,7 +184,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
-    end: { title: "Thanks for the brief", text: "Book a call to plan the campaign with our ad team.", booking: true },
+    end: { title: "Thanks for the brief", text: "We'll reach out to set up a call to plan the campaign with our ad team." },
   }),
 
   // Education
@@ -396,7 +396,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
-    end: { title: "Thank you", text: "Pick a time for a free in-home assessment.", booking: true },
+    end: { title: "Thank you", text: "We'll reach out to set up a free in-home assessment." },
   }),
 
   // Dental and wellness
@@ -512,7 +512,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
-    end: { title: "Thanks, you're all set", text: "Pick a time for your first session, or we'll reach out to set one up.", booking: true },
+    end: { title: "Thanks, you're all set", text: "We'll reach out to set up your first session." },
   }),
 
   // Legal
@@ -538,7 +538,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
-    end: { title: "Thank you", text: "Pick a time for your consultation.", booking: true },
+    end: { title: "Thank you", text: "We'll reach out to set up your consultation." },
   }),
   tpl("legal.immigration-intake", "legal", "Immigration intake", ["intake", "lead"], "Status, goals and key dates for new immigration clients.", {
     version: 2,
@@ -610,7 +610,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
-    end: { title: "Thank you", text: "Pick a time to talk with an attorney about your case.", booking: true },
+    end: { title: "Thank you", text: "An attorney will reach out to talk about your case." },
   }),
 
   // Faith communities
@@ -901,7 +901,7 @@ export const WAVE1_APPLY = [
       },
     ],
     submit: "Become a member",
-    end: { title: "Thanks", text: "We'll email your agreement to sign. Book a tour in the meantime.", booking: true },
+    end: { title: "Thanks", text: "We'll email your agreement to sign and reach out to set up a tour." },
   }),
   tpl("real_estate.guarantor-form", "real_estate", "Rental guarantor form", ["application"], "Collect a co-signer's income, consent and signature for a rental.", {
     cats: "tenant application",

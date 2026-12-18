@@ -52,8 +52,8 @@ export const WAVE3_MULTIPAGE_A: FormTemplate[] = [
       { title: "Goals", fields: [long("What would success look like in a year?", { required: true }), many("Areas", ["Growth", "Operations", "Hiring", "Money", "Strategy"]), yesno("Have you worked with a consultant before?", { key: "before" })] },
       { title: "What you've tried", fields: [long("What did you try, and how did it go?", { show: when("before", "is", true) }), one("Budget", BUDGET), one("When would you like to start?", TIMELINE)] },
     ],
-    submit: "Book a call",
-    end: { title: "Pick a time", text: "Choose a time for your first call.", booking: true },
+    submit: "Request a call",
+    end: { title: "Thanks, we got it", text: "We'll reach out to set up your first call." },
   }),
   tpl("saas.partner-application-references", "saas", "Partner application with references", ["application", "lead"], "Company, clients and two references for a partner program.", {
     cats: "partner application",

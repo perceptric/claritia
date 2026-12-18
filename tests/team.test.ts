@@ -31,7 +31,7 @@ function mailerOf(answers: (Error | string)[]): { mailer: Mailer; sent: Mail[] }
     },
   };
 }
-const opts = (mailer: Mailer | null) => ({ mailer, base: "https://app.tryclaritia.com/", from: "meetings@mail.tryclaritia.com" });
+const opts = (mailer: Mailer | null) => ({ mailer, base: "https://app.tryclaritia.com/", from: "hello@mail.tryclaritia.com" });
 
 test("the invite email: who, where, the address to sign in with, and the link", () => {
   const e = inviteEmail({ workspace: "Acme & Co", inviter: "Ada Park", email: "bo@lead.io", link: "https://app.tryclaritia.com/forms" });
@@ -47,7 +47,7 @@ test("an invite sends once, from Claritia, with replies to the inviter; a cancel
   await inviteSend(r.rpc, opts(m.mailer))(job(), new AbortController().signal);
   assert.equal(m.sent.length, 1);
   assert.equal(m.sent[0]!.to, "bo@lead.io");
-  assert.match(m.sent[0]!.raw, /^From: "Claritia" <meetings@mail\.tryclaritia\.com>/m);
+  assert.match(m.sent[0]!.raw, /^From: "Claritia" <hello@mail\.tryclaritia\.com>/m);
   assert.match(m.sent[0]!.raw, /^Reply-To: ada@acme\.com/m);
   assert.deepEqual(r.args[0], { p_id: INVITE, p_sent_for: "2026-11-06T04:00:00Z" });
   const gone = mailerOf([]);

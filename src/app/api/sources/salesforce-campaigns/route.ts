@@ -10,13 +10,13 @@ import { publicMessage } from "@/lib/http";
 //   GET ?workspaceId=&sourceId=                → { campaigns: [{ id, name }] }
 //   GET ?workspaceId=&sourceId=&campaignId=    → { statuses: [label] }
 //   POST { workspaceId, sourceId, kind, thingId, campaignId, campaignName, add? }
-//        Links the form or meeting type to the Campaign, or unlinks it with campaignId null. The Campaign must have
+//        Links the form to the Campaign, or unlinks it with campaignId null. The Campaign must have
 //        every status the link uses; `add` adds the missing ones first. Missing and not added: { missing: [label] }.
 
 const TIMEOUT_MS = 10_000;
 // A Salesforce id: 15 or 18 letters and digits. "701000000000001" matches, "701-1" doesn't.
 const SF_ID = /^[A-Za-z0-9]{15,18}$/;
-const STATUSES: Record<string, string[]> = { form: ["Submitted"], meeting_type: ["Booked", "Attended", "No-show", "Canceled"] };
+const STATUSES: Record<string, string[]> = { form: ["Submitted"] };
 const MAX_NAME = 255;
 
 type Db = NonNullable<ReturnType<typeof serviceClient>>;
@@ -63,8 +63,7 @@ export async function POST(request: Request) {
   if (body.campaignId != null && !SF_ID.test(body.campaignId)) return json({ error: "Pick a Campaign." }, 400);
   const db = serviceClient();
   if (!db) return json({ error: "The server is not set up for this." }, 500);
-  const table = kind === "form" ? "forms" : "meeting_types";
-  const { data: thing } = await db.from(table).select("id").eq("id", body.thingId!).eq("workspace_id", ws).maybeSingle();
+  const { data: thing } = await db.from("forms").select("id").eq("id", body.thingId!).eq("workspace_id", ws).maybeSingle();
   if (!thing) return json({ error: "Not found." }, 404);
   try {
     if (body.campaignId) {

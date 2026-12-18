@@ -23,7 +23,7 @@ export const WAVE4_CALC_HOME = [
       calc("Estimated price", "total", "round({win} * (({style} + {glass}) * {frame} + {floor} + {haul}))"),
     ],
     who: homeWho(),
-    end: ["Your estimate is on its way", "Book a free measure to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out to set up a free measure to get your exact price."],
   }),
   calcForm("construction.bathroom-remodel-calculator", "construction", "Bathroom remodel calculator", "Price a bathroom remodel by size, finish and shower.", {
     cats: "calculator estimate",
@@ -37,7 +37,7 @@ export const WAVE4_CALC_HOME = [
       calc("Estimated price", "total", "round({size} * {finish} + {shower} + ifempty({extras}, 0))"),
     ],
     who: homeWho(),
-    end: ["Your estimate is on its way", "Book a free design visit to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out to set up a free design visit to get your exact price."],
   }),
   calcForm("construction.basement-finishing-calculator", "construction", "Basement finishing calculator", "Price a finished basement by size, rooms and finish.", {
     cats: "calculator estimate",
@@ -224,7 +224,7 @@ export const WAVE4_CALC_HOME = [
       calc("Estimated price", "total", "round({win} * ({prod} * {size} + {motor} + {inst}))"),
     ],
     who: homeWho(),
-    end: ["Your estimate is on its way", "Book a free in-home measure to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out to set up a free in-home measure to get your exact price."],
   }),
   calcForm("construction.closet-system-calculator", "construction", "Closet system calculator", "Price a custom closet by type, size and finish.", {
     cats: "calculator estimate",
@@ -238,7 +238,7 @@ export const WAVE4_CALC_HOME = [
       calc("Estimated price", "total", "round({type} * {size} * {fin} + ifempty({extras}, 0))"),
     ],
     who: homeWho(),
-    end: ["Your estimate is on its way", "Book a free design visit to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out to set up a free design visit to get your exact price."],
   }),
   calcForm("construction.insulation-calculator", "construction", "Insulation cost calculator", "Price insulation by area, where it goes and material.", {
     cats: "calculator estimate",
@@ -296,7 +296,7 @@ export const WAVE4_CALC_HOME = [
       calc("Estimated price", "total", "round({type} * {size} + ifempty({extras}, 0) + {fence})"),
     ],
     who: homeWho(),
-    end: ["Your estimate is on its way", "Book a free backyard visit to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out to set up a free backyard visit to get your exact price."],
   }),
 
   // Home systems
@@ -315,7 +315,7 @@ export const WAVE4_CALC_HOME = [
       calc("Estimated price", "total", "round({system} * {eff} * max(1, {sqft} / 2000) + {sqft} * {ducts} + {stat})"),
     ],
     who: homeWho(),
-    end: ["Your estimate is on its way", "Book a free home visit to confirm the size and get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out to set up a free home visit to confirm the size and get your exact price."],
   }),
   calcForm("construction.generator-calculator", "construction", "Home generator calculator", "Price a standby generator by coverage, fuel and install.", {
     cats: "calculator estimate",
@@ -377,7 +377,7 @@ export const WAVE4_CALC_HOME = [
       calc("Estimated price", "total", "round({sys} * {people} + {well} + {loop} + {plan})"),
     ],
     who: homeWho(),
-    end: ["Your estimate is on its way", "Book a free water test to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out to set up a free water test to get your exact price."],
   }),
   calcForm("security.home-security-calculator", "security", "Home security system calculator", "Price sensors, cameras and monitoring for a home.", {
     cats: "calculator quote subscription",
@@ -543,7 +543,7 @@ export const WAVE4_CALC_HOME = [
     ],
     who: homeWho(),
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a time to sign up before the first storm."],
+    end: ["Your price is on its way", "We'll reach out to sign you up before the first storm."],
   }),
   calcForm("construction.junk-removal-calculator", "construction", "Junk removal calculator", "Price a junk haul by truck load and heavy items.", {
     cats: "calculator quote",
@@ -621,7 +621,7 @@ export const WAVE4_CALC_HOME = [
     ],
     who: homeWho(),
     submit: "Send my quote",
-    end: ["Your quote is on its way", "Book a walk-through of the property."],
+    end: ["Your quote is on its way", "We'll reach out to set up a walk-through of the property."],
   }),
   calcForm("construction.move-out-cleaning-calculator", "construction", "Move-out cleaning calculator", "Price a move-out clean by rooms, condition and extras.", {
     cats: "calculator quote",
@@ -656,7 +656,7 @@ export const WAVE4_CALC_HOME = [
     ],
     who: homeWho(),
     submit: "Send my quote",
-    end: ["Your quote is on its way", "Book a walk-through of your space."],
+    end: ["Your quote is on its way", "We'll reach out to set up a walk-through of your space."],
   }),
   calcForm("construction.post-construction-cleaning-calculator", "construction", "Post-construction cleaning calculator", "Price a builder's clean by size and stage.", {
     cats: "calculator quote",
@@ -672,7 +672,7 @@ export const WAVE4_CALC_HOME = [
     ],
     who: homeWho(),
     submit: "Send my quote",
-    end: ["Your quote is on its way", "Pick a time to walk the site."],
+    end: ["Your quote is on its way", "We'll reach out to set a time to walk the site."],
   }),
   calcForm("construction.duct-cleaning-calculator", "construction", "Air duct cleaning calculator", "Price duct cleaning by vents, furnaces and extras.", {
     cats: "calculator quote",
@@ -705,6 +705,6 @@ export const WAVE4_CALC_HOME = [
     ],
     who: homeWho(),
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a time for the visit."],
+    end: ["Your price is on its way", "We'll reach out to set up the visit."],
   }),
 ];

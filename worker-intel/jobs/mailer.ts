@@ -22,10 +22,10 @@ export function mailerFromEnv(env: NodeJS.ProcessEnv = process.env): Mailer | nu
 }
 
 /**
- * The Claritia address system mail uses when the workspace has no verified domain. MEETINGS_FROM keeps its old name
- * so the server's settings stay as they are.
+ * The Claritia address system mail uses when the workspace has no verified domain: SYSTEM_FROM, or MEETINGS_FROM (its
+ * old name) while the server still sets that.
  */
 export const systemFrom = (env: NodeJS.ProcessEnv = process.env) => {
-  const v = env.MEETINGS_FROM?.trim().toLowerCase();
-  return v && validAddress(v) ? v : "meetings@mail.tryclaritia.com";
+  const v = (env.SYSTEM_FROM ?? env.MEETINGS_FROM)?.trim().toLowerCase();
+  return v && validAddress(v) ? v : "hello@mail.tryclaritia.com";
 };

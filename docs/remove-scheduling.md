@@ -45,6 +45,10 @@ Newsletters and the CRM. Migration 224 stops the database from queuing meeting w
 - **Billing seats:** still counted from `plan_hosts`. Whoever owns pricing should decide what a seat means now.
 - **Readable leftovers:** the email meeting block and the campaign meeting piece still read and render when saved
   before, but can't be added.
+- **Cleaned up after:** form templates no longer end on "Pick a time" or "Book a call" (their endings say the team
+  will reach out, and the `booking` flag is gone); a person's panel and the Audiences activity column no longer count
+  meetings; the Salesforce Campaign link takes forms only; system mail comes from `SYSTEM_FROM` (or the old
+  `MEETINGS_FROM`), with `hello@mail.tryclaritia.com` when neither is set; Form Studio's hidden meeting panel is gone.
 
 ## Migration 224
 

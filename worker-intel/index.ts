@@ -56,7 +56,7 @@ pool.on("error", (e) => log("pool error", { error: e.message }));
 const rpc = pgRpc(pool);
 // Resend for most mail, Amazon SES for the From domains in EMAIL_SES_DOMAINS (docs/ses-plan.md).
 const { resend, ses, onSes, sender, batcher } = sendersFromEnv();
-// System mail: raw sends over Resend's SMTP, or SES's raw send for the domains on SES, from MEETINGS_FROM (its old
+// System mail: raw sends over Resend's SMTP, or SES's raw send for the domains on SES, from SYSTEM_FROM (or MEETINGS_FROM, its old
 // name) when a workspace has no verified domain.
 const mail = { mailer: routedMailer({ smtp: mailerFromEnv(), ses, onSes }), base: linkBase(), from: systemFrom() };
 const handlers = {

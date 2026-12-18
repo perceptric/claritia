@@ -18,7 +18,7 @@ export const CONSTRUCTION = [
       one("Best way to reach you", CONTACT_PREF),
     ],
     submit: "Get my estimate",
-    end: { title: "Thanks, we'll be in touch", text: "Want to lock in a site visit? Pick a time.", booking: true },
+    end: { title: "Thanks, we'll be in touch", text: "We'll reach out to set up a site visit." },
   }),
   tpl("construction.service-request", "construction", "Service request", ["request"], "Fast service calls with urgency up front.", {
     featured: true,
@@ -40,7 +40,7 @@ export const CONSTRUCTION = [
       { title: "Budget and timing", fields: [one("Budget", ["Under $25k", "$25k–$50k", "$50k–$100k", "$100k–$250k", "Over $250k"], { required: true, save: "budget" }), date("Ideal start date")] },
       { title: "Contact", fields: [fullName(), email("Email"), phone(), address("Project address")] },
     ],
-    end: { title: "Thanks for the details", text: "Book a design consultation.", booking: true },
+    end: { title: "Thanks for the details", text: "We'll reach out to set up a design consultation." },
   }),
   tpl("construction.subcontractor", "construction", "Subcontractor application", ["application"], "Vet subs with license and insurance on file.", {
     internal: true,
@@ -84,14 +84,14 @@ export const SOLAR = [
       agree("You may contact me about solar for my home."),
     ],
     submit: "See my savings",
-    end: { title: "Your estimate is next", text: "Book a short call to get your savings report.", booking: true },
+    end: { title: "Your estimate is next", text: "We'll reach out to set up a short call to get your savings report." },
   }),
   tpl("solar.commercial-audit", "solar", "Commercial energy audit", ["lead", "request"], "Book energy audits for businesses.", {
     fields: [company("Business name", { required: true }), address("Site address", { required: true }), text("Building size (square feet)"), money("Monthly energy spend", { required: true }), fullName(), email(), phone()],
-    end: { title: "Thanks", text: "Book your site audit.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up your site audit." },
   }),
   tpl("solar.ev-charger", "solar", "EV charger install", ["request", "booking"], "Quote home EV charger installs.", {
     fields: [address("Home address", { required: true }), one("Electrical panel", ["100 amp", "200 amp", "Not sure"], { required: true }), text("Vehicle make and model"), one("Parking", ["Garage", "Driveway", "Street"], { required: true }), files("Photo of your panel"), fullName(), email("Email"), phone()],
-    end: { title: "Thanks", text: "Pick a time for an install visit.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up an install visit." },
   }),
 ];

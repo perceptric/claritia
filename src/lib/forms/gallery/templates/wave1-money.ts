@@ -415,7 +415,7 @@ export const WAVE1_MONEY = [
         ],
       },
     ],
-    submit: "Book my cleaning",
+    submit: "Request my cleaning",
     end: ["Your cleaning is booked", "We'll text you the day before with your arrival time."],
   }),
   tpl("construction.roofing-approval", "construction", "Roofing estimate approval", ["order"], "Get estimates signed, colors picked and the deposit paid.", {
@@ -539,7 +539,7 @@ export const WAVE1_MONEY = [
       },
     ],
     submit: "Get my report",
-    end: { title: "Thanks, we have your details", text: "Pick a time for a free design call. We'll go over exact numbers and your options.", booking: true },
+    end: { title: "Thanks, we have your details", text: "We'll reach out to set up a free design call. We'll go over exact numbers and your options." },
   }),
 
   // SaaS
@@ -565,7 +565,7 @@ export const WAVE1_MONEY = [
       { title: "Get the full report", fields: [fullName(), email(), company(undefined, { required: true }), jobTitle()] },
     ],
     submit: "Send my report",
-    end: { title: "Your report is on its way", text: "Want to walk through it? Pick a time with our team.", booking: true },
+    end: { title: "Your report is on its way", text: "Our team will reach out to walk through it with you." },
   }),
 
   // Agriculture
@@ -751,7 +751,7 @@ export const WAVE1_MONEY = [
       { title: "Your details", fields: [fullName(), email(), company(undefined, { required: true }), jobTitle(), phone(), long("Anything else?")] },
     ],
     submit: "Save my package",
-    end: { title: "Thanks, your package is saved", text: "Pick a time with our partnerships team to finalize it.", booking: true },
+    end: { title: "Thanks, your package is saved", text: "Our partnerships team will reach out to finalize it." },
   }),
 
   // Hospitality

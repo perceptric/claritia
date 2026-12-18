@@ -661,7 +661,7 @@ function PeopleArea(a: AreaProps) {
       </Badge>
     ),
     engagement: (p) => <Stars stars={p.stars} />,
-    activity: (p) => <ActivityCounts opened={p.opened ?? 0} forms={p.forms ?? 0} meetings={p.meetings ?? 0} />,
+    activity: (p) => <ActivityCounts opened={p.opened ?? 0} forms={p.forms ?? 0} />,
     tags: (p) => badges(p.tags),
     source: (p) => SOURCE_LABEL[p.source] ?? p.source,
     added: (p) => timeAgo(p.created_at),

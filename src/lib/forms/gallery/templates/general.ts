@@ -21,9 +21,9 @@ export const GENERAL = [
     submit: "Subscribe",
     end: ["You're on the list", "Look out for our next email."],
   }),
-  tpl("general.book-a-call", "general", "Book a call", ["booking", "lead"], "Qualify the visitor, then let them pick a time.", {
+  tpl("general.book-a-call", "general", "Book a call", ["booking", "lead"], "Qualify the visitor, then follow up.", {
     featured: true,
-    intro: "Tell us a little about you and pick a time that works.",
+    intro: "Tell us a little about you and we'll reach out.",
     fields: [
       fullName(),
       email(),
@@ -32,7 +32,7 @@ export const GENERAL = [
       long("What would you like to cover?", { placeholder: "A sentence or two is plenty." }),
     ],
     submit: "Continue",
-    end: { title: "Pick a time", text: "Choose a slot that suits you. You'll get an invite right away.", booking: true },
+    end: { title: "Thanks, we got it", text: "We'll reach out to set a time that suits you." },
   }),
   tpl("general.customer-feedback", "general", "Customer feedback", ["feedback", "survey"], "Learn what customers love and what to fix.", {
     featured: true,
@@ -83,7 +83,7 @@ export const GENERAL = [
       one("How many clients do you work with?", ["1–10", "11–50", "51–200", "200+"]),
       long("Why do you want to partner with us?"),
     ],
-    end: { title: "Application received", text: "Our partner team reviews applications every week. Pick a time if you'd like to talk sooner.", booking: true },
+    end: { title: "Application received", text: "Our partner team reviews applications every week." },
   }),
   tpl("general.quote-request", "general", "Quote request", ["request", "lead"], "Get the details you need to price a job.", {
     fields: [

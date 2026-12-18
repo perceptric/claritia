@@ -31,8 +31,8 @@ export const WAVE1_HOME = [
       },
       { title: "Your details", fields: [fullName(), email("Email"), phone(), address("Home address", { required: true })] },
     ],
-    submit: "Book a cleaning",
-    end: { title: "Your price is saved", text: "Pick a time for your first cleaning.", booking: true },
+    submit: "Request a cleaning",
+    end: { title: "Your price is saved", text: "We'll reach out to set up your first cleaning." },
   }),
   tpl("construction.cleaning-appointment", "construction", "Cleaning appointment", ["booking", "lead"], "Book a home cleaning with access, pets and timing up front.", {
     cats: "booking appointment",
@@ -101,7 +101,7 @@ export const WAVE1_HOME = [
       { title: "Your business", fields: [fullName(), email(), company("Company", { required: true }), phone(), address("Office address", { required: true })] },
     ],
     submit: "Get my quote",
-    end: { title: "Thanks, we're preparing your quote", text: "Book a walkthrough so we can confirm the price.", booking: true },
+    end: { title: "Thanks, we're preparing your quote", text: "We'll reach out to set up a walkthrough to confirm the price." },
   }),
 
   // HVAC
@@ -122,8 +122,8 @@ export const WAVE1_HOME = [
       phone(),
       address("Service address", { required: true }),
     ],
-    submit: "Choose a time",
-    end: { title: "Almost done", text: "Pick a time for your tune-up.", booking: true },
+    submit: "Request a time",
+    end: { title: "Almost done", text: "We'll reach out to set up your tune-up." },
   }),
   tpl("construction.hvac-replacement-estimate", "construction", "AC and furnace replacement estimate", ["lead", "request"], "Scope a new heating or cooling system before the home visit.", {
     cats: "estimate",
@@ -146,7 +146,7 @@ export const WAVE1_HOME = [
       { title: "Contact", fields: [fullName(), email("Email"), phone("Phone", { required: true }), address("Home address", { required: true })] },
     ],
     submit: "Request my estimate",
-    end: { title: "Thanks, your request is in", text: "Book a free in-home visit for an exact price.", booking: true },
+    end: { title: "Thanks, your request is in", text: "We'll reach out to set up a free in-home visit for an exact price." },
   }),
   tpl("construction.hvac-maintenance-plan", "construction", "HVAC maintenance plan", ["registration", "order"], "Sell yearly comfort plans with the price and payment in one form.", {
     cats: "subscription maintenance",
@@ -216,8 +216,8 @@ export const WAVE1_HOME = [
       phone("Phone", { required: true }),
       address("Service address", { required: true }),
     ],
-    submit: "Pick a time",
-    end: { title: "Thanks, one more step", text: "Choose a time for the plumber to come out.", booking: true },
+    submit: "Request a time",
+    end: { title: "Thanks, one more step", text: "We'll reach out to set a time for the plumber to come out." },
   }),
   tpl("construction.water-heater-quote", "construction", "Water heater quote", ["lead", "request"], "Price a water heater install by type, size and location.", {
     cats: "quote calculator",
@@ -247,7 +247,7 @@ export const WAVE1_HOME = [
       },
     ],
     submit: "Send my quote",
-    end: { title: "Your quote is ready", text: "Book a visit and we'll confirm the price on site.", booking: true },
+    end: { title: "Your quote is ready", text: "We'll reach out to set up a visit and confirm the price on site." },
   }),
   tpl("construction.sewer-camera-inspection", "construction", "Sewer camera inspection", ["booking", "lead"], "Book sewer line camera inspections for owners and buyers.", {
     cats: "inspection appointment",
@@ -276,8 +276,8 @@ export const WAVE1_HOME = [
         ],
       },
     ],
-    submit: "Book my inspection",
-    end: { title: "Thanks", text: "Pick a time for your inspection.", booking: true },
+    submit: "Request my inspection",
+    end: { title: "Thanks", text: "We'll reach out to set up your inspection." },
   }),
   tpl("construction.plumbing-feedback", "construction", "Plumbing service feedback", ["feedback", "survey"], "Rate each plumbing visit and catch jobs that need a return trip.", {
     cats: "csat",
@@ -320,7 +320,7 @@ export const WAVE1_HOME = [
       { title: "Contact", fields: [fullName(), email("Email"), phone("Phone", { required: true }), address("Property address", { required: true })] },
     ],
     submit: "Request inspection",
-    end: { title: "Request received", text: "Pick a time for your free roof inspection.", booking: true },
+    end: { title: "Request received", text: "We'll reach out to set up your free roof inspection." },
   }),
   tpl("construction.roof-cost-calculator", "construction", "Roof replacement calculator", ["lead", "request"], "Estimate a new roof from home size, material and pitch.", {
     cats: "estimate calculator",
@@ -344,7 +344,7 @@ export const WAVE1_HOME = [
       { title: "Where to send it", fields: [fullName(), email("Email"), phone(), address("Property address")] },
     ],
     submit: "Send my estimate",
-    end: { title: "Your estimate is on its way", text: "Book a free measurement to get an exact price.", booking: true },
+    end: { title: "Your estimate is on its way", text: "We'll reach out to set up a free measurement for an exact price." },
   }),
   tpl("construction.roof-leak-callback", "construction", "Roof leak callback", ["request", "lead"], "Take urgent leak reports and call back with a plan.", {
     cats: "callback",
@@ -425,8 +425,8 @@ export const WAVE1_HOME = [
       },
       { title: "Contact", fields: [fullName(), email("Email"), phone(), address("Property address", { required: true })] },
     ],
-    submit: "Book a consultation",
-    end: { title: "Thanks for the details", text: "Pick a time for your design consultation.", booking: true },
+    submit: "Request a consultation",
+    end: { title: "Thanks for the details", text: "We'll reach out to set up your design consultation." },
   }),
   tpl("construction.equipment-rental", "construction", "Landscaping equipment rental", ["order", "booking"], "Rent out equipment with a price and deposit up front.", {
     cats: "rental deposit",
@@ -500,8 +500,8 @@ export const WAVE1_HOME = [
       phone("Phone", { required: true }),
       address("Service address", { required: true }),
     ],
-    submit: "Choose a time",
-    end: { title: "One more step", text: "Pick a time for the electrician to come out.", booking: true },
+    submit: "Request a time",
+    end: { title: "One more step", text: "We'll reach out to set a time for the electrician to come out." },
   }),
   tpl("construction.panel-upgrade-estimate", "construction", "Panel upgrade estimate", ["lead", "request"], "Scope electrical panel upgrades with a photo of the panel.", {
     cats: "estimate",
@@ -522,7 +522,7 @@ export const WAVE1_HOME = [
       { title: "Contact", fields: [fullName(), email("Email"), phone(), address("Home address", { required: true })] },
     ],
     submit: "Get my estimate",
-    end: { title: "Thanks, we have what we need", text: "Book a short call to go over your estimate.", booking: true },
+    end: { title: "Thanks, we have what we need", text: "We'll reach out to set up a short call to go over your estimate." },
   }),
   tpl("construction.electrical-inspection", "construction", "Electrical safety inspection", ["booking", "lead"], "Book home electrical inspections for sales, insurance or older homes.", {
     cats: "inspection",
@@ -544,8 +544,8 @@ export const WAVE1_HOME = [
       },
       { title: "Contact", fields: [fullName(), email("Email"), phone(), address("Property address", { required: true })] },
     ],
-    submit: "Book my inspection",
-    end: { title: "Thanks", text: "Pick a time for your inspection.", booking: true },
+    submit: "Request my inspection",
+    end: { title: "Thanks", text: "We'll reach out to set up your inspection." },
   }),
   tpl("construction.lighting-install-price", "construction", "Lighting and outlet price", ["lead", "request"], "Price light, fan and outlet installs by the count.", {
     cats: "quote calculator",
@@ -568,7 +568,7 @@ export const WAVE1_HOME = [
       { title: "Your details", fields: [fullName(), email("Email"), phone(), address("Home address")] },
     ],
     submit: "Send me this price",
-    end: { title: "Your price is on its way", text: "Book a visit and we'll confirm it on site.", booking: true },
+    end: { title: "Your price is on its way", text: "We'll reach out to set up a visit and confirm it on site." },
   }),
 
   // Pest control
@@ -599,8 +599,8 @@ export const WAVE1_HOME = [
         ],
       },
     ],
-    submit: "Book my inspection",
-    end: { title: "Thanks", text: "Pick a time for your free inspection.", booking: true },
+    submit: "Request my inspection",
+    end: { title: "Thanks", text: "We'll reach out to set up your free inspection." },
   }),
   tpl("construction.pest-control-plan", "construction", "Pest control plan", ["registration", "lead"], "Price a year of pest control by home size and visits.", {
     cats: "subscription calculator",
@@ -702,7 +702,7 @@ export const WAVE1_HOME = [
       },
     ],
     submit: "Save my estimate",
-    end: { title: "Your estimate is saved", text: "Book a video walkthrough to lock in your price.", booking: true },
+    end: { title: "Your estimate is saved", text: "We'll reach out to set up a video walkthrough to lock in your price." },
   }),
   tpl("construction.moving-truck-rental", "construction", "Moving truck rental", ["order", "booking"], "Reserve a moving truck with dates, miles and add-ons.", {
     cats: "rental booking",

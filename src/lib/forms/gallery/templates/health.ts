@@ -99,7 +99,7 @@ export const HEALTHCARE = [
   tpl("healthcare.telehealth", "healthcare", "Telehealth check-in", ["intake", "booking"], "A short check-in before an online visit.", {
     phi: true,
     fields: [fullName(), email("Email"), long("What symptoms do you have?", { required: true }), date("Since when?"), scale("How bad is it?", "Mild", "Severe", { required: true })],
-    end: { title: "Thanks", text: "Pick a time for your online visit.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up your online visit." },
   }),
 ];
 
@@ -107,12 +107,12 @@ export const WELLNESS = [
   tpl("wellness.new-patient", "wellness", "New patient booking", ["booking", "lead"], "Book new dental or wellness patients.", {
     featured: true,
     fields: [fullName(), email("Email"), phone("Phone", { required: true }), drop("Reason for visit", ["Cleaning and checkup", "Tooth pain", "Cosmetic", "Second opinion", "Other"], { required: true }), text("Insurance provider"), one("Preferred time", DAYPART)],
-    end: { title: "Thanks", text: "Pick a time for your first visit.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up your first visit." },
   }),
   tpl("wellness.therapy-consultation", "wellness", "Therapy consultation", ["booking", "intake"], "A gentle first step for new therapy clients.", {
     phi: true,
     fields: [fullName(), email("Email"), phone(), many("What would you like help with?", ["Stress", "Anxiety", "Low mood", "Relationships", "Work", "Grief", "Other"], { required: true }), long("Anything you'd like us to know?"), one("Session type", ["In person", "Online", "Either"], { required: true })],
-    end: { title: "Thank you for reaching out", text: "Pick a time for a free 15-minute call.", booking: true },
+    end: { title: "Thank you for reaching out", text: "We'll reach out to set up a free 15-minute call." },
   }),
   tpl("wellness.assessment", "wellness", "Wellness assessment", ["quiz", "lead"], "A quick score that starts a conversation.", {
     fields: [
@@ -131,7 +131,6 @@ export const WELLNESS = [
         { min: 3, title: "Room to grow", text: "A few small changes could make a big difference." },
         { min: 0, title: "Time to recharge", text: "Let's find a plan that fits your life." },
       ],
-      booking: true,
     },
   }),
   tpl("wellness.consent-waiver", "wellness", "Consent and waiver", ["intake"], "Signed consent before treatment.", {
@@ -150,7 +149,7 @@ export const FITNESS = [
   tpl("fitness.pt-intake", "fitness", "Personal training intake", ["intake", "lead"], "Goals, injuries and schedule for new clients.", {
     phi: true,
     fields: [fullName(), email("Email"), phone(), many("Goals", ["Lose weight", "Build strength", "Improve fitness", "Train for an event", "Recover from injury"], { required: true }), yesno("Any injuries?"), long("Tell us about them", { show: when("Any injuries?", "is", true) }), one("Experience", ["New to training", "Some", "A lot"]), many("Days you can train", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])],
-    end: { title: "Thanks", text: "Book your first session.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up your first session." },
   }),
   tpl("fitness.membership", "fitness", "Membership sign-up", ["registration", "order"], "Sign up members with a plan and signature.", {
     version: 2,

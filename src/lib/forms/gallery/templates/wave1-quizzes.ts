@@ -32,7 +32,6 @@ export const WAVE1_QUIZZES = [
         { min: 4, title: "The coach", text: "You balance results and people well. Coaching can help you stretch your team further." },
         { min: 0, title: "The driver", text: "You get results and keep things moving. Coaching can help you bring people along with you." },
       ],
-      booking: true,
     },
   }),
 
@@ -63,7 +62,6 @@ export const WAVE1_QUIZZES = [
         { min: 4, title: "Strength and cardio mix", text: "Strength, cycling and circuit classes keep you moving at a steady pace." },
         { min: 0, title: "Mind and body", text: "Yoga, Pilates and stretch classes build strength without the rush." },
       ],
-      booking: true,
     },
   }),
 
@@ -162,7 +160,6 @@ export const WAVE1_QUIZZES = [
         { min: 4, title: "On track", text: "A solid base with a few gaps. We'll match you with a class that fills them." },
         { min: 0, title: "Building foundations", text: "A few core skills need work. A foundations class builds them step by step." },
       ],
-      booking: true,
     },
   }),
 
@@ -221,7 +218,6 @@ export const WAVE1_QUIZZES = [
         { min: 3, title: "Good foundation", text: "You have a good start. A few key ideas could save you money." },
         { min: 0, title: "Room to learn", text: "We'll walk you through the basics and build a plan together." },
       ],
-      booking: true,
     },
   }),
 
@@ -257,7 +253,6 @@ export const WAVE1_QUIZZES = [
         { min: 4, title: "Mostly safe", text: "You catch the obvious ones. A short training session would close the gaps." },
         { min: 0, title: "At risk", text: "Phishing is one of the most common ways attackers get in. Let's train your team." },
       ],
-      booking: true,
     },
   }),
 
@@ -294,7 +289,6 @@ export const WAVE1_QUIZZES = [
         { min: 7, title: "Developing", text: "You have the pieces in place. Connecting them will save hours each week." },
         { min: 0, title: "Getting started", text: "Most work is still done by hand. A few changes will give you numbers you can trust." },
       ],
-      booking: true,
     },
   }),
 
@@ -331,7 +325,6 @@ export const WAVE1_QUIZZES = [
         { min: 6, title: "Solid base", text: "The basics are there. Tighter follow up and tracking will grow results." },
         { min: 0, title: "Room to grow", text: "There's a lot to gain. We'll show you where to start." },
       ],
-      booking: true,
     },
   }),
 
@@ -361,7 +354,6 @@ export const WAVE1_QUIZZES = [
         { min: 6, title: "A few gaps", text: "You're covered in most areas. Let's close the gaps before you need them." },
         { min: 0, title: "Underinsured", text: "Some big risks aren't covered yet. A short review will show what to fix first." },
       ],
-      booking: true,
     },
   }),
 
@@ -392,7 +384,6 @@ export const WAVE1_QUIZZES = [
         { min: 7, title: "Almost ready", text: "A few steps will put you in a strong spot. We'll map them out with you." },
         { min: 0, title: "Early stages", text: "Now is a good time to plan. We'll help you build a path to your first offer." },
       ],
-      booking: true,
     },
   }),
 
@@ -428,7 +419,6 @@ export const WAVE1_QUIZZES = [
         { min: 6, title: "Ready to start", text: "A few foundations need work. A focused pilot is the right next step." },
         { min: 0, title: "Early days", text: "Start with clear goals and organized data. We'll help you plan the first steps." },
       ],
-      booking: true,
     },
   }),
 
@@ -487,7 +477,6 @@ export const WAVE1_QUIZZES = [
         { min: 2, title: "Everyday trainer", text: "A balanced shoe for most of your miles. We'll fit you in store." },
         { min: 0, title: "Max cushion", text: "Soft, protective shoes for easy miles and comfort. We'll fit you in store." },
       ],
-      booking: true,
     },
   }),
 
@@ -517,7 +506,6 @@ export const WAVE1_QUIZZES = [
         { min: 4, title: "Combination skin", text: "A balancing facial treats your T-zone and keeps your cheeks soft." },
         { min: 0, title: "Dry skin", text: "A hydrating facial and a rich cream will bring back comfort." },
       ],
-      booking: true,
     },
   }),
 
@@ -604,11 +592,10 @@ export const WAVE1_QUIZZES = [
       title: "Your result",
       text: "",
       score: [
-        { min: 13, title: "Likely a good fit", text: "An uncontested divorce looks possible. Book a consultation to confirm the next steps." },
+        { min: 13, title: "Likely a good fit", text: "An uncontested divorce looks possible. We'll reach out to set up a consultation to confirm the next steps." },
         { min: 7, title: "Possibly a fit", text: "A few points need work first. A lawyer can help you settle them." },
         { min: 0, title: "Likely contested", text: "Your case may need more support. Let's talk through your options." },
       ],
-      booking: true,
     },
   }),
 
@@ -640,11 +627,10 @@ export const WAVE1_QUIZZES = [
       title: "Your solar result",
       text: "",
       score: [
-        { min: 16, title: "Great fit for solar", text: "Your home looks like a strong fit. Book a free site visit to confirm." },
+        { min: 16, title: "Great fit for solar", text: "Your home looks like a strong fit. We'll reach out to set up a free site visit to confirm." },
         { min: 10, title: "Worth a closer look", text: "A few details need checking. A short call will tell us more." },
         { min: 0, title: "Not a fit yet", text: "Rooftop solar may be hard for this home today. We'll share other ways to save." },
       ],
-      booking: true,
     },
   }),
 
@@ -713,7 +699,6 @@ export const WAVE1_QUIZZES = [
         { min: 6, title: "Possibly eligible", text: "Some of your work may qualify. Let's look at your projects in detail." },
         { min: 0, title: "Unlikely to qualify", text: "Your work may not meet the tests today. We can review again if that changes." },
       ],
-      booking: true,
     },
   }),
 ];

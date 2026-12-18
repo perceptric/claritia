@@ -5,7 +5,7 @@ export const EDUCATION = [
   tpl("education.course-inquiry", "education", "Course inquiry", ["lead"], "Capture prospective students by program and term.", {
     featured: true,
     fields: [fullName(), email("Email"), phone(), drop("Program", ["Business", "Design", "Technology", "Health", "Languages", "Other"], { required: true, save: "program" }), one("Start term", ["Spring", "Summer", "Fall", "Not sure"], { required: true }), one("Highest education so far", ["High school", "Some college", "Bachelor's", "Master's or higher"]), long("Questions")],
-    end: { title: "Thanks for your interest", text: "Book a call with an advisor.", booking: true },
+    end: { title: "Thanks for your interest", text: "We'll reach out to set up a call with an advisor." },
   }),
   tpl("education.application", "education", "Application", ["application"], "A full application with essay and documents.", {
     featured: true,
@@ -89,11 +89,11 @@ export const EDUCATION = [
   }),
   tpl("education.tutoring", "education", "Tutoring request", ["request", "booking"], "Match students with the right tutor.", {
     fields: [fullName("Parent or student name"), email("Email"), phone(), drop("Subject", ["Math", "Reading and writing", "Science", "Languages", "Test prep", "Other"], { required: true }), drop("Grade", ["Elementary", "Middle school", "High school", "College", "Adult"], { required: true }), long("Goals"), many("Available days", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])],
-    end: { title: "Thanks", text: "Pick a time for a free first session.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a free first session." },
   }),
   tpl("education.corporate-training", "education", "Corporate training request", ["request", "lead"], "Scope training for a team.", {
     fields: [fullName(), email(), company(undefined, { required: true }), num("Team size", { min: 1, save: "team_size_num" }), text("Topic", { required: true }), one("Format", ["On site", "Online live", "Self-paced"], { required: true }), text("Preferred dates")],
-    end: { title: "Thanks", text: "Book a call to plan the training.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a call to plan the training." },
   }),
   tpl("education.scholarship", "education", "Scholarship application", ["application"], "Collect need, essays and references.", {
     version: 2,
@@ -269,7 +269,7 @@ export const MANUFACTURING = [
   }),
   tpl("manufacturing.distributor", "manufacturing", "Distributor application", ["application", "lead"], "Screen new distributors by region and volume.", {
     fields: [company(undefined, { required: true }), website(), fullName("Contact name"), email(), text("Regions covered", { required: true }), long("Lines you carry"), money("Yearly volume")],
-    end: { title: "Thanks for applying", text: "Book a call with our channel team.", booking: true },
+    end: { title: "Thanks for applying", text: "We'll reach out to set up a call with our channel team." },
   }),
   tpl("manufacturing.sample", "manufacturing", "Sample request", ["request"], "Ship samples to qualified buyers.", {
     fields: [fullName(), email(), company(undefined, { required: true }), text("Product", { required: true }), long("Intended use", { required: true }), num("Quantity", { min: 1 }), address("Ship to", { required: true, map: undefined, key: "ship_to" })],
@@ -367,7 +367,7 @@ export const LOGISTICS = [
   }),
   tpl("logistics.warehouse", "logistics", "Warehouse space inquiry", ["lead"], "Size storage needs and services.", {
     fields: [fullName(), email(), company(), num("Pallet positions", { required: true, min: 1 }), one("How long?", ["Under 3 months", "3–12 months", "12+ months"], { required: true }), many("Services", ["Pick and pack", "Cross-dock", "Kitting", "Cold storage", "Returns"]), text("Location")],
-    end: { title: "Thanks", text: "Book a call to go over pricing.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a call to go over pricing." },
   }),
   tpl("logistics.driver-application", "logistics", "Driver application", ["application"], "Hire drivers with license and experience.", {
     fields: [fullName(), email("Email"), phone("Phone", { required: true }), one("License class", ["Class A", "Class B", "Class C", "None"], { required: true }), num("Years of experience", { required: true, min: 0 }), many("Endorsements", ["Hazmat", "Tanker", "Doubles/triples", "Passenger"]), file("License (front)")],
@@ -379,7 +379,7 @@ export const AUTOMOTIVE = [
   tpl("automotive.test-drive", "automotive", "Test drive booking", ["booking", "lead"], "Book test drives by model and time.", {
     featured: true,
     fields: [text("Model", { required: true }), date("Date", { required: true }), one("Time", ["Morning", "Afternoon", "Evening"], { required: true }), fullName(), email("Email"), phone("Phone", { required: true }), yesno("Do you have a trade-in?")],
-    submit: "Book test drive",
+    submit: "Request test drive",
     end: ["You're booked", "We'll have the car ready."],
   }),
   tpl("automotive.trade-in", "automotive", "Trade-in value", ["request", "lead"], "Estimate trade-ins with photos.", {
@@ -392,6 +392,6 @@ export const AUTOMOTIVE = [
   }),
   tpl("automotive.fleet", "automotive", "Fleet inquiry", ["lead"], "Qualify fleet buyers.", {
     fields: [fullName(), email(), company(undefined, { required: true }), jobTitle(), num("Vehicles needed", { required: true, min: 1 }), text("Main use"), one("Timeline", TIMELINE, { save: "timeline" })],
-    end: { title: "Thanks", text: "Book a call with our fleet team.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a call with our fleet team." },
   }),
 ];

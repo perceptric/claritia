@@ -127,7 +127,7 @@ function world(o: { taken?: Partial<Taken>; net?: (Response | Error)[]; mailFail
     return "ok";
   } };
   const env = { TWILIO_ACCOUNT_SID: ACCT.sid, TWILIO_AUTH_TOKEN: "tok", TWILIO_FROM: "+18005550100" };
-  return { rpc, row, optouts, mails, sends, d: { base: "https://app.tryclaritia.com", mailer, from: "meetings@mail.tryclaritia.com", fetcher, env } };
+  return { rpc, row, optouts, mails, sends, d: { base: "https://app.tryclaritia.com", mailer, from: "hello@mail.tryclaritia.com", fetcher, env } };
 }
 const sent = () => new Response(JSON.stringify({ sid: `SM${"e".repeat(32)}`, from: "+18005550100" }), { status: 201 });
 const busy = () => new Response("{}", { status: 429, headers: { "retry-after": "20" } });

@@ -14,7 +14,7 @@ export const FINANCE = [
       one("Investable assets", ASSETS, { save: "assets_range" }),
       one("When would you like to start?", TIMELINE, { save: "timeline" }),
     ],
-    end: { title: "Thanks, let's meet", text: "Pick a time for your free review.", booking: true },
+    end: { title: "Thanks, let's meet", text: "We'll reach out to set up your free review." },
   }),
   tpl("finance.risk-quiz", "finance", "Risk tolerance quiz", ["quiz", "lead"], "A short quiz that scores how much risk fits.", {
     fields: [
@@ -35,7 +35,6 @@ export const FINANCE = [
         { min: 8, title: "Balanced investor", text: "A mix of growth and stability fits you." },
         { min: 0, title: "Careful investor", text: "Protecting what you have matters most. Let's plan around that." },
       ],
-      booking: true,
     },
   }),
   tpl("finance.loan-prequal", "finance", "Loan pre-qualification", ["application", "lead"], "Pre-qualify borrowers before a full application.", {
@@ -110,11 +109,11 @@ export const FINANCE = [
         fields: [agree("The information above is true and complete."), agree("I agree to a credit check for me and the business."), sign("Signature")],
       },
     ],
-    end: { title: "Application received", text: "Book a call to go over your options.", booking: true },
+    end: { title: "Application received", text: "We'll reach out to set up a call to go over your options." },
   }),
   tpl("finance.retirement", "finance", "Retirement planning", ["lead", "intake"], "Start a retirement plan from a few numbers.", {
     fields: [num("Your age", { required: true, min: 18, max: 100 }), num("Age you'd like to retire", { required: true, min: 30, max: 100 }), one("Savings so far", ASSETS, { required: true }), long("What does retirement look like for you?"), fullName(), email("Email")],
-    end: { title: "Thanks", text: "Let's map out your plan together.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to map out your plan together." },
   }),
 ];
 
@@ -152,11 +151,11 @@ export const INSURANCE = [
       email(),
       phone(),
     ],
-    end: { title: "Thanks", text: "Book a call to go over coverage.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a call to go over coverage." },
   }),
   tpl("insurance.policy-review", "insurance", "Policy review", ["request", "lead"], "Offer a free review of existing policies.", {
     fields: [fullName(), email("Email"), phone(), files("Current policies"), long("Any concerns?"), one("Best time to talk", DAYPART)],
-    end: { title: "Thanks", text: "Pick a time for your review.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up your review." },
   }),
 ];
 
@@ -188,7 +187,7 @@ export const REAL_ESTATE = [
       one("Pre-approved for a mortgage?", ["Yes", "Not yet", "Paying cash"], { required: true }),
       date("Ideal move date"),
     ],
-    end: { title: "Thanks, let's find your home", text: "Book a time with an agent.", booking: true },
+    end: { title: "Thanks, let's find your home", text: "We'll reach out to set up a time with an agent." },
   }),
   tpl("real_estate.showing-request", "real_estate", "Showing request", ["booking", "request"], "Let buyers request a viewing.", {
     fields: [text("Property address or listing", { required: true }), date("Preferred date", { required: true }), one("Preferred time", DAYPART, { required: true }), fullName(), email("Email"), phone("Phone", { required: true })],
@@ -274,11 +273,11 @@ export const REAL_ESTATE = [
   }),
   tpl("real_estate.commercial-space", "real_estate", "Commercial space inquiry", ["lead"], "Qualify tenants for office, retail and industrial space.", {
     fields: [fullName(), email(), company(), one("Space type", ["Office", "Retail", "Industrial", "Flex", "Restaurant"], { required: true }), num("Square feet needed", { min: 100 }), text("Preferred location"), money("Monthly budget"), date("Move-in date")],
-    end: { title: "Thanks", text: "Book a time to talk through options.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a time to talk through options." },
   }),
   tpl("real_estate.seller-intake", "real_estate", "Seller listing intake", ["intake"], "Everything you need to list a home.", {
     fields: [fullName(), email("Email"), phone(), address("Property address", { required: true }), num("Square feet", { min: 100 }), long("Recent upgrades"), money("Price you have in mind"), files("Photos")],
-    end: { title: "Thanks", text: "Book your listing walkthrough.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up your listing walkthrough." },
   }),
 ];
 

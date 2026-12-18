@@ -25,7 +25,7 @@ export const WAVE1_BOOKING = [
       phone("Phone", { required: true }),
     ],
     submit: "Request a consultation",
-    end: { title: "Thanks, we have your photos", text: "Pick a time for your consultation.", booking: true },
+    end: { title: "Thanks, we have your photos", text: "We'll reach out to set up your consultation." },
   }),
   tpl("beauty.bridal-hair-makeup", "beauty", "Bridal hair and makeup", ["booking", "order", "lead"], "Price hair and makeup for the whole bridal party and take a deposit.", {
     cats: "booking deposit wedding",
@@ -86,7 +86,7 @@ export const WAVE1_BOOKING = [
       phone("Phone", { required: true }),
     ],
     submit: "Check availability",
-    end: { title: "Choose your arrival time", text: "Pick a time and we'll hold your treatment rooms.", booking: true },
+    end: { title: "Choose your arrival time", text: "We'll reach out to set a time and hold your treatment rooms." },
   }),
   tpl("beauty.massage-appointment", "beauty", "Massage appointment", ["booking", "intake"], "Book massages with the type, pressure and health notes therapists need.", {
     phi: true,
@@ -117,7 +117,7 @@ export const WAVE1_BOOKING = [
       },
     ],
     submit: "Continue",
-    end: { title: "Pick a time", text: "Choose a time for your massage.", booking: true },
+    end: { title: "Thanks, we got it", text: "We'll reach out to set up your massage." },
   }),
 
   // Beauty: tattoo and piercing
@@ -150,7 +150,7 @@ export const WAVE1_BOOKING = [
       },
     ],
     submit: "Send my idea",
-    end: { title: "Thanks, we'll review your idea", text: "Book a consultation to talk through the design with an artist.", booking: true },
+    end: { title: "Thanks, we'll review your idea", text: "We'll reach out to set up a consultation to talk through the design with an artist." },
   }),
   tpl("beauty.piercing-appointment", "beauty", "Piercing appointment", ["booking"], "Book piercings with jewelry choice and an age check.", {
     cats: "appointment consent",
@@ -253,7 +253,7 @@ export const WAVE1_BOOKING = [
       },
     ],
     submit: "Continue",
-    end: { title: "Pick a drop-off time", text: "Choose a time. The final price depends on coat condition.", booking: true },
+    end: { title: "Pick a drop-off time", text: "We'll reach out to set a time. The final price depends on coat condition." },
   }),
   tpl("pets.boarding", "pets", "Pet boarding reservation", ["booking", "order"], "Reserve boarding stays with vaccine records and a deposit.", {
     cats: "reservation deposit",
@@ -319,7 +319,7 @@ export const WAVE1_BOOKING = [
       },
     ],
     submit: "Continue",
-    end: { title: "Book a free meet and greet", text: "Pick a time for us to meet your pets before the first visit.", booking: true },
+    end: { title: "Thanks, we got it", text: "We'll reach out to meet your pets before the first visit." },
   }),
 
   // Hospitality: hotels and vacation rentals
@@ -541,7 +541,7 @@ export const WAVE1_BOOKING = [
       },
     ],
     submit: "Buy my pack",
-    end: ["Your pack is ready", "Your classes are on your account. Book your first one from the schedule."],
+    end: ["Your pack is ready", "Your classes are on your account. We'll reach out to set up your first one."],
   }),
   tpl("fitness.private-session", "fitness", "Private session booking", ["booking", "lead"], "Book private yoga and Pilates sessions at the studio, at home or online.", {
     cats: "appointment class",
@@ -560,7 +560,7 @@ export const WAVE1_BOOKING = [
       phone(),
     ],
     submit: "Continue",
-    end: { title: "Pick your first session", text: "Choose a time with your instructor.", booking: true },
+    end: { title: "Pick your first session", text: "Your instructor will reach out to set a time." },
   }),
   tpl("fitness.trainer-callback", "fitness", "Personal trainer callback", ["lead", "request"], "Get a call back from a trainer about goals, schedule and budget.", {
     cats: "callback consultation",
@@ -635,7 +635,7 @@ export const WAVE1_BOOKING = [
       },
     ],
     submit: "Continue",
-    end: { title: "Pick a time for the first lesson", text: "Choose a weekly slot and we'll match you with a teacher.", booking: true },
+    end: { title: "Thanks, we got it", text: "We'll reach out to set a weekly time and match you with a teacher." },
   }),
 
   // Sports
@@ -669,7 +669,7 @@ export const WAVE1_BOOKING = [
         ],
       },
     ],
-    submit: "Book the court",
+    submit: "Request the court",
     end: ["Your court is booked", "We've emailed your receipt and court number."],
   }),
 
@@ -702,8 +702,8 @@ export const WAVE1_BOOKING = [
         ],
       },
     ],
-    submit: "Book my session",
-    end: { title: "Pick your session time", text: "Your retainer is in. Choose a time and we'll send a guide to prepare.", booking: true },
+    submit: "Request my session",
+    end: { title: "Pick your session time", text: "Your retainer is in. We'll reach out to set a time and send a guide to prepare." },
   }),
 
   // Automotive
@@ -757,7 +757,7 @@ export const WAVE1_BOOKING = [
       phone("Phone", { required: true }),
     ],
     submit: "Continue",
-    end: { title: "Pick a tour time", text: "Choose a time to walk the space with our events team.", booking: true },
+    end: { title: "Pick a tour time", text: "Our events team will reach out to walk the space with you." },
   }),
   tpl("events.party-rental", "events", "Party rental order", ["order", "request"], "Rent tables, chairs and tents with a live total and deposit.", {
     cats: "rental order deposit",

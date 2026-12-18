@@ -342,7 +342,6 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
         { min: 7, title: "Building up", text: "You have a good start. A plan with a coach can help you make steady gains." },
         { min: 0, title: "Starting fresh", text: "Everyone starts somewhere. A coach can build a plan that fits where you are." },
       ],
-      booking: true,
     },
   }),
 
@@ -477,7 +476,7 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
       },
     ],
     submit: "Send my estimate",
-    end: { title: "Your estimate is saved", text: "Pick a time for an in-home visit to firm up the price.", booking: true },
+    end: { title: "Your estimate is saved", text: "We'll reach out to set up an in-home visit to firm up the price." },
   }),
 
   // Pets
@@ -610,7 +609,7 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
       },
     ],
     submit: "Send my inquiry",
-    end: { title: "Thanks for your interest", text: "We read every inquiry. Pick a time to talk with our franchise team.", booking: true },
+    end: { title: "Thanks for your interest", text: "We read every inquiry. Our franchise team will reach out to talk." },
   }),
   tpl("general.in-depth-feedback", "general", "Customer feedback, in depth", ["feedback", "survey"], "An NPS survey whose follow-up page changes with the score.", {
     cats: "feedback nps survey",
@@ -733,6 +732,6 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
       },
     ],
     submit: "Plan my trip",
-    end: { title: "Thanks, we're on it", text: "Pick a time to talk through your trip with a planner.", booking: true },
+    end: { title: "Thanks, we're on it", text: "A planner will reach out to talk through your trip." },
   }),
 ];

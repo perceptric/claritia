@@ -399,7 +399,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .pill .logo.mark { border-radius: 0; }
 .cstage { flex: 1; min-width: 0; max-width: 1100px; display: flex; flex-direction: column; gap: 12px; }
 .cstage > .frame { flex: none; }
-.flow { display: flex; flex-direction: column; gap: 10px; }
 .logic { flex: 1; min-height: 0; display: flex; background: var(--paper); }
 .lmain { flex: 1; min-width: 0; overflow: auto; padding: 32px 24px; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 18px 18px; }
 .lgraph { display: flex; flex-direction: column; align-items: center; margin: 0 auto; max-width: 420px; }
@@ -955,7 +954,7 @@ export const STUDIO_HTML = `
         </div>
         </div>
       </div>
-      <div class="logic" id="logicView" hidden><div class="lmain"><div class="lgraph" id="lgraph" role="list" aria-label="The form's flow"></div></div><aside class="lside" aria-label="Logic"><h3 id="ltitle"></h3><div class="lgbody" id="lbody"></div><div class="flow" id="flow" aria-label="Team meeting" hidden></div></aside></div>
+      <div class="logic" id="logicView" hidden><div class="lmain"><div class="lgraph" id="lgraph" role="list" aria-label="The form's flow"></div></div><aside class="lside" aria-label="Logic"><h3 id="ltitle"></h3><div class="lgbody" id="lbody"></div></aside></div>
       <div class="code" id="codeView" hidden>
         <div class="seg" role="group" aria-label="File"><button id="c-html" aria-pressed="true">HTML</button><button id="c-css" aria-pressed="false">Form CSS</button><button id="c-brand" aria-pressed="false">Brand CSS</button></div>
         <textarea id="codeText" spellcheck="false" aria-label="Code"></textarea>
@@ -3912,15 +3911,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   // and its settings sit in the panel, like Add fields.
   const onEnding = () => S.mode === "edit" && S.view === "thanks" && !!cur && built();
   function endUi() {
-    const flow = $("flow");
-    flow.hidden = true;
-    flow.replaceChildren();
     // The Ending's settings are the right panel while nothing on it is picked.
     if (onEnding() && !S.sel && !S.design && !S.logic) panel();
   }
   function renderAfter(box) {
     box = box || $("pscroll");
-    const flow = $("flow"); flow.innerHTML = "";
     const a = body().after;
     const set = (p) => { snap(); body().after = { ...a, ...p }; changed(); stepUi(); runCheck(); draw(); endUi(); };
     const seg = choice;

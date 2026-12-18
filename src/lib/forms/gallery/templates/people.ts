@@ -16,7 +16,7 @@ export const HOSPITALITY = [
       phone(),
       long("Tell us more"),
     ],
-    end: { title: "Thanks", text: "Book a call with our events team.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a call with our events team." },
   }),
   tpl("hospitality.catering", "food", "Catering request", ["request", "order"], "Menus, guest counts and dietary needs.", {
     fields: [date("Event date", { required: true }), time("Serving time"), num("Guests", { required: true, min: 1 }), one("Style", ["Buffet", "Plated", "Family style", "Drop-off"], { required: true }), many("Dietary needs", DIET), fullName(), email("Email"), phone()],
@@ -28,7 +28,7 @@ export const HOSPITALITY = [
   }),
   tpl("hospitality.travel-inquiry", "hospitality", "Travel inquiry", ["request", "lead"], "Plan trips from dates, budget and travelers.", {
     fields: [text("Destination", { required: true }), range("Travel dates", { required: true }), num("Travelers", { required: true, min: 1 }), money("Budget per person"), many("Interests", ["Beaches", "Culture", "Food", "Adventure", "Relaxation", "Family"]), fullName(), email("Email")],
-    end: { title: "Thanks", text: "Book a call to plan your trip.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a call to plan your trip." },
   }),
   tpl("hospitality.reservation", "food", "Reservation request", ["booking"], "Table requests for busy nights.", {
     fields: [date("Date", { required: true }), time("Time", { required: true }), num("Party size", { required: true, min: 1, max: 30 }), fullName(), phone("Phone", { required: true }), email("Email"), text("Special requests")],
@@ -72,7 +72,7 @@ export const EVENTS = [
   }),
   tpl("events.sponsor-inquiry", "events", "Sponsor inquiry", ["lead"], "Qualify sponsors by level and goals.", {
     fields: [fullName(), email(), company(undefined, { required: true }), website(), one("Sponsor level", ["Gold", "Silver", "Bronze", "Not sure"], { required: true }), many("Goals", ["Brand awareness", "Leads", "Hiring", "Thought leadership"]), long("Anything else?")],
-    end: { title: "Thanks", text: "Book a call with our partnerships team.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a call with our partnerships team." },
   }),
   tpl("events.exhibitor", "events", "Exhibitor sign-up", ["registration", "order"], "Booth size, power and contacts.", {
     fields: [company(undefined, { required: true }), fullName("Booth contact"), email(), phone(), one("Booth size", ["10×10", "10×20", "20×20", "Custom"], { required: true }), yesno("Need power?"), num("Staff attending", { min: 1 })],
@@ -88,7 +88,7 @@ export const EVENTS = [
   }),
   tpl("events.meeting-request", "events", "Meeting request at event", ["booking", "lead"], "Book meetings at a conference.", {
     fields: [fullName(), email(), company(undefined, { required: true }), jobTitle(), text("What would you like to discuss?"), one("Preferred day", ["Day 1", "Day 2", "Day 3"])],
-    end: { title: "Thanks", text: "Pick a slot at the event.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set a time at the event." },
   }),
 ];
 
@@ -416,7 +416,7 @@ export const IT = [
   tpl("it.assessment", "it", "IT assessment request", ["lead", "request"], "Qualify businesses for managed IT.", {
     featured: true,
     fields: [fullName(), email(), company(undefined, { required: true }), phone(), num("Users", { required: true, min: 1, save: "users" }), num("Locations", { min: 1 }), text("Current IT provider"), many("Biggest issues", ["Slow computers", "Security worries", "Downtime", "Backups", "Email problems", "Cost"])],
-    end: { title: "Thanks", text: "Book your free assessment.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up your free assessment." },
   }),
   tpl("it.support-ticket", "it", "Support ticket", ["request"], "Clear tickets with device and urgency.", {
     fields: [fullName(), email("Email"), company(), drop("Device", ["Windows PC", "Mac", "Phone", "Printer", "Network", "Other"], { required: true }), long("Issue", { required: true }), one("Urgency", ["Low", "Normal", "High", "Everything is down"], { required: true }), file("Screenshot")],
@@ -441,11 +441,10 @@ export const IT = [
         { min: 3, title: "Some gaps", text: "A few fixes would cut your risk a lot." },
         { min: 0, title: "At risk", text: "Let's close the biggest gaps first." },
       ],
-      booking: true,
     },
   }),
   tpl("it.cloud-migration", "it", "Cloud migration intake", ["intake", "lead"], "Scope a move to the cloud.", {
     fields: [fullName(), email(), company(undefined, { required: true }), long("Current setup", { required: true }), text("Main apps"), one("Data size", ["Under 1 TB", "1–10 TB", "10–100 TB", "Over 100 TB"]), date("Deadline")],
-    end: { title: "Thanks", text: "Book a planning call.", booking: true },
+    end: { title: "Thanks", text: "We'll reach out to set up a planning call." },
   }),
 ];
