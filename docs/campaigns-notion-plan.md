@@ -1,6 +1,6 @@
 # Campaigns like Notion, with project management
 
-Status: plan. Nothing here is built yet.
+Status: plan, with the full build plan below. Nothing here is built yet. Demo: `docs/demos/campaign-notion.html`.
 
 ## Why
 
@@ -93,17 +93,151 @@ Today the app uses no editor or table library (it has `@dnd-kit` for drag). The 
 
 No new server or paid service.
 
-## Steps
+## Build plan
 
-- **N1** Migration 219, RPCs, pg tests.
-- **N2** The database kit: `DbTable`, `DbBoard`, `DbTimeline`, the calendar, the view tabs and the Filter, Sort, Group and Properties bar, saved views (`src/components/app/db`).
-- **N3** Campaigns home on the kit, the peek, the Tasks tab with its ready-made views.
-- **N4** The campaign page: title, icon, properties, custom properties, the Tiptap brief with `/` menu, drag handle and blocks for pieces and forms; Docs.
-- **N5** Tasks: the task panel, subtasks, waiting on, assign to Tia, approvals, comments, mentions, alerts, activity, templates.
-- **N6** Tia's new tools and the daily check; `scripts/campaigns-check.ts` grows to cover views, the brief, tasks and approvals; docs and CLAUDE.md.
-- **N7** Live editing of the brief and docs together (Yjs over the relay).
+Eight stages. N1 to N6 ship together as one release; N7 and N8 follow. Each stage ends with tsc, `npm test`, its pg tests and its part of `scripts/campaigns-check.ts` passing, and screenshots looked at in light and dark.
 
-Each step keeps the app working; N1 to N6 can ship together, N7 after.
+### Addresses
+
+| Address | Screen |
+|---|---|
+| `/campaigns` | Campaigns home, last view used |
+| `/campaigns/v/<view id>` | Home on a saved view |
+| `/campaigns/tasks` and `/campaigns/tasks/<view id>` | All tasks across campaigns (My tasks, Due this week, Tia's tasks are ready-made views) |
+| `/campaigns/<id>` | A campaign, Overview tab |
+| `/campaigns/<id>/<tab>` | tasks, pieces, calendar, docs, results, activity |
+| `/campaigns/<id>/task/<task id>` | The campaign with a task open in a peek |
+| `/campaigns/<id>/doc/<doc id>` | A doc inside the campaign |
+| `/campaigns/<id>/piece/<piece id>` | Kept: a social piece in its editor |
+| `/campaigns/notes` | Kept: Tia's notes |
+| `/campaigns/templates` | Saved campaign templates |
+
+`campaignsPage` in `src/lib/nav.ts` parses all of these; old addresses keep working.
+
+### N1. Database (migration 219)
+
+Tables and columns as in Data above, plus:
+
+- `campaign_tasks.status` from `done` (done → Done, else To do); `done` stays and a trigger keeps it in step with `status`.
+- `campaign_plans.doc` filled from `brief` (one paragraph block per line); `brief` is rewritten from `doc` on every save (plain text for Tia and search).
+- `campaign_tasks.assignee`: a member's user id or the word `tia`. The old `who` text moves to a label when it doesn't match a member.
+- `campaign_views` seeded per workspace on first read: home (All campaigns grouped by status, By status board, Timeline), tasks (My tasks, Due this week, Tia's tasks, All tasks), and per campaign (Table, Board, Timeline).
+- `position` columns use fractional text keys (`a0`, `a0V`) so a drag writes one row.
+- `updated_at` and a `rev` counter on plans, tasks and docs; a save with an old `rev` is refused and the screen reloads that row.
+
+RPCs (security definer, member check, limits like 216):
+
+| RPC | Does |
+|---|---|
+| `campaigns_home(p_view)` | Campaigns with owner, dates, goal and count, open tasks, next piece, starred; filter, sort and group from the view |
+| `campaign_page(p_id)` | One campaign: properties, custom values, doc, Needs you, tab counts |
+| `campaign_save(p_id, p_patch, p_rev)` | Title, icon, cover, properties, custom values, doc |
+| `campaign_tasks_list(p_scope, p_view)` | Tasks for one campaign or across all, with filter, sort, group |
+| `campaign_task_save(p_id, p_patch, p_rev)` and `campaign_task_add`, `campaign_task_move(p_id, p_status, p_after)`, `campaign_task_delete` | Task changes, each writing one activity row |
+| `campaign_item_approve(p_id)` and `campaign_item_send_back(p_id, p_note)` | Approvals |
+| `campaign_docs_*` (list, add, save, move, delete) | Docs inside a campaign |
+| `campaign_comments_*` (list, add, resolve, delete) | Comments with mentions; a mention writes an alert |
+| `campaign_activity(p_scope, p_before)` | Activity, 50 at a time |
+| `campaign_views_*` (list, save, move, delete) | Saved views |
+| `campaign_props_*` (list, save, delete) | Custom property definitions |
+| `campaign_template_save(p_id, p_name)` and `campaign_from_template(p_template, p_start)` | Templates with dates relative to the start |
+| `alerts_list`, `alerts_read` | The alert bell |
+
+pg tests: `tests/pg/campaignTasks.pg.ts`, `campaignViews.pg.ts`, `campaignDocs.pg.ts`, `campaignComments.pg.ts`, `campaignTemplates.pg.ts`, and the backfill on 216 data. Flaky cases: two people saving the same task (the second gets refused, nothing lost), a drag between two moves, a template started across a month end and a time-zone change, Tia and a person changing one task at once.
+
+### N2. The database kit (`src/components/app/db`)
+
+Shared by Campaigns home, All tasks, a campaign's Tasks and Pieces tabs, and later by Forms and Audiences.
+
+- `DbView.tsx`: view tabs (add, rename, duplicate, delete, drag to order), the toolbar, and the chosen view.
+- `DbToolbar.tsx`: Filter (property, rule, value; and/or), Sort (several), Group, Properties (show, hide, order), search. Uses `Select`, `Checkbox`, our popovers; no browser menus.
+- `DbTable.tsx`: on `@tanstack/react-table` and `@tanstack/react-virtual`; `Th` and `Td`; group rows that fold; column resize and drag; inline cells; a New row; keyboard (arrows, Enter to edit, Esc).
+- `DbBoard.tsx`: columns by a select property, cards drag between and within columns (`@dnd-kit`), New in each column, a column folds.
+- `DbTimeline.tsx`: CSS grid of days, weeks or months; bars drag to move and stretch at both ends; "waiting on" lines in SVG; a today line; scroll to today.
+- `DbCalendar.tsx`: a month grid made from Social's calendar; drag a chip to another day.
+- `cells/`: text, number, select and multi-select chips, person (avatars, Tia with the sparkle), date and date range (our date picker), checkbox, progress (goal), link to a piece.
+- `viewQuery.ts`: one filter and sort model, turned into RPC arguments; unit tests for every rule.
+- Nothing cut short with "…" except long data, with the full text on hover; every toolbar row wraps.
+
+### N3. Campaigns home and All tasks
+
+- `CampaignsHome.tsx` replaces the list in `CampaignsView.tsx`: the header (Campaigns, My tasks with its count, New campaign), the kit with campaign columns (name with icon and star, status, owner, dates, goal, open tasks, next), group by status by default.
+- New campaign: a menu with Blank, From a template, and Plan with Tia (the old first prompt moves into Tia's panel).
+- Peek: a click on a row opens the campaign over the list (centered, 900px, Esc closes, Open as page); a double-click or ⌘-click opens the page.
+- Star a campaign from its row or page; starred ones sort first and show a star.
+- The start screen (no campaigns yet) keeps `ToolIntro` with the drawing and three starters.
+- `AllTasks.tsx` at `/campaigns/tasks`: the kit with task columns plus Campaign; My tasks first.
+- Tia's panel on the home works across campaigns ("All campaigns").
+
+### N4. The campaign page and its brief
+
+- `CampaignPage.tsx` rebuilt: breadcrumb, people here, comments count, Share; the icon tile (pick from our icon set, colored by the Campaigns hue), the title (types in place), Planned by Tia tag.
+- `Properties.tsx`: one row per property, click to change in place; Add a property (name and kind); drag to order; hide empty ones behind "3 more".
+- Tabs under the properties, sticky under the header, with counts, kept in the address.
+- Overview: Needs you (tasks in review, approvals, late tasks, missing audience), then the brief.
+- `src/components/app/editor/`: the Tiptap editor used by the brief, docs and task descriptions.
+  - Blocks: paragraph, headings 1 to 3, bullet and numbered lists, to-do, quote, callout, divider, code, picture (uploads to the `assets` bucket), link, table (simple), and our blocks: piece card, form card, workflow card, task (a real task, kept in step), Tia note.
+  - `/` menu with search; `@` for people, Tia, pieces and docs; drag handle with + beside each block; Markdown shortcuts; paste from Google Docs and Notion keeps headings and lists.
+  - Saves 600ms after typing stops with `rev`; shows Saved or a real error.
+  - Styled with our tokens (Inter, 14px body in docs, tokens for every color), light and dark.
+- Docs tab: a list of docs, New doc, drag to order; a doc opens at `/campaigns/<id>/doc/<doc id>` with the same editor.
+- Pieces tab: the kit with piece columns (title, kind with its icon, status, goes out, approver, made by); open goes to the piece's own editor.
+- Calendar tab: pieces and tasks with dates on `DbCalendar`; drag to move.
+- Results tab: the numbers from 216 (sign-ups by `utm_campaign`, email opens and clicks, social results) as stat cards and one line chart.
+- Activity tab: who did what, Tia's moves with the sparkle, 50 at a time.
+
+### N5. Tasks, approvals, comments, alerts, templates
+
+- `TaskPeek.tsx`: title, status, assignee, dates, priority, labels, piece, waiting on, subtasks (checklist that become tasks), the description in the editor, comments, and its activity.
+- Assign to Tia: the task gets a Tia job (`campaign_task_tia`); she moves it to Doing, does it with her tools, then In review with a comment saying what she made. If she can't, she comments why and gives it back. One run per task change (job key `task:<id>:<rev>`), so a retry never does the work twice.
+- Waiting on: a task can't move to Doing while what it waits on isn't Done (a person can override with a dialog).
+- Approvals: a piece with an approver stays In review; Approve schedules it, Send back returns it with a note. The send pipeline checks `approved_at` before it sends a piece that needs approval (with a pg test).
+- Comments on a campaign, doc, block, task or piece; mentions alert people; resolve folds a thread.
+- Alerts: a bell in the header with unread count; email for mentions and assignments, at most one email per person each 15 minutes (`alerts_email` job).
+- Templates: Save as template from a campaign's menu; New campaign › From a template asks for a start date; Tia can start one.
+
+### N6. Tia in the project, checks, docs
+
+- New tools in `src/lib/agent/campaignTools.ts`: `list_tasks`, `add_task` (now with assignee, dates, priority, piece, waiting on), `change_task`, `move_task`, `comment`, `read_doc` and `edit_doc` (block by block, by block id), `add_doc`, `save_view`, `start_from_template`. `check_task` stays as a short form of `move_task`.
+- Skills: a new `project` skill (how to split a campaign into tasks, who should own what, what Tia can do herself).
+- Daily check job (`campaign_daily`, 7:40 in the workspace's time zone): late tasks go to Needs you; one line on the campaign's Activity. One short call per running campaign, through the step cache.
+- MCP: the same task tools on the Claritia MCP server so Claude Desktop can run a campaign.
+- `scripts/campaigns-check.ts` grows: home views (table, board, timeline), filters and groups, peek, a campaign's tabs, typing in the brief with `/` and `@`, a task moved on the board and in the timeline, assign to Tia with a stubbed model, approve, comment with a mention, alert, template. Screenshots of each.
+- `tests/overflow.test.ts` covers the new toolbars; a unit test for `viewQuery`, the date math of templates and timelines, and the editor's Markdown import.
+- Docs: this plan's status, `docs/tia-campaigns-plan.md` points here, CLAUDE.md's Campaigns line rewritten.
+
+### N7. Live editing together (after N1 to N6)
+
+- Add `yjs` and `y-protocols` to the relay; a `/collab` room per doc (`<workspace>:doc:<id>`) that carries Yjs updates and cursors, and saves a merged copy through `campaign_save` or `campaign_docs_save` every few seconds.
+- The editor adds `@tiptap/extension-collaboration` and `@tiptap/extension-collaboration-caret` with `y-prosemirror`.
+- Tables, boards and the peek refresh when someone else changes a row (a `changed` frame on the campaign's room).
+- Flaky cases: two people typing in one block, one going offline and coming back, the relay restarting mid-edit. Nothing typed is lost.
+
+### N8. The kit elsewhere (later, optional)
+
+- Forms and Audiences homes move onto `src/components/app/db` so every list in the app works the same way.
+
+### Packages
+
+App (`package.json`): `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/extension-placeholder`, `@tiptap/extension-task-list`, `@tiptap/extension-task-item`, `@tiptap/extension-link`, `@tiptap/extension-image`, `@tiptap/extension-table` (and row, cell, header), `@tiptap/extension-mention`, `@tiptap/suggestion`, `@tiptap/extension-drag-handle-react` ("check" that it's MIT in Tiptap 3), `@tiptap/extension-unique-id` (block ids for comments and Tia's edits, "check" license), `@tanstack/react-table`, `@tanstack/react-virtual`. N7 adds `yjs`, `y-prosemirror`, `@tiptap/extension-collaboration`, `@tiptap/extension-collaboration-caret`.
+
+Relay (`relay/package.json`, N7): `yjs`, `y-protocols`.
+
+All pinned to exact versions like the rest. If the drag handle or unique ID is not free, we write our own (one small extension each).
+
+### Order and who does what
+
+- N1 first (everything reads it).
+- Then in parallel: N2 (the kit), the editor half of N4, and the server half of N5 (Tia's task job, alerts job, approval check in the send pipeline).
+- Then N3, the rest of N4, the rest of N5.
+- N6 last, then the full checks, then ask before pushing to main and running 219.
+
+### Risks
+
+- The editor's look: Tiptap ships unstyled, so every block is styled by us; budget for it.
+- Big workspaces: hundreds of campaigns and thousands of tasks; the RPCs page and the table virtualizes. A pg test with 5,000 tasks checks speed.
+- Tia doing work nobody asked for: she only runs on tasks assigned to her, and nothing sends without approval or the Confirm card.
+- Old data: 216 campaigns, tasks and briefs move by the backfill; a pg test runs it on a copy of 216 rows.
 
 ## Running cost per month
 
@@ -111,6 +245,7 @@ Each step keeps the app working; N1 to N6 can ship together, N7 after.
 |---|---|---|
 | Libraries | $0 | $0 |
 | Server and database (more rows, a little more CPU on the same OVH box) | $0 | $0 |
+| Live editing (N7, on the relay that already runs) | $0 | $0 |
 | Alert emails (through the existing sending) | about $0 | about $1 |
 | Tia doing assigned tasks (about 20 a team a month, about 25k tokens in and 5k out each, Sonnet 5.5 at $2 and $10 per million, "check") | about $100 | about $1,000 |
 | Tia's daily check (one short call per running campaign a day, about 3k in and 300 out) | about $15 | about $150 |
