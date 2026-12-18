@@ -37,7 +37,7 @@ import { Blocked } from "./Blocked";
 import { ImportSheet } from "./ImportSheet";
 import { CheckTag, ListCheckBar } from "./ListCheck";
 import { PersonPanel, personKey } from "./PersonPanel";
-import { Avatar, Badge, Button, Checkbox, Empty, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Tabs, Td, Th, timeAgo, useQuery, type ViewProps } from "../ui";
+import { Avatar, Badge, Button, Checkbox, Empty, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Td, Th, timeAgo, useQuery, type ViewProps } from "../ui";
 
 type Person = PersonRow & {
   lists: string[];
@@ -121,7 +121,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
   const [sheet, setSheet] = useState<{ person: Person | null } | null>(null);
   const [open, setOpen] = useState<Person | null>(null);
   const [editing, setEditing] = useState<{ id: string | null; name: string; rule: Rule } | null>(null);
-  const [listTab, setListTab] = useState<ListTab>("overview");
+  const [listTab] = useState<ListTab>("overview");
   const term = q.trim();
   const listId = partOf(view, "list:");
   const segId = partOf(view, "seg:");
@@ -476,17 +476,8 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
       </ul>
     ) : null;
 
-  const adsCount = listInfo?.ads.length ?? 0;
-  const tabs = list ? (
-    <Tabs<ListTab>
-      value={listTab}
-      onChange={setListTab}
-      tabs={[
-        { value: "overview", label: "Overview" },
-        { value: "ads", label: "Ads audiences", count: adsCount || undefined },
-      ]}
-    />
-  ) : null;
+  // Ads is hidden for now, so a list has no Ads audiences tab.
+  const tabs = null;
 
   const body = (() => {
     if (starting)

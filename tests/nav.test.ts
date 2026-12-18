@@ -225,7 +225,7 @@ test("every page lights its one sidebar item", () => {
   assert.equal(activeItem("chat")?.label, "Chat");
   assert.equal(activeItem("pages", "11111111-1111-4111-8111-111111111111")?.label, "Landing pages");
   assert.equal(activeItem("pages", "sites")?.label, "Landing pages", "Publishing lights Landing pages");
-  assert.equal(activeItem("ads")?.label, "Ads");
+  assert.equal(activeItem("ads"), undefined, "Ads is hidden from the sidebar");
   assert.equal(activeItem("emails", "automations/11111111-1111-4111-8111-111111111111")?.label, "Workflows");
   assert.equal(activeItem("emails", "automations/folder/11111111-1111-4111-8111-111111111111")?.label, "Workflows");
   assert.equal(activeItem("emails", "audiences")?.label, "Audiences");

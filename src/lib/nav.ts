@@ -62,12 +62,12 @@ export const NAV: NavItem[] = [
   pageItem("meetings", "scheduling", "booking", "Booking page"),
   pageItem("meetings", "scheduling", "links", "Links and polls"),
   item("main", "pages", "Landing pages"),
-  item("main", "ads", "Ads"),
+  // Ads is hidden from the sidebar for now; /ads still opens it.
   item("settings", "apps", "Apps"),
   item("settings", "settings", "Settings"),
 ];
 
-const ROUTES = new Set<string>([...NAV.map((n) => n.route), "meetings", "routing"]);
+const ROUTES = new Set<string>([...NAV.map((n) => n.route), "meetings", "routing", "ads"]);
 
 export const defaultRoute: Route = "emails";
 /** Where the app opens: Emails › Workflows. */
