@@ -178,6 +178,19 @@ try {
     await page.waitForTimeout(SETTLE_MS);
   };
 
+  // The Apps page: Connected on top with Manage, categories down the side, and cards that open their sheet.
+  await everyView("apps-page", "Salesforce", "apps", async () => {
+    const list = page.getByRole("region", { name: "Connected" });
+    check((await list.getByText("Salesforce").count()) > 0 && (await list.getByRole("button", { name: "Manage" }).count()) > 0, "Connected lists Salesforce with Manage");
+    check((await list.getByText(/^Synced /).count()) > 0, "Connected says when it last synced");
+    const rail = page.getByRole("navigation", { name: "Categories" });
+    if (await rail.isVisible()) {
+      await rail.getByRole("button", { name: /^CRMs/ }).click();
+      check((await page.getByRole("region", { name: "Email lists" }).count()) === 0 && (await page.getByRole("region", { name: "CRMs" }).count()) === 1, "a category shows only its apps");
+      await rail.getByRole("button", { name: /^All apps/ }).click();
+    }
+  });
+
   // Sync off: the switch, nothing else.
   await everyView("sync-off", "Salesforce", "apps", async () => {
     await sheet();

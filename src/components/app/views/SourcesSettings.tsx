@@ -19,7 +19,7 @@
 import { useEffect, useState } from "react";
 import { entryOf, type Entry } from "@/lib/sources/catalog";
 import { CATS, catOf, type Cat } from "@/lib/sources/appGroups";
-import { AppGroup, AppListPick, AppTile, SiteGuide } from "./AppPieces";
+import { AppGroup, AppListPick, AppTile, CategoryRail, ConnectedList, PlanTag, SiteGuide, type ConnectedRow } from "./AppPieces";
 import { SalesforceSync } from "./SalesforceSync";
 export { CATS };
 import { detailsOf, PAGE_TOOLS } from "@/lib/sources/details";
@@ -27,7 +27,7 @@ import { AUTOMATION_APPS } from "@/lib/oauth/apps";
 import { CopyButton } from "../CopyButton";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
-import { Badge, Button, Empty, ErrorNote, errorText, Field, getJson, Input, must, postJson, useLoad, type ViewProps } from "../ui";
+import { Badge, Button, Empty, ErrorNote, errorText, Field, getJson, Input, must, postJson, timeAgo, useLoad, type ViewProps } from "../ui";
 import { Select } from "../Select";
 import { Search } from "../../Icons";
 import { StripeButtons, StripeCard, StripeStatus, useStripe } from "../meetings/Payments";
@@ -36,7 +36,7 @@ import { ToolSheet } from "../ToolSheet";
 import { PlanLock, planHas, usePlan } from "../PlanLock";
 import { planFor, toolFeature, type Feature } from "@/lib/plans";
 
-type Source = { id: string; kind: string; name: string; account: string | null; status: string };
+type Source = { id: string; kind: string; name: string; account: string | null; status: string; settings?: { sync?: boolean } | null; last_run_at?: string | null };
 
 /** The tools a form can send to, then the form and meeting tools whose webhooks come in. */
 const SENDS = PAGE_TOOLS;
@@ -134,6 +134,13 @@ const ABOUT: Record<string, string> = {
   make: "Make builds visual automations that connect your apps.",
 };
 
+/**
+ * An account name worth showing: a tool's raw record id (a Salesforce org id) says nothing to people, so it's left out.
+ * Matches "00D000000000001" and "00D5g000004abcdEAA"; not "Acme Inc." or "ana@acme.io".
+ */
+const RAW_ID = /^[0-9A-Za-z]{15,18}$/;
+const readable = (account: string | null | undefined, name: string) => (account && account !== name && !(RAW_ID.test(account) && /\d/.test(account)) ? account : null);
+
 /** What the tool is: its own line, else its kind of tool. */
 function blurbOf(e: Entry): string {
   return ABOUT[e.kind] ?? `${e.label} connects to your forms and meetings.`;
@@ -175,7 +182,7 @@ export function appCounts(): Record<string, number> {
 export type AppsMode = { q: string; cat: string; picked: string[]; tail?: { node: React.ReactNode; count: number }; onConnected?: (n: number) => void; onClear?: () => void };
 
 export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick<ViewProps, "sb" | "session" | "ws" | "role"> & { onBilling?: () => void; apps?: AppsMode }) {
-  const sources = useLoad(async () => must(await sb.from("sources").select("id, kind, name, account, status").eq("workspace_id", ws.id).neq("status", "disconnected").order("created_at")) as Source[], ws.id);
+  const sources = useLoad(async () => must(await sb.from("sources").select("id, kind, name, account, status, settings, last_run_at").eq("workspace_id", ws.id).neq("status", "disconnected").order("created_at")) as Source[], ws.id);
   // Omniscient's own Connect button sends people to /settings/suite?connect=omniscient; Form › Tracking to ?connect=meta_ads.
   const [open, setOpen] = useState<Open | null>(() => {
     const k = search().get("connect") ?? "";
@@ -289,6 +296,7 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
   const connected = new Map((sources.data ?? []).map((s) => [s.kind, s]));
   const [qOwn, setQ] = useState("");
   const [catOwn, setCat] = useState<string>("all");
+  const [group, setGroup] = useState<string>("all");
   const q = apps ? apps.q : qOwn;
   const cat = apps ? apps.cat : catOwn;
   const words = q.trim().toLowerCase();
@@ -400,34 +408,77 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
   };
   const sendTile = (e: Entry) => {
     const on = connected.get(e.kind);
+    const lock = on ? null : lockOf(e.kind);
     return (
-      <AppTile key={e.kind} logo={<BrandLogo domain={e.domain} name={e.label} size={32} />} name={e.label} account={on?.account && on.account !== e.label ? on.account : null} onOpen={() => openSheet(e.kind)}>
-        {on ? statusOf(on) : buttonsOf(e)}
+      <AppTile
+        key={e.kind}
+        logo={<BrandLogo domain={e.domain} name={e.label} size={36} />}
+        name={e.label}
+        line={blurbOf(e)}
+        account={readable(on?.account, e.label)}
+        on={!!on && on.status !== "error"}
+        tag={lock ? <PlanTag plan={planFor(lock).name} /> : on?.status === "error" ? <Badge tone="red">Error</Badge> : null}
+        onOpen={() => openSheet(e.kind)}
+      >
+        {on || lock ? null : buttonsOf(e)}
       </AppTile>
     );
   };
   const groups = apps
     ? CATS.map((c) => ({
-        id: c.id,
-        label: c.label,
+        id: c.id as string,
+        label: c.label as string,
         tiles: [
           ...(c.id === "pay" && showStripe
             ? [
-                <AppTile key="stripe" logo={<BrandLogo domain="stripe.com" name="Stripe" size={32} />} name="Stripe" account={pay.a?.stripe_account ?? null} onOpen={() => openSheet("stripe")}>
-                  {pay.a ? <StripeStatus pay={pay} /> : <StripeButtons pay={pay} />}
+                <AppTile key="stripe" logo={<BrandLogo domain="stripe.com" name="Stripe" size={36} />} name="Stripe" line={ABOUT.stripe ?? "Paid meetings and customers."} account={pay.a?.stripe_account ?? null} on={!!pay.a} onOpen={() => openSheet("stripe")}>
+                  {pay.a ? null : <StripeButtons pay={pay} />}
                 </AppTile>,
               ]
             : []),
           ...shownSends.filter((e) => catOf(e) === c.id).map(sendTile),
           ...(c.id === "automation"
             ? shownApps.map((a) => (
-                <AppTile key={a.id} logo={<BrandLogo domain={a.domain} name={a.name} size={32} />} name={a.name} onOpen={() => openSheet(a.id)}>
-                  {appOn(a.name) ? <Badge tone="green" dot>Connected</Badge> : appButtons(a)}
+                <AppTile key={a.id} logo={<BrandLogo domain={a.domain} name={a.name} size={36} />} name={a.name} line={ABOUT[a.id]} on={appOn(a.name)} onOpen={() => openSheet(a.id)}>
+                  {appOn(a.name) ? null : appButtons(a)}
                 </AppTile>
               ))
             : []),
         ],
       })).filter((g) => g.tiles.length)
+    : [];
+  // The rail's categories: All, each group with how many it shows, then the page's own group (AI and API).
+  const tailCount = apps?.tail?.count ?? 0;
+  const railItems = [
+    { value: "all", label: "All apps", count: groups.reduce((n, g) => n + g.tiles.length, 0) + tailCount },
+    ...groups.map((g) => ({ value: g.id, label: g.label, count: g.tiles.length })),
+    ...(tailCount ? [{ value: "ai", label: "AI and API", count: tailCount }] : []),
+  ];
+  const shownGroup = railItems.some((i) => i.value === group) ? group : "all";
+  const pickedGroups = shownGroup === "all" ? groups : groups.filter((g) => g.id === shownGroup);
+  const showTail = shownGroup === "all" || shownGroup === "ai";
+  // What's connected, on top of All: its status, when it last ran, and Manage (Fix when it needs you).
+  const connectedRows: ConnectedRow[] = apps && cat === "all" && !words
+    ? [
+        ...installed.map((e) => {
+          const s = connected.get(e.kind)!;
+          const bad = s.status === "error";
+          const syncing = !bad && !!s.settings?.sync;
+          return {
+            key: e.kind,
+            logo: <BrandLogo domain={e.domain} name={e.label} size={28} />,
+            name: e.label,
+            line: readable(s.account, e.label) ?? blurbOf(e),
+            status: bad ? "Error" : syncing ? "Syncing" : "Connected",
+            tone: bad ? ("red" as const) : ("green" as const),
+            when: s.last_run_at ? `Synced ${timeAgo(s.last_run_at)}` : undefined,
+            action: bad ? "Fix" : "Manage",
+            onOpen: () => openSheet(e.kind),
+          };
+        }),
+        ...(pay.a ? [{ key: "stripe", logo: <BrandLogo domain="stripe.com" name="Stripe" size={28} />, name: "Stripe", line: pay.a.stripe_account ?? "Paid meetings and customers", status: "Connected", tone: "green" as const, action: "Manage", onOpen: () => openSheet("stripe") }] : []),
+        ...AUTOMATION_APPS.filter((a) => appOn(a.name)).map((a) => ({ key: a.id, logo: <BrandLogo domain={a.domain} name={a.name} size={28} />, name: a.name, line: ABOUT[a.id] ?? a.name, status: "Connected", tone: "green" as const, action: "Manage", onOpen: () => openSheet(a.id) })),
+      ]
     : [];
 
   // The open sheet ----------------------------------------------------------------------------------------------
@@ -548,26 +599,32 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
       )}
       {apps ? (
         <>
-          {!words && cat === "all" && finish.length ? <AppGroup label="Finish connecting">{finish.map(sendTile)}</AppGroup> : null}
-          {groups.map((g) => (
-            <AppGroup key={g.id} label={g.label}>
-              {g.tiles}
-            </AppGroup>
-          ))}
-          {apps.tail?.node ?? null}
-          {nothing && !apps.tail?.count ? (
-            <Empty
-              drawing="nomatch"
-              title="No matches"
-              action={
-                apps.onClear && words ? (
-                  <Button variant="ghost" onClick={apps.onClear}>
-                    Clear search
-                  </Button>
-                ) : null
-              }
-            />
-          ) : null}
+          <ConnectedList rows={connectedRows} />
+          <div className="flex min-w-0 items-start gap-7">
+            <CategoryRail<string> items={railItems} value={shownGroup} onChange={setGroup} />
+            <div className="flex min-w-0 flex-1 flex-col gap-7">
+              {!words && cat === "all" && shownGroup === "all" && finish.length ? <AppGroup label="Finish connecting">{finish.map(sendTile)}</AppGroup> : null}
+              {pickedGroups.map((g) => (
+                <AppGroup key={g.id} label={g.label}>
+                  {g.tiles}
+                </AppGroup>
+              ))}
+              {showTail ? (apps.tail?.node ?? null) : null}
+              {nothing && !apps.tail?.count ? (
+                <Empty
+                  drawing="nomatch"
+                  title="No matches"
+                  action={
+                    apps.onClear && words ? (
+                      <Button variant="ghost" onClick={apps.onClear}>
+                        Clear search
+                      </Button>
+                    ) : null
+                  }
+                />
+              ) : null}
+            </div>
+          </div>
         </>
       ) : (
         <>
