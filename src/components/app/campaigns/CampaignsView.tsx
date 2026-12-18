@@ -6,22 +6,30 @@
 // own page (CampaignPage), a social post in Social, a piece not made yet in its editor (PieceEditor), and Tia's notes
 // have a page of their own (NotesPage).
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { homeKey, loadHome, loadTeam, loadViews, newPlan, savePlan, starPlan, teamKey, viewsKey } from "@/lib/campaigns/client";
 import { campaignsPage } from "@/lib/nav";
-import { ITEM_KINDS, KIND_LABEL, PLAN_STATUS_LABEL, type Item, type ItemKind, type PlanRow, type PlanStatus } from "@/lib/campaigns/shape";
-import { Megaphone, Plus } from "../../Icons";
+import { ITEM_KINDS, KIND_LABEL, PLAN_STATUSES, PLAN_STATUS_LABEL, type HomeRow, type Item, type ItemKind, type PlanStatus } from "@/lib/campaigns/shape";
+import { Copy, FileText, ListIcon, Megaphone, Plus, Star } from "../../Icons";
 import { AiMark, AiTag } from "../Ai";
 import { useTiaChat } from "../AgentBar";
+import { DbView } from "../db/DbView";
+import type { Column } from "../db/types";
+import { askText } from "../Dialogs";
+import { ButtonMenu } from "../emails/AudienceMenus";
 import { toast } from "../Toaster";
-import { Badge, Button, Empty, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
+import { Button, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, useQuery, type Tone, type ViewProps } from "../ui";
+import { AllTasks } from "./AllTasks";
 import { CampaignPage, KIND_ICON, pieceTarget } from "./CampaignPage";
 import { NotesPage } from "./NotesPage";
 import { PieceEditor } from "./PieceEditor";
+import { peopleOf } from "./tasks";
+import { Templates } from "./Templates";
 import { handTia, TiaPanel, useTiaHandle } from "./TiaPanel";
+import { useViewConfig, ViewTabs } from "./ViewTabs";
 
 export const STATUS_TONE: Record<PlanStatus, Tone> = { planning: "amber", running: "green", done: "gray" };
 const IDEAS = ["A webinar next month for 300 sign-ups", "A product launch with emails, a landing page and LinkedIn posts", "A 3-email welcome series for new trials"];
-type TabKey = "all" | PlanStatus;
 
 const DAY_CHARS = 10;
 /** "2026-11-23" → "Nov 23, 2026". */
@@ -32,10 +40,12 @@ export const plansKey = (ws: string) => `campaign_plans:${ws}`;
 
 export function CampaignsView(props: ViewProps) {
   const p = campaignsPage(props.id);
-  if (p.page === "plan") return <CampaignPage {...props} planId={p.plan} />;
+  if (p.page === "plan") return <CampaignPage {...props} planId={p.plan} tab={p.tab} taskId={p.task} docId={p.doc} />;
   if (p.page === "piece") return <PieceEditor {...props} planId={p.plan} pieceId={p.piece} />;
   if (p.page === "notes") return <NotesPage {...props} />;
-  return <CampaignsList {...props} />;
+  if (p.page === "tasks") return <AllTasks {...props} view={p.view} />;
+  if (p.page === "templates") return <Templates {...props} />;
+  return <CampaignsList {...props} view={p.view} />;
 }
 
 
@@ -49,23 +59,36 @@ const isPost = (i: Row) => i.app === "capybaroar" && !!i.ref;
 /** Each kind's count, in the usual order: Email 3, Social post 8. */
 const kindsOf = (rows: Row[]) => ITEM_KINDS.map((k) => ({ kind: k, n: rows.filter((r) => r.kind === k).length })).filter((k) => k.n);
 
-function CampaignsList(props: ViewProps) {
+function CampaignsList(props: ViewProps & { view: string }) {
   const { sb, ws, navigate, session } = props;
-  const rows = useQuery(plansKey(ws.id), async () => must(await sb.rpc("campaign_plans_overview", { p_ws: ws.id })) as PlanRow[]);
+  const rows = useQuery(homeKey(ws.id), () => loadHome(sb, ws.id));
+  const team = useQuery(teamKey(ws.id), () => loadTeam(sb, ws.id));
+  const views = useQuery(viewsKey(ws.id, "home"), () => loadViews(sb, ws.id, "home"));
+  const view = views.data?.find((v) => v.id === props.view) ?? views.data?.[0];
+  const [config, setConfig] = useViewConfig(sb, view);
   const items = useQuery(`campaign_items:${ws.id}`, async () => must(await sb.from("campaign_items").select("id, plan_id, kind, app, title, goes_out, status, ref, made_by").eq("workspace_id", ws.id).order("goes_out", { ascending: true, nullsFirst: false }).limit(ITEMS_CAP)) as Row[]);
-  const [tab, setTab] = useState<TabKey>("all");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
-  const list = useMemo(() => (rows.data ?? []).filter((r) => tab === "all" || r.status === tab), [rows.data, tab]);
-  const count = (s: PlanStatus) => (rows.data ?? []).filter((r) => r.status === s).length;
   // A fresh chat each visit (on: false loads nothing); the campaign it makes opens as soon as it's made.
   const tia = useTiaHandle(useTiaChat({ session, ws, on: false, page: { route: "campaigns", id: "", title: "New campaign" } }));
   useEffect(() => {
     if (!tia.t.madePlan) return;
     invalidate(plansKey(ws.id));
+    invalidate(homeKey(ws.id));
     navigate("campaigns", tia.t.madePlan);
   }, [tia.t.madePlan, navigate, ws.id]);
 
+  const blank = async () => {
+    const name = (await askText("New campaign", { placeholder: "Name", ok: "Create" }))?.trim();
+    if (!name) return;
+    try {
+      const made = await newPlan(sb, ws.id, name, session.user.id);
+      invalidate(homeKey(ws.id));
+      navigate("campaigns", made.id);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
   const live = new Set((rows.data ?? []).filter((r) => r.status !== "done").map((r) => r.id));
   const byPlan = (items.data ?? []).reduce<Record<string, Row[]>>((acc, i) => ({ ...acc, [i.plan_id]: [...(acc[i.plan_id] ?? []), i] }), {});
   const waiting = (items.data ?? []).filter((i) => WAITING.has(i.status) && live.has(i.plan_id));
@@ -138,9 +161,82 @@ function CampaignsList(props: ViewProps) {
     );
   };
 
+  const setPlan = async (r: HomeRow, patch: Record<string, unknown>) => {
+    rows.set((rows.data ?? []).map((x) => (x.id === r.id ? { ...x, ...patch } : x)));
+    try {
+      await savePlan(sb, r.id, patch);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    rows.reload();
+  };
+  const star = async (r: HomeRow) => {
+    rows.set((rows.data ?? []).map((x) => (x.id === r.id ? { ...x, starred: !r.starred } : x)));
+    await starPlan(sb, r.id, !r.starred).catch((e: unknown) => setError(errorText(e)));
+  };
+  const columns: Column<HomeRow>[] = [
+    {
+      key: "name",
+      label: "Campaign",
+      kind: "title",
+      get: (r) => r.name,
+      set: (r, v) => typeof v === "string" && v.trim() && void setPlan(r, { name: v.trim() }),
+      render: (r) => (
+        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+          <button type="button" aria-label={r.starred ? "Unstar" : "Star"} aria-pressed={r.starred} onClick={(e) => { e.stopPropagation(); void star(r); }} className={`press rounded-sm ${r.starred ? "text-amber" : "text-faint hover:text-ink"}`}>
+            <Star size={13} />
+          </button>
+          <span className="font-medium break-words text-ink">{r.name}</span>
+          {r.made_by === "tia" ? <AiTag /> : null}
+        </span>
+      ),
+    },
+    { key: "status", label: "Status", kind: "status", options: PLAN_STATUSES.map((st) => ({ value: st, label: PLAN_STATUS_LABEL[st], tone: STATUS_TONE[st] })), get: (r) => r.status, set: (r, v) => void setPlan(r, { status: v }) },
+    { key: "dates", label: "Dates", kind: "dates", get: (r) => r.starts_on, getEnd: (r) => r.ends_on },
+    { key: "owner", label: "Owner", kind: "person", people: peopleOf(team.data ?? []).filter((x) => !x.tia), get: (r) => r.owner_id, set: (r, v) => void setPlan(r, { owner_id: v || null }) },
+    { key: "open_tasks", label: "Open tasks", kind: "number", get: (r) => r.open_tasks, render: (r) => <span className="tabular-nums">{r.open_tasks}{r.late_tasks ? <span className="text-danger">{` (${r.late_tasks} late)`}</span> : null}</span> },
+    {
+      key: "pieces",
+      label: "Pieces",
+      kind: "custom",
+      filterable: false,
+      get: (r) => r.items,
+      render: (r) => (
+        <span className="flex min-w-0 flex-wrap gap-1">
+          {kindsOf(byPlan[r.id] ?? []).map((k) => (
+            <span key={k.kind} title={KIND_LABEL[k.kind as ItemKind]} className="inline-flex h-[22px] items-center gap-1 rounded-sm bg-card px-1.5 text-[12px] text-ink tabular-nums shadow-chip">
+              <span className="text-muted [&_svg]:size-3">{KIND_ICON[k.kind as ItemKind]}</span>
+              {k.n}
+            </span>
+          ))}
+        </span>
+      ),
+    },
+    { key: "next", label: "Next", kind: "text", filterable: false, get: (r) => r.next?.title ?? null, render: (r) => (r.next ? <span className="text-body">{r.next.title}<span className="block text-[12px] text-muted">{fmtWhen(r.next.at)}</span></span> : null) },
+    {
+      key: "goal",
+      label: "Toward the goal",
+      kind: "custom",
+      filterable: false,
+      get: (r) => r.signups,
+      render: (r) => {
+        const share = r.goal_count ? Math.min(PCT, Math.round((r.signups / r.goal_count) * PCT)) : null;
+        if (share === null) return <span className="text-muted">{r.signups ? `${r.signups} sign-ups` : ""}</span>;
+        return (
+          <span className="flex min-w-[140px] items-center gap-2">
+            <span className="h-1.5 min-w-[50px] flex-1 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={share} aria-valuemin={0} aria-valuemax={PCT} aria-label="Toward the goal">
+              <span className="block h-full rounded-full bg-brand" style={{ width: `${share}%` }} />
+            </span>
+            <span className="text-ink tabular-nums">{r.signups}<span className="text-muted">{` of ${r.goal_count}`}</span></span>
+          </span>
+        );
+      },
+    },
+  ];
+
   const table = () => {
-    if (rows.error) return <ErrorNote message={errorText(rows.error)} onRetry={rows.reload} />;
-    if (!rows.data) return <Loading />;
+    if (rows.error || views.error) return <ErrorNote message={errorText(rows.error || views.error)} onRetry={() => { rows.reload(); views.reload(); }} />;
+    if (!rows.data || !views.data || !view) return <Loading />;
     if (!rows.data.length)
       return (
         <section className="flex min-h-[50vh] flex-col items-center justify-center gap-2 text-center">
@@ -151,72 +247,26 @@ function CampaignsList(props: ViewProps) {
       );
     return (
       <section aria-label="Your campaigns" className="flex min-w-0 flex-col gap-3">
-        {list.length ? (
-          <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
-            <table className="w-full min-w-[720px] text-[13px]">
-              <thead>
-                <tr>
-                  <Th>Campaign</Th>
-                  <Th>Status</Th>
-                  <Th>Dates</Th>
-                  <Th>Pieces</Th>
-                  <Th>Toward the goal</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((r) => {
-                  const mine = byPlan[r.id] ?? [];
-                  const wait = mine.filter((i) => WAITING.has(i.status)).length;
-                  const share = r.goal_count ? Math.min(PCT, Math.round((r.signups / r.goal_count) * PCT)) : null;
-                  return (
-                    <tr key={r.id} className="cursor-pointer hover:bg-hover" onClick={() => navigate("campaigns", r.id)}>
-                      <Td className="py-2 whitespace-normal">
-                        <button type="button" onClick={() => navigate("campaigns", r.id)} className="flex min-w-0 flex-col rounded-sm text-left focus-visible:shadow-focus">
-                          <span className="flex flex-wrap items-center gap-1.5 font-medium break-words text-ink">
-                            {r.name}
-                            {r.made_by === "tia" ? <AiTag /> : null}
-                          </span>
-                          {wait && r.status !== "done" ? <span className="text-[12px] text-muted">{`${wait} wait for you`}</span> : null}
-                        </button>
-                      </Td>
-                      <Td>
-                        <Badge tone={STATUS_TONE[r.status]}>{PLAN_STATUS_LABEL[r.status]}</Badge>
-                      </Td>
-                      <Td className="text-muted">{r.starts_on ? `${fmtDay(r.starts_on)} to ${fmtDay(r.ends_on)}` : ""}</Td>
-                      <Td className="whitespace-normal">
-                        <span className="flex min-w-0 flex-wrap gap-1">
-                          {kindsOf(mine).map((k) => (
-                            <span key={k.kind} title={KIND_LABEL[k.kind as ItemKind]} className="inline-flex h-[22px] items-center gap-1 rounded-sm bg-card px-1.5 text-[12px] text-ink tabular-nums shadow-chip">
-                              <span className="text-muted [&_svg]:size-3">{KIND_ICON[k.kind as ItemKind]}</span>
-                              {k.n}
-                            </span>
-                          ))}
-                        </span>
-                      </Td>
-                      <Td className="min-w-[170px]">
-                        {share === null ? (
-                          <span className="text-muted">{r.signups ? `${r.signups} sign-ups` : "No goal yet"}</span>
-                        ) : (
-                          <span className="flex items-center gap-2">
-                            <span className="h-1.5 min-w-[60px] flex-1 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={share} aria-valuemin={0} aria-valuemax={PCT} aria-label="Toward the goal">
-                              <span className="block h-full rounded-full bg-brand" style={{ width: `${share}%` }} />
-                            </span>
-                            <span className="text-ink tabular-nums">
-                              {r.signups}
-                              <span className="text-muted">{` of ${r.goal_count}`}</span>
-                            </span>
-                          </span>
-                        )}
-                      </Td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+        <div className="flex min-w-0 flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <ViewTabs sb={sb} ws={ws.id} scope="home" views={views.data} current={view.id} onPick={(id) => navigate("campaigns", `v/${id}`)} />
           </div>
-        ) : (
-          <Empty drawing="nomatch" title="No campaigns here" />
-        )}
+          <Button variant="ghost" size="sm" icon={<ListIcon size={14} />} onClick={() => navigate("campaigns", "tasks")}>
+            All tasks
+          </Button>
+        </div>
+        <DbView<HomeRow>
+          rows={rows.data}
+          columns={columns}
+          kind={view.kind}
+          config={config}
+          onConfig={setConfig}
+          onOpen={(r) => navigate("campaigns", r.id)}
+          onMove={(r, to) => config.group === "status" && to.group && to.group !== r.status && void setPlan(r, { status: to.group })}
+          dateKey="dates"
+          me={session.user.id}
+          empty="No campaigns here."
+        />
       </section>
     );
   };
@@ -233,27 +283,19 @@ function CampaignsList(props: ViewProps) {
               <Button variant="ghost" size="sm" onClick={() => navigate("campaigns", "notes")}>
                 Tia&apos;s notes
               </Button>
-              <Button size="sm" onClick={() => handTia(tia, "")}>
-                <Plus size={14} />
-                New campaign
-              </Button>
+              <ButtonMenu
+                label="New campaign"
+                icon={<Plus size={14} />}
+                items={[
+                  { label: "Blank", icon: <FileText size={14} />, run: () => void blank() },
+                  { label: "From a template", icon: <Copy size={14} />, run: () => navigate("campaigns", "templates") },
+                  { label: "Plan with Tia", icon: <AiMark size={14} />, run: () => handTia(tia, "") },
+                ]}
+              />
             </>
           }
         >
           <div className="mx-auto flex w-full max-w-[1080px] min-w-0 flex-col gap-8 pb-16">
-            {rows.data?.length ? (
-              <Tabs
-                inline
-                value={tab}
-                onChange={setTab}
-                tabs={[
-                  { value: "all", label: "All", count: rows.data.length },
-                  { value: "planning", label: "Planning", count: count("planning") },
-                  { value: "running", label: "Running", count: count("running") },
-                  { value: "done", label: "Done", count: count("done") },
-                ]}
-              />
-            ) : null}
             <ErrorNote message={error} onClose={() => setError("")} />
             {needs()}
             {table()}

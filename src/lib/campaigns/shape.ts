@@ -48,8 +48,90 @@ export type Item = {
   made_by: MadeBy;
   position: number;
   updated_at: string;
+  /** 219: who must approve it before it goes out, and when they did. */
+  approver?: string | null;
+  approved_at?: string | null;
 };
 export type Task = { id: string; plan_id: string; text: string; done: boolean; who: string; due: string | null; position: number };
+
+// Campaigns as projects (219, docs/campaigns-notion-plan.md).
+export const TASK_STATUSES = ["todo", "doing", "review", "blocked", "done"] as const;
+export type TaskStatus = (typeof TASK_STATUSES)[number];
+export const TASK_STATUS_LABEL: Record<TaskStatus, string> = { todo: "To do", doing: "Doing", review: "In review", blocked: "Blocked", done: "Done" };
+export const PRIORITIES = ["", "low", "high", "urgent"] as const;
+export type Priority = (typeof PRIORITIES)[number];
+export const PRIORITY_LABEL: Record<Priority, string> = { "": "None", low: "Low", high: "High", urgent: "Urgent" };
+/** A teammate's user id, "tia", or "" for nobody. */
+export type Assignee = string;
+/** Editor JSON (Tiptap's doc). */
+export type DocJson = { type: "doc"; content?: unknown[] };
+/** One task as campaign_tasks_list returns it. */
+export type TaskRow = {
+  id: string;
+  plan_id: string;
+  plan_name: string;
+  text: string;
+  status: TaskStatus;
+  assignee: Assignee;
+  starts_on: string | null;
+  due: string | null;
+  priority: Priority;
+  labels: string[];
+  item_id: string | null;
+  item_title: string | null;
+  item_kind: ItemKind | null;
+  parent_id: string | null;
+  waits_on: string[];
+  rank: string;
+  rev: number;
+  made_by: MadeBy;
+  done_at: string | null;
+  updated_at: string;
+  tia_note: string;
+  subtasks: number;
+  subtasks_done: number;
+  comments: number;
+};
+/** One campaign as campaigns_home returns it. */
+export type HomeRow = Pick<Plan, "id" | "name" | "status" | "starts_on" | "ends_on" | "owner_id" | "goal" | "goal_count" | "tag" | "channels" | "made_by" | "updated_at"> & {
+  icon: string;
+  props: Record<string, unknown>;
+  starred: boolean;
+  items: number;
+  open_tasks: number;
+  late_tasks: number;
+  next: { title: string; kind: ItemKind; at: string } | null;
+  signups: number;
+};
+export type ProjectPlan = Plan & { icon: string; cover: string; doc: DocJson | null; props: Record<string, unknown>; is_template: boolean; rev: number; starred: boolean };
+/** campaign_page: the campaign, its tab counts and what needs someone. */
+export type PageData = {
+  plan: ProjectPlan;
+  counts: { tasks: number; open_tasks: number; items: number; docs: number; comments: number };
+  needs: {
+    review: { id: string; text: string; assignee: Assignee; item_id: string | null; tia_note: string }[];
+    approve: { id: string; title: string; kind: ItemKind; goes_out: string | null; approver: string }[];
+    late: { id: string; text: string; assignee: Assignee; due: string }[];
+  };
+};
+export type CampaignDoc = { id: string; plan_id: string; title: string; icon: string; doc: DocJson | null; body: string; position: string; made_by: MadeBy; rev: number; updated_at: string };
+export const COMMENT_TARGETS = ["plan", "task", "item", "doc"] as const;
+export type CommentTarget = (typeof COMMENT_TARGETS)[number];
+export type Comment = { id: string; plan_id: string; target: CommentTarget; target_id: string; block_id: string; parent_id: string | null; author: string | null; text: string; mentions: string[]; mentions_tia: boolean; resolved_at: string | null; created_at: string };
+export type Activity = { id: number; actor: string | null; what: string; detail: Record<string, unknown>; task_id: string | null; item_id: string | null; at: string };
+export const VIEW_KINDS = ["table", "board", "timeline", "calendar"] as const;
+export type ViewKind = (typeof VIEW_KINDS)[number];
+export type ViewScope = "home" | "tasks" | "plan_tasks" | "plan_items";
+export type Filter = { field: string; op: "is" | "not" | "within" | "contains" | "empty" | "before" | "after"; value?: string };
+export type Sort = { field: string; dir: "asc" | "desc" };
+export type ViewConfig = { filters?: Filter[]; sort?: Sort[]; group?: string; hidden?: string[]; widths?: Record<string, number> };
+export type SavedView = { id: string; scope: ViewScope; plan_id: string | null; name: string; kind: ViewKind; config: ViewConfig; position: string; ready: string };
+export const PROP_KINDS = ["text", "number", "select", "multi", "person", "date", "checkbox", "link"] as const;
+export type PropKind = (typeof PROP_KINDS)[number];
+export type CampaignProp = { id: string; name: string; kind: PropKind; options: { value: string; color?: string }[]; position: string };
+export type Alert = { id: string; kind: "mention" | "assigned" | "approve" | "review" | "late"; title: string; href: string; actor: string | null; read: boolean; at: string };
+/** A teammate, from team(p_ws). */
+export type Teammate = { user_id: string; email: string };
 export type Note = { id: string; kind: NoteKind; text: string; made_by: MadeBy; created_at: string };
 /** One row of the Campaigns table (campaign_plans_overview). */
 export type PlanRow = Pick<Plan, "id" | "name" | "status" | "starts_on" | "ends_on" | "owner_id" | "goal" | "goal_count" | "tag" | "channels" | "made_by" | "updated_at"> & {

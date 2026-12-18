@@ -5,16 +5,29 @@
 // on the right in the campaign's own chat. Everything Tia made can be changed here by hand; a piece a person changed
 // is marked theirs, and Tia leaves it alone unless asked.
 
-import { Fragment, useMemo, useState } from "react";
-import { APP_OF, ITEM_KINDS, KIND_LABEL, PLAN_STATUSES, PLAN_STATUS_LABEL, STATUS_LABEL, type Item, type ItemKind, type ItemStatus, type Plan, type PlanStatus, type Signups, type Task } from "@/lib/campaigns/shape";
-import { CalendarIcon, Check, FileText, FormIcon, ListIcon, Mail, Megaphone, Message, Plus, Trash, Branch, Users } from "../../Icons";
-import { AiMark, AiTag } from "../Ai";
-import { askConfirm } from "../Dialogs";
+import { useMemo, useState } from "react";
+import { addTask, approveItem, homeKey, loadPage, loadTasks, loadTeam, loadViews, pageKey, savePlan, saveTemplate, sendBack, setApprover, starPlan, tasksKey, teamKey, viewsKey } from "@/lib/campaigns/client";
+import { docFromText } from "@/lib/campaigns/doc";
+import { APP_OF, ITEM_KINDS, KIND_LABEL, PLAN_STATUSES, PLAN_STATUS_LABEL, STATUS_LABEL, type DocJson, type Item, type ItemKind, type ItemStatus, type PageData, type Plan, type PlanStatus, type Signups, type Task, type TaskRow, type Teammate } from "@/lib/campaigns/shape";
+import { PLAN_TABS, type PlanTab } from "@/lib/nav";
+import { rankBetween } from "@/lib/rank";
+import { CalendarIcon, Check, FileText, FormIcon, ListIcon, Mail, Megaphone, Message, Plus, Star, Trash, Branch, User, Users } from "../../Icons";
+import { AiAvatar, AiMark, AiTag } from "../Ai";
+import { DbView } from "../db/DbView";
+import { askConfirm, askText } from "../Dialogs";
 import { DatePick } from "../DatePick";
+import { DocEditor } from "../editor/DocEditor";
+import { MoreMenu } from "../emails/AudienceMenus";
 import { Select } from "../Select";
-import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Page, postJson, Segmented, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
+import { toast } from "../Toaster";
+import { Badge, Button, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Page, postJson, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { fmtDay, fmtWhen, plansKey, STATUS_TONE } from "./CampaignsView";
+import { Docs } from "./Docs";
+import { TaskPeek } from "./TaskPeek";
+import { peopleOf, taskActions, taskColumns } from "./tasks";
+import { ActivityFeed, Comments, shortName } from "./Thread";
 import { handTia, TiaPanel, useCampaignTia, useTiaHandle } from "./TiaPanel";
+import { useViewConfig, ViewTabs } from "./ViewTabs";
 
 type Full = { plan: Plan; items: Item[]; tasks: Task[]; signups: Signups };
 const ITEM_TONE: Record<ItemStatus, Tone> = { idea: "gray", draft: "gray", ready: "violet", scheduled: "sky", live: "green", done: "green", failed: "red" };
@@ -34,7 +47,8 @@ const PERCENT = 100;
 const WEEK_DAYS = 7;
 const DAY_CHARS = 10;
 const MAX_MONTHS = 3;
-const MIN_BRIEF_ROWS = 4;
+/** campaign_plans.brief holds at most 20,000 characters; the plain text of the brief doc goes there for Tia. */
+const BRIEF_MAX = 20_000;
 /** "2026-11-24T09:00:00.000Z" → "09:00": characters 11 to 16. */
 const TIME_FROM = DAY_CHARS + 1;
 const TIME_TO = TIME_FROM + 5;
@@ -55,8 +69,9 @@ export function pieceTarget(i: Item): { route: "emails" | "forms" | "pages" | "c
   return null;
 }
 
-export function CampaignPage(props: ViewProps & { planId: string }) {
-  const { sb, ws, navigate, planId } = props;
+export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab; taskId?: string; docId?: string }) {
+  const { sb, ws, navigate, planId, session } = props;
+  const me = session.user.id;
   const q = useQuery(planKey(planId), async (): Promise<Full> => {
     const [plan, items, tasks, signups] = await Promise.all([
       sb.from("campaign_plans").select("*").eq("id", planId).eq("workspace_id", ws.id).maybeSingle(),
@@ -68,41 +83,62 @@ export function CampaignPage(props: ViewProps & { planId: string }) {
     if (!p) throw new Error("Campaign not found.");
     return { plan: p, items: must(items) as Item[], tasks: must(tasks) as Task[], signups: (must(signups) as Signups | null) ?? { total: 0, by_source: [], by_day: [] } };
   });
+  const page = useQuery(pageKey(planId), () => loadPage(sb, ws.id, planId));
+  const tq = useQuery(tasksKey(ws.id, planId), () => loadTasks(sb, ws.id, planId));
+  const team = useQuery(teamKey(ws.id), () => loadTeam(sb, ws.id));
+  const views = useQuery(viewsKey(ws.id, "plan_tasks", planId), () => loadViews(sb, ws.id, "plan_tasks", planId));
+  const [viewId, setViewId] = useState("");
+  const view = views.data?.find((v) => v.id === viewId) ?? views.data?.[0];
+  const [config, setConfig] = useViewConfig(sb, view);
   const [error, setError] = useState("");
-  const [view, setView] = useState<"table" | "calendar">("table");
-  // Headless: the page reads like a report and Tia makes the changes. Edit opens every field for a change by hand.
-  const [editing, setEditing] = useState(false);
+  const tab: PlanTab = props.tab ?? "overview";
+  const go = (t: PlanTab) => navigate("campaigns", t === "overview" ? planId : `${planId}/${t}`);
   const reload = () => {
     q.reload();
+    page.reload();
+    tq.reload();
     invalidate(plansKey(ws.id));
+    invalidate(homeKey(ws.id));
   };
+  const actions = taskActions({ sb, session, ws: ws.id, q: tq, reloadAll: () => page.reload() });
   const name = q.data?.plan.name ?? "Campaign";
-  const tia = useTiaHandle(useCampaignTia({ session: props.session, ws, planId, title: name, onChanged: reload }));
+  const tia = useTiaHandle(useCampaignTia({ session, ws, planId, title: name, onChanged: reload }));
   const run = async (f: () => PromiseLike<{ error: { message: string } | null }>) => {
     setError("");
     const r = await f();
     if (r.error) setError(r.error.message);
     reload();
   };
+  const tryRun = async (f: () => Promise<unknown>) => {
+    setError("");
+    try {
+      await f();
+    } catch (e) {
+      setError(errorText(e));
+    }
+    reload();
+  };
   const back = { label: "Campaigns", onClick: () => navigate("campaigns") };
 
   if (q.error) return <Page title="Campaign" trail={[back]}><ErrorNote message={errorText(q.error)} onRetry={q.reload} /></Page>;
   if (!q.data) return <Page title="Campaign" trail={[back]}><Loading /></Page>;
-  const { plan, items, tasks, signups } = q.data;
-  const setPlan = (patch: Partial<Plan>) => {
+  const { plan, items, signups } = q.data;
+  const tasks = tq.data ?? [];
+  const people = team.data ?? [];
+  const setPlan = (patch: Partial<Plan> & Record<string, unknown>) => {
     q.set({ ...q.data!, plan: { ...plan, ...patch } });
-    void run(() => sb.from("campaign_plans").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", plan.id));
+    void tryRun(() => savePlan(sb, plan.id, patch));
   };
   const setItem = (i: Item, patch: Partial<Item>) => void run(() => sb.from("campaign_items").update({ ...patch, made_by: "person", updated_at: new Date().toISOString() }).eq("id", i.id));
   // An OK changes only the status: the words stay Tia's, so she may still polish them. A social post's OK schedules
-  // it in Social, at its own time or the next free slot.
+  // it in Social, at its own time or the next free slot. A piece with an approver goes through its approval.
   const approve = (list: Item[]) => {
     const posts = list.filter(isSocialPost);
     const rest = list.filter((i) => !isSocialPost(i));
     q.set({ ...q.data!, items: items.map((i) => (rest.some((x) => x.id === i.id) ? { ...i, status: "ready" } : i)) });
-    if (rest.length) void run(() => sb.from("campaign_items").update({ status: "ready", updated_at: new Date().toISOString() }).in("id", rest.map((i) => i.id)));
+    if (rest.length) void tryRun(() => Promise.all(rest.map((i) => approveItem(sb, i.id))));
     if (posts.length)
-      void postJson<{ failed: { error: string }[] }>(props.session, "/api/social/posts", { workspaceId: ws.id, action: "approve", ids: posts.map((i) => i.ref) })
+      void postJson<{ failed: { error: string }[] }>(session, "/api/social/posts", { workspaceId: ws.id, action: "approve", ids: posts.map((i) => i.ref) })
         .then((r) => setError(r.failed[0]?.error ?? ""))
         .catch((e) => setError(errorText(e)))
         .finally(reload);
@@ -111,6 +147,107 @@ export function CampaignPage(props: ViewProps & { planId: string }) {
     const t = pieceTarget(i);
     if (t) navigate(t.route, t.id);
   };
+  const openTask = (id: string) => navigate("campaigns", id ? `${planId}/task/${id}` : `${planId}/tasks`);
+  const makeTask = async (text: string) => {
+    try {
+      const last = tasks.reduce<string | null>((m, r) => (m === null || r.rank > m ? r.rank : m), null);
+      const made = await addTask(sb, ws.id, planId, { text, rank: rankBetween(last, null) });
+      tq.reload();
+      return made.id;
+    } catch (e) {
+      setError(errorText(e));
+      return null;
+    }
+  };
+  const cards = { pieces: items.map((i) => ({ id: i.id, title: i.title, kind: i.kind })), tasks: tasks.map((t) => ({ id: t.id, text: t.text, status: t.status })) };
+  const openCard = (kind: "piece" | "task", id: string) => {
+    if (kind === "task") return openTask(id);
+    const i = items.find((x) => x.id === id);
+    if (i) open(i);
+  };
+  const pageData = page.data;
+  const full = pageData?.plan;
+  const openPeek = tasks.find((t) => t.id === props.taskId);
+  const counts = pageData?.counts;
+  const columns = taskColumns({ team: people, set: actions.set });
+
+  const overview = (
+    <>
+      <Summary plan={plan} items={items} signups={signups.total} />
+      <NeedsYou items={items.filter((i) => !i.approver)} open={open} social={() => navigate("social")} approve={approve} change={(i) => handTia(tia, `Change "${i.title}": `)} write={(i) => void tia.t.ask(`Write "${i.title}".`)} schedule={() => void tia.t.ask("Schedule every piece that's ready.")} busy={!!tia.t.busy} />
+      {pageData ? <Waiting data={pageData} people={people} me={me} items={items} openTask={openTask} open={open} done={(id) => { const t = tasks.find((x) => x.id === id); if (t) actions.set(t, { status: "done" }); }} approve={(id) => void tryRun(() => approveItem(sb, id))} sendBack={async (id) => { const note = await askText("What should change?", { ok: "Send back" }); if (note !== null) await tryRun(() => sendBack(sb, id, note)); }} /> : null}
+      <section aria-label="Brief" className="flex min-w-0 flex-col gap-2">
+        <h2 className="text-[15px] font-semibold text-ink">Brief</h2>
+        {full ? (
+          <DocEditor
+            docKey={plan.id}
+            value={full.doc ?? (plan.brief ? (docFromText(plan.brief) as DocJson) : null)}
+            onSave={(doc, text) => tryRun(() => savePlan(sb, plan.id, { doc, brief: text.slice(0, BRIEF_MAX) }))}
+            people={peopleOf(people)}
+            cards={cards}
+            onOpenCard={openCard}
+            onMakeTask={makeTask}
+            placeholder="Who it's for, the one thing they should do, the offer, the dates. Type / for blocks."
+          />
+        ) : (
+          <Loading />
+        )}
+      </section>
+    </>
+  );
+
+  const body: Record<PlanTab, React.ReactNode> = {
+    overview,
+    tasks:
+      views.data && view ? (
+        <div className="flex min-w-0 flex-col gap-3">
+          <ViewTabs sb={sb} ws={ws.id} scope="plan_tasks" plan={planId} views={views.data} current={view.id} onPick={setViewId} />
+          <DbView<TaskRow>
+            rows={tasks.filter((t) => t.parent_id === null)}
+            columns={columns}
+            kind={view.kind}
+            config={config}
+            onConfig={setConfig}
+            onOpen={(r) => openTask(r.id)}
+            onMove={(r, to) => actions.move(r, to, config.group)}
+            onAdd={(text, group) => void actions.add(planId, text, config.group === "status" && group ? { status: group as TaskRow["status"] } : {})}
+            dateKey="due"
+            me={me}
+            empty="No tasks yet."
+          />
+        </div>
+      ) : (
+        <Loading />
+      ),
+    pieces: (
+      <div className="flex min-w-0 flex-col gap-3">
+        <PlanTable items={items} open={open} setItem={setItem} remove={(i) => void run(() => sb.from("campaign_items").delete().eq("id", i.id))} people={people} setApprover={(i, who) => void tryRun(() => setApprover(sb, i.id, who))} />
+        <AddPiece add={(kind, title) => run(() => sb.from("campaign_items").insert({ plan_id: plan.id, workspace_id: ws.id, kind, app: APP_OF[kind], title, made_by: "person", position: items.length }))} />
+      </div>
+    ),
+    calendar: <PlanCalendar plan={plan} items={items} open={open} />,
+    docs: <Docs sb={sb} ws={ws.id} plan={planId} docId={props.docId ?? ""} me={me} team={people} cards={cards} open={(id) => navigate("campaigns", id ? `${planId}/doc/${id}` : `${planId}/docs`)} onOpenCard={openCard} onMakeTask={makeTask} />,
+    results: (
+      <>
+        <Summary plan={plan} items={items} signups={signups.total} />
+        <Results plan={plan} signups={signups} />
+      </>
+    ),
+    activity: (
+      <div className="flex min-w-0 flex-col gap-8">
+        <section aria-label="Comments" className="flex min-w-0 flex-col gap-3">
+          <h2 className="text-[15px] font-semibold text-ink">Comments</h2>
+          <Comments sb={sb} ws={ws.id} plan={planId} target="plan" targetId={planId} me={me} team={people} onTia={(text) => void tia.t.ask(text)} />
+        </section>
+        <section aria-label="Changes" className="flex min-w-0 flex-col gap-2">
+          <h2 className="text-[15px] font-semibold text-ink">Changes</h2>
+          <ActivityFeed sb={sb} ws={ws.id} plan={planId} team={people} />
+        </section>
+      </div>
+    ),
+  };
+  const TAB_LABEL: Record<PlanTab, string> = { overview: "Overview", tasks: "Tasks", pieces: "Pieces", calendar: "Calendar", docs: "Docs", results: "Results", activity: "Activity" };
+  const TAB_COUNT: Partial<Record<PlanTab, number | undefined>> = { tasks: counts?.open_tasks || undefined, pieces: counts?.items || undefined, docs: counts?.docs || undefined, activity: counts?.comments || undefined };
 
   return (
     <div className="flex h-full min-h-0 flex-col lg:flex-row">
@@ -123,54 +260,99 @@ export function CampaignPage(props: ViewProps & { planId: string }) {
           badge={plan.made_by === "tia" ? <AiTag /> : null}
           actions={
             <>
-              <Button variant={editing ? "primary" : "ghost"} size="sm" onClick={() => setEditing(!editing)}>
-                {editing ? "Done" : "Edit"}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={async () => {
-                  if (!(await askConfirm(`Delete ${plan.name}?`, { body: "Its emails, posts and drafts stay in their apps.", ok: "Delete", danger: true }))) return;
-                  await run(() => sb.from("campaign_plans").delete().eq("id", plan.id));
-                  navigate("campaigns");
-                }}
-              >
-                Delete
-              </Button>
+              <IconButton label={full?.starred ? "Unstar" : "Star"} aria-pressed={!!full?.starred} onClick={() => void tryRun(() => starPlan(sb, planId, !full?.starred))} className={full?.starred ? "text-amber" : ""}>
+                <Star size={15} />
+              </IconButton>
+              <MoreMenu
+                label="Campaign options"
+                items={[
+                  { label: "Save as template", run: () => void saveAsTemplate() },
+                  { label: "Delete", danger: true, run: () => void remove() },
+                ]}
+              />
             </>
           }
         >
-          <div className="mx-auto flex max-w-[880px] min-w-0 flex-col gap-8 pb-16">
+          <div className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-6 pb-16">
             <ErrorNote message={error} onClose={() => setError("")} />
-            {editing ? (
-              <>
-                <Props plan={plan} signups={signups.total} setPlan={setPlan} />
-                <Brief plan={plan} setPlan={setPlan} />
-              </>
-            ) : (
-              <>
-                <Summary plan={plan} items={items} signups={signups.total} />
-                <NeedsYou items={items} open={open} social={() => navigate("social")} approve={approve} change={(i) => handTia(tia, `Change "${i.title}": `)} write={(i) => void tia.t.ask(`Write "${i.title}".`)} schedule={() => void tia.t.ask("Schedule every piece that's ready.")} busy={!!tia.t.busy} />
-              </>
-            )}
-            <section className="flex min-w-0 flex-col gap-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h2 className="text-[15px] font-semibold text-ink">Plan</h2>
-                <span className="text-[13px] text-faint tabular-nums">{items.length}</span>
-                <span className="flex-1" />
-                <Segmented size="sm" label="View" value={view} onChange={setView} options={[{ value: "table", label: "Table" }, { value: "calendar", label: "Calendar" }]} />
-              </div>
-              {view === "calendar" ? <PlanCalendar plan={plan} items={items} open={open} /> : editing ? <PlanTable items={items} open={open} setItem={setItem} remove={(i) => void run(() => sb.from("campaign_items").delete().eq("id", i.id))} /> : <PlanList items={items} open={open} />}
-              {editing ? <AddPiece add={(kind, title) => run(() => sb.from("campaign_items").insert({ plan_id: plan.id, workspace_id: ws.id, kind, app: APP_OF[kind], title, made_by: "person", position: items.length }))} /> : null}
-            </section>
-            {editing ? null : <About plan={plan} />}
-            <Tasks tasks={tasks} toggle={(t, done) => void run(() => sb.from("campaign_tasks").update({ done }).eq("id", t.id))} add={(text) => run(() => sb.from("campaign_tasks").insert({ plan_id: plan.id, workspace_id: ws.id, text, position: tasks.length }))} remove={(t) => void run(() => sb.from("campaign_tasks").delete().eq("id", t.id))} />
-            <Results plan={plan} signups={signups} />
+            <Props plan={plan} signups={signups.total} setPlan={setPlan} people={people} />
+            <Tabs inline value={tab} onChange={go} tabs={PLAN_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: TAB_COUNT[t] }))} />
+            <div className="flex min-w-0 flex-col gap-8">{body[tab]}</div>
           </div>
         </Page>
       </div>
       <TiaPanel h={tia} navigate={navigate} title={plan.name} ideas={IDEAS} />
+      {openPeek ? <TaskPeek sb={sb} session={session} ws={ws.id} me={me} team={people} task={openPeek} siblings={tasks} pieces={cards.pieces} actions={actions} onClose={() => openTask("")} onOpenTask={openTask} onOpenPiece={(id) => openCard("piece", id)} /> : null}
     </div>
+  );
+
+  async function saveAsTemplate() {
+    const tname = (await askText("Save as template", { initial: plan.name, ok: "Save" }))?.trim();
+    if (!tname) return;
+    await tryRun(() => saveTemplate(sb, plan.id, tname));
+    toast("Saved as a template");
+  }
+  async function remove() {
+    if (!(await askConfirm(`Delete ${plan.name}?`, { body: "Its emails, posts and drafts stay in their apps.", ok: "Delete", danger: true }))) return;
+    await run(() => sb.from("campaign_plans").delete().eq("id", plan.id));
+    navigate("campaigns");
+  }
+}
+
+/** What waits on someone besides pieces to write: tasks Tia handed back, pieces to approve, late tasks. */
+function Waiting({ data, people, me, items, openTask, open, done, approve, sendBack }: { data: PageData; people: Teammate[]; me: string; items: Item[]; openTask: (id: string) => void; open: (i: Item) => void; done: (id: string) => void; approve: (id: string) => void; sendBack: (id: string) => void }) {
+  const { review, approve: toApprove, late } = data.needs;
+  if (!review.length && !toApprove.length && !late.length) return null;
+  const who = (id: string) => (id === "tia" ? "Tia" : shortName(people.find((m) => m.user_id === id)?.email ?? ""));
+  const line = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-light px-4 py-3 last:border-b-0";
+  return (
+    <section aria-label="Waiting" className="flex min-w-0 flex-col gap-3">
+      <h2 className="text-[15px] font-semibold text-ink">Waiting</h2>
+      <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+        {review.map((t) => (
+          <li key={t.id} className={line}>
+            <AiAvatar size={18} />
+            <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+              <button type="button" onClick={() => openTask(t.id)} className="text-left font-medium hover:underline">{t.text}</button>
+              {t.tia_note ? <span className="block text-[12.5px] text-muted">{t.tia_note}</span> : null}
+            </span>
+            <span className="flex shrink-0 flex-wrap gap-1.5">
+              <Button size="sm" variant="ghost" onClick={() => openTask(t.id)}>Review</Button>
+              <Button size="sm" variant="ghost" icon={<Check size={13} />} onClick={() => done(t.id)}>Done</Button>
+            </span>
+          </li>
+        ))}
+        {toApprove.map((i) => {
+          const item = items.find((x) => x.id === i.id);
+          return (
+            <li key={i.id} className={line}>
+              <span className="shrink-0 text-muted">{KIND_ICON[i.kind]}</span>
+              <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+                {item && pieceTarget(item) ? <button type="button" onClick={() => open(item)} className="text-left font-medium hover:underline">{i.title}</button> : <span className="font-medium">{i.title}</span>}
+                <span className="block text-[12.5px] text-muted">{i.approver === me ? "Needs your approval" : `Waiting on ${who(i.approver)}`}</span>
+              </span>
+              {i.approver === me ? (
+                <span className="flex shrink-0 flex-wrap gap-1.5">
+                  <Button size="sm" variant="ghost" onClick={() => sendBack(i.id)}>Send back</Button>
+                  <Button size="sm" variant="ghost" icon={<Check size={13} />} onClick={() => approve(i.id)}>Approve</Button>
+                </span>
+              ) : null}
+            </li>
+          );
+        })}
+        {late.map((t) => (
+          <li key={t.id} className={line}>
+            <span className="shrink-0 text-danger">
+              <ListIcon size={14} />
+            </span>
+            <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+              <button type="button" onClick={() => openTask(t.id)} className="text-left font-medium hover:underline">{t.text}</button>
+              <span className="block text-[12.5px] text-danger">{`Was due ${fmtDay(t.due)}${t.assignee ? `, ${who(t.assignee)}` : ""}`}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -180,7 +362,7 @@ const WAITING: ItemStatus[] = ["idea", "draft"];
 /** The campaign at a glance: where it stands toward the goal, how much is out, and what goes out next. */
 function Summary({ plan, items, signups }: { plan: Plan; items: Item[]; signups: number }) {
   const out = items.filter((i) => OUT.includes(i.status)).length;
-  const now = Date.now();
+  const [now] = useState(() => Date.now());
   const next = items.find((i) => i.goes_out && new Date(i.goes_out).getTime() >= now && !["done", "failed"].includes(i.status));
   const share = plan.goal_count ? Math.min(PERCENT, Math.round((signups / plan.goal_count) * PERCENT)) : null;
   return (
@@ -300,76 +482,6 @@ function NeedsYou({ items, open, social, approve, change, write, schedule, busy 
   );
 }
 
-/** The plan as Tia keeps it: read here, changed through Tia or with Edit. */
-function PlanList({ items, open }: { items: Item[]; open: (i: Item) => void }) {
-  if (!items.length) return <p className="text-[13px] text-muted">Nothing planned yet. Ask Tia to plan it.</p>;
-  return (
-    <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
-      <table className="w-full min-w-[460px] text-[13px]">
-        <thead>
-          <tr>
-            <Th>Name</Th>
-            <Th>Goes out</Th>
-            <Th>Status</Th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((i) => (
-            <tr key={i.id} className={pieceTarget(i) ? "cursor-pointer hover:bg-hover" : ""} onClick={() => open(i)}>
-              <Td className="py-1.5 whitespace-normal!">
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="shrink-0 text-muted">{KIND_ICON[i.kind]}</span>
-                  <span className="min-w-0 break-words text-ink">
-                    {pieceTarget(i) ? (
-                      <button type="button" onClick={(e) => { e.stopPropagation(); open(i); }} className="rounded-sm text-left hover:underline focus-visible:shadow-focus">
-                        {i.title}
-                      </button>
-                    ) : (
-                      i.title
-                    )}
-                    <span className="block text-[12px] text-muted">{`${KIND_LABEL[i.kind]} in ${APP_LABEL[i.app]}`}{i.made_by === "person" ? ", changed by hand" : ""}</span>
-                  </span>
-                </span>
-              </Td>
-              <Td className="text-muted tabular-nums">{i.goes_out ? fmtWhen(i.goes_out) : "No date"}</Td>
-              <Td>
-                <Badge tone={ITEM_TONE[i.status]}>{STATUS_LABEL[i.status]}</Badge>
-              </Td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** The brief and who and where, as text. */
-function About({ plan }: { plan: Plan }) {
-  const rows: [string, React.ReactNode][] = [
-    ["Audience", plan.audience.join(", ")],
-    ["Channels", plan.channels.join(", ")],
-    ["Link tag", plan.tag ? <code className="rounded-sm bg-paper px-1.5 py-0.5 font-mono text-[12px] break-all shadow-chip">utm_campaign={plan.tag}</code> : ""],
-  ];
-  const shown = rows.filter(([, v]) => v);
-  if (!plan.brief && !shown.length) return null;
-  return (
-    <section className="flex min-w-0 flex-col gap-3">
-      <h2 className="text-[15px] font-semibold text-ink">Brief</h2>
-      {plan.brief ? <p className="min-w-0 text-[14px] leading-relaxed break-words whitespace-pre-wrap text-body">{plan.brief}</p> : null}
-      {shown.length ? (
-        <dl className="grid min-w-0 grid-cols-[minmax(90px,120px)_minmax(0,1fr)] gap-x-4 gap-y-2 text-[13px]">
-          {shown.map(([k, v]) => (
-            <Fragment key={k}>
-              <dt className="text-muted">{k}</dt>
-              <dd className="min-w-0 break-words text-ink">{v}</dd>
-            </Fragment>
-          ))}
-        </dl>
-      ) : null}
-    </section>
-  );
-}
-
 function Prop({ icon, label, children }: { icon: React.ReactNode; label: string; children: React.ReactNode }) {
   return (
     <>
@@ -405,12 +517,15 @@ function ListField({ value, onSave, label, placeholder }: { value: string[]; onS
   );
 }
 
-function Props({ plan, signups, setPlan }: { plan: Plan; signups: number; setPlan: (p: Partial<Plan>) => void }) {
+function Props({ plan, signups, setPlan, people }: { plan: Plan; signups: number; setPlan: (p: Partial<Plan>) => void; people: Teammate[] }) {
   const [goal, setGoal] = useState(plan.goal);
   return (
     <dl className="grid min-w-0 grid-cols-[minmax(110px,140px)_minmax(0,1fr)] gap-x-4">
       <Prop icon={<ListIcon size={14} />} label="Status">
         <Select<PlanStatus> ariaLabel="Status" value={plan.status} onChange={(status) => setPlan({ status })} options={PLAN_STATUSES.map((s) => ({ value: s, label: PLAN_STATUS_LABEL[s] }))} shown={<Badge tone={STATUS_TONE[plan.status]}>{PLAN_STATUS_LABEL[plan.status]}</Badge>} down />
+      </Prop>
+      <Prop icon={<User size={14} />} label="Owner">
+        <Select<string> ariaLabel="Owner" value={plan.owner_id ?? ""} onChange={(v) => setPlan({ owner_id: v || null })} options={[{ value: "", label: "Nobody" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]} down />
       </Prop>
       <Prop icon={<CalendarIcon size={14} />} label="Dates">
         <DatePick label="Starts" value={plan.starts_on ?? ""} onChange={(v) => setPlan({ starts_on: v || null })} placeholder={plan.starts_on ? undefined : "Start"} />
@@ -435,30 +550,7 @@ function Props({ plan, signups, setPlan }: { plan: Plan; signups: number; setPla
   );
 }
 
-function Brief({ plan, setPlan }: { plan: Plan; setPlan: (p: Partial<Plan>) => void }) {
-  const [text, setText] = useState(plan.brief);
-  const [was, setWas] = useState(plan.brief);
-  if (was !== plan.brief) {
-    setWas(plan.brief);
-    setText(plan.brief);
-  }
-  return (
-    <section className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-[15px] font-semibold text-ink">Brief</h2>
-      <textarea
-        aria-label="Brief"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => text !== plan.brief && setPlan({ brief: text })}
-        rows={Math.max(MIN_BRIEF_ROWS, text.split("\n").length + 1)}
-        placeholder="Who it's for, the one thing they should do, the offer, the dates, the tone"
-        className="min-w-0 resize-y rounded-lg bg-transparent px-0 py-1 text-[14px] leading-relaxed text-body outline-none placeholder:text-faint hover:bg-hover/40 focus:bg-paper focus:px-3"
-      />
-    </section>
-  );
-}
-
-function PlanTable({ items, open, setItem, remove }: { items: Item[]; open: (i: Item) => void; setItem: (i: Item, p: Partial<Item>) => void; remove: (i: Item) => void }) {
+function PlanTable({ items, open, setItem, remove, people, setApprover }: { items: Item[]; open: (i: Item) => void; setItem: (i: Item, p: Partial<Item>) => void; remove: (i: Item) => void; people: Teammate[]; setApprover: (i: Item, who: string | null) => void }) {
   if (!items.length) return <p className="text-[13px] text-muted">Nothing planned yet. Ask Tia, or add a piece.</p>;
   return (
     <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
@@ -469,6 +561,7 @@ function PlanTable({ items, open, setItem, remove }: { items: Item[]; open: (i: 
             <Th className="hidden xl:table-cell">App</Th>
             <Th>Goes out</Th>
             <Th>Status</Th>
+            <Th>Approver</Th>
             <Th className="hidden xl:table-cell">Made by</Th>
             <Th className="w-10">
               <span className="sr-only">Remove</span>
@@ -493,6 +586,16 @@ function PlanTable({ items, open, setItem, remove }: { items: Item[]; open: (i: 
               </Td>
               <Td>
                 <Select<ItemStatus> ariaLabel="Status" value={i.status} onChange={(status) => setItem(i, { status })} options={(Object.keys(STATUS_LABEL) as ItemStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} shown={<Badge tone={ITEM_TONE[i.status]}>{STATUS_LABEL[i.status]}</Badge>} down />
+              </Td>
+              <Td>
+                <Select<string>
+                  ariaLabel="Approver"
+                  value={i.approver ?? ""}
+                  onChange={(v) => setApprover(i, v || null)}
+                  options={[{ value: "", label: "Nobody" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]}
+                  shown={i.approver ? <span className="inline-flex items-center gap-1.5">{shortName(people.find((m) => m.user_id === i.approver)?.email ?? "")}{i.approved_at ? <Check size={12} /> : null}</span> : <span className="text-faint">Nobody</span>}
+                  down
+                />
               </Td>
               <Td className="hidden xl:table-cell">{i.made_by === "tia" ? <AiTag /> : <span className="text-muted">Person</span>}</Td>
               <Td>
@@ -597,38 +700,6 @@ function AddPiece({ add }: { add: (kind: ItemKind, title: string) => Promise<voi
         Add
       </Button>
     </form>
-  );
-}
-
-function Tasks({ tasks, toggle, add, remove }: { tasks: Task[]; toggle: (t: Task, done: boolean) => void; add: (text: string) => Promise<void>; remove: (t: Task) => void }) {
-  const [text, setText] = useState("");
-  return (
-    <section className="flex min-w-0 flex-col gap-2">
-      <h2 className="text-[15px] font-semibold text-ink">Tasks</h2>
-      <ul className="flex min-w-0 flex-col">
-        {tasks.map((t) => (
-          <li key={t.id} className="group flex min-w-0 items-center gap-2 border-b border-line py-1.5">
-            <Checkbox on={t.done} onChange={(v) => toggle(t, v)} label={t.text} />
-            <span className={`min-w-0 flex-1 text-[13.5px] break-words ${t.done ? "text-muted line-through" : "text-ink"}`}>{t.text}</span>
-            {t.who ? <span className="text-[12px] text-muted">{t.who}</span> : null}
-            {t.due ? <span className="text-[12px] text-muted">{fmtDay(t.due)}</span> : null}
-            <IconButton label={`Remove ${t.text}`} onClick={() => remove(t)} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
-              <Trash size={14} />
-            </IconButton>
-          </li>
-        ))}
-      </ul>
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!text.trim()) return;
-          await add(text.trim());
-          setText("");
-        }}
-      >
-        <Input aria-label="New task" value={text} onChange={(e) => setText(e.target.value)} placeholder="Add a task" className="h-8 w-full" />
-      </form>
-    </section>
   );
 }
 

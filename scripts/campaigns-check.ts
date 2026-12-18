@@ -167,7 +167,7 @@ await page.evaluate(([k, v]) => localStorage.setItem(k, v), [st.storageKey, JSON
 const shot = async (name: string) => (SHOTS ? void (await page.screenshot({ path: join(SHOTS, `${name}.png`) })) : undefined);
 /** No button or text runs past the right edge of its card. A box that scrolls sideways on its own is fine. */
 const spills = () =>
-  page.evaluate(() =>
+  page.evaluate((cut) =>
     [...document.querySelectorAll("main button, main a, main h1, main h2, main h3, main span, main label, aside button, aside span")]
       .filter((el) => {
         if (el.closest(".overflow-x-auto")) return false;
@@ -175,7 +175,8 @@ const spills = () =>
         const box = el.closest("section, [class*=rounded]")?.getBoundingClientRect();
         return r.width > 0 && box && r.right > box.right + 1;
       })
-      .map((el) => (el.textContent ?? "").slice(0, SNIPPET)),
+      .map((el) => (el.textContent ?? "").slice(0, cut)),
+    SNIPPET,
   );
 /** Opens a Campaigns page, or any page when `path` starts with a slash. */
 const open = async (waitFor: string, path = "") => {
@@ -249,20 +250,20 @@ try {
     check((await page.getByText("Planning").count()) > 0, "the table shows the status");
     check((await page.getByText(" of 300", { exact: true }).count()) > 0 && (await page.getByRole("progressbar", { name: "Toward the goal" }).count()) > 0, "the table shows the way toward the goal");
     check((await page.getByRole("button", { name: "Open in Social" }).count()) > 0, "Needs you sends social drafts to Social");
-    check((await page.getByText("4 wait for you").count()) === 1, "the campaign says what waits for you");
+    check((await page.getByRole("tablist", { name: "Views" }).count()) === 1, "the home has saved views");
+    check((await page.getByRole("button", { name: "All tasks" }).count()) === 1, "the home opens All tasks");
   });
 
   await everyView(
     "campaign",
     "Needs you",
     async () => {
-      check((await page.getByText("Newsletter subscribers, Trial sign-ups").count()) > 0, "the audience shows as text");
-      check((await page.getByText("X thread, 5 posts").count()) > 0, "the plan lists the pieces");
-      check((await page.getByText("Book the speaker").count()) > 0, "the tasks show");
+      check((await page.locator('input[value="Newsletter subscribers, Trial sign-ups"]').count()) + (await page.getByText("Newsletter subscribers, Trial sign-ups").count()) > 0, "the audience shows as text");
+      check((await page.getByRole("tab", { name: /Pieces/ }).count()) === 1 && (await page.getByRole("tab", { name: /Activity/ }).count()) === 1, "the campaign has its tabs");
       check((await page.getByText(`of 300 sign-ups`).count()) > 0, "the summary counts tagged fills against the goal");
       check((await page.getByRole("button", { name: "Approve all 4" }).count()) === 1, "Needs you holds the 4 drafts");
       check((await page.getByRole("button", { name: "Open in Social" }).count()) === 1, "a social draft can be opened in Social");
-      check((await page.getByRole("button", { name: "Goes out" }).count()) + (await page.getByRole("textbox", { name: "Brief" }).count()) === 0, "no editing controls until Edit");
+      check((await page.locator(".doc-editor").count()) > 0, "the brief is a doc");
       check((await page.getByRole("link", { name: /LinkedIn announcement/ }).count()) > 0, "Tia's reply shows what she made as a link");
     },
     plan,
@@ -277,17 +278,43 @@ try {
   await page.getByRole("button", { name: "Approve all 3" }).waitFor({ timeout: PAGE_WAIT_MS });
   const approved = (await q(`select count(*)::int n from campaign_items where plan_id = $1 and status = 'ready'`, [plan]))[0].n as number;
   check(approved === 2, "Approve marks the piece ready");
-  await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByRole("button", { name: "Pick a day" }).or(page.getByRole("button", { name: "Goes out" })).first().waitFor({ timeout: PAGE_WAIT_MS });
-  check((await page.getByRole("textbox", { name: "Brief" }).count()) === 1, "Edit opens the fields");
-  await shot("campaign-edit-light-1440");
-  await page.getByRole("button", { name: "Done", exact: true }).click();
-  await page.getByRole("radio", { name: "Calendar" }).or(page.getByRole("button", { name: "Calendar" })).first().click();
+  await page.getByRole("tab", { name: /Tasks/ }).click();
+  await page.getByText("Book the speaker").first().waitFor({ timeout: PAGE_WAIT_MS });
+  check((await page.getByText("Approve the invite email").count()) > 0, "the Tasks tab lists the tasks");
+  await shot("campaign-tasks-light-1440");
+  await page.getByText("Approve the invite email").first().click();
+  await tried(() => page.getByRole("dialog").getByRole("region", { name: "Comments" }).first().waitFor({ timeout: PAGE_WAIT_MS }), "a task opens in a peek");
+  check(page.url().includes("/task/"), "the peek has its own address");
+  await shot("task-peek-light-1440");
+  await page.keyboard.press("Escape");
+  await page.getByRole("tab", { name: /Docs/ }).click();
+  await page.waitForTimeout(SETTLE_MS);
+  check(errors.length === 0, `the Docs tab has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
+  await shot("campaign-docs-light-1440");
+  await page.getByRole("tab", { name: /Pieces/ }).click();
+  await page.waitForTimeout(SETTLE_MS);
+  check((await page.getByText("X thread, 5 posts").count()) > 0, "the Pieces tab lists the pieces");
+  await shot("campaign-pieces-light-1440");
+  await page.getByRole("tab", { name: /Calendar/ }).click();
   await page.waitForTimeout(SETTLE_MS);
   check((await page.getByRole("button", { name: /Which emails bring in leads/ }).count()) > 0, "the calendar shows the pieces on their days");
   check(errors.length === 0, `the calendar has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
   await shot("calendar-light-1440");
+  await page.getByRole("tab", { name: /Overview/ }).click();
+  await page.waitForTimeout(SETTLE_MS);
+  await page.getByRole("button", { name: /^Alerts/ }).click();
+  await page.waitForTimeout(SETTLE_MS);
+  check(errors.length === 0, `the alerts bell opens without errors${errors.length ? `: ${errors[0]}` : ""}`);
+  await shot("alerts-light-1440");
+  await page.keyboard.press("Escape");
+  await everyView("all-tasks", "My tasks", async () => {
+    await page.getByRole("tablist", { name: "Views" }).getByRole("tab", { name: "All tasks" }).click();
+    await tried(() => page.getByText("Approve the invite email").first().waitFor({ timeout: PAGE_WAIT_MS }), "the All tasks view lists every task");
+  }, "tasks");
 
+  await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
+  await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
+  await open("Needs you", plan);
   await page.getByRole("link", { name: /LinkedIn announcement/ }).first().click();
   await page.getByText("Connect your social accounts in Social › Accounts").first().waitFor({ timeout: PAGE_WAIT_MS });
   check((await page.getByRole("button", { name: "Connect accounts" }).count()) === 1, "the social piece offers Connect accounts");

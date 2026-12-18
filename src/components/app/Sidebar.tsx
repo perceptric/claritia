@@ -194,6 +194,8 @@ export type SidebarProps = {
   onPreload?: (r: Route) => void;
   create: CreateItem[];
   start?: React.ReactNode;
+  /** The alerts bell, beside the theme switch. */
+  bell?: React.ReactNode;
 };
 
 export function Sidebar(p: SidebarProps) {
@@ -296,6 +298,7 @@ export function Sidebar(p: SidebarProps) {
           <Avatar label={p.email} size={28} />
         </span>
         <span className={`flex-1 ${md("md:hidden")}`} />
+        {p.bell}
         <button type="button" aria-label={p.theme === "dark" ? "Light mode" : "Dark mode"} title={p.theme === "dark" ? "Light mode" : "Dark mode"} onClick={p.onTheme} className="press rounded-full p-2 text-muted hover:bg-hover hover:text-ink">
           {p.theme === "dark" ? <Sun size={15} /> : <Moon size={15} />}
         </button>

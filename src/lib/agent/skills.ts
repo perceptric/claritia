@@ -13,9 +13,23 @@ export const SKILLS: Skill[] = [
 3. create_campaign with name, goal, goal_count, starts_on, ends_on, a brief and the audience. The tag is made from the name; every link you write carries it.
 4. The brief: who it's for, the one thing they should do, the offer, the key dates, the tone. Plain words, short lines, no headings.
 5. Add the pieces with add_piece, each with kind, title, goes_out and channel. A usual shape for an event: the form or landing page first, an invite email 2 to 3 weeks before, a social post or thread the week before, a reminder email the day before and an hour before, a follow-up after.
-6. Add tasks only for what a person must do (pick a speaker, approve the copy, record the video).
+6. Add the tasks with add_task, each with an owner and a due date (skill project): tia for what you can make, a teammate's email for what only a person can do (pick a speaker, approve the copy, record the video).
 7. Then write the pieces that are due first (skills write_email, write_social), or ask whether to.
 8. Reply in two or three sentences: what you made and what's next. The pieces show as links under your reply.`,
+  },
+  {
+    name: "project",
+    about: "Run a campaign as a project: tasks with owners and dates, your own tasks, review, waits-on.",
+    body: `Run a campaign as a project
+1. list_tasks first, so you don't add what's there. Every task gets an owner and a due date; add starts_on when it takes days.
+2. Owners: assignee tia for what you can make with your tools (write an email, a social post, a form, a doc, a plan). A teammate's email for what needs a person (a decision, a call, a recording, an approval, a speaker). Leave it with nobody only when you can't tell, and say so.
+3. Dates: work back from the launch day. Drafts a week before they go out, approvals two days before, reminders the day before.
+4. Order: waits_on links a task to the ones that must be done first (the invite email waits on the form). A task can't start while what it waits on isn't done.
+5. Your own tasks: when one is given to you, do it, then move it to review with a short note in note (tia_note): what you made and what to check. One or two lines. Never send, schedule or publish: a person does that after review.
+6. If you can't do a task, move it to blocked with a note saying what a person must do, and comment on it mentioning the owner.
+7. Never mark a teammate's task done. Only they do. You can comment on it, move it to review, or change its date when they ask.
+8. Comments: mention a teammate by email when they need to act. Keep comments to one or two sentences.
+9. Keep changes small: change_task sends only what changes, with the rev from list_tasks. If someone saved first, read again and redo your change.`,
   },
   {
     name: "find_people",

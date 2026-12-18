@@ -246,9 +246,20 @@ All pinned to exact versions like the rest. If the drag handle or unique ID is n
 | Libraries | $0 | $0 |
 | Server and database (more rows, a little more CPU on the same OVH box) | $0 | $0 |
 | Live editing (N7, on the relay that already runs) | $0 | $0 |
-| Alert emails (through the existing sending) | about $0 | about $1 |
+| Alert emails (through the existing sending, one email per person every 15 minutes at most) | about $0 | $1 to $10 |
 | Tia doing assigned tasks (about 20 a team a month, about 25k tokens in and 5k out each, Sonnet 5.5 at $2 and $10 per million, "check") | about $100 | about $1,000 |
-| Tia's daily check (one short call per running campaign a day, about 3k in and 300 out) | about $15 | about $150 |
-| **Total added** | **about $115** | **about $1,150** |
+| Tia's daily check (built with no model call: late alerts and one "Late:" comment) | $0 | $0 |
+| **Total added** | **about $100** | **about $1,000 to $1,010** |
 
 Tia's work goes through the step cache, so a task she already did doesn't call the model again.
+
+## What was built (N1 to N6)
+
+- N1: migration 219 (`supabase/migrations/219_campaign_projects.sql`) and `tests/pg/campaignProjects.pg.ts`.
+- N2: the views kit in `src/components/app/db` (table, board, timeline, calendar, toolbar, filters, sort, group, properties) and `src/lib/db/viewQuery.ts`, `src/lib/rank.ts`.
+- N3: the Campaigns home as a database with saved views, All tasks, Templates, the task peek.
+- N4: the campaign page with properties and tabs Overview, Tasks, Pieces, Calendar, Docs, Results and Activity; the Tiptap editor in `src/components/app/editor`.
+- N5: task status, assignee, dates, priority, labels, subtasks, waits on; approvals with an approver; comments and mentions; the alerts bell; templates.
+- N6: Tia's task tools and the `project` skill; the `campaign_task_tia` job, which asks the app to run Tia through `/api/campaigns/tasks/run` (the worker image can't run Tia's tools); `alerts_email` every 15 minutes; `campaign_daily` at 7:40 in the workspace's time zone; `scripts/campaigns-check.ts` covers the new screens.
+
+Left for later: keyboard moves in the table, dragging columns, dragging and zooming on the timeline, or-filters, links in the editor's toolbar, live editing (N7), and campaign tools in the MCP server (it has none today). An alert email that fails to send is not tried again; the alert stays in the bell.

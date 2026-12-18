@@ -5,8 +5,56 @@ import "server-only";
 
 import type { ApiCaller } from "../apiAuth.ts";
 import { ToolError, type Tool } from "../mcpProtocol.ts";
-import { addItem, addNote, addTask, createPlan, findItem, findPlan, getPlan, listNotes, listPlans, removeItem, removeNote, updateItem, updatePlan, updateTask } from "../campaigns/server.ts";
-import { cleanNoteText, KIND_LABEL, NOTE_KINDS, PLAN_STATUSES, ITEM_KINDS, ITEM_STATUSES, type Item, type NoteKind, type Plan } from "../campaigns/shape.ts";
+import {
+  addComment,
+  addDoc,
+  addItem,
+  addNote,
+  addTask,
+  changeTask,
+  createPlan,
+  findItem,
+  findPlan,
+  getDoc,
+  getPlan,
+  listDocs,
+  listNotes,
+  listPlans,
+  listTasks,
+  listTemplates,
+  moveTask,
+  removeItem,
+  removeNote,
+  saveDoc,
+  saveView,
+  startFromTemplate,
+  teamOf,
+  updateItem,
+  updatePlan,
+  updateTask,
+  type TaskRec,
+} from "../campaigns/server.ts";
+import {
+  cleanNoteText,
+  KIND_LABEL,
+  NOTE_KINDS,
+  PLAN_STATUSES,
+  PRIORITIES,
+  ITEM_KINDS,
+  ITEM_STATUSES,
+  TASK_STATUSES,
+  TASK_STATUS_LABEL,
+  VIEW_KINDS,
+  type DocJson,
+  type Item,
+  type NoteKind,
+  type Plan,
+  type TaskRow,
+  type ViewConfig,
+  type ViewScope,
+} from "../campaigns/shape.ts";
+import { appendToDoc, docToText, textToDoc } from "../campaigns/project.ts";
+import { dbError } from "../errors.ts";
 import { UserError } from "../errors.ts";
 import { skillOf, SKILLS } from "./skills.ts";
 import { suiteCall, suiteKey, SUITE_CONNECT, SUITE_LABEL, type SuiteApp, type SuiteResult } from "./suite.ts";
@@ -15,6 +63,8 @@ export type Made = { verb: "Made" | "Changed" | "Saved"; kind: string; name: str
 const planHref = (p: Pick<Plan, "id">) => `/campaigns/${p.id}`;
 const itemHref = (i: Pick<Item, "id" | "plan_id">) => `/campaigns/${i.plan_id}/piece/${i.id}`;
 const madeItem = (verb: Made["verb"], i: Item): Made => ({ verb, kind: KIND_LABEL[i.kind], name: i.title, href: itemHref(i) });
+const taskHref = (t: Pick<TaskRec, "id" | "plan_id">) => `/campaigns/${t.plan_id}/task/${t.id}`;
+const madeTask = (verb: Made["verb"], t: Pick<TaskRec, "id" | "plan_id" | "text">): Made => ({ verb, kind: "Task", name: t.text, href: taskHref(t) });
 const DAY_MS = 86_400_000;
 const WEEK = 7;
 const DEFAULT_DAYS = 30;
@@ -42,6 +92,269 @@ const guard = async <T>(f: () => Promise<T>): Promise<T> => {
 const planLine = (p: { name: string; status: string; starts_on: string | null; ends_on: string | null; goal: string; goal_count: number | null; tag: string; id: string }) =>
   `${p.name} (${p.status}${p.starts_on ? `, ${p.starts_on} to ${p.ends_on ?? "?"}` : ""}${p.goal ? `, goal: ${p.goal}${p.goal_count ? ` ${p.goal_count}` : ""}` : ""}, tag ${p.tag || "none"}) ${p.id}`;
 const itemLine = (i: Item) => `- ${KIND_LABEL[i.kind]}: ${i.title} [${i.status}${i.goes_out ? `, ${i.goes_out.slice(0, MINUTE_CHARS).replace("T", " ")}` : ""}${i.channel ? `, ${i.channel}` : ""}${i.app !== "claritia" ? `, in ${SUITE_LABEL[i.app as SuiteApp]}` : ""}${i.made_by === "person" ? ", changed by a person" : ""}] ${i.id}`;
+
+// Campaigns as projects (docs/campaigns-notion-plan.md N6): tasks with owners, dates and statuses, comments, docs,
+// views and templates. Tia's changes carry no signed-in user, so the activity shows them as hers.
+
+const TASK_LINES = 80;
+const DOC_CHARS = 20_000;
+const BRIEF_MAX = 20_000;
+const taskProps = {
+  text: { type: "string", description: "What the task is, short." },
+  status: { type: "string", enum: [...TASK_STATUSES] },
+  assignee: { type: "string", description: "tia (you), a teammate's email, or none." },
+  due: { type: "string", description: "YYYY-MM-DD" },
+  starts_on: { type: "string", description: "YYYY-MM-DD" },
+  priority: { type: "string", enum: PRIORITIES.filter(Boolean), description: "Leave out for none." },
+  labels: { type: "array", items: { type: "string" } },
+  piece: { type: "string", description: "The id of the piece it's for, from get_campaign." },
+  waits_on: { type: "array", items: { type: "string" }, description: "Ids of tasks in the same campaign that must be done first." },
+};
+
+/** "ana@acme.com" for a teammate's id, "you" for Tia, "nobody" for none. */
+const whoLine = (assignee: string, team: Map<string, string>) => {
+  if (assignee === "tia") return "you";
+  return assignee ? (team.get(assignee) ?? "a teammate") : "nobody";
+};
+const taskLine = (t: TaskRow, team: Map<string, string>, withPlan: boolean) =>
+  `- [${TASK_STATUS_LABEL[t.status]}] ${t.text} · ${whoLine(t.assignee, team)}${t.due ? ` · due ${t.due}` : ""}${t.priority ? ` · ${t.priority}` : ""}${t.labels.length ? ` · ${t.labels.join(", ")}` : ""}${t.waits_on.length ? ` · waits on ${t.waits_on.length}` : ""}${withPlan ? ` · ${t.plan_name}` : ""}${t.tia_note ? ` · note: ${t.tia_note.slice(0, 120)}` : ""} ${t.id} rev ${t.rev}`;
+
+/** A task in get_campaign: "- [To do] Write the invite (you), due 2027-01-05 <id>". */
+const getTaskLine = (t: TaskRec) => `- [${TASK_STATUS_LABEL[t.status]}] ${t.text}${t.assignee === "tia" ? " (you)" : ""}${t.who ? ` (${t.who})` : ""}${t.due ? `, due ${t.due}` : ""} ${t.id}`;
+
+const conflictLine = "Someone changed this task since you read it. Call list_tasks, then try again with the new rev.";
+const COMMENT_ON = { campaign: "plan", task: "task", piece: "item", doc: "doc" } as const;
+const VIEW_WHERE: Record<string, ViewScope> = { home: "home", tasks: "tasks", campaign_tasks: "plan_tasks", campaign_pieces: "plan_items" };
+
+/** Save the brief's document and its plain-text copy; with `rev`, only if nobody saved since (false when someone did). */
+async function saveBrief(ctx: ApiCaller, planId: string, doc: DocJson, rev?: number): Promise<boolean> {
+  const brief = docToText(doc).slice(0, BRIEF_MAX);
+  const base = ctx.sb.from("campaign_plans").update({ doc, brief }).eq("id", planId).eq("workspace_id", ctx.workspaceId);
+  const { data, error } = await (rev === undefined ? base : base.eq("rev", rev)).select("id");
+  if (error) throw dbError(error);
+  return (data ?? []).length > 0;
+}
+async function briefDoc(ctx: ApiCaller, planId: string): Promise<{ doc: DocJson | null; rev: number }> {
+  const { data, error } = await ctx.sb.from("campaign_plans").select("doc, rev").eq("id", planId).eq("workspace_id", ctx.workspaceId).maybeSingle();
+  if (error) throw dbError(error);
+  const r = data as { doc: DocJson | null; rev: number } | null;
+  return { doc: r?.doc ?? null, rev: r?.rev ?? 0 };
+}
+
+const projectTools: Tool<ApiCaller>[] = [
+  {
+    name: "list_tasks",
+    title: "List tasks",
+    description: "Tasks of one campaign, or of every campaign, with status, owner, dates, priority, labels, your notes, ids and rev. Filter by assignee (tia, an email) or status.",
+    inputSchema: {
+      type: "object",
+      properties: { campaign: { type: "string", description: "Leave out for every campaign." }, assignee: { type: "string" }, status: { type: "string", enum: [...TASK_STATUSES] } },
+    },
+    readOnly: true,
+    run: (ctx, a) =>
+      guard(async () => {
+        const plan = text(a.campaign) ? await findPlan(ctx.sb, ctx.workspaceId, a.campaign) : null;
+        const [rows, people] = await Promise.all([listTasks(ctx.sb, ctx.workspaceId, plan?.id), teamOf(ctx.sb, ctx.workspaceId)]);
+        const team = new Map(people.map((m) => [m.id, m.email]));
+        const who = text(a.assignee).toLowerCase();
+        const byEmail = people.find((m) => m.email.toLowerCase() === who)?.id;
+        const picked = rows.filter((t) => (!who || t.assignee === (byEmail ?? who)) && (!text(a.status) || t.status === text(a.status)));
+        if (!picked.length) return { text: "No tasks match.", data: { tasks: [] } };
+        return { text: picked.slice(0, TASK_LINES).map((t) => taskLine(t, team, !plan)).join("\n"), data: { tasks: picked } };
+      }),
+  },
+  {
+    name: "add_task",
+    title: "Add a task",
+    description: "Add a task to a campaign with its owner (tia for one you'll do, or a teammate's email), dates, priority, labels, the piece it's for and what it waits on. A task you give yourself runs on its own. Read the project skill first.",
+    inputSchema: { type: "object", properties: { campaign: { type: "string" }, ...taskProps, parent: { type: "string", description: "The id of the task this is a subtask of." } }, required: ["campaign", "text"] },
+    run: (ctx, a) =>
+      guard(async () => {
+        const p = await findPlan(ctx.sb, ctx.workspaceId, a.campaign);
+        const t = await addTask(ctx.sb, ctx.workspaceId, p.id, { ...args(a), item_id: a.piece, parent_id: a.parent }, "tia");
+        return { text: `Added task: ${t.text} (${TASK_STATUS_LABEL[t.status]}). ${t.id}`, data: { task: t, made: [madeTask("Made", t)] } };
+      }),
+  },
+  {
+    name: "change_task",
+    title: "Change a task",
+    description: "Change a task's text, status, owner, dates, priority, labels, piece or what it waits on. Send only what changes, with the rev from list_tasks. Never mark a teammate's task done: move it to review.",
+    inputSchema: { type: "object", properties: { task: { type: "string" }, rev: { type: "number" }, ...taskProps, note: { type: "string", description: "Your short note on the task for the team." } }, required: ["task"] },
+    run: (ctx, a) =>
+      guard(async () => {
+        const { task, rev, piece, note, ...rest } = a;
+        const input = { ...rest, ...(piece !== undefined ? { item_id: piece } : {}), ...(note !== undefined ? { tia_note: note } : {}) };
+        const r = await changeTask(ctx.sb, ctx.workspaceId, task, input, typeof rev === "number" ? rev : undefined, "tia");
+        if (r.conflict) throw new ToolError(conflictLine);
+        return { text: `Changed ${r.row.text} (${TASK_STATUS_LABEL[r.row.status]}, rev ${r.row.rev}).`, data: { task: r.row, made: [madeTask("Changed", r.row)] } };
+      }),
+  },
+  {
+    name: "move_task",
+    title: "Move a task",
+    description: "Move a task to another status (todo, doing, review, blocked, done) and/or another place in its list: after or before another task's id, or to the top.",
+    inputSchema: {
+      type: "object",
+      properties: { task: { type: "string" }, status: { type: "string", enum: [...TASK_STATUSES] }, after: { type: "string" }, before: { type: "string" }, top: { type: "boolean" }, rev: { type: "number" } },
+      required: ["task"],
+    },
+    run: (ctx, a) =>
+      guard(async () => {
+        const place = { status: a.status, after: text(a.after) || null, before: text(a.before) || null, ...(a.top === true ? { top: true } : {}) };
+        const r = await moveTask(ctx.sb, ctx.workspaceId, a.task, place, typeof a.rev === "number" ? a.rev : undefined, "tia");
+        if (r.conflict) throw new ToolError(conflictLine);
+        return { text: `Moved ${r.row.text} (${TASK_STATUS_LABEL[r.row.status]}).`, data: { task: r.row, made: [madeTask("Changed", r.row)] } };
+      }),
+  },
+  {
+    name: "check_task",
+    title: "Tick a task",
+    description: "Mark a task done or not done: a short form of move_task. Only for your own tasks or ones with no owner.",
+    inputSchema: { type: "object", properties: { task: { type: "string" }, done: { type: "boolean" } }, required: ["task", "done"] },
+    run: (ctx, a) =>
+      guard(async () => {
+        const t = await updateTask(ctx.sb, ctx.workspaceId, a.task, { status: a.done === true ? "done" : "todo" }, "tia");
+        return { text: `${t.text}: ${t.status === "done" ? "done" : "not done"}.`, data: { made: [madeTask("Changed", t)] } };
+      }),
+  },
+  {
+    name: "comment",
+    title: "Comment",
+    description: "Comment on a campaign, a task, a piece or a doc. Mention teammates by email to alert them.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        campaign: { type: "string" },
+        on: { type: "string", enum: Object.keys(COMMENT_ON) },
+        id: { type: "string", description: "The task's, piece's or doc's id. Not needed for the campaign." },
+        text: { type: "string" },
+        mention: { type: "array", items: { type: "string" }, description: "Teammates' emails." },
+      },
+      required: ["campaign", "on", "text"],
+    },
+    run: (ctx, a) =>
+      guard(async () => {
+        const p = await findPlan(ctx.sb, ctx.workspaceId, a.campaign);
+        const on = COMMENT_ON[text(a.on) as keyof typeof COMMENT_ON];
+        const c = await addComment(ctx.sb, ctx.workspaceId, { plan: p.id, target: on, target_id: a.id, text: a.text, mentions: a.mention });
+        return { text: `Commented${c.mentions.length ? ` and alerted ${c.mentions.length}` : ""}. ${c.id}` };
+      }),
+  },
+  {
+    name: "read_doc",
+    title: "Read a doc",
+    description: "Read a campaign's brief (leave doc out) or one of its docs, as plain text. Without doc it also lists the campaign's docs.",
+    inputSchema: { type: "object", properties: { campaign: { type: "string" }, doc: { type: "string", description: "The doc's id or title." } }, required: ["campaign"] },
+    readOnly: true,
+    run: (ctx, a) =>
+      guard(async () => {
+        const p = await findPlan(ctx.sb, ctx.workspaceId, a.campaign);
+        if (text(a.doc)) {
+          const d = await getDoc(ctx.sb, ctx.workspaceId, a.doc, p.id);
+          const body = (d.body || docToText(d.doc)).slice(0, DOC_CHARS);
+          return { text: `${d.title} (rev ${d.rev}) ${d.id}\n\n${body || "(empty)"}`, data: { doc: { id: d.id, title: d.title, rev: d.rev, text: body } } };
+        }
+        const [b, docs] = await Promise.all([briefDoc(ctx, p.id), listDocs(ctx.sb, ctx.workspaceId, p.id)]);
+        const brief = (b.doc ? docToText(b.doc) : p.brief).slice(0, DOC_CHARS);
+        const list = docs.length ? `\n\nDocs:\n${docs.map((d) => `- ${d.title} ${d.id}`).join("\n")}` : "\n\nNo docs yet.";
+        return { text: `Brief of ${p.name} (rev ${b.rev}):\n${brief || "(empty)"}${list}`, data: { brief, rev: b.rev, docs } };
+      }),
+  },
+  {
+    name: "edit_doc",
+    title: "Edit a doc",
+    description: "Change a campaign's brief (leave doc out) or one of its docs: replace its text, or append to the end. Plain lines; each line becomes a paragraph. Pass rev from read_doc.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        campaign: { type: "string" },
+        doc: { type: "string" },
+        mode: { type: "string", enum: ["replace", "append"] },
+        text: { type: "string" },
+        title: { type: "string", description: "A new title for a doc." },
+        rev: { type: "number" },
+      },
+      required: ["campaign", "mode"],
+    },
+    run: (ctx, a) =>
+      guard(async () => {
+        const p = await findPlan(ctx.sb, ctx.workspaceId, a.campaign);
+        const words = typeof a.text === "string" ? a.text : "";
+        const append = text(a.mode) === "append";
+        if (!text(a.doc)) {
+          if (!words.trim()) throw new ToolError("Pass text: the brief's words.");
+          const now = await briefDoc(ctx, p.id);
+          const doc = append ? appendToDoc(now.doc, words) : textToDoc(words);
+          // An append is checked against the rev it just read, so a person's save in between isn't lost.
+          const readRev = append ? now.rev : undefined;
+          const rev = typeof a.rev === "number" ? a.rev : readRev;
+          if (!(await saveBrief(ctx, p.id, doc, rev))) throw new ToolError("Someone changed the brief since you read it. Call read_doc, then try again.");
+          return { text: `${append ? "Added to" : "Rewrote"} the brief of ${p.name}.`, data: { made: [{ verb: "Changed", kind: "Brief", name: p.name, href: planHref(p) }] } };
+        }
+        const d = await getDoc(ctx.sb, ctx.workspaceId, a.doc, p.id);
+        const content = words.trim() ? { doc: append ? appendToDoc(d.doc, words) : textToDoc(words) } : {};
+        const r = await saveDoc(ctx.sb, ctx.workspaceId, d.id, { ...content, title: a.title }, typeof a.rev === "number" ? a.rev : undefined);
+        if (r.conflict) throw new ToolError("Someone changed this doc since you read it. Call read_doc, then try again.");
+        return { text: `Saved ${r.row.title} (rev ${r.row.rev}).`, data: { made: [{ verb: "Changed", kind: "Doc", name: r.row.title, href: `/campaigns/${p.id}/doc/${r.row.id}` }] } };
+      }),
+  },
+  {
+    name: "add_doc",
+    title: "Add a doc",
+    description: "Add a doc inside a campaign (meeting notes, a speaker brief, copy notes) with a title and plain text.",
+    inputSchema: { type: "object", properties: { campaign: { type: "string" }, title: { type: "string" }, text: { type: "string" } }, required: ["campaign", "title"] },
+    run: (ctx, a) =>
+      guard(async () => {
+        const p = await findPlan(ctx.sb, ctx.workspaceId, a.campaign);
+        const d = await addDoc(ctx.sb, ctx.workspaceId, p.id, { title: a.title, text: a.text }, "tia");
+        return { text: `Added doc ${d.title}. ${d.id}`, data: { doc: { id: d.id, title: d.title }, made: [{ verb: "Made", kind: "Doc", name: d.title, href: `/campaigns/${p.id}/doc/${d.id}` }] } };
+      }),
+  },
+  {
+    name: "save_view",
+    title: "Save a view",
+    description: "Save a view for the team: on the campaigns home, all tasks, or one campaign's tasks or pieces. A table, board, timeline or calendar with filters ({field, op, value}), sort ({field, dir}) and group. Pass view to change one.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        where: { type: "string", enum: Object.keys(VIEW_WHERE) },
+        campaign: { type: "string", description: "For campaign_tasks and campaign_pieces." },
+        view: { type: "string", description: "A view's id, to change it." },
+        name: { type: "string" },
+        kind: { type: "string", enum: [...VIEW_KINDS] },
+        group: { type: "string", description: "Like status, assignee or campaign." },
+        filters: { type: "array", items: { type: "object" } },
+        sort: { type: "array", items: { type: "object" } },
+      },
+    },
+    run: (ctx, a) =>
+      guard(async () => {
+        const scope = VIEW_WHERE[text(a.where)];
+        const plan = scope === "plan_tasks" || scope === "plan_items" ? (await findPlan(ctx.sb, ctx.workspaceId, a.campaign)).id : null;
+        const given = a.group !== undefined || a.filters !== undefined || a.sort !== undefined;
+        const config = { ...(text(a.group) ? { group: text(a.group) } : {}), ...(Array.isArray(a.filters) ? { filters: a.filters } : {}), ...(Array.isArray(a.sort) ? { sort: a.sort } : {}) } as ViewConfig;
+        const v = await saveView(ctx.sb, ctx.workspaceId, { id: a.view, scope, plan_id: plan, name: a.name, kind: a.kind, ...(given ? { config } : {}) });
+        return { text: `Saved the view ${v.name} (${v.kind}). ${v.id}`, data: { view: v } };
+      }),
+  },
+  {
+    name: "start_from_template",
+    title: "Start from a template",
+    description: "Start a new campaign from a saved template, with its tasks, pieces and docs laid out from a start date. Leave template out to list them.",
+    inputSchema: { type: "object", properties: { template: { type: "string" }, starts_on: { type: "string", description: "YYYY-MM-DD" }, name: { type: "string" } } },
+    run: (ctx, a) =>
+      guard(async () => {
+        if (!text(a.template)) {
+          const ts = await listTemplates(ctx.sb, ctx.workspaceId);
+          if (!ts.length) return { text: "No templates yet. A person saves one from a campaign's menu." };
+          return { text: ts.map((t) => `- ${t.name}${t.goal ? ` (goal: ${t.goal})` : ""} ${t.id}`).join("\n") };
+        }
+        const id = await startFromTemplate(ctx.sb, ctx.workspaceId, a.template, a.starts_on, a.name);
+        const p = await findPlan(ctx.sb, ctx.workspaceId, id);
+        return { text: `Made campaign ${p.name} from the template, starting ${p.starts_on}. ${p.id}`, data: { campaign: p, made: [{ verb: "Made", kind: "Campaign", name: p.name, href: planHref(p) }] } };
+      }),
+  },
+];
 
 const campaignTools: Tool<ApiCaller>[] = [
   {
@@ -71,7 +384,7 @@ const campaignTools: Tool<ApiCaller>[] = [
           f.plan.audience.length ? `For: ${f.plan.audience.join(", ")}` : "",
           f.plan.brief ? `Brief:\n${f.plan.brief}` : "No brief yet.",
           f.items.length ? `Pieces:\n${f.items.map(itemLine).join("\n")}` : "No pieces yet.",
-          f.tasks.length ? `Tasks:\n${f.tasks.map((t) => `- [${t.done ? "x" : " "}] ${t.text}${t.who ? ` (${t.who})` : ""} ${t.id}`).join("\n")}` : "",
+          f.tasks.length ? `Tasks:\n${f.tasks.map(getTaskLine).join("\n")}` : "",
           `Sign-ups: ${f.signups.total}${f.signups.by_source.length ? ` (${f.signups.by_source.map((s) => `${s.source || "direct"}${s.content ? `/${s.content}` : ""} ${s.n}`).join(", ")})` : ""}`,
         ];
         return { text: lines.filter(Boolean).join("\n\n"), data: f };
@@ -195,29 +508,7 @@ const campaignTools: Tool<ApiCaller>[] = [
         return { text: `Removed ${i.title} from the campaign.` };
       }),
   },
-  {
-    name: "add_task",
-    title: "Add a task",
-    description: "Add a task a person must do for a campaign, with who and when.",
-    inputSchema: { type: "object", properties: { campaign: { type: "string" }, text: { type: "string" }, who: { type: "string" }, due: { type: "string", description: "YYYY-MM-DD" } }, required: ["campaign", "text"] },
-    run: (ctx, a) =>
-      guard(async () => {
-        const p = await findPlan(ctx.sb, ctx.workspaceId, a.campaign);
-        const t = await addTask(ctx.sb, ctx.workspaceId, p.id, args(a));
-        return { text: `Added task: ${t.text}. ${t.id}` };
-      }),
-  },
-  {
-    name: "check_task",
-    title: "Tick a task",
-    description: "Mark a campaign task done or not done.",
-    inputSchema: { type: "object", properties: { task: { type: "string" }, done: { type: "boolean" } }, required: ["task", "done"] },
-    run: (ctx, a) =>
-      guard(async () => {
-        const t = await updateTask(ctx.sb, ctx.workspaceId, a.task, { done: a.done === true });
-        return { text: `${t.text}: ${t.done ? "done" : "not done"}.` };
-      }),
-  },
+  ...projectTools,
 ];
 
 const memoryTools: Tool<ApiCaller>[] = [

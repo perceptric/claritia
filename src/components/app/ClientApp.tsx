@@ -19,6 +19,7 @@ import { bookingOrigin, bookingUrl } from "@/lib/meetings/handles";
 import { cache, ErrorBoundary, ErrorNote, errorText, Loading, mayLeave, must, postJson, type Role, type Route, type ViewProps, type Workspace } from "./ui";
 import { ToastHost } from "./Toaster";
 import { NAV_ICONS, Sidebar, type CreateItem, type WorkspaceChoice } from "./Sidebar";
+import { AlertBell } from "./AlertBell";
 import { GetStarted } from "./GetStarted";
 import { PageLookProvider } from "./Hue";
 import { AgentBar, ASK_TIA_EVENT } from "./AgentBar";
@@ -341,6 +342,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
         workspaces={workspaces}
         onPickWorkspace={pickWorkspace}
         start={<GetStarted sb={sb} ws={ws} navigate={navigate} />}
+        bell={<AlertBell sb={sb} ws={ws.id} navigate={navigate} />}
         email={email}
         theme={theme}
         onTheme={flip}

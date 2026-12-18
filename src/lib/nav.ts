@@ -112,16 +112,42 @@ export type Tab<T extends string = string> = { value: T; label: string };
 
 
 
+export const PLAN_TABS = ["overview", "tasks", "pieces", "calendar", "docs", "results", "activity"] as const;
+export type PlanTab = (typeof PLAN_TABS)[number];
+export type CampaignsPage = {
+  page: "home" | "tasks" | "templates" | "notes" | "plan" | "piece";
+  plan: string;
+  piece: string;
+  /** A saved view's id on the home or All tasks, or "" for the first. */
+  view: string;
+  tab: PlanTab;
+  /** A task or doc open over the campaign page. */
+  task: string;
+  doc: string;
+  id: string;
+};
+const isPlanTab = (t: string): t is PlanTab => (PLAN_TABS as readonly string[]).includes(t);
+
 /**
- * Campaigns (docs/tia-campaigns-plan.md): the list (""), Tia's notes ("notes"), one campaign (<id>), and one of its
- * social or blog pieces in its editor (<id>/piece/<piece id>). Anything else opens the list.
+ * Campaigns (docs/campaigns-notion-plan.md, Addresses): the home ("", or "v/<view>"), every task ("tasks",
+ * "tasks/<view>"), templates, Tia's notes, one campaign ("<id>", "<id>/<tab>"), a task or doc over it
+ * ("<id>/task/<task>", "<id>/doc/<doc>"), and a social or blog piece in its editor ("<id>/piece/<piece>").
+ * Anything else opens the home.
  */
-export function campaignsPage(id: string): { page: "list" | "notes" | "plan" | "piece"; plan: string; piece: string; id: string } {
+export function campaignsPage(id: string): CampaignsPage {
   const [a = "", b = "", c = ""] = id.split("/");
-  if (a === "notes") return { page: "notes", plan: "", piece: "", id: "notes" };
-  if (!isUuid(a)) return { page: "list", plan: "", piece: "", id: "" };
-  if (b === "piece" && isUuid(c)) return { page: "piece", plan: a, piece: c, id: `${a}/piece/${c}` };
-  return { page: "plan", plan: a, piece: "", id: a };
+  const base: CampaignsPage = { page: "home", plan: "", piece: "", view: "", tab: "overview", task: "", doc: "", id: "" };
+  if (a === "notes") return { ...base, page: "notes", id: "notes" };
+  if (a === "templates") return { ...base, page: "templates", id: "templates" };
+  if (a === "tasks") return isUuid(b) ? { ...base, page: "tasks", view: b, id: `tasks/${b}` } : { ...base, page: "tasks", id: "tasks" };
+  if (a === "v" && isUuid(b)) return { ...base, view: b, id: `v/${b}` };
+  if (!isUuid(a)) return base;
+  const plan = { ...base, page: "plan" as const, plan: a, id: a };
+  if (b === "piece" && isUuid(c)) return { ...plan, page: "piece", piece: c, id: `${a}/piece/${c}` };
+  if (b === "task" && isUuid(c)) return { ...plan, tab: "tasks", task: c, id: `${a}/task/${c}` };
+  if (b === "doc" && isUuid(c)) return { ...plan, tab: "docs", doc: c, id: `${a}/doc/${c}` };
+  if (isPlanTab(b) && b !== "overview") return { ...plan, tab: b, id: `${a}/${b}` };
+  return plan;
 }
 
 export type SocialPageKey = "calendar" | "posts" | "inbox" | "analytics" | "accounts" | "post";

@@ -38,6 +38,7 @@ import { adsAudienceSync, adsSync } from "./jobs/ads.ts";
 import { systemLookup } from "../src/lib/email/check.ts";
 import { contactsImport, storageFromEnv } from "../src/lib/emails/fileImport.ts";
 import { exportStorageFromEnv, readerExport } from "../src/lib/emails/readerExport.ts";
+import { alertsEmailAlone, campaignDailyAlone, campaignTaskTia } from "./jobs/campaigns.ts";
 
 const log = (msg: string, extra: Record<string, unknown> = {}) => console.log(JSON.stringify({ at: new Date().toISOString(), msg, ...extra }));
 const port = Number(process.env.PORT || 8080);
@@ -107,11 +108,14 @@ const handlers = {
   text_send: textSend(rpc, { base: meetings.base, mailer: meetings.mailer, from: meetings.from }),
   invite_email: inviteSend(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
   welcome_email: welcomeSend(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from, covered: (ws) => tipsCover(pool, ws) }),
+  // Campaigns as projects (docs/campaigns-notion-plan.md N5): a task given to Tia, run by the app.
+  campaign_task_tia: campaignTaskTia(pool, { base: linkBase() }),
 };
 const stop = new AbortController();
 const worker = `intel-${hostname()}-${process.pid}`;
 // Bulk kinds that run long: one at a time per worker, so two of them never take both of the shared loops.
-const kindMax = { deliver_held: 1, contacts_import: 1, reader_export: 1 };
+// Tia's task runs wait on the app for minutes: two at a time per worker.
+const kindMax = { deliver_held: 1, contacts_import: 1, reader_export: 1, campaign_task_tia: 2 };
 const reserved = Math.max(0, Math.min(Number(process.env.URGENT_LOOPS ?? 2), loops - 1));
 
 health({ ok: true, worker, kinds: Object.keys(handlers), loops, reserved });
@@ -207,6 +211,18 @@ const tips = every("getting-started emails", 15 * 60_000, async () => {
   if (r && (r.sent || r.failed)) log("getting-started emails", r);
 });
 
+// Campaign alerts by email (docs/campaigns-notion-plan.md N5): every 15 minutes, one email per person.
+const alertMail = every("alerts_email", 15 * 60_000, async () => {
+  const r = await alertsEmailAlone(pool, rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from, log });
+  if (r && (r.sent || r.failed)) log("alerts_email", r);
+});
+
+// Tia's daily check on running campaigns (N6): looks every hour, runs at 7:40 in each workspace's time zone.
+const daily = every("campaign_daily", 60 * 60_000, async () => {
+  const r = await campaignDailyAlone(pool, rpc);
+  if (r && (r.alerts || r.comments)) log("campaign_daily", r);
+});
+
 const shutdown = async (sig: string) => {
   log("stopping", { sig });
   stop.abort();
@@ -215,6 +231,8 @@ const shutdown = async (sig: string) => {
   clearInterval(moves);
   clearInterval(tips);
   clearInterval(tracking);
+  clearInterval(alertMail);
+  clearInterval(daily);
   await Promise.race([Promise.all(running), new Promise((r) => setTimeout(r, 25_000))]);
   await pool.end().catch(() => {});
   process.exit(0);
