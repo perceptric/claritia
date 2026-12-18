@@ -9,8 +9,9 @@
 import { useEffect, useRef, useState } from "react";
 import { CHAT_MODEL, TIA_MODELS, tiaModelOf, type TiaModel } from "@/lib/ai/chatModel";
 import { ArrowUp, Mic, Paperclip, X } from "../Icons";
-import { AiAvatar, AiMark, ClaudeLogo } from "./Ai";
+import { AiAvatar, ClaudeLogo } from "./Ai";
 import { Select } from "./Select";
+import { useTiaRoom } from "./tiaRoom";
 import { Button, ErrorNote, errorText, getJson, IconButton, postJson, type ViewProps } from "./ui";
 
 /** What Tia made or changed in a reply, as a link (docs/tia-campaigns-plan.md). */
@@ -297,7 +298,7 @@ export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm", p
 
   return (
     <form
-      className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-card pt-3 pr-2.5 pb-2.5 pl-4 shadow-hover ${className}`}
+      className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-card pt-3 pr-2.5 pb-2.5 pl-4 ${className.includes("shadow-") ? "" : "shadow-hover"} ${className}`}
       onSubmit={(e) => {
         e.preventDefault();
         void t.ask(t.text);
@@ -356,8 +357,13 @@ export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm", p
 
 export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "session" | "ws"> & { route: string; id: string; title: string }) {
   const [open, setOpen] = useState(false);
-  const t = useTiaChat({ session, ws, on: open, page: { route, id, title } });
+  // The saved chat loads once the box is used, so a question from the box goes on in the same chat.
+  const [warm, setWarm] = useState(false);
+  const t = useTiaChat({ session, ws, on: open || warm, page: { route, id, title } });
   const input = useRef<HTMLTextAreaElement>(null);
+  const dockBox = useRef<HTMLDivElement>(null);
+  const docked = !open && !hidesPill(route, id);
+  useTiaRoom(dockBox, docked);
 
   const { setText } = t;
   useEffect(() => {
@@ -374,16 +380,25 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
     if (open) input.current?.focus();
   }, [open]);
 
-  if (!open)
-    return hidesPill(route, id) ? null : (
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="press absolute right-4 bottom-4 z-30 inline-flex items-center gap-2 rounded-sm bg-card px-4 py-2 text-[13px] text-ink shadow-chip hover:shadow-hover focus-visible:shadow-focus"
-      >
-        <AiMark size={14} /> Ask Tia anything
-      </button>
+  if (!open) {
+    if (!docked) return null;
+    // Sending from the box opens the panel with the answer.
+    const fromBox: TiaChat = {
+      ...t,
+      ask: async (words: string) => {
+        if (!words.trim()) return;
+        setOpen(true);
+        await t.ask(words);
+      },
+    };
+    return (
+      <div ref={dockBox} className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:px-4 md:pb-4">
+        <div className="anim-rise-sm pointer-events-auto w-full max-w-[680px]" onFocus={() => setWarm(true)}>
+          <TiaInput t={fromBox} rows={1} placeholder="Ask Tia anything" className="shadow-float" />
+        </div>
+      </div>
     );
+  }
 
   return (
     <aside

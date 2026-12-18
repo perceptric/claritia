@@ -131,14 +131,14 @@ try {
   check(await page.getByLabel("API secret").isVisible().catch(() => false), "Kit asks for its API secret");
   await shot("move-kit");
 
-  // Ask Tia: the pill opens the panel; a question is answered and kept.
+  // Ask Tia: the box at the bottom of the page sends, and the panel opens with the answer.
   await page.goto(`${base}/forms`);
-  await page.getByRole("button", { name: "Ask Tia anything" }).waitFor({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Ask Tia anything" }).click();
+  const box = page.getByRole("textbox", { name: "Ask Tia" });
+  await box.waitFor({ timeout: 30_000 });
+  await box.fill("How did my last email do?");
+  await box.press("Enter");
   const panel = page.getByRole("complementary", { name: "Ask Tia" });
   await panel.waitFor({ timeout: 10_000 });
-  await panel.getByRole("textbox", { name: "Ask Tia" }).fill("How did my last email do?");
-  await panel.getByRole("textbox", { name: "Ask Tia" }).press("Enter");
   await until(async () => (await q(`select 1 from agent_chats where workspace_id = $1 and jsonb_array_length(messages) = 2`, [ws])).length > 0, 60_000, "the chat to be kept");
   await panel.getByText(/AI isn't set up|%|sent/).first().waitFor({ timeout: 30_000 });
   check(true, "Tia answers and the chat is kept");

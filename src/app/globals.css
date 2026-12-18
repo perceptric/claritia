@@ -1160,3 +1160,9 @@ input[type="radio"] {
   border-radius: 1px;
   background: var(--color-ink);
 }
+
+/* The Tia box floats over the bottom of a page (AgentBar). A scrolling area under it that has more than fits gets
+   room at its end as tall as the box (useTiaRoom marks it), so scrolled to the end nothing sits under the box. A
+   table's footer row in such an area stays at the end of the table instead of sticking under the box. */
+[data-tia-pad] { padding-bottom: calc(var(--tia-h, 0px) + 8px) !important; }
+[data-tia-pad] tfoot td { bottom: auto !important; }
