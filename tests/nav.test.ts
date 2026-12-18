@@ -18,13 +18,13 @@ import {
   teamsPage,
 } from "../src/lib/nav.ts";
 
-test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, Email, Workflows, Forms, Scheduling, Landing pages, Ads), with Apps and Settings at the bottom", () => {
+test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, Email, Workflows, Forms, Scheduling, Landing pages; Ads hidden), with Apps and Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Landing pages", "Ads", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Landing pages", "Apps", "Settings"]);
   assert.deepEqual(by("top"), ["Chat"]);
   assert.deepEqual(NAV.filter((n) => n.section === "meetings").map((n) => n.page), SCHEDULING_TABS.map((t) => t.value), "every Scheduling page is an item");
   // Every page of the emails route but Campaigns is an item: one-time sends live in Workflows (docs/email-workflows-plan.md).
@@ -225,7 +225,7 @@ test("every page lights its one sidebar item", () => {
   assert.equal(activeItem("chat")?.label, "Chat");
   assert.equal(activeItem("pages", "11111111-1111-4111-8111-111111111111")?.label, "Landing pages");
   assert.equal(activeItem("pages", "sites")?.label, "Landing pages", "Publishing lights Landing pages");
-  assert.equal(activeItem("ads"), undefined, "Ads is hidden from the sidebar");
+  assert.equal(activeItem("ads"), null, "Ads is hidden from the sidebar");
   assert.equal(activeItem("emails", "automations/11111111-1111-4111-8111-111111111111")?.label, "Workflows");
   assert.equal(activeItem("emails", "automations/folder/11111111-1111-4111-8111-111111111111")?.label, "Workflows");
   assert.equal(activeItem("emails", "audiences")?.label, "Audiences");
