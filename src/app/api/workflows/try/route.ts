@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const f = data as Facts;
   const body = cleanBody(b.body);
   const values = valuesOf(f);
-  const t = tracePath(body, { values, lifecycle: f.contact.lifecycle, outcome: f.contact.qualify_outcome, booked: false, timezone: f.tz }, id);
+  const t = tracePath(body, { values, lifecycle: f.contact.lifecycle, outcome: f.contact.qualify_outcome, timezone: f.tz }, id);
   const vars = { first_name: f.contact.first_name, last_name: f.contact.last_name, company: (f.company?.name as string | undefined) ?? null, title: f.contact.title };
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const htmlVars = Object.fromEntries(Object.entries(vars).map(([k, v]) => [k, v ? esc(v) : v]));
@@ -32,10 +32,10 @@ export async function POST(request: Request) {
   const docs = t.lines.flatMap((l) => (l.step.kind === "email" && l.step.email.doc ? [l.step.email.doc] : []));
   const ws = docs.length ? ((await auth.sb.from("contacts").select("workspace_id").eq("id", id).maybeSingle()).data as { workspace_id: string } | null)?.workspace_id : null;
   const kits = db && ws ? await loadKits(db, ws, docs.map((d) => d.kitId)).catch(() => []) : [];
-  // Delays end at times counted from now, in the contact's zone; a "before the meeting" Delay has no clock time here.
+  // Delays end at times counted from now, in the contact's zone.
   let clock = Date.now();
   const ends = new Map<string, number>();
-  for (const l of t.lines) if (l.step.kind === "wait" && l.step.before !== "meeting") ends.set(l.step.id, (clock = waitUntil(l.step, clock, f.tz)));
+  for (const l of t.lines) if (l.step.kind === "wait") ends.set(l.step.id, (clock = waitUntil(l.step, clock, f.tz)));
   const build = (doc: NonNullable<Extract<(typeof t.lines)[number]["step"], { kind: "email" }>["email"]["doc"]>) => {
     try {
       return fillMerge(compileWithKit(doc, kits, "draft").html, htmlVars);
@@ -45,7 +45,6 @@ export async function POST(request: Request) {
   };
   return Response.json({
     entered: t.entered,
-    goal: t.goal,
     who: { name: [f.contact.first_name, f.contact.last_name].filter(Boolean).join(" "), email: f.contact.email, tz: f.tz },
     lines: t.lines.map((l) => ({
       step: l.step.id,

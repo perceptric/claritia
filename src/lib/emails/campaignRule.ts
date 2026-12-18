@@ -90,7 +90,6 @@ Conditions:
 {"kind":"recent","op":"opened|clicked|not_opened|not_clicked","days":30} (any email, within 1 to 365 days)
 {"kind":"post","op":"opened|clicked|not_opened|not_clicked","email":"<email id>"}
 {"kind":"form","op":"did|did_not","form":"<form id, or leave out for any form>","days":30}
-{"kind":"meeting","op":"did|did_not","days":30} (booked a meeting)
 {"kind":"event","op":"did|did_not","value":"<event name>","days":30}
 "days" is 1 to 365; leave it out for ever. Use only the ids, keys and names listed in the message; never make one up.`;
 

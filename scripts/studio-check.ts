@@ -14,7 +14,6 @@ import { build } from "esbuild";
 import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
 import pw from "playwright-core";
-import { sampleSlots } from "../src/lib/forms/calendar.ts";
 import { checkForm, type Form } from "../src/lib/forms/schema.ts";
 import { pageForm, type PageAfter } from "../src/lib/studio/page.ts";
 import { servedForm } from "../src/lib/studio/guard.ts";
@@ -36,7 +35,7 @@ const globals = `${root}src/app/globals.css`;
 const css = (await postcss([tailwind()]).process(readFileSync(globals, "utf8"), { from: globals })).css;
 const x1Js = await buildExtras();
 const formsJs = await buildForms(x1Js);
-// The live form: the published body comes from the studio's Publish (set below), answers and bookings are kept.
+// The live form: the published body comes from the studio's Publish (set below), answers are kept.
 let live: Form | null = null;
 const sends: { answers: Record<string, unknown> }[] = [];
 const page = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/app.css"><style>html,body{height:100%;margin:0}#studio{height:100%;display:flex;flex-direction:column}</style></head><body><div id="studio"></div><script type="module" src="/app.js"></script></body></html>`;
@@ -48,10 +47,9 @@ const server = createServer((req, res) => {
   if (req.url?.startsWith("/forms/x1.js")) return void res.writeHead(200, { "content-type": "text/javascript" }).end(x1Js);
   if (req.url === `/live`) return void res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><html><head><meta charset="utf-8"><script src="/forms/v1.js"></script></head><body style="margin:0"><claritia-form form-id="${LIVE_ID}" host="http://localhost:${(server.address() as { port: number }).port}"></claritia-form></body></html>`);
   if (req.url === `/api/forms/${LIVE_ID}`) return json({ id: LIVE_ID, version: 1, status: "live", body: live ? servedForm(live) : live, tokens: {}, logo_url: "https://cdn.example/logo.svg" });
-  if (req.url === `/api/forms/${LIVE_ID}/submit`) return void body().then((b) => (sends.push(JSON.parse(b)), json({ id: "s1", booking: { token: "t", slots: sampleSlots(Date.now()), lengths: [30], length: 30 } })));
+  if (req.url === `/api/forms/${LIVE_ID}/submit`) return void body().then((b) => (sends.push(JSON.parse(b)), json({ id: "s1" })));
   if (req.url?.startsWith(`/api/forms/${LIVE_ID}/seen`)) return json({});
   if (req.url === `/api/forms/${LIVE_ID}/upload`) return void body().then(() => json({ token: "up_11111111-1111-4111-8111-111111111111:day.png" }));
-  if (req.url?.startsWith("/book-test/")) return void res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><html><body><h1 id="bp">Booking page ${req.url.split("?")[0]}</h1><script>parent.postMessage({ claritia: true, type: "book:height", height: 777 }, "*")</script></body></html>`);
   if (req.url?.startsWith("/app.css")) return void res.writeHead(200, { "content-type": "text/css" }).end(css);
   if (req.url?.startsWith("/app.js")) return void res.writeHead(200, { "content-type": "text/javascript" }).end(js);
   res.writeHead(200, { "content-type": "text/html" }).end(page);
@@ -83,7 +81,7 @@ try {
   const logic = async () => press((await shown("#logicBack")) ? "#logicBack" : "#logicBtn");
   const toPreview = async () => { if (!(await previewing())) await p.locator("#hdrPreview").click(); };
   const toEdit = async () => { if (await previewing()) await p.locator("#hdrPreview").click(); };
-  // The Ending page holds what happens after the send: Ending type in the sidebar, Team meeting's rules in the center.
+  // The Ending page holds what happens after the send: Ending type and its settings in the panel.
   const toAfter = async () => { await toEdit(); if (await $("#thread").isVisible()) await $("#thFold").click(); await $("#stepBar .pg.end .sp").click(); };
   // Add field is the last row under the open page in the pages list (docs/redesign-plan.md R2).
   // The editor at 1440 and 1024 wide, light and dark: nothing runs past the edge of its panel, row or bar (CLAUDE.md),
@@ -205,7 +203,7 @@ try {
   await idle();
   const first = (await calls()).find((c) => c.mode === "tia")!.body as { content: string }[];
   const opts1 = (await calls()).find((c) => c.mode === "tiaOpts")!.body as { brand: string; built: boolean };
-  check(first.at(-1)!.content.includes("[NOTHING BUILT YET]") && opts1.brand.includes("11111111-1111-4111-8111-111111111111: Intro call, 15 min") && !opts1.built, "the first message says nothing is built; the meeting types ride in the brand block");
+  check(first.at(-1)!.content.includes("[NOTHING BUILT YET]") && !opts1.built, "the first message says nothing is built");
   check(opts1.brand.includes("[Industry: Hospitality and events, US. Write the form in English"), "Tia gets the industry's recipe in the brand block");
   check(opts1.brand.includes("<brand_css>") && !first.at(-1)!.content.includes("<brand_css>"), "the brand's CSS goes once in the cached brand block, not in each message");
   check(await form.locator("#title").isVisible(), "the form draws in the preview");
@@ -245,7 +243,7 @@ try {
   check(third.startsWith("Use old-form.png") && (await $(".msg.me .fchip").last().textContent())!.includes("old-form.png") && (await $("#attached").isHidden()), "the message names the file and the box clears");
   await p.locator("#undo").click();
 
-  // 5. The preview still runs: required, steps, show-if, the booking calendar
+  // 5. The preview still runs: required, steps, show-if, the thank-you
   check(!(await previewing()) && (await $("#panel").isVisible()) !== (await $("#thread").isVisible()), "the Studio opens in the editor, with no view tabs, and the panel or the chat on the right, never both");
   await toPreview();
   check((await p.locator("#hdrPreview").textContent()) === "Back to editor" && (await $("button").filter({ hasText: "Back to editor" }).count()) === 0 && (await $("#restartBtn").isVisible()) && (await $("#stepBar").isVisible()) && !(await $("#thread").isVisible()) && !(await $("#panel").isVisible()) && (await $("#tools").isHidden()), "Preview shows the form and its pages, with Restart, one Back to editor (the header's) and no editing tools");
@@ -257,10 +255,8 @@ try {
   await form.locator("[data-cl-next]").click();
   await form.locator('input[name="email"]').fill("sam@example.com");
   await form.locator("[type=submit]").click();
-  await form.locator(".cl-cal .cl-time").first().waitFor();
-  check((await form.locator(".cl-cal .cl-host b").first().textContent())!.includes("Intro call"), "the route books the right meeting");
-  check((await calls()).some((c) => c.mode === "times" && String(c.body).startsWith("1111")) && (await form.locator(".cl-cal .cl-day").count()) === 2 && (await form.locator(".cl-cal .cl-time").count()) === 3, "the preview shows the meeting type's real open times");
-  check((await form.locator(".cl-cal .cl-day").first().getAttribute("class"))!.includes("btn") && (await form.locator(".cl-cal .cl-time").first().getAttribute("class"))!.includes("btn-secondary"), "the calendar wears the brand's button classes");
+  await form.locator("#thanks").waitFor();
+  check(await form.locator("#thanks").isVisible(), "the send shows the thank-you");
 
   // 6. Edit: pick, type in place, the floating bar, undo, and nothing covers anything
   await toEdit();
@@ -278,12 +274,12 @@ try {
   check((await $("#askBox #askIn").count()) === 1 && (await $("#panel .ptabs [role='tab']").count()) === 2 && ((await $("#panel .ptabs #designBtn").textContent()) ?? "").trim() === "Design" && (await $("#panel .ptabs #chatTab").count()) === 1, "Design is the panel's second tab, the Tia box under the form");
   // Above the form: the pages as steps, done ones ticked, the one in view black, the Ending last (B3).
   const steps0 = await $("#tools #topSteps .ts").evaluateAll((bs) => bs.map((b) => `${b.className}|${b.textContent!.trim()}`));
-  check(steps0.length === 3 && steps0[0]!.includes("done") && steps0[2]!.includes("on") && steps0[2]!.includes("end") && steps0[2]!.endsWith("Booking page"), `the pages show as steps above the form, done ones ticked, the one in view black, the Ending last (${steps0.join(", ")})`);
+  check(steps0.length === 3 && steps0[0]!.includes("done") && steps0[2]!.includes("on") && steps0[2]!.includes("end") && steps0[2]!.endsWith("Thank-you page"), `the pages show as steps above the form, done ones ticked, the one in view black, the Ending last (${steps0.join(", ")})`);
   check((await $("#devGrp button").count()) === 2 && ((await $("#langBtn").getAttribute("aria-label")) ?? "").startsWith("Languages"), "beside the steps: desktop, phone and Languages as an icon");
   // Pages as numbered rows: one at a time, the Ending numbered last, the open page's questions under it
   const tabs = async () => (await $("#stepBar .pg .sp .pw").allTextContents()).map((x) => x.trim());
   const nums = async () => (await $("#stepBar .pg .sp .n").allTextContents()).map((x) => x.trim());
-  check(JSON.stringify(await tabs()) === JSON.stringify(["Page 1", "Page 2", "Booking page"]) && JSON.stringify(await nums()) === JSON.stringify(["1", "2", ""]) && (await $("#stepBar .pg.end .sp .n svg").count()) === 1, "the sidebar lists each page as a numbered row, then the Ending with a tick");
+  check(JSON.stringify(await tabs()) === JSON.stringify(["Page 1", "Page 2", "Thank-you page"]) && JSON.stringify(await nums()) === JSON.stringify(["1", "2", ""]) && (await $("#stepBar .pg.end .sp .n svg").count()) === 1, "the sidebar lists each page as a numbered row, then the Ending with a tick");
   check(((await $("#subFoot").textContent()) ?? "").includes("On submission") && (await $("#subFoot").isVisible()), "On submission sits at the foot of the pages, with what it does");
   check((await $("#stepBar .pg.end ~ [data-adds]").count()) === 1, "Add field sits in the pages list under the page in view (here the Ending)");
   check((await $("#chat #stepBar").count()) === 1, "the pages sit in the left sidebar");
@@ -301,8 +297,7 @@ try {
   await $("#stepBar .sp").nth(1).click();
   check((await form.locator('input[name="email"]').isVisible()) && !(await form.locator("#nm").isVisible()), "picking page 2 shows page 2");
   await $("#stepBar .sp").nth(2).click();
-  await form.locator("#book .cl-cal").waitFor();
-  check(await form.locator("#thanks").isVisible(), "the Ending shows on its own, with the calendar in its booking spot");
+  check(await form.locator("#thanks").isVisible(), "the Ending shows on its own");
   await $("#stepBar .sp").nth(0).click();
   await addPageNow();
   check((await $("#stepBar .pg").count()) === 4 && (await form.locator("section[data-cl-step]").nth(1).locator("[data-cl-next]").count()) === 1 && (await form.locator("section[data-cl-step]").nth(2).locator("[type=submit]").count()) === 1, "a new page goes in with Next, and the send button stays on the last page");
@@ -333,7 +328,7 @@ try {
   await $(".menu .mi").filter({ hasText: "Copy" }).click();
   await $("#pageTools [data-add-page]").click();
   const addItems = (await $(".menu .mi").allTextContents()).map((x) => x.trim());
-  check(["Page", "Payment page", "Scheduling page", "Paste the copied page"].every((x) => addItems.includes(x)), "Add page offers a page, a payment page, the scheduling page and the copied page");
+  check(["Page", "Payment page", "Paste the copied page"].every((x) => addItems.includes(x)), "Add page offers a page, a payment page and the copied page");
   await $(".menu .mi").filter({ hasText: "Paste the copied page" }).click();
   check((await $("#stepBar .pg").count()) === 5 && (await form.locator("input[name='email']").count()) === 1, "a copied page pastes back in, with its question names kept unique");
   for (let i = 0; i < 6; i++) await p.locator("#undo").click();
@@ -527,7 +522,7 @@ try {
   const rule0 = $("#lgraph [data-node='0'] .lrule[data-rule]").first();
   check(map.includes("Paths") && (await $("#lgraph .lcard").count()) >= 4 && ((await rule0.textContent()) ?? "").includes("Tender") && (await $("#lgraph [data-node='0'] .lrule.other").count()) === 1, "Logic is a map: each page a card with its rules inside, then Otherwise");
   await p.waitForFunction(() => (document.querySelector("#studio")!.shadowRoot!.querySelectorAll(".lwires path").length ?? 0) >= 3);
-  check(true, "wires join the pages, the rule's page, the Ending and its meetings");
+  check(true, "wires join the pages, the rule's page and the Ending");
   await rule0.click();
   const sentence = (await $("#lbody").textContent()) ?? "";
   check(sentence.includes("If") && sentence.includes("go to") && sentence.includes("Otherwise") && ((await $("#lbody button[aria-label='Answers']").textContent()) ?? "").includes("Tender") && (await $("#lbody button[aria-label='Go to']").count()) === 1, "a rule reads as a sentence: If the question is the answers, go to a page; Otherwise the next");
@@ -697,31 +692,12 @@ try {
   await $("#pscroll button[aria-label='Ending type']").click();
   const kinds = (await $("#layer .menu").textContent())!;
   await p.keyboard.press("Escape");
-  check(after.includes("Ending type") && ["Thank-you page", "Redirect", "Booking page"].every((x) => kinds.includes(x)) && after.includes("Team meeting"), "Ending type is Thank-you page, Redirect or Booking page (the pages column's words), and a meeting is Individual or Team meeting");
-  // Team meeting: the rules are edited in Logic, beside the form's flow.
-  await $("#pscroll .pill").filter({ hasText: "Edit rules in Logic" }).click();
-  check((await $("#logicView").isVisible()) && (await $("#canvas").isHidden()) && (await $("#flow").isVisible()) && (await $("#flow").textContent())!.includes("Otherwise"), "Edit rules in Logic opens the flow with the team's rules");
-  const graph = (await $("#lgraph").textContent())!;
-  check(graph.includes("Page 1") && graph.includes("Page 2") && graph.includes("Booking page") && graph.includes("Otherwise"), "Logic shows the pages, the Ending and its routing in order");
-  await $("#lgraph .lnode").first().click();
-  check((await $("#ltitle").textContent()) === "After Page 1" && (await $("#flow").isHidden()), "picking a page in Logic shows what comes after it");
-  check((await shown("#logicBack")) && !(await shown("#logicBtn")), "in Logic, Back to form takes the Logic button's place");
-  await press("#logicBack");
-  check((await $("#canvas").isVisible()) && (await $("#logicView").isHidden()) && (await shown("#logicBtn")), "Back to form closes Logic back to the form");
+  check(after.includes("Ending type") && ["Thank-you page", "Redirect"].every((x) => kinds.includes(x)), "Ending type is Thank-you page or Redirect (the pages column's words)");
   await $("#stepBar .pg.end .sp").click();
   await $("#pscroll button[aria-label='Show confetti']").click();
   check((await form.locator("[data-cl-thanks][data-cl-confetti]").count()) === 1 && (await form.locator(".cl-conf i").count()) > 20, "Confetti turns on for the thank-you, and shows once on the canvas");
   await $("#pscroll button[aria-label='Show confetti']").click();
   check((await form.locator("[data-cl-thanks][data-cl-confetti]").count()) === 0, "and off again");
-  // The meeting's own booking page, embedded in the Ending in preview (docs/ending-plan.md Part 4).
-  await p.evaluate(() => { (window as unknown as { bookPages: boolean }).bookPages = true; });
-  await $("#stepBar .pg.end .sp").click();
-  const bookFrame = form.locator("#book iframe.cl-bookframe");
-  await bookFrame.waitFor({ state: "attached" });
-  const bookSrc = (await bookFrame.getAttribute("src"))!;
-  check(/\/book-test\/(intro|demo)\?embed=1&preview=1/.test(bookSrc), `the Ending embeds the meeting's own booking page, in preview (${bookSrc})`);
-  await p.waitForFunction(() => { const f = document.querySelector("#studio")!.shadowRoot!.getElementById("host")!.shadowRoot!.querySelector("iframe.cl-bookframe") as HTMLIFrameElement | null; return f?.style.height === "777px"; }, null, { timeout: 5000 }).catch(() => undefined);
-  check((await bookFrame.evaluate((f) => (f as HTMLIFrameElement).style.height)) === "777px", "the booking page's frame grows to the page's height");
   // Redirect: the page people land on, drawn on the canvas.
   await $("#pscroll button[aria-label='Ending type']").click();
   await $("#layer .menu .mi").filter({ hasText: "Redirect" }).click();
@@ -731,123 +707,8 @@ try {
   check((await form.locator(".cl-rdr-url").textContent()) === "https://acme.dev/welcome" && (await calls()).some((c) => c.mode === "page" && c.body === "https://acme.dev/welcome"), "Redirect draws the page people land on, with its address");
   if (shots) await p.screenshot({ path: `${shots}/4c-redirect.png` });
   await $("#pscroll button[aria-label='Ending type']").click();
-  await $("#layer .menu .mi").filter({ hasText: "Booking page" }).click();
-  // Book with is one dropdown, each scheduler with its logo, the picked one's in the button.
-  const bookWith = $("#pscroll button[aria-label='Book with']");
-  check(((await bookWith.textContent()) ?? "").includes("Claritia calendar") && (await bookWith.locator(".logo").count()) === 1, "Book with is a dropdown showing the picked scheduler with its logo");
-  await bookWith.click();
-  await p.waitForFunction(() => [...(document.querySelector("#studio")?.shadowRoot ?? document).querySelectorAll("#layer .menu .mi img")].every((i) => (i as HTMLImageElement).complete), null, { timeout: 4000 }).catch(() => null);
-  if (shots) await p.screenshot({ path: `${shots}/4e-bookwith.png` });
-  check((await $("#layer .menu .mi .logo").count()) >= 5 && (await $("#layer .menu .mi").count()) === 6 && (await $("#layer .menu .mi").filter({ hasText: "Other link" }).locator("svg").count()) === 1, "its menu lists every scheduler with its logo, Other link with a link icon");
-  await p.keyboard.press("Escape");
+  await $("#layer .menu .mi").filter({ hasText: "Thank-you page" }).click();
   if (shots) await p.screenshot({ path: `${shots}/4-after.png` });
-  const bookTool = async (name: string) => { await $("#pscroll button[aria-label='Book with']").click(); await $("#layer .menu .mi").filter({ hasText: name }).click(); };
-  // An outside scheduler: its link, checked, and opened in the form's booking spot
-  await bookTool("Calendly");
-  // No link yet: a sample of the scheduler's page fills the Ending.
-  await form.locator(".cl-ss").waitFor({ timeout: 5000 }).catch(() => null);
-  const ss = form.locator(".cl-ss");
-  check((await ss.count()) === 1 && (await ss.locator(".cl-ss-tool").innerText()).includes("Calendly") && (await ss.locator(".cl-ss-grid span.on").count()) > 0 && (await ss.locator(".cl-ss-times span").count()) === 6, "with no link yet, the Ending shows a sample of Calendly's booking page");
-  if (shots) await p.screenshot({ path: `${shots}/4d-scheduler-sample.png` });
-  await bookTool("Cal.com");
-  await form.locator(".cl-ss .cl-ss-tool").filter({ hasText: "Cal.com" }).waitFor({ timeout: 5000 }).then(() => check(true, "another scheduler, its own sample"), () => check(false, "another scheduler, its own sample"));
-  await bookTool("Calendly");
-  await $("#pscroll input[aria-label='Scheduler link']").fill("https://evil.example/x");
-  await $("#pscroll input[aria-label='Scheduler link']").press("Enter");
-  await $("#pscroll .err").waitFor();
-  check(true, "a scheduler link that isn't the scheduler's is caught");
-  await $("#pscroll input[aria-label='Scheduler link']").fill("https://calendly.com/finch/coach");
-  await $("#pscroll input[aria-label='Scheduler link']").press("Enter");
-  await toEdit();
-  await toPreview();
-  await $("#stepBar .pg.end .sp").click();
-  await form.locator("#book iframe").waitFor({ state: "attached" });
-  check((await form.locator("#book iframe").getAttribute("src")) === "https://calendly.com/finch/coach", "Calendly opens in the form's booking spot");
-  await toAfter();
-  await bookTool("Claritia calendar");
-  // Routing: a rule saved before tests and names still reads, with Otherwise last; the canvas shows the booking page.
-  await $("#pscroll .pill").filter({ hasText: "Edit rules in Logic" }).click();
-  const rt = (await $("#flow").textContent())!;
-  check(!rt.includes("Before any rule") && !rt.includes("Spam check") && rt.includes("Otherwise") && rt.includes("Tender"), "back to Claritia's calendar: a rule saved before tests reads in Team meeting, with Otherwise and no Before any rule");
-  // A team in the rule, in place: its distribution and members, saved to the team itself.
-  const openRule = $("#flow .rcard.on");
-  await openRule.locator("button[aria-label='With']").click();
-  check((await $("#layer .menu .mi").filter({ hasText: "Enterprise (Round robin)" }).count()) === 1 && (await $("#layer .menu .mi").filter({ hasText: "Meeting hosts" }).count()) === 1, "With lists the team by name and distribution, in scheduling terms");
-  await $("#layer .menu .mi").filter({ hasText: "Enterprise (Round robin)" }).click();
-  const tbox = $("#flow .rcard.on .tbox");
-  await tbox.waitFor({ timeout: 4000 }).catch(() => null);
-  check((await tbox.locator(".tmem").count()) === 2 && ((await tbox.textContent()) ?? "").includes("Ana Diaz") && ((await tbox.textContent()) ?? "").includes("Round robin"), "the picked team shows its members and its distribution");
-  await tbox.locator("button[aria-label='Distribution']").click();
-  await $("#layer .menu .mi").filter({ hasText: "Weighted round robin" }).click();
-  await $("#flow .rcard.on .tbox .tw").first().waitFor({ timeout: 4000 }).catch(() => null);
-  const saved1 = (await calls()).filter((c) => c.mode === "saveTeam").pop()?.body as { method: string; id: string } | undefined;
-  check(saved1?.method === "weighted" && saved1.id === "q-ent" && (await $("#flow .rcard.on .tbox .tw").count()) === 2, "switching to Weighted round robin saves the team and shows a weight for each member");
-  await $("#flow .rcard.on .tbox button[aria-label='Add member']").click();
-  await $("#layer .menu .mi").filter({ hasText: "Cy Park" }).click();
-  await p.waitForFunction(() => (document.querySelector("#studio")?.shadowRoot?.querySelectorAll("#flow .rcard.on .tbox .tmem").length ?? 0) === 3, null, { timeout: 4000 }).catch(() => null);
-  check((await $("#flow .rcard.on .tbox .tmem").count()) === 3, "Add member adds them to the team");
-  check(((await $("#flow .rcard.on .tbox").textContent()) ?? "").includes("Account owner"), "the team box shows the account owner goes first");
-  if (shots) await p.screenshot({ path: `${shots}/4g-team.png` });
-  // Collective: everyone on the team attends, so there's no distribution to pick.
-  await openRule.locator("button[aria-label='With']").click();
-  await $("#layer .menu .mi").filter({ hasText: "Enterprise (Collective)" }).click();
-  await p.waitForFunction(() => (document.querySelector("#studio")?.shadowRoot?.querySelector("#flow .rcard.on button[aria-label='With']")?.textContent ?? "").includes("Collective"), null, { timeout: 4000 }).catch(() => null);
-  const coll = ((await $("#flow .rcard.on .tbox").textContent()) ?? "");
-  check(((await openRule.locator("button[aria-label='With']").textContent()) ?? "").includes("Enterprise (Collective)") && coll.includes("Everyone on the team") && (await $("#flow .rcard.on .tbox button[aria-label='Distribution']").count()) === 0 && (await $("#flow .rcard.on .tbox .tmem").count()) === 3, "Collective books the whole team: its members, no distribution");
-  if (shots) await p.screenshot({ path: `${shots}/4h-collective.png` });
-  // New team, from the bottom of the With menu: named in place, then picked.
-  await openRule.locator("button[aria-label='With']").click();
-  const items = await $("#layer .menu .mi").allTextContents();
-  check(items[items.length - 1]?.includes("New team") ?? false, "New team is last in the With menu");
-  await $("#layer .menu .mi").filter({ hasText: "New team" }).click();
-  await $("#flow .rcard.on input[aria-label='Team name']").fill("Partners");
-  await $("#flow .rcard.on .tnew button").filter({ hasText: "Create" }).click();
-  await p.waitForFunction(() => (document.querySelector("#studio")?.shadowRoot?.querySelector("#flow .rcard.on button[aria-label='With']")?.textContent ?? "").includes("Partners"), null, { timeout: 4000 }).catch(() => null);
-  check((await calls()).some((c) => c.mode === "createTeam" && c.body === "Partners") && ((await openRule.locator("button[aria-label='With']").textContent()) ?? "").includes("Partners (Round robin)") && (await $("#flow .rcard.on .tbox .tmem").count()) === 0, "New team creates the team and picks it, with no members yet");
-  // Every part of the When row on one line: their middles line up.
-  const mids = await openRule.locator(".rule").first().evaluate((r) => [...r.children].map((c) => { const b = c.getBoundingClientRect(); return b.top + b.height / 2; }));
-  const ruleWide = mids.length > 1 && Math.max(...mids) - Math.min(...mids) < 6;
-  check(ruleWide, "a rule's When row fits on one line in the wider panel");
-  await logic();
-  check((await $("#canvas").isVisible()) && (await $("#asBar").isVisible()) && (await $("#asBar").textContent())!.includes("Preview as") && (await form.locator("#thanks").isVisible()), "the rules sit beside the booking page, with Preview as");
-  // Individual: one meeting; a Dynamic one says who books it in one line, with Edit meeting.
-  await $("#pscroll .seg button").filter({ hasText: "Individual" }).click();
-  await $("#pscroll .pill").filter({ hasText: "Product demo" }).click();
-  const who = (await $("#pscroll").textContent())!;
-  check(who.includes("Locations is at least 50 → Enterprise, otherwise anyone on the team") && !(await $("#asBar").isVisible()) && (await $("#flow").isHidden()), "Individual: a Dynamic meeting shows who books it in one line, and no rules or Preview as");
-  await $("#pscroll .pill").filter({ hasText: "Edit meeting" }).click();
-  check((await calls()).some((c) => c.mode === "openMeeting" && c.body === "22222222-2222-4222-8222-222222222222"), "Edit meeting opens that meeting type");
-  await $("#pscroll .seg button").filter({ hasText: "Team meeting" }).click();
-  await $("#pscroll .pill").filter({ hasText: "Edit rules in Logic" }).click();
-  check((await $("#flow").textContent())!.includes("Tender"), "Team meeting keeps its rules after Individual");
-  // A new rule: its name, a past fill, a second condition joined by or, any test that fits, then moved first.
-  await $("#flow .pill").filter({ hasText: "Add a rule" }).click();
-  const open = $("#flow .rcard.on").first();
-  await open.locator("input[aria-label='Rule name']").fill("Returning");
-  await open.locator("input[aria-label='Rule name']").press("Enter");
-  await $("#flow .rcard.on [aria-label='Question']").first().click();
-  await $(".menu .mi").filter({ hasText: "Has sent this form before" }).click();
-  const r1 = (await $("#flow .rcard.on .rule").first().textContent())!;
-  check(r1.includes("Has sent this form before") && r1.includes("Yes"), "a rule can test a past fill");
-  await $("#flow .rcard.on .pill").filter({ hasText: "+ or" }).click();
-  check((await $("#flow .rcard.on .rule").nth(1).textContent())!.startsWith("or"), "+ or adds a condition joined by or");
-  await $("#flow .rcard.on [aria-label='Test']").first().click();
-  await $(".menu .mi").filter({ hasText: "is not" }).click();
-  check((await $("#flow .rcard.on .rule").nth(1).textContent())!.includes("is not"), "a condition can use any test that fits its question");
-  await $("#flow .rcard.on [aria-label='Move up']").click();
-  check((await $("#flow .rcard").first().locator("input[aria-label='Rule name']").inputValue()) === "Returning" && (await $("#lgraph").textContent())!.includes("1. Returning"), "a rule moves up, and Preview as follows the order");
-  await logic();
-  check((await $("#asBar .pill").first().textContent()) === "1. Returning", "Preview as follows the order");
-  await $("#asBar .pill").filter({ hasText: "Otherwise" }).click();
-  check((await $("#asBar .pill.on").textContent()) === "Otherwise", "Preview as picks Otherwise");
-  await $("#pscroll .pill").filter({ hasText: "Edit rules in Logic" }).click();
-  // Two rules where the first catches every lead of the second: the second says it can never run.
-  await $("#flow .rcard").nth(1).locator(".rname").click();
-  await $("#flow .rcard.on [aria-label='Question']").first().click();
-  await $(".menu .mi").filter({ hasText: "Has sent this form before" }).click();
-  check(((await $("#flow .rcard").nth(1).textContent()) ?? "").includes("Can never run: rule 1"), "a rule an earlier one always catches says it can never run");
-  if (shots) await p.screenshot({ path: `${shots}/4a-routing.png` });
-  await logic();
   // Always do
   // Notification is one dropdown; the picked one's settings sit under it.
   const notif = async (name: string) => { await $("#pscroll button[aria-label='Notification']").click(); await $("#layer .menu .mi").filter({ hasText: name }).click(); };
@@ -870,8 +731,8 @@ try {
   check(cs.some((c) => c.mode === "saveDraft") && cs.some((c) => c.mode === "addSend"), "Send to saves the form once, then adds the webhook");
   await notif("Follow-up");
   await $("#pscroll [aria-label='New follow-up']").click();
-  await $(".menu .mi").filter({ hasText: "When they don't book" }).click();
-  check((await calls()).some((c) => c.mode === "newFollowUp" && (c.body as { when: string }).when === "not_booked"), "New follow-up starts a workflow on this form");
+  await $(".menu .mi").filter({ hasText: "When they send it" }).click();
+  check((await calls()).some((c) => c.mode === "newFollowUp" && (c.body as { when: string }).when === "sent"), "New follow-up starts a workflow on this form");
   await notif("Add to a list");
   await $("#pscroll .pill").filter({ hasText: "Workshop waitlist" }).waitFor();
   await $("#pscroll [aria-label='Add to a list']").click();
@@ -910,6 +771,7 @@ try {
   await p.waitForFunction(() => !(window as unknown as { studioState: { previewing?: boolean } }).studioState.previewing);
   check(!(await previewing()) && /\bon\b/.test((await $("#stepBar .pg:not(.end)").last().getAttribute("class")) ?? "") && (await calls()).filter((c) => c.mode === "tia").length === tiaBefore, "Open takes the owner to the last page in the editor, and asks Tia nothing");
   await toEdit();
+  await p.locator("#undo").click();
   await p.locator("#undo").click();
   await p.locator("#undo").click();
   await p.waitForFunction(() => (window as unknown as { studioState: { issues: { level: string }[] } }).studioState.issues.every((i) => i.level !== "error"));
@@ -986,25 +848,11 @@ try {
   await lf.locator("#photo").getByText("day.png").waitFor();
   await lf.locator("#clr-consent").check();
   await lf.locator("[type=submit]").click();
-  await lf.locator("[data-cl-book] .cl-times button").first().waitFor();
+  await lf.locator("#thanks").waitFor();
   const sent = sends[0]?.answers ?? {};
   const ids = live?.page?.ids ?? {};
   check(sent[ids.name!] === "Sam" && sent[ids.email!] === "sam@example.com" && sent[ids.mood!] === "tender" && sent[ids.why!] === "A long week", "the live form sends each answer by its field id");
   check(sent[ids.photo!] === "up_11111111-1111-4111-8111-111111111111:day.png", "the uploaded file goes with the answers");
-  check((await lf.locator("[data-cl-book] .cl-times button").count()) > 0, "the booking calendar opens in the page's booking spot");
-  check((await lf.locator("[data-cl-book] .cl-times .btn-secondary").count()) > 0 && (await lf.locator("[data-cl-book] .cl-days .btn").count()) === 1, "the live calendar wears the brand's classes");
-  check((await lf.locator("[data-cl-book] .ok").count()) === 0 && (await lf.locator("[data-cl-book] h2").count()) === 0, "no second thank-you over the calendar");
-  check((await lf.locator("[data-cl-book] .cl-times button").count()) <= 9 && /^Times in .+\(GMT/.test((await lf.locator("[data-cl-book] .cl-zone span").textContent()) ?? ""), "a short grid of times and the zone in words");
-  const moreTimes = lf.locator("[data-cl-book] .cl-link").filter({ hasText: "more times" });
-  if (await moreTimes.count()) {
-    await moreTimes.click();
-    await lf.locator("[data-cl-book] .cl-times button").nth(9).waitFor({ state: "attached", timeout: 3000 }).then(() => true, () => false).then((ok) => check(ok, "More times shows the rest of the day"));
-  }
-  await lf.locator("[data-cl-book] .cl-zone .cl-link").click();
-  await lf.locator("[data-cl-book] #clr-_tz").waitFor({ state: "attached", timeout: 3000 }).then(() => true, () => false).then((ok) => check(ok, "Change opens the time zone list"));
-  const box = await lf.locator("[data-cl-book]").boundingBox();
-  const days = await lf.locator("[data-cl-book] .cl-days").evaluate((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).overflowX === "auto");
-  check(!!box && days, "the days scroll in their row instead of being cut off");
   check((await lf.locator("#clr-consent").count()) === 1 && (await lf.locator('input[name="company_url"]').count()) === 1, "the live form has the consent line and the spam trap");
   if (shots) await lp.screenshot({ path: `${shots}/5-live.png` });
 
@@ -1082,9 +930,9 @@ try {
   await p.locator("#undo").click();
   // The new fields: 39 in the Add list, each added in one click
   await addField();
-  check((await $("#addList [data-add]").count()) < 30 && (await $("#addList .ag").allTextContents()).join(",") === "Contact,Choice,Text and numbers,Dates and meetings,More", "Add a question opens on the common types in five groups");
+  check((await $("#addList [data-add]").count()) < 30 && (await $("#addList .ag").allTextContents()).join(",") === "Contact,Choice,Text and numbers,Dates,More", "Add a question opens on the common types in five groups");
   await $("#addAll").click();
-  check((await $("#addList [data-add]").count()) === 79, "the Add list has 79 fields");
+  check((await $("#addList [data-add]").count()) === 77, "the Add list has 77 fields");
   await p.keyboard.press("Escape");
   await addType("nps");
   await addType("website");
@@ -1266,11 +1114,11 @@ try {
   // display:none and draws its own dropdown arrow comes out with nothing in the form check at 390, 768 and 1100px, and
   // no Fix anywhere. Undo takes the tune back; the published page carries it and fits a 320px phone.
   const stateOf = () => p.evaluate(() => (window as unknown as { studioState: { chatId: string; ready: boolean; issues: { level: string; text: string }[]; measured?: string[]; state: string } }).studioState);
-  await p.evaluate(({ id, html, css, meeting }) => {
+  await p.evaluate(({ id, html, css }) => {
     const w = window as unknown as { saved: Record<string, unknown>; openStudio: (s: unknown) => void };
-    w.saved[id] = { id, name: "Book a call", state: "draft", brandId: "44444444-4444-4444-8444-444444444444", formId: "", body: { html, css, after: { kind: "meeting", url: "", meeting, routes: [] }, turns: [], log: [], ids: {}, langs: {}, langFrom: {}, lang: "" } };
+    w.saved[id] = { id, name: "Book a call", state: "draft", brandId: "44444444-4444-4444-8444-444444444444", formId: "", body: { html, css, after: { kind: "thanks", url: "", routes: [] }, turns: [], log: [], ids: {}, langs: {}, langFrom: {}, lang: "" } };
     w.openStudio({ chatId: id });
-  }, { id: BAD_ID, html: BAD_HTML, css: BAD_CSS, meeting: "11111111-1111-4111-8111-111111111111" });
+  }, { id: BAD_ID, html: BAD_HTML, css: BAD_CSS });
   await p.waitForFunction((id) => { const s = (window as unknown as { studioState: { chatId: string; ready: boolean } | null }).studioState; return !!s?.ready && s.chatId === id; }, BAD_ID);
   const settled = async () => {
     // The tune lands as its own changes; the check is settled once nothing moves for a moment.
@@ -1317,7 +1165,7 @@ try {
   await p.locator("#redo").click();
   await settled();
   check((await stateOf()).issues.length === 0 && !(await stateOf()).measured?.length, "Redo puts it back");
-  // Published: the page carries it, and fits a 320px phone with the calendar's fixed cells.
+  // Published: the page carries it, and fits a 320px phone.
   await toPreview();
   await p.locator("#hdrAction").click();
   await p.waitForFunction(() => document.getElementById("hdrAction")!.textContent === "Share");
@@ -1344,14 +1192,8 @@ try {
   await sf.locator("#em").fill("ana@example.com");
   if (await sf.locator("#clr-consent").count()) await sf.locator("#clr-consent").check();
   await sf.locator("[type=submit]").click();
-  await sf.locator("[data-cl-book] .cl-times button").first().waitFor();
-  const cal = await sf.locator("[data-cl-book] .cl-cal").evaluate((c) => {
-    const box = c.getBoundingClientRect();
-    const cells = [...c.querySelectorAll(".cl-times button")].map((b) => b.getBoundingClientRect());
-    return { inside: cells.every((r) => r.left >= box.left - 1 && r.right <= box.right + 1), tall: cells.every((r) => r.height >= 44), times: (c.querySelector(".cl-times") as HTMLElement).scrollWidth <= (c.querySelector(".cl-times") as HTMLElement).clientWidth + 1 };
-  });
-  check(cal.inside && cal.times && (await wide()) <= 320, `the booking calendar fits its box at 320px, whatever widths the brand gave its cells (${await wide()}px)`);
-  check(cal.tall, "the calendar's times are at least 44px tall");
+  await sf.locator("#thanks").waitFor();
+  check((await wide()) <= 320, `the thank-you fits a 320px phone (${await wide()}px)`);
   if (shots) await sp.screenshot({ path: `${shots}/9h-live-320.png`, fullPage: true });
   await sp.close();
   await toEdit();

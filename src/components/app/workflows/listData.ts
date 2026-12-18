@@ -1,23 +1,20 @@
 // Workflows' one list (docs/email-workflows-plan.md): every workflow and every one-time send, in folders. A one-time
-// send is an email that sends once (emails kind broadcast); the rest are workflows. Meeting workflows made for one
-// meeting type (218) sit under that type's row.
+// send is an email that sends once (emails kind broadcast); the rest are workflows. The meeting workflows (165, 218)
+// went with Scheduling: they stay in the database, left out of the list, and never run.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { cleanBody } from "@/lib/workflows/check";
+import { cleanBody, removedTrigger } from "@/lib/workflows/check";
 import { triggerTitle } from "@/lib/workflows/explain";
-import { flowKeys } from "@/lib/workflows/meetingFlows";
 import { startingItems } from "@/lib/workflows/templates";
 import type { Step, Trigger } from "@/lib/workflows/types";
 import { must } from "../ui";
 import { dayWords } from "../emails/ListBar";
-import { ensureMeetingSetup } from "./meetingSetup";
 
 export type FlowStatus = "draft" | "live" | "paused";
-export type FlowRow = { id: string; name: string; status: FlowStatus; folder_id: string | null; meeting_kind: string | null; meeting_type_id?: string | null; draft: unknown; updated_at: string };
+export type FlowRow = { id: string; name: string; status: FlowStatus; folder_id: string | null; meeting_kind: string | null; draft: unknown; updated_at: string };
 export type SendRow = { id: string; name: string; subject: string; status: string; updated_at: string; first_sent: string | null; send_at: string | null; sent: number; opened: number; clicked: number };
 export type FolderRow = { id: string; name: string; position: number };
-export type MeetingType = { id: string; name: string };
-export type ListData = { flows: FlowRow[]; sends: SendRow[]; sendFolders: Record<string, string | null>; folders: FolderRow[]; types: MeetingType[] };
+export type ListData = { flows: FlowRow[]; sends: SendRow[]; sendFolders: Record<string, string | null>; folders: FolderRow[] };
 export type Stat = { active: number; sent: number; opened: number; clicked: number };
 export type Stats = Record<string, Stat>;
 
@@ -32,8 +29,6 @@ export type Item = {
   trigger: Trigger | null;
   emails: number;
   changed: string;
-  meetingKind: string | null;
-  typeId: string | null;
   send: SendRow | null;
 };
 
@@ -61,32 +56,40 @@ const allSteps = (steps: Step[]): Step[] =>
   });
 
 /** How many emails a workflow sends. */
-export const emailCount = (draft: unknown) => allSteps(cleanBody(draft).steps).filter((s) => s.kind === "email" || s.kind === "meeting_email").length;
+export const emailCount = (draft: unknown) => allSteps(cleanBody(draft).steps).filter((s) => s.kind === "email").length;
 
 export async function loadList(sb: SupabaseClient, ws: string): Promise<ListData> {
-  // Folders from the old groups the first time (100), the two starting form drafts (119), and the meeting workflows
-  // with their emails, each meeting type's own included (164, 165, 218). Each call that fails leaves what's there.
+  // Folders from the old groups the first time (100) and the two starting form drafts (119). Each call that fails
+  // leaves what's there.
   const started = await sb.rpc("workflow_folders_start", { p_ws: ws });
   if (!started.error) await sb.rpc("workflow_defaults", { p_ws: ws, p_items: startingItems() });
-  await ensureMeetingSetup(sb, ws);
-  const flowsQuery = (cols: string) => sb.from("workflows").select(cols).eq("workspace_id", ws).order("created_at");
-  const [withType, sends, sendFolders, folders, types] = await Promise.all([
-    flowsQuery(`${FLOW_COLS}, meeting_type_id`),
+  const [flows, sends, sendFolders, folders] = await Promise.all([
+    sb.from("workflows").select(FLOW_COLS).eq("workspace_id", ws).order("created_at"),
     sb.rpc("email_campaigns", { p_ws: ws }),
     sb.from("emails").select("id, folder_id").eq("workspace_id", ws).eq("kind", "broadcast"),
     sb.from("workflow_folders").select("id, name, position").eq("workspace_id", ws).order("position"),
-    sb.from("meeting_types").select("id, name").eq("workspace_id", ws).order("created_at"),
   ]);
-  // Before 218 there's no meeting_type_id, and one-time sends have no folder: the list reads without them.
-  const flows = withType.error ? await flowsQuery(FLOW_COLS) : withType;
   const placed = (sendFolders.data ?? []) as { id: string; folder_id: string | null }[];
-  return {
+  return withoutMeetings({
     flows: (must(flows) ?? []) as unknown as FlowRow[],
     sends: (sends.data ?? []) as SendRow[],
     sendFolders: Object.fromEntries(placed.map((r) => [r.id, r.folder_id])),
     folders: (folders.data ?? []) as FolderRow[],
-    types: (types.data ?? []) as MeetingType[],
-  };
+  });
+}
+
+/** A meeting workflow (165, 218), or one that starts on a meeting: Scheduling was removed, so it's left out. */
+export const isMeetingFlow = (f: Pick<FlowRow, "meeting_kind" | "draft">) => !!f.meeting_kind || removedTrigger(f.draft);
+
+/**
+ * The list without the meeting workflows, and without a folder that held only them (the Meetings folder); a folder
+ * that also holds anything else stays.
+ */
+export function withoutMeetings(d: ListData): ListData {
+  const flows = d.flows.filter((f) => !isMeetingFlow(f));
+  const kept = new Set([...flows.map((f) => f.folder_id), ...Object.values(d.sendFolders)]);
+  const emptied = new Set(d.flows.filter(isMeetingFlow).map((f) => f.folder_id).filter((id): id is string => !!id && !kept.has(id)));
+  return { ...d, flows, folders: d.folders.filter((f) => !emptied.has(f.id)) };
 }
 
 /** The workflows and one-time sends as one list, the latest change first. */
@@ -102,13 +105,11 @@ export function itemsOf(d: ListData): Item[] {
       trigger: cleanBody(f.draft).trigger,
       emails: emailCount(f.draft),
       changed: f.updated_at,
-      meetingKind: f.meeting_kind,
-      typeId: f.meeting_type_id ?? null,
       send: null,
     }),
   );
   const sends = d.sends.map(
-    (s): Item => ({ key: `s:${s.id}`, kind: "send", id: s.id, name: s.name, status: s.status, folder: d.sendFolders[s.id] ?? null, trigger: null, emails: 1, changed: s.updated_at, meetingKind: null, typeId: null, send: s }),
+    (s): Item => ({ key: `s:${s.id}`, kind: "send", id: s.id, name: s.name, status: s.status, folder: d.sendFolders[s.id] ?? null, trigger: null, emails: 1, changed: s.updated_at, send: s }),
   );
   return [...flows, ...sends].sort((a, b) => (b.changed ?? "").localeCompare(a.changed ?? ""));
 }
@@ -124,24 +125,21 @@ export function startsWords(it: Item): string {
 
 /**
  * The people in each workflow now (workflows_overview), and how many of its emails went, were opened and were
- * clicked: the emails a published version sends (workflow_emails), or the System emails a meeting workflow sends.
+ * clicked: the emails a published version sends (workflow_emails).
  * Opens and clicks from bots don't count. A number that can't be read shows as none; it never stops the list.
  */
 export async function loadStats(sb: SupabaseClient, ws: string, flows: FlowRow[]): Promise<Stats> {
-  const [overview, sent, system] = await Promise.all([
+  const [overview, sent] = await Promise.all([
     sb.rpc("workflows_overview", { p_ws: ws }),
     sb.from("workflow_emails").select("workflow_id, email_id").in("workflow_id", flows.map((r) => r.id)),
-    sb.from("emails").select("id, system_key").eq("workspace_id", ws).eq("kind", "system"),
   ]);
   const active = (overview.data ?? {}) as Record<string, { active?: number }>;
   const links = (sent.data ?? []) as { workflow_id: string; email_id: string }[];
-  const sys = (system.data ?? []) as { id: string; system_key: string }[];
   const messages = (ids: string[]) => sb.from("email_messages").select("id", { count: "exact", head: true }).eq("workspace_id", ws).eq("test", false).in("email_id", ids).not("sent_at", "is", null);
   const counted = (r: { error: unknown; count: number | null }) => (r.error ? 0 : (r.count ?? 0));
   const each = await Promise.all(
     flows.map(async (r) => {
-      const keys: string[] = r.meeting_kind ? flowKeys(cleanBody(r.draft)) : [];
-      const ids = [...new Set([...links.filter((l) => l.workflow_id === r.id).map((l) => l.email_id), ...sys.filter((m) => keys.includes(m.system_key)).map((m) => m.id)])];
+      const ids = [...new Set(links.filter((l) => l.workflow_id === r.id).map((l) => l.email_id))];
       const none = [0, 0, 0];
       const [s = 0, o = 0, c = 0] = ids.length
         ? (await Promise.all([messages(ids), messages(ids).not("first_open_at", "is", null).eq("bot_open", false), messages(ids).not("first_click_at", "is", null)])).map(counted)
@@ -156,23 +154,4 @@ export async function loadStats(sb: SupabaseClient, ws: string, flows: FlowRow[]
 export function numbersOf(it: Item, stats: Stats | undefined): Stat | undefined {
   if (it.send) return { active: 0, sent: it.send.sent, opened: it.send.opened, clicked: it.send.clicked };
   return stats?.[it.id];
-}
-
-/** One row, or one meeting type with its workflows under it, in the order the list shows them. */
-export type Line = { item: Item } | { type: MeetingType; items: Item[] };
-
-/** The items in order, each meeting type's workflows gathered under the type where the first of them was. */
-export function linesOf(items: Item[], types: MeetingType[]): Line[] {
-  const known = new Map(types.map((t) => [t.id, t]));
-  const typed = (it: Item) => (it.typeId ? known.get(it.typeId) : undefined);
-  return items.reduce<{ lines: Line[]; seen: Set<string> }>(
-    (acc, it) => {
-      const t = typed(it);
-      if (!t) return { ...acc, lines: [...acc.lines, { item: it }] };
-      if (acc.seen.has(t.id)) return acc;
-      acc.seen.add(t.id);
-      return { ...acc, lines: [...acc.lines, { type: t, items: items.filter((x) => x.typeId === t.id) }] };
-    },
-    { lines: [], seen: new Set() },
-  ).lines;
 }

@@ -15,17 +15,11 @@ import { enqueueJob, type Rpc } from "../jobs.ts";
 import type { Inputs, LiveRouter, SourceRef } from "../router/server.ts";
 import { applyMappings } from "../routing/mapping.ts";
 import { captureDisconnected, resolveSource, type SourceRow } from "../routing/sources.ts";
-import { VISITOR, type AvailabilityFailure } from "../routing/states.ts";
-import { within } from "../meetings/team.ts";
 import { callNewer } from "./newer.ts";
 import { siteAllowed } from "./notify.ts";
 import { studioBody } from "../studio/liveForm.ts";
 import { isChannel } from "../share/channels.ts";
 import { readPersonal } from "../share/personal.ts";
-import { offerForFill, type Booking } from "./booking.ts";
-import { bookPageOn, bookPageUrl } from "./bookPage.ts";
-import { APP_URL } from "../site.ts";
-import { bookingUrl, claritiaPlan, emailsTimesLater, outside, routedBooks, showsMeeting, type RoutedAs } from "./schedule.ts";
 import { regionOf } from "../contacts/region.ts";
 import { queueTrack, serverTracked, trackInfoFor } from "../track/server.ts";
 import { smsConsented, SMS_WORDING } from "../texts/consent.ts";
@@ -262,16 +256,26 @@ export function qaOk(formId: string, token: unknown, secret: string | undefined,
   return [day(now), day(now - 86_400_000)].some((d) => qaToken(formId, d, secret) === token);
 }
 
-/**
- * Take a fill for a live form: check it, save it (form_submit), and work out the booking link when the form books a
- * meeting on an outside scheduler, or the times and booking token when it books with Claritia calendar. Shared by the public route and the tests, so both run the same steps. Answers status and JSON body.
- */
-/** "Email times later": when the rep's times are emailed after their calendar had none free at the send. */
-export const LATER_S = 86_400;
 /** How long the send waits on routing before a job takes the lead. */
 export const ROUTE_BUDGET_MS = 300;
 /** Once the send's own router_commit has started, how long it may still take before the job is queued as well. */
 export const COMMIT_GRACE_MS = 2000;
+
+/** Who Routing gave a fill to: an owner (by a rule, a queue or the fallback), held as spam, or no one. */
+export type RoutedAs = { kind: "owner" | "held" | "unassigned"; rule?: string | null; by?: string | null; user?: string | null } | null;
+
+/** `p`'s value when it settles within `ms`; null when it's late or fails. */
+export async function within<T>(p: Promise<T>, ms: number): Promise<{ value: T } | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((r) => (timer = setTimeout(() => r(null), ms)));
+  try {
+    return await Promise.race([p.then((value) => ({ value })), late]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** `run`: the routing run's id once it's committed (inline, or found by its key). */
 export type FillRouting = { routed: RoutedAs; live: LiveRouter | null | undefined; run?: string };
@@ -340,20 +344,13 @@ export async function routeFillWith(
     const v = got.value;
     const r = v.r;
     if (r.status === "late") return { routed: null, live };
-    // A lead marked spam before isn't routed: it's held. A contact that's gone has no owner to book with.
+    // A lead marked spam before isn't routed: it's held. A contact that's gone has no owner.
     if (r.status === "spam") return { routed: { kind: "held" }, live };
     if (r.status === "gone") return { routed: { kind: "unassigned" }, live };
     if (r.status !== "ok" && r.status !== "dup") return { routed: null, live };
     const res = r.result;
     if (res.kind !== "owner") return { routed: { kind: res.kind }, live, run: r.run };
-    // The meeting the rule names (docs/scheduling-plan.md 12.5); a lead no rule matched takes the fallback's.
-    const body = live?.body;
-    const rule = res.rule ? body?.rules.list.find((x) => x.id === res.rule) : undefined;
-    const meet = rule ? rule.meet : res.by === "fallback" ? body?.fallback?.meet : undefined;
-    // A Collective rule: everyone on its team attends; the team's turn still picked the owner. An older body keeps its
-    // team's members itself; a newer one names a routing team, read when the times are offered.
-    const all = rule?.book === "all" && rule.queue ? { key: rule.queue, ...(body?.queues.find((q) => q.id === rule.queue)?.members.length ? { hosts: body!.queues.find((q) => q.id === rule.queue)!.members.map((m) => m.user) } : {}) } : null;
-    return { routed: { kind: "owner", rule: res.rule ?? null, by: res.by, user: res.user, ...(meet ? { meet } : {}), ...(all ? { all } : {}) }, live, run: r.run };
+    return { routed: { kind: "owner", rule: res.rule ?? null, by: res.by, user: res.user }, live, run: r.run };
   } catch {
     // Failed before it claimed the lead, or while committing: the job routes it (a repeat by key writes nothing).
     if (owner !== "job") await later();
@@ -451,10 +448,9 @@ export async function acceptFill(
   if (!spam && !o.test && !repeat && cid && phone && smsConsented(f.body, r.args.p_values))
     await Promise.resolve(rpc("text_consent_add", { p_ws: f.workspace_id, p_contact: cid, p_email: null, p_phone: phone, p_wording: SMS_WORDING, p_source: "form" })).catch(() => undefined);
   // The submission is saved: everything below may fail or be slow, and the fill is kept (Section 13).
-  const sch = f.body.after.schedule;
   const lead = spam ? null : r.args.p_contact;
-  // The checked answers by field id (a field a rule hid or a skipped one has none): who sees the calendar, and the
-  // connection's mappings, read these, never what the browser claimed.
+  // The checked answers by field id (a field a rule hid or a skipped one has none): the connection's mappings and
+  // results read these, never what the browser claimed.
   const byId: Record<string, unknown> = {};
   for (const x of allFields(f.body)) if (r.args.p_values[x.key] !== undefined) byId[x.id] = r.args.p_values[x.key];
   // Files the visitor uploaded: linked to this submission (only this form's uploads, never one already linked).
@@ -487,93 +483,22 @@ export async function acceptFill(
   // the read fails, the workspace's router as before.
   const resolved = cid && !spam ? await resolveSource(rpc, f.id).catch(() => null) : null;
   const src: SourceRow | null = resolved?.source ?? null;
-  const calendar = src ? src.outcome === "assign_and_calendar" : sch?.tool === "claritia";
   const inputs = src?.mappings?.length ? applyMappings(src.mappings, byId) : null;
-  // The router picks the owner now (docs/router.md Part 7), so the calendar below shows that rep's times. It has
-  // ROUTE_BUDGET_MS; slower, or failing, a job routes the lead with the same key and a calendar form says it's
-  // finishing (the browser sends the same request again). Fields hidden as known are filled from the lookup the form
-  // already made, before the router reads them. A repeat send asks again too: the key makes it read the first run
-  // back (nothing new is written), so a retried send shows the same rep's times.
-  const routing =
-    cid && !spam
-      ? await routeFillWith(rpc, f.workspace_id, cid, sid, {
-          ...(resolved ? { live: resolved.live } : {}),
-          source: src ? { id: src.id, revision: src.revision } : null,
-          inputs,
-          booking: calendar ? "awaiting_selection" : "not_requested",
-        })
-      : null;
-  const routed = routing?.routed ?? null;
+  // The router picks the owner now (docs/router.md Part 7). It has ROUTE_BUDGET_MS; slower, or failing, a job routes
+  // the lead with the same key. A repeat send asks again too: the key makes it read the first run back (nothing new
+  // is written).
+  if (cid && !spam)
+    await routeFillWith(rpc, f.workspace_id, cid, sid, {
+      ...(resolved ? { live: resolved.live } : {}),
+      source: src ? { id: src.id, revision: src.revision } : null,
+      inputs,
+      booking: "not_requested",
+    });
   // A form whose routing was disconnected with "send new leads to review" (Section 8): the lead is kept and one
-  // review item with a responsible reviewer is opened, never a dangling form. Its calendar step is off (no owner).
+  // review item with a responsible reviewer is opened, never a dangling form.
   const off = !!src && !src.enabled && !src.follows_default;
   if (off && src!.when_off === "review" && cid && !spam && !o.test) await captureDisconnected(rpc, { ws: f.workspace_id, contact: cid, submission: sid, source: src!, lead: { name: [lead?.first_name, lead?.last_name].filter(Boolean).join(" ") || null, email: lead?.email ?? null } });
-  // Book a meeting next: the contact owner's link when the form says so and they have one, else the form's link.
-  let schedule: { tool: string; url: string } | null = null;
-  // Who sees the calendar is decided here, on the server's email class: a work email is anything but free mail.
-  const shows = () => !!lead && showsMeeting(sch!, byId, !!lead.email_class && lead.email_class !== "free");
-  if (sch && lead && !spam && !outside(sch.tool)) {
-    // Claritia calendar: Routing decides who, the form shows the result (claritiaPlan): the committed owner's times
-    // for the connection's meeting type (a rule's own meeting first), or the message. A booking hiccup never loses
-    // the fill: it's saved, and the lead gets the message. With Routing not live, an older form's "who sees times"
-    // still holds.
-    const routingOn = !!routing?.live && !routing.live.paused;
-    // The outcome's meeting first (a quote over the line books a site visit), then the connection's, then the form's.
-    const typeId = result?.outcome?.meeting ?? src?.meeting_type_id;
-    const own = typeId ? { ...sch, meetingTypeId: typeId } : sch;
-    const plan = off || (routingOn && !calendar) ? ({ kind: "message" } as const) : routingOn || shows() ? claritiaPlan(own, routed, routing?.live) : ({ kind: "message" } as const);
-    if (plan.kind === "pending") return { status: 200, body: { id: sid, schedule: null, pending: true, message: VISITOR.slow, ...shown } };
-    let booking: Booking | null = null;
-    if (plan.kind === "times" && o.secret) {
-      let why: AvailabilityFailure | null = null;
-      try {
-        booking = await offerForFill(rpc, { submission: sid, typeId: plan.type, secret: o.secret, now: o.now, live: routing?.live, rep: plan.rep, all: plan.all ?? null, report: (w) => (why = w) });
-      } catch {
-        booking = null;
-        why = "unknown";
-      }
-      // Their rep has no free times: the owner stays, the lead sees the message, the run says why (a calendar that
-      // can't be read is never "no free times"), and the owner gets one scheduling follow-up for this run.
-      if (!booking && plan.rep && routing?.run) await noTimes(rpc, f.workspace_id, routing.run, sid, why ?? "unknown", src, !!o.test);
-      // Times shown: the booking session starts now, and is marked abandoned after its quiet window (Section 13).
-      if (booking && routing?.run && !o.test) await callNewer(rpc, "routing_booking_touch", { p_ws: f.workspace_id, p_key: `form:${sid}` }).catch(() => null);
-      // With "Email times later" (the form's, or Routing's alert when there's no availability) the rep's times by
-      // email once they have some (meeting_book_later, the same key as a shown booking's, so it's queued once).
-      if (!booking && plan.rep && emailsTimesLater(sch, routing?.live) && !o.test)
-        await enqueueJob(rpc, { workspaceId: f.workspace_id, kind: "meeting_book_later", key: `book_later:${sid}`, payload: { submission: sid, type: plan.type, owner: plan.rep, only: true }, delayS: LATER_S, maxAttempts: 3 }).catch(() => undefined);
-    }
-    // The meeting's own booking page in the form, where it's on (docs/ending-plan.md Part 4); the form falls back to
-    // its own calendar with the same token when the page doesn't load.
-    const page = booking && bookPageOn(f.workspace_id) ? { bookPage: bookPageUrl(APP_URL, booking.token) } : {};
-    return { status: 200, body: { id: sid, schedule: null, ...(booking ? { booking, ...page } : {}), ...shown } };
-  }
-  if (sch && lead && !spam && shows() && routedBooks(sch, routed)) {
-    let base = sch.url;
-    if (sch.perOwner) {
-      const own = await rpc("scheduler_for", { p_submission: sid, p_tool: sch.tool });
-      if (typeof own.data === "string" && own.data) base = own.data;
-    }
-    let host: string | undefined;
-    try {
-      host = new URL(o.origin ?? "").hostname || undefined;
-    } catch {}
-    const url = base && outside(sch.tool) ? bookingUrl(sch.tool, base, { first: lead.first_name, last: lead.last_name, email: lead.email }, sid, host, sch.prefill !== false) : null;
-    if (url) schedule = { tool: sch.tool, url };
-  }
-  return { status: 200, body: { id: sid, schedule, ...shown } };
-}
-
-/**
- * The committed owner has no times to show (Sections 13 and 19): the run's booking is unavailable, with the internal
- * reason, and the owner gets one scheduling follow-up task for this run (a retry reuses it). Never fails the send.
- */
-async function noTimes(rpc: Rpc, ws: string, run: string, submission: string, why: AvailabilityFailure, src: SourceRow | null, test: boolean): Promise<void> {
-  try {
-    await callNewer(rpc, "routing_run_booking", { p_ws: ws, p_key: `form:${submission}`, p_state: "unavailable", p_reason: why });
-    if (!test && src?.no_slots?.task !== false) await callNewer(rpc, "routing_followup", { p_ws: ws, p_run: run, p_purpose: "schedule" });
-  } catch {
-    // The owner is kept either way; the run keeps its earlier state.
-  }
+  return { status: 200, body: { id: sid, ...shown } };
 }
 
 /** The form's own hosted page (/f/<id>) is always allowed. */
@@ -596,8 +521,7 @@ async function pastHourly(rpc: Rpc, form: string, perHour: number): Promise<bool
 
 /** One form_notify job per submission when the form alerts the team or replies (worker-intel/jobs/forms.ts). */
 /**
- * The alerts go now (they wait for routing in the job); the auto-reply goes 5 minutes later, so a lead who books in
- * the meantime gets it without a booking link (docs/scheduling-plan.md Part 13.1).
+ * The alerts go now (they wait for routing in the job); the auto-reply goes 5 minutes later.
  */
 export const REPLY_DELAY_S = 300;
 

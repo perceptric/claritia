@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-// The <claritia-form> and <claritia-book> script, built by scripts/build-forms.mts after next build (into
+// The <claritia-form> script, built by scripts/build-forms.mts after next build (into
 // .next/static/forms) and by `npm run build:forms` while developing (into .forms). It's served two ways:
 //   /forms/v1.<hash>.js  the build's own copy, cached for good (the hash is its content's); the hosted form page and
 //                        the embed use it

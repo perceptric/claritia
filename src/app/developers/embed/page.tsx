@@ -6,8 +6,8 @@ import { APP_URL } from "@/lib/site";
 // the npm package with its React components. A plain page on the site, the same words as docs/embed.md.
 
 export const metadata: Metadata = {
-  title: "Embed Claritia forms and calendars",
-  description: "One script tag, window.Claritia, events and React components for Claritia's forms and meeting calendars.",
+  title: "Embed Claritia forms",
+  description: "One script tag, window.Claritia, events and React components for Claritia's forms.",
 };
 
 const SCRIPT = `<script src="${APP_URL}/forms/v1.js" async></script>`;
@@ -57,7 +57,7 @@ export default function EmbedDocs() {
           <header className="flex flex-col gap-3">
             <p className="label-mono">Developers</p>
             <h1 className="text-[36px] leading-[1.1] font-semibold tracking-[-0.03em] text-ink text-balance">
-              Claritia on your site. <span className="text-faint">One script, every form and calendar.</span>
+              Claritia on your site. <span className="text-faint">One script, every form.</span>
             </h1>
           </header>
 
@@ -82,12 +82,6 @@ export default function EmbedDocs() {
             />
           </Section>
 
-          <Section title="Meeting calendars">
-            <Code>{`<claritia-book type="WORKSPACE/MEETING"></claritia-book>
-<claritia-book type="WORKSPACE/MEETING" mode="button" text="Book a demo"></claritia-book>
-<a href="#" data-claritia-book="WORKSPACE/MEETING">Book a demo</a>`}</Code>
-          </Section>
-
           <Section title="window.Claritia">
             <Code>{`Claritia.open("FORM_ID", { prefill: { email: "dana@acme.com" }, size: "l" });
 Claritia.open("WORKSPACE/MEETING");
@@ -109,7 +103,6 @@ Claritia.q.push(["prefill", { email: "dana@acme.com" }]);`}</Code>
                 ["claritia:step", "formId, step (from 0), of"],
                 ["claritia:open, claritia:close", "formId"],
                 ["claritia:submitted", "formId, submissionId"],
-                ["claritia:booked", "formId (a form's calendar) or none (a meeting's), start, end"],
               ]}
             />
           </Section>
@@ -117,11 +110,10 @@ Claritia.q.push(["prefill", { email: "dana@acme.com" }]);`}</Code>
           <Section title="npm and React">
             <Code>{`npm install @claritia/embed`}</Code>
             <Code>{`import { open, prefill, on } from "@claritia/embed";
-import { ClaritiaForm, ClaritiaBook } from "@claritia/embed/react";
+import { ClaritiaForm } from "@claritia/embed/react";
 
 <ClaritiaForm id="FORM_ID" mode="popover" icon="chat" note="Questions?" onSubmitted={(d) => …} />
-<ClaritiaForm id="FORM_ID" mode="popup" size="l" buttonText="Talk to us" />
-<ClaritiaBook type="WORKSPACE/MEETING" mode="button" text="Book a demo" onBooked={(d) => …} />`}</Code>
+<ClaritiaForm id="FORM_ID" mode="popup" size="l" buttonText="Talk to us" />`}</Code>
           </Section>
         </div>
       </main>

@@ -6,9 +6,9 @@ import { serviceClient } from "@/lib/serviceClient";
 import { publicMessage } from "@/lib/http";
 
 // Google and Microsoft send the person back here after they allow sending (docs/integrations-plan.md, Next step 6).
-// Keep the sealed sign-in and go back to My calendar.
+// Keep the sealed sign-in and go back to Settings › Profile, where Email from you is.
 
-const PAGE = "/scheduling/availability/calendars";
+const PAGE = "/settings/profile";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);

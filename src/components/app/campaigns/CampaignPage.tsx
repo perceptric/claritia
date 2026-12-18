@@ -8,7 +8,7 @@
 import { useMemo, useState } from "react";
 import { addTask, approveItem, homeKey, loadPage, loadTasks, loadTeam, loadViews, pageKey, savePlan, saveTemplate, sendBack, setApprover, starPlan, tasksKey, teamKey, viewsKey } from "@/lib/campaigns/client";
 import { docFromText } from "@/lib/campaigns/doc";
-import { APP_OF, ITEM_KINDS, ITEM_STATUSES, KIND_LABEL, PLAN_STATUSES, PLAN_STATUS_LABEL, STATUS_LABEL, type DocJson, type Item, type ItemKind, type ItemStatus, type PageData, type Plan, type PlanStatus, type Signups, type Task, type TaskRow, type Teammate } from "@/lib/campaigns/shape";
+import { APP_OF, ITEM_STATUSES, NEW_ITEM_KINDS, KIND_LABEL, PLAN_STATUSES, PLAN_STATUS_LABEL, STATUS_LABEL, type DocJson, type Item, type ItemKind, type ItemStatus, type PageData, type Plan, type PlanStatus, type Signups, type Task, type TaskRow, type Teammate } from "@/lib/campaigns/shape";
 import { PLAN_TABS, type PlanTab } from "@/lib/nav";
 import { rankBetween } from "@/lib/rank";
 import { BarChart, CalendarIcon, Check, CheckCircle, Clock, FileText, History, HomeIcon, Layers, FormIcon, ListIcon, Mail, Megaphone, Message, Plus, Star, Trash, Branch, User, Users } from "../../Icons";
@@ -725,7 +725,7 @@ function AddPiece({ add }: { add: (kind: ItemKind, title: string) => Promise<voi
         void go();
       }}
     >
-      <Select<ItemKind> ariaLabel="Kind" value={kind} onChange={setKind} options={ITEM_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} down />
+      <Select<ItemKind> ariaLabel="Kind" value={kind} onChange={setKind} options={NEW_ITEM_KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} down />
       <Input aria-label="New piece" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a piece" className="h-8 min-w-0 flex-1" />
       <Button type="submit" variant="ghost" size="sm" busy={busy} disabled={!title.trim()}>
         <Plus size={14} />

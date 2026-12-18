@@ -10,7 +10,7 @@ import { useRef, useState } from "react";
 import { leftOutWords, ruleWords, type CondWords, type GroupWords } from "@/lib/emails/campaignRule";
 import { Check, Clock, Funnel, Pencil, Users, X } from "../../../Icons";
 import { DatePick, isoDay } from "../../DatePick";
-import { PersonAvatar, useNow, usePeople } from "../../meetings/parts";
+import { PersonAvatar, useNow, usePeople } from "../../people";
 import { Select } from "../../Select";
 import { Button, ErrorNote, Input, must, Segmented, Toggle, useQuery } from "../../ui";
 import { AbTest } from "../AbTest";

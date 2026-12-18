@@ -61,8 +61,8 @@ const noop = () => {};
 const EMPTY_SNAP: Snap<never> = { data: undefined, error: "", at: 0, fetching: false };
 
 /**
- * Read a key from the shared cache. Keys name what they hold, like `meeting_types:<workspace>`, so every screen that
- * asks for the same key shares one answer; `invalidate("meeting_types")` fetches it again wherever it's shown. The last
+ * Read a key from the shared cache. Keys name what they hold, like `forms:<workspace>`, so every screen that
+ * asks for the same key shares one answer; `invalidate("forms")` fetches it again wherever it's shown. The last
  * answer paints at once (a tab switch or the back button shows the page with no wait) and is fetched again when older
  * than `staleMs`. While a new key loads, the previous key's data stays on screen. A `null` key loads nothing.
  */
@@ -281,8 +281,8 @@ export function timeAgo(iso: string | null) {
 }
 
 /** A page in the app: a crumb and a title, then the content. `onRename` makes the title an input you can type in. */
-/** A section with tabs (Routing, Scheduling, Visitors...): every page inside it shows the section's title and tabs. */
-/** `banner` is one slim line across the top of the work area, under the tabs (Scheduling's Reconnect line). */
+/** A section with tabs (Routing, Visitors...): every page inside it shows the section's title and tabs. */
+/** `banner` is one slim line across the top of the work area, under the tabs (a Reconnect line). */
 export type SectionNav = { title: string; tabs: { value: string; label: string; icon?: React.ReactNode; count?: number; dot?: string; badge?: number }[]; current: string; onPick: (v: string) => void; banner?: React.ReactNode };
 const SectionCtx = createContext<SectionNav | null>(null);
 export function Section({ nav, children }: { nav: SectionNav; children: React.ReactNode }) {

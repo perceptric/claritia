@@ -5,7 +5,7 @@
 import type { Target } from "../contacts/fields.ts";
 import { UserError } from "../errors.ts";
 
-export type Group = "crm" | "email" | "sheets" | "form" | "event" | "product" | "warehouse" | "api" | "ads" | "chat" | "docs" | "files" | "content";
+export type Group = "crm" | "email" | "sheets" | "form" | "product" | "warehouse" | "api" | "ads" | "chat" | "docs" | "files" | "content";
 export type ObjectKind = "contacts" | "companies" | "opportunities" | "lists" | "suppressions" | "events" | "records";
 
 /** One record as the tool has it. `id` is the tool's own id; `data` is flat (column → value). */
@@ -24,8 +24,6 @@ export type Page = { records: RawRecord[]; cursor: string | null; more: boolean 
 /** A list and its members by the tool's contact id or by email. */
 export type ListPage = { lists: { id: string; name: string; contactIds?: string[]; emails?: string[]; replace: boolean }[]; cursor: string | null; more: boolean };
 
-/** A meeting booked in a scheduling tool; `tracking` is a form fill's id when the booking link carried one. */
-export type Booking = { tool: string; id: string; start: string | null; tracking: string | null; email: string | null };
 /**
  * One person from an ecommerce, sign-in or website tool (docs/audienceful-gaps-plan.md G3 to G5), for app_intake (186).
  * marketing: true when the tool says they agreed to marketing email; null or missing when it doesn't say (an order
@@ -47,7 +45,7 @@ export type Intake = {
   backfill?: boolean;
 };
 
-export type HookEvent = { dedupe: string; object: "contacts" | "companies"; id: string; deleted?: boolean; record?: RawRecord; booking?: Booking; intake?: Intake };
+export type HookEvent = { dedupe: string; object: "contacts" | "companies"; id: string; deleted?: boolean; record?: RawRecord; intake?: Intake };
 
 export type PushChange = { localId: string; externalId: string | null; values: Record<string, unknown> };
 /**

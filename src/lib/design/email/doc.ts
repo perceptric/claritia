@@ -15,7 +15,7 @@ export const EMAIL_LIMITS = { sections: 40, columns: 4, blocks: 200, text: 20_00
 
 /** The contact fields a condition can test: what the send knows about each person. */
 export const COND_FIELDS = ["first_name", "last_name", "company", "title"] as const;
-/** What a meeting's System email knows (src/lib/meetings/systemEmails.ts): its parts can show only when one is known. */
+/** What a meeting's System email knew (Scheduling was removed): kept so saved emails that test them still read. */
 export const MEETING_COND_FIELDS = ["meeting_link", "reschedule_link", "about", "answers", "old_time", "cancel_reason", "book_link", "open_times"] as const;
 /**
  * What a newsletter reader also has at send time (docs/v4-kb.md): their email, tags (one string, comma between), plan

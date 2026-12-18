@@ -126,7 +126,7 @@ try {
   await pickTrigger.click();
   const triggerCount = await p.getByRole("option").count();
   await p.keyboard.press("Escape");
-  check(triggerCount === 8 && triggerNow.includes("Form submitted"), `the trigger is a dropdown showing the current one (${triggerCount}, ${triggerNow})`);
+  check(triggerCount === 6 && triggerNow.includes("Form submitted"), `the trigger is a dropdown showing the current one (${triggerCount}, ${triggerNow})`);
 
   // One email (docs/workflows.md): the email in the panel, typed in place, no Approve, Open full editor.
   await p.locator('[data-node="m1"]').click();
@@ -172,59 +172,24 @@ try {
   if (shots) await p.screenshot({ path: `${shots}/automation.png` });
   await p.close();
 
-  // A meeting workflow (docs/workflows-plan.md, Part A): Booking confirmed, with the meeting's own emails.
-  const mf = await ctx.newPage();
-  mf.on("pageerror", (e) => check(false, `no page errors (${e.message})`));
-  await mf.goto(`${base}/?flow=confirmed`);
-  await mf.locator("[data-node]").nth(1).waitFor();
-  await mf.waitForTimeout(500);
-  const cardsText = await mf.locator("[data-node]").allInnerTexts();
-  check(cardsText.some((t) => t.includes("Booking confirmed, to the guest")) && cardsText.some((t) => t.includes("New booking for the host, to the host")), `the cards name each meeting email and who gets it (${cardsText.map((t) => t.replace(/\s+/g, " ")).join(" / ")})`);
-  check((await mf.getByRole("button", { name: "Delete workflow" }).count()) === 0 && (await mf.getByRole("button", { name: "Pause" }).count()) === 0, "the workflow with the invite has no Delete and no Pause");
-  const guestCard = mf.locator("[data-node]").nth(1);
-  await guestCard.click();
-  await mf.waitForTimeout(400);
-  const aside = mf.locator("aside");
-  check((await aside.innerText()).includes("with the calendar invite") && (await aside.getByRole("button", { name: "Delete" }).count()) === 0, "the guest's email says it carries the invite and can't be deleted");
-  const mframe = aside.frameLocator("[data-email-in-panel] iframe");
-  check((await mframe.locator("body").innerText()).includes("Alex Kim"), "the email shows a sample meeting's values");
-  await mframe.getByText("Your meeting is booked").click();
-  await mf.keyboard.press("End");
-  await mf.keyboard.type("!");
-  await mf.keyboard.press("Escape");
-  await mf.waitForTimeout(1300);
-  const sysSaves = await mf.evaluate(() => (window as unknown as { calls: { fn: string; body: { p_id?: string; p_doc?: unknown } }[] }).calls.filter((c) => c.fn === "email_draft_save" && c.body.p_id === "sys-confirm").map((c) => JSON.stringify(c.body.p_doc)));
-  check(sysSaves.some((d) => d.includes("Your meeting is booked!")), "typing in it saves the meeting's own email");
-  await guestCard.click();
-  await mf.keyboard.press("Delete");
-  await mf.waitForTimeout(200);
-  check((await mf.locator("[data-node]").count()) === 3 && (await mf.getByText("sends the calendar invite").count()) >= 1, "Delete on it says why it stays");
-  if (shots) await mf.screenshot({ path: `${shots}/automation-meeting.png` });
-  await mf.close();
-
   // Workflows' first screen (docs/email-workflows-plan.md): workflows and one-time sends in one table, a rail of
-  // folders, each meeting type's workflows under its row, the row menu, picking rows, New workflow, then one workflow.
+  // folders, the row menu, picking rows, New workflow, then one workflow. Saved meeting workflows (and the Meetings
+  // folder that held only them) don't show since Scheduling was removed.
   const hm = await ctx.newPage();
   hm.on("pageerror", (e) => check(false, `no page errors (${e.message})`));
   await hm.goto(`${base}/?view=home`);
   await hm.locator('[data-rail="all"]').waitFor();
   await hm.waitForTimeout(400);
   const rail = (await hm.getByRole("navigation", { name: "Folders" }).innerText()).replace(/\s+/g, " ");
-  check(rail.includes("Workflows 6") && rail.includes("Meetings 3") && rail.includes("Forms 1") && rail.includes("No folder 2") && rail.includes("New folder"), `the rail lists every folder with its count (${rail})`);
+  check(rail.includes("Workflows 3") && !rail.includes("Meetings") && rail.includes("Forms 1") && rail.includes("No folder 2") && rail.includes("New folder"), `the rail lists every folder with its count (${rail})`);
   const tabs = await hm.getByRole("tab").allInnerTexts();
   check(["All", "Live", "Scheduled", "Paused", "Drafts"].every((t) => tabs.some((x) => x.startsWith(t))), `tabs All, Live, Scheduled, Paused and Drafts (${tabs.join(" / ")})`);
   const heads = (await hm.locator("thead").innerText()).replace(/\s+/g, " ");
   check(["Workflow", "Starts when", "Status", "Emails", "Sent", "Opened", "Clicked", "Changed"].every((h) => heads.includes(h)), `the columns (${heads})`);
   const rowsText = (await hm.locator("[data-item]").allInnerTexts()).map((t) => t.replace(/\s+/g, " "));
   check(rowsText.length === 3 && rowsText.some((t) => t.includes("Spring launch") && t.includes("Sent once") && t.includes("45%") && t.includes("8%")) && rowsText.some((t) => t.includes("Holiday hours") && t.includes("Draft")), `one-time sends sit beside workflows (${rowsText.join(" / ")})`);
-  const typeRow = hm.locator('[data-type="cccccccc-0000-4000-8000-000000000001"]');
-  check((await typeRow.innerText()).includes("Intro call") && (await typeRow.innerText()).includes("3 of 3 on"), "a meeting type's row says how many of its workflows are on");
+  check(!rowsText.some((t) => t.includes("Booking confirmed")) && (await hm.locator("[data-type]").count()) === 0, "saved meeting workflows are left out");
   if (shots) await hm.screenshot({ path: `${shots}/workflows-list.png` });
-  await typeRow.click();
-  await hm.waitForTimeout(200);
-  const switches = hm.locator("tbody").getByRole("switch");
-  check((await hm.locator("[data-item]").count()) === 6 && (await switches.count()) === 3 && (await switches.first().isDisabled()) && (await hm.getByText("Always on").count()) >= 1, "opened, its workflows sit under it with switches; the invite one is Always on");
-  if (shots) await hm.screenshot({ path: `${shots}/workflows-type.png` });
   await hm.locator('[data-item="s:dddddddd-0000-4000-8000-000000000001"]').getByRole("button", { name: "Spring launch options" }).click();
   const menuText = await hm.getByRole("menu").innerText();
   if (shots) await hm.screenshot({ path: `${shots}/workflows-menu.png` });
@@ -240,7 +205,7 @@ try {
   await dlg.waitFor();
   await hm.waitForTimeout(400);
   await dlg.getByRole("button", { name: "What starts it?" }).click();
-  check((await hm.getByRole("option").count()) === 6 && (await dlg.getByRole("button", { name: "What starts it?" }).innerText()).includes("Send once"), "New workflow asks what starts it in a dropdown, Send once first");
+  check((await hm.getByRole("option").count()) === 5 && (await dlg.getByRole("button", { name: "What starts it?" }).innerText()).includes("Send once"), "New workflow asks what starts it in a dropdown, Send once first");
   if (shots) await hm.screenshot({ path: `${shots}/workflows-new.png` });
   await hm.getByRole("option", { name: "Form is filled" }).click();
   await dlg.getByRole("button", { name: "Continue" }).click();
@@ -248,13 +213,12 @@ try {
   const made = await hm.evaluate(() => (window as unknown as { calls: { fn: string; body: { p_draft?: { trigger?: { kind?: string } } } }[] }).calls.filter((c) => c.fn === "workflow_save").map((c) => c.body.p_draft?.trigger?.kind));
   check(made.includes("form"), `Form is filled makes a workflow that starts on a form (${made.join(",")})`);
   await hm.goto(`${base}/?view=home`);
-  await hm.locator('[data-rail="aaaaaaaa-0000-4000-8000-000000000001"]').click();
+  await hm.locator('[data-rail="aaaaaaaa-0000-4000-8000-000000000002"]').click();
   await hm.waitForTimeout(200);
-  check((await hm.locator("[data-type]").count()) === 1 && (await hm.locator('[data-item^="s:"]').count()) === 0, "a folder shows only what's in it");
-  await hm.locator("[data-type]").click();
+  check((await hm.locator("[data-item]").count()) === 1 && (await hm.locator('[data-item^="s:"]').count()) === 0, "a folder shows only what's in it");
   await hm.locator("[data-item]").first().click();
   await hm.locator("[data-node]").nth(1).waitFor();
-  check((await hm.getByRole("button", { name: "Meetings" }).count()) >= 1, "a workflow opens full width, with its folder to go back");
+  check((await hm.getByRole("button", { name: "Forms" }).count()) >= 1, "a workflow opens full width, with its folder to go back");
   if (shots) await hm.screenshot({ path: `${shots}/workflows-open.png` });
   await hm.close();
 } finally {

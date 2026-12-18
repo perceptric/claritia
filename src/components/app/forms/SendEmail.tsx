@@ -1,12 +1,12 @@
 "use client";
 
 // Share › Email › Send the link (docs/sharing-plan.md): who it goes to as chips, with the people Claritia already knows
-// suggested as you type, and Add people for everyone who filled this form, a meeting type's guests, a CSV or a pasted
+// suggested as you type, and Add people for everyone who filled this form, a CSV or a pasted
 // list. From (you or the team), the subject and a note, then Send. Under it, the last sends and where each person is.
 
 import { useRef, useState } from "react";
 import type { Form } from "@/lib/forms/schema";
-import { emailsIn, formFillers, meetingGuests, meetingTypes, SEND_STATUS, shareSends, suggestPeople, type Person, type SendStatus } from "@/lib/share/people";
+import { emailsIn, formFillers, SEND_STATUS, shareSends, suggestPeople, type Person, type SendStatus } from "@/lib/share/people";
 import { MAX_TO } from "@/lib/share/shareEmail";
 import { askLines } from "../Dialogs";
 import { Badge, ErrorNote, errorText, postJson, Spinner, useQuery, type Tone, type ViewProps } from "../ui";
@@ -103,17 +103,6 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
       el: addBtn.current,
       items: [
         { icon: "form", label: "Everyone who filled this form", run: () => void addAll("has filled this form", () => formFillers(sb, ws.id, row.id)) },
-        {
-          icon: "cal",
-          label: "Guests of a meeting type",
-          run: () =>
-            void meetingTypes(sb, ws.id)
-              .then((types) => {
-                if (!types.length) return note.show("No meeting types yet");
-                setMenu({ el: addBtn.current!, items: types.map((t) => ({ icon: "cal", label: t.name, run: () => void addAll(`has booked ${t.name}`, () => meetingGuests(sb, ws.id, t.id)) })) });
-              })
-              .catch((e) => toast({ text: errorText(e), tone: "error" })),
-        },
         { icon: "data", label: "Upload a CSV", run: () => file.current?.click() },
         {
           icon: "text",

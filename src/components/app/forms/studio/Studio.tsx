@@ -2,7 +2,7 @@
 
 // Inbound › Forms › Studio (/forms/studio, docs/studio-v2-plan.md): the form with its pages on the left, Tia's bar
 // under it and the panel on the right. The screen itself is plain DOM in a shadow root (studio.ts); this part hands it the
-// workspace: its brands with their real logos and CSS, its meeting types, its forms' chats (form_chats, 112), each
+// workspace: its brands with their real logos and CSS, its forms' chats (form_chats, 112), each
 // form's chats with Tia (studio_threads, 166) and the calls to
 // /api/studio. Until 112 is applied, chats and brand CSS are kept in this browser. The app's sidebar stays as it was;
 // the Studio's three columns fit the room beside it.
@@ -11,7 +11,6 @@ import { campaignLink, setCampaign, sfCampaigns } from "../../crmCampaign";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { logoOf, logosOf, type KitLite } from "./brandKit";
 import { styleCssById, styleOf } from "@/lib/studio/styleCss";
-import { fetchMeetingTypes } from "../../meetings/TypesList";
 import { brandName } from "@/lib/brand/name";
 import { readProfile } from "@/lib/studio/industries";
 import { alwaysOf } from "@/lib/studio/page";
@@ -19,13 +18,9 @@ import { invalidate, must, postJson, type ViewProps } from "../../ui";
 import { mountStudio, STUDIO_CSS, STUDIO_HTML, type StudioApi, type StudioControl, type StudioState } from "./studio";
 import { readLines as readStream } from "../../streamLines";
 import { askConfirm, askText, tell } from "../../Dialogs";
-import { rt, type Screen } from "../../routing/rt/api";
-import { whoBooks } from "@/lib/meetings/dynamicWords";
-import { brandPlan } from "@/lib/meetings/brandPage";
 import { entryOf } from "@/lib/sources/catalog";
 import { lockLine, planFor, toolFeature } from "@/lib/plans";
 import { planHas } from "../../PlanLock";
-import { meetingsApi } from "../../meetings/parts";
 import { workspacePeople } from "../../shared";
 import { UserError } from "@/lib/errors";
 
@@ -89,7 +84,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
     // Before 112 the chats live in this browser; the browser copy stays as a backup after.
     let local = false;
     const localChats = () => read<Chat[]>(LOCAL, []);
-    // Who started each chat about a form, by name (their booking page name, else their email's first part).
+    // Who started each chat about a form, by name (their profile name, else their email's first part).
     let names: Promise<Map<string, string>> | null = null;
     const nameMap = () =>
       (names ??= Promise.all([workspacePeople(sb, ws.id), sb.from("booking_profiles").select("user_id, name").eq("workspace_id", ws.id)])
@@ -113,52 +108,13 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
           .filter((k) => k.source_url)
           .map((k) => ({ id: k.id, name: brandName(k), site: hostOf(k.source_url), logo: logoOf(k), logos: logosOf(k), css: k.studio_css || read<string>(cssKey(k.id), ""), profile: readProfile(k.studio_profile) ?? readProfile(read(profileKey(k.id), null)) }));
       },
-      // Paid plans book in the form's own style; Free books in the plain calendar. Unread counts as paid.
-      calendarBrand: async () => {
-        const r = await sb.from("workspace_billing").select("plan").eq("workspace_id", ws.id).maybeSingle();
-        return r.error ? true : brandPlan((r.data as { plan?: string } | null)?.plan ?? "free");
-      },
-      // Signatures and payments are on Starter and up, routing by answer on Pro (docs/pricing.md): Add field marks the
-      // fields and the Ending says it of a Team meeting's rules; publishing holds them.
+      // Signatures and payments are on Starter and up (docs/pricing.md): Add field marks the fields; publishing holds them.
       planLocks: async () => {
         const r = await sb.from("workspace_billing").select("plan").eq("workspace_id", ws.id).maybeSingle();
         const plan = r.error ? null : ((r.data as { plan?: string } | null)?.plan ?? "free");
         const out: Record<string, { plan: string; line: string }> = {};
-        for (const [type, f] of [["signature", "signatures"], ["payment", "form_payments"], ["routing", "routing"]] as const) if (!planHas(plan, f)) out[type] = { plan: planFor(f).name, line: lockLine(f) };
+        for (const [type, f] of [["signature", "signatures"], ["payment", "form_payments"]] as const) if (!planHas(plan, f)) out[type] = { plan: planFor(f).name, line: lockLine(f) };
         return out;
-      },
-      // The workspace's booking pages, for the meeting's own page in a form's Ending (docs/ending-plan.md Part 4).
-      bookBase: async () => {
-        const r = await meetingsApi<{ workspaceSlug: string }>(sessionRef.current, ws.id, "profile", {});
-        return r.workspaceSlug ? `${location.origin}/book/${r.workspaceSlug}` : "";
-      },
-      // A team's members and distribution, edited from a Team meeting rule (the same save as Routing › Teams).
-      saveTeam: async (t: { id: string; name: string; method: string; revision: number; members: { user: string; weight: number }[] }) => {
-        await rt(sessionRef.current, ws.id, "rt_team", { team: t.id, name: t.name, method: t.method, members: t.members, revision: t.revision });
-      },
-      createTeam: async (name: string) => {
-        const r = await rt<{ key: string }>(sessionRef.current, ws.id, "rt_team", { name, members: [] });
-        return { key: r.key };
-      },
-      routingFacts: async () => {
-        const screen = await rt<Screen>(sessionRef.current, ws.id, "rt_screen");
-        return {
-          teams: screen.teams.filter((t) => t.keys[0]).map((t) => ({ key: t.keys[0]!, name: t.name, id: t.id, method: t.method, revision: t.revision, members: t.members.map((m) => ({ user: m.user, weight: m.weight })) })),
-          people: screen.people.map((p) => ({ id: p.id, name: p.name })),
-        };
-      },
-      meetings: async () => {
-        const types = (await fetchMeetingTypes(sb, ws.id)).filter((t) => t.active);
-        // A Dynamic meeting shows who books it in one line; the names come from the routing screen.
-        const dyn = (t: (typeof types)[number]) => !!(t.settings as { dynamic?: unknown; team?: string })?.dynamic || !!(t.settings as { team?: string })?.team;
-        const screen = types.some(dyn) ? await rt<Screen>(sessionRef.current, ws.id, "rt_screen").catch(() => null) : null;
-        return types.map((t) => ({
-          id: t.id,
-          name: t.name,
-          length: t.settings?.lengths?.[0] ?? 30,
-          slug: t.slug,
-          ...(dyn(t) ? { dynamic: true, who: screen ? whoBooks(t as Parameters<typeof whoBooks>[0], { fields: screen.fields, teams: screen.teams, people: screen.people }) : "" } : {}),
-        }));
       },
       chats: async () => {
         const res = await sb.from("form_chats").select("id, name, state, brand_kit_id, form_id, updated_at").eq("workspace_id", ws.id).order("updated_at", { ascending: false }).limit(200);
@@ -284,7 +240,6 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         if (!out) throw new UserError(err || "Couldn't read the brand's look. Try again.");
         return out;
       },
-      times: (typeId) => postJson<{ starts: number[]; length: number }>(sessionRef.current, "/api/meetings/times", { workspaceId: ws.id, typeId, pick: true }),
       translate: async (texts, lang) => (await postJson<{ texts: string[] }>(sessionRef.current, "/api/studio", { workspaceId: ws.id, mode: "translate", texts, lang })).texts,
       tia: async (turns, onText, signal, o) => {
         let all = "";
@@ -309,8 +264,6 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       deleteBrand: async (id) => {
         must(await sb.rpc("brand_kit_delete", { p_id: id }));
       },
-      openMeetings: () => navRef.current("scheduling", "types"),
-      openMeeting: (id) => navRef.current("scheduling", `types/${id}`),
       saveDraft: async (p) => {
         const r = await postJson<{ formId: string }>(sessionRef.current, "/api/studio", { workspaceId: ws.id, mode: "save", ...p });
         invalidate(`forms:${ws.id}:home`);
@@ -377,7 +330,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         invalidate(`lists:${ws.id}`);
         return { id, name };
       },
-      newFollowUp: (id, when) => navRef.current("workflows", "new", `template=${when === "not_booked" ? "not_booked" : "form_followup"}&form=${id}`),
+      newFollowUp: (id) => navRef.current("workflows", "new", `template=form_followup&form=${id}`),
       openWorkflow: (id) => navRef.current("workflows", id),
       // Loaded only when an empty canvas shows them, so the catalog stays out of the Studio's first load.
       templates: async () => (await import("@/lib/forms/gallery/studioList")).studioTemplates(),
@@ -405,10 +358,6 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         if (!res.ok || !data.url) throw new UserError(data.error ?? "Couldn't upload this photo. Try again.");
         invalidate(`design_assets:${ws.id}`);
         return { url: data.url, sizes: data.sizes ?? [] };
-      },
-      people: async () => {
-        const screen = await rt<Screen>(sessionRef.current, ws.id, "rt_screen").catch(() => null);
-        return [...new Set((screen?.people ?? []).map((p) => (p as { name?: string | null; email?: string | null }).name || (p as { email?: string | null }).email || "").filter(Boolean))].slice(0, 200);
       },
     };
     const ctl = mountStudio(shell, api);

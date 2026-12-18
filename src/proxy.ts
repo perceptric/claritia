@@ -12,8 +12,6 @@ import { domainSlug } from "./lib/domains/resolve";
 const SITE = process.env.SITE_HOST?.trim() || "tryclaritia.com";
 const APP = process.env.APP_HOST?.trim() || "app.tryclaritia.com";
 const MARKETING = new Set(["/developers/embed", "/docs/api"]);
-// Booking pages answer on the site's short address: tryclaritia.com/booking/<handle> and tryclaritia.com/book/....
-const SHARED = (path: string) => path === "/booking" || path.startsWith("/booking/") || path.startsWith("/book/");
 
 const SUBS = process.env.LINK_SUBDOMAINS === "1";
 
@@ -42,7 +40,7 @@ export async function proxy(request: NextRequest) {
     if (slug) return onLinkHost(request, slug);
   }
   if (host === `www.${SITE}`) return go(SITE, pathname);
-  if (host === SITE && !MARKETING.has(pathname) && !SHARED(pathname)) return go(APP, pathname);
+  if (host === SITE && !MARKETING.has(pathname)) return go(APP, pathname);
   // The app opens on Forms. Temporary (307), so a browser never keeps the start page.
   if (host === APP && (pathname === "/" || pathname === "/start")) return NextResponse.redirect(`https://${APP}/emails/campaigns${search}`, 307);
   // A form's own page (/forms/<id>) would be caught by the form script's route: show the app there instead.

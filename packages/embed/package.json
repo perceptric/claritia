@@ -1,6 +1,6 @@
 {
   "name": "@claritia/embed",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Claritia forms and meeting calendars on any site: a script loader, window.Claritia, and React components.",
   "type": "module",
   "main": "./dist/index.js",

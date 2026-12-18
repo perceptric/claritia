@@ -1,12 +1,11 @@
 // claritia-intel: runs the jobs that need no browser: emails and sending, forms (alerts, replies, deliveries to the
-// tools a form sends to), routing, meetings, calendars and workflows. Several claim loops share one pool. SIGTERM lets
+// tools a form sends to), routing and workflows. Several claim loops share one pool. SIGTERM lets
 // running jobs finish (Fly gives 30 seconds).
 //   DATABASE_URL=… SECRETS_KEY=… node worker-intel/index.ts
 // Deliveries need SECRETS_KEY (credentials are sealed with it) and each tool's <PREFIX>_CLIENT_ID and _CLIENT_SECRET to
-// refresh sign-ins. Sending needs RESEND_API_KEY (the API for emails and domains, SMTP for meeting emails),
+// refresh sign-ins. Sending needs RESEND_API_KEY (the API for emails and domains, SMTP for raw system mail),
 // RESEND_REGION for new domains (default us-east-1), SECRETS_KEY (link tokens) and APP_URL when the app isn't at
-// https://app.tryclaritia.com. The router's alerts use the meeting mailer and a Slack webhook sealed with SECRETS_KEY.
-// Calendars need SECRETS_KEY, GOOGLE_, MICROSOFT_ and ZOOM_CLIENT_ID and _CLIENT_SECRET, and APP_URL for push channels.
+// https://app.tryclaritia.com. The router's alerts use the raw mailer and a Slack webhook sealed with SECRETS_KEY.
 
 import { createServer } from "node:http";
 import { hostname } from "node:os";
@@ -15,10 +14,9 @@ import { startLoops, Wake } from "../src/lib/jobs.ts";
 import { linkBase } from "../src/lib/email/render.ts";
 import { routedMailer, sendersFromEnv, sesMoveOn } from "../src/lib/email/senders.ts";
 import { domainCheck, domainRemove, send } from "./jobs/email.ts";
-import { calendarRefresh, calendarWatch, meetingSync } from "./jobs/calendars.ts";
-import { calendarReconnect, formNotBooked, mailerFromEnv, meetingAfter, meetingBookLater, meetingNotify, meetingRemind, systemFrom } from "./jobs/meetings.ts";
+import { mailerFromEnv, systemFrom } from "./jobs/mailer.ts";
 import { workflowRun } from "./jobs/workflows.ts";
-import { meetingTeamRun, routeJob, routerAlert, routerSla, routingAbandon } from "./jobs/router.ts";
+import { routeJob, routerAlert, routerSla } from "./jobs/router.ts";
 import { formNotify, formResume } from "./jobs/forms.ts";
 import { deliver, deliverHeld } from "./jobs/deliver.ts";
 import { meetingWebhook, webhookDeliver, webhookOff } from "./jobs/webhooks.ts";
@@ -58,9 +56,9 @@ pool.on("error", (e) => log("pool error", { error: e.message }));
 const rpc = pgRpc(pool);
 // Resend for most mail, Amazon SES for the From domains in EMAIL_SES_DOMAINS (docs/ses-plan.md).
 const { resend, ses, onSes, sender, batcher } = sendersFromEnv();
-// Meeting emails: raw sends over Resend's SMTP (the invite is a MIME part), or SES's raw send for the domains on SES,
-// from MEETINGS_FROM when a workspace has no verified domain.
-const meetings = { mailer: routedMailer({ smtp: mailerFromEnv(), ses, onSes }), base: linkBase(), from: systemFrom() };
+// System mail: raw sends over Resend's SMTP, or SES's raw send for the domains on SES, from MEETINGS_FROM (its old
+// name) when a workspace has no verified domain.
+const mail = { mailer: routedMailer({ smtp: mailerFromEnv(), ses, onSes }), base: linkBase(), from: systemFrom() };
 const handlers = {
   workflow_run: workflowRun(rpc, { secret: process.env.SECRETS_KEY, base: linkBase() }),
   source_hook: sourceHook(pool, rpc),
@@ -81,7 +79,7 @@ const handlers = {
   // Big contact files in Audiences (docs/conversion-layout-plan.md Part 3): read from storage in parts, saved in batches.
   contacts_import: contactsImport(rpc, { storage: storageFromEnv(), dns: systemLookup() }),
   // Big exports of a segment by email (docs/transactional-newsletter-v4-plan.md K10).
-  reader_export: readerExport(rpc, { storage: exportStorageFromEnv(), mailer: meetings.mailer, from: meetings.from }),
+  reader_export: readerExport(rpc, { storage: exportStorageFromEnv(), mailer: mail.mailer, from: mail.from }),
   // Ads (docs/conversion-layout-plan.md Part 6): each ad account's numbers daily, and linked lists sent up as audiences.
   ads_sync: adsSync(rpc),
   ads_audience_sync: adsAudienceSync(rpc),
@@ -89,30 +87,20 @@ const handlers = {
   // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Settings › Sending offers the move (docs/ses-plan.md).
   domain_check: domainCheck(rpc, resend, undefined, { ses, sesNew: sesMoveOn() }),
   domain_remove: domainRemove(pool, resend, { ses }),
-  meeting_notify: meetingNotify(rpc, meetings),
-  meeting_remind: meetingRemind(rpc, meetings),
-  meeting_after: meetingAfter(rpc, meetings),
-  meeting_book_later: meetingBookLater(rpc, meetings),
-  form_not_booked: formNotBooked(rpc),
-  form_notify: formNotify(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from, batcher }),
-  form_resume: formResume(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
+  form_notify: formNotify(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from, batcher }),
+  form_resume: formResume(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
   route: routeJob(rpc),
-  meeting_team_run: meetingTeamRun(rpc),
-  routing_abandon: routingAbandon(rpc),
-  router_alert: routerAlert(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from, batcher }),
-  router_sla: routerSla(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
-  calendar_refresh: calendarRefresh(rpc),
-  calendar_watch: calendarWatch(rpc),
-  calendar_reconnect: calendarReconnect(rpc, meetings),
-  meeting_sync: meetingSync(rpc, { base: meetings.base }),
-  meeting_webhook: meetingWebhook(rpc, { base: meetings.base }),
+  router_alert: routerAlert(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from, batcher }),
+  router_sla: routerSla(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
+  // Fill and routing webhooks (the old name stays on the queue).
+  meeting_webhook: meetingWebhook(rpc, { base: mail.base }),
   // Events to the team's endpoints (206, T4), and the email when one turns off.
-  webhook_deliver: webhookDeliver(rpc, { base: meetings.base }),
-  webhook_off_email: webhookOff(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
+  webhook_deliver: webhookDeliver(rpc, { base: mail.base }),
+  webhook_off_email: webhookOff(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
   track_send: trackSend(rpc, { clean: (ws) => ctxFor(pool, ws) }),
-  text_send: textSend(rpc, { base: meetings.base, mailer: meetings.mailer, from: meetings.from }),
-  invite_email: inviteSend(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from }),
-  welcome_email: welcomeSend(rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from, covered: (ws) => tipsCover(pool, ws) }),
+  text_send: textSend(rpc, { base: mail.base, mailer: mail.mailer, from: mail.from }),
+  invite_email: inviteSend(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
+  welcome_email: welcomeSend(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from, covered: (ws) => tipsCover(pool, ws) }),
   // Campaigns as projects (docs/campaigns-notion-plan.md N5): a task given to Tia, run by the app.
   campaign_task_tia: campaignTaskTia(pool, { base: linkBase() }),
 };
@@ -212,13 +200,13 @@ const tracking = every("tracking domains", 30 * 60_000, async () => {
 // Getting-started emails (src/lib/tips/send.ts, docs/getting-started-emails.md): every 15 minutes, one worker at a
 // time (an advisory lock); tips_log stops a second send. TIPS_OFF=1 stops them.
 const tips = every("getting-started emails", 15 * 60_000, async () => {
-  const r = await runTips(pool, { mailer: meetings.mailer, base: meetings.base, log });
+  const r = await runTips(pool, { mailer: mail.mailer, base: mail.base, log });
   if (r && (r.sent || r.failed)) log("getting-started emails", r);
 });
 
 // Campaign alerts by email (docs/campaigns-notion-plan.md N5): every 15 minutes, one email per person.
 const alertMail = every("alerts_email", 15 * 60_000, async () => {
-  const r = await alertsEmailAlone(pool, rpc, { mailer: meetings.mailer, base: meetings.base, from: meetings.from, log });
+  const r = await alertsEmailAlone(pool, rpc, { mailer: mail.mailer, base: mail.base, from: mail.from, log });
   if (r && (r.sent || r.failed)) log("alerts_email", r);
 });
 

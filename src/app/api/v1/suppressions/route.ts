@@ -1,7 +1,7 @@
 import { apiError, apiFail, apiJson, requestId } from "@/lib/api/errors";
 import { requireKey, requireScope, type ApiCaller } from "@/lib/apiAuth";
 import type { Scope } from "@/lib/apiKeys";
-import { validAddress } from "@/lib/meetings/emails";
+import { validAddress } from "@/lib/email/mime";
 import { dbError } from "@/lib/errors";
 import { logged } from "@/lib/api/log";
 

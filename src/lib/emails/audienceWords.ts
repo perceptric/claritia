@@ -1,13 +1,15 @@
 // Audiences' words (docs/audiences-clean-plan.md): the ready-made views, the numbers over the table, a person's stars
 // as a word, and the lines of their activity. Pure, so tests/audienceWords.test.ts can read them.
 
-/** The ready-made views under Segments, in the column's order (`p_ready` on audience_people, 212; the last two 223). */
-export const READY_VIEWS = ["opened_30", "never_opened", "booked", "filled", "duplicates", "stale"] as const;
+/**
+ * The ready-made views under Segments, in the column's order (`p_ready` on audience_people, 212; the last two 223).
+ * "Booked a meeting" went with Scheduling; the database still counts it.
+ */
+export const READY_VIEWS = ["opened_30", "never_opened", "filled", "duplicates", "stale"] as const;
 export type ReadyKey = (typeof READY_VIEWS)[number];
 export const READY_LABEL: Record<ReadyKey, string> = {
   opened_30: "Opened in 30 days",
   never_opened: "Never opened",
-  booked: "Booked a meeting",
   filled: "Filled a form",
   duplicates: "Possible duplicates",
   stale: "Not engaged in 12 months",

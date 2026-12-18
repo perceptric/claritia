@@ -14,13 +14,10 @@ import {
   type SettingsTab,
 } from "@/lib/settingsTabs";
 import { TeamPanel } from "./TeamSettings";
-import { TeamPeople } from "../scheduling/TeamPeople";
-import { MyCalendar } from "../meetings/MyCalendar";
-import { Payments } from "../meetings/Payments";
-import { TeamCalendars } from "../meetings/TeamCalendars";
 import { SourcesSettings } from "./SourcesSettings";
 import { KeysPanel } from "./ApiKeys";
-import { WebhooksPage } from "../scheduling/WebhooksPage";
+import { MailboxPanel } from "./MailboxPanel";
+import { WebhooksPage } from "./WebhooksPage";
 import {
   Avatar,
   Badge,
@@ -116,9 +113,6 @@ const ICONS: Record<SettingsTab, ComponentType<{ size?: number }>> = {
   webhooks: Webhook,
   profile: User,
   sources: Building,
-  calendars: Users,
-  calendar: User,
-  payments: Card,
 };
 
 /**
@@ -185,15 +179,7 @@ export function SettingsView(props: ViewProps) {
         part="sender"
       />
     ),
-    team: (
-      <div className="flex flex-col gap-4">
-        <TeamPanel sb={sb} ws={ws} role={role} session={session} />
-        <TeamPeople {...props} onFix={() => props.navigate("scheduling", "availability")} />
-      </div>
-    ),
-    calendars: <TeamCalendars sb={sb} ws={ws} role={role} session={session} />,
-    calendar: <MyCalendar sb={sb} ws={ws} session={session} />,
-    payments: <Payments sb={sb} ws={ws} role={role} session={session} />,
+    team: <TeamPanel sb={sb} ws={ws} role={role} session={session} />,
     workspace: (
       <Panel>
         <CardHead
@@ -274,6 +260,7 @@ export function SettingsView(props: ViewProps) {
             </Button>
           </div>
         </Panel>
+        <MailboxPanel sb={sb} session={session} ws={ws.id} />
         <TipsPanel sb={sb} ws={ws} />
       </>
     ),

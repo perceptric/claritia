@@ -1,6 +1,6 @@
 "use client";
 
-// Compact panel controls (meetings, routing and the email builder), in the Framer way: 12 to 13px, a label on the left
+// Compact panel controls (the email builder and its panels), in the Framer way: 12 to 13px, a label on the left
 // and the control on the right, number boxes you can drag to scrub, segmented pills and tags. Tokens only.
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";

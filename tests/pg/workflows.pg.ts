@@ -1,6 +1,6 @@
 // Workflows on a real database (docs/enrich-workflows-reports.md 2.7): runs start once per event, even one that
 // commits late; a step is never repeated after a crash; a webhook with no answer isn't sent again; Wait until takes
-// one path, never both; a new version leaves running people on theirs; a goal ends a run before its next email;
+// one path, never both; a new version leaves running people on theirs;
 // pausing stops a run after its current step; merged contacts leave one run; suppressed contacts skip emails; and Try a
 // contact takes the same path as the worker.
 import assert from "node:assert/strict";
@@ -158,22 +158,6 @@ test("a new version while people wait: each run finishes on the version it start
   const sent = await q(`select e.subject from email_messages m join emails e on e.id = m.email_id where m.dedupe like $1`, [`wf:${r}:%`]);
   assert.deepEqual(sent.map((x) => x.subject), ["Subject old"]);
   assert.equal((await run(r)).version, 1);
-});
-
-test("a goal met during a wait ends the run before its next email", async () => {
-  const { ws, user } = await workspace();
-  const wf = await live(ws, user, manual([{ id: "w", kind: "wait", days: 2, hours: 0 }, email("e1")], { goals: [{ kind: "meeting_booked" }] }));
-  const c = await contact(ws);
-  const r = await start(ws, wf, c);
-  await runAll(ws);
-  // They book a meeting while the run waits.
-  const at = new Date(Date.now() + 86_400_000);
-  const end = new Date(at.getTime() + 1_800_000);
-  await q(`insert into meetings (workspace_id, hosts, contact_id, guest_email, start_at, end_at, block_start, block_end, source, token_hash) values ($1, $2, $3, 'guest@example.com', $4, $5, $4, $5, 'page', $6)`, [ws, [user], c, at, end, randomUUID()]);
-  await due(r);
-  await runAll(ws);
-  assert.equal((await run(r)).status, "exited");
-  assert.equal((await q(`select count(*)::int n from email_messages where dedupe like $1`, [`wf:${r}:%`]))[0].n, 0);
 });
 
 test("pausing a workflow mid-run stops it after the current step; live again finishes it", async () => {

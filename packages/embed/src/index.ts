@@ -1,4 +1,4 @@
-// @claritia/embed: Claritia's forms and meeting calendars on any site (https://tryclaritia.com/developers/embed).
+// @claritia/embed: Claritia's forms on any site (https://tryclaritia.com/developers/embed).
 // It loads the one script (forms/v1.js) once, and passes calls to window.Claritia, which the script defines. Events
 // bubble from the elements to the document, so `on` works before the script has loaded.
 
@@ -20,8 +20,7 @@ export type FormOptions = {
   /** Over the page on a phone: the whole screen (default), or as on a computer. */
   phoneFull?: boolean;
 };
-export type BookOptions = { mode?: "inline" | "button"; text?: string; phoneFull?: boolean };
-export type EventName = "ready" | "step" | "open" | "close" | "submitted" | "booked";
+export type EventName = "ready" | "step" | "open" | "close" | "submitted";
 export type EventDetail = { formId?: string | null; step?: number; of?: number; submissionId?: string | null; start?: number; end?: number };
 
 export type ClaritiaApi = {
@@ -63,7 +62,7 @@ export function load(host: string = DEFAULT_HOST): Promise<ClaritiaApi> {
   return loading;
 }
 
-/** A form over the page (one is made if the page has none), or a meeting's calendar ("workspace/type"). */
+/** A form over the page (one is made if the page has none). */
 export async function open(target: string, o?: { prefill?: Record<string, string>; size?: "s" | "m" | "l"; host?: string }) {
   (await load(o?.host)).open(target, o);
 }
@@ -74,7 +73,7 @@ export async function close(id?: string, host?: string) {
 export async function prefill(values: Record<string, string | number>, id?: string, host?: string) {
   (await load(host)).prefill(values, id);
 }
-/** Listen to every form and calendar on the page; returns the function that stops listening. */
+/** Listen to every form on the page; returns the function that stops listening. */
 export function on(event: EventName, fn: (d: EventDetail) => void): () => void {
   if (typeof document === "undefined") return () => undefined;
   const h = (e: Event) => fn(((e as CustomEvent).detail ?? {}) as EventDetail);
@@ -98,13 +97,5 @@ export function formAttributes(id: string, o: FormOptions = {}): Record<string, 
   if (mode === "sidetab") a["side-tab"] = (o.text || "Contact us").trim().slice(0, 40);
   if (o.once && (mode === "popup" || mode === "slider") && opens !== "click") a.once = "";
   if (o.phoneFull === false && mode !== "inline" && mode !== "full") a.mobile = "keep";
-  return a;
-}
-
-/** The <claritia-book> attributes. `type` is "<workspace>/<meeting type>". */
-export function bookAttributes(type: string, o: BookOptions = {}): Record<string, string> {
-  const a: Record<string, string> = { type };
-  if (o.mode === "button") Object.assign(a, { mode: "button", text: (o.text || "Book a meeting").slice(0, 60) });
-  if (o.phoneFull === false) a.mobile = "keep";
   return a;
 }

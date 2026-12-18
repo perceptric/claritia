@@ -1,8 +1,8 @@
 "use client";
 
 // Pieces every Share screen uses (docs/sharing-plan.md): the link row (the whole link, Copy and Open) and the code box
-// (a bar with Copy above the code, so the button never sits on the code). Used by a form's Share tab, a meeting's Share
-// dialog and Settings › Link domain.
+// (a bar with Copy above the code, so the button never sits on the code). Used by a form's Share tab and Settings › Link
+// domain.
 
 import { useMemo, useState } from "react";
 import { embedSteps, PLATS, type Plat } from "@/lib/share/embed";
@@ -127,9 +127,9 @@ function tones() {
 }
 
 /**
- * A plain sample page in a browser frame with the real code in it, so people see the form or calendar the way it will
+ * A plain sample page in a browser frame with the real code in it, so people see the form the way it will
  * sit on their site. `code` is pasted as is; `after` runs once the script is in (opening a popup to show it).
- * `still`: look only, no clicks (a meeting's calendar books for real).
+ * `still`: look only, no clicks.
  */
 export function SitePreview({ code, after = "", still = false, label, height = 380 }: { code: string; after?: string; still?: boolean; label: string; height?: number }) {
   const doc = useMemo(() => {

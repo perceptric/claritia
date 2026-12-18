@@ -15,7 +15,7 @@ const OWN_ADDRESS = new Set(["domain", "path", "wordpress", "shopify"]);
 /** The forms script's plain address: a page kept in WordPress or Shopify keeps working after a deploy. */
 const STABLE_SCRIPT = "/forms/v1.js";
 
-function blocksHtml(p: PublicPage, base: string): string {
+function blocksHtml(p: PublicPage): string {
   const forms = new Set(p.forms);
   const ctx: RenderCtx = {
     mode: "live",
@@ -23,10 +23,6 @@ function blocksHtml(p: PublicPage, base: string): string {
     year: new Date().getFullYear(),
     // The id is a uuid (readDoc keeps only those) and one of the page's own forms, so it's safe in the attribute.
     form: (b) => (forms.has(b.formId) ? <div dangerouslySetInnerHTML={{ __html: `<claritia-form form-id="${b.formId}"></claritia-form>` }} /> : null),
-    bookingHref: (b) => {
-      const type = p.meetings[b.meetingTypeId];
-      return p.booking && type ? `${base}/book/${encodeURIComponent(p.booking)}/${encodeURIComponent(type)}` : "";
-    },
   };
   return renderMarkup(<PageBody doc={p.doc} ctx={ctx} />);
 }
@@ -35,7 +31,7 @@ async function parts(p: PublicPage, stable: boolean): Promise<PlainParts> {
   const base = appBase();
   const hasForm = p.doc.blocks.some((b) => b.type === "form" && p.forms.includes(b.formId));
   const script = stable ? STABLE_SCRIPT : await formsScriptPath();
-  return { base, id: p.id, slug: p.slug, blocks: blocksHtml(p, base), css: await siteCssPath(), script: hasForm ? script : null };
+  return { base, id: p.id, slug: p.slug, blocks: blocksHtml(p), css: await siteCssPath(), script: hasForm ? script : null };
 }
 
 /** The whole document for a live page, or null. */

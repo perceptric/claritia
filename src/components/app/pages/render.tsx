@@ -1,10 +1,10 @@
 // How a landing page's blocks look (src/lib/pages/blocks.ts), shared by the public page at /l/<slug> (live) and the
 // editor (edit). No hooks and no "use client", so the server renders it and the editor draws the same page. In the
 // editor, empty words show a gray stand-in and buttons don't go anywhere; on the public page, empty words are left
-// out, and a form or booking block with nothing to show is left out.
+// out, and a form block with nothing to show is left out.
 
 import type { ReactNode } from "react";
-import { LINK_BOOKING, LINK_FORM, type Block, type BookingBlock, type FormBlock, type Link, type PageDoc } from "@/lib/pages/blocks";
+import { LINK_FORM, type Block, type FormBlock, type Link, type PageDoc } from "@/lib/pages/blocks";
 
 export type RenderMode = "live" | "edit";
 export type RenderCtx = {
@@ -13,15 +13,12 @@ export type RenderCtx = {
   year: number;
   /** What a form block shows: the form itself on the public page, a stand-in in the editor. Null leaves the block out. */
   form: (b: FormBlock) => ReactNode;
-  /** The booking page's address for a booking block, or "" when it has none. */
-  bookingHref: (b: BookingBlock) => string;
 };
 
-/** The ids of the first form and booking blocks, where "#form" and "#booking" buttons go. */
-export type Anchors = { form: string; booking: string };
+/** The id of the first form block, where "#form" buttons go. */
+export type Anchors = { form: string };
 export const anchorsOf = (doc: PageDoc): Anchors => ({
   form: doc.blocks.find((b) => b.type === "form")?.id ?? "",
-  booking: doc.blocks.find((b) => b.type === "booking")?.id ?? "",
 });
 
 const PILL =
@@ -162,22 +159,6 @@ function FormPart({ b, ctx }: { b: FormBlock; ctx: RenderCtx }) {
   );
 }
 
-function Booking({ b, ctx }: { b: BookingBlock; ctx: RenderCtx }) {
-  const href = ctx.bookingHref(b);
-  if (!href && ctx.mode === "live") return null;
-  return (
-    <section className="px-6 py-12">
-      <div className="mx-auto flex max-w-xl min-w-0 flex-col items-center gap-4 rounded-xl bg-card px-6 py-10 text-center shadow-rest">
-        <Heading value={b.heading} stand="Book a time" ctx={ctx} />
-        {b.line.trim() ? <p className="text-pretty text-muted">{b.line}</p> : null}
-        <div className="pt-1">
-          <Pill label={b.button} link={href} ctx={ctx} />
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function ButtonPart({ b, ctx }: { b: Extract<Block, { type: "button" }>; ctx: RenderCtx }) {
   return (
     <section className="flex justify-center px-6 py-6">
@@ -203,15 +184,13 @@ export function BlockView({ block, ctx }: { block: Block; ctx: RenderCtx }) {
   if (block.type === "points") return <Points b={block} ctx={ctx} />;
   if (block.type === "quote") return <Quote b={block} ctx={ctx} />;
   if (block.type === "form") return <FormPart b={block} ctx={ctx} />;
-  if (block.type === "booking") return <Booking b={block} ctx={ctx} />;
   if (block.type === "button") return <ButtonPart b={block} ctx={ctx} />;
   return <Footer b={block} ctx={ctx} />;
 }
 
-/** The anchor name a block carries, so "#form" and "#booking" buttons land on it. */
+/** The anchor name a block carries, so "#form" buttons land on it. */
 export function anchorFor(block: Block, anchors: Anchors): string | undefined {
   if (block.id === anchors.form) return LINK_FORM.slice(1);
-  if (block.id === anchors.booking) return LINK_BOOKING.slice(1);
   return undefined;
 }
 

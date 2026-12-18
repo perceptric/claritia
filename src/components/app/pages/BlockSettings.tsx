@@ -1,7 +1,7 @@
 "use client";
 
 // The right-hand panel of the landing page editor: the picked block's words and choices. Each field changes the page
-// as you type (one undo step a field); links, forms and meetings are picked from menus.
+// as you type (one undo step a field); links and forms are picked from menus.
 
 import { useRef, useState } from "react";
 import { Upload } from "../../Icons";
@@ -11,7 +11,6 @@ import { UserError } from "@/lib/errors";
 import {
   BODY_MAX,
   LINE_MAX,
-  LINK_BOOKING,
   LINK_FORM,
   SHORT_MAX,
   blockLabel,
@@ -25,7 +24,7 @@ import {
 import type { Pickable } from "./data";
 
 export type Patch = (change: Partial<Block>, field: string) => void;
-type Common = Pick<ViewProps, "session" | "ws" | "navigate"> & { forms: Pickable[]; meetings: Pickable[] };
+type Common = Pick<ViewProps, "session" | "ws" | "navigate"> & { forms: Pickable[] };
 
 const AREA = "w-full resize-y rounded-md bg-card px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none placeholder:text-faint";
 
@@ -41,20 +40,18 @@ function Text({ label, value, onChange, max, placeholder, rows = 0 }: { label: s
   );
 }
 
-type LinkMode = "none" | "form" | "booking" | "web";
+type LinkMode = "none" | "form" | "web";
 const modeOf = (link: Link): LinkMode => {
   if (link === LINK_FORM) return "form";
-  if (link === LINK_BOOKING) return "booking";
   return link ? "web" : "none";
 };
 const LINK_OPTIONS: { value: LinkMode; label: string }[] = [
   { value: "form", label: "The form on this page" },
-  { value: "booking", label: "The booking block on this page" },
   { value: "web", label: "A web address" },
   { value: "none", label: "Nowhere yet" },
 ];
 
-/** Where a button goes: the page's form, its booking block, or a web address typed in. */
+/** Where a button goes: the page's form or a web address typed in. */
 function LinkField({ link, onChange }: { link: Link; onChange: (v: Link) => void }) {
   const [mode, setMode] = useState<LinkMode>(modeOf(link));
   const [text, setText] = useState(modeOf(link) === "web" ? link : "");
@@ -63,7 +60,6 @@ function LinkField({ link, onChange }: { link: Link; onChange: (v: Link) => void
     setMode(m);
     setError("");
     if (m === "form") onChange(LINK_FORM);
-    if (m === "booking") onChange(LINK_BOOKING);
     if (m === "none") onChange("");
     if (m === "web") onChange(cleanUrl(text));
   };
@@ -85,7 +81,7 @@ function LinkField({ link, onChange }: { link: Link; onChange: (v: Link) => void
   );
 }
 
-/** A menu of the team's forms or meetings, or a line and a button to make the first one. */
+/** A menu of the team's forms, or a line and a button to make the first one. */
 function Picker({ label, value, items, empty, make, onChange, offHint }: { label: string; value: string; items: Pickable[]; empty: string; make: { label: string; run: () => void }; onChange: (id: string) => void; offHint: string }) {
   if (items.length === 0)
     return (
@@ -202,15 +198,6 @@ function Fields({ block: b, patch, ...c }: { block: Block; patch: Patch } & Comm
         <Picker label="Form" value={b.formId} items={c.forms} empty="No forms yet." offHint="Not published" make={{ label: "Open Forms", run: () => c.navigate("forms") }} onChange={(id) => patch({ formId: id }, "formId")} />
         {heading()}
         {line}
-      </>
-    );
-  if (b.type === "booking")
-    return (
-      <>
-        <Picker label="Meeting" value={b.meetingTypeId} items={c.meetings} empty="No meetings yet." offHint="Turned off" make={{ label: "Open Meeting types", run: () => c.navigate("scheduling", "types") }} onChange={(id) => patch({ meetingTypeId: id }, "meetingTypeId")} />
-        {heading()}
-        {line}
-        <Text label="Button" value={b.button} max={SHORT_MAX} onChange={(v) => patch({ button: v }, "button")} />
       </>
     );
   if (b.type === "button")

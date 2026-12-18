@@ -10,7 +10,7 @@ import { after, test } from "node:test";
 import pg from "pg";
 import { heldAction, LET_INLINE, routeAgain, type Caller } from "../../src/lib/router/actions.ts";
 import { emptyBody, type RouterBody } from "../../src/lib/router/types.ts";
-import { roleOf, Refused } from "../../src/app/api/meetings/_lib/host.ts";
+import { roleOf, Refused } from "../../src/lib/webhooks/manage.ts";
 import { forgetRole } from "../../src/lib/roleCache.ts";
 import { cachedStep } from "../../src/lib/ai/cache.ts";
 import { pgRpc } from "../../worker-intel/rpc.ts";
@@ -151,7 +151,7 @@ test("Assign many: one call, each lead once, and two at once over the same leads
   assert.ok(owners.every((r) => r.owner_user_id === users[1] || r.owner_user_id === users[2]));
 });
 
-test("meetings role: one row, kept in this process, refused for anyone not in the workspace", async () => {
+test("the member role (meetings_role, the name stayed): one row, kept in this process, refused for anyone not in the workspace", async () => {
   const { ws, users } = await team(2);
   let calls = 0;
   const counted: typeof rpc = (fn, args) => (calls++, rpc(fn, args));

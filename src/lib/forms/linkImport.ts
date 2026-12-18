@@ -335,7 +335,7 @@ export function importTypeform(f: TypeformForm): Imported {
         b.notes.push(`"${label}" took a payment; add a Payment question and connect Stripe.`);
         return;
       case "calendly":
-        b.notes.push(`"${label}" booked through Calendly; pick the meeting in On submission instead.`);
+        b.notes.push(`"${label}" booked through Calendly; it isn't brought over.`);
         return;
       default:
         b.notes.push(`"${label}" (${x.type ?? "unknown"}) had no match; it came in as Short answer.`);

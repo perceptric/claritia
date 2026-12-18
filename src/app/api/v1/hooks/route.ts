@@ -1,6 +1,6 @@
 import { checkHook } from "@/lib/hooks/api";
 import { bad, formsCaller } from "@/lib/hooks/v1";
-import { newSecret, sealEndpoint } from "@/lib/meetings/webhooks";
+import { newSecret, sealEndpoint } from "@/lib/webhooks/endpoints";
 import { logged } from "@/lib/api/log";
 
 /**

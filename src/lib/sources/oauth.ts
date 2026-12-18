@@ -49,7 +49,7 @@ export const OAUTH: Record<string, OauthCfg> = {
   pipedrive: { env: "PIPEDRIVE", authorize: "https://oauth.pipedrive.com/oauth/authorize", token: "https://oauth.pipedrive.com/oauth/token", basic: true },
   attio: { env: "ATTIO", authorize: "https://app.attio.com/authorize", token: "https://app.attio.com/oauth/token" },
   mailchimp: { env: "MAILCHIMP", authorize: "https://login.mailchimp.com/oauth2/authorize", token: "https://login.mailchimp.com/oauth2/token" },
-  // Sheets and databases (docs/integrations-plan.md step 2). Google Sheets uses the same Google app as calendars, with
+  // Sheets and databases (docs/integrations-plan.md step 2). Google Sheets uses the same Google app as Gmail sending, with
   // the Sheets scope and this callback added to it; Airtable and Notion take a pasted key when their apps aren't set up.
   google_sheets: {
     env: "GOOGLE",
@@ -97,7 +97,7 @@ export const OAUTH: Record<string, OauthCfg> = {
     extra: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
   },
   airtable: { env: "AIRTABLE", authorize: "https://airtable.com/oauth2/v1/authorize", token: "https://airtable.com/oauth2/v1/token", scope: "data.records:read data.records:write schema.bases:read schema.bases:write user.email:read", pkce: true, basic: true },
-  // Excel Online (step 2c): the Microsoft app meetings use, with Files.ReadWrite added to it.
+  // Excel Online (step 2c): the Microsoft app (MICROSOFT_*, the one Outlook sending uses), with Files.ReadWrite.
   excel: {
     env: "MICROSOFT",
     authorize: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
@@ -107,35 +107,8 @@ export const OAUTH: Record<string, OauthCfg> = {
     refreshScope: true,
   },
   notion: { env: "NOTION", authorize: "https://api.notion.com/v1/oauth/authorize", token: "https://api.notion.com/v1/oauth/token", basic: true, extra: { owner: "user" } },
-  // Meetings (docs/meetings-scheduler.md 1.1): each person's own calendar, connected from My calendar through
-  // /api/calendar/connect. Google asks again for consent so a refresh token always comes back.
-  google_calendar: {
-    env: "GOOGLE",
-    authorize: "https://accounts.google.com/o/oauth2/v2/auth",
-    token: "https://oauth2.googleapis.com/token",
-    scope: "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.email",
-    extra: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
-  },
-  // Entra ID, multi-tenant: any work or school account (and personal Outlook accounts) can sign in.
-  microsoft_calendar: {
-    env: "MICROSOFT",
-    authorize: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
-    token: "https://login.microsoftonline.com/common/oauth2/v2.0/token",
-    scope: "offline_access User.Read Calendars.ReadWrite",
-    extra: { prompt: "select_account" },
-    refreshScope: true,
-  },
-  // A guest's own calendar on a booking page (docs/booking-page-plan.md, Part 5): free and busy only, read once to
-  // show which times clash and never kept. The same Google app, with /api/book/overlay/callback added.
-  guest_google: {
-    env: "GOOGLE",
-    authorize: "https://accounts.google.com/o/oauth2/v2/auth",
-    token: "https://oauth2.googleapis.com/token",
-    scope: "https://www.googleapis.com/auth/calendar.freebusy",
-    extra: { prompt: "select_account" },
-  },
   // More CRMs (docs/integrations-plan.md, Next step 4). Zoho: one app for every data center; the person's own comes
-  // back as accounts-server. Dynamics 365: the Microsoft app meetings use, with Dynamics CRM's user_impersonation
+  // back as accounts-server. Dynamics 365: the Microsoft app Outlook sending uses, with Dynamics CRM's user_impersonation
   // added; it signs in to Microsoft's discovery service, and each call gets a token for the team's own Dynamics
   // address from the same sign-in. GoHighLevel: its Marketplace app, one location per sign-in. Keap: its app.
   zoho: {
@@ -164,8 +137,8 @@ export const OAUTH: Record<string, OauthCfg> = {
     tokenBody: { user_type: "Location" },
   },
   keap: { env: "KEAP", authorize: "https://accounts.infusionsoft.com/app/oauth/authorize", token: "https://api.infusionsoft.com/token", scope: "full" },
-  // Sending as the host (Next step 6): each person's own mailbox, on the Google app and the Microsoft app the
-  // calendars use, with the send-only scopes added to them. Connected from Settings › Profile through
+  // Sending as the host (Next step 6): each person's own mailbox, on the Google app and the Microsoft app, with the
+  // send-only scopes. Connected from Settings › Profile through
   // /api/mailbox/connect.
   gmail: {
     env: "GOOGLE",
@@ -185,7 +158,7 @@ export const OAUTH: Record<string, OauthCfg> = {
   // Work tools (Next step 10). Zendesk signs in per account address, so it takes an API token instead.
   linear: { env: "LINEAR", authorize: "https://linear.app/oauth/authorize", token: "https://api.linear.app/oauth/token", scope: "read,write,issues:create", extra: { prompt: "consent" } },
   clickup: { env: "CLICKUP", authorize: "https://app.clickup.com/api", token: "https://api.clickup.com/api/v2/oauth/token" },
-  // Documents (Next step 11). Google Docs: the Google app the calendars use, with the Docs scope (to read a pasted
+  // Documents (Next step 11). Google Docs: the Google app Gmail sending uses, with the Docs scope (to read a pasted
   // template) and drive.file (only the docs it makes), both sensitive. DocuSign: its app, the signature scope.
   google_docs: {
     env: "GOOGLE",
@@ -195,7 +168,7 @@ export const OAUTH: Record<string, OauthCfg> = {
     extra: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
   },
   docusign: { env: "DOCUSIGN", authorize: "https://account.docusign.com/oauth/auth", token: "https://account.docusign.com/oauth/token", scope: "signature", basic: true },
-  // Chat alerts (docs/integrations-plan.md, Next step 5). Teams: the Microsoft app meetings use, with the Teams scopes
+  // Chat alerts (docs/integrations-plan.md, Next step 5). Teams: the Microsoft app (MICROSOFT_*), with the Teams scopes
   // added. Discord: Add to Discord picks one channel and answers with its webhook, kept with the sign-in.
   teams: {
     env: "MICROSOFT",
@@ -231,10 +204,6 @@ export const OAUTH: Record<string, OauthCfg> = {
     extra: { token_access_type: "offline" },
   },
   box: { env: "BOX", authorize: "https://account.box.com/api/oauth2/authorize", token: "https://api.box.com/oauth2/token" },
-  // Meeting places (Next step 12): the team's Webex makes a meeting per booking.
-  webex: { env: "WEBEX", authorize: "https://webexapis.com/v1/authorize", token: "https://webexapis.com/v1/access_token", scope: "meeting:schedules_write meeting:schedules_read spark:people_read" },
-  // Zoom's scopes (meeting:write) are set on the Marketplace app itself, not in the sign-in link.
-  zoom: { env: "ZOOM", authorize: "https://zoom.us/oauth/authorize", token: "https://zoom.us/oauth/token", basic: true },
 };
 
 const env = (name: string) => process.env[name]?.trim() ?? "";

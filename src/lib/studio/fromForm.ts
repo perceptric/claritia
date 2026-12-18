@@ -2,20 +2,18 @@
 // form's questions become the page's inputs and Claritia blocks in the brand's classes (.heading, .text, .label,
 // .field, .choice, .check, .btn, .btn-secondary, .card), each keeping its field id (data-cl-id), so past answers stay
 // tied to their questions and formulas keep working. Show-if rules, page skips and paths become data-cl-show-if, the
-// end becomes the thanks section, and the booking becomes the page's after-send. What a page can't hold is listed in
+// end becomes the thanks section and the page's after-send. What a page can't hold is listed in
 // `lost`, in plain words, so nothing is dropped without a note. Plain functions: the server and the tests run them.
 
 import type { Cond, Field, Form, Rule, Step } from "../forms/schema.ts";
 import type { PageAfter } from "./page.ts";
 import { writeList } from "./page.ts";
 import { photoAttrs } from "../forms/media.ts";
-import { withConds, type RouteCond, type StudioRoute } from "./routes.ts";
 
 export type Converted = { html: string; css: string; after: PageAfter; title: string; lost: string[] };
 
 const esc = (s: unknown) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 /** Contact fields a page saves to with data-cl-save (src/lib/studio/page.ts SAVE). */
-const ROUTE_OP = new Set(["is", "is_not", "one_of", "not_one_of", "contains", "starts_with", "filled", "empty", "gt", "gte", "lt", "lte", "between"]);
 const SAVE = new Set(["email", "first_name", "last_name", "name", "phone", "company", "title", "website", "country", "region"]);
 
 // Conditions -------------------------------------------------------------------------------------------------------
@@ -332,10 +330,8 @@ export function formToPage(form: Form): Converted {
   };
   const end = form.after?.end;
   const thanksText = end?.kind === "message" ? (end.text ?? "").split("\n").filter((x) => x.trim()).map((x) => `<p class="text">${esc(x)}</p>`).join("") : "";
-  const sch = form.after?.schedule;
-  const books = !!sch && ((sch.tool === "claritia" && !!sch.meetingTypeId) || (sch.tool !== "claritia" && !!sch.url));
-  // The thank-you: centred, a round check in the brand's color, the heading and its words; a booking goes under them.
-  const thanks = `<section data-cl-thanks hidden id="thanks" class="thanks"${end?.kind === "message" ? photoAttrs(end.photo) : ""}><span class="thanks-mark" aria-hidden="true"></span><h2 class="heading">${esc(end?.kind === "message" ? end.title : "Thanks, we got it")}</h2>${thanksText}${books ? `<div data-cl-book id="book"></div>` : ""}</section>`;
+  // The thank-you: centred, a round check in the brand's color, the heading and its words.
+  const thanks = `<section data-cl-thanks hidden id="thanks" class="thanks"${end?.kind === "message" ? photoAttrs(end.photo) : ""}><span class="thanks-mark" aria-hidden="true"></span><h2 class="heading">${esc(end?.kind === "message" ? end.title : "Thanks, we got it")}</h2>${thanksText}</section>`;
   const intro = form.intro ? `<p class="text">${esc(form.intro)}</p>` : "";
   const bar = many && form.layout?.progress !== "none" ? `<div class="bar" data-cl-progress aria-hidden="true"><i></i></div>` : "";
   // The welcome screen, first on the page, with its photo; one question at a time when the form showed screens.
@@ -351,33 +347,12 @@ ${thanks}
   if (form.layout?.side || form.steps.some((st) => st.image && !st.photo)) lost.add("The picture beside the form: add it again as the page's photo");
   if (form.copy) lost.add("A copy of the answers emailed to the person");
   if ((form.constants ?? []).length) lost.add("Settings formulas read are now numbers in the formulas");
-  return { html, css: pageCss(form), after: afterOf(form, name, lost), title: form.title ?? "", lost: [...lost] };
+  return { html, css: pageCss(form), after: afterOf(form), title: form.title ?? "", lost: [...lost] };
 }
 
-/** The booking or the page after the send, as the page's after-send. */
-function afterOf(form: Form, name: (id: string) => string | undefined, lost: Set<string>): PageAfter {
+/** The page after the send, as the page's after-send. */
+function afterOf(form: Form): PageAfter {
   const end = form.after?.end;
-  const sch = form.after?.schedule;
-  if (sch?.tool && sch.tool !== "claritia" && sch.url) return { kind: "meeting", tool: sch.tool, link: sch.url };
-  if (sch?.tool === "claritia" && sch.meetingTypeId) {
-    const routes: StudioRoute[] = [];
-    for (const r of (sch as { routes?: { meet?: string; conds?: Cond[]; match?: "all" | "any"; name?: string; with?: StudioRoute["with"] }[] }).routes ?? []) {
-      // A route's ops are Routing's: any of and none of are its one of and not one of.
-      const conds = (r.conds ?? []).map((c) => {
-        const n = name(c.field);
-        const op = (({ any_of: "one_of", none_of: "not_one_of" }) as Record<string, string>)[c.op] ?? c.op;
-        return n && ROUTE_OP.has(op) ? { field: n, op: op as StudioRoute["op"], ...(c.values?.length ? { value: c.values } : c.value !== undefined ? { value: c.value } : {}) } : null;
-      });
-      const rule = r.meet && conds.length && conds.every(Boolean) ? withConds({ field: "", op: "is", meeting: r.meet, ...(r.name ? { name: r.name } : {}), ...(r.match === "any" ? { match: "any" as const } : {}), ...(r.with ? { with: r.with } : {}) }, conds as RouteCond[]) : null;
-      if (!rule) {
-        lost.add("A meeting route Routing can't read from the page: set it again in On submission");
-        continue;
-      }
-      routes.push(rule);
-    }
-    const before = (sch as { before?: { spam?: boolean; keep?: boolean } }).before;
-    return { kind: "meeting", meeting: sch.meetingTypeId, mode: routes.length ? "routing" : "one", ...(routes.length ? { routes } : {}), ...(sch.none === "later" ? { none: "later" as const } : {}), ...(before ? { before: { spam: before.spam !== false, keep: before.keep !== false } } : {}) };
-  }
   if (end?.kind === "redirect") return { kind: "page", url: end.url };
   return { kind: "thanks" };
 }

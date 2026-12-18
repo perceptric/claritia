@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import Stripe from "stripe";
 import { applySubscription, changePlan, handleWebhook, LEGACY_EXTRA, linesFor, linesOf, syncHosts, type Products } from "../src/lib/billing.ts";
-import { allows, cents, creditCost, kindAllowed, monthlyTotal, planById, PLANS, seats } from "../src/lib/plans.ts";
+import { allows, cents, creditCost, monthlyTotal, planById, PLANS, seats } from "../src/lib/plans.ts";
 import { fetchReceived, firstInbox, readRecipient } from "../src/lib/inbound.ts";
 
 
@@ -34,11 +34,11 @@ test("received emails are fetched from Resend with our key", async () => {
 // Plans ---------------------------------------------------------------------------------------------------------
 
 test("the plan list matches docs/pricing.md", () => {
-  assert.deepEqual(PLANS.map((p) => [p.id, p.monthly, p.yearly, p.submissions, p.aiCredits, p.calendars]), [
-    ["free", 0, 0, 250, 100, 1],
-    ["starter", 15, 12, 2000, 500, 6],
-    ["pro", 39, 31, 5000, 2000, 6],
-    ["business", 79, 63, null, 5000, 6],
+  assert.deepEqual(PLANS.map((p) => [p.id, p.monthly, p.yearly, p.submissions, p.aiCredits]), [
+    ["free", 0, 0, 250, 100],
+    ["starter", 15, 12, 2000, 500],
+    ["pro", 39, 31, 5000, 2000],
+    ["business", 79, 63, null, 5000],
   ]);
   // Workflow emails a month, the same as plan_sends in 144_send_limits.sql.
   assert.deepEqual(PLANS.map((p) => [p.id, p.sends]), [["free", 1000], ["starter", 10000], ["pro", 50000], ["business", 200000]]);
@@ -63,18 +63,13 @@ test("totals: every seat costs the plan's price", () => {
 });
 
 test("features sit on their plan and up", () => {
-  assert.equal(allows("free", "polls"), false);
-  assert.equal(allows("starter", "polls"), true);
-  assert.equal(allows("starter", "round_robin"), false);
-  assert.equal(allows("pro", "round_robin"), true);
-  assert.equal(allows("team", "round_robin"), true, "old Team workspaces keep Pro's features");
-  assert.equal(allows("pro", "owner_first"), false);
+  assert.equal(allows("free", "form_payments"), false);
+  assert.equal(allows("starter", "form_payments"), true);
+  assert.equal(allows("starter", "routing"), false);
+  assert.equal(allows("pro", "routing"), true);
+  assert.equal(allows("team", "routing"), true, "old Team workspaces keep Pro's features");
   assert.equal(allows("business", "link_domain"), true);
   assert.equal(allows("pro", "link_domain"), false);
-  assert.equal(kindAllowed("free", "one"), true);
-  assert.equal(kindAllowed("free", "group"), false);
-  assert.equal(kindAllowed("starter", "collective"), false);
-  assert.equal(kindAllowed("business", "double"), true);
 });
 
 test("AI credits: a new form is about 10, a small change 1, unasked work nothing", () => {

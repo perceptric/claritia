@@ -267,7 +267,6 @@ export const FEATURES = [
   { id: "logic", label: "Logic" },
   { id: "calculator", label: "Calculator" },
   { id: "payment", label: "Payment" },
-  { id: "booking", label: "Booking" },
   { id: "score", label: "Score" },
   { id: "file", label: "File upload" },
   { id: "signature", label: "Signature" },
@@ -294,7 +293,6 @@ export type Length = (typeof LENGTHS)[number]["id"];
 
 /** What happens after the send. */
 export const DOES = [
-  { id: "meeting", label: "Books a meeting" },
   { id: "payment", label: "Takes payment" },
   { id: "price", label: "Shows a price" },
   { id: "score", label: "Shows a score" },
@@ -363,7 +361,6 @@ export function featuresOf(t: FormTemplate): Feature[] {
   if (fields.some((f) => f.show)) out.push("logic");
   if (has("calc")) out.push("calculator");
   if (has("payment")) out.push("payment");
-  if (t.schema.end.booking) out.push("booking");
   // Points on a calculator's choices are prices; only a quiz's points make a score.
   if (t.schema.end.score?.length || (fields.some((f) => f.points?.length) && !has("calc"))) out.push("score");
   if (has("file")) out.push("file");
@@ -379,7 +376,6 @@ const hasEmail = (t: FormTemplate) => t.schema.pages.some((p) => p.fields.some((
 
 export function doesOf(t: FormTemplate): Does[] {
   const out: Does[] = [];
-  if (t.schema.end.booking) out.push("meeting");
   const fields = t.schema.pages.flatMap((p) => p.fields);
   if (fields.some((f) => f.kind === "payment")) out.push("payment");
   if (fields.some((f) => f.kind === "calc" && f.visible !== false && f.format === "money")) out.push("price");

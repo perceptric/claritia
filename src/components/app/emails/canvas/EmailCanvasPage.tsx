@@ -66,8 +66,6 @@ import { useTyping } from "./useTyping";
 import { typable } from "@/lib/design/email/typing";
 import { cleanBody } from "@/lib/workflows/check";
 import { emailSteps, sameEmail } from "@/lib/workflows/stepEmails";
-import { FIELDS_FOR, isSystemKey, SYSTEM_FIELDS, SYSTEM_META, systemDefault } from "@/lib/meetings/systemEmails";
-import { flowKeys } from "@/lib/workflows/meetingFlows";
 import { EmailBuilder } from "../../email/EmailBuilder";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
 import { emailTokens } from "@/lib/design/email/look";
@@ -75,7 +73,8 @@ import { UserError } from "@/lib/errors";
 
 export const UNGROUPED = "ungrouped";
 /** The workspace's System emails (docs/system-emails.md): one canvas, "campaigns/group/system". */
-export const SYSTEM_GROUP = "system";
+/** The old System emails group (164): its meeting emails went with Scheduling, so it opens as not found. */
+const OLD_SYSTEM_GROUP = "system";
 const PHONE = 390;
 const TONE: Record<string, Tone> = { sent: "green", sending: "amber", scheduled: "sky", paused: "amber", draft: "gray" };
 const LABEL: Record<string, string> = { sent: "Sent", sending: "Sending", testing: "Testing", scheduled: "Scheduled", paused: "Paused", draft: "Draft" };
@@ -94,8 +93,6 @@ function htmlFor(row: CanvasRow, kits: CanvasKit[], doc: EmailDoc, system: Desig
   built.set(doc, { system, dark, kits, status: row.status, html });
   return html;
 }
-/** A System email's key (docs/system-emails.md), or null. */
-const keyOf = (r: CanvasRow | undefined) => (r && isSystemKey(r.system_key) ? r.system_key : null);
 const sameBox = (a: LocalBox | null, b: LocalBox | null) => (!a || !b ? a === b : a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h);
 
 /** Someone else's live copy of an email, read like a saved one (once per copy). */
@@ -125,17 +122,15 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   // are sent by the automation, so this canvas has no Send, Add email, Duplicate, Delete or moving between groups.
   const wfId = groupId.startsWith("wf:") ? groupId.slice(3) : null;
   const auto = !!wfId;
-  // The System emails (docs/system-emails.md): one of each, sent for every meeting, so none are added or removed here.
-  const sys = groupId === SYSTEM_GROUP;
-  const fixed = auto || sys;
-  const FIXED_NOTE = sys ? "System emails are one of each. Change their words here, or turn one off." : "Workflow emails come and go with their steps. Change them in the workflow.";
+  const fixed = auto;
+  const FIXED_NOTE = "Workflow emails come and go with their steps. Change them in the workflow.";
   const group = useQuery(
     `email_group:${groupId}`,
     async () =>
       ungrouped
         ? { id: UNGROUPED, name: "Ungrouped" }
-        : sys
-          ? { id: SYSTEM_GROUP, name: "System emails" }
+        : groupId === OLD_SYSTEM_GROUP
+          ? null
           : wfId
           ? await (async () => {
               const w = must(await sb.from("workflows").select("id, name").eq("id", wfId).eq("workspace_id", ws.id).maybeSingle()) as { id: string; name: string } | null;
@@ -146,21 +141,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   );
   async function loadRows(): Promise<CanvasRow[]> {
     const base = "id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id";
-    const cols = sys ? `${base}, system_key, paused_at` : base;
-    const q = sb.from("emails").select(cols).eq("workspace_id", ws.id);
-    // A meeting workflow (165): the System emails it sends come first, then any email steps of its own.
-    if (wfId) {
-      const w = (await sb.from("workflows").select("*").eq("id", wfId).eq("workspace_id", ws.id).maybeSingle()).data as { meeting_kind?: string | null; draft: unknown } | null;
-      const keys = w?.meeting_kind ? flowKeys(cleanBody(w.draft)) : [];
-      const [own, meeting] = await Promise.all([
-        q.eq("kind", "journey").eq("workflow_id", wfId).order("group_position"),
-        keys.length ? sb.from("emails").select("id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id, system_key, paused_at").eq("workspace_id", ws.id).eq("kind", "system").in("system_key", keys).order("group_position") : Promise.resolve({ data: [], error: null }),
-      ]);
-      return [...((must(meeting) ?? []) as unknown as CanvasRow[]), ...((must(own) ?? []) as unknown as CanvasRow[])];
-    }
-    const r = sys
-      ? await q.eq("kind", "system").order("group_position")
-      : wfId
+    if (groupId === OLD_SYSTEM_GROUP) return [];
+    const q = sb.from("emails").select(base).eq("workspace_id", ws.id);
+    const r = wfId
       ? await q.eq("kind", "journey").eq("workflow_id", wfId).order("group_position")
       : ungrouped
         ? await q.eq("kind", "broadcast").neq("status", "archived").is("group_id", null).is("ab_of", null).order("updated_at", { ascending: false }).limit(300)
@@ -267,11 +250,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const status = useCallback((r: CanvasRow) => states.data?.find((s) => s.id === r.id)?.status ?? r.status, [states.data]);
   const list = useMemo(() => rows.data ?? [], [rows.data]);
   const kitList = useMemo(() => kits.data ?? [], [kits.data]);
-  // A System email's merge values, for the format bar's Insert.
-  const sysFields = (id: string | null) => {
-    const k = keyOf(list.find((x) => x.id === id));
-    return k ? FIELDS_FOR[k].map((f) => ({ tag: f, label: SYSTEM_FIELDS[f] })) : undefined;
-  };
   // The email being edited: the one picked, alone.
   const editId = picked.length === 1 ? picked[0]! : null;
   const setRows = rows.set;
@@ -914,26 +892,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       setPicked([]);
       reload();
     });
-  // A System email: on or off, and back to how it started.
-  const turn = (id: string, on: boolean) =>
-    run(async () => {
-      const r = rowOf(id);
-      must(await sb.rpc("system_email_turn", { p_ws: ws.id, p_id: id, p_on: on }));
-      setRows((prev) => prev.map((x) => (x.id === id ? { ...x, paused_at: on ? null : new Date().toISOString() } : x)));
-      invalidate(`email_groups:${ws.id}`);
-      say(`${r?.name ?? "The email"} is ${on ? "on" : "off"}`);
-    });
-  const startOver = (id: string) =>
-    run(async () => {
-      const r = rowOf(id);
-      const key = keyOf(r);
-      if (!r || !key) return;
-      if (!(await askConfirm(`Start ${r.name} over?`, { body: "Its words and design go back to how they started.", ok: "Start over", danger: true }))) return;
-      const d = systemDefault(key);
-      must(await sb.rpc("email_draft_save", { p_ws: ws.id, p_id: id, p_name: r.name, p_subject: d.subject, p_preheader: d.doc.settings.preheader, p_doc: d.doc }));
-      await rows.reload();
-      say(`${r.name} is back to how it started`);
-    });
   const moveTo = (ids: string[], gid: string | null) =>
     run(async () => {
       if (fixed) return say(FIXED_NOTE);
@@ -960,7 +918,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       await saved(id);
       const r = rowsNow().find((x) => x.id === id);
       if (!r) return;
-      await postJson(session, "/api/email/test", { workspaceId: ws.id, subject: r.subject, doc: r.doc, ...(keyOf(r) ? { system: keyOf(r) } : {}) });
+      await postJson(session, "/api/email/test", { workspaceId: ws.id, subject: r.subject, doc: r.doc });
       say("Test sent to you");
     });
   /** A new draft in this group: Tia writes it from `about`, or it starts with only the header and footer. */
@@ -1012,15 +970,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     const draft = status(r) === "draft";
     setMenu({
       anchor,
-      items: sys
-        ? [
-            ...(keyOf(r) && !SYSTEM_META[keyOf(r)!].required ? [{ label: r.paused_at ? "Turn on" : "Turn off", run: () => void turn(id, !!r.paused_at) }] : []),
-            { label: "Start over", run: () => void startOver(id) },
-            { label: "Open in the classic editor", run: () => void saved(id).then(() => setClassic(id)) },
-            { label: "Code", run: () => setCode({ html: sourceHtml(r, kits.data ?? []), name: r.name }) },
-            { label: showResolved ? "Hide resolved comments" : "Show resolved comments", run: () => setShowResolved((v) => !v) },
-          ]
-        : auto
+      items: auto
         ? [
             { label: "Open in the classic editor", run: () => void saved(id).then(() => setClassic(id)) },
             { label: "Code", run: () => setCode({ html: sourceHtml(r, kits.data ?? []), name: r.name }) },
@@ -1478,9 +1428,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   style={{ left: a.x, top: a.y, width: r.w * z, transform: "translateY(-100%)" }}
                 >
                   <span className="min-w-0 break-words">{row.name}</span>
-                  {sys ? (
-                    keyOf(row) && SYSTEM_META[keyOf(row)!].required ? <Badge tone="green">Always on</Badge> : row.paused_at ? <Badge tone="gray">Off</Badge> : <Badge tone="green">On</Badge>
-                  ) : auto ? (
+                  {auto ? (
                     changedSinceLive(row) ? <Badge tone="violet">Changed since publish</Badge> : null
                   ) : (
                     <Badge tone={TONE[st] ?? "gray"}>{LABEL[st] ?? st}</Badge>
@@ -1626,7 +1574,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               const r = rects.find((x) => x.id === editId);
               if (!r) return null;
               const a = toScreen(c, r.x + boxes.picked.x, r.y + boxes.picked.y);
-              return <FormatBar box={{ left: a.x, top: a.y, width: boxes.picked.w * z, height: boxes.picked.h * z }} below={boxes.picked.y * z < 48} mode={typingHere.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} fields={sysFields(editId)} />;
+              return <FormatBar box={{ left: a.x, top: a.y, width: boxes.picked.w * z, height: boxes.picked.h * z }} below={boxes.picked.y * z < 48} mode={typingHere.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} />;
             })()
           : null}
         {pickedBox && !drag?.on && !resize ? toolbarFor(pickedBox, c, view) : null}
@@ -1684,11 +1632,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             <Button size="sm" variant="plain" onClick={() => void test(r!.id)}>
               Test
             </Button>
-            {sys && keyOf(r!) && !SYSTEM_META[keyOf(r!)!].required ? (
-              <Button size="sm" variant="plain" onClick={() => void turn(r!.id, !!r!.paused_at)}>
-                {r!.paused_at ? "Turn on" : "Turn off"}
-              </Button>
-            ) : null}
             {fixed ? null : (
               <Button size="sm" onClick={() => void run(async () => (await saved(r!.id), setSending(rowsNow().find((x) => x.id === r!.id) ?? r!)))}>
                 <Send size={13} /> Send
@@ -1822,9 +1765,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               </button>
             ))}
           </div>
-          {sys ? (
-            <Badge tone="sky">System</Badge>
-          ) : auto ? (
+          {auto ? (
             <>
               <Badge tone="violet">Workflow</Badge>
               <Button onClick={() => navigate("emails", `automations/${wfId}`)}>Back to workflow</Button>
@@ -1877,7 +1818,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   panTo(email);
                 }}
                 onFlash={flashEmails}
-                onWrite={sys ? () => say(FIXED_NOTE) : auto ? () => say("New emails in a workflow are new steps. Add them in the workflow.") : writeSeries}
+                onWrite={auto ? () => say("New emails in a workflow are new steps. Add them in the workflow.") : writeSeries}
               />
             )}
           </LeftPanel>

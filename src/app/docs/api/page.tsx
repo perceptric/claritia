@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "@/components/Site";
 import { API_ROUTES, SHARED_ERRORS, type ApiGroup, type ApiRoute } from "@/lib/api/spec";
-import { EVENT_GROUPS, EVENT_LABEL } from "@/lib/meetings/webhookEvents";
+import { EVENT_GROUPS, EVENT_LABEL } from "@/lib/webhooks/events";
 import { SIGNATURE_NODE, SIGNATURE_PYTHON } from "@/lib/webhooks/snippets";
 import { APP_URL } from "@/lib/site";
 

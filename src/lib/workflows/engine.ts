@@ -1,20 +1,18 @@
 // The workflow engine's pure part (docs/enrich-workflows-reports.md 2.3): which path a Branch or Split takes, when a
-// Wait is over, whether a goal is met, and the path one contact would take (Try a contact). The worker and the
+// Wait is over, and the path one contact would take (Try a contact). The worker and the
 // editor both call these, so what the editor shows is what runs.
 
 import { createHash } from "node:crypto";
 import { ruleMatches } from "../router/conditions.ts";
-import { addDays, at, dateIn, dayOf, validZone } from "../meetings/time.ts";
+import { addDays, at, dateIn, dayOf, validZone } from "../time.ts";
 import { enterPath, find, nextAfter, type PathName } from "./tree.ts";
-import type { Body, Goal, Step } from "./types.ts";
+import type { Body, Step } from "./types.ts";
 
 export type Facts = {
   /** Values by the router's field names: contact.*, company.*, lead.*, answer.*. */
   values: Record<string, unknown>;
   lifecycle: string | null;
   outcome: string | null;
-  /** A meeting booked since the run started. */
-  booked: boolean;
   timezone: string | null;
 };
 
@@ -52,47 +50,6 @@ export function waitUntil(s: Extract<Step, { kind: "wait" }>, from: number, tz: 
   return base;
 }
 
-/** How long before the meeting a "before the meeting" Wait ends. */
-export const beforeMs = (s: Pick<Extract<Step, { kind: "wait" }>, "days" | "hours">) => (Math.max(0, s.days) * 24 + Math.max(0, s.hours)) * 3_600_000;
-
-/** A reminder due less than this long ago still goes (a worker a few minutes behind); later than this, it's skipped. */
-export const REMINDER_GRACE_MS = 30 * 60_000;
-
-/**
- * The meeting a "before the meeting" Wait counts back from: the contact's soonest booked meeting still ahead, of the
- * trigger's meeting types when it names some. Null when there's none (canceled, or never booked).
- */
-export function meetingFor<M extends { start_at: string; type_id: string | null }>(meetings: M[], trigger: Body["trigger"], now: number): M | null {
-  const types = trigger.kind === "meeting" && trigger.types.length ? new Set(trigger.types) : null;
-  return meetings.filter((m) => Date.parse(m.start_at) > now && (!types || (m.type_id !== null && types.has(m.type_id)))).sort((a, b) => Date.parse(a.start_at) - Date.parse(b.start_at))[0] ?? null;
-}
-
-/**
- * Where a reminder too late to send goes: the next "before the meeting" Wait in the same flow (the next reminder),
- * skipping the steps between; null when there's none, and the run ends.
- */
-export function nextReminder(steps: Step[], id: string): string | null {
-  for (let at = nextAfter(steps, id), guard = 0; at && guard < 200; at = nextAfter(steps, at), guard++) {
-    const s = find(steps, at)?.step;
-    if (s?.kind === "wait" && s.before === "meeting") return s.id;
-  }
-  return null;
-}
-
-/** What a "before the meeting" Wait does now: park until `at`, go on, or skip a reminder that's too late. */
-export function reminderMove(s: Extract<Step, { kind: "wait" }>, start: number, now: number): { kind: "park"; at: number } | { kind: "go" } | { kind: "late" } {
-  const due = start - beforeMs(s);
-  if (due > now) return { kind: "park", at: due };
-  return now - due <= REMINDER_GRACE_MS ? { kind: "go" } : { kind: "late" };
-}
-
-export function goalMet(goals: Goal[], f: Pick<Facts, "booked" | "lifecycle" | "outcome">): Goal | null {
-  for (const g of goals) {
-    if (g.kind === "meeting_booked" && f.booked) return g;
-  }
-  return null;
-}
-
 /** Whether a contact may enter: the "only if" conditions. */
 export function mayEnter(body: Body, values: Record<string, unknown>): boolean {
   if (!body.only?.conds.length) return true;
@@ -103,12 +60,10 @@ export type PathLine = { step: Step; note?: string; path?: PathName };
 
 /**
  * Try a contact: the steps one contact would go through, in order, with the side each Branch and Split takes. A
- * Wait until goes the "no" way (the event hasn't happened yet). Stops at an Exit, a goal, or the end.
+ * Wait until goes the "no" way (the event hasn't happened yet). Stops at an Exit or the end.
  */
-export function tracePath(body: Body, f: Facts, runId = "preview"): { lines: PathLine[]; entered: boolean; goal: Goal | null } {
-  if (!mayEnter(body, f.values)) return { lines: [], entered: false, goal: null };
-  const goal = goalMet(body.goals, f);
-  if (goal) return { lines: [], entered: true, goal };
+export function tracePath(body: Body, f: Facts, runId = "preview"): { lines: PathLine[]; entered: boolean } {
+  if (!mayEnter(body, f.values)) return { lines: [], entered: false };
   const lines: PathLine[] = [];
   let id: string | null = body.steps[0]?.id ?? null;
   for (let guard = 0; id && guard < 200; guard++) {
@@ -132,7 +87,7 @@ export function tracePath(body: Body, f: Facts, runId = "preview"): { lines: Pat
       id = nextAfter(body.steps, s.id);
     }
   }
-  return { lines, entered: true, goal: null };
+  return { lines, entered: true };
 }
 
 export { fillMerge, MERGE, MERGE_KEYS, mergeGaps } from "./merge.ts";

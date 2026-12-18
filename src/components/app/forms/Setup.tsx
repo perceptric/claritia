@@ -27,7 +27,6 @@ type Props = ViewProps & {
   sub: SetupSub;
   setSub: (s: SetupSub) => void;
   formId: string;
-  types: { id: string; name: string; active: boolean; settings?: { lengths?: number[] } }[];
   routing: RouterBody | null;
   onReview: () => void;
   subs: number;
@@ -264,15 +263,8 @@ function Reply({ form, apply, ws }: Props) {
                 <Tags tags={["first_name|there", "company|your team"]} onTag={(t) => set({ body: `${r.body} {{${t}}}` })} />
               </div>
               <div className={CROW}>
-                <RowText title="Add a booking link" sub="To the meeting they were offered, with their owner. Left out once they book." />
-                <Tg label="Add a booking link" on={r.book} onChange={(v) => set({ book: v })} />
-              </div>
-              <div className={CROW}>
                 <RowText title="Only to work emails" />
                 <Tg label="Only to work emails" on={r.workOnly} onChange={(v) => set({ workOnly: v })} />
-              </div>
-              <div className={CROW}>
-                <RowText title="Sends 5 minutes after the fill" sub="So it knows if they booked" />
               </div>
             </>
           ) : null}
@@ -297,7 +289,6 @@ function Reply({ form, apply, ws }: Props) {
                     {para}
                   </p>
                 ))}
-              {r.book && form.after.schedule ? <span className="mt-[6px] inline-block rounded-full bg-ink px-[16px] py-[9px] font-medium text-card">Pick a time</span> : null}
             </div>
           </div>
         ) : null}
@@ -572,7 +563,7 @@ function AdsTag({ value, onSave }: { value: Track["ads"]; onSave: (v: Track["ads
   );
 }
 
-/** Settings › Tracking: the team's own tags get the form's views, starts, fills and bookings, after consent. */
+/** Settings › Tracking: the team's own tags get the form's views, starts and fills, after consent. */
 function Tracking({ sb, session, ws, form, apply, navigate }: Props) {
   const t: Track = form.track ?? {};
   const set = (patch: Partial<Record<keyof Track, unknown>>) => {
@@ -635,7 +626,7 @@ function Tracking({ sb, session, ws, form, apply, navigate }: Props) {
         </div>
         {t.pixel ? (
           <div className={CROW}>
-            <RowText title="Conversions API" sub={has("meta_ads") ? "Fills and bookings also go from the server" : "Not connected"} />
+            <RowText title="Conversions API" sub={has("meta_ads") ? "Fills also go from the server" : "Not connected"} />
             {has("meta_ads") ? (
               <Tg label="Conversions API" on={!!t.meta} onChange={(on) => set({ meta: on || undefined })} />
             ) : (

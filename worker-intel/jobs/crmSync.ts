@@ -1,6 +1,6 @@
 // Two-way Salesforce sync on claritia-intel (docs/salesforce-sync-plan.md, 220). sources_due queues three kinds each
 // minute: crm_sync_in reads changes from Salesforce and sends ours back, crm_sync_out sends people changed here, and
-// crm_sync_activity writes forms, emails and meetings onto the records. A round that runs out of time queues the
+// crm_sync_activity writes forms and emails onto the records. A round that runs out of time queues the
 // next one. A workspace that left Business, or a source with Sync off, is skipped without an error.
 
 import type pg from "pg";

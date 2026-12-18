@@ -1,13 +1,13 @@
 // The Forms API's hooks and bodies (docs/integrations-plan.md, Next step 1). Zapier, Make and Activepieces subscribe
-// a hook for one event (POST /api/v1/hooks) and get a signed POST per event, the same send as meeting webhooks
-// (src/lib/meetings/webhooks.ts, 127_api_hooks.sql). A fill's body is built here, on its first try, in the shape a
-// form's own webhook gets, plus its answers by label so the apps can show them by name.
+// a hook for one event (POST /api/v1/hooks) and get a signed POST per event, the same send as Settings › Webhooks
+// (src/lib/webhooks/endpoints.ts, 127_api_hooks.sql); the meeting events went with Scheduling. A fill's body is built
+// here, on its first try, in the shape a form's own webhook gets, plus its answers by label so the apps can show them by name.
 
 import { labeled, type Taken } from "../delivery/send.ts";
 import type { Form } from "../forms/schema.ts";
 import { isUuid } from "../uuid.ts";
 
-export const API_EVENTS = ["form.submitted", "meeting.booked", "meeting.rescheduled", "meeting.canceled", "meeting.held", "meeting.no_show", "lead.routed"] as const;
+export const API_EVENTS = ["form.submitted", "lead.routed"] as const;
 export type ApiEvent = (typeof API_EVENTS)[number];
 export const isApiEvent = (v: unknown): v is ApiEvent => typeof v === "string" && (API_EVENTS as readonly string[]).includes(v);
 
@@ -62,7 +62,7 @@ export const fillHeld = (x: HookFill | null): string | null =>
 /** What the apps read off each event's body: the one object a step maps from. */
 export function itemOf(b: HookBody): Record<string, unknown> {
   const d = b.data as Record<string, Record<string, unknown> | undefined>;
-  const item = d.fill ?? d.meeting ?? d.lead ?? {};
+  const item = d.fill ?? d.lead ?? {};
   return { ...item, event: b.event, event_id: b.id, test: b.test };
 }
 
@@ -119,35 +119,16 @@ export function sampleItem(event: ApiEvent, at = new Date()): Record<string, unk
       event,
       event_id: "evt_test",
     };
-  if (event === "lead.routed")
-    return {
-      id: zero,
-      result: "routed",
-      owner: { id: zero, name: "Sam Lee", email: "sam@example.com", tz: "America/Chicago" },
-      by: "rule",
-      queue: null,
-      reason: "form",
-      submission_id: zero,
-      routed_at: at.toISOString(),
-      contact: { id: zero, email: "ada@example.com", first_name: "Ada", last_name: "Park", title: null, company: "Example Co" },
-      event,
-      event_id: "evt_test",
-      test: true,
-    };
-  const start = new Date(at.getTime() + 2 * 86_400_000);
-  start.setUTCMinutes(0, 0, 0);
   return {
     id: zero,
-    status: event === "meeting.canceled" ? "canceled" : event === "meeting.held" ? "held" : event === "meeting.no_show" ? "no_show" : "booked",
-    start_time: start.toISOString(),
-    end_time: new Date(start.getTime() + 30 * 60_000).toISOString(),
-    guest_timezone: "America/New_York",
-    type: { id: zero, name: "Intro call", slug: "intro", kind: "one" },
-    hosts: [{ id: zero, name: "Sam Lee", email: "sam@example.com", timezone: "America/Chicago" }],
-    guest: { name: "Ada Park", email: "ada@example.com", contact_id: null },
-    answers: {},
-    location: { kind: "google_meet", url: "https://meet.google.com/abc-defg-hij" },
-    cancel_reason: event === "meeting.canceled" ? "Something came up" : null,
+    result: "routed",
+    owner: { id: zero, name: "Sam Lee", email: "sam@example.com", tz: "America/Chicago" },
+    by: "rule",
+    queue: null,
+    reason: "form",
+    submission_id: zero,
+    routed_at: at.toISOString(),
+    contact: { id: zero, email: "ada@example.com", first_name: "Ada", last_name: "Park", title: null, company: "Example Co" },
     event,
     event_id: "evt_test",
     test: true,

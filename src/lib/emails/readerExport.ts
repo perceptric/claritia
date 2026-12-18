@@ -7,7 +7,7 @@
 import { toCsv } from "../contacts/csv.ts";
 import { exportHead, exportLines, type ExportField, type ExportRow } from "./exportCsv.ts";
 import { call, JobError, type Handler, type Rpc } from "../jobs.ts";
-import { mime, validAddress } from "../meetings/emails.ts";
+import { mime, validAddress } from "../email/mime.ts";
 import { isUuid } from "../uuid.ts";
 
 export { EXPORT_NOW_MAX, exportCsv, exportHead, exportLines, type ExportField, type ExportRow } from "./exportCsv.ts";

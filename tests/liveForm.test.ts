@@ -1,6 +1,6 @@
 // Live forms made before Form Studio are served as Studio pages (src/lib/studio/liveForm.ts, src/lib/forms/submit.ts
-// studioPublic): every template as an older live form becomes a page that keeps its field ids, save keys, meeting and
-// settings, the same way every time; the look is the brand's Studio stylesheet, the gallery style or the plain one;
+// studioPublic): every template as an older live form becomes a page that keeps its field ids, save keys and settings
+// (a saved meeting is dropped), the same way every time; the look is the brand's Studio stylesheet, the gallery style or the plain one;
 // a send is checked against the page, against an older version a visitor started on, and (for a visitor who loaded the
 // older form before it turned) against the form they filled. No old tokens, skin or design system anywhere.
 import assert from "node:assert/strict";
@@ -61,12 +61,12 @@ const ROUTED: Form = ok({
   after: { end: { kind: "message", title: "Thanks" }, schedule: { tool: "claritia", url: "", perOwner: false, meetingTypeId: "0192f3a1-0000-7000-8000-0000000000aa", routes: [{ id: "r1", conds: [{ field: "size", op: "any_of", values: ["11-50"] }, { field: "e", op: "contains", value: "acme" }], meet: "0192f3a1-0000-7000-8000-0000000000bb" }] } },
 });
 
-test("a meeting route the On submission tab can't show still books exactly as before", () => {
+test("a form that booked a meeting ends on its thank-you now", () => {
   const r = studioForm(ROUTED, DEFAULT_BRAND_CSS);
   assert.ok(!("error" in r));
   if ("error" in r) return;
-  assert.deepEqual(r.form.after.schedule, ROUTED.after.schedule);
-  assert.ok(r.lost.some((x) => /route/i.test(x)), "and the owner is told when it opens");
+  assert.equal((r.form.after as { schedule?: unknown }).schedule, undefined);
+  assert.equal(r.form.after.end.kind, "message");
 });
 
 test("served: an older live form is a page with its stored form kept; a page and a site's own form are left as they are", () => {

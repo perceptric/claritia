@@ -3,10 +3,19 @@
 // (no mailbox, a sign-in that's gone, a full day) answers so the caller sends the way it always has, or waits.
 
 import { call, type Rpc } from "../jobs.ts";
-import { openToken, sealToken } from "../meetings/providers/index.ts";
+import { seal, unseal } from "../seal.ts";
 import { oauthExchange, oauthReady, oauthUrl, type State } from "../sources/oauth.ts";
-import { MAILBOX_OAUTH, PROVIDER_LABEL, sendAs, type MailOut } from "./send.ts";
+import { MAILBOX_OAUTH, PROVIDER_LABEL, sendAs, type MailboxTok, type MailOut } from "./send.ts";
 import { UserError } from "../errors.ts";
+
+/** A mailbox's sign-in, sealed with SECRETS_KEY. */
+const sealToken = (t: MailboxTok) => seal(JSON.stringify(t));
+
+function openToken(sealed: string | null | undefined): MailboxTok | null {
+  if (!sealed) return null;
+  const t = JSON.parse(unseal(sealed)) as Partial<MailboxTok>;
+  return typeof t.access === "string" ? { access: t.access, refresh: t.refresh ?? null, expiresAt: Number(t.expiresAt) || 0 } : null;
+}
 
 export type Provider = keyof typeof MAILBOX_OAUTH;
 export const isProvider = (v: unknown): v is Provider => v === "gmail" || v === "outlook";
@@ -75,7 +84,7 @@ export async function viaMailbox(rpc: Rpc, ws: string, user: string | null | und
 /** The note a person gets once when their mailbox needs reconnecting. */
 export function reconnectNote(b: Broken, base: string) {
   const name = PROVIDER_LABEL[b.provider];
-  const link = `${base}/scheduling/availability/calendars`;
+  const link = `${base}/settings/profile`;
   const text = `Claritia couldn't send from ${b.mailbox}, so your emails go from your team's address for now. Reconnect ${name} to send from your mailbox again: ${link}`;
   return { subject: `Reconnect ${name} to send from ${b.mailbox}`, text, html: `<p style="font:15px/1.5 Inter,Arial,sans-serif">Claritia couldn't send from ${b.mailbox}, so your emails go from your team's address for now.</p><p style="font:15px/1.5 Inter,Arial,sans-serif"><a href="${link}">Reconnect ${name}</a></p>` };
 }

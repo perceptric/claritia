@@ -1,8 +1,7 @@
 "use client";
 
-// Settings › Integrations: the tools a form sends its leads to (Form › Sync and Form Studio's Send to), and the form
-// and meeting tools whose webhooks come in (fills from Typeform, Tally and Webflow; bookings from Calendly and Cal.com,
-// linked to the fill they followed), and Stripe for paid meeting types.
+// Settings › Integrations: the tools a form sends its leads to (Form › Sync and Form Studio's Send to), the form tools
+// whose webhooks come in (fills from Typeform, Tally and Webflow), and Stripe for payments on forms.
 //   Connect connects: a tool that signs in (on Composio, with Claritia's own app, or Omniscient) goes straight to its
 // sign-in; a webhook tool with no signing secret gets its address at once. Only a tool that can't connect without
 // typing something (a pasted key, a signing secret, database details) opens its sheet at the connect form.
@@ -30,7 +29,7 @@ import { askConfirm } from "../Dialogs";
 import { Badge, Button, Empty, ErrorNote, errorText, Field, getJson, Input, must, postJson, timeAgo, useLoad, type ViewProps } from "../ui";
 import { Select } from "../Select";
 import { Search } from "../../Icons";
-import { StripeButtons, StripeCard, StripeStatus, useStripe } from "../meetings/Payments";
+import { StripeButtons, StripeCard, StripeStatus, useStripe } from "./Stripe";
 import { ToolCard } from "../ToolCard";
 import { ToolSheet } from "../ToolSheet";
 import { PlanLock, planHas, usePlan } from "../PlanLock";
@@ -38,7 +37,7 @@ import { planFor, toolFeature, type Feature } from "@/lib/plans";
 
 type Source = { id: string; kind: string; name: string; account: string | null; status: string; settings?: { sync?: boolean } | null; last_run_at?: string | null };
 
-/** The tools a form can send to, then the form and meeting tools whose webhooks come in. */
+/** The tools a form can send to, then the form tools whose webhooks come in. */
 const SENDS = PAGE_TOOLS;
 
 /** The kinds that connect on Composio on this server, and this workspace's rows of them still on the old sign-in. */
@@ -87,8 +86,6 @@ const ABOUT: Record<string, string> = {
   typeform: "Typeform is a form builder for conversational, one-question-at-a-time forms.",
   tally: "Tally is a simple form builder that works like a doc.",
   webflow: "Webflow is a website builder with its own forms.",
-  calendly: "Calendly is a scheduling tool for booking meetings.",
-  calcom: "Cal.com is an open-source scheduling tool for booking meetings.",
   postgres: "PostgreSQL is a popular open-source database.",
   mysql: "MySQL is a popular open-source database.",
   meta_ads: "Meta Ads runs ads on Facebook and Instagram.",
@@ -115,8 +112,6 @@ const ABOUT: Record<string, string> = {
   posthog: "PostHog is a product analytics platform with session replays and feature flags.",
   mixpanel: "Mixpanel is product analytics for tracking what users do.",
   amplitude: "Amplitude is product analytics for understanding user behavior.",
-  webex: "Webex is Cisco's video meeting app.",
-  whereby: "Whereby is a video meeting app that runs in the browser.",
   paypal: "PayPal is an online payments platform used around the world.",
   square: "Square takes payments online and in person.",
   google_sheets: "Google Sheets is Google's spreadsheet app.",
@@ -143,7 +138,7 @@ const readable = (account: string | null | undefined, name: string) => (account 
 
 /** What the tool is: its own line, else its kind of tool. */
 function blurbOf(e: Entry): string {
-  return ABOUT[e.kind] ?? `${e.label} connects to your forms and meetings.`;
+  return ABOUT[e.kind] ?? `${e.label} connects to your forms.`;
 }
 
 /**
@@ -165,7 +160,7 @@ const search = () => (typeof window === "undefined" ? new URLSearchParams() : ne
 type Open = { kind: string; form: boolean; key?: boolean };
 
 /** The tools the Apps page shows first, under Recommended (docs/audienceful-gaps-plan.md G2). */
-export const RECOMMENDED = new Set(["hubspot", "attio", "stripe", "shopify", "mailchimp", "kit", "google_sheets", "typeform", "tally", "webflow", "calendly", "zapier", "make", "clerk", "framer"]);
+export const RECOMMENDED = new Set(["hubspot", "attio", "stripe", "shopify", "mailchimp", "kit", "google_sheets", "typeform", "tally", "webflow", "zapier", "make", "clerk", "framer"]);
 
 /** How many apps each category holds, for the Apps page's groups. */
 export function appCounts(): Record<string, number> {
@@ -442,7 +437,7 @@ export function SourcesSettings({
         tiles: [
           ...(c.id === "pay" && showStripe
             ? [
-                <AppTile key="stripe" logo={<BrandLogo domain="stripe.com" name="Stripe" size={36} />} name="Stripe" line={ABOUT.stripe ?? "Paid meetings and customers."} account={pay.a?.stripe_account ?? null} on={!!pay.a} onOpen={() => openSheet("stripe")}>
+                <AppTile key="stripe" logo={<BrandLogo domain="stripe.com" name="Stripe" size={36} />} name="Stripe" line={ABOUT.stripe ?? "Form payments and customers."} account={pay.a?.stripe_account ?? null} on={!!pay.a} onOpen={() => openSheet("stripe")}>
                   {pay.a ? null : <StripeButtons pay={pay} />}
                 </AppTile>,
               ]
@@ -487,7 +482,7 @@ export function SourcesSettings({
             onOpen: () => openSheet(e.kind),
           };
         }),
-        ...(pay.a ? [{ key: "stripe", logo: <BrandLogo domain="stripe.com" name="Stripe" size={28} />, name: "Stripe", line: pay.a.stripe_account ?? "Paid meetings and customers", status: "Connected", tone: "green" as const, action: "Manage", onOpen: () => openSheet("stripe") }] : []),
+        ...(pay.a ? [{ key: "stripe", logo: <BrandLogo domain="stripe.com" name="Stripe" size={28} />, name: "Stripe", line: pay.a.stripe_account ?? "Form payments and customers", status: "Connected", tone: "green" as const, action: "Manage", onOpen: () => openSheet("stripe") }] : []),
         ...AUTOMATION_APPS.filter((a) => appOn(a.name)).map((a) => ({ key: a.id, logo: <BrandLogo domain={a.domain} name={a.name} size={28} />, name: a.name, line: ABOUT[a.id] ?? a.name, status: "Connected", tone: "green" as const, action: "Manage", onOpen: () => openSheet(a.id) })),
       ]
     : [];

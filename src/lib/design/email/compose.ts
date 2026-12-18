@@ -121,12 +121,6 @@ const card = (title: string, text: string, button = "Read more", price?: string,
   dark(b.id, "button", { "background-color": DARK.card, color: "$accent-dark" });
   return b;
 };
-const meeting = (label = "Pick a time"): Block => {
-  const b: Block = { id: id(), type: "meeting", label, url: "https://", align: "left" };
-  put(b.id, "button", { ...pad(14, 28, 14, 28), "font-weight": "600", "margin-top": "6px", "margin-bottom": "10px" });
-  dark(b.id, "button", BUTTON_DARK);
-  return b;
-};
 const sign = (name = "Your name", title = "Your role"): Block => {
   const b: Block = { id: id(), type: "signature", name, title };
   dark(b.id, "text", { color: DARK.title });
@@ -167,8 +161,8 @@ function stats(...items: [string, string][]): Section {
   return s;
 }
 /** The closing step on the brand's tint, centered: a title, a line and one button. */
-function offer(title: string, line: string, button: string, o: { meeting?: boolean } = {}): Section {
-  const b = o.meeting ? { ...meeting(button), align: "center" as const } : btn(button, { center: true });
+function offer(title: string, line: string, button: string): Section {
+  const b = btn(button, { center: true });
   const s = sec("tint", h(title, "section", { center: true }), t(line, "body", { center: true }), b);
   put(s.id, "section", pad(36, 40, 36, 40));
   return s;
@@ -206,15 +200,14 @@ export type ComposePart =
   | { kind: "button"; label: string }
   | { kind: "band"; title: string; text?: string; button?: string }
   | { kind: "stats"; items: { number: string; label: string }[] }
-  | { kind: "offer"; title: string; text: string; button: string; meeting?: boolean }
+  | { kind: "offer"; title: string; text: string; button: string }
   | { kind: "event"; title: string; when: string; where: string; button: string }
   | { kind: "cards"; heading?: string; items: { title: string; text: string; link?: string }[] }
   | { kind: "quote"; text: string; cite: string }
-  | { kind: "meeting"; text?: string; label: string }
   | { kind: "sign"; text?: string; name: string; title?: string };
 export type ComposeSpec = { preheader: string; parts: ComposePart[] };
 
-export const PART_KINDS = ["hero", "photo", "text", "list", "button", "band", "stats", "offer", "event", "cards", "quote", "meeting", "sign"] as const;
+export const PART_KINDS = ["hero", "photo", "text", "list", "button", "band", "stats", "offer", "event", "cards", "quote", "sign"] as const;
 
 const s = (v: unknown, max = 600) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const strs = (v: unknown, n: number, max = 600) => (Array.isArray(v) ? v.map((x) => s(x, max)).filter(Boolean).slice(0, n) : []);
@@ -256,10 +249,9 @@ export function readComposeSpec(input: unknown): ComposeSpec | { error: string }
         break;
       }
       case "button":
-      case "meeting":
         if (!s(p.label)) return bad("needs a label.");
         mains++;
-        parts.push(p.kind === "button" ? { kind: "button", label: s(p.label, 40) } : { kind: "meeting", label: s(p.label, 40), ...(s(p.text) ? { text: s(p.text, 300) } : {}) });
+        parts.push({ kind: "button", label: s(p.label, 40) });
         break;
       case "band":
         if (!s(p.title)) return bad("needs a title.");
@@ -275,7 +267,7 @@ export function readComposeSpec(input: unknown): ComposeSpec | { error: string }
       case "offer":
         if (!s(p.title) || !s(p.text) || !s(p.button)) return bad("needs a title, a text and a button.");
         mains++;
-        parts.push({ kind: "offer", title: s(p.title, 120), text: s(p.text, 300), button: s(p.button, 40), meeting: p.meeting === true });
+        parts.push({ kind: "offer", title: s(p.title, 120), text: s(p.text, 300), button: s(p.button, 40) });
         break;
       case "event":
         if (!s(p.title) || !s(p.when) || !s(p.button)) return bad("needs a title, when and a button.");
@@ -300,7 +292,7 @@ export function readComposeSpec(input: unknown): ComposeSpec | { error: string }
         return bad(`kind is one of ${PART_KINDS.join(", ")}.`);
     }
   }
-  if (mains > 2) return { error: "Keep to one or two main buttons (button, meeting, band button, offer, event). Use a text link for the rest." };
+  if (mains > 2) return { error: "Keep to one or two main buttons (button, band button, offer, event). Use a text link for the rest." };
   return { preheader: s(o.preheader, 200), parts };
 }
 
@@ -323,15 +315,13 @@ function draw(p: ComposePart): Section[] {
     case "stats":
       return [stats(...p.items.map((x) => [x.number, esc(x.label)] as [string, string]))];
     case "offer":
-      return [offer(p.title, esc(p.text), p.button, { meeting: p.meeting })];
+      return [offer(p.title, esc(p.text), p.button)];
     case "event":
       return [sec("body", event(p.title, p.when, p.where, p.button))];
     case "cards":
       return [...(p.heading ? [sec("body", h(p.heading, "section"))] : []), ...p.items.map((c) => sec("tight", card(c.title, c.text, c.link ?? "")))];
     case "quote":
       return [sec("body", quote(p.text, p.cite))];
-    case "meeting":
-      return [sec("close", ...(p.text ? [t(esc(p.text), "small")] : []), meeting(p.label))];
     case "sign":
       return [sec("close", ...(p.text ? [t(esc(p.text))] : []), sign(p.name, p.title ?? ""))];
   }

@@ -13,7 +13,7 @@ import { checkForm, emptyForm, type Form } from "@/lib/forms/schema";
 import type { CustomField } from "@/lib/records/fields";
 import { askConfirm, tell } from "../Dialogs";
 import { Button, cache, ErrorNote, errorText, IconButton, invalidate, Loading, must, postJson, setLeaveGuard, Spinner, useQuery, type ViewProps } from "../ui";
-import { useLiveBody } from "../routing/screenParts";
+import { useLiveBody } from "../shared";
 import { FormHome } from "./FormHome";
 import { confirmPause } from "./pause";
 import { publishChecks } from "./formModel";
@@ -27,7 +27,6 @@ import type { Destination, FormRow, Kit, SourceRow } from "./shared";
 import { Submissions } from "./Submissions";
 import { Sync } from "./Sync";
 import { useCrm } from "./useCrm";
-import { meetingTypes, type TypeRow } from "../meetings/TypesList";
 import { Studio } from "./studio/Studio";
 import type { StudioControl, StudioState } from "./studio/studio";
 import { FormCheck, FormHeader, type FormTab, type HeaderAction, type HeaderState } from "./FormHeader";
@@ -61,7 +60,6 @@ export type FormData = {
   dests: Destination[];
   custom: CustomField[];
   site: string;
-  types: TypeRow[];
   subs: number;
   failed: Record<string, number>;
   pages: number;
@@ -118,7 +116,7 @@ function FormPage(props: ViewProps) {
   const { sb, ws, id } = props;
   // Everything the form's page needs, in one round of calls side by side (counts come from form_page_stats).
   const data = useQuery(`form:${ws.id}:${id}`, async (): Promise<FormData | { none: true }> => {
-    const [f, kits, sources, dests, custom, sites, types, stats, chat] = await Promise.all([
+    const [f, kits, sources, dests, custom, sites, stats, chat] = await Promise.all([
       // "*": live_kit_id (109) when the database has it, and the rest as before when it doesn't yet.
       sb.from("forms").select("*").eq("id", id).maybeSingle(),
       // "*": the skin (111) and the brand book (108) when the database has them.
@@ -127,7 +125,6 @@ function FormPage(props: ViewProps) {
       sb.from("form_destinations").select("id, kind, source_id, name, config, paused, position").eq("form_id", id).order("position"),
       sb.from("fields").select("key, label, type, options").eq("workspace_id", ws.id).eq("object", "contact").order("position"),
       sb.from("sites").select("domain").eq("workspace_id", ws.id).order("created_at").limit(1),
-      meetingTypes(sb, ws.id),
       sb.rpc("form_page_stats", { p_form: id }),
       // A Studio form's chat (112); before 112 there's none and the page reads as published.
       sb.from("form_chats").select("state").eq("form_id", id).order("updated_at", { ascending: false }).limit(1),
@@ -144,7 +141,6 @@ function FormPage(props: ViewProps) {
       dests: list,
       custom: (must(custom) ?? []) as CustomField[],
       site: ((sites.data ?? []) as { domain: string }[])[0]?.domain ?? "",
-      types: types as FormData["types"],
       subs: st.subs ?? 0,
       failed: st.failed ?? {},
       pages: st.pages ?? 0,
@@ -322,20 +318,6 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
     return true;
   }, []);
 
-  // Opened from a meeting's "Use in a form": this form books that meeting from now on (a change to publish like any other).
-  useEffect(() => {
-    const u = new URL(window.location.href);
-    const use = u.searchParams.get("use");
-    if (!use) return;
-    u.searchParams.delete("use");
-    history.replaceState(null, "", u);
-    if (!data.types.some((t) => t.id === use)) return;
-    const cur = latest.current.after;
-    if (apply([...(cur.end.kind === "redirect" ? [{ op: "set_after" as const, end: { kind: "message" as const, title: "Thanks, we got it." } }] : []), { op: "set_schedule", schedule: { ...(cur.schedule ?? {}), tool: "claritia", url: "", perOwner: false, meetingTypeId: use, routes: cur.schedule?.routes ?? [] } }])) note.show("Books this meeting now");
-    // Once, when the form opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // Save the draft a moment after the last change; when it doesn't go, keep it here and try again every 5 seconds.
   const save = useCallback(async (): Promise<boolean> => {
     while (inflight.current) await inflight.current;
@@ -425,14 +407,9 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
     setError("");
     try {
       if (!(await save())) throw new UserError("The draft didn't save. Try again.");
-      // The form's routing goes live with it, on the server: compiled with its meetings into the form's routing policy.
-      const { routing } = await postJson<{ routing?: { problems: string[]; error?: string; locked?: string } }>(session, "/api/forms/publish", { workspaceId: ws.id, id: row.id });
+      await postJson<{ version: number }>(session, "/api/forms/publish", { workspaceId: ws.id, id: row.id });
       // Publishing a paused form resumes it.
       if (row.status === "paused") must(await sb.rpc("form_set_status", { p_id: row.id, p_status: "live" }));
-      if (routing?.error) setError(`The form is live. ${routing.error}`);
-      else if (routing?.locked) setError(`The form is live. ${routing.locked}`);
-      else if (routing?.problems.length) setError(`The form is live. Routing left out: ${routing.problems.join(", ")}.`);
-      invalidate(`routing_screen:${ws.id}`);
       setDialog(null);
       reload();
       invalidate(`forms:${ws.id}`);
@@ -627,7 +604,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
         ) : tab === "sync" ? (
           <Sync {...props} form={form} formId={row.id} dests={data.dests} sources={data.sources} crm={crm} failed={data.failed} reload={reload} patchDests={patchDests} onFix={goto} issueCtx={issueCtx} />
         ) : (
-          <Setup {...props} form={form} apply={apply} sub={sub} setSub={setSub} formId={row.id} types={data.types} routing={live.data?.body ?? null} onReview={() => (setSubsView("spam"), setTab("submissions"))} subs={data.subs} name={name} paused={row.version ? row.status === "paused" : null} onStatus={(st) => void setStatus(st)} />
+          <Setup {...props} form={form} apply={apply} sub={sub} setSub={setSub} formId={row.id} routing={live.data?.body ?? null} onReview={() => (setSubsView("spam"), setTab("submissions"))} subs={data.subs} name={name} paused={row.version ? row.status === "paused" : null} onStatus={(st) => void setStatus(st)} />
         )}
       </div>
       {sharing ? <ShareDialog {...props} form={form} row={row} apply={apply} kit={kit} site={data.site} onClose={() => setSharing(false)} /> : null}

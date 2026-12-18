@@ -1,5 +1,5 @@
 // The Share screens in a real browser (docs/sharing-plan.md), with a fake database and server (scripts/share/entry.tsx):
-// a form's Share tab, each way on its left list, a meeting's Share dialog and Settings › Link domain in each state.
+// a form's Share tab, each way on its left list, and Settings › Link domain in each state.
 //   CHROMIUM_PATH=… node scripts/share-check.ts   (SHOTS=dir saves screenshots)
 
 import { readFileSync } from "node:fs";
@@ -31,7 +31,6 @@ const FORM_ID = "6f1c2a90-4b7e-4d2a-9c1e-2b8f4a7d1e03";
 const live = checkForm({ ...emptyForm(), title: "Book a demo", submit: { label: "Book my demo" }, steps: [{ id: "s1", title: "Your team", fields: [{ id: "size", key: "q.size", type: "choice", label: "How big is your team?", required: true, options: [{ value: "1", label: "1-10" }, { value: "2", label: "11-50" }] }, { id: "em", key: "email", type: "email", label: "Work email", required: true }] }] }, { custom: [] });
 const sends: string[] = [];
 const server = createServer((req, res) => {
-  if (req.url?.startsWith("/book/")) return void res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><body style="margin:0;font:14px system-ui"><h2 style="margin:16px">Pick a time</h2></body>`);
   if (req.url === "/forms/v1.js") return void res.writeHead(200, { "content-type": "text/javascript" }).end(formsJs);
   if (req.url?.startsWith("/forms/x1.js")) return void res.writeHead(200, { "content-type": "text/javascript" }).end(x1Js);
   if (req.url === `/api/forms/${FORM_ID}`) return void res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ id: FORM_ID, version: 3, status: "live", body: "form" in live ? live.form : null, tokens: {}, logo_url: null }));
@@ -159,28 +158,24 @@ async function run(width: number, tag: string) {
   await to.press("Enter");
   check((await page.locator("[data-chip='new@orbit.co']").count()) === 1 && (await page.getByText("1 isn't an email").isVisible()) && (await page.getByRole("button", { name: "Send", exact: true }).isDisabled()), `${tag}: a typed address is a chip, and a wrong one holds Send`);
   await page.getByRole("button", { name: "Remove not-an-email" }).click();
-  // Add people: everyone who filled this form, a meeting type's guests, a pasted list.
+  // Add people: everyone who filled this form, a pasted list.
   await page.getByRole("button", { name: "Add people" }).click();
   await page.getByRole("menuitem", { name: "Everyone who filled this form" }).or(page.getByRole("button", { name: "Everyone who filled this form" })).first().click();
   await page.locator("[data-chip='jon@quarry.dev']").waitFor();
-  await page.getByRole("button", { name: "Add people" }).click();
-  await page.getByRole("menuitem", { name: "Guests of a meeting type" }).or(page.getByRole("button", { name: "Guests of a meeting type" })).first().click();
-  await page.getByRole("menuitem", { name: "Demo call" }).or(page.getByRole("button", { name: "Demo call" })).first().click();
-  await page.locator("[data-chip='ravi@stackline.co']").waitFor();
   await page.getByRole("button", { name: "Add people" }).click();
   await page.getByRole("menuitem", { name: "Paste a list" }).or(page.getByRole("button", { name: "Paste a list" })).first().click();
   await page.getByRole("dialog").locator("textarea").fill("Kai <kai@sunfield.co>, priya@harbor.app\nlee@acme.com");
   await page.getByRole("dialog").getByRole("button", { name: "Add" }).click();
   await page.locator("[data-chip='kai@sunfield.co']").waitFor();
   const chips = await page.locator("[data-chip]").count();
-  check(chips === 7 && (await page.getByText("7 people").isVisible()), `${tag}: Add people adds fills, guests and a pasted list, each person once (${chips})`);
+  check(chips === 6 && (await page.getByText("6 people").isVisible()), `${tag}: Add people adds fills and a pasted list, each person once (${chips})`);
   await page.getByLabel("Subject").fill("Your demo");
   await page.getByRole("radio", { name: "Acme team" }).click();
   await shot("form-email");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await page.getByText("Sent to 7 people").waitFor();
+  await page.getByText("Sent to 6 people").waitFor();
   const sentCall = (await page.evaluate(() => (window as unknown as { calls: { path: string; body: Record<string, unknown> }[] }).calls)).find((x) => x.path === "/api/forms/share-email");
-  check((sentCall?.body.to as string[] | undefined)?.length === 7 && sentCall?.body.subject === "Your demo" && sentCall?.body.from === "team", `${tag}: the send carries the people, the subject and who it's from`);
+  check((sentCall?.body.to as string[] | undefined)?.length === 6 && sentCall?.body.subject === "Your demo" && sentCall?.body.from === "team", `${tag}: the send carries the people, the subject and who it's from`);
   check((await page.locator("[data-chip]").count()) === 0, `${tag}: the To box empties after a send`);
   const sent = page.locator("[data-share-sent]");
   check((await sent.getByText("Finished").count()) === 1 && (await sent.getByText("Not delivered").count()) === 1 && (await sent.getByText("Not started").count()) === 1, `${tag}: an earlier send shows where each person is`);
@@ -220,66 +215,6 @@ async function run(width: number, tag: string) {
   await page.waitForTimeout(300);
   check((await page.getByLabel("Link ending").count()) === 0 && (await page.getByText(/schema cache|Could not find/).count()) === 0, `${tag}: a missing ending function hides the ending, with no raw error`);
   check((await page.locator("[data-share-link]").getAttribute("data-share-link"))?.includes(`/f/${FORM_ID}`) ?? false, `${tag}: and the id link is the link`);
-
-  await page.goto(`${base}/?view=meeting`);
-  await page.locator("[data-share-link]").waitFor();
-  const dlg = await page.getByRole("dialog").boundingBox();
-  // The panel is the right 400 px; the dialog is centered on the whole screen and wider than the panel on a desktop.
-  check(!!dlg && Math.abs(dlg.x + dlg.width / 2 - width / 2) < 24 && (width < 800 || dlg.width > 400), `${tag}: Share opened from a slid-in panel is centered on the screen, never squeezed into the panel (${Math.round(dlg?.width ?? 0)} px at ${Math.round(dlg?.x ?? 0)})`);
-  await page.getByRole("button", { name: "Edit booking page" }).click();
-  check(await page.evaluate(() => !!(window as unknown as { editPage?: boolean }).editPage), `${tag}: Share › Link has Edit booking page`);
-  await page.getByRole("img", { name: /QR code for/ }).waitFor();
-  check(true, `${tag}: a meeting's link has its QR code`);
-  await shot("meeting-link");
-  for (const label of ["On your website", "In an email"]) {
-    await page.getByRole("radio", { name: label }).or(page.getByRole("button", { name: label })).or(page.getByRole("tab", { name: label })).first().click();
-    await page.waitForTimeout(300);
-    await shot(`meeting-${label.replace(/\W+/g, "-").toLowerCase()}`);
-    if (label === "On your website") {
-      check(await copyClear(page), `${tag}: the meeting code's Copy button sits above the code`);
-      // The calendar's frames, in the sample page and inside <claritia-book>'s shadow root.
-      const frames = () =>
-        page.evaluate(() => {
-          const d = (document.querySelector("iframe[data-site-preview]") as HTMLIFrameElement | null)?.contentDocument;
-          if (!d) return [] as { src: string; w: number }[];
-          const all = [...d.querySelectorAll("iframe"), ...[...d.querySelectorAll("claritia-book")].flatMap((b) => [...(b.shadowRoot?.querySelectorAll("iframe") ?? [])])];
-          return all.map((f) => ({ src: f.src, w: f.getBoundingClientRect().width }));
-        });
-      await page.waitForFunction(() => {
-        const d = (document.querySelector("iframe[data-site-preview]") as HTMLIFrameElement | null)?.contentDocument;
-        return !!d && [...d.querySelectorAll("claritia-book")].some((b) => !!b.shadowRoot?.querySelector("iframe"));
-      }, null, { timeout: 8000 });
-      const src = (await frames()).find((f) => f.src.includes("/book/"))?.src ?? "";
-      check(src.includes("/book/acme/demo") && src.includes("embed=1"), `${tag}: the meeting preview shows the real calendar on a sample page`);
-      check((await page.locator("iframe[data-site-preview]").evaluate((f) => getComputedStyle(f).pointerEvents)) === "none", `${tag}: and it's look only, so nobody books from the preview`);
-      await page.getByRole("radio", { name: "Your own button" }).or(page.getByRole("button", { name: "Your own button" })).first().click();
-      await page.waitForTimeout(1200);
-      const opened = (await frames()).some((f) => f.src.includes("/book/acme/demo") && f.w > 0);
-      check(opened, `${tag}: Your own button opens the calendar in the preview`);
-      await shot("meeting-own-button");
-    }
-  }
-  await page.getByRole("button", { name: "Copy signature" }).click();
-  check(await page.getByRole("button", { name: "Copied" }).waitFor({ timeout: 3000 }).then(() => true, () => false), `${tag}: Copy signature says Copied`);
-  // ⋯ › Embed on a website opens Share on the code, the code before the preview.
-  await page.goto(`${base}/?view=meeting&start=site`);
-  await page.getByRole("button", { name: "Copy code" }).waitFor();
-  const codeY = (await page.getByRole("button", { name: "Copy code" }).boundingBox())!.y;
-  const previewY = (await page.locator("iframe[data-site-preview]").boundingBox())!.y;
-  check(codeY < previewY, `${tag}: Embed on a website opens on the code, above the preview`);
-
-  // Meeting emails that didn't go out: one line across Meetings with the worker's reason, and a notice on the meeting.
-  await page.goto(`${base}/?view=mail`);
-  await page.getByText("Meeting emails aren't going out").waitFor();
-  await shot("mail");
-  check(await page.getByText("Resend isn't set up on the worker (RESEND_API_KEY).").first().isVisible(), `${tag}: the email warning gives the worker's reason`);
-  check(await page.getByText("2 emails, last").isVisible(), `${tag}: and how many, and when`);
-  check((await page.getByText("Confirmation not sent").isVisible()) && (await page.getByText("to trollong2002@gmail.com").isVisible()), `${tag}: the meeting says which email didn't go out, to whom`);
-  const spill = await page.evaluate(() => [...document.querySelectorAll("[role=alert] *")].some((e) => (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1 || e.getBoundingClientRect().right > window.innerWidth + 1));
-  check(!spill, `${tag}: nothing in the warning spills or is cut`);
-  await page.goto(`${base}/?view=mail&mailok=1`);
-  await page.waitForTimeout(400);
-  check((await page.locator("[role=alert]").count()) === 0, `${tag}: emails going out: no warning`);
 
   // The sidebar with a long workspace name and email: no word is cut short.
   if (width >= 1280) {

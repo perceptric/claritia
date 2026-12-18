@@ -103,7 +103,7 @@ test("compose_email writes a whole email: an empty one at once, one with content
 test("compose_email refuses a made-up photo, too many main buttons and markup, and the refusal goes back", async () => {
   const bad = scripted([
     msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "hero", title: "Hi" }, { kind: "photo", photo: "a-beach" }] } }]),
-    msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "button", label: "A" }, { kind: "button", label: "B" }, { kind: "meeting", label: "C" }] } }]),
+    msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "button", label: "A" }, { kind: "button", label: "B" }, { kind: "offer", title: "C", text: "C", button: "C" }] } }]),
     msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "text", paragraphs: ["<script>x</script> & <b>bold</b>"] }] } }]),
     msg([], "Done."),
   ]);
@@ -138,10 +138,9 @@ test("a screenshot goes to the model with the email, as an image", async () => {
   assert.equal(first[1]!.type, "text");
 });
 
-test("link_to points a button at a form or a meeting by id; the address comes from the server's list, never the model", async () => {
+test("link_to points a button at a form by id; the address comes from the server's list, never the model", async () => {
   const links = {
     forms: [{ id: "f-ws", name: "Workshop sign-up", url: "https://app.test/f/f-ws?via=email" }],
-    meetings: [{ id: "m-intro", name: "Intro call", url: "https://test/book/juniper/intro-call" }],
   };
   const { model, seen } = scripted([
     msg([
@@ -153,17 +152,17 @@ test("link_to points a button at a form or a meeting by id; the address comes fr
   ]);
   const first = await runEmailChat(model, "Add a sign-up button", { ...ctx(), links });
   const sent = results(seen[1]!);
-  assert.match(sent, /Only a Button or Meeting link block/, "a heading can't be a link");
+  assert.match(sent, /Only a Button block/, "a heading can't be a link");
   assert.match(sent, /No block nope/);
   const button = first.doc.sections[0]!.columns[0]!.blocks[1]!;
   assert.equal(button.type, "button");
   // Now link it: the address and an empty label come from the list.
-  const { model: m2, seen: s2 } = scripted([msg([{ name: "link_to", input: { block_id: button.id, kind: "meeting", id: "m-gone" } }, { name: "link_to", input: { block_id: button.id, kind: "form", id: "f-ws" } }]), msg([], "Linked it.")]);
+  const { model: m2, seen: s2 } = scripted([msg([{ name: "link_to", input: { block_id: button.id, kind: "form", id: "f-gone" } }, { name: "link_to", input: { block_id: button.id, kind: "form", id: "f-ws" } }]), msg([], "Linked it.")]);
   const r = await runEmailChat(m2, "Link it to the sign-up form", { ...ctx(), doc: first.doc, links });
   const linked = r.doc.sections[0]!.columns[0]!.blocks[1] as { url: string; label: string };
   assert.deepEqual([linked.url, linked.label], ["https://app.test/f/f-ws?via=email", "Workshop sign-up"]);
   assert.ok(r.lines.includes("Linked the button to Workshop sign-up"));
-  assert.match(results(s2[1]!), /No meeting m-gone/, "an id not on the list is refused");
+  assert.match(results(s2[1]!), /No form f-gone/, "an id not on the list is refused");
   // The lists show in what the model reads; no list, no targets.
   assert.match(JSON.stringify(seen[0]), /Forms \(for link_to\):\\nf-ws: Workshop sign-up/);
   const { model: m3, seen: s3 } = scripted([msg([{ name: "link_to", input: { block_id: button.id, kind: "form", id: "f-ws" } }]), msg([])]);

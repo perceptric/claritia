@@ -1,12 +1,12 @@
 "use client";
 
-// React components for @claritia/embed: <ClaritiaForm> and <ClaritiaBook>, with the events as props.
+// React components for @claritia/embed: <ClaritiaForm>, with the events as props.
 
 import { createElement, useEffect, useRef, type CSSProperties } from "react";
-import { bookAttributes, formAttributes, load, type BookOptions, type EventDetail, type EventName, type FormOptions } from "./index.js";
+import { formAttributes, load, type EventDetail, type EventName, type FormOptions } from "./index.js";
 
-type Handlers = Partial<Record<"onReady" | "onStep" | "onOpen" | "onClose" | "onSubmitted" | "onBooked", (d: EventDetail) => void>>;
-const PROPS: Record<keyof Handlers, EventName> = { onReady: "ready", onStep: "step", onOpen: "open", onClose: "close", onSubmitted: "submitted", onBooked: "booked" };
+type Handlers = Partial<Record<"onReady" | "onStep" | "onOpen" | "onClose" | "onSubmitted", (d: EventDetail) => void>>;
+const PROPS: Record<keyof Handlers, EventName> = { onReady: "ready", onStep: "step", onOpen: "open", onClose: "close", onSubmitted: "submitted" };
 
 /** Each handler on its own event, from this element only; the newest handler runs without listening again. */
 function useEvents(handlers: Handlers) {
@@ -41,11 +41,11 @@ export type ClaritiaFormProps = FormOptions &
     host?: string;
   };
 
-export function ClaritiaForm({ id, buttonText, buttonClassName, className, style, host, onReady, onStep, onOpen, onClose, onSubmitted, onBooked, ...o }: ClaritiaFormProps) {
+export function ClaritiaForm({ id, buttonText, buttonClassName, className, style, host, onReady, onStep, onOpen, onClose, onSubmitted, ...o }: ClaritiaFormProps) {
   useEffect(() => {
     load(host).catch(() => undefined);
   }, [host]);
-  const ref = useEvents({ onReady, onStep, onOpen, onClose, onSubmitted, onBooked });
+  const ref = useEvents({ onReady, onStep, onOpen, onClose, onSubmitted });
   const attrs = formAttributes(id, o);
   const clickOpens = (o.mode === "popup" || o.mode === "slider") && (o.opens ?? "click") === "click";
   return (
@@ -58,21 +58,4 @@ export function ClaritiaForm({ id, buttonText, buttonClassName, className, style
       ) : null}
     </>
   );
-}
-
-export type ClaritiaBookProps = BookOptions & {
-  /** "<workspace>/<meeting type>", from the meeting's Share. */
-  type: string;
-  onBooked?: (d: EventDetail) => void;
-  className?: string;
-  style?: CSSProperties;
-  host?: string;
-};
-
-export function ClaritiaBook({ type, onBooked, className, style, host, ...o }: ClaritiaBookProps) {
-  useEffect(() => {
-    load(host).catch(() => undefined);
-  }, [host]);
-  const ref = useEvents({ onBooked });
-  return createElement("claritia-book", { ref, className, style, ...bookAttributes(type, o) });
 }

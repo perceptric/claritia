@@ -2,14 +2,13 @@
 
 // Forms (docs/forms-redesign-plan.md Part A): tabs All, Live, Paused and Drafts with counts, a search and the range,
 // then one table of forms: its state, where it lives, a small line of fills a day (gray when falling), views,
-// fills, rate, the meeting it books and when it changed, with Share and the more menu on each row. Rows can be picked
+// fills, rate and when it changed, with Share and the more menu on each row. Rows can be picked
 // to pause or delete them together. One call (forms_overview, 214) fills the page. With no forms yet the page is the
 // tool's first screen: four ways to make the first form.
 
 import { HueBox } from "../Hue";
 import { useEffect, useState } from "react";
 import type { Form } from "@/lib/forms/schema";
-import { SCHEDULERS } from "@/lib/forms/schedule";
 import { DEFAULT_DAYS, LIST_RANGES, rateText, type Overview, type OverviewForm } from "@/lib/forms/overviewWords";
 import { AiMark } from "../Ai";
 import { BrandLogo } from "../BrandLogo";
@@ -17,7 +16,6 @@ import { askConfirm, askLines, tell } from "../Dialogs";
 import { Select } from "../Select";
 import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, Checkbox, Empty, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Spinner, Tabs, Td, Th, useKept, useQuery, type ViewProps } from "../ui";
-import { meetingTypes } from "../meetings/TypesList";
 import { Ic } from "./ic";
 import { copyText, useNote } from "./parts";
 import { Menu } from "./Menu";
@@ -31,8 +29,6 @@ export type ListRow = OverviewForm;
 const GIMPORT = "clr-gimport-link";
 type Filter = "all" | "live" | "paused" | "draft";
 type Bulk = "pause" | "resume" | "delete";
-/** What a form books after its submit: a meeting type, an outside scheduler, or nothing. */
-type Books = { tool?: string; meetingTypeId?: string } | null;
 /** The longest error kept from Google's sign-in, and the longest name a copy gets. */
 const ERROR_MAX = 200;
 const NAME_MAX = 120;
@@ -43,15 +39,8 @@ const FROM_TOOLS = [
   { domain: "forms.google.com", name: "Google Forms" },
 ];
 const LOGO_SIZE = 14;
-/** Books and Changed step aside on a narrow screen, so Share and ⋯ stay in view. */
+/** Changed steps aside on a narrow screen, so Share and ⋯ stay in view. */
 const NARROW_HIDE = "max-[1199px]:hidden";
-
-/** The meeting type's name for Claritia's calendar, the scheduler's name for an outside one, else "". */
-function bookedName(s: Books, names: Map<string, string>): string {
-  if (!s?.tool) return "";
-  if (s.tool === "claritia") return (s.meetingTypeId && names.get(s.meetingTypeId)) || "";
-  return SCHEDULERS.find((x) => x.value === s.tool)?.label ?? "";
-}
 
 const inFilter = (r: OverviewForm, f: Filter) => f === "all" || r.status === f;
 
@@ -59,15 +48,8 @@ export function FormHome(props: ViewProps) {
   const { sb, session, ws, navigate } = props;
   const [days, setDays] = useKept<number>(`forms:${ws.id}:days`, DEFAULT_DAYS);
   const list = useQuery(`forms:${ws.id}:home:${days}`, async () => {
-    const [overview, books, types] = await Promise.all([
-      sb.rpc("forms_overview", { p_ws: ws.id, p_days: days }),
-      // The meeting each form books, read from its draft's ending (only that part of the draft comes back).
-      sb.from("forms").select("id, books:draft->after->schedule").eq("workspace_id", ws.id),
-      meetingTypes(sb, ws.id).catch(() => []),
-    ]);
-    const names = new Map((types as { id: string; name: string }[]).map((t) => [t.id, t.name]));
-    const booked = ((books.data ?? []) as { id: string; books: Books }[]).map((b) => [b.id, bookedName(b.books, names)] as const).filter(([, name]) => name);
-    return { overview: must(overview) as Overview, booked: Object.fromEntries(booked) as Record<string, string> };
+    const overview = await sb.rpc("forms_overview", { p_ws: ws.id, p_days: days });
+    return { overview: must(overview) as Overview };
   });
   // Back from a Google sign-in that didn't work: its words.
   const [error, setError] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("gimport_error") ?? "").slice(0, ERROR_MAX)));
@@ -256,12 +238,11 @@ export function FormHome(props: ViewProps) {
         flush
       >
         {errorBox}
-        <ToolIntro drawing="forms" title="Make your first form" lead="Collect leads and book a meeting in the same step." action={<FirstWays importing={importing} onTia={startNew} onTemplates={() => navigate("forms", "templates")} onImport={() => void importForm()} onBlank={() => void savePasted("Email", "Untitled form")} />} />
+        <ToolIntro drawing="forms" title="Make your first form" lead="Collect leads and follow up with them by email." action={<FirstWays importing={importing} onTia={startNew} onTemplates={() => navigate("forms", "templates")} onImport={() => void importForm()} onBlank={() => void savePasted("Email", "Untitled form")} />} />
       </Page>
     );
 
   const allOn = shown.length > 0 && chosen.length === shown.length;
-  const booked = list.data.booked;
   const open = menu ? rows.find((r) => r.id === menu.id) : null;
   const shownDays = list.data.overview.days;
   return (
@@ -356,7 +337,6 @@ export function FormHome(props: ViewProps) {
                 <Th className="text-right">Views</Th>
                 <Th className="text-right">Fills</Th>
                 <Th className="text-right">Rate</Th>
-                <Th className={NARROW_HIDE}>Books</Th>
                 <Th className={NARROW_HIDE}>Changed</Th>
                 <Th className="w-[76px]">
                   <span className="sr-only">Share and more</span>
@@ -369,7 +349,6 @@ export function FormHome(props: ViewProps) {
                   key={r.id}
                   r={r}
                   days={shownDays}
-                  books={booked[r.id] ?? ""}
                   on={picked.has(r.id)}
                   onPick={(on) =>
                     setPicked((s) => {
@@ -492,7 +471,7 @@ function StateTag({ r }: { r: ListRow }) {
 }
 
 /** One form in the table: the whole row opens it; the box picks it, Share opens its Share dialog, and ⋯ its menu. */
-function FormRowView({ r, days, books, on, onPick, menuOpen, onOpen, onShare, onMenu }: { r: ListRow; days: number; books: string; on: boolean; onPick: (on: boolean) => void; menuOpen: boolean; onOpen: () => void; onShare: () => void; onMenu: (at: HTMLElement) => void }) {
+function FormRowView({ r, days, on, onPick, menuOpen, onOpen, onShare, onMenu }: { r: ListRow; days: number; on: boolean; onPick: (on: boolean) => void; menuOpen: boolean; onOpen: () => void; onShare: () => void; onMenu: (at: HTMLElement) => void }) {
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
   const draft = r.status === "draft";
   return (
@@ -525,16 +504,6 @@ function FormRowView({ r, days, books, on, onPick, menuOpen, onOpen, onShare, on
       <Td className="text-right tabular-nums">{r.views ? r.views.toLocaleString("en-US") : <span className="text-faint">None yet</span>}</Td>
       <Td className="text-right tabular-nums">{r.views || r.fills ? r.fills.toLocaleString("en-US") : null}</Td>
       <Td className="text-right tabular-nums">{rateText(r.fills, r.views)}</Td>
-      <Td className={NARROW_HIDE}>
-        {books ? (
-          <span className="inline-flex items-center gap-1.5 text-muted">
-            <Ic n="cal" />
-            {books}
-          </span>
-        ) : (
-          <span className="text-faint">None</span>
-        )}
-      </Td>
       <Td className={`text-muted ${NARROW_HIDE}`}>{changedOn(r.updated_at)}</Td>
       <Td className="w-[76px] pr-2 text-right">
         <span className="inline-flex items-center">

@@ -33,7 +33,7 @@ export type AgentDeps = { model: Model | null; rpc: Rpc; ctx: ApiCaller & { user
 export type TurnOut = { reply: string; pending: Pending | null; ran: string[]; usage: Usage; made: Made[] };
 
 const SYSTEM = [
-  "You are Tia, the assistant inside Claritia: forms that turn visitors into leads, meetings that book them, and workflows and emails that follow up.",
+  "You are Tia, the assistant inside Claritia: emails, workflows and forms: forms that turn visitors into leads, and workflows, campaigns and emails that follow up.",
   "Answer questions about the account by calling the tools, then reply in two or three short sentences with the numbers that matter. Never guess a number a tool can tell you.",
   "Do work when asked: plan campaigns, write emails, social posts and blog posts, make and edit forms, explain routing. Drafts are safe to change.",
   "Before a kind of work you have a skill for, read the skill with read_skill. Keep lasting facts about the team with remember.",

@@ -40,7 +40,7 @@ export function EmailsView(props: ViewProps) {
 }
 
 // Automations -------------------------------------------------------------------------------------------------------
-// Every workflow, in folders, with one open beside them (src/components/app/workflows): emails, meeting reminders,
+// Every workflow, in folders, with one open beside them (src/components/app/workflows): emails,
 // texts and alerts. Workflows has no sidebar item of its own; its old addresses open here.
 
 function Automations(props: ViewProps & { wf: string }) {

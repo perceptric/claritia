@@ -9,9 +9,9 @@ export function GET() {
   const row = (label: string, f: (p: (typeof PLANS)[number]) => string) => `| ${label} | ${PLANS.map(f).join(" | ")} |`;
   const text = `# Claritia pricing
 
-Claritia is forms, meetings and workflows: forms that turn visitors into leads, meetings that book them with the right person, and workflows that send the reminders and follow-ups.
+Claritia is emails, workflows and forms: forms that turn visitors into leads, and workflows and campaigns that email them.
 
-Each plan is priced per seat. A seat is a teammate people can book a meeting with. Everyone who builds forms, edits workflows or reads results is free.
+Each plan is priced per seat. Everyone who builds forms, edits workflows or reads results is free.
 
 | | ${PLANS.map((p) => p.name).join(" | ")} |
 |---|${PLANS.map(() => "---|").join("")}
@@ -21,8 +21,6 @@ ${row("Seats", (p) => (p.id === "free" ? "1" : "Unlimited"))}
 ${row("Submissions/month", (p) => amount(p.submissions))}
 ${row("AI credits/month", (p) => amount(p.aiCredits))}
 ${row("Workflow emails/month", (p) => amount(p.sends))}
-${row("Calendars per seat", (p) => amount(p.calendars))}
-${row("Meeting types", (p) => amount(p.meetingTypes))}
 
 - Unlimited forms and editors on every plan.
 - Past 250 submissions on Free, forms keep working and every submission is saved. Submissions past 250 show after an upgrade or on the 1st.

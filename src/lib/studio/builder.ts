@@ -16,7 +16,7 @@ export type QType =
   | "pictures" | "multiselect" | "longlist" | "dependent" | "toggle" | "semantic" | "faces" | "thumbs" | "sum"
   | "availability" | "camera" | "crop" | "draw" | "record" | "quiz" | "score" | "calc"
   | "section" | "group" | "table" | "review" | "progress" | "picture" | "video"
-  | "meeting" | "member" | "location" | "map" | "products";
+  | "location" | "map" | "products";
 
 /** What the Add list shows, in groups. */
 export const QGROUPS: [string, [QType, string][]][] = [
@@ -30,7 +30,6 @@ export const QGROUPS: [string, [QType, string][]][] = [
   ["Location", [["location", "Current location"], ["map", "Map pin"]]],
   ["Quiz and logic", [["quiz", "Quiz question"], ["score", "Score"], ["calc", "Calculation"], ["hidden", "Hidden field"], ["color", "Color picker"]]],
   ["Structure", [["section", "Section"], ["group", "Repeating group"], ["table", "Table input"], ["review", "Answer review"], ["progress", "Progress bar"]]],
-  ["Workspace", [["meeting", "Meeting type"], ["member", "Team member"]]],
   ["Display", [["heading", "Heading"], ["text", "Paragraph"], ["divider", "Divider"], ["picture", "Image"], ["video", "Video"]]],
 ];
 export const QNAME = Object.fromEntries(QGROUPS.flatMap(([, xs]) => xs)) as Record<QType, string>;
@@ -49,7 +48,7 @@ const LABEL: Record<QType, string> = {
   thumbs: "Was this helpful?", sum: "Spread 100 points by importance", availability: "When are you available?", camera: "Take a photo",
   crop: "Upload a profile picture", draw: "Draw it", record: "Record your answer", quiz: "Question 1", score: "Your score", calc: "Total",
   section: "Section", group: "Who's coming?", table: "Fill in the table", review: "", progress: "", picture: "Image", video: "Video",
-  meeting: "Which meeting?", member: "Who would you like to meet?", location: "Your location", map: "Drop a pin", products: "Choose your products",
+  location: "Your location", map: "Drop a pin", products: "Choose your products",
   heading: "Section heading", text: "Add a short description for this section.", divider: "",
 };
 /** The name a new question's answer goes under, before it's made unique. */
@@ -63,7 +62,7 @@ const BASE: Record<QType, string> = {
   amount: "amount", duration: "duration", pictures: "picture", multiselect: "picks", longlist: "pick", dependent: "subcategory",
   toggle: "updates", semantic: "ease", faces: "mood", thumbs: "helpful", sum: "points", availability: "availability", camera: "photo",
   crop: "photo", draw: "drawing", record: "recording", quiz: "q1", score: "score", calc: "total", section: "", group: "guests", table: "table",
-  review: "", progress: "", picture: "image", video: "video", meeting: "meeting", member: "person", location: "location", map: "pin", products: "products",
+  review: "", progress: "", picture: "image", video: "video", location: "location", map: "pin", products: "products",
   heading: "", text: "", divider: "",
 };
 /** The contact field a new question saves to, when the page has none yet. */
@@ -113,7 +112,6 @@ export function questionHtml(type: QType, name: string, o: { save?: string; opti
   const block = (field: string, extra = "") => `<div class="q"><div data-cl-field="${field}" data-cl-name="${name}" data-cl-label="${esc(label)}"${save}${extra} id="${id}"></div></div>`;
   const choices = (t: "radio" | "checkbox", opts: string[], scores?: number[], extra = "") =>
     `<fieldset class="q"${extra}><legend class="label">${esc(label)}</legend><div class="choices">${opts.map((x, i) => `<label class="choice"><input type="${t}" name="${name}" value="${esc(x)}"${scores ? ` data-cl-score="${scores[i] ?? 0}"` : ""}${i === 0 ? ` data-cl-label="${esc(label)}"` : ""}> ${esc(x)}</label>`).join("")}</div>${err}</fieldset>`;
-  const select = (opts: string[]) => `<div class="q">${lab}<select class="field" id="${id}" name="${name}"><option value="">Choose one</option>${opts.map((x) => `<option value="${esc(x)}">${esc(x)}</option>`).join("")}</select>${err}</div>`;
   switch (type) {
     case "short":
       return `<div class="q">${lab}<input class="field" id="${id}" name="${name}" type="text"${save}>${err}</div>`;
@@ -222,9 +220,6 @@ Category B=&gt;Option 3|Option 4"`)}`;
       return block("group", ` data-cl-fields="Name::text|Email::email" data-cl-max="5" data-cl-add="Add another"`);
     case "table":
       return block("table", ` data-cl-rows="Item 1|Item 2|Item 3" data-cl-cols="Quantity|Notes"`);
-    case "meeting":
-    case "member":
-      return select(o.options?.length ? o.options : type === "meeting" ? ["Intro call"] : ["Anyone"]);
     case "picture":
       return block("image", ` data-cl-src="" data-cl-alt=""`);
     case "video":

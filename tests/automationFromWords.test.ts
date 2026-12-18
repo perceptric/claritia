@@ -1,5 +1,5 @@
 // Automations from a sentence (src/lib/workflows/fromWords.ts) with a scripted model: the tool call becomes a checked
-// draft workflow; only listed forms, meetings and lists survive; a button's address comes from the server's list or
+// draft workflow; only listed forms and lists survive; a button's address comes from the server's list or
 // from the person's own words, never from the model alone; every email is unapproved and marked as AI's.
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -8,18 +8,16 @@ import { automationFromWords, bodyFromTool, type FromWordsCtx } from "../src/lib
 
 const ctx: FromWordsCtx = {
   forms: [{ id: "f1", name: "Workshop sign-up", url: "https://app.test/f/f1?via=email" }],
-  meetings: [{ id: "m1", name: "Intro call", url: "https://test/book/juniper/intro" }],
   lists: [{ id: "l1", name: "Waitlist" }],
   brand: { name: "Juniper Yoga", brief: "Warm and calm." },
 };
 const email = (o: Record<string, unknown> = {}) => ({ type: "email", subject: "What to bring", preview: "Mat and water", paragraphs: ["Hi {{first_name|there}}, bring a mat."], ...o });
 
-test("a tool call becomes a draft workflow: trigger, waits, unapproved AI emails, stop on booking", () => {
+test("a tool call becomes a draft workflow: trigger, waits, unapproved AI emails", () => {
   const r = bodyFromTool(
     {
       name: "Workshop prep",
       trigger: { kind: "form", ids: ["f1", "nope"] },
-      stop_when_booked: true,
       steps: [{ type: "wait", days: 2 }, email({ button_label: "Book a call", link_kind: "meeting", link_id: "m1" }), { type: "wait", days: 3 }, email({ subject: "Last seats", link_kind: "form", link_id: "f1" }), { type: "wait", days: 1 }],
     },
     ctx,
@@ -32,9 +30,9 @@ test("a tool call becomes a draft workflow: trigger, waits, unapproved AI emails
   assert.deepEqual(r.body.steps.map((s) => s.kind), ["wait", "email", "wait", "email"], "the trailing delay goes");
   const emails = r.body.steps.filter((s) => s.kind === "email") as Extract<(typeof r.body.steps)[number], { kind: "email" }>[];
   assert.ok(emails.every((e) => !e.approved && e.ai), "nothing sends until a person approves");
-  assert.deepEqual([emails[0]!.email.cta_label, emails[0]!.email.cta_url], ["Book a call", "https://test/book/juniper/intro"]);
+  assert.deepEqual([emails[0]!.email.cta_label, emails[0]!.email.cta_url], ["", ""], "a meeting link has nowhere to go now");
   assert.deepEqual([emails[1]!.email.cta_label, emails[1]!.email.cta_url], ["Workshop sign-up", "https://app.test/f/f1?via=email"]);
-  assert.deepEqual(r.body.goals, [{ kind: "meeting_booked" }]);
+  assert.deepEqual(r.body.goals, []);
 });
 
 test("a made-up address is dropped; one the person typed is kept; unknown kinds and empty emails are refused", () => {

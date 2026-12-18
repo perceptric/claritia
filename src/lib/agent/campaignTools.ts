@@ -40,7 +40,7 @@ import {
   NOTE_KINDS,
   PLAN_STATUSES,
   PRIORITIES,
-  ITEM_KINDS,
+  NEW_ITEM_KINDS,
   ITEM_STATUSES,
   TASK_STATUSES,
   TASK_STATUS_LABEL,
@@ -301,7 +301,7 @@ const projectTools: Tool<ApiCaller>[] = [
   {
     name: "add_doc",
     title: "Add a doc",
-    description: "Add a doc inside a campaign (meeting notes, a speaker brief, copy notes) with a title and plain text.",
+    description: "Add a doc inside a campaign (notes, a speaker brief, copy notes) with a title and plain text.",
     inputSchema: { type: "object", properties: { campaign: { type: "string" }, title: { type: "string" }, text: { type: "string" } }, required: ["campaign", "title"] },
     run: (ctx, a) =>
       guard(async () => {
@@ -449,12 +449,12 @@ const campaignTools: Tool<ApiCaller>[] = [
   {
     name: "add_piece",
     title: "Add a piece",
-    description: "Put a piece on a campaign's calendar: an email, social post, form, landing page, workflow, meeting or other. ref is its id in its own app when it exists.",
+    description: "Put a piece on a campaign's calendar: an email, social post, form, landing page, workflow or other. ref is its id in its own app when it exists.",
     inputSchema: {
       type: "object",
       properties: {
         campaign: { type: "string" },
-        kind: { type: "string", enum: ITEM_KINDS.filter((k) => k !== "blog") },
+        kind: { type: "string", enum: NEW_ITEM_KINDS.filter((k) => k !== "blog") },
         title: { type: "string" },
         goes_out: { type: "string", description: "ISO 8601 time with an offset." },
         channel: { type: "string", description: "Like email, linkedin, x." },

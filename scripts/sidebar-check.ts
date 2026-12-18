@@ -1,5 +1,5 @@
 // The sidebar and where the app opens, in a real browser against the whole app: the local stack and `next dev`, signed
-// in as one test user. The app opens on Email › Campaigns; Email and Scheduling start shut and open only when clicked,
+// in as one test user. The app opens on Email › Campaigns; Email starts shut and opens only when clicked,
 // on the open sidebar (1440px) and the folded one (1024px), in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/sidebar-check.ts   (SHOTS=dir saves screenshots)
 
@@ -99,14 +99,12 @@ try {
     await page.locator("nav[aria-label=Main]").waitFor({ timeout: 60_000 });
     await page.waitForTimeout(1200);
     const emailRow = page.locator("nav[aria-label=Main] button[aria-expanded]").nth(0);
-    const schedRow = page.locator("nav[aria-label=Main] button[aria-expanded]").nth(1);
-    check((await emailRow.getAttribute("aria-expanded")) === "false" && (await schedRow.getAttribute("aria-expanded")) === "false", `both rows start shut (${theme})`);
-    check(!(await items("Campaigns").isVisible()) && !(await items("Meeting types").isVisible()), `their pages are hidden until clicked (${theme})`);
+    check((await emailRow.getAttribute("aria-expanded")) === "false", `the Email row starts shut (${theme})`);
+    check(!(await items("Campaigns").isVisible()), `its pages are hidden until clicked (${theme})`);
     await shot(`${theme}-shut-1440`);
     await emailRow.click();
     await page.waitForTimeout(300);
     check(await items("Campaigns").isVisible(), `a click on Email opens its pages (${theme})`);
-    check(!(await items("Meeting types").isVisible()), `Scheduling stays shut (${theme})`);
     await shot(`${theme}-email-open-1440`);
     await emailRow.click();
     await page.waitForTimeout(300);

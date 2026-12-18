@@ -96,7 +96,6 @@ export const CAMPAIGN_KINDS: { group: string; kinds: { kind: CondKind; label: st
       { kind: "recent", label: "Any email" },
       { kind: "post", label: "One email" },
       { kind: "form", label: "Form fill" },
-      { kind: "meeting", label: "Meeting" },
       { kind: "event", label: "API event" },
     ],
   },

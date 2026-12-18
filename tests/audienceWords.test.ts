@@ -70,8 +70,9 @@ test("short dates", () => {
 });
 
 test("every view has its own address, and unknown ones open the table", () => {
-  assert.deepEqual(READY_VIEWS.map((k) => READY_LABEL[k]), ["Opened in 30 days", "Never opened", "Booked a meeting", "Filled a form", "Possible duplicates", "Not engaged in 12 months"]);
-  assert.ok(isReady("booked"));
+  assert.deepEqual(READY_VIEWS.map((k) => READY_LABEL[k]), ["Opened in 30 days", "Never opened", "Filled a form", "Possible duplicates", "Not engaged in 12 months"]);
+  assert.ok(isReady("filled"));
+  assert.ok(!isReady("booked"), "Booked a meeting went with Scheduling");
   assert.ok(!isReady("nope"));
   READY_VIEWS.forEach((k) => {
     assert.deepEqual(emailsPage(`audiences/ready/${k}`), { page: "audiences", id: `audiences/ready/${k}`, view: `ready:${k}` });
@@ -90,8 +91,8 @@ test("every view has its own address, and unknown ones open the table", () => {
   assert.equal(audienceViewId(`list:${ID}`), `audiences/list/${ID}`);
   assert.equal(audienceViewId(`seg:${ID}`), `audiences/segment/${ID}`);
   assert.equal(audienceViewId("blocked"), "audiences/blocked");
-  assert.deepEqual(resolveRoute("emails", "audiences/ready/booked"), { route: "emails", id: "audiences/ready/booked" });
+  assert.deepEqual(resolveRoute("emails", "audiences/ready/filled"), { route: "emails", id: "audiences/ready/filled" });
   assert.deepEqual(resolveRoute("audiences", ""), { route: "emails", id: "audiences" });
-  assert.equal(activeItem("emails", "audiences/ready/booked")?.label, "Audiences", "a ready-made view lights Audiences");
+  assert.equal(activeItem("emails", "audiences/ready/filled")?.label, "Audiences", "a ready-made view lights Audiences");
   assert.equal(activeItem("emails", `audiences/list/${ID}`)?.label, "Audiences");
 });

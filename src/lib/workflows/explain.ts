@@ -2,12 +2,11 @@
 // the changes Make live lists.
 
 import { clockLabel } from "./times.ts";
-import { SYSTEM_META, type SystemKey } from "../meetings/systemEmails.ts";
 import { BASE_FIELDS, ruleWords } from "../router/conditions.ts";
 import { find, walk } from "./tree.ts";
-import { APP_EVENTS, type Body, type Goal, type Step, type Trigger } from "./types.ts";
+import { APP_EVENTS, type Body, type Step, type Trigger } from "./types.ts";
 
-export type Names = { lists?: Record<string, string>; forms?: Record<string, string>; segments?: Record<string, string>; types?: Record<string, string>; people?: Record<string, string>; emails?: Record<string, string>; chats?: Record<string, string>; events?: Record<string, string> };
+export type Names = { lists?: Record<string, string>; forms?: Record<string, string>; segments?: Record<string, string>; people?: Record<string, string>; emails?: Record<string, string>; chats?: Record<string, string>; events?: Record<string, string> };
 
 const list = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} or ${xs[xs.length - 1]}`);
 /** The names of the picked ids. Deleted ones drop out; when all are gone, `gone` says so. */
@@ -16,21 +15,12 @@ const named = (ids: string[], by: Record<string, string> | undefined, any: strin
   const known = ids.map((id) => by?.[id]).filter((x): x is string => !!x);
   return known.length ? list(known) : gone;
 };
-const EVENT: Record<string, string> = { booked: "booked", canceled: "canceled", held: "held", no_show: "a no-show" };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export function triggerWords(t: Trigger, n: Names = {}): string {
   switch (t.kind) {
     case "form":
       return `When ${named(t.forms, n.forms, "any form", "a deleted form")} is sent`;
-    case "meeting": {
-      const what = list(t.events.map((e) => EVENT[e] ?? e)) || "booked";
-      if (!t.types.length) return `When a meeting is ${what}`;
-      const w = named(t.types, n.types, "", "");
-      return w ? `When ${/^[aeiou]/i.test(w) ? "an" : "a"} ${w} meeting is ${what}` : `When a meeting of a deleted type is ${what}`;
-    }
-    case "not_booked":
-      return `When a lead doesn't book after ${named(t.forms, n.forms, "a form", "a deleted form")}`;
     case "routed":
       return t.result === "unassigned" ? "When no one is found for a lead" : t.result === "routed" ? "When a lead is assigned" : "When a lead is routed";
     case "clicked":
@@ -50,17 +40,11 @@ function appEvents(events: string[]): string {
   return labels.length > 1 ? `${labels.slice(0, -1).join(", ")} or ${labels[labels.length - 1]}` : (labels[0] ?? "");
 }
 
-/** The trigger card's name, a noun: "Meeting booked", "Form submitted". */
+/** The trigger card's name, a noun: "Form submitted", "Link clicked". */
 export function triggerTitle(t: Trigger): string {
   switch (t.kind) {
     case "form":
       return "Form submitted";
-    case "meeting": {
-      const EV: Record<string, string> = { booked: "booked", canceled: "canceled", held: "held", no_show: "no-show", rescheduled: "moved" };
-      return `Meeting ${t.events.length ? list(t.events.map((e) => EV[e] ?? e)) : "booked"}`;
-    }
-    case "not_booked":
-      return "Form, no booking";
     case "routed":
       return t.result === "unassigned" ? "Lead unassigned" : t.result === "routed" ? "Lead assigned" : "Lead routed";
     case "clicked":
@@ -74,14 +58,11 @@ export function triggerTitle(t: Trigger): string {
   }
 }
 
-/** What the trigger is limited to, under its name: the forms, meeting types or emails picked. */
+/** What the trigger is limited to, under its name: the forms, lists or emails picked. */
 export function triggerDetail(t: Trigger, n: Names = {}): string {
   switch (t.kind) {
     case "form":
-    case "not_booked":
       return named(t.forms, n.forms, "Any form", "A deleted form");
-    case "meeting":
-      return named(t.types, n.types, "Any meeting type", "A deleted meeting type");
     case "routed":
       return "Any lead";
     case "clicked":
@@ -96,16 +77,15 @@ export function triggerDetail(t: Trigger, n: Names = {}): string {
 }
 
 /** A card's name, a noun: Email, Delay, Slack message. */
-export const STEP_TITLE: Record<Step["kind"], string> = { email: "Send email", wait: "Delay", wait_until: "Wait for event", branch: "If/else branch", split: "A/B split", route: "Route lead", slack: "Slack message", webhook: "Webhook", sms: "Text message", whatsapp: "WhatsApp", chat: "Teams or Discord", event: "Analytics event", exit: "End", meeting_email: "Send email" };
+export const STEP_TITLE: Record<Step["kind"], string> = { email: "Send email", wait: "Delay", wait_until: "Wait for event", branch: "If/else branch", split: "A/B split", route: "Route lead", slack: "Slack message", webhook: "Webhook", sms: "Text message", whatsapp: "WhatsApp", chat: "Teams or Discord", event: "Analytics event", exit: "End" };
 
-/** A card's detail under its name: "See you tomorrow", from owner; 1 day before meeting; To owner. */
+/** A card's detail under its name: "See you tomorrow", from owner; 1 day; To owner. */
 export function stepDetail(s: Step, n: Names = {}): string {
   switch (s.kind) {
     case "email":
       return s.email.subject ? `"${s.email.subject}"${s.from === "owner" ? ", from owner" : ""}` : "No subject yet";
     case "wait": {
       const parts = [s.days ? plural(s.days, "day") : "", s.hours ? plural(s.hours, "hour") : ""].filter(Boolean);
-      if (s.before === "meeting") return `${parts.join(" and ") || "The time"} before meeting`;
       // "2 days, then Tue or Thu at 9:00 AM" (docs/email-unify-plan.md, E4).
       const names = (s.weekday ?? []).map((d) => DAY_SHORT[d]).filter(Boolean);
       const days = names.length ? (names.length === 5 && !s.weekday!.includes(0) && !s.weekday!.includes(6) ? ", then a weekday" : `, then ${names.length > 1 ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}` : names[0]}`) : "";
@@ -133,17 +113,15 @@ export function stepDetail(s: Step, n: Names = {}): string {
       return s.target?.name ? `To ${s.target.name}` : s.source ? (n.chats?.[s.source] ? `To ${n.chats[s.source]}` : "To a channel") : "No channel yet";
     case "exit":
       return "The automation ends here";
-    case "meeting_email":
-      return meetingEmailDetail(s.key);
   }
 }
 
 const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+// "meeting.booked" stays for workflows saved before Scheduling was removed.
 const EVENT_WORDS: Record<string, string> = { "meeting.booked": "a booked meeting", "email.clicked": "a click on an email", "form.submitted": "a form" };
 
 export function waitWords(s: Extract<Step, { kind: "wait" }>): string {
   const parts = [s.days ? plural(s.days, "day") : "", s.hours ? plural(s.hours, "hour") : ""].filter(Boolean);
-  if (s.before === "meeting") return `Wait until ${parts.join(" and ") || "the time"} before the meeting`;
   const days = s.weekday?.length ? ` until ${s.weekday.length === 5 && !s.weekday.includes(0) && !s.weekday.includes(6) ? "a weekday" : "the next allowed day"}` : "";
   return `Wait ${parts.join(" and ") || "a moment"}${days}${s.at ? ` at ${clockLabel(s.at, true)}` : ""}`;
 }
@@ -177,15 +155,7 @@ export function stepWords(s: Step, n: Names = {}): string {
       return "Send an event";
     case "exit":
       return "End here";
-    case "meeting_email":
-      return `Send "${SYSTEM_META[s.key].name}"`;
   }
-}
-
-/** A Meeting email's card line: which email, to whom, and when it goes when that's not right away. */
-export function meetingEmailDetail(key: SystemKey): string {
-  const m = SYSTEM_META[key];
-  return `${m.name}, to the ${m.to}${key === "after" ? ", when the meeting ends" : ""}`;
 }
 
 const hostOf = (u: string) => {
@@ -196,17 +166,11 @@ const hostOf = (u: string) => {
   }
 };
 
-export function goalWords(g: Goal): string {
-  void g;
-  return "they book a meeting";
-}
-
 /** Make live's list: what changed between the live version and the draft, as sentences. */
 export function diffWords(live: Body | null, draft: Body, n: Names = {}): string[] {
   if (!live) return ["Goes live for the first time"];
   const out: string[] = [];
   if (JSON.stringify(live.trigger) !== JSON.stringify(draft.trigger)) out.push(`Trigger: ${triggerTitle(draft.trigger)}, ${triggerDetail(draft.trigger, n)}`);
-  if (JSON.stringify(live.goals) !== JSON.stringify(draft.goals)) out.push(draft.goals.length ? "Exit condition: meeting booked" : "No exit condition");
   if (JSON.stringify(live.entry) !== JSON.stringify(draft.entry)) out.push(draft.entry.mode === "once" ? "Re-entry: once" : `Re-entry: repeat after ${plural(draft.entry.gapDays, "day")}`);
   const before = new Map<string, Step>();
   walk(live.steps, (s) => before.set(s.id, s));

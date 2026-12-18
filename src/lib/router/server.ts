@@ -6,14 +6,16 @@
 import { callNewer } from "../forms/newer.ts";
 import { forgetSources } from "../routing/sources.ts";
 import { call, type Rpc } from "../jobs.ts";
-import type { Availability } from "../meetings/types.ts";
-import { addDays, at, dateIn, dayOf, validZone } from "../meetings/time.ts";
+import { addDays, at, dateIn, dayOf, validZone, type Day } from "../time.ts";
 import { testsPast } from "./conditions.ts";
 import { planCached, planLets, type PlanRead } from "../planGate.ts";
 import { decide } from "./engine.ts";
 import type { Decision, Facts, InputIssue, Provenance, Reason, RepFacts, RouterBody, StepResult, TeamFacts } from "./types.ts";
 import { isUuid } from "../uuid.ts";
 import { UserError } from "../errors.ts";
+
+/** A rep's working hours in their own zone: clock ranges by weekday, and a date's own ranges first (empty: off). */
+export type Availability = { tz: string; weekly: Record<Day, [string, string][]>; overrides: { date: string; ranges: [string, string][] }[] };
 
 type RawRep = {
   name: string;

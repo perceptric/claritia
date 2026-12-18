@@ -1,6 +1,6 @@
 // Forms right from the start (docs/studio-v2-plan.md Part 16), as visitors get them, in a real browser with the real
 // forms/v1.js and the page /api/forms/<id> hands out (src/lib/studio/guard.ts servedForm):
-// - a form made wrong on purpose (fixed calendar cells, two fields side by side, a pale eyebrow, fonts that aren't the
+// - a form made wrong on purpose (two fields side by side, a pale eyebrow, fonts that aren't the
 //   brand's, radios removed with display:none, its own dropdown arrow), after the Studio's tune, has nothing for the
 //   form check's measure at 390, 768 and 1100px (no sideways scroll, nothing hard to read, cut off, too small, out of
 //   the keyboard's reach or in another font), and one arrow on its dropdown;

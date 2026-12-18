@@ -56,12 +56,12 @@ const DETAILS: Record<string, ToolDetail> = {
   wordpress: {
     about: "WordPress runs a large share of the world's websites, from blogs to company sites.",
     permissions: ["Nothing to connect: you add your Claritia form to a page, with the plugin or a Custom HTML block."],
-    useCases: ["Put a signup or lead form on any WordPress page.", "Every fill lands in Claritia like any other form fill.", "Book meetings right from the form on your WordPress site."],
+    useCases: ["Put a signup or lead form on any WordPress page.", "Every fill lands in Claritia like any other form fill.", "Follow up by email from a Claritia workflow."],
   },
   squarespace: {
     about: "Squarespace is a website builder with ready-made designs for small businesses.",
     permissions: ["Nothing to connect: you add your Claritia form to a page with an Embed block."],
-    useCases: ["Put a signup or lead form on any Squarespace page.", "Every fill lands in Claritia like any other form fill.", "Book meetings right from the form on your Squarespace site."],
+    useCases: ["Put a signup or lead form on any Squarespace page.", "Every fill lands in Claritia like any other form fill.", "Follow up by email from a Claritia workflow."],
   },
   hubspot: {
     about: "HubSpot is a CRM, a place where a business keeps track of every customer and lead. Teams use it to store contacts and companies, send marketing emails, and follow deals until they close. It has a free plan, so many small teams start there.",
@@ -76,7 +76,7 @@ const DETAILS: Record<string, ToolDetail> = {
   omniscient: {
     about: "Omniscient is a CRM with deal rooms, shared spaces where you and a buyer work through a deal together. It's made by the same team as Claritia.",
     permissions: ["Create new contacts in Omniscient.", "Update contacts that are already in Omniscient, found by their email.", "See the people on your Omniscient team, so a new lead can get the right owner."],
-    useCases: ["New leads from your forms land in Omniscient as contacts.", "Booked meetings show up next to the contact, so the deal room has the full story.", "Returning visitors update their existing contact instead of making a new one."],
+    useCases: ["New leads from your forms land in Omniscient as contacts.", "Emails they open and click show up next to the contact, so the deal room has the full story.", "Returning visitors update their existing contact instead of making a new one."],
   },
   pipedrive: {
     about: "Pipedrive is a sales CRM built around a simple pipeline: deals move from left to right as they get closer to a sale. Small sales teams like it because it's easy to set up.",
@@ -271,7 +271,7 @@ const DETAILS: Record<string, ToolDetail> = {
   teams: {
     about: "Microsoft Teams is Microsoft's chat and meeting app for work. Teams talk in channels, share files and hold video calls, all inside Microsoft 365.",
     permissions: ["See your teams and channels.", "Post messages in the channel you pick."],
-    useCases: ["Get a message in Teams every time someone fills a form.", "Your sales channel hears about hot leads right away.", "Workflows can post updates, like a meeting being booked."],
+    useCases: ["Get a message in Teams every time someone fills a form.", "Your sales channel hears about hot leads right away.", "Workflows can post updates, like a lead replying."],
   },
   discord: {
     about: "Discord is a chat app for communities and teams. Groups talk in channels by text, voice and video, and many online communities live there.",
@@ -281,87 +281,67 @@ const DETAILS: Record<string, ToolDetail> = {
   twilio: {
     about: "Twilio lets businesses send text messages and make phone calls through software. Companies use it for reminders, alerts and two-way texting with customers.",
     permissions: ["Send text messages from your Twilio number.", "Get replies, like STOP, so people who opt out stop getting texts.", "See whether each text was delivered."],
-    useCases: ["Send a text reminder before every meeting.", "Text new leads right after they fill your form.", "People who reply STOP are never texted again."],
+    useCases: ["Send a text from a workflow.", "Text new leads right after they fill your form.", "People who reply STOP are never texted again."],
   },
   typeform: {
     about: "Typeform is a form builder known for showing one question at a time. People use it for surveys, quizzes and lead forms that feel like a conversation.",
     permissions: ["Claritia only receives the answers Typeform sends to it.", "Claritia can't see or change anything else in your Typeform account."],
-    useCases: ["Keep using Typeform forms and still get every answer into Claritia.", "Send Typeform leads to your CRM, email lists and workflows through Claritia.", "Book meetings for people who fill your Typeform forms."],
+    useCases: ["Keep using Typeform forms and still get every answer into Claritia.", "Send Typeform leads to your CRM, email lists and workflows through Claritia.", "Follow up by email with people who fill your Typeform forms."],
   },
   tally: {
     about: "Tally is a simple, free form builder. You make a form the way you write a document, and it's popular with startups and creators.",
     permissions: ["Claritia only receives the answers Tally sends to it.", "Claritia can't see or change anything else in your Tally account."],
-    useCases: ["Keep using Tally forms and still get every answer into Claritia.", "Send Tally leads to your CRM, email lists and workflows through Claritia.", "Book meetings for people who fill your Tally forms."],
+    useCases: ["Keep using Tally forms and still get every answer into Claritia.", "Send Tally leads to your CRM, email lists and workflows through Claritia.", "Follow up by email with people who fill your Tally forms."],
   },
   webflow: {
     about: "Webflow is a website builder for designers. It lets teams design and launch websites without code, and every site can have its own forms.",
     permissions: ["Claritia only receives the answers Webflow sends to it.", "Claritia can't see or change anything else in your Webflow account."],
-    useCases: ["Keep using Webflow forms and still get every answer into Claritia.", "Send Webflow leads to your CRM, email lists and workflows through Claritia.", "Book meetings for people who fill your Webflow forms."],
-  },
-  calendly: {
-    about: "Calendly is a scheduling tool. People pick a time from your calendar and the meeting is booked.",
-    permissions: ["Claritia only receives the bookings Calendly sends to it.", "Claritia can't see or change anything else in your Calendly account."],
-    useCases: ["See Calendly bookings next to the form fill that came before them.", "Start a Claritia workflow when someone books, like a reminder or a follow-up.", "Move to Claritia's own booking pages at your own pace."],
-  },
-  calcom: {
-    about: "Cal.com is an open-source scheduling tool. People pick a free time from your calendar and the meeting is booked, like Calendly, but you can host it yourself.",
-    permissions: ["Claritia only receives the bookings Cal.com sends to it.", "Claritia can't see or change anything else in your Cal.com account."],
-    useCases: ["See Cal.com bookings next to the form fill that came before them.", "Start a Claritia workflow when someone books, like a reminder or a follow-up.", "Move to Claritia's own booking pages at your own pace."],
-  },
-  webex: {
-    about: "Webex is Cisco's video meeting app. Many large companies use it for calls, webinars and team meetings.",
-    permissions: ["Create Webex meetings for the calls people book with you."],
-    useCases: ["Every meeting booked through Claritia gets its own Webex link.", "Guests get the link in their confirmation email.", "Your team keeps using Webex for calls."],
-  },
-  whereby: {
-    about: "Whereby is a video meeting app that runs in the browser, with nothing to install. Guests click a link and they're in the call.",
-    permissions: ["Create Whereby rooms for the calls people book with you."],
-    useCases: ["Every booked meeting gets its own Whereby link.", "Guests join from their browser.", "The link is in the confirmation email."],
+    useCases: ["Keep using Webflow forms and still get every answer into Claritia.", "Send Webflow leads to your CRM, email lists and workflows through Claritia.", "Follow up by email with people who fill your Webflow forms."],
   },
   stripe_pay: {
     about: "Stripe is the payments platform millions of businesses use to take card payments online. Money from each payment goes into your Stripe account and then to your bank.",
-    permissions: ["Take payments for your paid meetings, paid straight into your Stripe account.", "Show you whether your account is ready to take payments."],
-    useCases: ["Charge for consultations, coaching or paid demos when people book.", "Money goes straight to your Stripe account.", "Guests pay by card before the meeting is confirmed."],
+    permissions: ["Take payments on your forms, paid straight into your Stripe account.", "Show you whether your account is ready to take payments."],
+    useCases: ["Charge a deposit or a fee when people send a form.", "Money goes straight to your Stripe account.", "People pay by card right after they send it."],
   },
   paypal: {
     about: "PayPal is an online payments service used around the world. Many people already have an account, so they can pay without typing a card number.",
-    permissions: ["Take payments for your paid meetings, paid into your PayPal account."],
-    useCases: ["Let guests pay with PayPal when they book a paid meeting.", "Reach people who'd rather not type a card number.", "Money goes straight to your PayPal account."],
+    permissions: ["Take payments on your forms, paid into your PayPal account."],
+    useCases: ["Let people pay with PayPal when they send a form.", "Reach people who'd rather not type a card number.", "Money goes straight to your PayPal account."],
   },
   square: {
     about: "Square takes payments online and in person. Many shops, cafes and service businesses already use it for their card readers and online sales.",
-    permissions: ["Take payments for your paid meetings, paid into your Square account."],
-    useCases: ["Charge for bookings with the same account you use in your shop.", "Money goes straight to your Square account.", "Guests pay by card before the meeting is confirmed."],
+    permissions: ["Take payments on your forms, paid into your Square account."],
+    useCases: ["Charge on your forms with the same account you use in your shop.", "Money goes straight to your Square account.", "People pay by card right after they send it."],
   },
   segment: {
     about: "Segment collects data about what your customers do and sends it to your other tools. Teams use it so every tool sees the same customer data.",
-    permissions: ["Send events to Segment, like a form fill or a booked meeting."],
-    useCases: ["See form fills and bookings in Segment next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
+    permissions: ["Send events to Segment, like a form fill or an email click."],
+    useCases: ["See form fills in Segment next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
   },
   posthog: {
     about: "PostHog is a product analytics tool. Teams use it to see what people do in their app, watch session replays and turn features on and off.",
-    permissions: ["Send events to PostHog, like a form fill or a booked meeting."],
-    useCases: ["See form fills and bookings in PostHog next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
+    permissions: ["Send events to PostHog, like a form fill or an email click."],
+    useCases: ["See form fills in PostHog next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
   },
   mixpanel: {
     about: "Mixpanel is a product analytics tool. It shows what people do in your app or website, like which features they use and where they drop off.",
-    permissions: ["Send events to Mixpanel, like a form fill or a booked meeting."],
-    useCases: ["See form fills and bookings in Mixpanel next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
+    permissions: ["Send events to Mixpanel, like a form fill or an email click."],
+    useCases: ["See form fills in Mixpanel next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
   },
   amplitude: {
     about: "Amplitude is a product analytics tool. Teams use it to understand how people use their product and which changes help them stick around.",
-    permissions: ["Send events to Amplitude, like a form fill or a booked meeting."],
-    useCases: ["See form fills and bookings in Amplitude next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
+    permissions: ["Send events to Amplitude, like a form fill or an email click."],
+    useCases: ["See form fills in Amplitude next to everything else people do.", "Measure which pages and campaigns bring in leads.", "Workflows can send their own events, like a lead becoming qualified."],
   },
   meta_ads: {
     about: "Meta Ads runs ads on Facebook and Instagram. Businesses pay to show ads to people based on their interests, location and more.",
-    permissions: ["Send conversions to Meta, like a form fill or a booked meeting.", "Read your campaigns' numbers, and send a list you link as an audience."],
-    useCases: ["Tell Meta which ads brought in real leads, so it shows your ads to more people like them.", "Count bookings as conversions, not just clicks.", "Spend less to get each lead."],
+    permissions: ["Send conversions to Meta, like a form fill or an email click.", "Read your campaigns' numbers, and send a list you link as an audience."],
+    useCases: ["Tell Meta which ads brought in real leads, so it shows your ads to more people like them.", "Count form fills as conversions, not just clicks.", "Spend less to get each lead."],
   },
   google_ads: {
     about: "Google Ads runs ads on Google Search, YouTube and across millions of websites. You pay when people click, and Google tries to show ads to people likely to buy.",
-    permissions: ["Send conversions to Google Ads, like a form fill or a booked meeting.", "Read your campaigns' numbers, and send a list you link as a Customer Match audience."],
-    useCases: ["Tell Google which ads brought in real leads, so it bids smarter.", "Count bookings as conversions, not just clicks.", "See your true cost for each lead."],
+    permissions: ["Send conversions to Google Ads, like a form fill or an email click.", "Read your campaigns' numbers, and send a list you link as a Customer Match audience."],
+    useCases: ["Tell Google which ads brought in real leads, so it bids smarter.", "Count form fills as conversions, not just clicks.", "See your true cost for each lead."],
   },
   linkedin_ads: {
     about: "LinkedIn Ads shows ads to people on LinkedIn by job title, company, industry and more. Businesses use it to reach the people who buy for their company.",
@@ -370,13 +350,13 @@ const DETAILS: Record<string, ToolDetail> = {
   },
   zapier: {
     about: "Zapier connects thousands of apps with automations called Zaps. Each Zap watches for something in one app and then does something in another, with no code.",
-    permissions: ["Start your Zaps when a form is filled or a meeting is booked."],
+    permissions: ["Start your Zaps when a form is filled."],
     useCases: ["Send form fills to any of Zapier's thousands of apps.", "Build your own automations without code.", "Connect tools Claritia doesn't have yet."],
   },
   make: {
     about: "Make builds visual automations, called scenarios, that connect your apps. You drag steps onto a canvas to move data between tools, with no code.",
-    permissions: ["Start your scenarios when a form is filled or a meeting is booked."],
-    useCases: ["Send form fills and bookings to any app Make supports.", "Build step-by-step automations on a visual canvas.", "Connect tools Claritia doesn't have yet."],
+    permissions: ["Start your scenarios when a form is filled."],
+    useCases: ["Send form fills to any app Make supports.", "Build step-by-step automations on a visual canvas.", "Connect tools Claritia doesn't have yet."],
   },
 };
 
@@ -384,14 +364,14 @@ export function detailsOf(kind: string): ToolDetail | null {
   return DETAILS[kind] ?? null;
 }
 
-/** The tools Settings › Integrations shows: those a form can send to, then the form and meeting tools whose webhooks
- * come in, then ads, texts, analytics, meeting places and payments. Zapier, Make and Stripe have cards of their own. */
+/** The tools Settings › Integrations shows: those a form can send to, then the form tools whose webhooks come in,
+ * then ads, texts, analytics and payments. Zapier, Make and Stripe have cards of their own. */
 export const PAGE_TOOLS: Entry[] = [
   ...new Map(
     [
       ...CATALOG.filter((e) => e.twoWay || e.pushes),
-      ...CATALOG.filter((e) => e.hook && (e.group === "form" || e.group === "event") && !(e.twoWay || e.pushes)),
-      ...CATALOG.filter((e) => e.ads || e.texts || e.analytics || e.meetPay),
+      ...CATALOG.filter((e) => e.hook && e.group === "form" && !(e.twoWay || e.pushes)),
+      ...CATALOG.filter((e) => e.ads || e.texts || e.analytics || e.pays),
       // Ecommerce, sign-in and website tools (docs/audienceful-gaps-plan.md G3 to G5).
       ...CATALOG.filter((e) => e.shop || e.auth || e.site),
       // Capybaroar and Arrowsterr, for Tia's campaigns (docs/tia-campaigns-plan.md).

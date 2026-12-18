@@ -16,7 +16,7 @@ export function welcomeEmail(v: WelcomeView): MailParts {
   const button = form ? "Open your form" : "Open Claritia";
   const steps = [
     { label: "Put your form live and add it to your site", href: link },
-    { label: "Connect your calendar so people only book free times", href: `${base}/scheduling/availability/calendars` },
+    { label: "Turn on a follow-up email", href: `${base}/emails/automations` },
     { label: "Invite your team", href: `${base}/settings/team` },
   ];
   const subject = `Welcome to Claritia`;

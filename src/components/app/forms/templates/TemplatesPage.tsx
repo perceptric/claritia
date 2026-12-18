@@ -13,7 +13,7 @@ import { industryLabel, questionCount, templateById, templateBySlug, templateSlu
 import { styleCssById } from "@/lib/studio/styleCss";
 import { focusOf, sizedUrl, STARTER_PHOTOS } from "@/lib/forms/media";
 import { templateDraft } from "@/lib/studio/templatePage";
-import { kitBooks, kitWorkflows } from "@/lib/forms/gallery/kit";
+import { kitWorkflows } from "@/lib/forms/gallery/kit";
 import { inSeason, kitById, KITS, type Kit } from "@/lib/forms/gallery/kits";
 import { filterTemplates, menuCounts, MENUS, picksFromQuery, picksToQuery, shownValues, valueLabel, type Menu, type Picks, type Sort } from "@/lib/forms/gallery/filter";
 import { LENGTHS, lengthOf } from "@/lib/forms/gallery/taxonomy";
@@ -626,7 +626,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
           <div className="flex flex-col gap-[14px] p-[16px]">
             <p className="text-[13px] text-muted">{open.blurb}</p>
             <div aria-label="Comes with" className="flex flex-wrap items-center gap-[6px] text-[12.5px] text-body">
-              {["Form", ...(kitBooks(open) ? ["Meeting"] : []), ...(kitWorkflows(open).length ? ["Follow-up"] : [])].map((x, i) => (
+              {["Form", ...(kitWorkflows(open).length ? ["Follow-up"] : [])].map((x, i) => (
                 <span key={x} className="flex items-center gap-[6px]">
                   {i ? (
                     <span aria-hidden="true" className="-rotate-90 text-faint">

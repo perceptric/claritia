@@ -5,11 +5,11 @@ import assert from "node:assert/strict";
 import { SendError } from "../src/lib/email/provider.ts";
 import { TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
 import { periodOf, pickStep, sentSteps, TEMPLATE_COUNT, type TipState } from "../src/lib/tips/plan.ts";
-import { awayMail, calendarMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail } from "../src/lib/tips/mail.ts";
+import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail } from "../src/lib/tips/mail.ts";
 import { readTipsToken, tipsToken } from "../src/lib/tips/token.ts";
 import { tipOne, tipsConfig, tipsCover, type Db } from "../src/lib/tips/send.ts";
 
-const base: TipState = { ageHours: 1, setupDone: false, paid: false, forms: 0, responses: 0, calendars: 0, followups: 0, members: 1, invites: 0, monthResponses: 0, cap: 250, idleDays: 0, newSinceSeen: 0, localHour: 10, sent: new Set(), sentRecently: false };
+const base: TipState = { ageHours: 1, setupDone: false, paid: false, forms: 0, responses: 0, followups: 0, members: 1, invites: 0, monthResponses: 0, cap: 250, idleDays: 0, newSinceSeen: 0, localHour: 10, sent: new Set(), sentRecently: false };
 const at = (days: number, more: Partial<TipState> = {}, sent: string[] = ["welcome"]): TipState => ({ ...base, ageHours: days * 24, sent: new Set(sent), ...more });
 
 test("the welcome waits for the setup or an hour, goes at any hour, and never after 2 days", () => {
@@ -32,14 +32,12 @@ test("each setup email is skipped once its step is done", () => {
   assert.equal(pickStep(at(2, { forms: 1 })), "share");
   assert.equal(pickStep(at(2, { forms: 1, responses: 2 })), null);
   assert.equal(pickStep(at(3, { forms: 1, responses: 2 }, ["welcome", "share"])), "responses");
-  assert.equal(pickStep(at(4, { forms: 1, responses: 2 }, ["welcome", "responses"])), "calendar");
-  assert.equal(pickStep(at(4, { forms: 1, responses: 2, calendars: 1 }, ["welcome", "responses"])), null);
-  assert.equal(pickStep(at(6, { forms: 1, calendars: 1 }, ["welcome", "share"])), "followup");
-  assert.equal(pickStep(at(6, { forms: 1, calendars: 1, followups: 1 }, ["welcome", "share"])), null);
-  assert.equal(pickStep(at(6, { calendars: 1 }, ["welcome", "form"])), null);
-  assert.equal(pickStep(at(8, { forms: 1, calendars: 1, followups: 1 }, ["welcome", "share"])), "team");
-  assert.equal(pickStep(at(8, { forms: 1, calendars: 1, followups: 1, members: 2 }, ["welcome", "share"])), null);
-  assert.equal(pickStep(at(8, { forms: 1, calendars: 1, followups: 1, invites: 1 }, ["welcome", "share"])), null);
+  assert.equal(pickStep(at(6, { forms: 1 }, ["welcome", "share"])), "followup");
+  assert.equal(pickStep(at(6, { forms: 1, followups: 1 }, ["welcome", "share"])), null);
+  assert.equal(pickStep(at(6, {}, ["welcome", "form"])), null);
+  assert.equal(pickStep(at(8, { forms: 1, followups: 1 }, ["welcome", "share"])), "team");
+  assert.equal(pickStep(at(8, { forms: 1, followups: 1, members: 2 }, ["welcome", "share"])), null);
+  assert.equal(pickStep(at(8, { forms: 1, followups: 1, invites: 1 }, ["welcome", "share"])), null);
 });
 
 test("each email goes once", () => {
@@ -48,9 +46,9 @@ test("each email goes once", () => {
 });
 
 test("Free at 80% of the month's responses gets the limit email once a month, paid plans never", () => {
-  assert.equal(pickStep(at(9, { forms: 1, responses: 210, calendars: 1, followups: 1, members: 2, monthResponses: 199 })), null);
-  assert.equal(pickStep(at(9, { forms: 1, responses: 210, calendars: 1, followups: 1, members: 2, monthResponses: 200 })), "limit");
-  assert.equal(pickStep(at(9, { forms: 1, responses: 210, calendars: 1, followups: 1, members: 2, monthResponses: 240, paid: true, cap: 2000 })), null);
+  assert.equal(pickStep(at(9, { forms: 1, responses: 210, followups: 1, members: 2, monthResponses: 199 })), null);
+  assert.equal(pickStep(at(9, { forms: 1, responses: 210, followups: 1, members: 2, monthResponses: 200 })), "limit");
+  assert.equal(pickStep(at(9, { forms: 1, responses: 210, followups: 1, members: 2, monthResponses: 240, paid: true, cap: 2000 })), null);
   assert.equal(pickStep(at(30, { monthResponses: 260, cap: null })), null);
   const now = new Date("2026-12-14T12:00:00Z");
   assert.equal(periodOf("limit", now), "2026-12");
@@ -59,7 +57,7 @@ test("Free at 80% of the month's responses gets the limit email once a month, pa
 });
 
 test("quiet people on Free get help, and news that came in while away, at most every 90 days", () => {
-  const done = ["welcome", "form", "share", "responses", "calendar", "followup", "team"];
+  const done = ["welcome", "form", "share", "responses", "followup", "team"];
   assert.equal(pickStep(at(15, { idleDays: 9 }, done)), "help");
   assert.equal(pickStep(at(15, { idleDays: 2 }, done)), null);
   assert.equal(pickStep(at(15, { idleDays: null }, done)), "help");
@@ -74,8 +72,8 @@ test("quiet people on Free get help, and news that came in while away, at most e
 test("paying workspaces get the setup emails and nothing about plans, help or news", () => {
   const paid = { paid: true, cap: 2000 };
   assert.equal(pickStep(at(1, paid)), "form");
-  assert.equal(pickStep(at(15, { ...paid, forms: 2, responses: 9, calendars: 1, followups: 1, members: 3, idleDays: 30 })), null);
-  assert.equal(pickStep(at(30, { ...paid, forms: 2, responses: 9, calendars: 1, followups: 1, members: 3, idleDays: 30, newSinceSeen: 5 })), null);
+  assert.equal(pickStep(at(15, { ...paid, forms: 2, responses: 9, followups: 1, members: 3, idleDays: 30 })), null);
+  assert.equal(pickStep(at(30, { ...paid, forms: 2, responses: 9, followups: 1, members: 3, idleDays: 30, newSinceSeen: 5 })), null);
 });
 
 test("the template count in the emails is the gallery's", () => {
@@ -105,13 +103,12 @@ const all = {
   welcome: welcomeMail({ name: "Ana Lima", workspace: "Acme", steps: [{ title: "Set up your workspace", done: true }, { title: "Build your first form", done: false }], url }, foot),
   form: formMail({ templates: 840, url, templatesUrl: `${url}/templates` }, foot),
   share: shareMail({ form: "Demo request", live: true, link: "https://app.tryclaritia.com/f/acme/demo", url }, foot),
-  responses: responsesMail({ responses: 1, meetings: 0, live: 1, latest: [{ form: "Demo request", when: "Tue 3:12 PM" }], url }, foot),
-  calendar: calendarMail({ day: "Tuesday, Nov 24", url }, foot),
-  followup: followupMail({ ready: ["Form not booked"], url }, foot),
+  responses: responsesMail({ responses: 1, live: 1, latest: [{ form: "Demo request", when: "Tue 3:12 PM" }], url }, foot),
+  followup: followupMail({ ready: ["Form follow-up"], url }, foot),
   team: teamMail({ you: "Ana Lima", workspace: "Acme", perks: [{ main: "Build and edit forms together", plan: "Free" }], url }, foot),
   limit: limitMail({ used: 212, cap: 250, resets: "Dec 1", cols: ["Free", "Starter", "Pro"], rows: [{ label: "Responses a month", values: ["250", "2,000", "5,000"] }], pick: 1, price: 15, yearlyOff: 20, url }, foot),
   help: helpMail({ url, sign: { name: "Ana Lima", role: "Founder" } }, foot),
-  away: awayMail({ responses: 14, meetings: 3, upcoming: 2, since: "Nov 2", latest: [], url }, foot),
+  away: awayMail({ responses: 14, live: 2, since: "Nov 2", latest: [], url }, foot),
 };
 
 test("every email has the hero, one button, a plain-text copy and a way to turn it off", () => {
@@ -151,7 +148,7 @@ function fakeDb(o: { state?: Partial<Row>; log?: Row[]; taken?: boolean } = {}) 
   const db: Db = {
     async query(sql, params = []) {
       if (/^select step, period/.test(sql.trim())) return { rows: o.log ?? [] };
-      if (/setup_done/.test(sql)) return { rows: [{ setup_done: true, plan: "free", booking_slug: "acme", forms: 0, live: 0, responses: 0, meetings: 0, calendars: 0, followups: 0, members: 1, invites: 0, month_responses: 0, last_seen: new Date().toISOString(), tz: "UTC", ...o.state }] };
+      if (/setup_done/.test(sql)) return { rows: [{ setup_done: true, plan: "free", forms: 0, live: 0, responses: 0, followups: 0, members: 1, invites: 0, month_responses: 0, last_seen: new Date().toISOString(), tz: "UTC", ...o.state }] };
       if (/insert into public\.tips_log/.test(sql)) {
         if (o.taken) return { rows: [] };
         claims.push(String(params[2]));

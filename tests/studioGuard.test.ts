@@ -58,16 +58,14 @@ test("the guard's rewrite: removed radios stay for the keyboard, widths fit, col
   assert.equal(guardCss(""), "");
 });
 
-test("the guard's stylesheet: shrinkable items, 44px taps, focusable choices, one arrow, a calendar that fits", () => {
+test("the guard's stylesheet: shrinkable items, 44px taps, focusable choices, one arrow", () => {
   assert.match(GUARD_CSS, /:where\(\.cl-root\) :where\(\*\)\{min-width:0\}/);
   assert.match(GUARD_CSS, /overflow-wrap:anywhere/);
   assert.match(GUARD_CSS, /\{min-height:44px!important\}/);
   assert.match(GUARD_CSS, /select:not\(\[multiple\],\[size\],\.cl-native\)\{appearance:none!important/);
   assert.match(GUARD_CSS, /\.cl-pick\{background-image:none!important\}/, "the form's own dropdown keeps its one arrow");
   assert.match(GUARD_CSS, /:has\(>select,>\.cl-pick\)::after[^{]*\{content:none!important\}/, "a wrapper's drawn arrow goes");
-  assert.match(GUARD_CSS, /\.cl-cal \.cl-times\{display:grid!important;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)!important/);
-  assert.match(GUARD_CSS, /\.cl-cal \.cl-times>\*\{width:100%!important;min-width:0!important/);
-  assert.match(GUARD_CSS, /@container \(max-width:340px\)/, "two columns of times on the narrowest phones");
+  assert.ok(!GUARD_CSS.includes(".cl-cal"), "no calendar: Scheduling was removed");
   assert.ok(!/#[0-9a-f]{3,8}\b/i.test(GUARD_CSS.replace(/data:image[^)]*\)/g, "")), "no colors of its own");
 });
 
@@ -197,14 +195,13 @@ test("the readable block: written before the editor's rules, read back, and gone
 
 test("the form check lists only what the owner decides, each with its spot, and no Fix for Tia", () => {
   const page = `<div class="page"><form><section data-cl-step><label for="pw">Password</label><input id="pw" name="pw" type="password"></section><section data-cl-step data-cl-show-if="gone == 'x'"><label for="em">Email</label><input id="em" name="email" type="email"><button type="submit">Send</button></section></form></div>`;
-  const issues = checkStudioPage({ html: page, after: { kind: "meeting", meeting: "nope" }, meetings: [{ id: "m1", name: "Intro" }], langs: {} });
+  const issues = checkStudioPage({ html: page, after: { kind: "thanks" }, langs: {} });
   const by = (code: string) => issues.find((i) => i.code === code);
   assert.equal(by("password")?.go, "q:pw");
-  assert.equal(by("meeting-gone")?.go, "after");
   assert.equal(by("show-if-gone")?.go, "page:1");
   assert.equal(by("step-stuck")?.go, "page:0");
   assert.ok(issues.every((i) => !("fix" in i)), "no instructions for Tia");
-  assert.equal(checkStudioPage({ html: "<div></div>", after: { kind: "thanks" }, meetings: null }).find((i) => i.code === "no-questions")?.go, "add");
+  assert.equal(checkStudioPage({ html: "<div></div>", after: { kind: "thanks" } }).find((i) => i.code === "no-questions")?.go, "add");
   // The header's form check and the Studio have no Fix step.
   const header = readFileSync(new URL("../src/components/app/forms/FormHeader.tsx", import.meta.url), "utf8");
   const studio = readFileSync(new URL("../src/components/app/forms/studio/studio.ts", import.meta.url), "utf8");

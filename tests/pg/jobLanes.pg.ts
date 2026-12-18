@@ -1,15 +1,11 @@
 // The jobs queue's lanes and the worker's batched calls on a real database (supabase/migrations/087_job_lanes.sql),
-// with the flaky cases: two workers claiming the same key at once, a lease lost while a meeting's emails go out, a
+// with the flaky cases: two workers claiming the same key at once, a
 // worker killed mid-import that resumes from the byte it stopped at, and stitching while a rebuild holds the workspace.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import pg from "pg";
-import { SendError } from "../../src/lib/email/provider.ts";
 import { jobLoop, Lanes, type Handler, type Job } from "../../src/lib/jobs.ts";
-import { newToken, tokenHash } from "../../src/lib/meetings/server.ts";
-import { DEFAULT_SETTINGS } from "../../src/lib/meetings/types.ts";
-import { meetingNotify, type Mail, type Mailer } from "../../worker-intel/jobs/meetings.ts";
 import { pgRpc } from "../../worker-intel/rpc.ts";
 
 const url = process.env.PG_URL;
@@ -33,7 +29,8 @@ test("enqueue sets the lane from the kind and the route's reason; a waiting job 
     const id = (await one<{ id: string }>(`select enqueue_job($1, $2, $3, $4) id`, [ws, kind, key, JSON.stringify(payload)])).id;
     return (await one<{ p: number }>(`select priority p from jobs where id = $1`, [id])).p;
   };
-  assert.equal(await lane("meeting_notify", "m1", {}), 0);
+  assert.equal(await lane("form_notify", "m1", {}), 0);
+  assert.equal((await one<{ id: string | null }>(`select enqueue_job($1, 'meeting_notify', 'm2', '{}') id`, [ws])).id, null, "a removed kind is dropped (224)");
   assert.equal(await lane("route", "form:1", { reason: "form" }), 0);
   assert.equal(await lane("route", "import:1", { reason: "import" }), 2);
   assert.equal(await lane("workflow_run", "w1", {}), 1);
@@ -140,79 +137,6 @@ test("lanes: a lane-0 loop takes a booking email while bulk work waits, and leav
   assert.ok((await one<{ n: number }>(`select recover_jobs() n`)).n >= 2);
   assert.equal((await one<{ n: number }>(`select count(*)::int n from jobs where workspace_id = $1 and status = 'running'`, [ws])).n, 0);
   await q(`delete from jobs where workspace_id = $1`, [ws]);
-});
-
-// Meeting emails with a lost lease ---------------------------------------------------------------------------------
-
-test("a lease lost while a meeting's emails go out: the second worker sends the rest, and no one gets one twice", async () => {
-  process.env.SECRETS_KEY ||= "m".repeat(40);
-  const ws = await workspace("Acme");
-  const hosts = [randomUUID(), randomUUID()];
-  for (const [i, u] of hosts.entries()) {
-    await q(`insert into auth.users (id, email) values ($1, $2)`, [u, `${u}@acme.test`]);
-    await q(`insert into workspace_members (workspace_id, user_id, role) values ($1, $2, 'member')`, [ws, u]);
-    await q(`insert into booking_profiles (workspace_id, user_id, slug, name) values ($1, $2, $3, $4)`, [ws, u, `host-${i}`, `Host ${i}`]);
-  }
-  const type = (await one<{ id: string }>(`insert into meeting_types (workspace_id, slug, name, kind, hosts, settings) values ($1, 'demo', 'Demo', 'one', $2, $3) returning id`, [ws, JSON.stringify(hosts.map((user_id) => ({ user_id }))), { ...DEFAULT_SETTINGS, reminders: [] }])).id;
-  const start = Date.now() + 2 * 86_400_000;
-  const m = (await one<{ id: string }>(
-    `insert into meetings (workspace_id, type_id, hosts, guest_email, guest_name, guest_tz, answers, start_at, end_at, block_start, block_end, status, source, token_hash, location)
-     values ($1, $2, $3, 'dana@lead.test', 'Dana', 'UTC', '{"guests":"pat@lead.test"}', $4, $5, $4, $5, 'booked', 'page', $6, '{"kind":"google_meet","url":"https://meet.google.com/x"}') returning id`,
-    [ws, type, hosts, new Date(start).toISOString(), new Date(start + 1_800_000).toISOString(), tokenHash(newToken())],
-  )).id;
-  await q(`insert into meeting_events (meeting_id, kind) values ($1, 'booked')`, [m]);
-
-  const sent: Mail[] = [];
-  let gate!: () => void;
-  const opened = new Promise<void>((r) => (gate = r));
-  let first = true;
-  // Worker A's first email hangs until its lease is gone; then the provider answers.
-  const slow: Mailer = {
-    async send(mail) {
-      if (first) {
-        first = false;
-        await opened;
-      }
-      sent.push(mail);
-      return randomUUID();
-    },
-  };
-  const fast: Mailer = { send: async (mail) => (sent.push(mail), randomUUID()) };
-  const job = (): Job => ({ id: randomUUID(), workspace_id: ws, kind: "meeting_notify", key: `booked:${m}`, payload: { meeting: m, event: "booked" }, attempts: 1, max_attempts: 5 });
-  const leaseA = new AbortController();
-  const a = meetingNotify(rpc, { mailer: slow, base: "https://app.test" })(job(), leaseA.signal);
-  await sleep(150);
-  // The lease runs out; worker B takes the job and runs it to the end.
-  leaseA.abort();
-  await meetingNotify(rpc, { mailer: fast, base: "https://app.test" })(job(), new AbortController().signal);
-  gate();
-  await a.catch(() => undefined);
-  const byTo = new Map<string, number>();
-  for (const s of sent) byTo.set(s.to, (byTo.get(s.to) ?? 0) + 1);
-  assert.deepEqual([...byTo.values()].filter((n) => n > 1), [], `someone got an email twice: ${JSON.stringify([...byTo])}`);
-  assert.equal(byTo.size, 4, "the guest, the other voter and both hosts");
-  const rows = await q(`select status from meeting_mails where meeting_id = $1`, [m]);
-  assert.equal(rows.length, 4);
-  assert.ok(rows.every((r) => r.status === "sent"), JSON.stringify(rows));
-});
-
-test("a meeting job's answers are recorded even when a later email says not now", async () => {
-  const ws = await workspace("Acme");
-  const u = randomUUID();
-  await q(`insert into auth.users (id, email) values ($1, $2)`, [u, `${u}@acme.test`]);
-  await q(`insert into workspace_members (workspace_id, user_id, role) values ($1, $2, 'member')`, [ws, u]);
-  const acc = (await one<{ id: string }>(`insert into calendar_accounts (workspace_id, user_id, provider, account_email, status, reconnect_at) values ($1, $2, 'google', $3, 'reconnect', now()) returning id`, [ws, u, `${u}@acme.test`])).id;
-  const { calendarReconnect } = await import("../../worker-intel/jobs/meetings.ts");
-  let n = 0;
-  const mailer: Mailer = { send: async () => (++n === 1 ? Promise.reject(new SendError("SMTP 451", { status: 451, retry: true })) : "id") };
-  const job: Job = { id: randomUUID(), workspace_id: ws, kind: "calendar_reconnect", key: acc, payload: { account: acc }, attempts: 2, max_attempts: 5 };
-  await assert.rejects(calendarReconnect(rpc, { mailer, base: "https://app.test" })(job, new AbortController().signal), (e: Error & { retryAfterS?: number }) => {
-    assert.ok(e.retryAfterS! >= 48 && e.retryAfterS! <= 72, `backs off with jitter: ${e.retryAfterS}`);
-    return true;
-  });
-  assert.equal((await one<{ status: string }>(`select status from meeting_mails where workspace_id = $1`, [ws])).status, "retry", "the not-now was recorded for the retry");
-  await calendarReconnect(rpc, { mailer, base: "https://app.test" })(job, new AbortController().signal);
-  assert.equal((await one<{ status: string }>(`select status from meeting_mails where workspace_id = $1`, [ws])).status, "sent");
 });
 
 // Imports that resume from a byte ----------------------------------------------------------------------------------

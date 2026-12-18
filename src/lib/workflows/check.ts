@@ -1,14 +1,13 @@
 // What stops a workflow from going live, in words (like src/lib/router/check.ts). The editor shows these as you
 // build; Make live refuses while any is left. `cleanBody` makes stored or sent JSON safe to use.
 
-import { isSystemKey } from "../meetings/systemEmails.ts";
 import { mergeGaps } from "./merge.ts";
 import { isContentSid, TEXT_MAX } from "../texts/words.ts";
 import { emailText } from "../design/email/compile.ts";
 import { readEmailDoc, type EmailDoc } from "../design/email/doc.ts";
 import { countSteps, maxDepth, pathsOf, walk } from "./tree.ts";
 import type { Cond } from "../router/types.ts";
-import { APP_EVENTS, LIMITS, emptyBody, type AppEvent, type Body, type Step } from "./types.ts";
+import { APP_EVENTS, LIMITS, OLD_TRIGGERS, emptyBody, type AppEvent, type Body, type Step, type WaitEvent } from "./types.ts";
 
 export type Problem = { step: string | null; text: string };
 
@@ -27,7 +26,6 @@ export function problems(body: Body): Problem[] {
   const need = (ok: boolean, text: string) => {
     if (!ok) out.push({ step: null, text });
   };
-  if (t.kind === "meeting") need(t.events.length > 0, "Pick the meeting events that start it");
   if (t.kind === "product") need(t.events.length > 0, "Pick the app events that start it");
   if (t.kind === "event") need(!!t.name, "Name the event that starts it");
   if (!body.steps.length) out.push({ step: null, text: "Add a step" });
@@ -43,17 +41,16 @@ export function problems(body: Body): Problem[] {
 }
 
 /**
- * What the trigger points at that's gone (docs/email-unify-plan.md, E1): a form or meeting type that was deleted. The
- * engine never matches a deleted id, so the workflow would wait forever; the editor keeps Publish off until it's fixed.
+ * What the trigger points at that's gone (docs/email-unify-plan.md, E1): a form that was deleted. The engine never
+ * matches a deleted id, so the workflow would wait forever; the editor keeps Publish off until it's fixed.
  */
-export function goneProblems(body: Body, known: { forms?: Record<string, string>; types?: Record<string, string> }): Problem[] {
+export function goneProblems(body: Body, known: { forms?: Record<string, string> }): Problem[] {
   const t = body.trigger;
   const gone = (ids: string[], by?: Record<string, string>) => (by ? ids.filter((id) => !by[id]) : []);
-  if (t.kind === "form" || t.kind === "not_booked") {
+  if (t.kind === "form") {
     const n = gone(t.forms, known.forms).length;
     if (n) return [{ step: null, text: n === t.forms.length ? (n === 1 ? "The form this starts from was deleted. Pick a form." : "The forms this starts from were deleted. Pick a form.") : "A form this starts from was deleted. Remove it." }];
   }
-  if (t.kind === "meeting" && gone(t.types, known.types).length) return [{ step: null, text: "A meeting type this starts from was deleted. Remove it." }];
   return [];
 }
 
@@ -63,7 +60,7 @@ export function docProblems(doc: EmailDoc): string[] {
   const blocks = doc.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));
   if (!blocks.some((b) => b.type !== "footer" && b.type !== "divider" && b.type !== "spacer")) out.push("Write the email");
   for (const b of blocks) {
-    if ((b.type === "button" || b.type === "meeting" || b.type === "product" || b.type === "event") && !https(b.url)) out.push(`The ${b.type === "meeting" ? "meeting" : "button"} needs an https:// link`);
+    if ((b.type === "button" || b.type === "product" || b.type === "event") && !https(b.url)) out.push("The button needs an https:// link");
     if ((b.type === "image" || b.type === "video") && !(b.type === "image" ? b.src : b.thumb)) out.push("Add the image or remove its block");
   }
   // The Footer block is added for you when there's none (withFooter in stepEmails.ts).
@@ -87,7 +84,7 @@ export function stepProblems(s: Step): string[] {
       break;
     }
     case "wait":
-      if (s.before === "meeting" ? s.days <= 0 && s.hours <= 0 : s.days <= 0 && s.hours <= 0 && !s.at && !s.weekday?.length) out.push(s.before === "meeting" ? "Set how long before the meeting" : "Set how long to wait");
+      if (s.days <= 0 && s.hours <= 0 && !s.at && !s.weekday?.length) out.push("Set how long to wait");
       break;
     case "wait_until":
       if (s.days <= 0) out.push("Set the longest wait");
@@ -135,6 +132,15 @@ const num = (v: unknown, lo: number, hi: number, dflt: number) => {
 };
 const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.slice(0, 80)).slice(0, 50) : []);
 
+/**
+ * Whether a stored body starts on a trigger of a removed part (a meeting, a form with no booking): such a workflow is
+ * hidden from the lists and never runs.
+ */
+export function removedTrigger(raw: unknown): boolean {
+  const t = raw && typeof raw === "object" ? (raw as { trigger?: { kind?: unknown } }).trigger : null;
+  return OLD_TRIGGERS.includes(String(t?.kind ?? ""));
+}
+
 /** A stored or sent body, made safe: unknown kinds dropped, strings and numbers held to their limits. */
 export function cleanBody(raw: unknown): Body {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
@@ -142,17 +148,12 @@ export function cleanBody(raw: unknown): Body {
   const t = (r.trigger && typeof r.trigger === "object" ? r.trigger : base.trigger) as Record<string, unknown>;
   const trigger = cleanTrigger(t) ?? base.trigger;
   const entry = (r.entry && typeof r.entry === "object" ? r.entry : {}) as Record<string, unknown>;
-  const goals = (Array.isArray(r.goals) ? r.goals : [])
-    .map((g: Record<string, unknown>) =>
-      g?.kind === "meeting_booked" ? { kind: "meeting_booked" as const } : null,
-    )
-    .filter((g): g is Body["goals"][number] => !!g)
-    .slice(0, 5);
   const only = r.only && typeof r.only === "object" ? (r.only as Record<string, unknown>) : null;
   return {
     trigger,
     steps: cleanSteps(r.steps, 0),
-    goals,
+    // The one exit condition, "meeting booked", went with Scheduling: a saved one is dropped.
+    goals: [],
     entry: { mode: entry.mode === "repeat" ? "repeat" : "once", gapDays: num(entry.gapDays, 1, 365, 30) },
     ...(only && Array.isArray(only.conds) && only.conds.length ? { only: { match: only.match === "any" ? "any" : "all", conds: (only.conds as Cond[]).slice(0, 10) } } : {}),
   } as Body;
@@ -162,10 +163,6 @@ function cleanTrigger(t: Record<string, unknown>): Body["trigger"] | null {
   switch (t.kind) {
     case "form":
       return { kind: "form", forms: ids(t.forms) };
-    case "meeting":
-      return { kind: "meeting", events: ids(t.events).filter((e) => ["booked", "canceled", "held", "no_show", "rescheduled"].includes(e)) as ("booked" | "canceled" | "held" | "no_show" | "rescheduled")[], types: ids(t.types) };
-    case "not_booked":
-      return { kind: "not_booked", forms: ids(t.forms) };
     case "routed":
       return { kind: "routed", result: t.result === "unassigned" ? "unassigned" : t.result === "routed" ? "routed" : "any" };
     case "clicked":
@@ -188,9 +185,15 @@ function cleanTrigger(t: Record<string, unknown>): Body["trigger"] | null {
   }
 }
 
-// Steps of removed parts (Enrich, Qualify, Update field, Add to list, Create task, Push to CRM) are dropped.
-const KINDS = new Set(["email", "meeting_email", "wait", "wait_until", "branch", "split", "route", "slack", "webhook", "sms", "whatsapp", "chat", "event", "exit"]);
-const WAIT_EVENTS = new Set(["meeting.booked", "email.clicked", "form.submitted"]);
+// Steps of removed parts (Enrich, Qualify, Update field, Add to list, Create task, Push to CRM, and Scheduling's
+// meeting emails) are dropped.
+const KINDS = new Set(["email", "wait", "wait_until", "branch", "split", "route", "slack", "webhook", "sms", "whatsapp", "chat", "event", "exit"]);
+const WAIT_EVENTS = new Set(["email.clicked", "form.submitted"]);
+/**
+ * A saved "Wait for a booked meeting" (Scheduling was removed) keeps its event: no meeting is booked any more, so it
+ * takes its No path when the time is up.
+ */
+const OLD_WAIT_EVENT = "meeting.booked";
 
 function cleanSteps(raw: unknown, depth: number): Step[] {
   if (!Array.isArray(raw) || depth > 4) return [];
@@ -226,14 +229,13 @@ function cleanStep(x: unknown, depth: number): Step | null {
       };
     }
     case "wait":
-      // Before the meeting: days and hours only (a weekday or an hour of the day would move the reminder off its time).
-      if (s.before === "meeting") return { id, kind: "wait", days: num(s.days, 0, 30, 1), hours: num(s.hours, 0, 23, 0), before: "meeting" };
+      // A saved "before the meeting" wait (Scheduling was removed) waits its days and hours from the step before.
       return { id, kind: "wait", days: num(s.days, 0, 365, 1), hours: num(s.hours, 0, 23, 0), ...(Array.isArray(s.weekday) && s.weekday.length ? { weekday: s.weekday.map(Number).filter((d) => d >= 0 && d <= 6) } : {}), ...(typeof s.at === "string" && /^\d{2}:\d{2}$/.test(s.at) ? { at: s.at } : {}) };
     case "wait_until":
       return {
         id,
         kind: "wait_until",
-        event: (WAIT_EVENTS.has(String(s.event)) ? s.event : "meeting.booked") as "meeting.booked",
+        event: (WAIT_EVENTS.has(String(s.event)) || s.event === OLD_WAIT_EVENT ? s.event : "email.clicked") as WaitEvent,
         days: num(s.days, 0, 90, 3),
         yes: cleanSteps(s.yes, depth + 1),
         no: cleanSteps(s.no, depth + 1),
@@ -258,9 +260,6 @@ function cleanStep(x: unknown, depth: number): Step | null {
     }
     case "whatsapp":
       return { id, kind: "whatsapp", template: str(s.template, 40).trim(), vars: (Array.isArray(s.vars) ? s.vars : []).slice(0, 10).map((v) => str(v, 300)) };
-    case "meeting_email":
-      // A meeting's own email (165): kept only with a key it knows.
-      return isSystemKey(s.key) ? { id, kind: "meeting_email", key: s.key } : null;
     default:
       return { id, kind: s.kind } as Step;
   }

@@ -4,13 +4,15 @@
 
 import type { Cond } from "../router/types.ts";
 import type { EmailDoc } from "../design/email/doc.ts";
-import type { SystemKey } from "../meetings/systemEmails.ts";
 
 /**
- * What starts a workflow: a form, a meeting, a form with no booking after it, routing, a click on its email, joining a
- * list, or an App event from a connected store, payment, sign-in or website tool (186, src/lib/sources/apps.ts).
+ * What starts a workflow: a form, routing, a click on its email, joining a list, or an App event from a connected
+ * store, payment, sign-in or website tool (186, src/lib/sources/apps.ts). The meeting triggers went with Scheduling: a
+ * saved workflow that starts on one never runs, and the lists leave it out (OLD_TRIGGERS).
  */
-export type TriggerKind = "form" | "meeting" | "not_booked" | "routed" | "clicked" | "list" | "product" | "event";
+export type TriggerKind = "form" | "routed" | "clicked" | "list" | "product" | "event";
+/** Triggers of removed parts (Scheduling): a workflow saved with one is hidden and never runs. */
+export const OLD_TRIGGERS = ["meeting", "not_booked"];
 
 /** The App events a connected tool sends (app_intake, 186). workflow_scan matches them by data.name. */
 export const APP_EVENTS = [
@@ -26,8 +28,6 @@ export type AppEvent = (typeof APP_EVENTS)[number]["id"];
 
 export type Trigger =
   | { kind: "form"; forms: string[] }
-  | { kind: "meeting"; events: ("booked" | "canceled" | "held" | "no_show" | "rescheduled")[]; types: string[] }
-  | { kind: "not_booked"; forms: string[] }
   | { kind: "routed"; result: "routed" | "unassigned" | "any" }
   | { kind: "clicked"; emails: string[] }
   /** Someone joins one of these lists, or any list when empty (153). */
@@ -43,14 +43,11 @@ export type Trigger =
  */
 export type EmailBody = { subject: string; preheader: string; paragraphs: string[]; cta_label: string; cta_url: string; doc?: EmailDoc };
 
-export type WaitEvent = "meeting.booked" | "email.clicked" | "form.submitted";
+export type WaitEvent = "email.clicked" | "form.submitted";
 
 export type Step =
   | { id: string; kind: "email"; email: EmailBody; from: "team" | "owner"; approved: boolean; ai?: boolean; notes?: string[] }
-  /** A meeting's own email (a System email, 164), sent by the meeting worker with the invite; in the meeting workflows only (165). */
-  | { id: string; kind: "meeting_email"; key: SystemKey }
-  /** With `before: "meeting"`: until that long before the contact's next booked meeting (a reminder), not after the step before. */
-  | { id: string; kind: "wait"; days: number; hours: number; weekday?: number[]; at?: string; before?: "meeting" }
+  | { id: string; kind: "wait"; days: number; hours: number; weekday?: number[]; at?: string }
   | { id: string; kind: "wait_until"; event: WaitEvent; days: number; yes: Step[]; no: Step[] }
   | { id: string; kind: "branch"; match: "all" | "any"; conds: Cond[]; yes: Step[]; no: Step[] }
   | { id: string; kind: "split"; percent: number; a: Step[]; b: Step[] }
@@ -69,11 +66,14 @@ export type Step =
 
 export type StepKind = Step["kind"];
 
-export type Goal = { kind: "meeting_booked" };
 
 export type Entry = { mode: "once" | "repeat"; gapDays: number };
 
-export type Body = { trigger: Trigger; steps: Step[]; goals: Goal[]; entry: Entry; only?: { match: "all" | "any"; conds: Cond[] } };
+/**
+ * `goals`: exit conditions. The only one, "meeting booked", went with Scheduling, so it's always empty; a saved one is
+ * dropped when the body is read (cleanBody).
+ */
+export type Body = { trigger: Trigger; steps: Step[]; goals: never[]; entry: Entry; only?: { match: "all" | "any"; conds: Cond[] } };
 
 /** The steps a person can add, in the order the picker shows them, grouped. */
 export const STEP_KINDS: { kind: StepKind; label: string; group: "Email" | "Time" | "Logic" | "Lead" | "Outside" | "End" }[] = [
@@ -94,8 +94,6 @@ export const STEP_KINDS: { kind: StepKind; label: string; group: "Email" | "Time
 
 export const TRIGGERS: { kind: TriggerKind; label: string }[] = [
   { kind: "form", label: "Form submitted" },
-  { kind: "meeting", label: "Meeting activity" },
-  { kind: "not_booked", label: "Form, no booking" },
   { kind: "routed", label: "Lead routed" },
   { kind: "clicked", label: "Link clicked" },
   { kind: "list", label: "Added to list" },
@@ -111,7 +109,7 @@ export const emptyEmail = (): EmailBody => ({ subject: "", preheader: "", paragr
 export const STEP_LINE: Record<StepKind, string> = {
   email: "Send an email",
   wait: "Wait a set time",
-  wait_until: "Wait until they book, click or fill a form",
+  wait_until: "Wait until they click or fill a form",
   branch: "Take a path based on a condition",
   split: "Split people between two paths",
   route: "Assign the lead to the right person",
@@ -122,7 +120,6 @@ export const STEP_LINE: Record<StepKind, string> = {
   chat: "Post to Teams or Discord",
   event: "Send an event to analytics",
   exit: "End the automation here",
-  meeting_email: "Send the meeting's email",
 };
 
 export const emptyBody = (): Body => ({ trigger: { kind: "form", forms: [] }, steps: [], goals: [], entry: { mode: "once", gapDays: 30 } });
@@ -140,7 +137,7 @@ export function newStep(kind: StepKind): Step {
     case "wait":
       return { id, kind, days: 1, hours: 0 };
     case "wait_until":
-      return { id, kind, event: "meeting.booked", days: 3, yes: [], no: [] };
+      return { id, kind, event: "email.clicked", days: 3, yes: [], no: [] };
     case "branch":
       return { id, kind, match: "all", conds: [{ field: "contact.email_class", op: "one_of", value: ["work"] }], yes: [], no: [] };
     case "split":
@@ -150,13 +147,13 @@ export function newStep(kind: StepKind): Step {
     case "webhook":
       return { id, kind, url: "" };
     case "sms":
-      return { id, kind, text: "Hi {{first_name|there}}, a reminder: we meet {{meeting_time|soon}}. {{meeting_link|}}" };
+      return { id, kind, text: "Hi {{first_name|there}}, thanks for reaching out." };
     case "whatsapp":
       return { id, kind, template: "", vars: [] };
     case "chat":
-      return { id, kind, source: "", text: "A new meeting was just booked." };
+      return { id, kind, source: "", text: "A new lead just came in." };
     case "event":
-      return { id, kind, source: "", name: "Meeting Booked" };
+      return { id, kind, source: "", name: "Form Submitted" };
     default:
       return { id, kind } as Step;
   }

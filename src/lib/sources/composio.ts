@@ -67,7 +67,6 @@ export const COMPOSIO_TOOLS: Record<string, ComposioTool> = {
   onedrive: oauth("one_drive"),
   dropbox: oauth("dropbox"),
   box: oauth("box"),
-  webex: oauth("webex"),
 };
 
 const env = (name: string, e: NodeJS.ProcessEnv = process.env) => e[name]?.trim() ?? "";

@@ -22,13 +22,9 @@ if [ -n "${CHROMIUM_PATH:-}" ]; then
   node scripts/studio-blocks-check.ts
   node scripts/templates-check.ts
   node scripts/embed-check.ts
-  node scripts/form-bookpage-check.ts
   node scripts/share-check.ts
   node scripts/formpage-check.ts
   node scripts/email-check.ts
   node scripts/email-builder-check.ts
-  node scripts/book-design-check.ts
-  node scripts/book-brand-check.ts
-  node scripts/book-guest-check.ts
   if [ -n "${POSTGREST_BIN:-}" ]; then node scripts/screens-check.ts; fi
 fi

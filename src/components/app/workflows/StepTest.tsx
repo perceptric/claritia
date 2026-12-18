@@ -13,7 +13,7 @@ import { Button, ErrorNote, errorText, postJson, Spinner } from "../ui";
 
 type Found = { id: string; label: string; email: string | null };
 type Line = { step: string; path: string | null; note: string | null; at: string | null; email: { subject: string; paragraphs: string[]; cta: string | null; suppressed: boolean; html: string | null } | null };
-type Out = { entered: boolean; goal: unknown; who?: { name: string; email: string | null; tz: string | null }; lines: Line[] };
+type Out = { entered: boolean; who?: { name: string; email: string | null; tz: string | null }; lines: Line[] };
 
 const PATH: Record<string, string> = { yes: "the Yes path", no: "the No path", a: "path A", b: "path B" };
 
@@ -100,8 +100,6 @@ export function StepTest({ sb, session, ws, body, sel, names }: { sb: SupabaseCl
         <div className="anim-rise-sm flex flex-col gap-3 rounded-[10px] bg-paper p-3.5 text-[13px] text-body shadow-rest" data-test-result="">
           {!out.entered ? (
             <p className="m-0">{name} doesn&apos;t enter: the conditions on who can enter don&apos;t match.</p>
-          ) : out.goal ? (
-            <p className="m-0">{name} already has a meeting booked, so they leave at once.</p>
           ) : sel === "trigger" ? (
             <p className="m-0">
               {name} would enter and go through {out.lines.length} {out.lines.length === 1 ? "step" : "steps"}.

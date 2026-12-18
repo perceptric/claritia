@@ -35,8 +35,8 @@ export type Entry = {
   texts?: boolean;
   /** A work tool (Next step 10): each fill is one item (issue, card, task, ticket) in the place picked; `rows` too. */
   work?: boolean;
-  /** Meeting places and payments on the team's own account (Next step 12). */
-  meetPay?: boolean;
+  /** Payments on the team's own account (Next step 12). */
+  pays?: boolean;
   /** A chat tool: form fills and workflow steps post alerts to its channel (Next step 5); `channels` when one is picked. */
   chat?: boolean;
   /** A file tool: each fill's uploads are copied into a folder in it (docs/integrations-plan.md, Next step 9). */
@@ -128,8 +128,6 @@ export const CATALOG: Entry[] = [
   { kind: "typeform", label: "Typeform", group: "form", domain: "typeform.com", hook: true, hookSecret: true, objects: ["contacts"] },
   { kind: "tally", label: "Tally", group: "form", domain: "tally.so", hook: true, hookSecret: true, objects: ["contacts"] },
   { kind: "webflow", label: "Webflow forms", group: "form", domain: "webflow.com", hook: true, objects: ["contacts"] },
-  { kind: "calendly", label: "Calendly", group: "event", domain: "calendly.com", hook: true, hookSecret: true, objects: ["contacts"] },
-  { kind: "calcom", label: "Cal.com", group: "event", domain: "cal.com", hook: true, hookSecret: true, objects: ["contacts"] },
   {
     kind: "postgres",
     label: "PostgreSQL",
@@ -296,8 +294,6 @@ export const CATALOG: Entry[] = [
   { kind: "posthog", label: "PostHog", group: "product", domain: "posthog.com", keys: [{ key: "api_key", label: "Project API key", secret: true }, { key: "host", label: "PostHog address", optional: true, placeholder: "https://us.i.posthog.com" }], objects: [], pushes: true, analytics: true },
   { kind: "mixpanel", label: "Mixpanel", group: "product", domain: "mixpanel.com", keys: [{ key: "token", label: "Project token", secret: true }, { key: "region", label: "Region (us or eu)", optional: true, placeholder: "us" }], objects: [], pushes: true, analytics: true },
   { kind: "amplitude", label: "Amplitude", group: "product", domain: "amplitude.com", keys: [{ key: "api_key", label: "API key", secret: true }, { key: "region", label: "Region (us or eu)", optional: true, placeholder: "us" }], objects: [], pushes: true, analytics: true },
-  { kind: "webex", label: "Webex", group: "event", domain: "webex.com", oauth: true, objects: [], meetPay: true },
-  { kind: "whereby", label: "Whereby", group: "event", domain: "whereby.com", keys: key("Embedded API key"), objects: [], meetPay: true },
   {
     kind: "paypal",
     label: "PayPal",
@@ -310,7 +306,7 @@ export const CATALOG: Entry[] = [
       { key: "mode", label: "Mode", placeholder: "live or sandbox", optional: true },
     ],
     objects: [],
-    meetPay: true,
+    pays: true,
   },
   {
     kind: "square",
@@ -324,7 +320,7 @@ export const CATALOG: Entry[] = [
       { key: "env", label: "Environment", placeholder: "production or sandbox", optional: true },
     ],
     objects: [],
-    meetPay: true,
+    pays: true,
   },
   { kind: "google_sheets", label: "Google Sheets", group: "sheets", domain: "sheets.google.com", oauth: true, objects: [], pushes: true, rows: true },
   { kind: "airtable", label: "Airtable", group: "sheets", domain: "airtable.com", oauth: true, keys: key("Personal access token"), objects: [], pushes: true, rows: true },
@@ -361,7 +357,6 @@ export const GROUPS: { id: Group; label: string }[] = [
   { id: "email", label: "Email tools" },
   { id: "sheets", label: "Sheets and databases" },
   { id: "form", label: "Forms" },
-  { id: "event", label: "Meetings and events" },
   { id: "product", label: "Product and billing" },
   { id: "warehouse", label: "Warehouses and databases" },
   { id: "api", label: "Anything else" },

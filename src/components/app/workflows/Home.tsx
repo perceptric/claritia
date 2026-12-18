@@ -4,29 +4,27 @@
 // folders on the left (Workflows for all of them, each folder with its count and menu, New folder), tabs for All,
 // Live, Scheduled, Paused and Drafts and a search over the table. Each row shows what starts it, its state, its
 // emails, how many went and the share opened and clicked, and when it last changed; its menu opens, renames,
-// duplicates, moves, tests, pauses, resumes or deletes it. Meeting workflows made for one meeting type sit under that
-// type's row, each with its switch; the three that carry the calendar invite are Always on. Picking rows shows Move,
+// duplicates, moves, tests, pauses, resumes or deletes it. Picking rows shows Move,
 // Duplicate, Pause and Delete. New workflow asks what starts it. A workflow opens in the editor at full width, a
 // one-time send on its own page. Addresses: /emails/automations (all), /emails/automations/folder/<id> (one folder;
 // "none" for no folder), /emails/automations/<id>.
 
 import { useCallback, useState } from "react";
-import { isRequiredFlow } from "@/lib/workflows/meetingFlows";
 import type { Trigger } from "@/lib/workflows/types";
-import { Bolt, CalendarIcon, ChevronRight, Code, Cursor, Folder, FolderPlus, FormIcon, ListIcon, Lock, Plus, Send, Signpost } from "../../Icons";
+import { Bolt, Code, Cursor, Folder, FolderPlus, FormIcon, ListIcon, Plus, Send, Signpost } from "../../Icons";
 import { AiMark } from "../Ai";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
 import { MoreMenu } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, Checkbox, Empty, ErrorNote, Loading, Page, postJson, Tabs, Td, Th, Toggle, useQuery, type Tone, type ViewProps } from "../ui";
-import { Modal } from "../meetings/parts";
-import { useToast } from "../routing/screenParts";
+import { Modal } from "../people";
+import { useToast } from "../useToast";
 import { CAMPAIGN_LABEL, CAMPAIGN_TONE } from "../emails/Campaigns";
 import { dayWords, ListBar, PickedBar, SearchBox } from "../emails/ListBar";
 import { loadWorkflow } from "./data";
 import { WorkflowEditor } from "./Editor";
-import { inTab, itemsOf, LIST_TABS, linesOf, loadList, loadStats, numbersOf, startsWords, TAB_LABEL, type FolderRow, type Item, type ListData, type ListTab, type Stats } from "./listData";
+import { inTab, itemsOf, LIST_TABS, loadList, loadStats, numbersOf, startsWords, TAB_LABEL, type FolderRow, type Item, type ListData, type ListTab, type Stats } from "./listData";
 import { NewWorkflowDialog } from "./NewWorkflow";
 import { isUuid } from "@/lib/uuid";
 import { errorText } from "@/lib/attempt";
@@ -42,7 +40,7 @@ const PER_MILLE = 1000;
 const TENTHS = 10;
 const STATS_STALE_MS = 60_000;
 const FLOW_STATUS: Record<string, [string, Tone]> = { live: ["Live", "green"], paused: ["Paused", "amber"], draft: ["Draft", "gray"] };
-const TRIGGER_ICON: Record<Trigger["kind"], IconT> = { form: FormIcon, not_booked: FormIcon, meeting: CalendarIcon, routed: Signpost, clicked: Cursor, list: ListIcon, product: Bolt, event: Code };
+const TRIGGER_ICON: Record<Trigger["kind"], IconT> = { form: FormIcon, routed: Signpost, clicked: Cursor, list: ListIcon, product: Bolt, event: Code };
 const n = (x: number) => x.toLocaleString("en-US");
 const plural = (k: number, one: string, many: string) => `${n(k)} ${k === 1 ? one : many}`;
 const rate = (part: number, whole: number) => `${Math.round((part / whole) * PER_MILLE) / TENTHS}%`;
@@ -93,10 +91,9 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   const [tab, setTab] = useState<ListTab>("all");
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  const [open, setOpen] = useState<Set<string>>(new Set());
   const [error, setError] = useState("");
   const toast = useToast();
-  const { folders, types } = data;
+  const { folders } = data;
   const items = itemsOf(data);
   const known = new Set(folders.map((f) => f.id));
   const folderOf = (it: Item) => (it.folder && known.has(it.folder) ? it.folder : NONE);
@@ -129,11 +126,10 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
     remove: (it: Item) => (it.kind === "send" ? sb.rpc("email_draft_delete", { p_ws: ws.id, p_id: it.id }) : sb.rpc("workflow_delete", { p_id: it.id })),
   };
   const can = {
-    duplicate: (it: Item) => it.kind === "send" || !it.meetingKind,
-    pause: (it: Item) => (it.kind === "send" ? ["scheduled", "sending", "testing"].includes(it.status) : it.status === "live" && !isRequiredFlow(it.meetingKind)),
+    duplicate: (it: Item) => Boolean(it.id),
+    pause: (it: Item) => (it.kind === "send" ? ["scheduled", "sending", "testing"].includes(it.status) : it.status === "live"),
     resume: (it: Item) => it.status === "paused",
-    // Meeting workflows are switched off, never deleted: setup would make a deleted one again.
-    remove: (it: Item) => (it.kind === "send" ? it.status === "draft" : !it.meetingKind),
+    remove: (it: Item) => it.kind !== "send" || it.status === "draft",
   };
 
   const rename = async (it: Item) => {
@@ -237,7 +233,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           drawing="workflow"
           mini="clock"
           title="Make your first workflow"
-          lead="Send an email once, or on its own when someone fills a form, books a meeting or joins a list."
+          lead="Send an email once, or on its own when someone fills a form or joins a list."
           action={
             <>
               {newButton}
@@ -265,22 +261,13 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
       else x.add(key);
       return x;
     });
-  const flip = (typeId: string) =>
-    setOpen((s) => {
-      const x = new Set(s);
-      if (x.has(typeId)) x.delete(typeId);
-      else x.add(typeId);
-      return x;
-    });
   const rail = railOf(items, folders);
   const go = (to: string) => (setPicked(new Set()), navigate("workflows", to ? `${FOLDER_PREFIX}${to}` : ALL));
 
-  const row = (it: Item, nested = false) => {
+  const row = (it: Item) => {
     const nums = numbersOf(it, stats);
     const [label, tone] = statusOf(it);
-    const required = isRequiredFlow(it.meetingKind);
     const Icon = it.trigger ? TRIGGER_ICON[it.trigger.kind] : Send;
-    const switchable = !!it.meetingKind && it.status !== "draft";
     return (
       <tr key={it.key} data-item={it.key} className="cursor-pointer hover:[&>td]:bg-paper" onClick={() => openItem(it)}>
         <Td>
@@ -289,7 +276,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           </span>
         </Td>
         <Td className="py-2 whitespace-normal">
-          <span className={`flex min-w-[200px] flex-wrap items-center gap-x-2 gap-y-0.5 ${nested ? "pl-7" : ""}`}>
+          <span className={`flex min-w-[200px] flex-wrap items-center gap-x-2 gap-y-0.5`}>
             <a
               href={it.kind === "send" ? `/emails/campaigns/${it.id}` : `/emails/automations/${it.id}`}
               onClick={(e) => {
@@ -301,11 +288,6 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
             >
               {it.name}
             </a>
-            {required ? (
-              <span className="inline-flex items-center gap-1 text-[12px] text-faint" title="Sends the calendar invite">
-                <Lock size={12} /> Always on
-              </span>
-            ) : null}
           </span>
         </Td>
         <Td className="whitespace-normal text-muted">
@@ -315,15 +297,9 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           </span>
         </Td>
         <Td>
-          {switchable ? (
-            <span onClick={(e) => e.stopPropagation()} className="inline-flex">
-              <Toggle on={it.status === "live"} disabled={required} label={`${it.name} on`} onChange={(on) => void act(() => rpcFor.pause(it, !on))} />
-            </span>
-          ) : (
-            <Badge tone={tone} dot>
-              {label}
-            </Badge>
-          )}
+          <Badge tone={tone} dot>
+            {label}
+          </Badge>
         </Td>
         <Td className="text-right text-muted tabular-nums">{it.emails ? n(it.emails) : null}</Td>
         <Td className="text-right tabular-nums">{nums && it.status !== "draft" ? n(nums.sent) : null}</Td>
@@ -337,42 +313,6 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         </Td>
       </tr>
     );
-  };
-
-  // A meeting type's row: its workflows, how many are on, and the rows under it when opened.
-  const typeRows = (t: { id: string; name: string }, list: Item[]) => {
-    const expanded = open.has(t.id) || !!term;
-    const on = list.filter((it) => it.status === "live").length;
-    const sent = list.reduce((sum, it) => sum + (numbersOf(it, stats)?.sent ?? 0), 0);
-    return [
-      <tr key={`t:${t.id}`} data-type={t.id} className="cursor-pointer hover:[&>td]:bg-paper" onClick={() => flip(t.id)}>
-        <Td>{null}</Td>
-        <Td className="py-2 whitespace-normal">
-          <span className="flex min-w-[200px] items-center gap-2">
-            <button type="button" aria-expanded={expanded} aria-label={`${expanded ? "Hide" : "Show"} ${t.name} workflows`} onClick={(e) => (e.stopPropagation(), flip(t.id))} className="press grid size-5 shrink-0 place-items-center rounded-sm text-muted hover:bg-hover hover:text-ink">
-              <ChevronRight size={14} className={`transition-transform duration-[160ms] ${expanded ? "rotate-90" : ""}`} />
-            </button>
-            <span className="font-medium break-words text-ink">{t.name}</span>
-          </span>
-        </Td>
-        <Td className="whitespace-normal text-muted">
-          <span className="flex min-w-[160px] items-center gap-2">
-            <CalendarIcon size={14} className="shrink-0 text-faint" />
-            {plural(list.length, "workflow", "workflows")}
-          </span>
-        </Td>
-        <Td className="text-muted tabular-nums">
-          {n(on)} of {n(list.length)} on
-        </Td>
-        <Td className="text-right text-muted tabular-nums">{n(list.reduce((sum, it) => sum + it.emails, 0))}</Td>
-        <Td className="text-right tabular-nums">{stats ? n(sent) : null}</Td>
-        <Td>{null}</Td>
-        <Td>{null}</Td>
-        <Td>{null}</Td>
-        <Td>{null}</Td>
-      </tr>,
-      ...(expanded ? list.map((it) => row(it, true)) : []),
-    ];
   };
 
   const table = (
@@ -396,7 +336,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
             </Th>
           </tr>
         </thead>
-        <tbody>{linesOf(shown, types).flatMap((l) => ("type" in l ? typeRows(l.type, l.items) : [row(l.item)]))}</tbody>
+        <tbody>{shown.map((it) => row(it))}</tbody>
       </table>
     </div>
   );

@@ -1,5 +1,4 @@
-// Builds <claritia-form> (src/lib/forms/element.ts) and <claritia-book> (src/lib/meetings/bookElement.ts) into one
-// script, .next/static/forms/v1.js, served at /forms/v1.js
+// Builds <claritia-form> (src/lib/forms/element.ts) and the embed API into one script, .next/static/forms/v1.js, served at /forms/v1.js
 // (src/app/forms/v1.js/route.ts). Runs after next build, which clears .next. `--dev` writes .forms/v1.js instead,
 // for next dev. Fails over 23 KB gzipped (20 KB until calc fields, richer rules and field numbers, docs/forms-plan.md).
 import { build } from "esbuild";
@@ -36,8 +35,7 @@ export async function buildForms(x1?: Uint8Array): Promise<Uint8Array> {
   const x = x1 ?? (await buildExtras());
   const res = await build({
     define: { __X1__: JSON.stringify(hashOf(x)) },
-    // One script for forms and booking (docs/meetings-scheduler.md 1.8).
-    stdin: { contents: 'import "./forms/element.ts";\nimport "./meetings/bookElement.ts";\nimport "./embed/api.ts";\n', resolveDir: join(root, "src", "lib"), sourcefile: "v1.ts", loader: "ts" },
+    stdin: { contents: 'import "./forms/element.ts";\nimport "./embed/api.ts";\n', resolveDir: join(root, "src", "lib"), sourcefile: "v1.ts", loader: "ts" },
     bundle: true,
     minify: true,
     format: "iife",

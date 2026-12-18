@@ -1,6 +1,6 @@
-// The code a form or a meeting goes on a website with (Share, docs/sharing-plan.md): one script tag, then the
-// <claritia-form> or <claritia-book> element in the mode picked. The element reads these attributes
-// (src/lib/forms/element.ts, src/lib/meetings/bookElement.ts). Runs in the browser and on the server.
+// The code a form goes on a website with (Share, docs/sharing-plan.md): one script tag, then the
+// <claritia-form> element in the mode picked. The element reads these attributes
+// (src/lib/forms/element.ts). Runs in the browser and on the server.
 
 export type FormMode = "inline" | "full" | "popup" | "slider" | "popover" | "sidetab" | "sticky";
 export type Opens = "click" | "10" | "30" | "exit";
@@ -31,9 +31,6 @@ export type FormEmbed = {
   /** In the page or full page: no background of its own, so the site's shows through. */
   clear?: boolean;
 };
-
-export type MeetingMode = "inline" | "button" | "link";
-export type MeetingEmbed = { mode: MeetingMode; text?: string; phoneFull?: boolean };
 
 /** Text safe inside a double-quoted attribute or between tags. */
 export const safe = (s: string, max = 60) =>
@@ -94,15 +91,6 @@ export function formEmbedCode(origin: string, formId: string, o: FormEmbed): str
     if (style) attrs.push(`style="${style}"`);
   }
   return `${scriptTag(origin)}\n<claritia-form ${attrs.join(" ")}></claritia-form>${button}`;
-}
-
-/** A meeting type's calendar: in the page, a floating button, or the site's own link or button. `type` is "<workspace>/<type>". */
-export function meetingEmbedCode(origin: string, type: string, o: MeetingEmbed): string {
-  const t = safe(type, 120);
-  const keep = o.phoneFull === false ? ` mobile="keep"` : "";
-  if (o.mode === "button") return `${scriptTag(origin)}\n<claritia-book type="${t}" mode="button" text="${safe(o.text || "Book a meeting")}"${keep}></claritia-book>`;
-  if (o.mode === "link") return `${scriptTag(origin)}\n<a href="#" data-claritia-book="${t}"${o.phoneFull === false ? ` data-mobile="keep"` : ""}>${safe(o.text || "Book a meeting")}</a>`;
-  return `${scriptTag(origin)}\n<claritia-book type="${t}"></claritia-book>`;
 }
 
 /** The site builders Share has steps for. */

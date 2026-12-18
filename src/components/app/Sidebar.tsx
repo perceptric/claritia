@@ -1,7 +1,7 @@
 "use client";
 
 // The side rail (docs/app-structure.md Part 1, docs/email-canvas-plan.md Part A): Create, Search, then Forms and each
-// page of Meetings and Emails from src/lib/nav.ts, each under a row that stays shut until clicked (folded to icons too, the
+// page of Social and Emails from src/lib/nav.ts, each under a row that stays shut until clicked (folded to icons too, the
 // row is one icon), and Settings at the very bottom above
 // the account row. Folded to icons, a thin line stands in for each label. Items can show a count. The
 // open item is a white chip on a ring shadow with a green icon. Folds to icons between 768 and 1,280 px, and on wider
@@ -21,25 +21,19 @@ import {
   CalendarIcon,
   Check,
   ChevronDown,
-  Clock,
   FileText,
   FormIcon,
-  Gear,
-  Grid,
-  Link,
   LogOut,
   Mail,
   Megaphone,
   Message,
   ListIcon,
   Inbox,
-  Monitor,
   Moon,
   Plus,
   Search,
   Send,
   Settings,
-  Signpost,
   Sun,
   Users,
 } from "../Icons";
@@ -61,21 +55,12 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   "social-inbox": <Inbox size={14} />,
   "social-analytics": <BarChart size={14} />,
   "social-accounts": <Users size={14} />,
-  meetings: <CalendarIcon size={14} />,
   objects: <Box size={14} />,
   workflows: <Branch size={14} />,
-  routing: <Signpost size={14} />,
   forms: <FormIcon size={14} />,
-  scheduling: <CalendarIcon size={14} />,
   emails: <Mail size={14} />,
   apps: <Plug size={14} />,
   settings: <Settings size={14} />,
-  "meetings-types": <Grid size={14} />,
-  "meetings-upcoming": <CalendarIcon size={14} />,
-  "meetings-availability": <Clock size={14} />,
-  "meetings-booking": <Monitor size={14} />,
-  "meetings-links": <Link size={14} />,
-  "meetings-settings": <Gear size={14} />,
   "emails-home": <Send size={14} />,
   "emails-automations": <Branch size={14} />,
   "emails-analytics": <BarChart size={14} />,
@@ -149,7 +134,7 @@ function usePeek(): [boolean, { onPointerEnter: (e: React.PointerEvent) => void;
 
 const SECTIONS_KEY = "claritia:nav-open";
 
-/** Which of Email and Scheduling are open (kept on this computer). Both start shut and open only when clicked, on the
+/** Which of Social and Emails are open (kept on this computer). Both start shut and open only when clicked, on the
  * open sidebar and the folded one alike. */
 function useSections(): [Partial<Record<NavSection, boolean>>, (s: NavSection) => void] {
   const [opened, setOpened] = useState<Partial<Record<NavSection, boolean>>>(() => {
@@ -178,7 +163,7 @@ export type SidebarProps = {
   id: string;
   navigate: (r: Route, id?: string, query?: string) => void;
   counts: Partial<Record<string, number>>;
-  /** A small amber dot when an item needs a step (a rep with no calendar, routing not live). */
+  /** A small amber dot when an item needs a step. */
   dots?: Partial<Record<string, boolean>>;
   wsName: string;
   /** Every workspace this person is in; more than one shows a switcher on the name. */
@@ -240,7 +225,7 @@ export function Sidebar(p: SidebarProps) {
       </button>
       <nav aria-label="Main" className="-mx-1 flex gap-1 overflow-x-auto px-1 md:mt-3 md:min-h-0 md:flex-1 md:flex-col md:gap-0.5 md:overflow-y-auto md:overflow-x-hidden">
         {NAV.filter((n) => !n.section || NAV.find((m) => m.section === n.section) === n).map((n) => {
-          // Chat, Audiences, Workflows, Forms, Landing pages, Ads and Settings are single items; Email and Scheduling
+          // Chat, Audiences, Workflows, Forms, Landing pages, Ads and Settings are single items; Social and Emails
           // open and fold. "Marketing" heads the main items on the open sidebar.
           const items = n.section ? NAV.filter((m) => m.section === n.section) : [n];
           const link = (m: NavItem) => <NavLink key={m.key} n={m} on={active?.key === m.key} count={p.counts[m.key]} dot={!!p.dots?.[m.key]} navigate={p.navigate} preload={p.onPreload} rail={rail} />;
@@ -275,7 +260,7 @@ export function Sidebar(p: SidebarProps) {
                 onClick={() => toggleSection(sec)}
                 className={`hidden h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] md:flex ${md("md:justify-center")} ${lit ? "bg-card font-medium text-ink shadow-chip" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
               >
-                <HueTile hue={hueOf({ key: sec, route: "emails", section: sec })}>{sec === "meetings" ? <CalendarIcon size={14} /> : sec === "social" ? <Message size={14} /> : <Mail size={14} />}</HueTile>
+                <HueTile hue={hueOf({ key: sec, route: "emails", section: sec })}>{sec === "social" ? <Message size={14} /> : <Mail size={14} />}</HueTile>
                 <span className={`whitespace-nowrap ${md("md:hidden")}`}>{SECTION_LABEL[sec]}</span>
                 <span aria-hidden="true" className={`ml-auto text-faint transition-transform duration-[150ms] ${md("md:hidden")} ${shut ? "-rotate-90" : ""}`}>
                   <ChevronDown size={13} />

@@ -37,7 +37,7 @@ export const SKILLS: Skill[] = [
     body: `Find the right people
 - list_audiences shows the lists and how many people are on each.
 - Prefer a list or segment the team already made. Name it in the campaign's audience.
-- For a send to people who did something (opened, booked, filled a form), say which ready-made view fits: Opened in 30 days, Never opened, Booked a meeting, Filled a form.
+- For a send to people who did something (opened, filled a form), say which ready-made view fits: Opened in 30 days, Never opened, Filled a form.
 - Never promise a number you haven't read. Say the count a tool gave you.
 - Remember a lasting fact about the audience with remember (kind audience), like "Customers list is paying teams only".`,
   },

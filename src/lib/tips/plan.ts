@@ -6,17 +6,16 @@
 // 1    form       no form yet
 // 2    share      a form, but no responses
 // 3    responses  a form got responses
-// 4    calendar   no calendar connected
 // 6    followup   a form, but no live workflow of the team's own and no campaign sent
 // 8    team       the only member, with no open invite
 // any  limit      on Free with 80% of the month's responses used, once a month
 // 14   help       on Free and not seen in the last 7 days
-// 21+  away       not seen for 14 days and responses or meetings came in since, at most once every 90 days
+// 21+  away       not seen for 14 days and responses came in since, at most once every 90 days
 //
 // At most one a day, only 9:00 to 18:00 in the workspace's time zone (the welcome goes out at any hour). Paying
 // workspaces only get the welcome and the setup emails (form to team).
 
-export const TIP_STEPS = ["welcome", "form", "share", "responses", "calendar", "followup", "team", "limit", "help", "away"] as const;
+export const TIP_STEPS = ["welcome", "form", "share", "responses", "followup", "team", "limit", "help", "away"] as const;
 export type TipStep = (typeof TIP_STEPS)[number];
 
 /** Steps that can go again: away every 90 days, limit once a month. The rest go once. */
@@ -31,8 +30,7 @@ export type TipState = {
   forms: number;
   /** Real responses: not spam, not a test. */
   responses: number;
-  calendars: number;
-  /** Live workflows of the team's own (not the meeting emails) plus campaigns scheduled or sent. */
+  /** Live workflows of the team's own plus campaigns scheduled or sent. */
   followups: number;
   members: number;
   /** Invites not yet used and not expired. */
@@ -42,7 +40,7 @@ export type TipState = {
   cap: number | null;
   /** Days since the person was last seen, or null when never recorded. */
   idleDays: number | null;
-  /** Responses and meetings booked since the person was last seen. */
+  /** Responses since the person was last seen. */
   newSinceSeen: number;
   /** The hour now in the workspace's time zone, 0 to 23. */
   localHour: number;
@@ -65,7 +63,6 @@ export function pickStep(s: TipState): TipStep | null {
   if (due("form") && s.forms === 0 && days >= 1 && days < 5) return "form";
   if (due("share") && s.forms > 0 && s.responses === 0 && days >= 2 && days < 6) return "share";
   if (due("responses") && s.responses > 0 && days >= 3 && days < 9) return "responses";
-  if (due("calendar") && s.calendars === 0 && days >= 4 && days < 9) return "calendar";
   if (due("followup") && s.forms > 0 && s.followups === 0 && days >= 6 && days < 11) return "followup";
   if (due("team") && s.members <= 1 && s.invites === 0 && days >= 8 && days < 13) return "team";
   if (s.paid) return null;

@@ -36,10 +36,10 @@ export type EmailChatCtx = {
   /** A screenshot of an email to build (Part 7.5): base64, checked by its bytes before it gets here. */
   image?: { type: "image/png" | "image/jpeg" | "image/gif" | "image/webp"; data: string };
   /**
-   * The workspace's live forms and bookable meetings, each with its public address, so a button can lead to one
+   * The workspace's live forms, each with its public address, so a button can lead to one
    * (docs/email-studio-plan.md Part 3). The model names them by id; the address comes from here, never from the model.
    */
-  links?: { forms: LinkTarget[]; meetings: LinkTarget[] };
+  links?: { forms: LinkTarget[] };
   /** On the canvas (docs/email-canvas-b5.md 2.3): what this turn may change, and the other emails in the same turn. */
   scope?: Scope;
   turnWith?: { name: string; subject: string }[];
@@ -51,7 +51,7 @@ export type Model = (params: { system: Anthropic.Beta.BetaTextBlockParam[]; tool
 const CONTENT = {
   type: "object",
   description:
-    "The block's content. heading: text, level (1-3). text: html (p, b, i, a href, ul, li only). button and meeting: label, url, align. image: src (https), alt, url, width. list: items, ordered. quote: text, cite. product: title, text, price, url, button. event: title, when, where, url, button. signature: name, title, company. footer: text, address. spacer: height.",
+    "The block's content. heading: text, level (1-3). text: html (p, b, i, a href, ul, li only). button: label, url, align. image: src (https), alt, url, width. list: items, ordered. quote: text, cite. product: title, text, price, url, button. event: title, when, where, url, button. signature: name, title, company. footer: text, address. spacer: height.",
 } as const;
 const STYLE_PROPS = "color, background-color, font-size, font-weight, line-height, letter-spacing, text-align, text-transform, padding-top/right/bottom/left, margin-top/bottom, border-top-width/style/color (and the other sides), border-*-radius, width, max-width, height";
 
@@ -102,11 +102,10 @@ list: heading (optional), items (2-6), ordered.
 button: label. The one main step.
 band: title, text, button (optional). A bold block in the brand's button color for the one thing that matters.
 stats: items, 2-3 of { number, label }.
-offer: title, text, button, meeting (true when the button books a time). A centered closing step on the brand's tint.
+offer: title, text, button. A centered closing step on the brand's tint.
 event: title, when, where, button.
 cards: heading (optional), items, 2-3 of { title, text, link (optional label) }.
 quote: text, cite.
-meeting: text (optional), label. A button to book a time.
 sign: text (optional closing line), name, title.`,
           items: { type: "object", properties: { kind: { type: "string", enum: [...PART_KINDS] } }, required: ["kind"] },
         },
@@ -116,8 +115,8 @@ sign: text (optional closing line), name, title.`,
   },
   {
     name: "link_to",
-    description: "Point a Button or Meeting link block at one of the workspace's forms or meetings, by its id from the lists. Use it for every form or booking link; never type those addresses.",
-    input_schema: { type: "object", properties: { block_id: { type: "string" }, kind: { type: "string", enum: ["form", "meeting"] }, id: { type: "string" } }, required: ["block_id", "kind", "id"] },
+    description: "Point a Button block at one of the workspace's forms, by its id from the list. Use it for every form link; never type those addresses.",
+    input_schema: { type: "object", properties: { block_id: { type: "string" }, kind: { type: "string", enum: ["form"] }, id: { type: "string" } }, required: ["block_id", "kind", "id"] },
   },
   { name: "set_subject", description: "Set the subject line and the preview text.", input_schema: { type: "object", properties: { subject: { type: "string" }, preheader: { type: "string" } } } },
   { name: "ask", description: "Ask the person one question with 2 to 4 choices, then stop.", input_schema: { type: "object", properties: { question: { type: "string" }, choices: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 4 } }, required: ["question", "choices"] } },
@@ -128,8 +127,8 @@ export const EMAIL_CHAT_SYSTEM = `You make and change marketing emails in Clarit
 How emails work here:
 - An email is sections (rows) of columns of blocks. Each block, section and column has an id.
 - Looks come from the brand's design system: variables (colors, fonts, sizes) and classes. Use variables ($id) and existing classes first. Use a raw color only when the person asks for that exact color, and pass raw: true.
-- To send people to one of the workspace's forms or to book a meeting, add a Button (or Meeting link) block and call link_to with the form's or meeting's id. Never write those addresses yourself.
-- To write a new email (an empty one, or when the person asks for one), call compose_email once with the whole email, then use link_to for buttons that go to a form or meeting. Write every word for this business and this reader, in the brand's voice. Pick a photo only when one in the photo list fits; leave it out otherwise.
+- To send people to one of the workspace's forms, add a Button block and call link_to with the form's id. Never write those addresses yourself.
+- To write a new email (an empty one, or when the person asks for one), call compose_email once with the whole email, then use link_to for buttons that go to a form. Write every word for this business and this reader, in the brand's voice. Pick a photo only when one in the photo list fits; leave it out otherwise.
 - A good email: one idea, a clear title, two or three short paragraphs or a short list, one main button. Add numbers, cards, a quote or a band only when the person gave you something real to put in them.
 - Every marketing email needs the Footer block. Merge tags look like {{first_name|there}} and always need a fallback after the bar.
 - Write plainly and briefly. Never invent facts, prices, numbers, quotes or customer names; leave a clear placeholder like "Your price" instead, and say so.
@@ -150,7 +149,6 @@ export function emailContext(ctx: EmailChatCtx, doc: EmailDoc, subject: string):
     classes.length ? `Email classes: ${classes.join(", ")}` : "",
     comps.length ? `Components:\n${comps.join("\n")}` : "",
     ctx.links?.forms.length ? `Forms (for link_to):\n${ctx.links.forms.map((f) => `${f.id}: ${f.name}`).join("\n")}` : "",
-    ctx.links?.meetings.length ? `Meetings (for link_to):\n${ctx.links.meetings.map((m) => `${m.id}: ${m.name}`).join("\n")}` : "",
     scopeContext(doc, ctx.scope, ctx.turnWith ?? []),
     `Photos (for compose_email): ${Object.entries(EMAIL_PHOTOS).map(([id, p]) => `${id} (${p.alt})`).join("; ")}`,
     `The email now:\n${JSON.stringify(doc)}`,
@@ -269,13 +267,11 @@ function applyTool(name: string, input: Record<string, unknown>, doc: EmailDoc, 
       const id = str(input.block_id) ?? "";
       const f = findEl(doc, id);
       if (!f?.block) return { error: `No block ${id}.` };
-      if (f.block.type !== "button" && f.block.type !== "meeting") return { error: "Only a Button or Meeting link block can link to a form or meeting." };
-      const kind = input.kind === "meeting" ? "meeting" : input.kind === "form" ? "form" : null;
-      if (!kind) return { error: "kind is form or meeting." };
-      const list = kind === "form" ? ctx.links?.forms : ctx.links?.meetings;
-      const target = list?.find((t) => t.id === input.id);
-      if (!target) return { error: `No ${kind} ${str(input.id) ?? ""}. Pick one from the list.` };
-      const label = f.block.label.trim() ? {} : { label: kind === "form" ? target.name : "Book a time" };
+      if (f.block.type !== "button" && f.block.type !== "meeting") return { error: "Only a Button block can link to a form." };
+      if (input.kind !== "form") return { error: "kind is form." };
+      const target = ctx.links?.forms.find((t) => t.id === input.id);
+      if (!target) return { error: `No form ${str(input.id) ?? ""}. Pick one from the list.` };
+      const label = f.block.label.trim() ? {} : { label: target.name };
       return { doc: updateBlock(doc, id, { url: target.url, ...label } as Partial<Block>), system, line: `Linked the button to ${target.name}` };
     }
     case "set_subject": {

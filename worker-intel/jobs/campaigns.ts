@@ -12,9 +12,9 @@
 import type pg from "pg";
 import { JobError, call, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { isUuid } from "../../src/lib/uuid.ts";
-import { mime } from "../../src/lib/meetings/emails.ts";
+import { mime } from "../../src/lib/email/mime.ts";
 import { alertEmail, dailyDue, digestsOf, lateAlerts, lateComment, LATE_PREFIX, TIA_NOTE_MAX, type AlertGroup, type LatePlan } from "../../src/lib/campaigns/project.ts";
-import type { Mailer } from "./meetings.ts";
+import type { Mailer } from "./mailer.ts";
 
 type Log = (msg: string, extra?: Record<string, unknown>) => void;
 type Fetch = typeof fetch;

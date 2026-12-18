@@ -10,7 +10,7 @@ const mono = Geist_Mono({ subsets: ["latin"], weight: ["400", "500"], display: "
 
 export const metadata: Metadata = {
   title: "Claritia",
-  description: "Forms, Meetings and Workflows: forms that turn visitors into leads, meetings that book them, and workflows that follow up.",
+  description: "Emails, Workflows and Forms: forms that turn visitors into leads, and emails and workflows that follow up.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

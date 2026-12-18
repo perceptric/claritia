@@ -5,6 +5,8 @@ import { isUuid } from "../uuid.ts";
 
 export const PLAN_STATUSES = ["planning", "running", "done"] as const;
 export const ITEM_KINDS = ["email", "social", "blog", "form", "page", "workflow", "meeting", "other"] as const;
+/** The kinds a new piece can be: "meeting" stays only on pieces saved before Scheduling was removed. */
+export const NEW_ITEM_KINDS = ITEM_KINDS.filter((k) => k !== "meeting");
 export const ITEM_APPS = ["claritia", "capybaroar", "arrowsterr"] as const;
 export const ITEM_STATUSES = ["idea", "draft", "ready", "scheduled", "live", "done", "failed"] as const;
 export const NOTE_KINDS = ["goal", "audience", "lesson", "fact"] as const;

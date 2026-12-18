@@ -311,14 +311,3 @@ test("response time: a rep who let the lead wait is skipped everywhere, and neve
   assert.ok(problems(m, { members: new Set([LEE, ANA, RAJ, SAM]) }).some((p) => p.where.kind === "sla"));
   assert.deepEqual(diffBodies(body(), { ...body(), sla: { on: true, minutes: 30, nudge: 10, next: "route", manager: null } }).at(-1), { sign: "~", text: "Follow-up time off → 30 minutes, then someone else, reminder at 10 minutes" });
 });
-
-test("/book: the email and type words, Slack's mailto wrapping, and the type picked by name", async () => {
-  const { parseBook, pickType } = await import("../src/lib/slack/book.ts");
-  assert.deepEqual(parseBook("<mailto:Dana@Acme.com|Dana@Acme.com> demo"), { email: "dana@acme.com", words: ["demo"] });
-  assert.deepEqual(parseBook("intro dana@acme.com"), { email: "dana@acme.com", words: ["intro"] });
-  assert.deepEqual(parseBook("  "), { email: null, words: [] });
-  const types = [{ name: "Demo call" }, { name: "Intro call" }];
-  assert.equal(pickType(types, [])?.name, "Demo call");
-  assert.equal(pickType(types, ["intro"])?.name, "Intro call");
-  assert.equal(pickType(types, ["pricing"]), null);
-});

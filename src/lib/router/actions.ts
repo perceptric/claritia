@@ -524,7 +524,7 @@ async function inBatches<T, R>(items: T[], size: number, fn: (x: T) => Promise<R
 }
 
 /** Held and Unassigned (docs/router-ux.md 4.9). */
-export async function heldAction(rpc: Rpc, db: Q, c: Caller, o: { op: string; contacts?: string[]; domain?: string; user?: string; moveMeetings?: boolean }) {
+export async function heldAction(rpc: Rpc, db: Q, c: Caller, o: { op: string; contacts?: string[]; domain?: string; user?: string }) {
   ownerOnly(c);
   const ids = [...new Set((o.contacts ?? []).filter((x) => typeof x === "string" && isUuid(x)))].slice(0, 1000);
   const stamp = Date.now();
@@ -594,19 +594,7 @@ export async function heldAction(rpc: Rpc, db: Q, c: Caller, o: { op: string; co
         return { data: ids.length, error: null };
       });
       if (r.error) throw new Error(`router_assign: ${r.error.message}`);
-      // "Move their upcoming meeting too?" (docs/scheduling-plan.md 12.6): only when the person said yes.
-      if (!o.moveMeetings) return { done: ids.length };
-      const { handOffMeetings } = await import("../meetings/team.ts");
-      const { liveBusyFor } = await import("../meetings/live.ts");
-      const liveBusy = liveBusyFor(rpc, c.ws);
-      let moved = 0;
-      let kept = 0;
-      for (const id of ids) {
-        const r = await handOffMeetings(rpc, { ws: c.ws, contact: id, user: o.user, liveBusy });
-        moved += r.moved;
-        kept += r.kept;
-      }
-      return { done: ids.length, moved, kept };
+      return { done: ids.length };
     }
   }
   throw new Refused(400, "Unknown action.");

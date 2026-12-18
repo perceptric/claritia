@@ -3,7 +3,8 @@
 // shape) and checkDoc (what's missing before a page can go live). The editor, Tia's routes and the public page at
 // /l/<slug> all read pages through here.
 
-/** Where a button goes: "" (nowhere yet), "#form" or "#booking" (the page's first form or booking block), or a web address. */
+/** Where a button goes: "" (nowhere yet), "#form" (the page's first form block), or a web address. A saved "#booking"
+ * (from before Scheduling was removed) reads as "". */
 export type Link = string;
 
 export type HeroBlock = { id: string; type: "hero"; heading: string; line: string; button: string; link: Link };
@@ -13,11 +14,10 @@ export type Point = { title: string; body: string };
 export type PointsBlock = { id: string; type: "points"; heading: string; points: Point[] };
 export type QuoteBlock = { id: string; type: "quote"; quote: string; name: string; role: string };
 export type FormBlock = { id: string; type: "form"; heading: string; line: string; formId: string };
-export type BookingBlock = { id: string; type: "booking"; heading: string; line: string; button: string; meetingTypeId: string };
 export type ButtonBlock = { id: string; type: "button"; label: string; link: Link };
 export type FooterBlock = { id: string; type: "footer"; text: string };
 
-export type Block = HeroBlock | TextBlock | PictureBlock | PointsBlock | QuoteBlock | FormBlock | BookingBlock | ButtonBlock | FooterBlock;
+export type Block = HeroBlock | TextBlock | PictureBlock | PointsBlock | QuoteBlock | FormBlock | ButtonBlock | FooterBlock;
 export type BlockType = Block["type"];
 export type BlockOf<K extends BlockType> = Extract<Block, { type: K }>;
 export type PageDoc = { v: 1; blocks: Block[] };
@@ -44,7 +44,6 @@ export const ABOUT_MAX = 500;
 export const ASK_MAX = 1000;
 
 export const LINK_FORM = "#form";
-export const LINK_BOOKING = "#booking";
 
 /** The blocks, in the order the add menu shows them. */
 export const BLOCK_KINDS: { type: BlockType; label: string }[] = [
@@ -54,7 +53,6 @@ export const BLOCK_KINDS: { type: BlockType; label: string }[] = [
   { type: "points", label: "Three points" },
   { type: "quote", label: "Quote" },
   { type: "form", label: "Form" },
-  { type: "booking", label: "Booking" },
   { type: "button", label: "Button" },
   { type: "footer", label: "Footer" },
 ];
@@ -88,10 +86,10 @@ export function cleanUrl(raw: unknown): string {
   }
 }
 
-/** A button's link: "", "#form", "#booking" or a web address. */
+/** A button's link: "", "#form" or a web address. */
 export function cleanLink(raw: unknown): Link {
   const s = str(raw, LINK_MAX).trim();
-  if (s === LINK_FORM || s === LINK_BOOKING) return s;
+  if (s === LINK_FORM) return s;
   return cleanUrl(s);
 }
 
@@ -110,7 +108,6 @@ const READERS: { [K in BlockType]: (r: Rec, id: string) => BlockOf<K> } = {
   points: (r, id) => ({ id, type: "points", heading: str(r.heading, SHORT_MAX), points: points(r.points) }),
   quote: (r, id) => ({ id, type: "quote", quote: str(r.quote, BODY_MAX), name: str(r.name, SHORT_MAX), role: str(r.role, SHORT_MAX) }),
   form: (r, id) => ({ id, type: "form", heading: str(r.heading, SHORT_MAX), line: str(r.line, LINE_MAX), formId: uuidOr(r.formId) }),
-  booking: (r, id) => ({ id, type: "booking", heading: str(r.heading, SHORT_MAX), line: str(r.line, LINE_MAX), button: str(r.button, SHORT_MAX), meetingTypeId: uuidOr(r.meetingTypeId) }),
   button: (r, id) => ({ id, type: "button", label: str(r.label, SHORT_MAX), link: cleanLink(r.link) }),
   footer: (r, id) => ({ id, type: "footer", text: str(r.text, LINE_MAX) }),
 };
@@ -120,7 +117,7 @@ const READERS: { [K in BlockType]: (r: Rec, id: string) => BlockOf<K> } = {
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const uuidOr = (v: unknown) => (typeof v === "string" && UUID.test(v.trim().toLowerCase()) ? v.trim().toLowerCase() : "");
 
-/** One block from anything: unknown types are dropped (null), fields are cut to their limits, bad links become "". */
+/** One block from anything: unknown types (and the old booking block) are dropped (null), fields are cut to their limits, bad links become "". */
 export function readBlock(raw: unknown): Block | null {
   const r = rec(raw);
   if (!isType(r.type)) return null;
@@ -155,7 +152,6 @@ const DEFAULTS: { [K in BlockType]: () => Omit<BlockOf<K>, "id"> } = {
   }),
   quote: () => ({ type: "quote", quote: "Add a short quote from a happy customer.", name: "Their name", role: "Their role" }),
   form: () => ({ type: "form", heading: "Get in touch", line: "", formId: "" }),
-  booking: () => ({ type: "booking", heading: "Book a time", line: "Pick a time that works for you.", button: "See times", meetingTypeId: "" }),
   button: () => ({ type: "button", label: "Learn more", link: "" }),
   footer: () => ({ type: "footer", text: "" }),
 };
@@ -190,10 +186,8 @@ export type Problem = { id: string; text: string };
 export function checkDoc(doc: PageDoc): Problem[] {
   if (doc.blocks.length === 0) return [{ id: "", text: "Add a block before you publish." }];
   const hasForm = doc.blocks.some((b) => b.type === "form");
-  const hasBooking = doc.blocks.some((b) => b.type === "booking");
   const linkProblem = (link: Link) => {
     if (link === LINK_FORM && !hasForm) return "This button goes to a form. Add a form block.";
-    if (link === LINK_BOOKING && !hasBooking) return "This button goes to a booking block. Add one.";
     return "";
   };
   const one = (b: Block): string => {
@@ -201,7 +195,6 @@ export function checkDoc(doc: PageDoc): Problem[] {
     if (b.type === "hero") return b.button.trim() ? linkProblem(b.link) : "";
     if (b.type === "picture") return b.url ? "" : "Add a picture or remove this block.";
     if (b.type === "form") return b.formId ? "" : "Pick a form for this block.";
-    if (b.type === "booking") return b.meetingTypeId ? "" : "Pick a meeting for this block.";
     if (b.type === "button") return b.label.trim() && b.link ? linkProblem(b.link) : "Add the button's words and where it goes.";
     if (b.type === "quote") return b.quote.trim() ? "" : "Add the quote.";
     return "";

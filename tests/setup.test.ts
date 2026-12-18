@@ -1,5 +1,5 @@
 // The guided setup after sign-up (src/lib/setup.ts). They prove: only a new workspace's owner sees it, a step in
-// progress comes back after the calendar sign-in, and "done" ends it for good; the team guessed from the email; the
+// progress comes back after a reload, and "done" ends it for good; the team guessed from the email; the
 // first forms point at real templates; invites are clean.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,20 +7,18 @@ import { cleanDomain, FIRST_FORMS, guessTeam, nextStep, parseInvites, SETUP_STEP
 import { PAGE_TOOLS } from "../src/lib/sources/details.ts";
 import { catOf } from "../src/lib/sources/appGroups.ts";
 import { templateById as formTemplate } from "../src/lib/forms/gallery/catalog.ts";
-import { templateById as meetingTemplate } from "../src/lib/meetings/templates.ts";
 
 test("only a new workspace's owner starts it, a step in progress comes back, and done ends it", () => {
   assert.equal(setupStep({ named: false, role: "owner", stored: null }), "team");
   assert.equal(setupStep({ named: false, role: "member", stored: null }), null);
   assert.equal(setupStep({ named: true, role: "owner", stored: null }), null);
   assert.equal(setupStep({ named: undefined, role: "owner", stored: null }), null);
-  // Back from Google Calendar: the workspace is named now, the step stays.
-  assert.equal(setupStep({ named: true, role: "owner", stored: "calendar" }), "calendar");
+  // The workspace is named now, the step stays.
+  assert.equal(setupStep({ named: true, role: "owner", stored: "tools" }), "tools");
   assert.equal(setupStep({ named: false, role: "owner", stored: "done" }), null);
   assert.equal(setupStep({ named: false, role: "owner", stored: "junk" }), "team");
-  assert.equal(nextStep("team"), "calendar");
-  assert.deepEqual(SETUP_STEPS, ["team", "calendar", "tools", "domain", "form", "invite"], "tools and domain come after the calendar (G1)");
-  assert.equal(nextStep("calendar"), "tools");
+  assert.equal(nextStep("team"), "tools");
+  assert.deepEqual(SETUP_STEPS, ["team", "tools", "domain", "form", "invite"], "tools and domain come after the team (G1)");
   assert.equal(nextStep("tools"), "domain");
   assert.equal(nextStep("domain"), "form");
   // A step in progress comes back after a reload.
@@ -37,14 +35,8 @@ test("a work email gives the team's name and site; free mail gives nothing", () 
   assert.deepEqual(guessTeam(""), { name: "", site: "" });
 });
 
-test("every first form is a real booking template with a real meeting template", () => {
-  for (const f of FIRST_FORMS) {
-    assert.ok(formTemplate(f.template), `form template ${f.template}`);
-    const m = meetingTemplate(f.meeting);
-    assert.ok(m, `meeting template ${f.meeting}`);
-    // One host: the free plan's single meeting type, booked by the form.
-    assert.equal(m.kind, "one", f.meeting);
-  }
+test("every first form is a real template", () => {
+  for (const f of FIRST_FORMS) assert.ok(formTemplate(f.template), `form template ${f.template}`);
 });
 
 test("invites are clean, once each, never your own", () => {

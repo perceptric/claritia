@@ -7,19 +7,18 @@ import { checkForm, type Form } from "../src/lib/forms/schema.ts";
 import { checkStudioPage, errorsIn, showIfRefs } from "../src/lib/studio/check.ts";
 import { cleanPage, pageForm } from "../src/lib/studio/page.ts";
 
-const M = [{ id: "11111111-1111-4111-8111-111111111111", name: "Intro call" }, { id: "22222222-2222-4222-8222-222222222222", name: "Enterprise" }];
 const GOOD = `<div class="page" id="page"><img data-cl-logo alt="Acme" class="logo"><form id="f">
 <section data-cl-step id="s1"><label for="em">Work email</label><input id="em" name="email" type="email" data-cl-save="email" required>
 <p>Team size</p><label class="choice"><input type="radio" name="size" value="small" required> 1 to 50</label><label class="choice"><input type="radio" name="size" value="big"> 51+</label>
 <div data-cl-show-if="size == 'big'"><label for="co">Company</label><input id="co" name="company"></div>
 <button type="button" data-cl-next>Next</button></section>
 <section data-cl-step id="s2"><label for="nt">Anything else?</label><textarea id="nt" name="notes"></textarea><button type="submit">Send</button></section>
-<section data-cl-thanks hidden><h2>Thanks</h2><div data-cl-book id="book"></div></section></form></div>`;
-const meeting = { kind: "meeting" as const, meeting: M[0]!.id, routes: [{ field: "size", value: "big", meeting: M[1]!.id }] };
-const codes = (html: string, after: Parameters<typeof checkStudioPage>[0]["after"] = meeting, meetings: typeof M | null = M) => checkStudioPage({ html, after, meetings }).map((i) => `${i.level}:${i.code}`);
+<section data-cl-thanks hidden><h2>Thanks</h2></section></form></div>`;
+const THANKS = { kind: "thanks" as const };
+const codes = (html: string, after: Parameters<typeof checkStudioPage>[0]["after"] = THANKS) => checkStudioPage({ html, after }).map((i) => `${i.level}:${i.code}`);
 
 test("a sound page has no errors", () => {
-  assert.deepEqual(errorsIn(checkStudioPage({ html: GOOD, after: meeting, meetings: M })), []);
+  assert.deepEqual(errorsIn(checkStudioPage({ html: GOOD, after: THANKS })), []);
 });
 
 test("contract: no send button, a stuck step, two inputs with one name, no thank-you", () => {
@@ -37,13 +36,9 @@ test("labels: a question with only a name is an error, a placeholder-only label 
   assert.equal(q.labelFrom, "label");
 });
 
-test("conditions and routes must point at real questions, answers and meetings", () => {
+test("conditions must point at real questions and answers", () => {
   assert.ok(codes(GOOD.replace("size == 'big'", "plan == 'pro'")).includes("error:show-if-gone"));
   assert.ok(codes(GOOD.replace("size == 'big'", "size == 'huge'")).includes("warning:show-if-value"));
-  assert.ok(codes(GOOD, { ...meeting, routes: [{ field: "size", value: "huge", meeting: M[1]!.id }] }).includes("error:route-value"));
-  assert.ok(codes(GOOD, { ...meeting, routes: [{ field: "plan", value: "x", meeting: M[1]!.id }] }).includes("error:route-gone"));
-  assert.ok(codes(GOOD, { ...meeting, meeting: "33333333-3333-4333-8333-333333333333" }).includes("error:meeting-gone"));
-  assert.ok(codes(GOOD, meeting, []).includes("error:no-meetings"));
   assert.ok(codes(GOOD, { kind: "page", url: "acme.com/thanks" }).includes("error:page-url"));
   assert.deepEqual(showIfRefs("size in ('a','b') and role != 'x' or notes filled"), [{ name: "size", values: ["a", "b"] }, { name: "role", values: ["x"] }, { name: "notes", values: [] }]);
 });
@@ -76,7 +71,7 @@ test("questions keep their field ids: data-cl-id first, then last time's id by n
 });
 
 test("a published studio form asks for consent by region and keeps its ids", () => {
-  const { form } = pageForm({ html: GOOD.replace('name="email"', 'name="email" data-cl-id="mail"'), css: "", brand: "", after: meeting, turnstile: true });
+  const { form } = pageForm({ html: GOOD.replace('name="email"', 'name="email" data-cl-id="mail"'), css: "", brand: "", after: THANKS, turnstile: true });
   const r = checkForm(form);
   assert.ok("form" in r, JSON.stringify("errors" in r ? r.errors : null));
   const f = (r as { form: Form }).form;
@@ -94,7 +89,7 @@ test("Claritia blocks publish as the form's own inputs: file, address, phone and
 <div data-cl-field="rating" data-cl-name="score" data-cl-label="How likely?" data-cl-scale="10" data-cl-style="numbers" id="score"></div>
 <label for="co">Company</label><select id="co" name="co" data-cl-save="company"><option>Acme</option><option>Other</option></select>
 <button type="submit">Send</button><section data-cl-thanks hidden>Thanks</section></form>`;
-  assert.deepEqual(errorsIn(checkStudioPage({ html: page, after: { kind: "thanks" }, meetings: null })), []);
+  assert.deepEqual(errorsIn(checkStudioPage({ html: page, after: { kind: "thanks" } })), []);
   const { form } = pageForm({ html: page, css: "", brand: "", after: { kind: "thanks" } });
   const r = checkForm(form);
   assert.ok("form" in r, JSON.stringify("errors" in r ? r.errors : null));
@@ -113,21 +108,7 @@ test("Claritia blocks publish as the form's own inputs: file, address, phone and
 
 test("a block needs a label, and a file box of the page's own is stopped", () => {
   const base = `<form><label for="em">Email</label><input id="em" name="email" type="email">BLOCK<button type="submit">Send</button><section data-cl-thanks hidden>t</section></form>`;
-  const run = (b: string) => checkStudioPage({ html: base.replace("BLOCK", b), after: { kind: "thanks" }, meetings: null }).map((i) => `${i.level}:${i.code}`);
+  const run = (b: string) => checkStudioPage({ html: base.replace("BLOCK", b), after: { kind: "thanks" } }).map((i) => `${i.level}:${i.code}`);
   assert.ok(run('<div data-cl-field="file" data-cl-name="cv"></div>').includes("error:no-label"));
   assert.ok(run('<label for="f">CV</label><input id="f" type="file" name="cv">').includes("error:file-input"));
-});
-
-test("an outside scheduler: its link publishes as the form's booking, and a bad link is stopped", () => {
-  const page = `<form><label for="em">Email</label><input id="em" name="email" type="email" required><button type="submit">Send</button><section data-cl-thanks hidden><div data-cl-book id="book"></div></section></form>`;
-  const good = { kind: "meeting" as const, tool: "calendly", link: "https://calendly.com/acme/demo" };
-  assert.deepEqual(errorsIn(checkStudioPage({ html: page, after: good, meetings: [] })), []);
-  const { form } = pageForm({ html: page, css: "", brand: "", after: good });
-  const r = checkForm(form);
-  assert.ok("form" in r, JSON.stringify("errors" in r ? r.errors : null));
-  const f = (r as { form: Form }).form;
-  assert.equal(f.after.schedule?.tool, "calendly");
-  assert.equal(f.after.schedule?.url, "https://calendly.com/acme/demo");
-  assert.equal(f.page!.after?.tool, "calendly");
-  assert.ok(checkStudioPage({ html: page, after: { ...good, link: "https://evil.example/x" }, meetings: [] }).some((i) => i.code === "scheduler-link" && i.level === "error"));
 });

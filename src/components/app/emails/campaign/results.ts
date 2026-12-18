@@ -35,15 +35,9 @@ export function statCells(c: Counts): StatCell[] {
     { label: "Opened", value: `${rate(c.opened, base)}%`, note: people(c.opened) },
     { label: "Clicked", value: `${rate(c.clicked, base)}%`, note: people(c.clicked) },
     { label: "Unsubscribed", value: `${rate(c.unsubscribed, base)}%`, note: people(c.unsubscribed) },
-    { label: "Booked", value: num(c.meetings), note: bookedNote(c) },
+    { label: "Filled a form", value: num(c.forms), note: "" },
   ];
   return cells;
-}
-
-/** Under Booked: the forms filled when there are any, else the word for the meetings. */
-function bookedNote(c: Counts) {
-  if (c.forms) return `${num(c.forms)} ${c.forms === 1 ? "form" : "forms"} filled`;
-  return c.meetings === 1 ? "meeting" : "meetings";
 }
 
 /** The hours that have happened: from the send to the present hour (at least the first hour), never past 48. */

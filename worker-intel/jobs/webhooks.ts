@@ -2,19 +2,19 @@
 // T4): one try of one webhook send. A try that can work later goes back to the jobs queue after 30 s, then 1, 2, 4,
 // 8, 16, 32 and 64 minutes (each ±15%), or after the endpoint's Retry-After; after the last one, or on an answer that
 // won't change, the send is marked failed with the reason and the first 2 KB of the answer, and shows in Webhooks.
-// meeting_webhook carries meeting, fill and routing sends; webhook_deliver the email, person and newsletter events of
-// 206 (bulk lane). A 410 Gone turns a person's endpoint off (206's webhook_done), and 20 failed sends in a row do too;
+// meeting_webhook (the old name stays on the queue) carries fill and routing sends; webhook_deliver the email, person
+// and newsletter events of 206 (bulk lane). Meeting events went with Scheduling: one still queued goes as it was saved. A 410 Gone turns a person's endpoint off (206's webhook_done), and 20 failed sends in a row do too;
 // either way the team gets an email (webhook_off_email). The hooks Zapier, Make and Activepieces made
 // (127_api_hooks.sql) are removed on a 410, as REST hooks ask. One endpoint gets 10 sends a second at most.
 
 import { outcomeOf } from "../../src/lib/email/provider.ts";
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
-import { firstBody, openEndpoint, retryDelayS, sendWebhook, type SendDeps, type Taken } from "../../src/lib/meetings/webhooks.ts";
-import { mime, validAddress } from "../../src/lib/meetings/emails.ts";
+import { openEndpoint, retryDelayS, sendWebhook, type SendDeps, type Taken } from "../../src/lib/webhooks/endpoints.ts";
+import { mime, validAddress } from "../../src/lib/email/mime.ts";
 import { fillHeld, fillHookBody, type HookFill } from "../../src/lib/hooks/api.ts";
 import { webhookOffEmail, type OffInfo } from "../../src/lib/webhooks/offEmail.ts";
 import { isUuid } from "../../src/lib/uuid.ts";
-import type { Mailer } from "./meetings.ts";
+import type { Mailer } from "./mailer.ts";
 
 export type WebhookDeps = SendDeps & { base: string; secret?: string; sleep?: (ms: number) => Promise<void>; rand?: () => number };
 
@@ -67,11 +67,11 @@ export async function webhookOnce(rpc: Rpc, d: WebhookDeps, id: string, last: bo
       await finish("failed", null, held);
       return {};
     }
-    // A fill hook carries data.fill in place of data.meeting; the send reads only its bytes.
+    // A fill hook carries data.fill; the send reads only its bytes.
     body = fillHookBody(fill!, t.body.workspace_id) as unknown as typeof body;
     await call(rpc, "webhook_freeze", { p_id: id, p_body: body });
   } else if (!t.frozen) {
-    body = firstBody(t, d.base, d.secret);
+    body = t.body;
     await call(rpc, "webhook_freeze", { p_id: id, p_body: body });
   }
   if (t.endpoint_id) await endpointTurn(t.endpoint_id, d);

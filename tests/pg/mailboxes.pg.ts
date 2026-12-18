@@ -7,7 +7,7 @@ import { after, before, test } from "node:test";
 import pg from "pg";
 import type { Job } from "../../src/lib/jobs.ts";
 import type { Outgoing } from "../../src/lib/email/provider.ts";
-import { sealToken } from "../../src/lib/meetings/providers/index.ts";
+import { seal } from "../../src/lib/seal.ts";
 import { send, type Sender } from "../../worker-intel/jobs/email.ts";
 import { pgRpc } from "../../worker-intel/rpc.ts";
 import { uuid7 } from "./ids.ts";
@@ -43,7 +43,7 @@ before(async () => {
   email = (await q(`insert into emails (workspace_id, name, kind, subject, html, text, marketing) values ($1, 'E', 'one_to_one', 'Hi', '<p>Hi</p>', 'Hi', false) returning id`, [ws]))[0].id;
 });
 
-const connect = () => q(`select mailbox_connect($1, $2, 'gmail', $3, $4) as id`, [ws, owner, `ada-${owner.slice(-6)}@acme.com`, sealToken({ access: "tok", refresh: "r1", expiresAt: Date.now() + 3600_000 })]).then((r) => r[0].id as string);
+const connect = () => q(`select mailbox_connect($1, $2, 'gmail', $3, $4) as id`, [ws, owner, `ada-${owner.slice(-6)}@acme.com`, seal(JSON.stringify({ access: "tok", refresh: "r1", expiresAt: Date.now() + 3600_000 }))]).then((r) => r[0].id as string);
 async function message(name: string, from: string | null = owner) {
   const c = (await q(`insert into contacts (workspace_id, email, email_clean) values ($1, $2, $2) returning id`, [ws, `${name}-${ws.slice(-6)}@lead.io`]))[0].id;
   return (await q(`insert into email_messages (workspace_id, email_id, contact_id, to_email, dedupe, sender_user) values ($1, $2, $3, $4, $5, $6) returning id`, [ws, email, c, `${name}-${ws.slice(-6)}@lead.io`, `t:${name}:${uuid7()}`, from]))[0].id as string;

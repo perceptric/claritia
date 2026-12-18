@@ -2,9 +2,9 @@
 // waits across a daylight saving change, goals, Try a contact), merge fields, the checks, the words, and templates.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { at } from "../src/lib/meetings/time.ts";
+import { at } from "../src/lib/time.ts";
 import { cleanBody, problems } from "../src/lib/workflows/check.ts";
-import { branchYes, fillMerge, goalMet, mergeGaps, splitSide, tracePath, waitUntil } from "../src/lib/workflows/engine.ts";
+import { branchYes, fillMerge, mergeGaps, splitSide, tracePath, waitUntil } from "../src/lib/workflows/engine.ts";
 import { diffWords, stepWords, triggerWords } from "../src/lib/workflows/explain.ts";
 import { valuesOf, webhookSecret, type Facts } from "../src/lib/workflows/facts.ts";
 import { TEMPLATES } from "../src/lib/workflows/templates.ts";
@@ -49,9 +49,9 @@ test("editing: insert, move, remove and copy leave the original as it was; a con
   assert.equal(find([c], "e2"), null, "nested steps get new ids too");
 });
 
-const f = (values: Record<string, unknown>, o: Partial<Parameters<typeof tracePath>[1]> = {}) => ({ values, lifecycle: null, outcome: null, booked: false, timezone: "America/New_York", ...o });
+const f = (values: Record<string, unknown>, o: Partial<Parameters<typeof tracePath>[1]> = {}) => ({ values, lifecycle: null, outcome: null, timezone: "America/New_York", ...o });
 
-test("Try a contact: branches by the contact's values, splits the same way every time, and stops at an exit or a goal", () => {
+test("Try a contact: branches by the contact's values, splits the same way every time, and stops at an exit", () => {
   const body: Body = { ...emptyBody(), steps: tree() };
   const vp = tracePath(body, f({ "contact.seniority": "VP" }), "run-1");
   assert.deepEqual(vp.lines.map((l) => `${l.step.id}${l.path ? `:${l.path}` : ""}`), ["e1", "br:yes", "e2", "e4"]);
@@ -60,8 +60,6 @@ test("Try a contact: branches by the contact's values, splits the same way every
   assert.deepEqual(tracePath(body, f({}), "run-1").lines.map((l) => l.path), tracePath(body, f({}), "run-1").lines.map((l) => l.path), "a run always splits the same way");
   const withExit: Body = { ...body, steps: [email("e1"), { id: "x", kind: "exit" }, email("e9")] };
   assert.deepEqual(tracePath(withExit, f({})).lines.map((l) => l.step.id), ["e1", "x"]);
-  const goal: Body = { ...body, goals: [{ kind: "meeting_booked" }] };
-  assert.equal(tracePath(goal, f({}, { booked: true })).goal?.kind, "meeting_booked");
   const only: Body = { ...body, only: { match: "all", conds: [{ field: "contact.email_class", op: "one_of", value: ["work"] }] } };
   assert.equal(tracePath(only, f({ "contact.email_class": "free" })).entered, false);
 });
@@ -85,9 +83,7 @@ test("a wait across the end of daylight saving lands on the right local hour; we
   assert.equal(waitUntil({ id: "w", kind: "wait", days: 2, hours: 3 }, 0, null), (2 * 24 + 3) * 3_600_000);
 });
 
-test("goals and branches read the contact as it is now", () => {
-  assert.equal(goalMet([{ kind: "meeting_booked" }], { booked: true, lifecycle: null, outcome: null })?.kind, "meeting_booked");
-  assert.equal(goalMet([{ kind: "meeting_booked" }], { booked: false, lifecycle: "customer", outcome: "Qualified" }), null);
+test("branches read the contact as it is now", () => {
   const br = find(tree(), "br")!.step as Extract<Step, { kind: "branch" }>;
   assert.equal(branchYes(br, { "contact.seniority": "C-level" }), true);
   assert.equal(branchYes({ ...br, conds: [] }, {}), false, "no conditions never matches");
@@ -124,7 +120,6 @@ test("a stored body is cleaned: unknown kinds dropped, numbers held to their lim
 
 test("the words: triggers, cards and Make live's list of changes", () => {
   assert.equal(triggerWords({ kind: "form", forms: ["f1"] }, { forms: { f1: "Demo request" } }), "When Demo request is sent");
-  assert.equal(triggerWords({ kind: "meeting", events: ["no_show"], types: [] }), "When a meeting is a no-show");
   assert.equal(stepWords(wait("w", 2)), "Wait 2 days");
   assert.equal(stepWords(newStep("route")), "Find the right person");
   const live: Body = { ...emptyBody(), steps: [email("e1"), wait("w1")] };
@@ -208,7 +203,7 @@ test("an email built with blocks: checked for words, links, images and its foote
   assert.equal(read.email.doc.sections[0]!.columns[0]!.blocks[0]!.html, "<p>ok</p>");
 });
 
-test("the starting set: Notification and Follow-up drafts for forms; the meeting emails are the meeting workflows", async () => {
+test("the starting set: Notification and Follow-up drafts for forms", async () => {
   const { STARTING, startingItems, templateByKey } = await import("../src/lib/workflows/templates.ts");
   assert.deepEqual(
     STARTING.map((x) => `${x.folder}: ${templateByKey(x.key)?.name}`),

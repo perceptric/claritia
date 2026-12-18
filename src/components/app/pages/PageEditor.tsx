@@ -8,7 +8,7 @@
 // the team's site, WordPress or Shopify, or an embed) and makes the page as it is now live there.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, CalendarIcon, Columns, Copy, Cursor, ExternalLink, Footer, FormIcon, ImageIcon, Layers, Plus, QuoteIcon, AlignLeft, Send, Trash, Undo } from "../../Icons";
+import { ArrowDown, ArrowUp, Columns, Copy, Cursor, ExternalLink, Footer, FormIcon, ImageIcon, Layers, Plus, QuoteIcon, AlignLeft, Send, Trash, Undo } from "../../Icons";
 import { AiAvatar, AiMark, Dots } from "../Ai";
 import { askConfirm } from "../Dialogs";
 import { CopyButton } from "../CopyButton";
@@ -16,7 +16,7 @@ import { Popover } from "../FilterBar";
 import { toast } from "../Toaster";
 import { Badge, Button, Empty, ErrorNote, errorText, Field, IconButton, Input, invalidate, Loading, Page, setLeaveGuard, useQuery, type ViewProps } from "../ui";
 import { BlockSettings } from "./BlockSettings";
-import { appHost, changePage, deletePage, fetchForms, fetchMeetings, fetchPage, formsKey, meetingsKey, pageKey, publicAddress, publishPage, savePage, type PageFull, type PageStatus, type Pickable } from "./data";
+import { appHost, changePage, deletePage, fetchForms, fetchPage, formsKey, pageKey, publicAddress, publishPage, savePage, type PageFull, type PageStatus, type Pickable } from "./data";
 import { PublishDialog } from "./PublishDialog";
 import type { Published } from "./sitesApi";
 import { anchorFor, anchorsOf, BlockView, type RenderCtx } from "./render";
@@ -35,7 +35,6 @@ const KIND_ICON: Record<BlockType, React.ReactNode> = {
   points: <Columns size={15} />,
   quote: <QuoteIcon size={15} />,
   form: <FormIcon size={15} />,
-  booking: <CalendarIcon size={15} />,
   button: <Cursor size={15} />,
   footer: <Footer size={15} />,
 };
@@ -257,7 +256,6 @@ function TiaBar({ busy, picked, say, onAsk, onUndo }: { busy: boolean; picked: B
 function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<PageFull>) => void }) {
   const { sb, session, ws, navigate, page, keep } = props;
   const forms = useQuery(formsKey(ws.id), () => fetchForms(sb, ws.id)).data ?? [];
-  const meetings = useQuery(meetingsKey(ws.id), () => fetchMeetings(sb, ws.id)).data ?? [];
 
   const [doc, setDoc] = useState<PageDoc>(() => readDoc(page.doc));
   const [name, setName] = useState(page.name);
@@ -362,8 +360,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
     const at = picked ? blocks.findIndex((b) => b.id === picked) + 1 : blocks.length;
     const b = newBlock(type);
     const form = type === "form" && forms.length === 1 ? { formId: forms[0].id } : {};
-    const meeting = type === "booking" && meetings.length === 1 ? { meetingTypeId: meetings[0].id } : {};
-    apply({ ...docRef.current, blocks: [...blocks.slice(0, at), { ...b, ...form, ...meeting } as Block, ...blocks.slice(at)] });
+    apply({ ...docRef.current, blocks: [...blocks.slice(0, at), { ...b, ...form } as Block, ...blocks.slice(at)] });
     setPicked(b.id);
   };
 
@@ -480,7 +477,6 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
     team: ws.name,
     year: new Date().getFullYear(),
     form: (b) => <FormStandIn form={forms.find((f) => f.id === b.formId)} />,
-    bookingHref: () => "",
   };
 
   return (
@@ -578,7 +574,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
         </div>
         <aside aria-label={pickedBlock ? "Block settings" : "Page settings"} className="max-h-[45%] min-w-0 shrink-0 overflow-auto border-t border-line bg-card lg:max-h-none lg:w-[320px] lg:border-t-0 lg:border-l">
           {pickedBlock ? (
-            <BlockSettings key={`${pickedBlock.id}:${rev}`} block={pickedBlock} patch={(change, field) => patch(pickedBlock.id, change, field)} forms={forms} meetings={meetings} session={session} ws={ws} navigate={navigate} />
+            <BlockSettings key={`${pickedBlock.id}:${rev}`} block={pickedBlock} patch={(change, field) => patch(pickedBlock.id, change, field)} forms={forms} session={session} ws={ws} navigate={navigate} />
           ) : (
             <PageSettings name={name} slug={slug} status={status} visits={page.visits} signups={page.signups} onName={rename} onSlug={changeSlug} onDelete={() => void remove()} />
           )}

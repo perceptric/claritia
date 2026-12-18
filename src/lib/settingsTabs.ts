@@ -1,10 +1,9 @@
-// Settings pages, grouped the way the Settings sidebar shows them (same layout as Arrowsterr). Calendar and Calendars
-// live in Meetings › Availability (src/lib/nav.ts forwards them); Integrations is the Apps page (docs/audienceful-gaps-plan.md
-// G2), and its old addresses open there; and meeting
-// webhooks are Settings › Webhooks (Meeting settings is gone). The CRM's pages (imports, sync log, data model), Visitors'
+// Settings pages, grouped the way the Settings sidebar shows them (same layout as Arrowsterr). Calendar, Calendars and
+// Payments went with Scheduling (src/lib/nav.ts forwards them); Integrations is the Apps page
+// (docs/audienceful-gaps-plan.md G2), and its old addresses open there. The CRM's pages (imports, sync log, data model), Visitors'
 // (sites, identity, account alerts) and Scoring's are gone; their old addresses open Workspace, the first page.
 
-export type SettingsTab = "sources" | "webhooks" | "sending" | "sender" | "team" | "calendars" | "workspace" | "payments" | "keys" | "profile" | "calendar" | "brand" | "link_domain" | "billing" | "fields" | "tags";
+export type SettingsTab = "sources" | "webhooks" | "sending" | "sender" | "team" | "workspace" | "keys" | "profile" | "brand" | "link_domain" | "billing" | "fields" | "tags";
 /** `line` sits under the page title: one short line, like Twenty. */
 export type SettingsGroup = { label: string; tabs: { id: SettingsTab; label: string; line: string }[] };
 
@@ -35,8 +34,8 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: "Brand",
     tabs: [
-      { id: "brand", label: "Brand", line: "Your logo, colors, fonts and voice, used by your forms, booking pages and emails" },
-      { id: "link_domain", label: "Link domain", line: "Your own address for forms and booking pages" },
+      { id: "brand", label: "Brand", line: "Your logo, colors, fonts and voice, used by your forms, pages and emails" },
+      { id: "link_domain", label: "Link domain", line: "Your own address for forms and pages" },
     ],
   },
   { label: "Billing", tabs: [{ id: "billing", label: "Billing", line: "Your plan and this month's use" }] },
@@ -44,7 +43,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     label: "Developers",
     tabs: [
       { id: "keys", label: "API keys", line: "Keys for your own code and the CLI" },
-      { id: "webhooks", label: "Webhooks", line: "Send each meeting to your own address" },
+      { id: "webhooks", label: "Webhooks", line: "Send people's changes to your own address" },
     ],
   },
   { label: "Account", tabs: [{ id: "profile", label: "Profile", line: "Your sign-in" }] },

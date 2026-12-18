@@ -138,7 +138,7 @@ export function FormHeader({
 }
 
 /**
- * The form check under the button: only what the owner decides (a question, a meeting, a translation), each with Open
+ * The form check under the button: only what the owner decides (a question, a link, a translation), each with Open
  * to the spot where it's fixed. Layout, contrast, fonts and taps are made right by code, so nothing here asks Tia.
  */
 export function FormCheck({ anchor, issues, onGo, onClose }: { anchor: HTMLElement | null; issues: StudioIssue[]; onGo: (where: string) => void; onClose: () => void }) {

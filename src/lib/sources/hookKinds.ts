@@ -3,7 +3,7 @@
 import { entryOf } from "./catalog.ts";
 
 /** The tool groups whose webhooks come in, and the ecommerce, sign-in and website tools (G3 to G5). */
-const HOOK_GROUPS = new Set(["form", "event", "api"]);
+const HOOK_GROUPS = new Set(["form", "api"]);
 export function takesHooks(kind: string) {
   const e = entryOf(kind);
   if (!e || e.guide) return false;

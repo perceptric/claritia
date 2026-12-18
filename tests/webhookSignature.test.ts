@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { retryDelayS, signature } from "../src/lib/meetings/webhooks.ts";
 import { SIGNATURE_NODE } from "../src/lib/webhooks/snippets.ts";
-import { EVENT_GROUPS, WEBHOOK_EVENTS, eventName } from "../src/lib/meetings/webhookEvents.ts";
+import { retryDelayS, signature } from "../src/lib/webhooks/endpoints.ts";
+import { EVENT_GROUPS, eventName, WEBHOOK_EVENTS } from "../src/lib/webhooks/events.ts";
 
 // The Node code shown in Settings › Webhooks and /docs/api is run here against a real signature (T4), so it works.
 type Verify = (body: string, header: string, secret: string) => boolean;
@@ -35,5 +35,5 @@ test("every event is in exactly one group, with a label", () => {
   const grouped = EVENT_GROUPS.flatMap((g) => [...g.events]);
   assert.deepEqual([...grouped].sort(), [...WEBHOOK_EVENTS].sort());
   assert.equal(new Set(grouped).size, grouped.length);
-  assert.equal(eventName("meeting.booked"), "Meetings: Booked");
+  assert.equal(eventName("person.created"), "People: Added");
 });

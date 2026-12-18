@@ -11,7 +11,7 @@ import type { Form } from "@/lib/forms/schema";
 import { formEmbedCode, overPage, pageHtmlCss, type FormEmbed, type FormMode, type Opens, type Plat } from "@/lib/share/embed";
 import { emailQuestionHtml, firstQuestion } from "@/lib/share/emailForm";
 import { viaLink } from "@/lib/share/channels";
-import { QrCode } from "../meetings/Share";
+import { QrCode } from "../QrCode";
 import { BuilderPick, CodeBox, EmbedSteps, SitePreview, useCopied } from "../SharePieces";
 import { SendEmail } from "./SendEmail";
 import { useLinkBase } from "../views/LinkDomainSettings";

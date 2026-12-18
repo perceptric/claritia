@@ -8,12 +8,11 @@ import { cleanBody } from "@/lib/workflows/check";
 import type { Names as WordNames } from "@/lib/workflows/explain";
 import type { Body } from "@/lib/workflows/types";
 import { cached, must } from "../ui";
-import { meetingTypes } from "../meetings/TypesList";
 import { workspacePeople } from "../shared";
 import { byId, type Names } from "./model";
 import { UserError } from "@/lib/errors";
 
-export type Workflow = { id: string; name: string; status: "draft" | "live" | "paused"; draft: unknown; draft_revision: number; live_version: number | null; updated_at: string; /** A meeting workflow (165). */ meeting_kind?: string | null };
+export type Workflow = { id: string; name: string; status: "draft" | "live" | "paused"; draft: unknown; draft_revision: number; live_version: number | null; updated_at: string; /** A meeting workflow (165): not shown since Scheduling was removed. */ meeting_kind?: string | null };
 export type Version = { version: number; note: string | null; published_at: string; published_by: string | null; body: unknown };
 export type Stats = { entered: number; active: number; steps: Record<string, number> };
 
@@ -23,9 +22,8 @@ export type Loaded = { wf: Workflow; draft: Body; live: Body | null; versions: V
 export const loadNames = (sb: SupabaseClient, ws: string): Promise<Names> => cached(`workflow_names:${ws}`, () => readNames(sb, ws));
 
 async function readNames(sb: SupabaseClient, ws: string): Promise<Names> {
-  const [forms, typeRows, people, profiles, chats, events, lists, apiEvents] = await Promise.all([
+  const [forms, people, profiles, chats, events, lists, apiEvents] = await Promise.all([
     sb.from("forms").select("id, name").eq("workspace_id", ws).order("name"),
-    meetingTypes(sb, ws),
     workspacePeople(sb, ws),
     sb.from("booking_profiles").select("user_id, name").eq("workspace_id", ws),
     sb.from("sources").select("id, name, kind, account").eq("workspace_id", ws).in("kind", ["teams", "discord"]).neq("status", "disconnected").order("created_at"),
@@ -35,11 +33,9 @@ async function readNames(sb: SupabaseClient, ws: string): Promise<Names> {
     // Before 206 there are none.
     sb.rpc("api_event_names", { p_ws: ws }),
   ]);
-  const types = { data: [...typeRows].sort((a, b) => a.name.localeCompare(b.name)).map((t) => ({ id: t.id, name: t.name })), error: null };
   const named = new Map(((profiles.data ?? []) as { user_id: string; name: string }[]).map((p) => [p.user_id, p.name]));
   return {
     forms: (must(forms) ?? []) as Names["forms"],
-    types: (must(types) ?? []) as Names["types"],
     members: people.map((p) => ({ id: p.id, email: p.email, name: named.get(p.id) || p.email.replace(/@.*/, "") })),
     events: ((events.data ?? []) as { id: string; name: string; kind: string }[]).map((c) => ({ id: c.id, kind: c.kind, name: c.name })),
     chats: ((chats.data ?? []) as { id: string; name: string; kind: string; account: string | null }[]).map((c) => ({ id: c.id, kind: c.kind, name: c.name })),
@@ -48,7 +44,7 @@ async function readNames(sb: SupabaseClient, ws: string): Promise<Names> {
   };
 }
 
-export const wordsOf = (n: Names): WordNames => ({ lists: byId(n.lists ?? []), forms: byId(n.forms), types: byId(n.types), people: { owner: "their owner", ...byId(n.members) }, chats: byId(n.chats ?? []), events: byId(n.events ?? []) });
+export const wordsOf = (n: Names): WordNames => ({ lists: byId(n.lists ?? []), forms: byId(n.forms), people: { owner: "their owner", ...byId(n.members) }, chats: byId(n.chats ?? []), events: byId(n.events ?? []) });
 
 /** A workflow with its versions, names and counts, all asked for at once. */
 export async function loadWorkflow(sb: SupabaseClient, ws: string, id: string): Promise<Loaded> {

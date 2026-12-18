@@ -6,11 +6,8 @@
 //   <script src="https://app.tryclaritia.com/forms/v1.js" async></script>
 //   <claritia-form form-id="…"></claritia-form>
 // Every label and answer is set as text, never as HTML. Choice lists are the component's own listbox, never <select>.
-// A form that books with Claritia calendar swaps to the inline calendar after the send (docs/meetings-scheduler.md
-// Part 2); a captured form opens it over the page, or on the thank-you page the team's form goes to.
 
 import { tokensCss } from "./brand.ts";
-import { byDay, dayText, localZone, sampleSlots, timeText, zoneName, zones, type Booked, type Booking } from "./calendar.ts";
 import { countryNames } from "./countries.ts";
 import { calcText } from "./formula.ts";
 import { cleanHtml } from "./html.ts";
@@ -18,7 +15,7 @@ import { allFields, isContent, nextStep, numOf, optionsFor, pickOutcome, product
 import { checkAnswers, OTHER, stepPath, type Answers } from "./values.ts";
 import { answerFrom } from "../share/emailForm.ts";
 import { VIA } from "../share/channels.ts";
-import { ACCESS_CSS, BADGE_CSS, badgeRow, CAL_CSS, consentSpot, pageValues, runPage, shownValues, showsByIf, zoneWords, type PageRun, type Vals } from "../studio/runtime.ts";
+import { ACCESS_CSS, BADGE_CSS, badgeRow, consentSpot, pageValues, runPage, shownValues, showsByIf, type PageRun, type Vals } from "../studio/runtime.ts";
 import type { XCtx } from "./extras.ts";
 import { isUuid } from "../uuid.ts";
 
@@ -53,7 +50,7 @@ const needsX = (f: Field, map?: string) =>
 
 /** regions: the region lists, sent with the form when a list follows a country field (src/lib/forms/regions.ts). */
 /** known: a personal link's person, for the contact questions the form asks (src/lib/share/known.ts). */
-type Loaded = { id: string; version: number; status: "live" | "paused"; closed?: string; body: Form; logo_url?: string | null; strict?: boolean; turnstile?: string; regions?: Record<string, string[]>; known?: Record<string, string>; calBrand?: boolean; badge?: "full" | "small" | "none"; map?: string; codes?: { email?: boolean; sms?: boolean } };
+type Loaded = { id: string; version: number; status: "live" | "paused"; closed?: string; body: Form; logo_url?: string | null; strict?: boolean; turnstile?: string; regions?: Record<string, string[]>; known?: Record<string, string>; badge?: "full" | "small" | "none"; map?: string; codes?: { email?: boolean; sms?: boolean } };
 
 /** A personal link's token, from the address (src/lib/share/personal.ts): the server says whether it's good. */
 const personalParam = (): string => {
@@ -183,17 +180,10 @@ textarea.in{min-height:calc(var(--clr-input-h)*2.4);padding:10px 12px;resize:ver
 .ok{--clr-ok:rgb(12 140 94);display:flex;width:36px;height:36px;margin-bottom:6px;align-items:center;justify-content:center;border-radius:50%;background:color-mix(in srgb,var(--clr-ok) 12%,var(--clr-bg))}
 .ok::after{content:"";width:12px;height:6px;border-left:2px solid var(--clr-ok);border-bottom:2px solid var(--clr-ok);transform:translateY(-2px) rotate(-45deg)}
 .cl{gap:14px}
-.hs{display:flex;align-items:center;gap:10px;font-weight:600}
-.av{width:36px;height:36px;border-radius:50%;object-fit:cover}
-.ps{display:flex;flex-wrap:wrap;gap:6px}
-.dy{flex-wrap:nowrap;overflow-x:auto;padding:2px}
 .pl{min-height:calc(var(--clr-input-h)*.8);padding:0 14px;border-radius:999px;border:var(--clr-border-w) solid var(--clr-border);background:var(--clr-input-bg);cursor:pointer;white-space:nowrap}
 .pl[aria-pressed=true]{background:var(--clr-accent);border-color:var(--clr-accent);color:var(--clr-btn-text)}
 .pl:focus-visible{outline:2px solid var(--clr-accent);outline-offset:2px}
 .pl:disabled{opacity:.6;cursor:default}
-.tm{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
-.tm .pl{border-radius:var(--clr-radius)}
-.tz{display:flex;flex-direction:column;gap:6px;max-width:320px}
 .hx{display:block;min-width:0}
 .hx img{max-width:100%;height:auto;display:block;border-radius:var(--clr-radius)}
 .hx h1,.hx h2,.hx h3{font-family:var(--clr-heading-font);line-height:1.15;margin:0 0 .4em}
@@ -430,40 +420,13 @@ function hiddenValues(form: Form, t: Touch): Record<string, string> {
   return out;
 }
 
-/** The booking calendar over the page, for captured forms (they have no screen of their own to show it in). */
-function bookingOverlay(url: string) {
-  const back = el("div", { style: "position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px" });
-  const box = el("div", { role: "dialog", "aria-modal": "true", "aria-label": "Book a meeting", style: "background:#fff;width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:8px;position:relative" });
-  const close = el("button", { type: "button", "aria-label": "Close", text: "×", style: "position:absolute;top:6px;right:10px;border:0;background:none;font:24px/1 sans-serif;cursor:pointer;color:#333" });
-  const done = () => {
-    back.remove();
-    document.removeEventListener("keydown", esc);
-  };
-  const esc = (e: KeyboardEvent) => e.key === "Escape" && done();
-  close.addEventListener("click", done);
-  back.addEventListener("click", (e) => e.target === back && done());
-  document.addEventListener("keydown", esc);
-  box.append(close, el("iframe", { src: url, title: "Book a meeting", style: "width:100%;min-height:680px;border:0;display:block" }));
-  back.append(box);
-  document.body.append(back);
-  close.focus();
-}
-
 type Values = (name: string) => unknown;
-/** What a send or a booking call answers. */
-type Answer = { schedule?: { url: string } | null; booking?: Booking; booked?: Booked; taken?: boolean; error?: string; expired?: boolean };
+/** What a send answers. */
+type Answer = { error?: string };
 
-/** Claritia calendar over the page: a <claritia-form> in booking mode, in the form's own look. */
-function calendarOver(data: Loaded, base: string, a: Answer) {
-  if (!a.booking && !a.booked) return;
-  const c = document.createElement("claritia-form") as ClaritiaForm;
-  c.setAttribute("popup", "");
-  c.setAttribute("host", base);
-  c.over(data, a);
-  document.body.append(c);
-}
-
-const PEND = "clr_book_pend";
+/** How long a Marketo follow-up page waits for our answer. */
+const MARKETO_WAIT_MS = 3000;
+const PEND = "clr_book_pend"; // the key sends in flight were kept under before scheduling was removed
 /** A captured send in flight: when the page moves on first, the next page (same site) sends it again, same key. */
 const pend = (v?: object) => {
   try {
@@ -471,7 +434,6 @@ const pend = (v?: object) => {
     else sessionStorage.removeItem(PEND);
   } catch {}
 };
-let addressDone = false;
 
 /**
  * Captured forms (docs/form-builder.md Part 9): the team's own form, read when it's sent. Only the fields mapped in
@@ -488,10 +450,6 @@ export function startCapture(formId: string, base: string) {
     .catch(() => null);
   const sentKeys = new Set<string>();
 
-  const show = (data: Loaded, j: Answer) => {
-    if (j.booking || j.booked) calendarOver(data, base, j);
-    else if (j.schedule && /^https:\/\//.test(j.schedule.url)) bookingOverlay(j.schedule.url);
-  };
   const post = async (url: string, body: string): Promise<{ res: Response; j: Answer } | null> => {
     try {
       const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body, credentials: "omit", keepalive: true });
@@ -501,16 +459,9 @@ export function startCapture(formId: string, base: string) {
     }
   };
 
-  // A thank-you page: the calendar opens from the token in the address, or from a send the last page didn't hear back.
+  // The next page: a send the last page didn't hear back is sent again, with the same key.
   void ready.then(async (data) => {
     if (!data) return;
-    const tok = /[#&?]clr_book=([^&#]+)/.exec(location.href)?.[1];
-    if (tok && !addressDone) {
-      addressDone = true;
-      const r = await post(`${base}/api/forms/book`, JSON.stringify({ token: decodeURIComponent(tok) }));
-      if (r?.res.ok) show(data, r.j);
-      return;
-    }
     let p: { url?: string; body?: string; form?: string; at?: number } | null = null;
     try {
       p = JSON.parse(sessionStorage.getItem(PEND) || "null");
@@ -518,13 +469,10 @@ export function startCapture(formId: string, base: string) {
     if (!p || p.form !== formId || !p.url || !p.body || Date.now() - (p.at ?? 0) > 600_000) return;
     pend();
     const r = await post(p.url, p.body);
-    if (r?.res.ok) {
-      writeQueue(readQueue().filter((x) => x.body !== p!.body));
-      show(data, r.j);
-    }
+    if (r?.res.ok) writeQueue(readQueue().filter((x) => x.body !== p!.body));
   });
 
-  const send = async (adapter: NonNullable<Form["capture"]>["adapter"], get: Values, el?: HTMLFormElement, quiet = false): Promise<Answer | null> => {
+  const send = async (adapter: NonNullable<Form["capture"]>["adapter"], get: Values, el?: HTMLFormElement): Promise<Answer | null> => {
     const data = await ready;
     const form = data?.body;
     const cap = form?.capture;
@@ -554,10 +502,7 @@ export function startCapture(formId: string, base: string) {
     const r = await post(url, body);
     // Kept when there was no answer (the page moving on cuts the request off), for the next page to send again.
     if (r) pend();
-    if (r?.res.ok) {
-      if (!quiet) show(data, r.j);
-      return r.j;
-    }
+    if (r?.res.ok) return r.j;
     if (r && r.res.status < 500 && r.res.status !== 408 && r.res.status !== 429) return null;
     writeQueue([...readQueue(), { url, body, key, at: Date.now(), tries: 1 }]);
     return null;
@@ -581,23 +526,22 @@ export function startCapture(formId: string, base: string) {
     const list = await hs?.getFormFromEvent?.(e)?.getFormFieldValues?.().catch(() => []);
     if (list?.length) void send("hubspot", byName(list));
   });
-  // Marketo: with a follow-up page, it opens once our answer is in (3 seconds at most), carrying the booking token so
-  // the calendar opens there; without one, the calendar opens over this page.
+  // Marketo: with a follow-up page, it opens once our answer is in (3 seconds at most).
   const tryMarketo = (n: number) => {
     const M = (window as unknown as { MktoForms2?: { whenReady: (cb: (f: { onSuccess: (cb: (values: Record<string, unknown>, follow?: string) => boolean | void) => void }) => void) => void } }).MktoForms2;
     if (!M) return void (n < 60 && setTimeout(() => tryMarketo(n + 1), 500));
     M.whenReady((f) =>
       f.onSuccess((values, follow) => {
-        const p = send("marketo", (name) => values[name], undefined, !!follow);
+        const p = send("marketo", (name) => values[name]);
         if (!follow) return;
         let gone = false;
-        const go = (t?: string) => {
+        const go = () => {
           if (gone) return;
           gone = true;
-          location.assign(t ? `${follow}${follow.includes("#") ? "&" : "#"}clr_book=${encodeURIComponent(t)}` : follow);
+          location.assign(follow);
         };
-        setTimeout(go, 3000);
-        void p.then((j) => go(j?.booking?.token));
+        setTimeout(go, MARKETO_WAIT_MS);
+        void p.then(go);
         return false;
       }),
     );
@@ -684,30 +628,14 @@ export class ClaritiaForm extends Base {
   }
   /** The builder's canvas: every field shows (logic and hidden ones too), so each can be picked. */
   private openList: string | null = null;
-  private schedule: { tool: string; url: string } | null = null;
   private filter = "";
   /** "Other" text by field id: undefined when Other isn't picked. */
   private other: Record<string, string | undefined> = {};
   /** The defaults put in, so the builder can swap one the visitor hasn't changed. */
   private defaults: Record<string, unknown> = {};
   private seed = (Math.random() * 2 ** 31) | 0;
-  // Claritia calendar after the send: the times, the booked meeting, the day picked, the visitor's zone, a line to say.
-  private bk: Booking | null = null;
-  /** The meeting's own booking page for this fill (/book/f/<token>), its frame, and whether it failed to load. */
-  private bkPage = "";
-  private bkFrame: HTMLElement | null = null;
-  private bkFall = false;
   /** The server saved the details and is still finishing (Routing hasn't committed an owner yet): its words. */
   private waiting = "";
-  private bkDone: Booked | null = null;
-  private bkDay = "";
-  private bkTz = localZone();
-  private bkMsg = "";
-  /** The page calendar: all of the day's times shown, and the time zone list open. */
-  private bkMore = false;
-  private bkZone = false;
-  private bkBusy = false;
-  private overPage = false;
   /** Field ids hidden as already known (none since fill before submit was removed). */
   private known = new Set<string>();
   /** Past the cover screen; the step last drawn (a new one slides in); the server's result after the send. */
@@ -781,7 +709,7 @@ export class ClaritiaForm extends Base {
   }
 
   /** Settings › Tracking: the event goes to the team's tags (src/lib/forms/track.ts, in x1.js). */
-  private trk(n: "view" | "start" | "submit" | "booked", submissionId?: string | null) {
+  private trk(n: "view" | "start" | "submit", submissionId?: string | null) {
     const d = this.data,
       t = d?.body.track;
     if (!t || this.quiet || d.status !== "live") return;
@@ -812,7 +740,6 @@ export class ClaritiaForm extends Base {
   set preview(p: { form: Form; logo?: string | null; step?: number; done?: boolean; regions?: Record<string, string[]>; answers?: Record<string, unknown> }) {
     this.isPreview = true;
     const fresh = !this.data || this.done !== !!p.done;
-    if (fresh || p.form.after.schedule?.tool !== "claritia") this.bk = this.bkDone = null;
     this.data = { id: "preview", version: 0, status: "live", body: p.form, logo_url: p.logo ?? null, strict: true, regions: p.regions };
     this.step = Math.min(p.step ?? this.step, p.form.steps.length - 1);
     this.done = !!p.done;
@@ -824,16 +751,6 @@ export class ClaritiaForm extends Base {
       this.covered = true;
     }
     this.render();
-  }
-
-  /** Captured forms: the calendar alone, over the page (calendarOver). */
-  over(data: Loaded, a: Answer) {
-    this.data = data;
-    this.done = this.opened = this.overPage = true;
-    this.bk = a.booking ?? null;
-    this.bkDone = a.booked ?? null;
-    this.render();
-    queueMicrotask(() => this.toggle(true));
   }
 
   private get base() {
@@ -969,7 +886,7 @@ export class ClaritiaForm extends Base {
   }
 
   // A studio page (docs/forms-chat-plan.md): the page's own HTML in the brand's CSS, drawn once and kept, so answers
-  // stay put while the send and the booking draw again. The answers go by field id through the usual send.
+  // stay put while the send draws again. The answers go by field id through the usual send.
   private pg: { wrap: HTMLElement; run: PageRun; blocks: { holder: HTMLElement; f: Field }[] } | null = null;
   /** The page's language on screen: the visitor's own when the form has it, else the page's. */
   private pgLang = "";
@@ -977,7 +894,7 @@ export class ClaritiaForm extends Base {
     const p = form.page!;
     if (!this.pg) {
       this.setAttribute("data-page", "");
-      const css = `${p.brand}\n${p.css}\n${CAL_CSS}.cl-root [data-cl-book] .f,.cl-root [data-cl-thanks] .f{background:transparent;max-width:none;padding:0}`.replace(/@import\s+url\(\s*["']?([^"')]+)["']?\s*\)[^;\n]*;?|@import\s+["']([^"']+)["'][^;\n]*;?/gi, (_m, a?: string, b?: string) => (addFont((a || b || "").trim()), ""));
+      const css = `${p.brand}\n${p.css}\n.cl-root [data-cl-book] .f,.cl-root [data-cl-thanks] .f{background:transparent;max-width:none;padding:0}`.replace(/@import\s+url\(\s*["']?([^"')]+)["']?\s*\)[^;\n]*;?|@import\s+["']([^"']+)["'][^;\n]*;?/gi, (_m, a?: string, b?: string) => (addFont((a || b || "").trim()), ""));
       // The visitor's language, when the form has it (docs/studio-v2-plan.md 6.4).
       const langs = [p.lang || "", ...Object.keys(p.langs ?? {})].filter(Boolean);
       if (!this.pgLang) this.pgLang = (typeof navigator !== "undefined" ? navigator.languages ?? [] : []).map((l) => langs.find((x) => x === l || x.slice(0, 2) === l.slice(0, 2))).find(Boolean) ?? langs[0] ?? "";
@@ -1116,23 +1033,19 @@ export class ClaritiaForm extends Base {
     if (Object.keys(this.errors).length) run.errors(Object.fromEntries(Object.entries(this.errors).filter(([id]) => names[id]).map(([id, m]) => [names[id]!, m])));
     if (!this.done) return;
     run.done();
-    // A meeting to book, a page to open, a payment or a wait: the form's own end, in the page's booking spot.
-    if (this.bk || this.bkDone || this.waiting || this.schedule || this.pay || form.after.end.kind === "redirect") {
+    // A page to open, a payment or a wait: the form's own end, under the page's thank-you.
+    if (this.waiting || this.pay || form.after.end.kind === "redirect") {
       const spot = wrap.querySelector<HTMLElement>("[data-cl-book]") ?? wrap.querySelector<HTMLElement>("[data-cl-thanks]") ?? wrap;
       spot.hidden = false;
       const end = this.endScreen(form);
-      // The page's own thank-you already says it: no second heading over an outside scheduler.
-      if (end.querySelector("iframe")) end.querySelector(":scope > .h")?.remove();
-      // Claritia's calendar in the brand's own classes, so it matches the page around it.
-      // On Free, the plain calendar keeps Claritia's own look.
-      const wear = (q: string, c: (x: Element) => string) => end.querySelectorAll(q).forEach((x) => { if (!x.closest(".cl-plain")) x.classList.add(c(x)); });
+      // The end in the brand's own classes, so it matches the page around it.
+      const wear = (q: string, c: (x: Element) => string) => end.querySelectorAll(q).forEach((x) => x.classList.add(c(x)));
       wear(".h", () => "heading");
       wear(".i", () => "text");
       wear(".lb", () => "label");
       wear(".in", () => "field");
       wear(".bt", () => "btn");
       wear(".pl", (x) => (x.getAttribute("aria-pressed") === "true" ? "btn" : "btn-secondary"));
-      // The booking page's frame stays where it is: moving it would load it again.
       if (end.parentNode !== spot) spot.replaceChildren(end);
     }
   }
@@ -1405,7 +1318,7 @@ export class ClaritiaForm extends Base {
     const email = emailField && typeof this.answers[emailField.id] === "string" ? (this.answers[emailField.id] as string) : null;
     const end = d.body.after.end;
     if (embedFrame()) {
-      const redirect = end.kind === "redirect" && !this.schedule && safeUrl(end.url) ? end.url : null;
+      const redirect = end.kind === "redirect" && safeUrl(end.url) ? end.url : null;
       try {
         window.parent.postMessage({ type: "claritia-form-done", id: d.id, email, redirect }, "*");
       } catch {}
@@ -1434,7 +1347,7 @@ export class ClaritiaForm extends Base {
   private opened = false;
 
   // The developer kit (docs/embed.md): window.Claritia calls these, and each step of the visit is an event on the
-  // element (claritia:ready, :step, :open, :close, :submitted, :booked) that bubbles out of the shadow root.
+  // element (claritia:ready, :step, :open, :close, :submitted) that bubbles out of the shadow root.
   private emit(name: string, detail: Record<string, unknown>) {
     this.dispatchEvent(new CustomEvent(`claritia:${name}`, { bubbles: true, composed: true, detail: { formId: this.getAttribute("form-id"), ...detail } }));
   }
@@ -1514,7 +1427,6 @@ export class ClaritiaForm extends Base {
   /** What had focus when it opened (the site's button), to go back to on close. */
   private opener: HTMLElement | null = null;
   private toggle(open: boolean) {
-    if (!open && this.overPage) return this.remove();
     if (open && !this.opened) this.opener = document.activeElement instanceof HTMLElement && document.activeElement !== this ? document.activeElement : null;
     if (open !== this.opened) this.emit(open ? "open" : "close", {});
     this.opened = open;
@@ -2224,22 +2136,7 @@ export class ClaritiaForm extends Base {
   }
 
   private endScreen(form: Form): HTMLElement {
-    // Claritia calendar: the times in place of the form. In the builder, sample times and no network.
-    if (this.quiet && form.after.schedule?.tool === "claritia" && !this.bk) this.bk = { token: "", slots: sampleSlots(Date.now()), lengths: [30], length: 30 };
-    if (this.bkDone) return this.booked();
-    if (this.bk && this.bkPage && !this.bkFall) return this.bookFrame();
-    if (this.bk) return this.calendar(form, this.bk);
     if (this.waiting) return el("div", { class: "f dn", role: "status", "aria-live": "polite" }, el("p", { class: "i", text: this.waiting }));
-    // A meeting to book: the scheduler opens in the form, with the lead filled in. In the builder, its link stands in.
-    const book = this.schedule ?? (this.isPreview && form.after.schedule?.url ? { tool: form.after.schedule.tool, url: form.after.schedule.url } : null);
-    if (book && (!this.isPreview || safeUrl(book.url))) {
-      return el(
-        "div",
-        { class: "f dn", role: "status" },
-        el("h2", { class: "h", text: form.after.schedule?.heading || "Pick a time" }),
-        el("iframe", { src: book.url, title: "Book a meeting", style: "width:100%;min-height:680px;border:0", loading: "lazy", allow: "payment" }),
-      );
-    }
     if (this.paid) return el("div", { class: "f dn", role: "status" }, el("span", { class: "ok", "aria-hidden": "true" }), el("h2", { class: "h", text: "Payment received" }), el("p", { class: "i", text: "Thank you. A receipt is on its way." }));
     if (this.pay?.url && /^https:\/\/checkout\.stripe\.com\//.test(this.pay.url)) {
       // Checkout opens on the page; in the embed's frame, in a new tab.
@@ -2265,236 +2162,6 @@ export class ClaritiaForm extends Base {
     );
     queueMicrotask(() => box.focus());
     return box;
-  }
-
-  // Booking ------------------------------------------------------------------------------------------------
-
-  /**
-   * The meeting's own booking page in a frame that grows with it (docs/ending-plan.md Part 4). It books with the same
-   * token as the form's calendar; when the page says nothing within 10 seconds, the form's own calendar shows.
-   */
-  private bookFrame(): HTMLElement {
-    if (this.bkFrame) return this.bkFrame;
-    const src = this.bkPage;
-    const f = el("iframe", { src: `${src}?embed=1`, title: "Book a meeting", style: "display:block;width:100%;height:640px;border:0" }) as HTMLIFrameElement;
-    let heard = false;
-    const on = (e: MessageEvent) => {
-      const d = e.data;
-      const o = new URL(src).origin;
-      if (e.source !== f.contentWindow || (e.origin !== o && e.origin !== o.replace("://", "://app.")) || d?.claritia !== true) return;
-      if (d.type === "book:height" && typeof d.height === "number") {
-        heard = true;
-        f.style.height = `${Math.max(320, Math.min(2400, Math.round(d.height)))}px`;
-      }
-      if (d.type === "book:booked" && typeof d.start === "number") {
-        this.emit("booked", { start: d.start, end: d.end });
-        this.trk("booked", this.sid);
-      }
-    };
-    addEventListener("message", on);
-    setTimeout(() => {
-      if (heard) return;
-      removeEventListener("message", on);
-      this.bkFall = true;
-      this.bkFrame = null;
-      this.render();
-    }, 10_000);
-    return (this.bkFrame = el("div", { class: "f dn" }, f));
-  }
-
-  /** The host's photo and name, when known. */
-  private hostRow(h?: Booking["host"]) {
-    return h ? el("div", { class: "hs" }, h.photo ? el("img", { class: "av", src: h.photo, alt: "" }) : null, el("span", { text: h.name })) : null;
-  }
-
-  /** The inline calendar: lengths, the visitor's zone, days and times. One click on a time books it. */
-  private calendar(form: Form, b: Booking): HTMLElement {
-    if (this.pg) return this.pageCalendar(b);
-    const tz = this.bkTz;
-    const days = byDay(b.slots, tz);
-    const day = days.find((d) => d.day === this.bkDay) ?? days[0];
-    this.bkDay = day?.day ?? "";
-    const pill = (id: string, text: string, on: boolean, click: () => void, label?: string) => {
-      const x = el("button", { type: "button", id: `clr-${id}`, class: "pl", "aria-pressed": on ? "true" : "false", disabled: this.bkBusy, "aria-label": label, text });
-      x.addEventListener("click", click);
-      return x;
-    };
-    // "Thanks, Maya. Pick a time with Dan." when the lead and their rep are known (docs/inbound.md).
-    const first = allFields(form).find((f) => f.key === "first_name");
-    const name = first && typeof this.answers[first.id] === "string" ? String(this.answers[first.id]).trim().split(/\s+/)[0] : "";
-    const rep = b.host?.name.trim().split(/\s+/)[0];
-    const heading = `${name ? `Thanks, ${name.slice(0, 40)}. ` : ""}${form.after.schedule?.heading || "Pick a time"}${rep ? ` with ${rep}` : ""}`;
-    const box = el("div", { class: "f dn cl" }, el("span", { class: "ok", "aria-hidden": "true" }), el("h2", { class: "h", tabindex: "-1", text: name || rep ? `${heading}.` : heading }), this.hostRow(b.host));
-    if (b.lengths.length > 1)
-      box.append(el("div", { class: "ps", role: "group", "aria-label": "Length" }, ...b.lengths.map((n) => pill(`l${n}`, `${n} min`, n === b.length, () => void this.times(n)))));
-    // The zone: the component's own listbox, so it works like every other list on the form.
-    const TZ = "_tz";
-    this.answers[TZ] = tz;
-    const zf = { id: TZ, key: TZ, type: "dropdown", label: "Time zone", required: false, options: zones(localZone()).map((z) => ({ value: z, label: zoneName(z) })) } as unknown as Field;
-    box.append(
-      el("div", { class: "tz" }, el("label", { class: "lb", for: `clr-${TZ}`, text: "Time zone" }), this.listbox(zf, { id: `clr-${TZ}` }, (v) => {
-        if (typeof v === "string" && v) this.bkTz = v;
-        this.later();
-      }, false)),
-    );
-    if (this.bkMsg) box.append(el("p", { class: "al", role: "alert", text: this.bkMsg }));
-    if (!day) {
-      box.append(el("p", { class: "i", text: "No open times right now." }));
-      return box;
-    }
-    box.append(el("div", { class: "ps dy", role: "group", "aria-label": "Day" }, ...days.map((d) => pill(`d${d.day}`, dayText(d.starts[0]!, tz), d === day, () => ((this.bkDay = d.day), this.later())))));
-    const label = `Times on ${dayText(day.starts[0]!, tz)}`;
-    box.append(el("div", { class: "tm", role: "group", "aria-label": label }, ...day.starts.map((t) => pill(`t${t}`, timeText(t, tz), false, () => void this.pick(t), `Book ${timeText(t, tz)}, ${dayText(t, tz)}`))));
-    return box;
-  }
-
-  /** The meeting booked, in place of the calendar. */
-  /**
-   * The calendar inside a studio page: the page's own thank-you already says thanks, so this is only the host, the
-   * days, the times and the zone, in the brand's buttons (CAL_CSS sizes them).
-   */
-  private pageCalendar(b: Booking): HTMLElement {
-    const tz = this.bkTz;
-    const days = byDay(b.slots, tz);
-    const day = days.find((d) => d.day === this.bkDay) ?? days[0];
-    this.bkDay = day?.day ?? "";
-    const brand = this.calBrand();
-    const box = el("div", { class: brand ? "cl-cal" : "cl-cal cl-plain" });
-    const btn = (on: boolean, attrs: Record<string, string | undefined>, ...kids: (Node | string)[]) => {
-      const x = el("button", { type: "button", class: brand ? (on ? "btn" : "btn-secondary") : "", "aria-pressed": on ? "true" : "false", disabled: this.bkBusy, ...attrs }, ...kids);
-      return x;
-    };
-    if (b.host) box.append(el("div", { class: "cl-host" }, b.host.photo ? el("img", { src: b.host.photo, alt: "" }) : null, el("div", {}, el("b", { text: b.host.name }), el("small", { text: `${b.length} min` }))));
-    else box.append(el("div", { class: "cl-host" }, el("div", {}, el("small", { text: `${b.length} min` }))));
-    if (b.lengths.length > 1) {
-      const row = el("div", { class: "cl-days", role: "group", "aria-label": "Length" });
-      for (const n of b.lengths) {
-        const x = btn(n === b.length, { id: `clr-l${n}` }, el("strong", { text: `${n} min` }));
-        x.addEventListener("click", () => void this.times(n));
-        row.append(x);
-      }
-      box.append(row);
-    }
-    if (this.bkMsg) box.append(el("p", { class: "al", role: "alert", text: this.bkMsg }));
-    if (!day) {
-      box.append(el("p", { class: "text", text: "No open times right now." }));
-    } else {
-      const dRow = el("div", { class: "cl-days", role: "group", "aria-label": "Day" });
-      for (const d of days) {
-        const first = d.starts[0]!;
-        const x = btn(d === day, { id: `clr-d${d.day}`, "aria-label": dayText(first, tz) }, el("small", { text: new Intl.DateTimeFormat(undefined, { weekday: "short", timeZone: tz }).format(first) }), el("strong", { text: new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: tz }).format(first) }));
-        x.addEventListener("click", () => {
-          this.bkDay = d.day;
-          this.bkMore = false;
-          this.later();
-        });
-        dRow.append(x);
-      }
-      box.append(dRow);
-      const shown = this.bkMore ? day.starts : day.starts.slice(0, 9);
-      const tRow = el("div", { class: "cl-times", role: "group", "aria-label": `Times on ${dayText(day.starts[0]!, tz)}` });
-      for (const t of shown) {
-        const x = btn(false, { id: `clr-t${t}`, "aria-label": `Book ${timeText(t, tz)}, ${dayText(t, tz)}` }, timeText(t, tz));
-        x.addEventListener("click", () => void this.pick(t));
-        tRow.append(x);
-      }
-      box.append(tRow);
-      if (shown.length < day.starts.length) {
-        const more = el("button", { type: "button", class: "cl-link", text: `${day.starts.length - shown.length} more times` });
-        more.addEventListener("click", () => ((this.bkMore = true), this.later()));
-        box.append(more);
-      }
-    }
-    // The zone in words, with the full list only when asked for.
-    const zone = el("div", { class: "cl-zone" }, el("span", { text: `Times in ${zoneWords(tz)}` }));
-    if (!this.bkZone) {
-      const ch = el("button", { type: "button", class: "cl-link", text: "Change" });
-      ch.addEventListener("click", () => ((this.bkZone = true), this.later()));
-      zone.append(ch);
-      box.append(zone);
-    } else {
-      const TZ = "_tz";
-      this.answers[TZ] = tz;
-      const zf = { id: TZ, key: TZ, type: "dropdown", label: "Time zone", required: false, options: zones(localZone()).map((z) => ({ value: z, label: zoneWords(z) })) } as unknown as Field;
-      box.append(zone, this.listbox(zf, { id: `clr-${TZ}` }, (v) => {
-        if (typeof v === "string" && v) this.bkTz = v;
-        this.bkZone = false;
-        this.later();
-      }, false));
-    }
-    return box;
-  }
-
-  /** Paid plans book in the form's own style; Free gets the plain calendar. A form read without the flag keeps its style. */
-  private calBrand(): boolean {
-    return this.data?.calBrand !== false;
-  }
-
-  private booked(): HTMLElement {
-    const m = this.bkDone!;
-    const tz = this.bkTz;
-    if (this.pg) {
-      const brand = this.calBrand();
-      const box = el("div", { class: brand ? "cl-cal" : "cl-cal cl-plain", role: "status", tabindex: "-1" }, el("h3", { class: brand ? "heading" : "", text: "You're booked" }), el("p", { class: brand ? "text" : "", text: `${dayText(m.start, tz)}, ${timeText(m.start, tz)} to ${timeText(m.end, tz)}, ${zoneWords(tz)}` }), m.host ? el("div", { class: "cl-host" }, m.host.photo ? el("img", { src: m.host.photo, alt: "" }) : null, el("div", {}, el("b", { text: m.host.name }))) : null, el("p", { class: "text", text: "The invite is on its way to your inbox." }), m.manage && /^https:\/\//.test(m.manage) ? el("a", { class: "cl-link", href: m.manage, target: "_blank", rel: "noopener", text: "Change or cancel" }) : null);
-      queueMicrotask(() => box.focus());
-      return box;
-    }
-    const box = el(
-      "div",
-      { class: "f dn cl", role: "status", tabindex: "-1" },
-      el("span", { class: "ok", "aria-hidden": "true" }),
-      el("h2", { class: "h", text: "You're booked" }),
-      this.hostRow(m.host),
-      el("p", { class: "i", text: `${dayText(m.start, tz)}, ${timeText(m.start, tz)} to ${timeText(m.end, tz)} (${zoneName(tz)})` }),
-      el("p", { class: "i", text: "The invite is on its way to your inbox." }),
-      m.manage && /^https:\/\//.test(m.manage) ? el("a", { class: "i", href: m.manage, target: "_blank", rel: "noopener", text: "Change or cancel" }) : null,
-    );
-    queueMicrotask(() => box.focus());
-    return box;
-  }
-
-  /** Ask the booking route: fresh times (no start) or a booking. */
-  private async bookCall(body: object): Promise<{ status: number; j: Answer }> {
-    try {
-      const res = await fetch(`${this.base}/api/forms/book`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: this.bk!.token, ...body }), credentials: "omit" });
-      return { status: res.status, j: (await res.json().catch(() => ({}))) as Answer };
-    } catch {
-      return { status: 0, j: {} };
-    }
-  }
-
-  private settle(r: { status: number; j: Answer }, focus = "") {
-    this.bkBusy = false;
-    if (r.j.booked) {
-      this.bkDone = r.j.booked;
-      this.emit("booked", { start: r.j.booked.start, end: r.j.booked.end });
-      this.trk("booked", this.sid);
-    }
-    if (r.j.booking) this.bk = r.j.booking;
-    this.bkMsg = r.j.taken ? "That time was just taken. Pick another." : r.j.booked || (r.status === 200 && r.j.booking) ? "" : (r.j.error ?? "Booking didn't go through. Try again.");
-    this.render();
-    (this.root.getElementById(focus) ?? (this.bkMsg ? this.root.querySelector(".tm .pl") : null) as HTMLElement | null)?.focus();
-  }
-
-  private async times(length: number) {
-    if (this.isPreview) return void ((this.bk = { ...this.bk!, length }), this.later());
-    if (this.bkBusy) return;
-    this.bkBusy = true;
-    this.render();
-    this.settle(await this.bookCall({ length }), `clr-l${length}`);
-  }
-
-  private async pick(start: number) {
-    const b = this.bk!;
-    if (this.bkBusy) return;
-    if (this.quiet) {
-      this.bkDone = { start, end: start + b.length * 60_000, ...(b.host ? { host: b.host } : {}) };
-      return this.render();
-    }
-    this.bkBusy = true;
-    this.bkMsg = "";
-    this.render();
-    this.settle(await this.bookCall({ start, length: b.length, tz: this.bkTz }));
   }
 
   // Sending ------------------------------------------------------------------------------------------------
@@ -2680,7 +2347,7 @@ export class ClaritiaForm extends Base {
       writeQueue([...readQueue().filter((x) => x.key !== this.key), { url, body, key: this.key, at: Date.now(), tries: 1 }]);
       setTimeout(() => void flushQueue(), 15_000);
     } else {
-      type Answer = { id?: string; schedule?: { tool: string; url: string } | null; booking?: Booking; bookPage?: string; pending?: boolean; message?: string; result?: ClaritiaForm["result"]; pay?: { url?: string; error?: string }; copy?: string };
+      type Answer = { id?: string; pending?: boolean; message?: string; result?: ClaritiaForm["result"]; pay?: { url?: string; error?: string }; copy?: string };
       let j = (await res.json().catch(() => ({}))) as Answer;
       // Saved, still finishing: say so, and send the same request again (the same key, so the same submission and
       // routing request) until the server has the answer, for about 12 seconds.
@@ -2695,7 +2362,6 @@ export class ClaritiaForm extends Base {
         }
         this.waiting = "";
       }
-      if (j.schedule && /^https:\/\//.test(j.schedule.url)) this.schedule = j.schedule;
       if (j.result && typeof j.result.values === "object") {
         this.result = j.result;
         if (!d.body.steps.some((st) => st.result) || d.body.results?.show !== "instant") this.beacon("result");
@@ -2703,8 +2369,6 @@ export class ClaritiaForm extends Base {
       if (typeof j.id === "string") this.sid = j.id;
       if (j.pay && typeof j.pay === "object") this.pay = { ...(typeof j.pay.url === "string" ? { url: j.pay.url } : {}), ...(typeof j.pay.error === "string" ? { error: j.pay.error.slice(0, 200) } : {}) };
       if (typeof j.copy === "string" && /^\/api\/forms\/[0-9a-f-]{36}\/copy\/[0-9a-f-]{36}\?k=[\w-]{16,64}$/.test(j.copy)) this.copy = j.copy;
-      if (j.booking?.token && Array.isArray(j.booking.slots)) this.bk = j.booking;
-      if (this.bk && typeof j.bookPage === "string" && /^https:\/\/[^/?#]+\/book\/f\/[\w.~%-]+$/.test(j.bookPage)) this.bkPage = j.bookPage;
       this.dispatchEvent(new CustomEvent("claritia:submitted", { bubbles: true, composed: true, detail: { formId: d.id, submissionId: j.id ?? null } }));
       this.trk("submit", j.id);
       this.tellPage();
@@ -2716,8 +2380,6 @@ export class ClaritiaForm extends Base {
     } catch {}
     this.done = true;
     this.render();
-    // The calendar in place of the form: screen readers and keys start at its heading.
-    if (this.bk) (this.root.querySelector(".cl .h") as HTMLElement | null)?.focus();
   }
 }
 

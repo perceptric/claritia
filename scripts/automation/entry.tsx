@@ -8,17 +8,12 @@ import { WorkflowEditor } from "../../src/components/app/workflows/Editor.tsx";
 import { WorkflowsHome } from "../../src/components/app/workflows/Home.tsx";
 import { docFromBody } from "../../src/lib/design/email/doc.ts";
 import type { Body, Step } from "../../src/lib/workflows/types.ts";
-import { meetingFlow } from "../../src/lib/workflows/meetingFlows.ts";
-import { SYSTEM_KEYS, SYSTEM_META, systemDefault } from "../../src/lib/meetings/systemEmails.ts";
 
 type Row = Record<string, unknown>;
 const calls: { fn: string; body: unknown }[] = [];
 (window as unknown as { calls: typeof calls }).calls = calls;
 const thanks = { subject: "Thanks for reaching out", preheader: "", paragraphs: ["Someone will reply within a day."], cta_label: "", cta_url: "" };
 const later = { subject: "Still want to talk?", preheader: "", paragraphs: ["Pick a time that works."], cta_label: "", cta_url: "" };
-// ?flow=confirmed opens the Booking confirmed meeting workflow (165) with the workspace's System emails.
-const flow = new URLSearchParams(location.search).get("flow");
-const systemRows = SYSTEM_KEYS.map((key, i) => ({ id: `sys-${key}`, name: SYSTEM_META[key].name, system_key: key, subject: systemDefault(key).subject, preheader: "", doc: systemDefault(key).doc, group_position: i }));
 const legacyDraft: Body = {
   trigger: { kind: "form", forms: ["f1"] },
   steps: [
@@ -36,7 +31,7 @@ const legacyDraft: Body = {
   goals: [],
   entry: { mode: "once", gapDays: 30 },
 };
-const draft: Body = flow === "confirmed" ? meetingFlow("confirmed").body : legacyDraft;
+const draft: Body = legacyDraft;
 const copies: Row[] = [];
 const rpc = async (fn: string, a: Row) => {
   calls.push({ fn, body: a });
@@ -51,20 +46,20 @@ const rpc = async (fn: string, a: Row) => {
   if (fn === "email_campaigns") return { data: homeSends, error: null };
   return { data: null, error: null };
 };
-// ?view=home: Workflows' first screen, a Meetings folder of meeting workflows and a Forms folder.
+// ?view=home: Workflows' first screen, a Meetings folder of saved meeting workflows (left out since Scheduling was
+// removed) and a Forms folder.
 const view = new URLSearchParams(location.search).get("view");
 const homeFolders = [
   { id: "aaaaaaaa-0000-4000-8000-000000000001", name: "Meetings", position: 0 },
   { id: "aaaaaaaa-0000-4000-8000-000000000002", name: "Forms", position: 1 },
 ];
-// One meeting type, Intro call, with three of its own meeting workflows (218), and two one-time sends in no folder.
-const homeTypes = [{ id: "cccccccc-0000-4000-8000-000000000001", name: "Intro call" }];
+// Three saved meeting workflows (165, 218), and two one-time sends in no folder.
 const homeSends = [
   { id: "dddddddd-0000-4000-8000-000000000001", name: "Spring launch", subject: "Spring is here", status: "sent", updated_at: "2026-12-10T10:00:00Z", first_sent: "2026-12-10T10:00:00Z", send_at: null, sent: 1200, opened: 540, clicked: 96 },
   { id: "dddddddd-0000-4000-8000-000000000002", name: "Holiday hours", subject: "Our holiday hours", status: "draft", updated_at: "2026-12-12T10:00:00Z", first_sent: null, send_at: null, sent: 0, opened: 0, clicked: 0 },
 ];
 const homeRows = [
-  ...(["confirmed", "reminders", "moved"] as const).map((k, i) => ({ id: `bbbbbbbb-0000-4000-8000-00000000000${i}`, name: meetingFlow(k).name, status: "live", draft: meetingFlow(k).body, folder_id: homeFolders[0]!.id, meeting_kind: k, meeting_type_id: homeTypes[0]!.id, created_at: "2026-11-01", updated_at: "2026-11-01T10:00:00Z" })),
+  ...(["confirmed", "reminders", "moved"] as const).map((k, i) => ({ id: `bbbbbbbb-0000-4000-8000-00000000000${i}`, name: "Booking confirmed", status: "live", draft: { trigger: { kind: "meeting", events: ["booked"], types: [] }, steps: [] }, folder_id: homeFolders[0]!.id, meeting_kind: k, created_at: "2026-11-01", updated_at: "2026-11-01T10:00:00Z" })),
   { id: "bbbbbbbb-0000-4000-8000-000000000009", name: "Form follow-up", status: "draft", draft: legacyDraft, folder_id: homeFolders[1]!.id, meeting_kind: null, created_at: "2026-11-02", updated_at: "2026-11-02T10:00:00Z" },
 ];
 function query(table: string) {
@@ -74,10 +69,10 @@ function query(table: string) {
   for (const k of ["select", "neq", "in", "is", "order", "limit", "or", "not"]) q[k] = () => q;
   q.eq = (col: string, v: string) => ((byId = col === "id" ? v : byId), q);
   q.maybeSingle = () => ((one = true), q);
-  const rows = table === "contacts" ? [{ id: "11111111-2222-4333-8444-555555555555", email: "lee@acme.com", first_name: "Lee", last_name: "Park" }] : table === "emails" ? systemRows : view === "home" && table === "workflows" ? homeRows : view === "home" && table === "workflow_folders" ? homeFolders : view === "home" && table === "meeting_types" ? homeTypes : [];
+  const rows = table === "contacts" ? [{ id: "11111111-2222-4333-8444-555555555555", email: "lee@acme.com", first_name: "Lee", last_name: "Park" }] : view === "home" && table === "workflows" ? homeRows : view === "home" && table === "workflow_folders" ? homeFolders : [];
   q.then = (ok: (v: unknown) => unknown) => {
     const pick = byId ? rows.filter((r) => (r as Row).id === byId) : rows;
-    return Promise.resolve({ data: one ? (pick[0] ?? null) : pick, count: table === "emails" ? systemRows.length : rows.length, error: null }).then(ok);
+    return Promise.resolve({ data: one ? (pick[0] ?? null) : pick, count: rows.length, error: null }).then(ok);
   };
   return q;
 }
@@ -105,7 +100,7 @@ window.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
 }) as typeof window.fetch;
 
 const data = {
-  wf: { id: "99999999-0000-4000-8000-000000000001", name: flow === "confirmed" ? "Booking confirmed" : "Contact us follow-up", status: (flow === "confirmed" ? "live" : "draft") as "live" | "draft", draft, draft_revision: 0, live_version: flow === "confirmed" ? 1 : null, updated_at: new Date().toISOString(), meeting_kind: flow === "confirmed" ? "confirmed" : null },
+  wf: { id: "99999999-0000-4000-8000-000000000001", name: "Contact us follow-up", status: "draft" as "live" | "draft", draft, draft_revision: 0, live_version: null, updated_at: new Date().toISOString(), meeting_kind: null },
   draft,
   live: null,
   versions: [],

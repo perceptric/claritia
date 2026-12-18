@@ -60,7 +60,7 @@ function client(): Anthropic | null {
 
 /** Stream one Opus answer: text deltas to `onText`, the whole text at the end. */
 /**
- * Stream one Opus answer. The rules and the brand block (its CSS, the industry, the meeting types: the same for every
+ * Stream one Opus answer. The rules and the brand block (its CSS and the industry: the same for every
  * message in a chat) are cached, and so is the conversation up to the last answer, so each new message pays full price
  * only for the form as it is now and the new words.
  */
@@ -152,7 +152,7 @@ export async function POST(request: Request) {
       const logoSvg = typeof b.logoSvg === "string" && /^\s*<svg[\s>]/i.test(b.logoSvg) && b.logoSvg.length <= 60_000 ? b.logoSvg : null;
       const patch: Record<string, unknown> = { name, updated_at: new Date().toISOString() };
       if (logoUrl) patch.logo_url = logoUrl;
-      // A copy of the logo kept with Claritia, so forms and booking pages show it even when the site blocks others
+      // A copy of the logo kept with Claritia, so forms show it even when the site blocks others
       // from loading its pictures. Without one, the site's own address stays.
       const hosted = await hostLogo(db, ws, kitId, logoUrl, logoSvg).catch(() => null);
       if (hosted) patch.logo_url = hosted;
@@ -269,11 +269,10 @@ export async function POST(request: Request) {
     const after = (b.after && typeof b.after === "object" ? b.after : { kind: "thanks" }) as PageAfter;
     const name = String(b.name ?? "").trim().slice(0, 120) || "New form";
     // The form check, again on the server (docs/studio-v2-plan.md 6.5): no broken form goes live.
-    const types = await db.from("meeting_types").select("id, name").eq("workspace_id", ws).eq("active", true);
     const kitIn = typeof b.kitId === "string" && isUuid(b.kitId) ? b.kitId : "";
     const prof = kitIn ? ((await db.from("brand_kits").select("studio_profile").eq("id", kitIn).eq("workspace_id", ws).maybeSingle()).data as { studio_profile?: unknown } | null) : null;
     const langs = b.langs && typeof b.langs === "object" ? (Object.fromEntries(Object.entries(b.langs as Record<string, unknown>).filter(([, v]) => typeof v === "string").slice(0, 6)) as Record<string, string>) : {};
-    const issues = checkStudioPage({ html, after, meetings: types.error ? null : ((types.data ?? []) as { id: string; name: string }[]), industry: readProfile(prof?.studio_profile)?.industry ?? null, langs });
+    const issues = checkStudioPage({ html, after, industry: readProfile(prof?.studio_profile)?.industry ?? null, langs });
     const errs = errorsIn(issues);
     if (errs.length) return Response.json({ error: errs[0]!.text, issues: errs }, { status: 400 });
     // A question keeps its field id when it's renamed or Tia writes the page again: the ids the form had last time.

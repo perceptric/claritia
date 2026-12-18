@@ -2,9 +2,8 @@
 // (scripts/local-stack.mjs) and `next dev`, signed in as one test user. Each way in goes from an empty workspace to a
 // live form that takes a fill and makes a contact: Ask (five questions by clicks and keys, opening on Design), a
 // first sentence that skips what it settles, a template, and Start blank with click and drag on the canvas. Then the
-// CRM: a custom field from the table, a rating from the record page, a note and a task. Then Meetings: a guest books
-// from the booking page, and a lead books inside a Claritia calendar form right after sending it. Then the app's
-// structure (docs/unify-plan.md): the four sections, Scheduling's tabs with a named schedule, Enrichment,
+// CRM: a custom field from the table, a rating from the record page, a note and a task. Then the app's
+// structure (docs/unify-plan.md): the four sections, Enrichment,
 // and Routing's tabs from the first screen to Make live, Teams' Deal 20 leads and a company type, Workflows from a
 // blank one to Make live and Try a contact, an email template, and the reports inside their sections.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/screens-check.ts
@@ -106,7 +105,7 @@ try {
   await until(async () => new URL(page.url()).pathname === "/contacts", 60_000, "the app to open on Contacts");
   const nav = page.getByRole("navigation", { name: "Main" });
   for (const g of ["CRM", "Automation", "Inbound", "Nurture"]) await nav.getByRole("group", { name: g }).waitFor({ timeout: 60_000 });
-  const gone = await Promise.all(["Pages", "Ads", "Funnel", "Rules", "Meeting types"].map((n) => nav.getByRole("link", { name: n, exact: true }).count()));
+  const gone = await Promise.all(["Pages", "Ads", "Funnel", "Rules"].map((n) => nav.getByRole("link", { name: n, exact: true }).count()));
   check(gone.every((n) => n === 0), "the app opens on Contacts with CRM, Automation, Inbound and Nurture, and no Pages, Ads or sub-pages in the sidebar");
 
   // An empty workspace opens Forms on the first screen.
@@ -123,9 +122,6 @@ try {
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await page.getByRole("checkbox", { name: "Which CRM do you use?" }).waitFor();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Book a meeting", exact: true }).click();
-  await page.getByRole("button", { name: "Calendly", exact: true }).click();
-  await page.getByLabel("Booking link").fill("https://calendly.com/acme/demo");
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Create form" }).click();
@@ -222,80 +218,17 @@ try {
   await page.getByText("Fit score").first().waitFor({ timeout: 10_000 });
   check((await db.query(`select type from fields where workspace_id = $1 and key = 'fit_score'`, [ws])).rows[0]?.type === "rating", "a rating field is added from the record page");
 
-  // Meetings: the user's calendar (the local fake), open all week, and one meeting type.
+  // A live form for the routing fills below.
   const user = (await db.query(`select user_id from workspace_members where workspace_id = $1 limit 1`, [ws])).rows[0].user_id as string;
-  const acc = (await db.query(`insert into calendar_accounts (workspace_id, user_id, provider, account_email) values ($1, $2, 'fake', 'me@acme.com') returning id`, [ws, user])).rows[0].id;
-  await db.query(`insert into calendar_lists (account_id, calendar_id, name, busy, write) values ($1, 'primary', 'Work', true, true)`, [acc]);
-  const allDay = Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, [["00:00", "23:59"]]]));
-  await db.query(`insert into availability (workspace_id, user_id, tz, weekly, overrides) values ($1, $2, 'UTC', $3, '[]')`, [ws, user, allDay]);
-  await db.query(`insert into booking_profiles (workspace_id, user_id, slug, name) values ($1, $2, 'sam', 'Sam Lee') on conflict do nothing`, [ws, user]);
-  const slug = (await db.query(`select booking_slug_ensure($1) s`, [ws])).rows[0].s as string;
-  const settings = { lengths: [30], location: { kind: "google_meet" }, bufferBefore: 0, bufferAfter: 0, notice: 60, window: 7, perDay: 0, perWeek: 0, step: 30, rrMode: "flexible", seats: 1, reschedule: "same_host", reminders: [60], noShowFollowUp: true, confirmation: { kind: "message" }, questions: [] };
-  const typeId = (await db.query(`insert into meeting_types (workspace_id, slug, name, kind, hosts, settings) values ($1, 'intro', 'Intro call', 'one', $2, $3) returning id`, [ws, JSON.stringify([{ user_id: user }]), settings])).rows[0].id as string;
-
-  await page.goto(`${base}/meetings`);
-  await page.getByRole("button", { name: "Meeting types" }).click({ timeout: 60_000 });
-  await page.getByText("Intro call").first().waitFor({ timeout: 60_000 });
-  check(new URL(page.url()).pathname === "/scheduling/types", "Meeting types lists the type under Scheduling");
-  // An old address still lands there.
-  await page.goto(`${base}/meetings/types`);
-  await until(async () => new URL(page.url()).pathname === "/scheduling/types", 30_000, "the old Meeting types address to forward");
-
-  // A named schedule: made on Availability, picked on the type, and the booking page offers only its hours.
-  await page.goto(`${base}/scheduling/availability`);
-  await page.getByRole("button", { name: "New schedule" }).click({ timeout: 60_000 });
-  await page.getByRole("dialog").getByRole("textbox", { name: "Name" }).fill("Demo hours");
-  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
-  await until(async () => (await db.query(`select count(*)::int n from availability_schedules where workspace_id = $1 and name = 'Demo hours'`, [ws])).rows[0].n === 1, 30_000, "the schedule to save");
-  check(true, "a named schedule is made on Availability");
-  for (const p of ["links", "reminders", "payments"]) {
-    await page.goto(`${base}/scheduling/${p}`);
-    await page.getByRole("tab", { selected: true }).filter({ hasText: p === "links" ? "Links and polls" : p === "reminders" ? "Reminders" : "Payments" }).waitFor({ timeout: 60_000 });
-  }
-  check((await page.locator("h1").allInnerTexts()).join() === "Scheduling", "Links and polls, Reminders and Payments open as tabs under one Scheduling title");
-  await page.goto(`${base}/scheduling/forms`);
-  await until(async () => new URL(page.url()).pathname === "/forms", 30_000, "Booking forms to forward to Forms");
-
-  // The booking page: a time, then Next, the details, and Book meeting.
-  const guestPage = await browser.newPage();
-  guestPage.on("pageerror", (e) => errors.push(`book: ${e.message}`));
-  await guestPage.goto(`${base}/book/${slug}/intro`);
-  await guestPage.locator(".cb-time").first().waitFor({ timeout: 60_000 });
-  await guestPage.locator(".cb-time").first().click();
-  await guestPage.getByRole("button", { name: "Next", exact: true }).click();
-  await guestPage.getByLabel("Name", { exact: true }).fill("Rae Kim");
-  await guestPage.getByLabel("Email", { exact: true }).fill("rae@northwind.io");
-  await guestPage.getByRole("button", { name: "Book meeting" }).click();
-  await guestPage.getByText("You're booked").waitFor({ timeout: 60_000 });
-  const booked = (await db.query(`select m.status, c.email_clean from meetings m left join contacts c on c.id = m.contact_id where m.guest_email = 'rae@northwind.io'`)).rows;
-  check(booked.length === 1 && booked[0].status === "booked" && booked[0].email_clean === "rae@northwind.io", "a guest books from the booking page and becomes a contact");
-  await guestPage.close();
-
-  // A form that books with Claritia calendar: send it, then pick a time in the form.
-  const raw = {
+  const made = checkForm({
     ...emptyForm(),
     steps: [{ id: "s1", fields: [{ id: "em", key: "email", type: "email", label: "Work email", required: true }, { id: "fn", key: "first_name", type: "text", label: "First name", required: false }] }],
     spam: { minSeconds: 0, turnstile: false },
-    after: { end: { kind: "message", title: "Thanks" }, schedule: { tool: "claritia", url: "", perOwner: false, meetingTypeId: typeId } },
-  };
-  const made = checkForm(raw);
+    after: { end: { kind: "message", title: "Thanks" } },
+  });
   if ("errors" in made) throw new Error(made.errors.join(" "));
-  const bookForm = (await db.query(`insert into forms (workspace_id, name, draft) values ($1, 'Book a demo', $2) returning id`, [ws, made.form])).rows[0].id as string;
+  const bookForm = (await db.query(`insert into forms (workspace_id, name, draft) values ($1, 'Get a demo', $2) returning id`, [ws, made.form])).rows[0].id as string;
   await db.query(`select form_publish($1, $2, $3)`, [bookForm, user, made.form]);
-  const lead = await browser.newPage();
-  lead.on("pageerror", (e) => errors.push(`form: ${e.message}`));
-  await lead.goto(`${base}/f/${bookForm}`);
-  const host = lead.locator("claritia-form");
-  await host.locator("form").waitFor({ timeout: 30_000 });
-  await host.getByLabel(/^Work email/).fill("lee@globex.io");
-  await host.getByLabel(/^First name/).fill("Lee");
-  await host.locator("button[type=submit]").click();
-  await host.getByRole("heading", { name: "Pick a time" }).waitFor({ timeout: 90_000 });
-  await host.getByRole("button", { name: /^Book / }).first().click();
-  await host.getByRole("heading", { name: "You're booked" }).waitFor({ timeout: 60_000 });
-  const fromForm = (await db.query(`select m.status, m.submission_id from meetings m where m.guest_email = 'lee@globex.io'`)).rows;
-  check(fromForm.length === 1 && fromForm[0].status === "booked" && !!fromForm[0].submission_id, "a lead books inside the form, and the meeting links to the fill");
-  await lead.close();
 
   // Enrichment opens with its numbers.
   await page.goto(`${base}/enrichment`);
@@ -422,7 +355,7 @@ try {
   if (process.env.SHOTS_DIR) {
     for (const theme of ["light", "dark"]) {
       await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
-      for (const r of ["contacts", "contacts/overview", "workflows", "routing", "routing/rules", "enrichment", "forms", "scheduling/types", "scheduling/availability", "visitors", "emails", "segments", "scoring", "settings"]) {
+      for (const r of ["contacts", "contacts/overview", "workflows", "routing", "routing/rules", "enrichment", "forms", "visitors", "emails", "segments", "scoring", "settings"]) {
         await page.goto(`${base}/${r}`);
         await page.locator("h1").first().waitFor({ timeout: 60_000 });
         await page.waitForTimeout(1500);

@@ -92,14 +92,12 @@ export function rateNote(now: [number, number], before: [number, number], days: 
   return { note: `${sign}${points.toFixed(1)} pts on the ${days} before`, tone: points > 0 ? "up" : "down" };
 }
 
-/** The strip over the Forms list: Views, Fills, Rate and Meetings booked for the range on screen. */
+/** The strip over the Forms list: Views, Fills and Rate for the range on screen. */
 export function stripLines(s: Strip, days: number): StatLine[] {
-  const forms = s.booked_forms === 1 ? "form" : "forms";
   return [
     { label: "Views", value: count(s.views), ...changeNote(s.views, s.views_before, days) },
     { label: "Fills", value: count(s.fills), ...changeNote(s.fills, s.fills_before, days) },
     { label: "Rate", value: rateText(s.fills, s.views) || "None yet", ...rateNote([s.fills, s.views], [s.fills_before, s.views_before], days) },
-    { label: "Meetings booked", value: count(s.booked), note: s.booked ? `From ${count(s.booked_forms)} ${forms}` : "", tone: "flat" },
   ];
 }
 
@@ -113,14 +111,13 @@ export function durationText(ms: number | null | undefined): string {
   return sec ? `${m}m ${sec}s` : `${m}m`;
 }
 
-/** One form's numbers on top of Results: Views, Started, Fills, Booked and Time to fill. */
+/** One form's numbers on top of Results: Views, Started, Fills and Time to fill. */
 export function resultLines(r: Summary): StatLine[] {
   const time = durationText(r.median_ms);
   return [
     { label: "Views", value: count(r.views), ...changeNote(r.views, r.views_before, r.days) },
     { label: "Started", value: count(r.starts), note: r.views ? `${shareText(r.starts, r.views)} of views` : "", tone: "flat" },
     { label: "Fills", value: count(r.fills), note: r.views ? `${rateText(r.fills, r.views)} of views` : changeNote(r.fills, r.fills_before, r.days).note, tone: "flat" },
-    { label: "Booked", value: count(r.booked), note: r.fills ? `${shareText(r.booked, r.fills)} of fills` : "", tone: r.booked ? "up" : "flat" },
     { label: "Time to fill", value: time || "None yet", note: time ? "Median" : "", tone: "flat" },
   ];
 }

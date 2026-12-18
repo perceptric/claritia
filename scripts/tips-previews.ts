@@ -1,7 +1,7 @@
 // The getting-started emails (src/lib/tips/mail.ts) with sample data, for a look before a change ships.
 //   node scripts/tips-previews.ts   writes email-previews/tips-*.html and .txt (ignored by git)
 import { mkdirSync, writeFileSync } from "node:fs";
-import { awayMail, calendarMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail } from "../src/lib/tips/mail.ts";
+import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail } from "../src/lib/tips/mail.ts";
 import { TEMPLATE_COUNT } from "../src/lib/tips/plan.ts";
 
 const app = "https://app.tryclaritia.com";
@@ -16,7 +16,6 @@ export const samples = {
         { title: "Set up your workspace", done: true },
         { title: "Build your first form", line: "Describe it in a sentence or pick a template", done: true },
         { title: "Share it or add it to your site", line: "Send the link or paste it on a page", done: false },
-        { title: "Connect your calendar", line: "So people only book times you're free", done: false },
         { title: "Turn on a follow-up email", line: "A workflow writes to every new lead", done: false },
         { title: "Invite your team", line: "Teammates who build forms are free", done: false },
       ],
@@ -29,7 +28,6 @@ export const samples = {
   "04-responses": responsesMail(
     {
       responses: 7,
-      meetings: 3,
       live: 2,
       latest: [
         { form: "Demo request", when: "Thu 3:12 PM" },
@@ -40,16 +38,15 @@ export const samples = {
     },
     foot,
   ),
-  "05-calendar": calendarMail({ day: "Tuesday, Nov 24", url: `${app}/scheduling/availability/calendars` }, foot),
-  "06-followup": followupMail({ ready: ["Form not booked", "Missed demo", "Ready for sales"], url: `${app}/emails/automations` }, foot),
+  "06-followup": followupMail({ ready: ["Form follow-up", "Welcome series", "Ready for sales"], url: `${app}/emails/automations` }, foot),
   "07-team": teamMail(
     {
       you: "Ana Lima",
       workspace: "Northwind Studio",
       perks: [
         { main: "Build and edit forms together", plan: "Free" },
-        { main: "Group meetings and polls", plan: "Starter" },
-        { main: "Round robin across the team", plan: "Pro" },
+        { main: "Send leads to your tools", plan: "Starter" },
+        { main: "Route leads by their answers", plan: "Pro" },
       ],
       url: `${app}/settings/team`,
     },
@@ -63,8 +60,7 @@ export const samples = {
       cols: ["Free", "Starter", "Pro"],
       rows: [
         { label: "Responses a month", values: ["250", "2,000", "5,000"] },
-        { label: "Meeting types", values: ["1", "Unlimited", "Unlimited"] },
-        { label: "Calendars per seat", values: ["1", "6", "6"] },
+        { label: "Workflow emails a month", values: ["1,000", "10,000", "50,000"] },
         { label: "Price per seat", values: ["$0", "$15", "$39"] },
       ],
       pick: 1,
@@ -78,8 +74,7 @@ export const samples = {
   "10-away": awayMail(
     {
       responses: 14,
-      meetings: 3,
-      upcoming: 2,
+      live: 2,
       since: "Nov 2",
       latest: [
         { form: "Demo request", when: "Mon 9:20 AM" },

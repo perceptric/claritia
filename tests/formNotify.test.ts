@@ -133,14 +133,14 @@ test("submit: free mail refused when blocked, off-site and over-limit fills held
   assert.ok("args" in over && over.args.p_spam === "rate");
 });
 
-test("emails: the alert lists answers in order and escapes them; the reply carries the booking link", () => {
+test("emails: the alert lists answers in order and escapes them; the reply has no booking link", () => {
   const a = alertEmail({ form: "Audit", lead: { name: "Maya <b>", email: "m@l.app" }, answers: [{ label: "Size", value: "51-200" }], showAnswers: true, subject: "New: {{name}}", link: "https://app.test/forms/x", owner: "Sam" });
   assert.equal(a.subject, "New: Maya <b>");
   assert.ok(a.html.includes("Maya &lt;b&gt;") && !a.html.includes("<b>"));
   assert.ok(a.text.includes("Size: 51-200") && a.text.includes("Routed to Sam."));
-  const r = replyEmail({ reply: { ...DEFAULT_REPLY, on: true }, lead: { first_name: "" }, form: "Audit", sender: "Sam Lee", booking: "https://app.test/booking/sam" });
+  const r = replyEmail({ reply: { ...DEFAULT_REPLY, on: true }, lead: { first_name: "" }, form: "Audit", sender: "Sam Lee" });
   assert.equal(r.subject, "Thanks, there");
-  assert.ok(r.html.includes("https://app.test/booking/sam") && r.text.includes("Pick a time: https://app.test/booking/sam"));
+  assert.ok(!r.text.includes("Pick a time"));
   assert.equal(replyGoes({ ...DEFAULT_REPLY, on: true }, "m@gmail.com", "free"), false);
   assert.equal(replyGoes({ ...DEFAULT_REPLY, on: true, workOnly: false }, "m@gmail.com", "free"), true);
 });
@@ -153,7 +153,7 @@ test("form_notify sends each teammate's alert and the reply once, from the route
   assert.match(reply, /From: "Sam Lee"/);
   assert.match(reply, /Reply-To: sam@perceptric.com/);
   const text = Buffer.from(reply.split("Content-Transfer-Encoding: base64\r\n\r\n")[1]!.split("\r\n--")[0]!.replace(/\r\n/g, ""), "base64").toString("utf8");
-  assert.match(text, /Pick a time: https:\/\/app.test\/booking\/sam/);
+  assert.doesNotMatch(text, /Pick a time/);
   assert.deepEqual([...h.marked].sort(), ["alert:sam@perceptric.com", "alert:vincent@perceptric.com", "reply"]);
   // The same job again sends nothing.
   await h.go();
@@ -225,16 +225,6 @@ test("the form's Slack post is left to Routing when the router is live", async (
   await live.go();
   assert.ok(!live.marked.has("slack"));
   assert.equal(posts.length, 0);
-});
-
-test("the auto-reply links to the meeting the lead was offered, and leaves the link out once they booked", async () => {
-  const offered = harness(info({ meet: { id: "t", slug: "enterprise-demo" } }), undefined, { only: "reply" });
-  await offered.go();
-  assert.match(textOf(offered.mails[0]!.raw), /https:\/\/app.test\/booking\/sam\/enterprise-demo/);
-  const booked = harness(info({ booked: true }), undefined, { only: "reply" });
-  await booked.go();
-  assert.equal(booked.mails.length, 1, "the reply still goes");
-  assert.doesNotMatch(textOf(booked.mails[0]!.raw), /booking/);
 });
 
 test("two workers holding the same job (a lost lease) send each alert once", async () => {

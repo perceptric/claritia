@@ -27,14 +27,13 @@ const BAD_GATEWAY = 502;
 type Body = { workspaceId?: unknown; mode?: unknown; about?: unknown; ask?: unknown; doc?: unknown; picked?: unknown };
 
 async function contextFor(auth: Auth, ws: string): Promise<TiaContext> {
-  const [w, f, m] = await Promise.all([
+  const [w, f] = await Promise.all([
     auth.sb.from("workspaces").select("name").eq("id", ws).maybeSingle(),
     auth.sb.from("forms").select("id, name").eq("workspace_id", ws).eq("kind", "built").order("updated_at", { ascending: false }).limit(PICK_MAX),
-    auth.sb.from("meeting_types").select("id, name").eq("workspace_id", ws).eq("active", true).order("updated_at", { ascending: false }).limit(PICK_MAX),
   ]);
-  const err = w.error ?? f.error ?? m.error;
+  const err = w.error ?? f.error;
   if (err) throw dbError(err);
-  return { team: String((w.data as { name?: string } | null)?.name ?? ""), forms: (f.data ?? []) as Choice[], meetings: (m.data ?? []) as Choice[] };
+  return { team: String((w.data as { name?: string } | null)?.name ?? ""), forms: (f.data ?? []) as Choice[] };
 }
 
 /** One structured call: Tia's answer as parsed JSON, or a plain error a person can act on. */

@@ -1,6 +1,6 @@
 // Landing pages' pure parts (docs/conversion-layout-plan.md Part 5): blocks are cleaned before every save (readDoc),
 // checked before a page goes live (checkDoc), Tia's answers keep what Tia didn't change and only pick the team's own
-// forms and meetings (readAnswer), and a visitor's hash is the same all day and differs by page and day.
+// forms (readAnswer), a saved booking block (from before Scheduling was removed) is dropped, and a visitor's hash is the same all day and differs by page and day.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
@@ -25,8 +25,7 @@ import { dayOf, isPrefetch, visitorHash } from "../src/lib/pages/visit.ts";
 
 const FORM = "0b9e2a4c-1d2f-4a5b-9c8d-7e6f5a4b3c2d";
 const OTHER_FORM = "1c8f3b5d-2e3a-4b6c-8d9e-0f1a2b3c4d5e";
-const MEETING = "2d7a4c6e-3f4b-4c7d-9e0f-1a2b3c4d5e6f";
-const CTX: TiaContext = { team: "Lee Studio", forms: [{ id: FORM, name: "Free class" }], meetings: [{ id: MEETING, name: "Intro call" }] };
+const CTX: TiaContext = { team: "Lee Studio", forms: [{ id: FORM, name: "Free class" }] };
 const OVER = 10;
 
 test("readDoc keeps the blocks it knows and drops the rest", () => {
@@ -66,18 +65,17 @@ test("three points always has three points", () => {
   assert.equal(newBlock("points").points.length, POINT_COUNT);
 });
 
-test("form and meeting ids must be record ids", () => {
+test("form ids must be record ids, and a saved booking block is dropped", () => {
   const f = readBlock({ type: "form", formId: FORM.toUpperCase() });
   assert.equal(f?.type === "form" && f.formId, FORM);
   const bad = readBlock({ type: "form", formId: "' or 1=1 --" });
   assert.equal(bad?.type === "form" && bad.formId, "");
-  const m = readBlock({ type: "booking", meetingTypeId: "nope" });
-  assert.equal(m?.type === "booking" && m.meetingTypeId, "");
+  assert.equal(readBlock({ type: "booking", meetingTypeId: "2d7a4c6e-3f4b-4c7d-9e0f-1a2b3c4d5e6f" }), null);
 });
 
-test("links are the page's form, its booking block, or a web address", () => {
+test("links are the page's form or a web address", () => {
   assert.equal(cleanLink("#form"), "#form");
-  assert.equal(cleanLink("#booking"), "#booking");
+  assert.equal(cleanLink("#booking"), "", "the booking block is gone");
   assert.equal(cleanLink("example.com/sale"), "https://example.com/sale");
   assert.equal(cleanLink("https://example.com"), "https://example.com/");
   assert.equal(cleanLink("javascript:alert(1)"), "");
@@ -104,8 +102,6 @@ test("checkDoc says what's missing before a page goes live", () => {
   assert.equal(checkDoc(noForm)[0]?.text, "This button goes to a form. Add a form block.");
   const picture = readDoc({ blocks: [{ type: "picture" }] });
   assert.equal(checkDoc(picture)[0]?.text, "Add a picture or remove this block.");
-  const booking = readDoc({ blocks: [{ type: "booking" }] });
-  assert.equal(checkDoc(booking)[0]?.text, "Pick a meeting for this block.");
 });
 
 test("move, duplicate and new blocks", () => {
@@ -130,7 +126,7 @@ test("addresses", () => {
   assert.notEqual(slugProblem("Sale"), "");
 });
 
-test("Tia's answer keeps pictures and ids, and only picks the team's forms and meetings", () => {
+test("Tia's answer keeps pictures and ids, and only picks the team's forms", () => {
   const current = readDoc({
     blocks: [
       { type: "hero", id: "h1", heading: "Old", button: "Go", link: "#form" },
@@ -145,7 +141,7 @@ test("Tia's answer keeps pictures and ids, and only picks the team's forms and m
       { id: "h1", type: "hero", heading: "New", line: "", button: "Join", link: "#form" },
       { id: "p1", type: "picture", alt: "A bright room", caption: "" },
       { id: "f1", type: "form", heading: "Sign up", line: "", formId: OTHER_FORM },
-      { id: "", type: "booking", heading: "Talk to us", line: "", button: "Book", meetingTypeId: MEETING },
+      { id: "", type: "booking", heading: "Talk to us", line: "", button: "Book", meetingTypeId: OTHER_FORM },
       { id: "x", type: "video" },
     ],
   };
@@ -153,24 +149,22 @@ test("Tia's answer keeps pictures and ids, and only picks the team's forms and m
   assert.equal(page.say, "I made the heading warmer.");
   assert.deepEqual(
     page.doc.blocks.map((b) => b.type),
-    ["hero", "picture", "form", "booking"],
+    ["hero", "picture", "form"],
   );
-  const [hero, picture, form, booking] = page.doc.blocks;
+  const [hero, picture, form] = page.doc.blocks;
   assert.equal(hero.id, "h1");
   assert.equal(hero.type === "hero" && hero.heading, "New");
   assert.equal(picture.type === "picture" && picture.url, "https://cdn.example.com/a.png");
   assert.equal(picture.type === "picture" && picture.alt, "A bright room");
   assert.equal(form.type === "form" && form.formId, FORM, "a form that isn't the team's keeps the block's own");
-  assert.equal(booking.type === "booking" && booking.meetingTypeId, MEETING);
-  assert.ok(booking.id.length > 0);
   const fresh = readAnswer({ blocks: [{ id: "h1", type: "hero", heading: "Made up id" }] }, null, CTX);
   assert.equal(fresh.doc.blocks[0].type, "hero");
   assert.deepEqual(readAnswer("nonsense", null, CTX).doc.blocks, []);
 });
 
-test("Tia's messages name the team's forms and meetings, and a picture's address stays out", () => {
+test("Tia's messages name the team's forms, and a picture's address stays out", () => {
   assert.ok(writeMessage("A free class", CTX).includes("Free class"));
-  assert.ok(writeMessage("A free class", CTX).includes("Intro call"));
+  assert.ok(!writeMessage("A free class", CTX).includes("Meetings"));
   const doc = readDoc({ blocks: [{ type: "picture", id: "p1", url: "https://cdn.example.com/secret.png" }] });
   const msg = changeMessage("Make it shorter", doc, "p1", CTX);
   assert.ok(!msg.includes("secret.png"));

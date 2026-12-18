@@ -1,11 +1,11 @@
 "use client";
 
-// The sign-in screen's picture: Claritia's flow as a small, looping product scene. A visitor fills a form, books a
-// meeting, and the follow-up emails go out. One clock (`t`, in ms) drives every frame; under reduced motion it stands
+// The sign-in screen's picture: Claritia's flow as a small, looping product scene. A visitor fills a form and the
+// follow-up emails go out. One clock (`t`, in ms) drives every frame; under reduced motion it stands
 // on the finished state.
 
 import { useEffect, useState } from "react";
-import { CalendarIcon, Check, Clock, Mail } from "../Icons";
+import { Check, Mail } from "../Icons";
 
 const TYPE = 55; // ms per typed character
 
@@ -16,16 +16,11 @@ const FIELDS = [
 ] as const;
 const SEND = 3500; // the Send pill is pressed
 const SENT = 3700;
-const MEETING = 4400; // the booking step starts
-const DAY = MEETING + 600; // Thu is picked
-const TIME = MEETING + 1500; // 10:30 is picked
-const CONFIRM = MEETING + 2300; // Confirm is pressed
-const BOOKED = MEETING + 2700;
-const EMAILS = 9000; // the follow-up step starts
+const EMAILS = 4400; // the follow-up step starts
 const MAILS = [
-  { title: "Meeting confirmed", when: "Now", at: EMAILS + 300 },
-  { title: "Reminder", when: "1 day before", at: EMAILS + 1300 },
-  { title: "Thanks for your time", when: "After the call", at: EMAILS + 2300 },
+  { title: "Thanks for reaching out", when: "Now", at: EMAILS + 300 },
+  { title: "Your demo guide", when: "Next day", at: EMAILS + 1300 },
+  { title: "Checking in", when: "In 3 days", at: EMAILS + 2300 },
 ] as const;
 const SENT_AFTER = 700;
 const END = EMAILS + 5200; // the loop starts again
@@ -33,18 +28,7 @@ const LEAVE = 280; // each step fades out over the calm speed before the next on
 const TICK = 50;
 const FINISHED = EMAILS + 3400; // the still frame under reduced motion
 
-const DAYS = [
-  ["Mon", "16"],
-  ["Tue", "17"],
-  ["Wed", "18"],
-  ["Thu", "19"],
-  ["Fri", "20"],
-] as const;
-const PICKED_DAY = 3;
-const TIMES = ["9:00", "9:30", "10:30", "11:00", "13:00", "14:30"] as const;
-const PICKED_TIME = 2;
-
-const STEPS = ["Form", "Meeting", "Emails"] as const;
+const STEPS = ["Form", "Emails"] as const;
 
 const typed = (t: number, value: string, at: number) => value.slice(0, Math.max(0, Math.min(value.length, Math.floor((t - at) / TYPE))));
 const typingEnd = (f: (typeof FIELDS)[number]) => f.at + f.value.length * TYPE;
@@ -77,16 +61,16 @@ function useLoop(): number {
 
 export function FlowDemo({ className = "" }: { className?: string }) {
   const t = useLoop();
-  const step = t < MEETING ? 0 : t < EMAILS ? 1 : 2;
-  const stepEnd = [MEETING, EMAILS, END][step]!;
+  const step = t < EMAILS ? 0 : 1;
+  const stepEnd = step === 0 ? EMAILS : END;
   const leaving = t >= stepEnd - LEAVE;
   return (
-    <div className={`w-full ${className}`} role="img" aria-label="A visitor fills a form, books a meeting, and the follow-up emails go out.">
+    <div className={`w-full ${className}`} role="img" aria-label="A visitor fills a form and the follow-up emails go out.">
       <div aria-hidden="true" className="flex flex-col gap-4">
         <Steps step={step} />
         <div className="min-h-[318px] rounded-xl bg-card p-5 shadow-hover">
           <div key={step} className={`anim-rise-sm flex min-h-[278px] flex-col transition-opacity duration-[280ms] ease-calm ${leaving ? "opacity-0" : "opacity-100"}`}>
-            {step === 0 ? <FormStep t={t} /> : step === 1 ? <MeetingStep t={t} /> : <EmailsStep t={t} />}
+            {step === 0 ? <FormStep t={t} /> : <EmailsStep t={t} />}
           </div>
         </div>
       </div>
@@ -94,7 +78,14 @@ export function FlowDemo({ className = "" }: { className?: string }) {
   );
 }
 
-/** Form, Meeting, Emails: done ones carry a check, the open one is green. */
+/** Done steps read in ink, the open one is green, later ones muted. */
+function chipTone(i: number, step: number): string {
+  if (i === step) return "bg-signal-soft text-signal-text shadow-chip";
+  if (i < step) return "bg-card text-ink shadow-chip";
+  return "bg-card text-muted shadow-chip";
+}
+
+/** Form, Emails: done ones carry a check, the open one is green. */
 function Steps({ step }: { step: number }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center justify-center gap-2">
@@ -102,9 +93,7 @@ function Steps({ step }: { step: number }) {
         <span key={name} className="flex min-w-0 items-center gap-2">
           {i > 0 ? <span className={`h-px w-6 transition-colors duration-[280ms] ${i <= step ? "bg-muted" : "bg-line-strong"}`} /> : null}
           <span
-            className={`inline-flex h-7 items-center gap-1.5 rounded-sm px-3 text-[12.5px] font-medium transition-[background-color,color] duration-[280ms] ease-calm ${
-              i === step ? "bg-signal-soft text-signal-text shadow-chip" : i < step ? "bg-card text-ink shadow-chip" : "bg-card text-muted shadow-chip"
-            }`}
+            className={`inline-flex h-7 items-center gap-1.5 rounded-sm px-3 text-[12.5px] font-medium transition-[background-color,color] duration-[280ms] ease-calm ${chipTone(i, step)}`}
           >
             {i < step ? <Check size={12} className="text-muted" /> : <span className="num text-[11px] opacity-70">{i + 1}</span>}
             {name}
@@ -120,7 +109,7 @@ function FormStep({ t }: { t: number }) {
   const sent = t >= SENT;
   return (
     <div className="flex flex-1 flex-col gap-4">
-      <p className="text-[15px] font-medium tracking-[-0.01em] text-ink">Book a demo</p>
+      <p className="text-[15px] font-medium tracking-[-0.01em] text-ink">Get a demo</p>
       <div className="flex flex-col gap-3">
         {FIELDS.map((f) => {
           const value = typed(t, f.value, f.at);
@@ -142,83 +131,6 @@ function FormStep({ t }: { t: number }) {
         >
           {sent ? <Check size={14} /> : null}
           {sent ? "Sent" : "Send"}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function MeetingStep({ t }: { t: number }) {
-  if (t >= BOOKED) return <Booked />;
-  const day = t >= DAY;
-  const time = t >= TIME;
-  const pressed = t >= CONFIRM && t < BOOKED;
-  return (
-    <div className="flex flex-1 flex-col gap-4">
-      <div className="flex min-w-0 items-center gap-3">
-        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-[11.5px] font-semibold text-body">SR</span>
-        <div className="flex min-w-0 flex-col">
-          <span className="text-[15px] font-medium tracking-[-0.01em] text-ink">Intro call</span>
-          <span className="text-[12.5px] text-muted">30 min with Sam Reed</span>
-        </div>
-      </div>
-      <div className="grid grid-cols-5 gap-1.5">
-        {DAYS.map(([name, n], i) => {
-          const on = day && i === PICKED_DAY;
-          return (
-            <span
-              key={name}
-              className={`flex min-w-0 flex-col items-center gap-0.5 rounded-lg py-2 transition-[background-color,color] duration-[280ms] ease-calm ${on ? "bg-signal-soft text-signal-text shadow-chip" : "bg-card text-body shadow-chip"}`}
-            >
-              <span className={`text-[11.5px] ${on ? "" : "text-muted"}`}>{name}</span>
-              <span className="num text-[14px] font-medium">{n}</span>
-            </span>
-          );
-        })}
-      </div>
-      <div className="grid grid-cols-3 gap-1.5">
-        {TIMES.map((x, i) => {
-          const on = time && i === PICKED_TIME;
-          return (
-            <span
-              key={x}
-              className={`num flex h-8 items-center justify-center rounded-full text-[13px] transition-[background-color,color,opacity] duration-[280ms] ease-calm ${day ? "opacity-100" : "opacity-40"} ${on ? "bg-chip font-medium text-ink shadow-chip" : "bg-card text-body shadow-chip"}`}
-            >
-              {x}
-            </span>
-          );
-        })}
-      </div>
-      <div className="mt-auto flex min-w-0 flex-wrap items-center justify-between gap-2">
-        <span className={`text-[13px] ${time ? "text-text" : "text-faint"}`}>{time ? "Thu 19 Nov, 10:30" : day ? "Pick a time" : "Pick a day"}</span>
-        <span
-          className={`inline-flex h-[34px] items-center rounded-sm bg-brand px-4 text-[13.5px] font-medium text-on-brand shadow-primary transition-[transform,opacity] duration-[150ms] ease-out ${time ? "opacity-100" : "opacity-45"} ${pressed ? "scale-[0.94]" : "scale-100"}`}
-        >
-          Confirm
-        </span>
-      </div>
-    </div>
-  );
-}
-
-function Booked() {
-  return (
-    <div className="anim-rise-sm flex flex-1 flex-col items-center justify-center gap-4 text-center">
-      <span className="inline-flex size-11 items-center justify-center rounded-full bg-signal-strong text-white">
-        <Check size={20} />
-      </span>
-      <div className="flex flex-col gap-1">
-        <span className="text-[17px] font-medium tracking-[-0.01em] text-ink">Meeting booked</span>
-        <span className="text-[13px] text-muted">Ana Lima and Sam Reed</span>
-      </div>
-      <div className="flex min-w-0 flex-wrap items-center justify-center gap-2">
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-card px-3 text-[12.5px] text-body shadow-chip">
-          <CalendarIcon size={13} className="text-muted" />
-          Thu 19 Nov, 10:30
-        </span>
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-card px-3 text-[12.5px] text-body shadow-chip">
-          <Clock size={13} className="text-muted" />
-          30 min
         </span>
       </div>
     </div>

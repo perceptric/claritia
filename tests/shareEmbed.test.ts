@@ -3,7 +3,7 @@
 // of its attribute or tag.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { embedSteps, formEmbedCode, meetingEmbedCode, overPage, pageHtmlCss, PLATS, safe } from "../src/lib/share/embed.ts";
+import { embedSteps, formEmbedCode, overPage, pageHtmlCss, PLATS, safe } from "../src/lib/share/embed.ts";
 
 const O = "https://app.tryclaritia.com";
 const ID = "11111111-1111-4111-8111-111111111111";
@@ -63,15 +63,8 @@ test("text can't break out of its attribute or tag", () => {
   assert.ok(note.includes(`note="&quot; onmouseover=&quot;x"`));
 });
 
-test("the meeting calendar: in the page, a floating button, or the site's own link", () => {
-  assert.equal(tag(meetingEmbedCode(O, "acme/demo", { mode: "inline" })), `<claritia-book type="acme/demo"></claritia-book>`);
-  assert.equal(tag(meetingEmbedCode(O, "acme/demo", { mode: "button", text: "Book a demo" })), `<claritia-book type="acme/demo" mode="button" text="Book a demo"></claritia-book>`);
-  assert.equal(tag(meetingEmbedCode(O, "acme/demo", { mode: "link", text: "", phoneFull: false })), `<a href="#" data-claritia-book="acme/demo" data-mobile="keep">Book a meeting</a>`);
-  assert.ok(meetingEmbedCode(O, "acme/demo", { mode: "button", phoneFull: false }).includes(`mobile="keep"`));
-});
-
 test("the npm package writes the same attributes as the Share tab, for every mode", async () => {
-  const { formAttributes, bookAttributes } = await import("../packages/embed/src/index.ts");
+  const { formAttributes } = await import("../packages/embed/src/index.ts");
   const html = (tag: string, a: Record<string, string>) => `<${tag} ${Object.entries(a).map(([k, v]) => (v === "" ? k : `${k}="${v}"`)).join(" ")}></${tag}>`;
   const cases: [Parameters<typeof formEmbedCode>[2], Parameters<typeof formAttributes>[1]][] = [
     [{ mode: "inline" }, { mode: "inline" }],
@@ -83,6 +76,4 @@ test("the npm package writes the same attributes as the Share tab, for every mod
     [{ mode: "sidetab", text: "Talk to us" }, { mode: "sidetab", text: "Talk to us" }],
   ];
   for (const [share, pkg] of cases) assert.equal(html("claritia-form", formAttributes(ID, pkg)), tag(formEmbedCode(O, ID, share)), JSON.stringify(pkg));
-  assert.equal(html("claritia-book", bookAttributes("acme/demo")), tag(meetingEmbedCode(O, "acme/demo", { mode: "inline" })));
-  assert.equal(html("claritia-book", bookAttributes("acme/demo", { mode: "button", text: "Book a demo", phoneFull: false })), tag(meetingEmbedCode(O, "acme/demo", { mode: "button", text: "Book a demo", phoneFull: false })));
 });

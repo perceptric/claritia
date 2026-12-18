@@ -15,7 +15,7 @@ import { readEmailDoc, type EmailDoc } from "@/lib/design/email/doc";
 import { checkRule } from "@/lib/emails/segmentSql";
 import type { CampaignTab } from "@/lib/nav";
 import { askConfirm } from "../../Dialogs";
-import { useNow } from "../../meetings/parts";
+import { useNow } from "../../people";
 import { toast } from "../../Toaster";
 import { abBody, abStart, type AbState } from "../AbTest";
 import { CAMPAIGN_LABEL, CAMPAIGN_TONE } from "../Campaigns";

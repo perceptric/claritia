@@ -1,10 +1,10 @@
 // What a form sends after a submission (docs/forms-plan.md Part 6): the team alert (email to the people picked, and
-// a Slack post in the Routing channel), and the auto-reply to the person who sent it (from the routed rep or the team,
-// with the rep's booking link). Also how long the form keeps its submissions. Settings are cleaned here; the emails
+// a Slack post in the Routing channel), and the auto-reply to the person who sent it (from the routed rep or the
+// team). Also how long the form keeps its submissions. Settings are cleaned here; the emails
 // are built here and sent by the form_notify job (worker-intel/jobs/forms.ts). Runs in the browser and on the server.
 
 export type Notify = { on: boolean; to: string[]; subject: string; answers: boolean; slack: boolean };
-export type Reply = { on: boolean; from: "owner" | "team"; subject: string; body: string; book: boolean; workOnly: boolean };
+export type Reply = { on: boolean; from: "owner" | "team"; subject: string; body: string; workOnly: boolean };
 /** days: null keeps them forever. Contacts a submission made always stay. */
 export type Keep = { days: number | null };
 
@@ -17,7 +17,6 @@ export const DEFAULT_REPLY: Reply = {
   from: "owner",
   subject: "Thanks, {{first_name|there}}",
   body: "Hi {{first_name|there}},\n\nThanks for reaching out. We'll get back to you within one working day.",
-  book: true,
   workOnly: true,
 };
 export const DEFAULT_KEEP: Keep = { days: null };
@@ -42,7 +41,6 @@ export function cleanReply(raw: unknown, errors: string[], hasEmail: boolean): R
     from: r.from === "team" ? "team" : "owner",
     subject: str(r.subject, 200) || DEFAULT_REPLY.subject,
     body: str(r.body, 5000),
-    book: r.book !== false,
     workOnly: r.workOnly !== false,
   };
   if (n.on && !n.body) errors.push("Auto-reply: write the message.");
@@ -120,7 +118,7 @@ export function alertEmail(v: AlertView): MailParts {
   return { subject, html, text };
 }
 
-export type ReplyView = { reply: Reply; lead: MergeValues; form: string; sender: string; booking?: string | null };
+export type ReplyView = { reply: Reply; lead: MergeValues; form: string; sender: string };
 
 /** The auto-reply to the person who sent the form. */
 export function replyEmail(v: ReplyView): MailParts {
@@ -128,12 +126,11 @@ export function replyEmail(v: ReplyView): MailParts {
   const subject = merge(v.reply.subject, vals).slice(0, 200) || "Thanks";
   const body = merge(v.reply.body, vals);
   const paras = body.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
-  const book = v.reply.book && v.booking ? v.booking : null;
   const html = page(
-    `${paras.map((p) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}${book ? `<a href="${esc(book)}" style="display:inline-block;margin:6px 0 14px;background:#0a0a0a;color:#ffffff;text-decoration:none;font-weight:500;font-size:14px;padding:11px 20px;border-radius:999px">Pick a time</a>` : ""}<p style="margin:8px 0 0;color:#71717a">${esc(v.sender)}</p>`,
+    `${paras.map((p) => `<p style="margin:0 0 14px">${esc(p).replace(/\n/g, "<br>")}</p>`).join("")}<p style="margin:8px 0 0;color:#71717a">${esc(v.sender)}</p>`,
     paras[0]?.slice(0, 120) ?? subject,
   );
-  const text = [...paras, ...(book ? [`Pick a time: ${book}`] : []), "", v.sender].join("\n\n").replace(/\n{3,}/g, "\n\n");
+  const text = [...paras, "", v.sender].join("\n\n").replace(/\n{3,}/g, "\n\n");
   return { subject, html, text };
 }
 

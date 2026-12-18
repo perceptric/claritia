@@ -5,12 +5,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Rpc } from "../src/lib/jobs.ts";
-import { bookingTextPhone } from "../src/lib/texts/booking.ts";
 import { smsConsented } from "../src/lib/texts/consent.ts";
 import { sendText, signatureOk, twilioFromEnv, twilioFromKeys, twilioSignature, type TwilioAccount } from "../src/lib/texts/twilio.ts";
 import { fillText, keywordOf, segments, withStop } from "../src/lib/texts/words.ts";
 import { cleanBody, stepProblems } from "../src/lib/workflows/check.ts";
-import { checkAnswer } from "../src/lib/meetings/questions.ts";
 import type { Form } from "../src/lib/forms/schema.ts";
 import { textOnce, type Taken } from "../worker-intel/jobs/texts.ts";
 
@@ -45,16 +43,11 @@ test("the steps: a text needs words with fallbacks; WhatsApp needs a Content SID
   assert.deepEqual(b.steps, [{ id: "s1", kind: "sms", text: "Hi", fallback: { subject: "R" } }, { id: "w1", kind: "whatsapp", template: "HXab", vars: ["a", ""] }]);
 });
 
-test("consent: a form's Text consent box and a booking page's question, with a number that can take texts", () => {
+test("consent: a form's Text consent box", () => {
   const form = { steps: [{ fields: [{ id: "a", key: "sms_consent", label: "Text consent", type: "checkbox" }] }] } as unknown as Form;
   assert.ok(smsConsented(form, { sms_consent: true }));
   assert.ok(smsConsented(form, { sms_consent: "Yes" }));
   assert.ok(!smsConsented(form, { sms_consent: "" }));
-  assert.deepEqual(checkAnswer({ label: "Text me", type: "sms" }, "Yes"), { value: "Yes" });
-  const qs = [{ id: "p", type: "phone" as const }, { id: "s", type: "sms" as const }];
-  assert.equal(bookingTextPhone({ answers: { p: "+1 (415) 555-0132", s: "Yes" } }, qs), "+14155550132");
-  assert.equal(bookingTextPhone({ answers: { p: "+1 (415) 555-0132" } }, qs), null, "not ticked");
-  assert.equal(bookingTextPhone({ answers: { p: "555-0132", s: "Yes" } }, qs), null, "no country code: no text");
 });
 
 test("Twilio: the account from the server or the team's keys, and each answer read the right way", async () => {

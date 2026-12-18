@@ -12,8 +12,8 @@ import { seal } from "../src/lib/seal.ts";
 import { formFeatures, publishLocks } from "../src/lib/forms/planLocks.ts";
 import { checkForm, emptyForm, type Form } from "../src/lib/forms/schema.ts";
 import type { Rpc } from "../src/lib/jobs.ts";
-import { forgetPlan, linkLocked, lockFor, planCached, planLets, planRefusal, readPlan } from "../src/lib/planGate.ts";
-import { allows, destinationFeature, FEATURES, FREE_TOOLS, linkFeature, lockLine, planFor, toolFeature, type Feature } from "../src/lib/plans.ts";
+import { forgetPlan, lockFor, planCached, planLets, planRefusal, readPlan } from "../src/lib/planGate.ts";
+import { allows, destinationFeature, FEATURES, FREE_TOOLS, lockLine, planFor, toolFeature, type Feature } from "../src/lib/plans.ts";
 import { route, rulesOff } from "../src/lib/router/server.ts";
 import { emptyBody, type RouterBody } from "../src/lib/router/types.ts";
 
@@ -38,7 +38,7 @@ function planDb(script: (string | { error: string } | Error)[]) {
 
 test("each lock sits on the plan docs/pricing.md names", () => {
   const on = (f: Feature) => FEATURES[f];
-  assert.deepEqual([on("polls"), on("one_off"), on("single_use"), on("signatures"), on("form_payments"), on("integrations")], ["starter", "starter", "starter", "starter", "starter", "starter"]);
+  assert.deepEqual([on("signatures"), on("form_payments"), on("integrations")], ["starter", "starter", "starter"]);
   assert.equal(on("routing"), "pro");
   assert.equal(on("salesforce"), "business");
   assert.equal(allows("free", "integrations"), false);
@@ -52,8 +52,6 @@ test("each lock sits on the plan docs/pricing.md names", () => {
 });
 
 test("the line says where the feature is, in plain words", () => {
-  assert.equal(lockLine("polls"), "Meeting polls are on Starter and up.");
-  assert.equal(lockLine("single_use"), "Single-use links are on Starter and up.");
   assert.equal(lockLine("routing"), "Routing by answer is on Pro and up.");
   assert.equal(lockLine("salesforce"), "Salesforce is on Business.");
   assert.equal(lockLine("integrations"), "Integrations are on Starter and up.");
@@ -62,7 +60,7 @@ test("the line says where the feature is, in plain words", () => {
 test("the database says the same line and holds the same plans (171_plan_locks.sql)", () => {
   const sql = readFileSync(new URL("../supabase/migrations/171_plan_locks.sql", import.meta.url), "utf8");
   const rank = { starter: 1, pro: 2, business: 3 } as const;
-  for (const f of ["polls", "one_off", "single_use", "integrations", "signatures", "form_payments", "routing", "salesforce"] as Feature[]) {
+  for (const f of ["integrations", "signatures", "form_payments", "routing", "salesforce"] as Feature[]) {
     assert.ok(sql.includes(`when '${f}' then '${lockLine(f).replace(/'/g, "''")}'`), `plan_line says ${lockLine(f)}`);
     assert.match(sql, new RegExp(`when '${f}' then ${rank[FEATURES[f] as keyof typeof rank]}\\b`), `plan_feature_rank holds ${f} on ${FEATURES[f]}`);
   }
@@ -71,8 +69,7 @@ test("the database says the same line and holds the same plans (171_plan_locks.s
   for (const k of FREE_TOOLS) assert.ok(tools.includes(`'${k}'`), `plan_tool keeps ${k} on every plan`);
 });
 
-test("links, tools and destinations map to their feature", () => {
-  assert.deepEqual(["poll", "one_off", "single_use", "page"].map(linkFeature), ["polls", "one_off", "single_use", null]);
+test("tools and destinations map to their feature", () => {
   assert.equal(toolFeature("hubspot"), "integrations");
   assert.equal(toolFeature("google_sheets"), "integrations");
   assert.equal(toolFeature("salesforce"), "salesforce");
@@ -85,7 +82,7 @@ test("links, tools and destinations map to their feature", () => {
 });
 
 test("a database refusal reads back as its line; other errors don't", () => {
-  assert.equal(planRefusal("Meeting polls are on Starter and up."), "Meeting polls are on Starter and up.");
+  assert.equal(planRefusal("Signatures are on Starter and up."), "Signatures are on Starter and up.");
   assert.equal(planRefusal("ERROR: Salesforce is on Business."), "Salesforce is on Business.");
   assert.equal(planRefusal("duplicate key value violates unique constraint"), null);
   assert.equal(planRefusal(null), null);
@@ -99,7 +96,7 @@ test("flaky: a plan read that times out twice is tried again with growing waits,
   assert.equal(await readPlan(db.rpc, WS, { wait: async (ms) => void waits.push(ms) }), "free");
   assert.equal(db.calls(), 3);
   assert.deepEqual(waits, [150, 450], "growing waits");
-  assert.equal(await lockFor(planDb([{ error: "503 Service Unavailable" }, "free"]).rpc, WS, "polls", { wait: now }), "Meeting polls are on Starter and up.");
+  assert.equal(await lockFor(planDb([{ error: "503 Service Unavailable" }, "free"]).rpc, WS, "signatures", { wait: now }), "Signatures are on Starter and up.");
 });
 
 test("flaky: a plan that never comes back lets the work through, and a refusal that isn't a hiccup isn't tried again", async () => {
@@ -130,16 +127,6 @@ test("the visitor's path keeps the plan a minute, shares one read, and never kee
   assert.equal(await planCached(flaky.rpc, WS, { now: 1000, wait: now }), null);
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(await planCached(flaky.rpc, WS, { now: 1001, wait: now }), "pro", "the failed read wasn't kept");
-  forgetPlan();
-});
-
-test("a link on a lower plan is closed to guests; on Starter, or when the plan can't be read, it stays open", async () => {
-  forgetPlan();
-  assert.equal(await linkLocked(planDb(["free"]).rpc, { workspace_id: WS, kind: "poll" }), true);
-  forgetPlan();
-  assert.equal(await linkLocked(planDb(["starter"]).rpc, { workspace_id: WS, kind: "single_use" }), false);
-  forgetPlan();
-  assert.equal(await linkLocked(planDb([{ error: "ECONNRESET" }]).rpc, { workspace_id: WS, kind: "one_off" }, { wait: now }), false);
   forgetPlan();
 });
 
@@ -191,25 +178,20 @@ test("flaky: a delivery whose plan can't be read is sent as before", async () =>
 
 // Publishing ----------------------------------------------------------------------------------------------------------
 
-function formWith(fields: { type: string; extra?: Record<string, unknown> }[], schedule?: Record<string, unknown>): Form {
+function formWith(fields: { type: string; extra?: Record<string, unknown> }[]): Form {
   const f = emptyForm();
   const step = f.steps[0]!;
   step.fields = [...step.fields, ...fields.map((x, i) => ({ ...(step.fields[0] ?? {}), id: `x${i}`, key: `x${i}`, label: `X${i}`, type: x.type, required: false, ...(x.extra ?? {}) }))] as never;
-  if (schedule) (f as { after: Record<string, unknown> }).after = { ...f.after, kind: "schedule", schedule } as never;
   return f;
 }
 
-test("a form with a signature or a payment doesn't publish below Starter; routing by answer goes without its rules below Pro", () => {
+test("a form with a signature or a payment doesn't publish below Starter", () => {
   const signed = formWith([{ type: "signature" }]);
   assert.deepEqual(formFeatures(signed), ["signatures"]);
-  assert.deepEqual(publishLocks(signed, "free"), { refuse: ["Signatures are on Starter and up."], routing: true, note: null });
+  assert.deepEqual(publishLocks(signed, "free"), { refuse: ["Signatures are on Starter and up."] });
   assert.deepEqual(publishLocks(signed, "starter").refuse, []);
   const paid = formWith([{ type: "payment", extra: { pay: { amount: 1000, currency: "usd" } } }]);
   assert.deepEqual(publishLocks(paid, "free").refuse, ["Payments on forms are on Starter and up."]);
-  const routed = formWith([], { tool: "claritia", url: "", perOwner: false, meetingTypeId: "t1", routes: [{ when: [], meet: "t2" }] });
-  assert.deepEqual(formFeatures(routed), ["routing"]);
-  assert.deepEqual(publishLocks(routed, "starter"), { refuse: [], routing: false, note: "Routing by answer is on Pro and up." });
-  assert.deepEqual(publishLocks(routed, "pro"), { refuse: [], routing: true, note: null });
   assert.deepEqual(publishLocks(signed, null).refuse, [], "a plan that can't be read holds nothing back");
   const plain = checkForm(emptyForm());
   assert.ok(!("errors" in plain) && formFeatures(plain.form).length === 0, "a plain form uses nothing on a higher plan");

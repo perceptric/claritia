@@ -206,14 +206,13 @@ export function AnalyticsPage(props: ViewProps) {
             {d.forms.some((f) => f.fills) ? (
               <Panel className="min-w-0 flex-[1_1_400px] overflow-hidden">
                 <Head title="Forms" />
-                <Table heads={["Form", "Fills", "Booked"]}>
+                <Table heads={["Form", "Fills"]}>
                   {d.forms
                     .filter((f) => f.fills)
                     .map((f) => (
                       <Row key={f.id} onOpen={() => navigate("forms", f.id)}>
                         <Td className="break-words whitespace-normal text-ink">{f.name}</Td>
                         <Td className="text-right tabular-nums">{num(f.fills)}</Td>
-                        <Td className="text-right tabular-nums">{num(f.bookings)}</Td>
                       </Row>
                     ))}
                 </Table>

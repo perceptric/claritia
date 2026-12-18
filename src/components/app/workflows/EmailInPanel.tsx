@@ -17,7 +17,7 @@ import { Link, User } from "../../Icons";
 import { Popover } from "../FilterBar";
 
 const WIDTH = 600;
-const LABEL: Record<string, string> = { first_name: "First name", last_name: "Last name", company: "Company", title: "Job title", meeting_time: "Meeting time", meeting_link: "Meeting link", reschedule_link: "Reschedule link" };
+const LABEL: Record<string, string> = { first_name: "First name", last_name: "Last name", company: "Company", title: "Job title" };
 /** Merge tags as a reader sees them while not typing: the fallback. */
 const fallbacks = (html: string) => html.replace(/\{\{\s*([a-z_]+)\s*(?:\|([^}]*))?\}\}/g, (_m, k: string, f?: string) => (k === "company_address" ? "" : k === "unsubscribe_url" ? "#" : (f ?? "")));
 
@@ -34,11 +34,11 @@ export function EmailInPanel({
   kits: CanvasKit[];
   onChange: (doc: EmailDoc) => void;
   readOnly: boolean;
-  /** How merge fields show while not typing: their fallback, or a meeting email's sample values. */
+  /** How merge fields show while not typing: their fallback, or sample values. */
   fill?: (html: string) => string;
   /** The merge values Insert data offers; a contact's when left out. */
   fields?: { tag: string; label: string }[];
-  /** Show the Footer block added for you (an automation email); a meeting's own email has none. */
+  /** Show the Footer block added for you (an automation email). */
   footer?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);

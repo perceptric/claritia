@@ -12,7 +12,7 @@ import { OPS, type Cond } from "@/lib/router/types";
 import { stepProblems } from "@/lib/workflows/check";
 import { MERGE_KEYS } from "@/lib/workflows/merge";
 import { segments, STOP_LINE } from "@/lib/texts/words";
-import { APP_EVENTS, STEP_KINDS, STEP_LINE, TRIGGERS, type AppEvent, type Body, type EmailBody, type Goal, type Step, type Trigger, type TriggerKind } from "@/lib/workflows/types";
+import { APP_EVENTS, STEP_KINDS, STEP_LINE, TRIGGERS, type AppEvent, type Body, type EmailBody, type Step, type Trigger, type TriggerKind } from "@/lib/workflows/types";
 import { Bolt, CalendarIcon, Clock, Copy, Fit, FormIcon, ListIcon, Mail, Plug, Plus, Signpost, Trash, Warn, X } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { AiMark } from "../Ai";
@@ -47,14 +47,13 @@ function Group({ name, children }: { name: string; children: React.ReactNode }) 
   );
 }
 
-/** What a message can put in from the person and their meeting (src/lib/workflows/merge.ts MERGE_KEYS). */
+/** What a message can put in from the person (src/lib/workflows/merge.ts MERGE_KEYS). */
 const DATA: { group: string; keys: [string, string][] }[] = [
   { group: "Person", keys: [["first_name", "First name"], ["last_name", "Last name"], ["company", "Company"], ["title", "Job title"]] },
-  { group: "Meeting", keys: [["meeting_time", "Meeting time"], ["meeting_link", "Meeting link"], ["reschedule_link", "Reschedule link"]] },
 ];
 
 /** Insert data: a merge field at the end of a message, with an empty fallback so a blank never leaves a gap. */
-/** Insert data as a small pill beside a field's label: the contact's fields, or a given list (a meeting's). */
+/** Insert data as a small pill beside a field's label: the contact's fields, or a given list (an event's). */
 export function InsertData({ onInsert, disabled, fields }: { onInsert: (tag: string) => void; disabled?: boolean; fields?: { tag: string; label: string }[] }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const groups = fields ? [{ group: "", keys: fields.map((f) => [f.tag, f.label] as [string, string]) }] : DATA;
@@ -125,15 +124,12 @@ function Pills({ options, value, onChange, disabled }: { options: { value: strin
 
 // Trigger ----------------------------------------------------------------------------------------------------------
 
-const TRIGGER_ICON: Partial<Record<TriggerKind, (p: { size?: number }) => React.ReactNode>> = { form: FormIcon, meeting: CalendarIcon, not_booked: Clock, routed: Signpost, clicked: Mail, list: ListIcon, product: Plug, event: Bolt };
+const TRIGGER_ICON: Partial<Record<TriggerKind, (p: { size?: number }) => React.ReactNode>> = { form: FormIcon, routed: Signpost, clicked: Mail, list: ListIcon, product: Plug, event: Bolt };
 
 function blankTrigger(kind: TriggerKind): Trigger {
   switch (kind) {
     case "form":
-    case "not_booked":
       return { kind, forms: [] };
-    case "meeting":
-      return { kind, events: ["booked"], types: [] };
     case "routed":
       return { kind, result: "routed" };
     case "list":
@@ -150,8 +146,6 @@ function blankTrigger(kind: TriggerKind): Trigger {
 export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }: { body: Body; names: Names; onChange: (b: Body, key?: string) => void; readOnly: boolean; problems?: string[] }) {
   const t = body.trigger;
   const set = (patch: Partial<Trigger>) => onChange({ ...body, trigger: { ...t, ...patch } as Trigger });
-  const goal = (kind: Goal["kind"]) => body.goals.find((g) => g.kind === kind);
-  const setGoal = (kind: Goal["kind"], g: Goal | null) => onChange({ ...body, goals: [...body.goals.filter((x) => x.kind !== kind), ...(g ? [g] : [])] });
   return (
     <div className="flex flex-col gap-5">
       {problems.length ? (
@@ -173,7 +167,7 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
           onChange={(k) => k !== t.kind && onChange({ ...body, trigger: blankTrigger(k) })}
         />
       </Group>
-      {t.kind === "form" || t.kind === "not_booked" ? (
+      {t.kind === "form" ? (
         <Group name="Forms">
           <div className="flex flex-wrap gap-1.5">
             {/* A deleted form stays visible until it's removed, so the trigger never quietly points at nothing. */}
@@ -194,40 +188,6 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
             <span className="text-[12.5px] text-muted">No forms yet</span>
           )}
         </Group>
-      ) : null}
-      {t.kind === "meeting" ? (
-        <>
-          <Group name="Status">
-            <Select
-              value=""
-              many={{ values: t.events, onChange: (events) => set({ events: events as typeof t.events }), allLabel: "Any status" }}
-              options={[
-                { value: "booked", label: "Booked" },
-                { value: "rescheduled", label: "Moved" },
-                { value: "canceled", label: "Canceled" },
-                { value: "held", label: "Held" },
-                { value: "no_show", label: "No-show" },
-              ]}
-              onChange={() => {}}
-              placeholder="Pick a status"
-              ariaLabel="Status"
-              className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
-              disabled={readOnly}
-            />
-          </Group>
-          <Group name="Meeting types">
-            {t.types.some((id) => !names.types.some((x) => x.id === id)) ? (
-              <button type="button" disabled={readOnly} onClick={() => set({ types: t.types.filter((id) => names.types.some((x) => x.id === id)) })} className="inline-flex h-7 items-center gap-1 self-start rounded-sm bg-butter-wash px-2.5 text-[12px] font-medium text-butter">
-                Deleted meeting type <X size={11} />
-              </button>
-            ) : null}
-            {names.types.length ? (
-              <Pills options={names.types.map((x) => ({ value: x.id, label: x.name }))} value={t.types.filter((id) => names.types.some((x) => x.id === id))} onChange={(types) => set({ types })} disabled={readOnly} />
-            ) : (
-              <span className="text-[12.5px] text-muted">No meeting types yet</span>
-            )}
-          </Group>
-        </>
       ) : null}
       {t.kind === "list" ? (
         <Row name="List">
@@ -268,16 +228,6 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
             <NumberField label="Days" value={body.entry.gapDays} min={1} max={365} onChange={(gapDays) => onChange({ ...body, entry: { ...body.entry, gapDays } }, "gap")} className="w-36" disabled={readOnly} />
           </Group>
         ) : null}
-      </div>
-
-      <div className="flex flex-col gap-3 border-t border-line pt-4">
-        <span className={label}>Stop when</span>
-        <div className="flex items-center justify-between gap-3 text-[13px] text-ink">
-          <span className="flex items-center gap-2">
-            <CalendarIcon size={13} /> A meeting is booked
-          </span>
-          <Toggle label="Stop when a meeting is booked" on={!!goal("meeting_booked")} onChange={(v) => setGoal("meeting_booked", v ? { kind: "meeting_booked" } : null)} disabled={readOnly} />
-        </div>
       </div>
     </div>
   );
@@ -482,7 +432,6 @@ export function EmailForm({ email, onChange, readOnly, builder, noSubject = fals
 
 const WEEK = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => ({ value: String(i), label: d }));
 const EVENTS = [
-  { value: "meeting.booked", label: "Meeting booked" },
   { value: "email.clicked", label: "Email clicked" },
   { value: "form.submitted", label: "Form submitted" },
 ];
@@ -690,14 +639,6 @@ export function StepPanel(p: {
 
       {s.kind === "wait" ? (
         <>
-          <Segmented
-            value={s.before === "meeting" ? "meeting" : "after"}
-            options={[
-              { value: "after", label: "After the step before" },
-              { value: "meeting", label: "Before the meeting" },
-            ]}
-            onChange={(v) => p.onPatch((v === "meeting" ? { before: "meeting", weekday: undefined, at: undefined } : { before: undefined }) as Partial<Step>)}
-          />
           <div className="grid grid-cols-2 gap-3">
             <Group name="Days">
               <NumberField label="Days" value={s.days} min={0} max={365} onChange={(days) => p.onPatch({ days } as Partial<Step>, "days")} disabled={p.readOnly} />
@@ -706,23 +647,19 @@ export function StepPanel(p: {
               <NumberField label="Hours" value={s.hours} min={0} max={23} onChange={(hours) => p.onPatch({ hours } as Partial<Step>, "hours")} disabled={p.readOnly} />
             </Group>
           </div>
-          {s.before === "meeting" ? null : (
-            <>
-              <Group name="Then on">
-                <Pills options={WEEK} value={(s.weekday ?? []).map(String)} onChange={(v) => p.onPatch({ weekday: v.length ? v.map(Number).sort() : undefined } as Partial<Step>)} disabled={p.readOnly} />
-              </Group>
-              <Group name="At">
-                <Select
-                  value={s.at ?? ""}
-                  options={[{ value: "", label: "Any time" }, ...timeOptions(uses12h(), s.at)]}
-                  onChange={(at) => p.onPatch({ at: at || undefined } as Partial<Step>)}
-                  ariaLabel="At"
-                  className="h-9 w-40"
-                  disabled={p.readOnly}
-                />
-              </Group>
-            </>
-          )}
+          <Group name="Then on">
+            <Pills options={WEEK} value={(s.weekday ?? []).map(String)} onChange={(v) => p.onPatch({ weekday: v.length ? v.map(Number).sort() : undefined } as Partial<Step>)} disabled={p.readOnly} />
+          </Group>
+          <Group name="At">
+            <Select
+              value={s.at ?? ""}
+              options={[{ value: "", label: "Any time" }, ...timeOptions(uses12h(), s.at)]}
+              onChange={(at) => p.onPatch({ at: at || undefined } as Partial<Step>)}
+              ariaLabel="At"
+              className="h-9 w-40"
+              disabled={p.readOnly}
+            />
+          </Group>
         </>
       ) : null}
 
@@ -777,7 +714,7 @@ export function StepPanel(p: {
           </p>
           <div className="flex min-w-0 items-center justify-between gap-3">
             <span className="text-[13px] text-ink">{"Email if the text can't go"}</span>
-            <Toggle label="Email if the text can't go" on={!!s.fallback} onChange={(v) => p.onPatch({ fallback: v ? { subject: "A reminder about our meeting" } : undefined } as Partial<Step>)} disabled={p.readOnly} />
+            <Toggle label="Email if the text can't go" on={!!s.fallback} onChange={(v) => p.onPatch({ fallback: v ? { subject: "A note from us" } : undefined } as Partial<Step>)} disabled={p.readOnly} />
           </div>
           {s.fallback ? (
             <Row name="Email subject">
@@ -801,7 +738,7 @@ export function StepPanel(p: {
             />
           </Row>
           <Row name="Event name">
-            <Input value={s.name} onChange={(e) => p.onPatch({ name: e.target.value } as Partial<Step>, "name")} placeholder="Meeting Booked" className="h-9" disabled={p.readOnly} />
+            <Input value={s.name} onChange={(e) => p.onPatch({ name: e.target.value } as Partial<Step>, "name")} placeholder="Form Submitted" className="h-9" disabled={p.readOnly} />
           </Row>
         </>
       ) : null}

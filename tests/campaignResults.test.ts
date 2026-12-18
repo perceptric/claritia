@@ -31,7 +31,7 @@ const E_FORMS = 2;
 const E_WAITING = 5;
 const EARLY = { sent: E_SENT, delivered: 0, opened: 1, clicked: 0, unsubscribed: 0, meetings: 1, forms: E_FORMS, waiting: E_WAITING };
 const OPENED_CELL = 2;
-const BOOKED_CELL = 5;
+const FORMS_CELL = 5;
 
 test("rates have one decimal and nothing out of nothing is 0", () => {
   assert.equal(rate(SENT.opened, SENT.delivered), OPEN_RATE);
@@ -48,13 +48,13 @@ test("the strip: sent as a count, the rest as rates out of what was delivered", 
       ["Opened", "48.1%", "894 people"],
       ["Clicked", "5.2%", "97 people"],
       ["Unsubscribed", "0.3%", "6 people"],
-      ["Booked", "12", "meetings"],
+      ["Filled a form", "0", ""],
     ],
   );
   const early = statCells(EARLY);
   assert.equal(early[0]!.note, "5 still to send");
   assert.equal(early[OPENED_CELL]!.value, "10%", "before any delivery is known, rates are out of what was sent");
-  assert.equal(early[BOOKED_CELL]!.note, "2 forms filled");
+  assert.equal(early[FORMS_CELL]!.value, "2");
 });
 
 test("the timeline stops at the present hour, keeps the first hour, and never runs past 48", () => {

@@ -7,8 +7,6 @@ import { cleanPhoto, type Photo } from "./media.ts";
 import { readFormDesign, type FormDesign } from "../design/model.ts";
 import { CONST_ID, evalFormula, parseFormula, type Ast } from "./formula.ts";
 import { cleanHtml } from "./html.ts";
-import { linkProblem, SCHEDULERS, WORK_EMAIL, type MatchRule, type Schedule } from "./schedule.ts";
-import { cleanCondition } from "../router/check.ts";
 import { checkPage, type Page } from "../studio/page.ts";
 import { cleanKeep, cleanNotify, cleanReply, cleanSites, type Keep, type Notify, type Reply } from "./notify.ts";
 import { isUuid } from "../uuid.ts";
@@ -108,7 +106,7 @@ export type Calc = { formula: string; format?: "number" | "money" | "percent"; d
 export type Constant = { id: string; name: string; value: number | null; format?: "number" | "money" | "percent"; private?: true };
 
 /** One result a visitor can reach. The first whose conditions hold wins; the last has none and is the default. */
-export type Outcome = { id: string; title: string; text?: string; when?: { logic: "all" | "any"; conds: Cond[] }; meeting?: string };
+export type Outcome = { id: string; title: string; text?: string; when?: { logic: "all" | "any"; conds: Cond[] } };
 /** instant: the result shows before contact details. after_contact: only after them. summary_first: a summary, then the rest. */
 export type Results = { outcomes: Outcome[]; show: "instant" | "after_contact" | "summary_first" };
 
@@ -335,8 +333,6 @@ export const CALC_INPUTS: FieldType[] = ["number", "rating", "choice", "multi", 
 
 export type After = {
   end: { kind: "message"; title: string; text?: string; photo?: Photo } | { kind: "redirect"; url: string };
-  /** Book a meeting after the submit: Claritia calendar in the form, or an outside scheduler (src/lib/forms/schedule.ts). */
-  schedule?: Schedule;
 };
 
 export type Form = {
@@ -411,7 +407,7 @@ export type Access = { opens?: string; closes?: string; limit?: number; message?
 
 /**
  * Settings › Tracking (docs/integrations-plan.md, Next step 2). ga4: a GA4 measurement id (G-...). gtm: the events go
- * to the page's dataLayer. pixel: a Meta pixel id; meta: the fill and the booking also go to Meta's Conversions API
+ * to the page's dataLayer. pixel: a Meta pixel id; meta: the fill also goes to Meta's Conversions API
  * through the workspace's Meta connection, with the browser's event id. ads: a Google Ads conversion tag (AW-... and
  * its label); upload: a fill with a Google click id goes to that Google Ads account's conversion action, through the
  * workspace's Google Ads connection.
@@ -1118,75 +1114,8 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
     const photo = cleanPhoto((after.end as { photo?: unknown } | undefined)?.photo, false);
     end = { kind: "message", title: str(after.end?.title, LIMITS.label) || "Thanks, we got it.", ...(str(after.end?.text, LIMITS.text) ? { text: str(after.end?.text, LIMITS.text) } : {}), ...(photo ? { photo } : {}) };
   }
-  let schedule: Schedule | undefined;
-  const sch = (after as { schedule?: Record<string, unknown> }).schedule;
-  if (sch && typeof sch === "object") {
-    const tool = sch.tool === "claritia" ? "claritia" : SCHEDULERS.find((x) => x.value === sch.tool)?.value;
-    // Claritia calendar books a meeting type and takes no link; an outside scheduler needs its link (or owners' links).
-    const typeId = tool === "claritia" && typeof sch.meetingTypeId === "string" && isUuid(sch.meetingTypeId) ? sch.meetingTypeId : undefined;
-    const url = tool === "claritia" ? "" : (str(sch.url, 500) ?? "");
-    const problem = tool === "claritia" ? (typeId ? null : "Pick a meeting type.") : tool ? linkProblem(tool, url) : "Pick a scheduler.";
-    if (problem && !(tool !== "claritia" && sch.perOwner === true && !url)) errors.push(`Booking: ${problem}`);
-    if (tool) {
-      schedule = tool === "claritia" ? { tool, url, perOwner: false, ...(typeId ? { meetingTypeId: typeId } : {}) } : { tool, url, perOwner: sch.perOwner === true };
-      if (sch.who === "match") {
-        const rules: MatchRule[] = [];
-        for (const x of (Array.isArray(sch.rules) ? sch.rules : []).slice(0, 10)) {
-          const ro = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
-          const field = str(ro.field, 24) ?? "";
-          const op = ["is", "is_not", "filled", "empty", "gte", "lte"].includes(ro.op as string) ? (ro.op as MatchRule["op"]) : null;
-          if (!op || (field !== WORK_EMAIL && !fieldIds.has(field)) || contentIds.has(field)) {
-            errors.push("Booking: a rule for who sees the calendar points at a field that's gone.");
-            continue;
-          }
-          const value = str(ro.value, 200);
-          if ((op === "gte" || op === "lte") && !Number.isFinite(Number(value))) {
-            errors.push("Booking: a rule compares with a number that isn't one.");
-            continue;
-          }
-          rules.push({ field, op, ...(value !== undefined && op !== "filled" && op !== "empty" ? { value } : {}) });
-        }
-        if (!rules.length) errors.push("Booking: add a rule for who sees the calendar, or show it to everyone.");
-        schedule.who = "match";
-        schedule.rules = rules;
-        if (sch.any === true) schedule.any = true;
-      }
-      if (sch.who === "routed") {
-        const picked = [...new Set((Array.isArray(sch.routeRules) ? sch.routeRules : []).filter((x): x is string => typeof x === "string" && /^[\w-]{1,40}$/.test(x)))].slice(0, 50);
-        if (!picked.length) errors.push("Booking: pick at least one routing rule, or show it to everyone.");
-        schedule.who = "routed";
-        schedule.routeRules = picked;
-      }
-      const heading = str(sch.heading, LIMITS.label);
-      if (heading) schedule.heading = heading;
-      if (tool === "claritia" && sch.none === "later") schedule.none = "later";
-      // The form's routing: rows of conditions, each to a meeting. A row with a value missing is kept as a draft;
-      // the compile leaves it out, so it never routes anyone.
-      if (tool === "claritia" && Array.isArray(sch.routes)) {
-        schedule.routes = sch.routes
-          .slice(0, 30)
-          .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
-          .filter((x) => typeof x.id === "string" && /^[\w-]{1,24}$/.test(x.id) && typeof x.meet === "string" && isUuid(x.meet))
-          .map((x) => {
-            const w = x.with && typeof x.with === "object" ? (x.with as Record<string, unknown>) : null;
-            const withOk = w && (w.kind === "user" || w.kind === "team") && typeof w.id === "string" && /^[\w.:-]{1,80}$/.test(w.id);
-            const name = str(x.name, 60);
-            return {
-              id: x.id as string,
-              meet: x.meet as string,
-              conds: (Array.isArray(x.conds) ? x.conds : []).slice(0, 10).map(cleanCondition).filter((c): c is NonNullable<typeof c> => !!c),
-              ...(x.match === "any" ? { match: "any" as const } : {}),
-              ...(name ? { name } : {}),
-              ...(withOk ? { with: { kind: w!.kind as "user" | "team", id: w!.id as string, ...(w!.kind === "team" && w!.all === true ? { all: true } : {}) } } : {}),
-            };
-          });
-        const bf = sch.before && typeof sch.before === "object" ? (sch.before as Record<string, unknown>) : null;
-        if (bf && (typeof bf.spam === "boolean" || typeof bf.keep === "boolean")) schedule.before = { ...(typeof bf.spam === "boolean" ? { spam: bf.spam } : {}), ...(typeof bf.keep === "boolean" ? { keep: bf.keep } : {}) };
-      }
-      if (sch.prefill === false && tool !== "claritia") schedule.prefill = false;
-    }
-    if (end.kind === "redirect") errors.push("A form can book a meeting or open a page after the submit, not both.");
-  }
+  // A booking after the submit (`schedule`) went with Scheduling: a saved one is dropped, and the form ends on its
+  // message or page.
   let capture: Capture | undefined;
   const cap = r.capture as Record<string, unknown> | undefined;
   if (cap && typeof cap === "object") {
@@ -1233,7 +1162,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       ...(spam.bot === "always" && spam.turnstile === true ? { bot: "always" as const } : {}),
       ...(spam.throwaway === "hold" ? { throwaway: "hold" as const } : {}),
     },
-    after: { end, ...(schedule ? { schedule } : {}) },
+    after: { end },
     ...((n) => (n ? { notify: n } : {}))(cleanNotify(r.notify, errors)),
     ...((n) => (n ? { reply: n } : {}))(cleanReply(r.reply, errors, flat.some((f) => f.key === "email"))),
     ...((n) => (n ? { keep: n } : {}))(cleanKeep(r.keep)),
@@ -1319,9 +1248,6 @@ function cleanResults(raw: unknown, byId: Map<string, Field>, errors: string[]):
     ids.add(id);
     if (!title) errors.push("Each outcome needs a title.");
     const text = str(o.text, LIMITS.text);
-    // A meeting type's id: the outcome books that meeting; who hosts still comes from the meeting's own rules.
-    const meeting = typeof o.meeting === "string" && isUuid(o.meeting) ? o.meeting : undefined;
-    if (o.meeting !== undefined && o.meeting !== null && o.meeting !== "" && !meeting) errors.push(`${title || "An outcome"} books a meeting that's gone.`);
     const w = (o.when && typeof o.when === "object" ? o.when : null) as { logic?: unknown; conds?: unknown } | null;
     let when: Outcome["when"];
     if (w && Array.isArray(w.conds) && w.conds.length) {
@@ -1335,7 +1261,7 @@ function cleanResults(raw: unknown, byId: Map<string, Field>, errors: string[]):
       }
       when = { logic: w.logic === "any" ? "any" : "all", conds };
     }
-    outcomes.push({ id, title, ...(text ? { text } : {}), ...(when ? { when } : {}), ...(meeting ? { meeting } : {}) });
+    outcomes.push({ id, title, ...(text ? { text } : {}), ...(when ? { when } : {}) });
   }
   const defaults = outcomes.filter((o) => !o.when);
   if (defaults.length !== 1 || outcomes[outcomes.length - 1]?.when) errors.push("Results need one default outcome, last in the list.");
@@ -1635,17 +1561,6 @@ export function usedBy(form: Pick<Form, "steps" | "rules" | "results"> & { after
     if (f.optionsBy?.field === id) out.push(`the choices of ${f.label || "a dropdown"}`);
     if (f.pay?.field === id) out.push("the payment");
   }
-  // Booking: which meeting or who sees the calendar, by this answer.
-  let books = false;
-  const walk = (v: unknown) => {
-    if (books || !v || typeof v !== "object") return;
-    if (Array.isArray(v)) return v.forEach(walk);
-    const o = v as Record<string, unknown>;
-    if (o.field === id) books = true;
-    else Object.values(o).forEach(walk);
-  };
-  walk(form.after?.schedule);
-  if (books) out.push("the booking step");
   if (form.rules.some((r) => reads(r.when) || !!r.group?.when.some(reads))) out.push("a show or hide rule");
   form.steps.forEach((s, i) => {
     if (s.skip && reads(s.skip.when)) out.push(`the skip after step ${i + 1}`);

@@ -1,14 +1,13 @@
 // Forms, the same way as Calendar (docs/forms-plan.md): what the new screens rest on. Choice values mapped to a CRM's
 // pick list (and what the send does with them, including when the CRM's fields couldn't be read), the consent box
-// that must be ticked, double opt-in, the bot check that always shows, throwaway emails held in Spam, booking for
-// every lead Routing gives a rep, the six New form cards, and the builder's model of questions, places to save,
+// that must be ticked, double opt-in, the bot check that always shows, throwaway emails held in Spam, the six New
+// form cards, and the builder's model of questions, places to save,
 // problems and publish checks.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyOp, type Op } from "../src/lib/forms/ops.ts";
 import { allFields, checkForm, emptyForm, type Field, type Form } from "../src/lib/forms/schema.ts";
 import { prepareSubmit } from "../src/lib/forms/submit.ts";
-import { REP, routedBooks, type Schedule } from "../src/lib/forms/schedule.ts";
 import { STARTERS } from "../src/lib/forms/templates.ts";
 import { crmPlan, mapChoices, type CrmProperty } from "../src/lib/sources/properties.ts";
 import {
@@ -128,16 +127,6 @@ test("a required consent box must come back ticked wherever it shows, and an unk
   // Spam is held before the box matters, so a bot that skips it still lands in Spam, not in an error.
   const bot = prepareSubmit(f, 1, { v: 1, version: 1, key: "k".repeat(20), answers: { [allFields(f)[0]!.id]: "ana@acme.com" }, consent: {}, ms: 10, trap: "" }, { custom: [] });
   assert.ok("args" in bot && bot.args.p_spam === "too_fast");
-});
-
-test("booking for every lead Routing gives a rep, and a routing timeout still books", () => {
-  const s: Schedule = { tool: "claritia", url: "", perOwner: false, who: "routed", routeRules: [REP] };
-  assert.equal(routedBooks(s, { kind: "owner", rule: "r1", by: "queue" }), true);
-  assert.equal(routedBooks(s, { kind: "owner", rule: null, by: "keep" }), true, "a rep they already have counts");
-  assert.equal(routedBooks(s, { kind: "unassigned" }), false);
-  assert.equal(routedBooks(s, { kind: "held" }), false);
-  assert.equal(routedBooks(s, null), true, "routing didn't answer in time: a missed booking costs more");
-  assert.ok(!("errors" in checkForm({ ...emptyForm(), after: { ...emptyForm().after, schedule: { ...s, meetingTypeId: "0192f3a1-0000-7000-8000-0000000000ee" } } })));
 });
 
 test("the six New form cards pass the checker and say how many questions they have", () => {

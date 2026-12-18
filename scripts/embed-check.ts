@@ -1,14 +1,13 @@
-// Every way a form and a meeting go on a website (docs/sharing-plan.md), in a real browser, with the code Share writes
+// Every way a form goes on a website (docs/sharing-plan.md), in a real browser, with the code Share writes
 // (src/lib/share/embed.ts) and the real forms/v1.js: in the page, full page, popup (sizes, timed), slider (both sides),
-// popover, side tab, a Form Studio page over the page, full screen on a phone unless kept, Escape and focus; and the
-// meeting calendar in the page, from a floating button and from the site's own link. A small server stands in for the
-// form's read and the booking page.
+// popover, side tab, a Form Studio page over the page, full screen on a phone unless kept, Escape and focus. A small
+// server stands in for the form's read.
 //   CHROMIUM_PATH=… node scripts/embed-check.ts
 import { createServer } from "node:http";
 import { build } from "esbuild";
 import pw from "playwright-core";
 import { checkForm, emptyForm, type Form } from "../src/lib/forms/schema.ts";
-import { formEmbedCode, meetingEmbedCode } from "../src/lib/share/embed.ts";
+import { formEmbedCode } from "../src/lib/share/embed.ts";
 import { studioForm } from "../src/lib/studio/liveForm.ts";
 import { pageForm } from "../src/lib/studio/page.ts";
 import { servedForm } from "../src/lib/studio/guard.ts";
@@ -104,11 +103,10 @@ const reactJs = (
     stdin: {
       contents: `import { createElement as h } from "react";
 import { createRoot } from "react-dom/client";
-import { ClaritiaForm, ClaritiaBook } from "./packages/embed/src/react.tsx";
+import { ClaritiaForm } from "./packages/embed/src/react.tsx";
 const ev = (window.reactEvents = []);
 createRoot(document.getElementById("root")).render(h("div", null,
-  h(ClaritiaForm, { id: "${FORM}", mode: "popup", size: "s", buttonText: "React popup", host: location.origin, onReady: () => ev.push("ready"), onOpen: () => ev.push("open"), onClose: () => ev.push("close") }),
-  h(ClaritiaBook, { type: "acme/demo", host: location.origin })));`,
+  h(ClaritiaForm, { id: "${FORM}", mode: "popup", size: "s", buttonText: "React popup", host: location.origin, onReady: () => ev.push("ready"), onOpen: () => ev.push("open"), onClose: () => ev.push("close") })));`,
       resolveDir: new URL("..", import.meta.url).pathname,
       loader: "tsx",
     },
@@ -162,7 +160,6 @@ const server = createServer((req, res) => {
   if (u === `/api/forms/${SHUT}`) return json({ id: SHUT, version: 1, status: "paused", closed: "Sign-ups are closed for this year.", body: styled, logo_url: null });
   if (u === `/api/forms/${STYLED}`) return json({ id: STYLED, version: 1, status: "live", body: styled, logo_url: null });
   if (u.startsWith("/api/")) return json({});
-  if (u.startsWith("/book/")) return res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><body style="margin:0"><h1 id="cal">Pick a time</h1></body>`);
   const page = pages.get(u.split("?")[0]!);
   if (page) return res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;font-family:sans-serif"><main style="height:1600px"><h1>Acme</h1></main>${page}</body></html>`);
   res.writeHead(404).end();
@@ -490,7 +487,7 @@ try {
   await desk.waitForTimeout(100);
   check(await host(desk).locator('input[name="plan"][value="ent"]').isChecked(), "a Form Studio page checks the email's answer");
 
-  // window.Claritia: open a form with no element on the page, close it, a meeting's calendar, and the events
+  // window.Claritia: open a form with no element on the page, close it, and the events
   await desk.goto(add("/api", `<script src="${origin}/forms/v1.js" async></script>`));
   await desk.waitForFunction(() => (window as unknown as { Claritia?: { version: number } }).Claritia?.version === 1);
   await desk.evaluate(() => {
@@ -511,10 +508,6 @@ try {
   check(seen.includes(`open:${STEPS}`) && seen.includes(`ready:${STEPS}`) && seen.includes(`step:${STEPS}:1`) && seen.includes(`submitted:${STEPS}:s1`), `events: ready, open, step and submitted with their details (${seen.join(", ")})`);
   await desk.evaluate(() => (window as unknown as { Claritia: { close: () => void } }).Claritia.close());
   check(!(await box(desk).isVisible()) && (await desk.evaluate(() => (window as unknown as { seen: string[] }).seen.includes(`close:${"" + document.querySelector("claritia-form")!.getAttribute("form-id")}`))), "Claritia.close() closes it, with a close event");
-  await desk.evaluate(() => (window as unknown as { Claritia: { open: (t: string) => void } }).Claritia.open("acme/demo"));
-  await desk.getByRole("dialog", { name: "Book a meeting" }).waitFor();
-  await desk.evaluate(() => (window as unknown as { Claritia: { close: () => void } }).Claritia.close());
-  check((await desk.getByRole("dialog", { name: "Book a meeting" }).count()) === 0, "Claritia.open() and close() a meeting's calendar");
 
   // Calls made before the script loads run once it's there
   await desk.goto(add("/queue", `<script>window.Claritia = { q: [["prefill", { email: "early@acme.com" }]] };</script>${formEmbedCode(origin, FORM, { mode: "inline" })}`));
@@ -529,29 +522,7 @@ try {
   await desk.keyboard.press("Escape");
   await desk.waitForFunction(() => (window as unknown as { reactEvents: string[] }).reactEvents.includes("close"));
   check(true, "<ClaritiaForm> loads the script, opens from its button, and its onOpen and onClose run");
-  check(((await desk.locator('iframe[title="Book a meeting"]').getAttribute("src")) ?? "").endsWith("/book/acme/demo?embed=1"), "<ClaritiaBook> draws the meeting's calendar");
-  check((await desk.locator('script[src$="/forms/v1.js"]').count()) === 1, "the script loads once for both");
-
-  // The meeting calendar
-  const book = (p: typeof desk) => p.locator('iframe[title="Book a meeting"]');
-  await desk.goto(add("/book-inline", meetingEmbedCode(origin, "acme/demo", { mode: "inline" })));
-  await book(desk).waitFor();
-  check(((await book(desk).getAttribute("src")) ?? "").endsWith("/book/acme/demo?embed=1"), "meeting in the page: its booking page in a frame");
-  await desk.goto(add("/book-button", meetingEmbedCode(origin, "acme/demo", { mode: "button", text: "Book a demo" })));
-  await desk.getByRole("button", { name: "Book a demo" }).click();
-  await desk.getByRole("dialog", { name: "Book a meeting" }).waitFor();
-  check(true, "meeting floating button: opens the calendar over the page");
-  await desk.keyboard.press("Escape");
-  check((await desk.getByRole("dialog", { name: "Book a meeting" }).count()) === 0, "meeting popup: Escape closes it");
-  await phone.goto(add("/book-link", meetingEmbedCode(origin, "acme/demo", { mode: "link", text: "Book a demo" })));
-  await phone.getByRole("link", { name: "Book a demo" }).click();
-  const dlg = phone.getByRole("dialog", { name: "Book a meeting" });
-  await dlg.waitFor();
-  check(Math.round((await dlg.boundingBox())!.width) === 390, "meeting from your own link: full screen on a phone");
-  await phone.goto(add("/book-keep", meetingEmbedCode(origin, "acme/demo", { mode: "link", text: "Book a demo", phoneFull: false })));
-  await phone.getByRole("link", { name: "Book a demo" }).click();
-  await phone.getByRole("dialog", { name: "Book a meeting" }).waitFor();
-  check((await phone.getByRole("dialog", { name: "Book a meeting" }).boundingBox())!.width < 390, "meeting with full screen off: keeps its box on a phone");
+  check((await desk.locator('script[src$="/forms/v1.js"]').count()) === 1, "the script loads once");
 
   check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
 } finally {

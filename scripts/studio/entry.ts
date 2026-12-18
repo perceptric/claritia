@@ -11,9 +11,6 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const calls: { mode: string; body: unknown }[] = [];
 const w = window as unknown as { calls: typeof calls; saved: Record<string, StudioChat>; threads: Record<string, StudioThread[]>; studioState: StudioState | null };
 w.calls = calls;
-const people = [{ id: "u-ana", name: "Ana Diaz" }, { id: "u-bo", name: "Bo Chen" }, { id: "u-cy", name: "Cy Park" }];
-const team = { key: "t-ent", name: "Enterprise", id: "q-ent", method: "rr", revision: 1, members: [{ user: "u-ana", weight: 1 }, { user: "u-bo", weight: 1 }] };
-const teams: (typeof team)[] = [team];
 w.saved = {};
 w.threads = {};
 const kits: Awaited<ReturnType<StudioApi["brands"]>> = [];
@@ -26,10 +23,6 @@ const api: StudioApi = {
     await wait(400);
     return kits.map((k) => ({ ...k }));
   },
-  meetings: async () => [
-    { id: "11111111-1111-4111-8111-111111111111", name: "Intro call", length: 15, slug: "intro" },
-    { id: "22222222-2222-4222-8222-222222222222", name: "Product demo", length: 30, slug: "demo", dynamic: true, who: "Locations is at least 50 → Enterprise, otherwise anyone on the team" },
-  ],
   readSite: async (host) => {
     calls.push({ mode: "site", body: host });
     await wait(300);
@@ -90,8 +83,6 @@ const api: StudioApi = {
     calls.push({ mode: "deleteChat", body: id });
     delete w.saved[id];
   },
-  // The meeting's own booking page, once the check turns it on (window.bookPages).
-  bookBase: async () => ((window as unknown as { bookPages?: boolean }).bookPages ? `${location.origin}/book-test` : ""),
   page: async (url) => {
     calls.push({ mode: "page", body: url });
     return { url, preview: `<html><body><h1>Welcome aboard</h1><p>${"Thanks for joining. ".repeat(8)}</p></body></html>`, shot: null };
@@ -110,26 +101,6 @@ const api: StudioApi = {
     for (const k of Object.keys(w.threads)) w.threads[k] = w.threads[k]!.filter((x) => x.id !== id);
   },
   confirmDeleteThread: async () => true,
-  // One routing team (Enterprise, round robin, two members) and the people who can join it; saves change it in place.
-  routingFacts: async () => ({ teams: teams.map((t) => ({ ...t, members: t.members.map((m) => ({ ...m })) })), people }),
-  saveTeam: async (t) => {
-    calls.push({ mode: "saveTeam", body: t });
-    const at = teams.find((x) => x.id === t.id)!;
-    Object.assign(at, { method: t.method, members: t.members.map((m) => ({ ...m })), revision: at.revision + 1 });
-  },
-  createTeam: async (name) => {
-    calls.push({ mode: "createTeam", body: name });
-    const n = teams.length;
-    teams.push({ key: `t-new${n}`, name, id: `q-new${n}`, method: "rr", revision: 1, members: [] });
-    return { key: `t-new${n}` };
-  },
-  times: async (typeId) => {
-    calls.push({ mode: "times", body: typeId });
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    d.setHours(9, 0, 0, 0);
-    return { starts: [0, 1, 2, 26, 27].map((h) => d.getTime() + h * 3_600_000), length: typeId.startsWith("1111") ? 15 : 30 };
-  },
   translate: async (texts, lang) => {
     calls.push({ mode: "translate", body: { texts, lang } });
     const fr = lang.includes("(fr)");
@@ -160,8 +131,6 @@ const api: StudioApi = {
     return { formId: "33333333-3333-4333-8333-333333333333" };
   },
   formUrl: (id) => `/f/${id}`,
-  openMeetings: () => void calls.push({ mode: "openMeetings", body: null }),
-  openMeeting: (id) => void calls.push({ mode: "openMeeting", body: id }),
   saveDraft: async (p) => {
     calls.push({ mode: "saveDraft", body: p });
     return { formId: "33333333-3333-4333-8333-333333333333" };

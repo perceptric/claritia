@@ -23,7 +23,7 @@ export const COLUMNS: AddItem[] = [
   { kind: "columns", key: "c12", label: "1:2", widths: [33, 67] },
   { kind: "columns", key: "c21", label: "2:1", widths: [67, 33] },
 ];
-export const MORE: AddItem[] = [block("logo", "Logo"), block("social", "Social links"), block("video", "Video"), block("product", "Product"), block("event", "Event"), block("meeting", "Meeting link"), block("signature", "Signature"), block("footer", "Footer"), block("html", "HTML")];
+export const MORE: AddItem[] = [block("logo", "Logo"), block("social", "Social links"), block("video", "Video"), block("product", "Product"), block("event", "Event"), block("signature", "Signature"), block("footer", "Footer"), block("html", "HTML")];
 /** Every widget (src/lib/design/email/widgets.ts) but snippets, which are picked in the writer. */
 export const WIDGET_ITEMS: AddItem[] = Object.values(WIDGETS)
   .filter((w) => w.kind !== "snippet" && !w.ownerOnly)

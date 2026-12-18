@@ -24,13 +24,12 @@ test("the Delay's times run every 15 minutes, on either clock", () => {
   assert.equal(clockLabel("bad", true), "bad");
 });
 
-test("a trigger pointing at a deleted form or meeting type is a problem; known ones aren't", () => {
+test("a trigger pointing at a deleted form is a problem; known ones aren't", () => {
   const b = emptyBody();
   const forms = { f1: "Contact us" };
   assert.deepEqual(goneProblems({ ...b, trigger: { kind: "form", forms: ["f1"] } }, { forms }), []);
   assert.match(goneProblems({ ...b, trigger: { kind: "form", forms: ["gone"] } }, { forms })[0]!.text, /was deleted\. Pick a form/);
-  assert.match(goneProblems({ ...b, trigger: { kind: "not_booked", forms: ["f1", "gone"] } }, { forms })[0]!.text, /A form this starts from was deleted/);
-  assert.match(goneProblems({ ...b, trigger: { kind: "meeting", events: ["booked"], types: ["t9"] } }, { types: {} })[0]!.text, /meeting type/);
+  assert.match(goneProblems({ ...b, trigger: { kind: "form", forms: ["f1", "gone"] } }, { forms })[0]!.text, /deleted/);
   // "Any form" (none picked) is fine, and without the names nothing is called deleted.
   assert.deepEqual(goneProblems({ ...b, trigger: { kind: "form", forms: [] } }, { forms }), []);
   assert.deepEqual(goneProblems({ ...b, trigger: { kind: "form", forms: ["x"] } }, {}), []);

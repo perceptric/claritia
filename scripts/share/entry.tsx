@@ -1,15 +1,13 @@
 // The Share screens for scripts/share-check.ts: the real components with a fake database and a fake server.
-// ?view=form&way=<link|personal|embed|email|qr|own> draws a form's Share tab; ?view=meeting the meeting Share dialog;
+// ?view=form&way=<link|personal|embed|email|qr|own> draws a form's Share tab;
 // ?view=domain&state=<none|pending|active|failed> Settings › Link domain. Server calls go to window.calls.
 
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { SupabaseClient, Session } from "@supabase/supabase-js";
 import { Share } from "../../src/components/app/forms/Share";
-import { ShareMeeting } from "../../src/components/app/scheduling/ShareMeeting";
 import { LinkDomainSettings } from "../../src/components/app/views/LinkDomainSettings";
 import { Sidebar } from "../../src/components/app/Sidebar";
-import { MailLine, MeetingMailNotice } from "../../src/components/app/meetings/MailHealth";
 import { DialogHost } from "../../src/components/app/Dialogs";
 import { emptyForm, type Form } from "../../src/lib/forms/schema";
 import { applyOp } from "../../src/lib/forms/ops";
@@ -35,18 +33,12 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   w.calls.push({ path, body });
   const ok = (j: unknown) => new Response(JSON.stringify(j), { status: 200, headers: { "content-type": "application/json" } });
   if (path === "/api/link-domain") return ok(linkState());
-  if (path === "/api/meetings/mail-health") {
-    const at = new Date(Date.now() - 5 * 60_000).toISOString();
-    const error = "Resend isn't set up on the worker (RESEND_API_KEY).";
-    return ok(qs.get("mailok") ? { problem: null, meetings: {} } : { problem: { error, at, count: 2 }, meetings: { m1: [{ what: "Confirmation and host note", to: null, error, at }, { what: "Confirmation", to: "trollong2002@gmail.com", error: "Domain not verified", at }] } });
-  }
   if (path === "/api/forms/share-email") return ok({ queued: (body.to ?? []).length });
   if (path === "/api/forms/personal-link") return ok({ url: `https://app.tryclaritia.com/f/acme/demo-request?p=abcdefghijk.ABCDEFGHIJKLMNOPQRSTUV&via=personal`, contact: body.email === "ana@acme.com", days: 90 });
-  if (path === "/api/meetings/times") return ok({ text: "Tue, Nov 3, 10:00 AM: https://claritia.app/book/acme/demo?t=1" });
   return ok({});
 };
 
-// The people Share › Email knows: contacts, this form's fills, a meeting type's guests, and one earlier send.
+// The people Share › Email knows: contacts, this form's fills, and one earlier send.
 const CONTACTS = [
   { email: "maya@northwind.io", first_name: "Maya", last_name: "Chen" },
   { email: "tom.becker@lumen.co", first_name: "Tom", last_name: "Becker" },
@@ -54,8 +46,6 @@ const CONTACTS = [
 ];
 const TABLES: Record<string, unknown[]> = {
   submissions: [{ values: { email: "maya@northwind.io", first_name: "Maya" }, created_at: "2026-11-04T12:00:00Z" }, { values: { email: "jon@quarry.dev" }, created_at: "2026-10-01T12:00:00Z" }],
-  meeting_types: [{ id: "t1", name: "Demo call" }],
-  meetings: [{ guest_email: "ravi@stackline.co", guest_name: "Ravi Kumar" }],
   emails: [{ id: "e1", subject: "Book a demo", created_at: "2026-11-04T10:00:00Z" }],
   forms: [{ id: "f-demo" }, { id: "f-price" }, { id: "f-apply" }],
   email_messages: [
@@ -131,33 +121,17 @@ function AccessSettings() {
   };
   return (
     <div className="flex h-screen flex-col bg-card">
-      <Setup sb={sb} session={session} ws={ws} role="owner" navigate={() => {}} id={FORM_ID} form={form} apply={apply} sub={sub} setSub={setSub} formId={FORM_ID} types={[]} routing={null} onReview={() => {}} subs={0} name="Book a demo" paused={paused} onStatus={(st) => setPaused(st === "paused")} />
+      <Setup sb={sb} session={session} ws={ws} role="owner" navigate={() => {}} id={FORM_ID} form={form} apply={apply} sub={sub} setSub={setSub} formId={FORM_ID} routing={null} onReview={() => {}} subs={0} name="Book a demo" paused={paused} onStatus={(st) => setPaused(st === "paused")} />
     </div>
   );
 }
 
 function App() {
   if (view === "access") return <AccessSettings />;
-  if (view === "meeting")
-    return (
-      // Inside a 400 px panel that slid in with a transform, as the meeting panel does: the dialog must still cover the screen.
-      <div className="anim-panel" style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: 400, transform: "translateX(0)" }}>
-        <ShareMeeting session={session} ws={ws} type={{ id: "t1", name: "Product demo", slug: "demo", active: qs.get("off") !== "1" }} wsSlug="acme" start={(qs.get("start") as "site" | null) ?? "link"} onClose={() => {}} onSingleUse={() => {}} onEditPage={() => ((window as unknown as { editPage?: boolean }).editPage = true)} />
-      </div>
-    );
-  if (view === "mail")
-    return (
-      <div className="flex flex-col gap-4">
-        <MailLine session={session} ws={ws} />
-        <div className="p-4">
-          <MeetingMailNotice session={session} ws={ws} meeting="m1" />
-        </div>
-      </div>
-    );
   if (view === "sidebar")
     return (
       <div style={{ display: "flex", height: "100vh" }} className="bg-paper">
-        <Sidebar route={"scheduling" as never} id="" navigate={() => {}} counts={{}} wsName="hoanghy2032002@gmail.com's workspace" email="hoanghy2032002@gmail.com" theme="light" onTheme={() => {}} onSignOut={() => {}} onSearch={() => {}} create={[]} />
+        <Sidebar route={"forms"} id="" navigate={() => {}} counts={{}} wsName="hoanghy2032002@gmail.com's workspace" email="hoanghy2032002@gmail.com" theme="light" onTheme={() => {}} onSignOut={() => {}} onSearch={() => {}} create={[]} />
       </div>
     );
   if (view === "domain")

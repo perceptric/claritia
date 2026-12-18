@@ -8,7 +8,7 @@ import { createHash } from "node:crypto";
 import { test } from "node:test";
 import type { Rpc } from "../src/lib/jobs.ts";
 import { checkHook, fillData, fillHeld, fillHookBody, itemOf, sampleItem, viaOfKeyName, API_EVENTS, type HookFill } from "../src/lib/hooks/api.ts";
-import { sealEndpoint, type Taken } from "../src/lib/meetings/webhooks.ts";
+import { sealEndpoint, type Taken } from "../src/lib/webhooks/endpoints.ts";
 import { backTo, checkAuthorize, clientSecret, OAUTH_CLIENTS, pkceOk, sameSecret } from "../src/lib/oauth/clients.ts";
 import { checkForm, type Form } from "../src/lib/forms/schema.ts";
 import { pageForm } from "../src/lib/studio/page.ts";
@@ -40,11 +40,11 @@ const fill = (o: Partial<HookFill["submission"]> = {}): HookFill => {
 test("a subscribe takes an https address and one event; forms only for fill hooks", () => {
   const ok = checkHook({ url: " https://hooks.zapier.com/hooks/standard/1/abc/ ", event: "form.submitted", form: FORM.toUpperCase(), via: "zapier" });
   assert.deepEqual(ok, { url: "https://hooks.zapier.com/hooks/standard/1/abc/", events: ["form.submitted"], forms: [FORM], via: "zapier", description: "" });
-  assert.deepEqual((checkHook({ target_url: "https://a.io/x", events: ["meeting.booked", "meeting.canceled", "nope"] }) as { events: string[] }).events, ["meeting.booked", "meeting.canceled"]);
+  assert.deepEqual((checkHook({ target_url: "https://a.io/x", events: ["lead.routed", "meeting.booked", "nope"] }) as { events: string[] }).events, ["lead.routed"]);
   assert.ok("error" in checkHook({ url: "http://a.io", event: "form.submitted" }));
   assert.ok("error" in checkHook({ url: "https://u:p@a.io", event: "form.submitted" }));
   assert.ok("error" in checkHook({ url: "https://a.io", event: "nope" }));
-  assert.ok("error" in checkHook({ url: "https://a.io", event: "meeting.booked", form: FORM }));
+  assert.ok("error" in checkHook({ url: "https://a.io", event: "lead.routed", form: FORM }));
   assert.ok("error" in checkHook({ url: "https://a.io", event: "form.submitted", form: "not-an-id" }));
   assert.equal((checkHook({ url: "https://a.io", event: "lead.routed", via: "evil" }) as { via: string }).via, "api");
   assert.equal(viaOfKeyName("Zapier"), "zapier");
@@ -105,7 +105,7 @@ function fakeDb(o: { held?: Partial<HookFill["submission"]> | "gone"; via?: stri
     reads.push(fn);
     if (fn === "webhook_take") {
       if (row.status === "done") return { data: null, error: null };
-      const t: Taken = { id: DELIVERY, event: "form.submitted", body: structuredClone(row.body), frozen: row.frozen, attempts: 1, active: true, sealed: ep.sealed, meeting: null, endpoint_id: HOOK, via: o.via ?? "zapier", submission_id: SUB };
+      const t: Taken = { id: DELIVERY, event: "form.submitted", body: structuredClone(row.body), frozen: row.frozen, attempts: 1, active: true, sealed: ep.sealed, endpoint_id: HOOK, via: o.via ?? "zapier", submission_id: SUB };
       return { data: t, error: null };
     }
     if (fn === "hook_fill") return { data: o.held === "gone" ? null : fill(o.held ?? {}), error: null };

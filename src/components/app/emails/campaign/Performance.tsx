@@ -1,14 +1,14 @@
 "use client";
 
 // A campaign's Performance tab (docs/campaign-page-plan.md Part 4), a report on the gray well: one strip of numbers
-// (sent, delivered, opened, clicked, unsubscribed, booked), opens or clicks by the hour over the first 48 hours
-// (email_campaign_timeline), clicks on each link, the A/B test (176), and who booked a meeting or filled a form within a
+// (sent, delivered, opened, clicked, unsubscribed, forms filled), opens or clicks by the hour over the first 48 hours
+// (email_campaign_timeline), clicks on each link, the A/B test (176), and who filled a form within a
 // week of clicking (email_campaign_results). A draft, or an email with nothing sent yet, shows one line and the way back
 // to Overview. While it sends, the numbers fetch again every 10 seconds.
 
 import { useId, useState } from "react";
 import type { Campaign } from "../Campaigns";
-import { useNow } from "../../meetings/parts";
+import { useNow } from "../../people";
 import { dayWords } from "../ListBar";
 import { Badge, Button, ErrorNote, Loading, must, Panel, Segmented, Td, Th, timeAgo, usePoll, useQuery } from "../../ui";
 import { hoursSoFar, rate, statCells, TIMELINE_HOURS, type Hour } from "./results";
@@ -100,10 +100,9 @@ function Report({ sb, ws, row, openTab }: CampaignProps) {
             {versions.length ? <Versions versions={versions} by={c.ab?.by === "opens" ? "opens" : "clicks"} /> : null}
           </div>
         ) : null}
-        {d.booked.length || d.filled.length ? (
+        {d.filled.length ? (
           <div className="flex flex-wrap gap-4">
-            {d.booked.length ? <People title="Booked a meeting" list={d.booked} /> : null}
-            {d.filled.length ? <People title="Filled a form" list={d.filled} /> : null}
+            <People title="Filled a form" list={d.filled} />
           </div>
         ) : null}
       </div>
@@ -292,7 +291,7 @@ function Versions({ versions, by }: { versions: ResultVersion[]; by: "clicks" | 
   );
 }
 
-/** People who booked a meeting or filled a form within a week of clicking. */
+/** People who filled a form within a week of clicking. */
 function People({ title, list }: { title: string; list: ResultPerson[] }) {
   return (
     <Panel className="flex min-w-0 flex-1 basis-[320px] flex-col overflow-hidden">

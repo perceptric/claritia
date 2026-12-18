@@ -51,10 +51,8 @@ test("questions are read with their labels, options and contact fields", () => {
   assert.equal(by.tools!.type, "multi");
 });
 
-test("the page publishes as a form the checker keeps, with its booking and routes", () => {
-  const meet = "11111111-1111-4111-8111-111111111111";
-  const big = "22222222-2222-4222-8222-222222222222";
-  const { form } = pageForm({ html: HTML, css: ".page{background:url(javascript:x)}", brand: "@import url('https://fonts.googleapis.com/css2?family=Nunito');@import url('https://evil.example/x.css');:root{--brand-primary:#58cc02}", after: { kind: "meeting", meeting: meet, routes: [{ field: "size", value: "51-200", meeting: big }] }, title: "Book a demo" });
+test("the page publishes as a form the checker keeps, ending on its thank-you", () => {
+  const { form } = pageForm({ html: HTML, css: ".page{background:url(javascript:x)}", brand: "@import url('https://fonts.googleapis.com/css2?family=Nunito');@import url('https://evil.example/x.css');:root{--brand-primary:#58cc02}", after: { kind: "meeting", meeting: "11111111-1111-4111-8111-111111111111" } as never, title: "Book a demo" });
   const r = checkForm(form);
   assert.ok("form" in r, JSON.stringify("errors" in r ? r.errors : null));
   const f = (r as { form: Form }).form;
@@ -64,9 +62,8 @@ test("the page publishes as a form the checker keeps, with its booking and route
   assert.equal(f.page!.ids.size, "size");
   assert.ok(f.page!.brand.includes("fonts.googleapis.com") && !f.page!.brand.includes("evil.example"));
   assert.ok(!f.page!.css.includes("javascript"));
-  assert.equal(f.after.schedule?.tool, "claritia");
-  assert.equal(f.after.schedule?.meetingTypeId, meet);
-  assert.deepEqual(f.after.schedule?.routes, [{ id: "r1", meet: big, conds: [{ field: "answer.q.size", op: "is", value: "51-200" }] }]);
+  assert.equal((f.after as { schedule?: unknown }).schedule, undefined, "a meeting saved before Scheduling was removed is dropped");
+  assert.equal(f.after.end.kind, "message");
 });
 
 test("a page with no email asks for none, and a page link is kept as the after-send", () => {

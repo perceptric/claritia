@@ -10,9 +10,8 @@ import { pageForm } from "./page.ts";
 import { UserError } from "../errors.ts";
 
 /** The template as a studio form's draft, in a brand's stylesheet. Shared with the template sheet's preview. */
-export function templateDraft(t: FormTemplate, brandCss: string, meeting?: string | null): Form {
-  let base: Form = templateForm(t);
-  if (meeting) base = { ...base, after: { ...base.after, schedule: { tool: "claritia", url: "", meetingTypeId: meeting, perOwner: false } } };
+export function templateDraft(t: FormTemplate, brandCss: string): Form {
+  const base: Form = templateForm(t);
   const checked = checkForm(base);
   if ("errors" in checked) throw new UserError(checked.errors[0] ?? "This form template can't be used right now.");
   const page = formToPage(checked.form);

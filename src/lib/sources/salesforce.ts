@@ -269,15 +269,12 @@ export const salesforce: Connector = {
   },
 };
 
-// Activity, 200 records a call. Email and form events are completed Tasks on the Lead or Contact. A booked meeting is
-// an Event at its time; a move changes that Event's time and a cancel or no-show marks its subject, when Claritia
-// made the Event (the meeting's earlier Event id comes with the item, 220). Salesforce has no way to refuse a second
-// copy, so the caller claims each event first and never sends one twice.
+// Activity, 200 records a call. Each event is a completed Task on the Lead or Contact (meeting Events went with
+// Scheduling; a meeting item queued before then goes as a Task). Salesforce has no way to refuse a second copy, so the
+// caller claims each event first and never sends one twice.
 const BATCH = 200;
 const SUBJECT_MAX = 255;
-const LOCATION_MAX = 255;
 const ERROR_MAX = 300;
-const MARK: Record<string, string> = { "meeting.canceled": "Canceled", "meeting.no_show": "No-show" };
 
 type Out = { item: ActivityItem; record: Record<string, unknown> };
 
@@ -295,33 +292,9 @@ function taskOf(x: ActivityItem): Record<string, unknown> {
   };
 }
 
-function eventOf(x: ActivityItem): Record<string, unknown> {
-  const m = x.meeting!;
-  return {
-    attributes: { type: "Event" },
-    WhoId: x.external_id,
-    Subject: m.name.slice(0, SUBJECT_MAX),
-    StartDateTime: m.start,
-    EndDateTime: m.end,
-    Location: m.url ? m.url.slice(0, LOCATION_MAX) : undefined,
-    Description: "Booked in Claritia",
-  };
-}
-
-/** Which call each item goes out in: a new Event, a change to the meeting's Event, or a Task. */
+/** Which call each item goes out in: every item is a new Task. */
 function sortActivity(items: ActivityItem[]): { create: Out[]; update: Out[] } {
-  const create: Out[] = [];
-  const update: Out[] = [];
-  items.forEach((x) => {
-    const m = x.meeting;
-    const known = m?.event_id ?? null;
-    if (m && x.kind === "meeting.booked") create.push({ item: x, record: eventOf(x) });
-    else if (m && x.kind === "meeting.rescheduled" && known) update.push({ item: x, record: { attributes: { type: "Event" }, id: known, StartDateTime: m.start, EndDateTime: m.end } });
-    else if (m && x.kind === "meeting.rescheduled") create.push({ item: x, record: eventOf(x) });
-    else if (m && known && MARK[x.kind]) update.push({ item: x, record: { attributes: { type: "Event" }, id: known, Subject: `${MARK[x.kind]}: ${m.name}`.slice(0, SUBJECT_MAX) } });
-    else create.push({ item: x, record: taskOf(x) });
-  });
-  return { create, update };
+  return { create: items.map((x) => ({ item: x, record: taskOf(x) })), update: [] };
 }
 
 const chunked = <T,>(xs: T[]): T[][] => Array.from({ length: Math.ceil(xs.length / BATCH) }, (_, i) => xs.slice(i * BATCH, (i + 1) * BATCH));

@@ -1,14 +1,12 @@
-// Checkout on PayPal or Square for a form's fill or a paid meeting (docs/integrations-plan.md, Next step 12), beside
-// Stripe (src/lib/forms/pay.ts, src/lib/meetings/pay.ts), with the same rules: the amount is the server's, the time
-// is held while the guest pays, and a payment counts only once the server has read it back from the provider. The
+// Checkout on PayPal or Square for a form's fill (docs/integrations-plan.md, Next step 12), beside Stripe
+// (src/lib/forms/pay.ts), with the same rules: the amount is the server's, and a payment counts only once the server has read it back from the provider. The
 // guest comes back through a signed return address (/api/pay/return), so the page never says what was paid; the
 // webhook does the same check when the guest never comes back. Runs anywhere: the client is passed in.
 
 import { createHmac } from "node:crypto";
 import { same } from "../sign.ts";
-import { enqueueJob, type Rpc } from "../jobs.ts";
+import type { Rpc } from "../jobs.ts";
 import { payAmount, type Form } from "../forms/schema.ts";
-import { guestContact, loadMeeting, type MeetingView } from "../meetings/public.ts";
 import { PROVIDER_NAME, type PayClient, type PayProvider, type PayRef, type PayState } from "./providers.ts";
 import { dbError } from "../errors.ts";
 
@@ -97,65 +95,4 @@ export async function settleForm(rpc: Rpc, client: PayClient, submissionId: stri
   }
   await call(rpc, "submission_payment", { p_sid: submissionId, p_patch: { status: "paid", capture: s.capture, paid_at: new Date().toISOString() } });
   return "paid";
-}
-
-// Meetings ----------------------------------------------------------------------------------------------------------
-
-/**
- * Open the provider's checkout for a meeting just held by book(). If it can't open, the hold is let go at once so
- * the time isn't blocked by a guest who can't pay.
- */
-export async function startMeetingPay(rpc: Rpc, client: PayClient, o: { meetingId: string; token: string; base: string; secret?: string }): Promise<{ ok: true; url: string } | { ok: false }> {
-  const v = await loadMeeting(rpc, { id: o.meetingId });
-  const price = v?.type?.settings.price;
-  if (!v || !price || v.meeting.status !== "pending_payment") return { ok: false };
-  const ref: PayRef = { kind: "meeting", id: v.meeting.id };
-  const currency = price.currency.toLowerCase();
-  const back = (paid: boolean) => returnUrl(o.base, { ref, provider: client.provider, ws: v.meeting.workspace_id, to: `${o.base}/book/m/${o.token}${paid ? "?paid=1" : ""}`, paid }, o.secret);
-  try {
-    const c = await client.create({ ref, name: v.type!.name, amount: price.amount, currency, email: v.meeting.guest_email, successUrl: back(true), cancelUrl: back(false) });
-    await call(rpc, "meeting_payment", { p_id: v.meeting.id, p_patch: { provider: client.provider, session: c.id, url: c.url, amount: price.amount, currency, status: "open" } });
-    return { ok: true, url: c.url };
-  } catch {
-    await rpc("meeting_status", { p_id: v.meeting.id, p_status: "canceled", p_reason: "Checkout could not start.", p_by: null });
-    return { ok: false };
-  }
-}
-
-type MeetingPay = NonNullable<MeetingView["meeting"]["payment"]> & { provider?: string; capture?: string };
-
-/**
- * Read a meeting's payment back from the provider. Paid and matching: the meeting is booked (if the time is still
- * free, else the payment is refunded at once), then its calendar event and emails follow as with Stripe.
- */
-export async function settleMeeting(rpc: Rpc, client: PayClient, meetingId: string): Promise<"booked" | "already" | "refunded" | "open" | "mismatch" | "none"> {
-  const v = await loadMeeting(rpc, { id: meetingId });
-  const p = v?.meeting.payment as MeetingPay | null | undefined;
-  if (!v || !p?.session || p.provider !== client.provider) return "none";
-  if (p.status === "paid" || p.status === "refunded") return "already";
-  const s = await client.settle(p.session);
-  if (!s.paid) return "open";
-  if (!matches(s, { kind: "meeting", id: meetingId }, p.amount, p.currency)) return "mismatch";
-  const r = await call<"booked" | "already" | "refund">(rpc, "meeting_pay", {
-    p_id: meetingId,
-    p_payment: { session: p.session, provider: client.provider, capture: s.capture, status: "paid", paid_at: new Date().toISOString() },
-  });
-  if (r === "booked") {
-    await guestContact(rpc, meetingId, { email: v.meeting.guest_email, name: v.meeting.guest_name, tz: v.meeting.guest_tz });
-    await enqueueJob(rpc, { workspaceId: v.meeting.workspace_id, kind: "meeting_sync", key: `create:${meetingId}`, payload: { meeting: meetingId, action: "create" } });
-    return "booked";
-  }
-  if (r === "already") return "already";
-  // The time went while they paid: the money goes back at once.
-  const withCapture = { ...v, meeting: { ...v.meeting, payment: { ...p, capture: s.capture ?? undefined } as MeetingView["meeting"]["payment"] } };
-  return (await refundProvider(rpc, client, withCapture)) ? "refunded" : "already";
-}
-
-/** Refund a meeting's PayPal or Square payment in full, once. False when there's nothing to refund. */
-export async function refundProvider(rpc: Rpc, client: PayClient, v: MeetingView): Promise<boolean> {
-  const p = v.meeting.payment as MeetingPay | null;
-  if (!p?.capture || !p.session || p.refund || !p.amount || !p.currency) return false;
-  const id = await client.refund({ id: p.session, capture: p.capture, amount: p.amount, currency: p.currency }, `refund-${v.meeting.id}`);
-  await call(rpc, "meeting_payment", { p_id: v.meeting.id, p_patch: { refund: id, status: "refunded", refunded_at: new Date().toISOString() } });
-  return true;
 }

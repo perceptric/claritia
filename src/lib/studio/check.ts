@@ -1,14 +1,12 @@
 // The form check (docs/studio-v2-plan.md 6.3, 6.5 and Part 16): no broken form goes live. It reads a studio page the
 // way the form script will run it and lists what's wrong in words for the owner, each with the spot to fix it (`go`):
-// only what the owner decides (a question, a meeting, a translation), since layout, contrast, fonts and taps are made
+// only what the owner decides (a question, a translation), since layout, contrast, fonts and taps are made
 // right by code (src/lib/studio/guard.ts, readable.ts). Errors stop Publish; warnings don't. The Studio runs it as the
 // form changes and the server runs it again on Publish. The Studio adds its layout measure (studio.ts, layoutIssues).
 // Runs in the browser and on the server: no DOM.
 
-import { linkProblem, type ScheduleTool } from "../forms/schedule.ts";
 import { languageName } from "./industries.ts";
-import { cleanPage, isRouting, type PageAfter, type PageQuestion } from "./page.ts";
-import { cleanRoute, condsOf, neverRuns, PAST_ROUTES, routeIncomplete, routeKind, type StudioRoute } from "./routes.ts";
+import { cleanPage, type PageAfter, type PageQuestion } from "./page.ts";
 
 /**
  * Where the owner fixes it: On submission ("after"), Languages ("langs"), the Add list ("add"), a page ("page:2",
@@ -117,10 +115,10 @@ export function sensitiveIssues(questions: PageQuestion[], html: string): Issue[
 
 /**
  * Everything the page needs to work and to be allowed: questions with labels and their own names, a way through every
- * step, a send button, conditions and routes that point at real questions, answers and meetings, a thank-you, and
- * nothing the form must never ask for. `meetings` is the workspace's meeting types (null when unknown).
+ * step, a send button, conditions that point at real questions and answers, a thank-you, and nothing the form must
+ * never ask for.
  */
-export function checkStudioPage(p: { html: string; after: PageAfter; meetings: { id: string; name: string }[] | null; industry?: string | null; langs?: Record<string, string> }): Issue[] {
+export function checkStudioPage(p: { html: string; after: PageAfter; industry?: string | null; langs?: Record<string, string> }): Issue[] {
   const { html, questions } = cleanPage(p.html);
   const tree = pageTree(html);
   const out: Issue[] = [];
@@ -182,40 +180,9 @@ export function checkStudioPage(p: { html: string; after: PageAfter; meetings: {
       }
   });
 
-  // After the send: a page, or a meeting with routes that point at real answers and meetings.
+  // After the send: a page needs a full address.
   const a = p.after;
-  const known = (id: string | undefined) => !p.meetings || p.meetings.some((m) => m.id === id);
   if (a.kind === "page" && !/^https:\/\/[^\s]+\.[^\s]+/.test(a.url ?? "")) add("error", "page-url", "On submission opens a page, but its address isn't a full https link.", "after");
-  if (a.kind === "meeting" && a.tool && a.tool !== "claritia") {
-    const problem = linkProblem(a.tool as ScheduleTool, a.link ?? "");
-    if (problem) add("error", "scheduler-link", `On submission: ${problem}`, "after");
-  } else if (a.kind === "meeting") {
-    if (p.meetings && !p.meetings.length) add("error", "no-meetings", "On submission books a meeting, but the workspace has no meeting types yet.", "after");
-    else if (!a.meeting || !known(a.meeting)) add("error", "meeting-gone", "On submission books a meeting that isn't there any more. Pick one in On submission.", "after");
-    if (!all(tree, (n) => "data-cl-book" in n.attrs).length) add("warning", "no-book-spot", "There's no booking spot, so the calendar shows at the end of the thank-you.", "after");
-    const rules = isRouting(a) ? (a.routes ?? []) : [];
-    const clean: StudioRoute[] = [];
-    rules.forEach((raw, i) => {
-      const r = cleanRoute(raw);
-      const n = r?.name ? `Rule ${i + 1}, ${r.name},` : `Rule ${i + 1}`;
-      if (!r) return add("error", "route-gone", `${n} can't be read. Fix it in On submission.`, "after");
-      clean.push(r);
-      for (const c of condsOf(r)) {
-        const past = c.field.startsWith("past.");
-        const q = byName.get(c.field);
-        if (past && !PAST_ROUTES.some((p) => p.field === c.field)) { add("error", "route-gone", `${n} reads a past fill that isn't there any more. Fix it in On submission.`, "after"); break; }
-        if (!past && !q) { add("error", "route-gone", `${n} reads "${c.field}", which isn't a question any more. Fix it in On submission.`, "after"); break; }
-        const kind = routeKind(c.field, q);
-        const vals = Array.isArray(c.value) ? c.value.map(String) : c.value === undefined ? [] : [String(c.value)];
-        const gone = kind === "choice" && (c.op === "one_of" || c.op === "not_one_of" || c.op === "is" || c.op === "is_not") ? vals.filter((v) => !q!.options.some((o) => o.value === v)) : [];
-        if (gone.length) { add("error", "route-value", `${n} waits for "${gone[0]}" on "${q!.label}", which isn't one of its answers any more. Fix it in On submission.`, "after"); break; }
-        if (routeIncomplete(c, kind)) { add("error", "route-empty", `${n} has no value yet. Fill it in or remove it in On submission.`, "after"); break; }
-      }
-      if (!r.meeting || !known(r.meeting)) add("error", "route-meeting", `${n} books a meeting that isn't there any more. Fix it in On submission.`, "after");
-    });
-    // A rule an earlier one always catches first never runs (only sure cases are named).
-    if (clean.length === rules.length) neverRuns(clean, questions).forEach((by, j) => { if (by >= 0) add("warning", "route-never", `Rule ${j + 1}${clean[j]!.name ? `, ${clean[j]!.name},` : ""} can never run: rule ${by + 1} catches every lead it would. Move it up or narrow rule ${by + 1}.`, "after"); });
-  }
   if (a.always?.email && !a.always.to?.length) add("error", "always-email", "Notification emails the team, but has no emails yet. Add them in On submission.", "after");
 
   // Without an email, answers can't become contacts.

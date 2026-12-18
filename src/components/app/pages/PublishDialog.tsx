@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Code, ExternalLink, FileText, Globe, Link, Monitor } from "../../Icons";
 import { CopyButton } from "../CopyButton";
 import { HueTile } from "../Hue";
-import { Modal } from "../meetings/parts";
+import { Modal } from "../people";
 import { NetworkLogo } from "../NetworkLogo";
 import { Select } from "../Select";
 import { Badge, Button, errorText, Input, useQuery, type ViewProps } from "../ui";

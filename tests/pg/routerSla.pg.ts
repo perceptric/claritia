@@ -9,9 +9,6 @@ import pg from "pg";
 import { route } from "../../src/lib/router/server.ts";
 import { emptyBody, type RouterBody, type Sla } from "../../src/lib/router/types.ts";
 import { sealToken, slackSigned } from "../../src/lib/slack/app.ts";
-import { slackBook } from "../../src/lib/slack/book.ts";
-import { withDefaults } from "../../src/lib/meetings/public.ts";
-import type { MeetingType } from "../../src/lib/meetings/types.ts";
 import { createHmac } from "node:crypto";
 import { pgRpc } from "../../worker-intel/rpc.ts";
 import { routeJob, routerAlert, routerSla } from "../../worker-intel/jobs/router.ts";
@@ -280,43 +277,4 @@ test("Slack signatures: right one passes; wrong, old or missing ones fail", () =
   assert.equal(slackSigned({ body, timestamp: String(Number(ts) - 600), signature: sig, secret }), false);
   assert.equal(slackSigned({ body, timestamp: ts, signature: null, secret }), false);
   assert.equal(slackSigned({ body, timestamp: ts, signature: sig, secret: "" }), false);
-});
-
-test("/book: a single-use link with the lead's owner as host, picked by type name; the caller hosts a new lead", async () => {
-  const { ws, users } = await team(2);
-  const [me, ownerRep] = users as [string, string];
-  const type = async (name: string, host: string) =>
-    (await q(`insert into meeting_types (workspace_id, slug, name, kind, hosts, settings) values ($1, $2, $3, 'one', $4, '{}') returning id`, [ws, `t-${randomUUID().slice(0, 6)}`, name, JSON.stringify([{ user_id: host }])]))[0].id as string;
-  await type("Intro call", ownerRep);
-  const demo = await type("Demo", ownerRep);
-  await type("Mine", me);
-  const c = await lead(ws);
-  await q(`update contacts set owner_user_id = $2 where id = $1`, [c, ownerRep]);
-  const email = (await q(`select email from contacts where id = $1`, [c]))[0].email as string;
-  const saved: Record<string, unknown>[] = [];
-  const deps = {
-    rpc,
-    ws,
-    user: me,
-    base: "https://app.test",
-    loadType: async (id: string) => {
-      const r = (await q(`select * from meeting_types where id = $1 and active`, [id]))[0];
-      return r ? withDefaults(r as MeetingType) : null;
-    },
-    saveLink: async (row: Record<string, unknown>) => {
-      saved.push(row);
-      await q(`insert into meeting_links (workspace_id, kind, type_id, owner_user_id, token_hash) values ($1, $2, $3, $4, $5)`, [row.workspace_id, row.kind, row.type_id, row.owner_user_id, row.token_hash]);
-    },
-  };
-  const r = await slackBook({ ...deps, text: `<mailto:${email}|${email}> demo` });
-  assert.equal(saved.length, 1);
-  assert.equal(saved[0]!.type_id, demo);
-  assert.equal(saved[0]!.owner_user_id, ownerRep);
-  assert.match(r.text, /^Dana Lee can book Demo with Rep 1\. The link works once\. https:\/\/app\.test\/book\/l\/[A-Za-z0-9_-]+\?email=/);
-  // A lead not in Claritia yet: the caller hosts with their own type.
-  const r2 = await slackBook({ ...deps, text: "new.person@else.io" });
-  assert.match(r2.text, /^new\.person@else\.io can book Mine with Rep 0\./);
-  // No email: how to use it.
-  assert.match((await slackBook({ ...deps, text: "demo" })).text, /^Type \/book/);
-  assert.match((await slackBook({ ...deps, text: `${email} pricing` })).text, /^No meeting type matches "pricing"/);
 });

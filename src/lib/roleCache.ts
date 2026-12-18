@@ -2,7 +2,7 @@
 // workspace_members every time. Only a yes is kept: someone not (yet) in the workspace is looked up every time, so a
 // new member gets in at once. A removed member keeps their place here for at most the TTL (60 s), or until this
 // process changes the membership itself and calls forgetRole. Concurrent lookups for the same pair share one read.
-// No "server-only" import, so the database tests can use it through src/app/api/meetings/_lib/host.ts.
+// No "server-only" import, so the database tests can use it.
 
 export type RoleCache = {
   get(ws: string, user: string, lookup: () => Promise<string | null>): Promise<string | null>;

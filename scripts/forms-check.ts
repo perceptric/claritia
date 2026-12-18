@@ -60,7 +60,6 @@ const mapFields = (f: Form) => {
 const capHtml = await live("captured:html", (f) => {
   mapFields(f);
   f.capture = { adapter: "html", selector: "#demo" };
-  f.after.schedule = { tool: "link", url: "https://example.com/book", perOwner: false };
 });
 const capMarketo = await live("captured:marketo", mapFields);
 const framedMsg = await live("plain", (f) => {
@@ -269,11 +268,10 @@ try {
   await page.fill("#demo [name=company]", "Acme");
   await page.fill("#demo [name=pw]", "secret");
   await page.click("#demo button");
-  await page.locator("iframe[title='Book a meeting']").waitFor({ timeout: 10_000 });
+  await page.waitForTimeout(800);
   const capRow = (await q(`select s."values", c.first_name from submissions s join contacts c on c.id = s.contact_id where s.form_id = $1`, [capHtml]));
   check(capRow.length === 1 && capRow[0].values.email === "dee@acme.com" && capRow[0].values.company === "Acme" && capRow[0].first_name === "Dee", "a captured HTML form lands its mapped fields once");
   check(!JSON.stringify(capRow[0]?.values ?? {}).includes("secret") && (await page.evaluate(() => (window as unknown as { ownHandled?: number }).ownHandled)) === 1, "the password isn't read and the site's own handler still ran");
-  check((await page.locator("iframe[title='Book a meeting']").getAttribute("src"))?.startsWith("https://example.com/book?email=dee%40acme.com") === true, "after a captured fill the booking calendar opens over the page");
 
   await page.goto(`${base}/?capture=${capMarketo}`);
   await page.waitForFunction(() => typeof (window as unknown as { mktoSuccess?: unknown }).mktoSuccess === "function");

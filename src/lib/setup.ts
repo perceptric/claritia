@@ -5,19 +5,23 @@
 import { isFreeTop } from "./email/freeTop.ts";
 import { cleanEmail } from "./authLimits.ts";
 
-export const SETUP_STEPS = ["team", "calendar", "tools", "domain", "form", "invite"] as const;
+export const SETUP_STEPS = ["team", "tools", "domain", "form", "invite"] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number];
 export const isSetupStep = (v: unknown): v is SetupStep => typeof v === "string" && (SETUP_STEPS as readonly string[]).includes(v);
 
 /**
  * The step to show, or null for the app. `stored` is what this computer kept: a step while setup is open, "done" once
- * it's finished or skipped. A new workspace's owner starts it; a step in progress comes back after a calendar sign-in.
+ * it's finished or skipped. A new workspace's owner starts it; a step in progress comes back after a reload. The old
+ * Connect your calendar step went with Scheduling: someone who stopped there goes on to Connect your tools.
  */
 export function setupStep(o: { named: boolean | undefined; role: string | null; stored: string | null }): SetupStep | null {
   if (o.stored === "done") return null;
+  if (o.stored === OLD_CALENDAR_STEP) return "tools";
   if (isSetupStep(o.stored)) return o.stored;
   return o.named === false && o.role === "owner" ? "team" : null;
 }
+
+const OLD_CALENDAR_STEP = "calendar";
 
 /** The next step, or null after the last. */
 export const nextStep = (s: SetupStep): SetupStep | null => SETUP_STEPS[SETUP_STEPS.indexOf(s) + 1] ?? null;
@@ -41,11 +45,11 @@ export function guessTeam(email: string): { name: string; site: string } {
   return { name, site: own.join(".") };
 }
 
-/** The first forms to pick from: a gallery template that books a meeting, and the meeting type made for it. */
+/** The first forms to pick from: gallery templates. */
 export const FIRST_FORMS = [
-  { id: "call", label: "Book a call", template: "general.book-a-call", meeting: "intro-call" },
-  { id: "demo", label: "Demo request", template: "saas.demo-request", meeting: "product-demo" },
-  { id: "consult", label: "Consultation request", template: "consulting.consultation", meeting: "consultation" },
+  { id: "contact", label: "Contact us", template: "general.contact-us" },
+  { id: "demo", label: "Demo request", template: "saas.demo-request" },
+  { id: "newsletter", label: "Newsletter sign-up", template: "general.newsletter" },
 ] as const;
 
 /** Typed invite emails: split on commas, spaces and lines, cleaned, once each, never your own, at most 10. */

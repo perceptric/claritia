@@ -1,7 +1,7 @@
 // Forms made before Form Studio, as Studio pages (docs/forms-chat-plan.md Part 8). One conversion for every place an
 // older form shows up: its draft when it opens in the app, its live version when a visitor loads it, and an older
 // version a visitor started on. Every field id, save key and setting carries over, and what the server does after a
-// send stays exactly as it was: the meeting it books (with every route), the copy of answers, the auto-reply, alerts,
+// send stays exactly as it was: the copy of answers, the auto-reply, alerts,
 // consent and spam checks. The look is the form's brand's Studio stylesheet, the gallery style its kit was made for,
 // or Claritia's plain one. Never the old tokens, skin or design-system CSS. Browser-free and deterministic: the same
 // form always becomes the same page, so the version a visitor saw and the one their send is checked against match.
@@ -31,8 +31,8 @@ const KEEP = ["reply", "keep", "notify", "share", "consent", "spam", "copy", "ac
 export const needsStudio = (f: unknown): boolean => !!f && typeof f === "object" && !("page" in (f as object)) && !("capture" in (f as object)) && Array.isArray((f as { steps?: unknown }).steps);
 
 /**
- * An older form as a Studio page in `css`. `lost` says, in plain words, what the page can't hold (pictures, a route
- * the On submission tab can't show). Errors when the form itself doesn't pass the checker.
+ * An older form as a Studio page in `css`. `lost` says, in plain words, what the page can't hold (pictures,
+ * show-if rules too long for words). Errors when the form itself doesn't pass the checker.
  */
 export function studioForm(raw: unknown, css: string, ctx: { custom?: { key: string }[] } = {}): { form: Form; lost: string[] } | { error: string } {
   const old = checkForm(raw, ctx);
@@ -41,9 +41,6 @@ export function studioForm(raw: unknown, css: string, ctx: { custom?: { key: str
   const { form: made } = pageForm({ html: conv.html, css: conv.css, brand: css || DEFAULT_BRAND_CSS, after: conv.after, title: conv.title });
   const next = made as Record<string, unknown>;
   for (const k of KEEP) if (old.form[k] !== undefined) next[k] = old.form[k];
-  // The meeting it books, exactly as before: every route, even one the On submission tab can't show yet.
-  const sch = old.form.after?.schedule;
-  if (sch) next.after = { ...((next.after as object) ?? {}), schedule: sch };
   const r = checkForm(next, ctx);
   if ("errors" in r) return { error: r.errors[0] ?? "The page can't be made." };
   return { form: r.form, lost: conv.lost };

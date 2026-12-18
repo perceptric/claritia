@@ -49,12 +49,9 @@ const SCREENS: { name: string; path: string; drawing: boolean }[] = [
   { name: "audiences", path: "/emails/audiences", drawing: true },
   { name: "campaigns", path: "/emails/campaigns", drawing: true },
   { name: "performance", path: "/emails/analytics", drawing: true },
-  // A new workspace already holds the Meetings folder of workflows, so Workflows is never empty.
+  // A new workspace already holds the starting workflows, so Workflows is never empty.
   { name: "workflows", path: "/emails/automations", drawing: false },
   { name: "forms", path: "/forms", drawing: true },
-  { name: "meeting-types", path: "/scheduling/types", drawing: true },
-  { name: "upcoming", path: "/scheduling/upcoming", drawing: true },
-  { name: "availability", path: "/scheduling/availability", drawing: false },
   { name: "landing-pages", path: "/pages", drawing: true },
   { name: "ads", path: "/ads", drawing: true },
   { name: "apps", path: "/apps", drawing: false },

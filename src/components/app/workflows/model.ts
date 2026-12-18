@@ -80,7 +80,6 @@ export function nudge(b: Body, id: string, d: -1 | 1): Body {
 
 export type Names = {
   forms: { id: string; name: string }[];
-  types: { id: string; name: string }[];
   members: { id: string; name: string; email: string }[];
   /** Teams and Discord connections, for the chat step. */
   chats?: { id: string; name: string; kind: string }[];

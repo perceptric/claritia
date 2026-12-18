@@ -31,7 +31,7 @@ const EXAMPLE_MS = 41;
 const EXAMPLE_DAYS_LEFT = 3;
 
 const ENDPOINT = {
-  id: "0c3a…", url: "https://example.com/hooks/claritia", description: "Our app", events: ["meeting.booked", "meeting.canceled"],
+  id: "0c3a…", url: "https://example.com/hooks/claritia", description: "Our app", events: ["person.created", "person.unsubscribed"],
   active: true, off_reason: null, failures_in_row: 0, secret_hint: "whsec_…a1b2", created_at: "2026-12-15T10:00:00Z",
 };
 const ID = (what: string): ApiParam => ({ name: "id", in: "path", type: "string", required: true, description: `The ${what}'s id.` });
@@ -97,7 +97,7 @@ export const API_ROUTES: ApiRoute[] = [
       { name: "events", type: "array", required: true, description: "The events it gets." },
       { name: "description", type: "string", description: "Up to 120 characters." },
     ],
-    example: { url: "https://example.com/hooks/claritia", events: ["meeting.booked", "meeting.canceled"] },
+    example: { url: "https://example.com/hooks/claritia", events: ["person.created", "person.unsubscribed"] },
     answer: { status: HTTP.created, example: { ...ENDPOINT, secret: "whsec_…" } },
     errors: ["invalid_endpoint", "unknown_event", "too_many_endpoints"],
   },
@@ -122,13 +122,13 @@ export const API_ROUTES: ApiRoute[] = [
       { name: "status", in: "query", type: "string", description: "pending, retrying, done or failed." },
       ...PAGE,
     ],
-    answer: { status: HTTP.ok, example: { data: [{ id: "9a7c…", endpoint_id: "0c3a…", type: "meeting.booked", status: "done", attempts: 1, answer_code: HTTP.ok, created_at: "2026-12-15T10:00:05Z" }], next_cursor: null } },
+    answer: { status: HTTP.ok, example: { data: [{ id: "9a7c…", endpoint_id: "0c3a…", type: "person.created", status: "done", attempts: 1, answer_code: HTTP.ok, created_at: "2026-12-15T10:00:05Z" }], next_cursor: null } },
   },
   {
     method: "POST", path: "/api/v1/hooks", group: "Webhooks", scope: null, summary: "Subscribe an app's hook (Zapier, Make, Activepieces)",
     body: [
       { name: "url", type: "string", required: true, description: "The app's https address." },
-      { name: "event", type: "string", required: true, description: "form.submitted, lead.routed or a meeting event." },
+      { name: "event", type: "string", required: true, description: "form.submitted or lead.routed." },
       { name: "form", type: "string", description: "Only this form's fills." },
     ],
     answer: { status: HTTP.created, example: { id: "1b2c…", secret: "whsec_…", events: ["form.submitted"], forms: [] } },

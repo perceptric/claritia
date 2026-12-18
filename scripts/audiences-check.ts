@@ -156,7 +156,7 @@ try {
   check((await page.getByText("Import a file").count()) > 0 && (await page.getByText("Connect a form").count()) > 0 && (await page.getByText("Connect an app").count()) > 0 && (await page.getByText("Add by hand").count()) > 0, "the start screen shows its four cards");
   check((await page.locator("main input[type=search], main input[placeholder^='Search']").count()) === 0, "the start screen has no search box");
 
-  // People with emails, opens, a form and a meeting.
+  // People with emails, opens and a form.
   await q(
     `insert into contacts (workspace_id, email, email_clean, first_name, last_name, source, created_at)
      select $1, 'person' || i || '@acme.io', 'person' || i || '@acme.io', (array['Ana','Ben','Cy','Dee','Eve','Finn','Gus'])[1 + i % 7], 'Moss', 'form', now() - make_interval(days => i * 4)
@@ -180,13 +180,6 @@ try {
   await q(`update email_messages set first_open_at = now() - interval '5 days' where workspace_id = $1 and to_email = 'person0@acme.io'`, [ws]);
   const form = (await q(`insert into forms (workspace_id, name) values ($1, 'Demo request') returning id`, [ws]))[0].id as string;
   await q(`insert into form_submissions (workspace_id, form_id, contact_id, answers) select $1, $2, id, '{}' from contacts where workspace_id = $1 and email in ('person0@acme.io', 'person2@acme.io')`, [ws, form]);
-  const type = (await q(`insert into meeting_types (workspace_id, slug, name, kind, settings) values ($1, 'intro', 'Intro call', 'one', '{}') returning id`, [ws]))[0].id as string;
-  await q(
-    `insert into meetings (workspace_id, type_id, hosts, contact_id, guest_email, start_at, end_at, block_start, block_end, source, token_hash, status)
-     select $1, $2, array[$3::uuid], id, email, now() + interval '1 day', now() + interval '1 day 30 minutes', now() + interval '1 day', now() + interval '1 day 30 minutes', 'page', gen_random_uuid()::text, 'booked'
-       from contacts where workspace_id = $1 and email = 'person0@acme.io'`,
-    [ws, type, st.user.id],
-  );
 
   // A folder holding the list, a segment, and the list sent to a Meta ad account.
   const folder = (await q(`insert into audience_folders (workspace_id, name) values ($1, 'Clients') returning id`, [ws]))[0].id as string;

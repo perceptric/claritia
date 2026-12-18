@@ -17,7 +17,7 @@ import type { Resend, ResendDomain } from "../../src/lib/email/resend.ts";
 import type { Ses } from "../../src/lib/email/ses.ts";
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { reconnectNote, viaMailbox, type Broken } from "../../src/lib/mailbox/server.ts";
-import { mime } from "../../src/lib/meetings/emails.ts";
+import { mime } from "../../src/lib/email/mime.ts";
 import { isUuid } from "../../src/lib/uuid.ts";
 import { setTimeout as sleepFor } from "node:timers/promises";
 

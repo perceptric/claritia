@@ -1,6 +1,6 @@
 "use client";
 
-// The top of a form's Results (docs/forms-redesign-plan.md Part A 3): Views, Started, Fills, Booked and Time to fill
+// The top of a form's Results (docs/forms-redesign-plan.md Part A 3): Views, Started, Fills and Time to fill
 // for the range in view, then two cards: Where people stop (each page with how many reached it as a black bar, the drop
 // from the page before, red when over half, and Ask Tia why) and Where fills come from (each channel, its fills and
 // share). One call: form_results_summary (214).
@@ -12,7 +12,7 @@ import { ASK_TIA_EVENT } from "../AgentBar";
 import { Button, ErrorNote, must, useLoad, type ViewProps } from "../ui";
 import { NumbersStrip } from "./Numbers";
 
-const LABELS = ["Views", "Started", "Fills", "Booked", "Time to fill"];
+const LABELS = ["Views", "Started", "Fills", "Time to fill"];
 const PERCENT = 100;
 const CARD = "flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 shadow-rest";
 const TITLE = "text-[13px] font-semibold text-ink";

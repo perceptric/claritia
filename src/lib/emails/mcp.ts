@@ -61,7 +61,7 @@ export const emailTools: Tool<ApiCaller>[] = [
   {
     name: "list_emails",
     title: "List emails",
-    description: "The workspace's campaigns with their state (draft, scheduled, sending, paused, sent) and results: sent, opened, clicked, meetings booked and forms filled.",
+    description: "The workspace's campaigns with their state (draft, scheduled, sending, paused, sent) and results: sent, opened, clicked and forms filled.",
     inputSchema: { type: "object", properties: {} },
     readOnly: true,
     async run(ctx) {
@@ -69,7 +69,7 @@ export const emailTools: Tool<ApiCaller>[] = [
       if (error) throw dbError(error);
       const rows = (data ?? []) as { id: string; name: string; status: string; sent: number; opened: number; clicked: number; meetings: number; forms: number }[];
       if (!rows.length) return { text: "No emails yet. Write one with create_email.", data: { emails: [] } };
-      return { text: rows.map((e) => `${e.name} (${e.status}${e.sent ? `, sent ${e.sent}, opened ${e.opened}, clicked ${e.clicked}, ${e.meetings} meetings, ${e.forms} forms` : ""}) ${e.id}`).join("\n"), data: { emails: rows } };
+      return { text: rows.map((e) => `${e.name} (${e.status}${e.sent ? `, sent ${e.sent}, opened ${e.opened}, clicked ${e.clicked}, ${e.forms} forms` : ""}) ${e.id}`).join("\n"), data: { emails: rows } };
     },
   },
   {
@@ -205,7 +205,7 @@ export const emailTools: Tool<ApiCaller>[] = [
   {
     name: "email_results",
     title: "Email results",
-    description: "What one campaign led to: delivered, opened, clicked, meetings booked and forms filled within 7 days of a click, unsubscribes and bounces, and for an A/B test each version and the winner.",
+    description: "What one campaign led to: delivered, opened, clicked, forms filled within 7 days of a click, unsubscribes and bounces, and for an A/B test each version and the winner.",
     inputSchema: { type: "object", properties: { email: { type: "string" } }, required: ["email"] },
     readOnly: true,
     async run(ctx, args) {
@@ -215,7 +215,7 @@ export const emailTools: Tool<ApiCaller>[] = [
       const c = ((data ?? []) as Record<string, number | string>[]).find((x) => x.id === d.id);
       if (!c) throw new ToolError(`No results for ${d.name}.`);
       return {
-        text: `${d.name} (${c.status}): sent ${c.sent}, delivered ${c.delivered}, opened ${c.opened}, clicked ${c.clicked}, ${c.meetings} meetings booked, ${c.forms} forms filled, ${c.unsubscribed} unsubscribed, ${Number(c.bounced) + Number(c.complained)} bounced or marked as spam.\n${studio(d.id)}`,
+        text: `${d.name} (${c.status}): sent ${c.sent}, delivered ${c.delivered}, opened ${c.opened}, clicked ${c.clicked}, ${c.forms} forms filled, ${c.unsubscribed} unsubscribed, ${Number(c.bounced) + Number(c.complained)} bounced or marked as spam.\n${studio(d.id)}`,
         data: c,
       };
     },

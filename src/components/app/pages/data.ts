@@ -10,13 +10,12 @@ export type PageStatus = "draft" | "live";
 /** `target` and `target_url`: where the page lives (213, docs/landing-sites-plan.md). */
 export type PageRow = { id: string; name: string; slug: string; status: PageStatus; visits: number; signups: number; updated_at: string; target: Target; target_url: string | null };
 export type PageFull = PageRow & { doc: unknown; published: unknown; published_at: string | null };
-/** A form or meeting a block can show. `live`: a form that's published, a meeting that's on. */
+/** A form a block can show. `live`: a form that's published. */
 export type Pickable = { id: string; name: string; live: boolean };
 
 export const listKey = (ws: string) => `landing_pages:${ws}`;
 export const pageKey = (id: string) => `landing_page:${id}`;
 export const formsKey = (ws: string) => `landing_forms:${ws}`;
-export const meetingsKey = (ws: string) => `landing_meetings:${ws}`;
 
 const BASE_COLS = "id, name, slug, status, visits, signups, updated_at";
 const LIST_COLS = `${BASE_COLS}, target, target_url`;
@@ -49,11 +48,6 @@ export async function fetchPage(sb: SupabaseClient, id: string): Promise<PageFul
 export async function fetchForms(sb: SupabaseClient, ws: string): Promise<Pickable[]> {
   const rows = (must(await sb.from("forms").select("id, name, status").eq("workspace_id", ws).eq("kind", "built").order("name")) ?? []) as { id: string; name: string; status: string }[];
   return rows.map((r) => ({ id: r.id, name: r.name, live: r.status === "live" }));
-}
-
-export async function fetchMeetings(sb: SupabaseClient, ws: string): Promise<Pickable[]> {
-  const rows = (must(await sb.from("meeting_types").select("id, name, active").eq("workspace_id", ws).order("name")) ?? []) as { id: string; name: string; active: boolean }[];
-  return rows.map((r) => ({ id: r.id, name: r.name, live: r.active }));
 }
 
 type Saved = { id: string; slug: string; updated_at: string };

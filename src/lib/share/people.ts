@@ -1,5 +1,5 @@
 // Share › Email (docs/sharing-plan.md): who an email can go to without typing them out, and how each send is doing.
-// People Claritia already knows (contacts, by name or email), everyone who filled this form, a meeting type's guests,
+// People Claritia already knows (contacts, by name or email), everyone who filled this form,
 // and the addresses in any pasted text or CSV. Each send to a form remembers the form (emails.form_id, 125) so its
 // people show as Not started, In progress (they opened the link), Finished (they sent the form) or Not delivered.
 // Reads through the signed-in member's client; every table here is "members read". Browser and server.
@@ -36,20 +36,6 @@ export async function formFillers(db: SupabaseClient, ws: string, formId: string
   const { data, error } = await db.from("submissions").select('"values"').eq("workspace_id", ws).eq("form_id", formId).eq("spam", false).eq("test", false).order("created_at", { ascending: false }).limit(2000);
   if (error) throw dbError(error);
   return dedupe(((data ?? []) as { values: Record<string, unknown> | null }[]).map((r) => ({ email: typeof r.values?.email === "string" ? r.values.email.trim().toLowerCase() : "", name: nameOf(r.values?.first_name, r.values?.last_name, r.values?.name) })));
-}
-
-/** The workspace's meeting types, for Guests of a meeting type. */
-export async function meetingTypes(db: SupabaseClient, ws: string): Promise<{ id: string; name: string }[]> {
-  const { data, error } = await db.from("meeting_types").select("id, name").eq("workspace_id", ws).eq("active", true).order("name");
-  if (error) throw dbError(error);
-  return (data ?? []) as { id: string; name: string }[];
-}
-
-/** Everyone who booked a meeting type, the newest first. */
-export async function meetingGuests(db: SupabaseClient, ws: string, typeId: string): Promise<Person[]> {
-  const { data, error } = await db.from("meetings").select("guest_email, guest_name").eq("workspace_id", ws).eq("type_id", typeId).order("start_at", { ascending: false }).limit(2000);
-  if (error) throw dbError(error);
-  return dedupe(((data ?? []) as { guest_email: string; guest_name: string | null }[]).map((m) => ({ email: m.guest_email.toLowerCase(), name: (m.guest_name ?? "").trim() })));
 }
 
 function dedupe(list: Person[]): Person[] {

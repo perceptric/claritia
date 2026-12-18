@@ -1,6 +1,5 @@
 // Text consent (docs/integrations-plan.md, Next step 3): a form's Text consent box (a single check box named
-// sms_consent, from Form Studio's Add list) and a booking page's Text consent question. Ticked, the contact gets a
-// granted sms consent with these words, and workflow texts may go to their mobile. Runs anywhere.
+// sms_consent, from Form Studio's Add list). Ticked, the contact gets a granted sms consent with these words, and workflow texts may go to their mobile. Runs anywhere.
 
 import { allFields, type Form } from "../forms/schema.ts";
 export { SMS_WORDING } from "./words.ts";

@@ -203,7 +203,7 @@ const ssoClass = "press flex h-11 w-full items-center justify-center gap-3 round
 // Open Gmail and Open Outlook on the Check your inbox screen.
 const mailLink = "press flex h-10 min-w-0 items-center justify-center rounded-sm bg-card px-4 text-center text-[13px] font-medium text-ink shadow-outline hover:bg-hover";
 
-/** Split screen: the form on the left, and Claritia's flow (form, meeting, follow-up emails) on the right. */
+/** Split screen: the form on the left, and Claritia's flow (form, then follow-up emails) on the right. */
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <main className="grid min-h-screen bg-card md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -217,7 +217,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         <div className="relative flex h-full flex-col items-center justify-center gap-8 p-10">
           <p className="max-w-md text-center text-[36px] leading-[1.05] font-medium tracking-[-0.04em] text-ink">
             Catch every lead.
-            <span className="block text-faint">Book the meeting.</span>
+            <span className="block text-faint">Follow up on its own.</span>
           </p>
           <FlowDemo className="max-w-[440px]" />
         </div>

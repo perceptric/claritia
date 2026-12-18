@@ -53,7 +53,6 @@ export type Op =
   /** Settings › Tracking, whole: a key left out comes off. */
   | { op: "set_track"; track: Track }
   | { op: "set_after"; end: After["end"] }
-  | { op: "set_schedule"; schedule: After["schedule"] | null }
   | { op: "set_capture"; adapter?: NonNullable<Form["capture"]>["adapter"]; selector?: string }
   /** The form's own styles and classes, whole (docs/design-system.md Part 3.1). `merge` joins edits of one input into one undo step. */
   | { op: "set_design"; design: FormDesign; merge?: string };
@@ -375,10 +374,6 @@ export function applyOp(input: Form, op: Op): { form: Form } | { error: string }
     case "set_after":
       form.after = { ...form.after, end: op.end };
       return { form };
-    case "set_schedule":
-      if (op.schedule) form.after = { ...form.after, schedule: op.schedule };
-      else delete form.after.schedule;
-      return { form };
     case "set_design": {
       const design = readFormDesign(op.design, new Set(allFields(form).map((f) => f.id)));
       if (Object.keys(design).length) form.design = design;
@@ -492,8 +487,6 @@ export function describeOp(op: Op, before: Form): string {
       return "Changed the tracking";
     case "set_after":
       return op.end.kind === "redirect" ? "Opens a page after the submit" : "Changed the thank-you message";
-    case "set_schedule":
-      return op.schedule ? "Books a meeting after the submit" : "No meeting after the submit";
     case "set_capture":
       return "Changed how the form is read";
     case "set_design":

@@ -54,10 +54,6 @@ export default async function LandingPage({ params, searchParams }: Props) {
     year: new Date().getFullYear(),
     // The id is a uuid (readDoc keeps only those) and one of the page's own forms, so it's safe in the attribute.
     form: (b) => (forms.has(b.formId) ? <div dangerouslySetInnerHTML={{ __html: `<claritia-form form-id="${b.formId}"></claritia-form>` }} /> : null),
-    bookingHref: (b) => {
-      const type = p.meetings[b.meetingTypeId];
-      return p.booking && type ? `/book/${encodeURIComponent(p.booking)}/${encodeURIComponent(type)}` : "";
-    },
   };
   const hasForm = p.doc.blocks.some((b) => b.type === "form" && forms.has(b.formId));
   return (

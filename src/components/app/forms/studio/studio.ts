@@ -4,7 +4,7 @@ import { checkForm, DEFAULT_CONSENT, emptyForm } from "../../../../lib/forms/sch
 import { userMessage } from "../../../../lib/errors";
 import { formToPage } from "../../../../lib/studio/fromForm";
 import { checkStudioPage } from "../../../../lib/studio/check";
-import { cleanPage, isRouting } from "../../../../lib/studio/page";
+import { cleanPage } from "../../../../lib/studio/page";
 import { guardSheet } from "../../../../lib/studio/guard";
 import { guardCss } from "../../../../lib/studio/guardCss";
 import { allowedFonts, brandFonts, readableCssText, readBlock, writeBlock } from "../../../../lib/studio/readable";
@@ -12,16 +12,13 @@ import { AT_REST, measureWidth } from "../../../../lib/studio/measure";
 import { pageNumbers } from "../../../../lib/studio/numbers";
 import { styleCssById, styleName } from "../../../../lib/studio/styleCss";
 import { THEMES } from "../../../../lib/forms/gallery/themes";
-import { cleanRoute, condsOf, neverRuns, OP_LABEL, PAST_ROUTES, ROUTE_OPS, routeIndex, routeKind, routeMeeting, routeStart, ruleWords, sampleFor, withConds } from "../../../../lib/studio/routes";
-import { linkProblem, SCHEDULERS } from "../../../../lib/forms/schedule";
 import { INDUSTRIES, industryOf, isRtl, languageName, profileWords, recipeText } from "../../../../lib/studio/industries";
-import { ACCESS_CSS, around, CAL_CSS, confetti, consentSpot, limitMsg, linkErrors, pageBox, pipes, showCover, shuffle, zoneWords } from "../../../../lib/studio/runtime";
+import { ACCESS_CSS, around, confetti, consentSpot, limitMsg, linkErrors, pageBox, pipes, showCover, shuffle } from "../../../../lib/studio/runtime";
 import { MEDIA_CSS, ONE_CSS, oneKeys, PICK_CSS, pickers, showMedia, splitOne } from "../../../../lib/studio/pageParts";
 import { sizedUrl, widthsOf } from "../../../../lib/forms/media";
 import { baseName, isLayout, PICK_KINDS, SAVES, QGROUPS, QNAME, questionHtml, readJumps, renameValueIn, stepShowIfs, TEXT_KINDS, uniqueName, uniqueValue, valueFollows, writeJumps } from "../../../../lib/studio/builder";
 import { TIA_STYLE, tiaSvg } from "../../../../lib/studio/tia";
 import { cleanMessages, cleanTitle, earlierMessages, turnsOf, whenWords } from "../../../../lib/studio/threads";
-import { markSvg } from "../../../Logo";
 import type { StudioTemplate } from "../../../../lib/forms/gallery/studioList";
 import { UserError } from "@/lib/errors";
 
@@ -401,7 +398,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .pill .logo { width: 16px; height: 16px; border-radius: 4px; flex: none; object-fit: contain; }
 .pill .logo.mark { border-radius: 0; }
 .cstage { flex: 1; min-width: 0; max-width: 1100px; display: flex; flex-direction: column; gap: 12px; }
-.cstage > .frame, .cstage > .asbar { flex: none; }
+.cstage > .frame { flex: none; }
 .flow { display: flex; flex-direction: column; gap: 10px; }
 .logic { flex: 1; min-height: 0; display: flex; background: var(--paper); }
 .lmain { flex: 1; min-width: 0; overflow: auto; padding: 32px 24px; background-image: radial-gradient(var(--line) 1px, transparent 1px); background-size: 18px 18px; }
@@ -430,37 +427,12 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .endbox .seg { display: flex; flex-wrap: wrap; }
 .endbox .seg button { flex: 1 1 auto; }
 .redir { margin: auto; padding: 48px 24px; text-align: center; color: var(--body); font-size: 14px; overflow-wrap: anywhere; }
-.asbar { width: 100%; display: flex; flex-direction: column; gap: 8px; }
-.asbar .chips { align-items: center; }
-.asbar .w { color: var(--muted); font-size: 12.5px; margin-right: 2px; }
-.asbar p { margin: 0; font-size: 12.5px; color: var(--body); }
-.rcard { gap: 10px; padding: 12px; }
-.rcard.on { box-shadow: 0 0 0 1px var(--brand); border-color: var(--brand); }
-.rhead { display: flex; align-items: center; gap: 4px; min-width: 0; }
-.rnum { width: 20px; height: 20px; border-radius: 6px; background: var(--paper-deep); font: 600 11px var(--sans); display: inline-flex; align-items: center; justify-content: center; flex: none; margin-right: 4px; }
-.rname { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; text-align: start; font: 600 13px var(--sans); color: var(--ink); overflow-wrap: anywhere; }
-.rhead .in { flex: 1; min-width: 0; height: 30px; font-weight: 600; }
-.rsum { border: 0; background: transparent; padding: 0; text-align: start; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--muted); line-height: 1.45; overflow-wrap: anywhere; }
-.rsum b { font-weight: 500; color: var(--ink); }
-.rcard .rule:first-of-type { border-top: 0; padding-top: 0; }
-.rcard .lbl { color: var(--muted); font-size: 12px; }
-.rwarn { margin: 0; color: var(--warn); font-size: 12.5px; line-height: 1.45; }
 .card2 { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .card2 h3 { margin: 0; font-size: 14px; font-weight: 600; }
-.rule { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
-.rule .w { color: var(--muted); font-size: 12px; }
-.rule .in.num { width: 84px; height: 30px; }
-.rule .in.txt { width: 160px; height: 30px; }
 .who { display: flex; align-items: center; gap: 10px; }
 .who p { flex: 1; min-width: 0; margin: 0; font-size: 12.5px; font-weight: 400; line-height: 1.5; color: var(--body); }
 .arow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tbox { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: var(--paper-deep); }
-.tmems { display: flex; flex-direction: column; gap: 4px; }
-.tmem { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; }
-.tav { width: 24px; height: 24px; border-radius: 999px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex: none; }
-.tname { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
-.tmem .tw { width: 56px; height: 28px; flex: none; }
-.tfix { font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
 .arow .w { color: var(--muted); font-size: 12px; min-width: 64px; }
 .arow .in.wide { flex: 1; min-width: 180px; height: 30px; }
 .arow .pill > span:first-child { display: inline-flex; }
@@ -827,7 +799,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .lrule { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 4px 8px; border: 0; border-radius: 6px; background: var(--paper); color: var(--body); font-size: 12px; text-align: start; width: 100%; }
 button.lrule:hover { background: var(--paper-deep); }
 .lrule.on { background: var(--brand); color: var(--on-brand); }
-.lrule.never { opacity: .55; }
 .lrule .lw { min-width: 0; overflow-wrap: anywhere; }
 .lrule .lto { flex: none; max-width: 50%; display: inline-flex; align-items: center; gap: 4px; overflow-wrap: anywhere; text-align: end; }
 .lrule .lto svg { flex: none; }
@@ -935,7 +906,7 @@ const FEATURED = [
   ["Contact", ["name", "email", "phone", "company", "website", "jobtitle"]],
   ["Choice", ["choice", "checks", "dropdown", "rating", "pictures", "ranking"]],
   ["Text and numbers", ["short", "long", "number"]],
-  ["Dates and meetings", ["meeting", "date", "time"]],
+  ["Dates", ["date", "time", "daterange"]],
   ["More", ["file", "payment", "signature"]],
 ];
 const ALL_TYPES = QGROUPS.reduce((n, [, xs]) => n + xs.length, 0);
@@ -947,8 +918,6 @@ const NEW_PAGE = "New page";
 /** The most choices one pasted list adds. */
 const PASTE_MAX = 100;
 const PAGE_NAME_MAX = 40;
-/** How a team distributes meetings, in the words schedulers use (src/lib/router/types.ts METHODS). */
-const METHOD_LABEL = { rr: "Round robin", weighted: "Weighted round robin", load: "Load balanced" };
 
 export const STUDIO_HTML = `
 <div class="app" id="app">
@@ -974,7 +943,6 @@ export const STUDIO_HTML = `
     <aside class="adds pop2" id="adds" role="dialog" aria-label="Add a question" hidden><label class="addsq">${SVG(P.search, 14)}<input id="addQ" placeholder="Search questions" aria-label="Search questions" autocomplete="off"><kbd>/</kbd></label><button type="button" class="adesc" id="addDescribe"><span class="spark" aria-hidden="true">${SPARK(15)}</span><b>Describe it</b><span>Tia writes the question and its choices</span></button><div class="addlist grid" id="addList" role="listbox" aria-label="Question types"></div><div class="addfoot"><kbd>${SVG(P.up, 11)}</kbd><kbd>${SVG(P.down, 11)}</kbd><span>to move</span><kbd>Enter</kbd><span>to add</span><button type="button" id="addAll"></button></div></aside>
       <div class="canvas" id="canvas">
         <div class="cstage" id="stage">
-        <div class="asbar" id="asBar" role="group" aria-label="Preview as" hidden></div>
         <div class="frame" id="frame">
           <div id="host"></div>
           <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form shows here as Tia builds it</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><div class="tplfam" id="tplFam" role="group" aria-label="Category"></div><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
@@ -1012,30 +980,15 @@ export const STUDIO_HTML = `
 <div id="layer"></div>`;
 
 export type StudioBrand = { id: string; name: string; site: string; logo: string | null; logos?: string[]; css: string; profile?: { industry: string; language: string; country: string; languages: string[] } | null };
-export type StudioMeeting = { id: string; name: string; length: number; slug?: string; dynamic?: boolean; who?: string };
 export type StudioChat = { id: string; name: string; state: "new" | "draft" | "live" | "changed"; brandId: string; formId: string; updatedAt?: string; brandCss?: string; body?: { html: string; css: string; after: unknown; turns: unknown[]; log: unknown[] } };
 export type StudioSend = { id: string; kind: string; name: string; domain: string | null };
 /** One chat about a form: who started it (by name, or You), when it last changed, its messages. */
 export type StudioThread = { id: string; title: string; mine: boolean; byName: string; updatedAt?: string; messages: unknown[] };
 
-/** A routing team as a Team meeting rule shows it: its members in round-robin order and how it distributes meetings. */
-export type StudioTeam = { key: string; name: string; id?: string; method?: string; revision?: number; members?: { user: string; weight: number }[] };
-
 export type StudioApi = {
   brands(): Promise<StudioBrand[]>;
-  meetings(): Promise<StudioMeeting[]>;
-  /** Whether the booking calendar wears the form's style (paid plans) or the plain calendar (Free). */
-  calendarBrand?(): Promise<boolean>;
-  /** What the plan doesn't have (docs/pricing.md): Add field's types ("signature", "payment") and "routing" → its plan's name and line. */
+  /** What the plan doesn't have (docs/pricing.md): Add field's types ("signature", "payment") → its plan's name and line. */
   planLocks?(): Promise<Record<string, { plan: string; line: string }>>;
-  /** Routing's teams (a team key each) and people, for who takes a rule's meeting. */
-  /** The workspace's booking pages ("https://tryclaritia.com/book/acme"), for the meeting's own page in the Ending. */
-  bookBase?(): Promise<string>;
-  routingFacts?(): Promise<{ teams: StudioTeam[]; people: { id: string; name: string }[] }>;
-  /** Saves a team's distribution and members (Routing › Teams' own save). */
-  saveTeam?(t: { id: string; name: string; method: string; revision: number; members: { user: string; weight: number }[] }): Promise<void>;
-  /** A new team with no members yet; resolves to its key. */
-  createTeam?(name: string): Promise<{ key: string }>;
   /** preview: the home page with its scripts out, for a frame that runs nothing; shot: its share picture. */
   /** The page an address shows, for the Ending's Redirect on the canvas. */
   page?(url: string): Promise<{ url: string; preview: string | null; shot: string | null }>;
@@ -1057,15 +1010,10 @@ export type StudioApi = {
   deleteChat(id: string): Promise<void>;
   /** brand: the chat's brand block (cached on the server); built: a change to a built form; files: attached to this message. */
   tia(turns: { role: "user" | "assistant"; content: string }[], onText: (all: string) => void, signal: AbortSignal, o?: { brand?: string; built?: boolean; files?: { name: string; type: string; data: string }[] }): Promise<{ text: string; cut: boolean }>;
-  /** A meeting type's real open times (epoch ms starts) and its length, for the preview's calendar. */
-  times(typeId: string): Promise<{ starts: number[]; length: number }>;
   /** The form's words in another language, in the same order. */
   translate(texts: string[], lang: string): Promise<string[]>;
   publish(p: { formId: string | null; name: string; html: string; css: string; brand: string; after: unknown; kitId: string; lang?: string; langs?: Record<string, string> }): Promise<{ formId: string; problem?: string }>;
   formUrl(id: string): string;
-  openMeetings(): void;
-  /** One meeting type, open in its panel (Edit routing). */
-  openMeeting(id: string): void;
   /** Keep the form as a draft without publishing, for what needs its id (Send to, Follow-ups). */
   saveDraft(p: { formId: string | null; name: string; html: string; css: string; brand: string; after: unknown; kitId: string; lang?: string; langs?: Record<string, string> }): Promise<{ formId: string }>;
   /** Where the form's sends go besides Claritia: CRMs and webhooks. */
@@ -1083,7 +1031,7 @@ export type StudioApi = {
   confirmDeleteThread?(title: string): Promise<boolean>;
   /** Workflows that start on this form. */
   followUps(formId: string): Promise<{ id: string; name: string; status: string }[]>;
-  newFollowUp(formId: string, when: "sent" | "not_booked"): void;
+  newFollowUp(formId: string, when: "sent"): void;
   /** Add to a list (list_forms, 157): the lists this form's fills join, every list, and changing one. */
   formLists(formId: string): Promise<{ id: string; name: string }[]>;
   allLists(): Promise<{ id: string; name: string }[]>;
@@ -1094,8 +1042,6 @@ export type StudioApi = {
   crmLink?(formId: string): Promise<{ source_id: string | null; link: { campaign_id: string; campaign_name: string } | null }>;
   crmCampaigns?(sourceId: string): Promise<{ id: string; name: string }[]>;
   setCrmCampaign?(sourceId: string, formId: string, c: { id: string; name: string } | null): Promise<boolean>;
-  /** The people who take meetings, by name (the Team member field). */
-  people?(): Promise<string[]>;
   /** The gallery's templates, most used first, and its families with labels. */
   templates(): Promise<{ list: StudioTemplate[]; families: { id: string; label: string }[] }>;
   /** A template's page as it will look in `css` (the chat's brand or style; else its own style), before it's made. */
@@ -1136,11 +1082,10 @@ export type StudioControl = {
 };
 
 /** What every page wears in the Studio before its brand: Claritia's own parts, as the form script draws them. */
-export const PAGE_BASE = `${ACCESS_CSS}${PICK_CSS}${MEDIA_CSS}${ONE_CSS}.cl-edit [data-cl-step],.cl-edit [data-cl-thanks]{animation:none!important}.cl-edit select{cursor:pointer}.cl-bookframe{display:block;width:100%;height:640px;border:0;background:transparent;color-scheme:normal}.cl-ss{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,1.6fr) minmax(100px,.7fr);background:#fff;color:#171717;font:14px system-ui,sans-serif;border-radius:12px;box-shadow:0 0 0 1px rgba(0,0,0,.08),0 1px 3px rgba(0,0,0,.06);overflow:hidden;text-align:start}.cl-ss>div{padding:20px;min-width:0}.cl-ss-side{border-inline-end:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:6px}.cl-ss-tool{display:flex;align-items:center;gap:6px;color:#525252;font-size:12px}.cl-ss-tool .cl-ss-ico,.cl-ss-tool svg{width:16px;height:16px;border-radius:4px;margin:0;flex:none}.cl-ss-av{width:40px;height:40px;border-radius:999px;background:#e5e5e5;margin:6px 0 2px}.cl-ss-side b{font-size:17px}.cl-ss-side p{margin:0;color:#525252;font-size:13px}.cl-ss-main{display:flex;flex-direction:column;gap:10px}.cl-ss-main>b{font-size:15px}.cl-ss-mo{color:#525252;font-size:13px}.cl-ss-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}.cl-ss-grid i{font-style:normal;color:#a3a3a3;font-size:11px;padding-bottom:2px}.cl-ss-grid span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:999px;color:#a3a3a3}.cl-ss-grid span.on{color:#171717;font-weight:600;background:rgba(0,0,0,.05)}.cl-ss-grid span.pick{background:#171717;color:#fff}.cl-ss-times{display:flex;flex-direction:column;gap:6px;border-inline-start:1px solid rgba(0,0,0,.08)}.cl-ss-times small{color:#525252;font-size:12px;margin-bottom:2px}.cl-ss-times span{border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.14);padding:8px 6px;text-align:center;font-size:13px;font-weight:500}.cl-ss-note{grid-column:1/-1;padding:10px 20px!important;border-top:1px solid rgba(0,0,0,.08);background:#fafafa;color:#525252;font-size:12px;text-align:center}@container (max-width:620px){.cl-ss{grid-template-columns:1fr}.cl-ss-side,.cl-ss-times{border:0!important}}@media (max-width:620px){.cl-ss{grid-template-columns:1fr}.cl-ss-side,.cl-ss-times{border:0!important}}.cl-rdr{display:flex;flex-direction:column;min-height:560px;background:#fff;color:#171717;font:14px system-ui,sans-serif}.cl-rdr-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#fafafa}.cl-rdr-url{flex:1;min-width:0;overflow-wrap:anywhere;color:#525252;font-size:13px}.cl-rdr-bar a{color:#086444;font-weight:500;text-decoration:none}.cl-rdr-win{position:relative;overflow:hidden;flex:1;min-height:360px}.cl-rdr-win iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}.cl-rdr-shot{display:block;width:100%;height:auto}.cl-rdr-msg{margin:auto;padding:48px 24px;text-align:center;color:#525252}.cl-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:96px;border-style:dashed!important;text-align:center;opacity:.85}.cl-bookph{border:1px dashed rgba(127,127,127,.6);border-radius:10px;padding:18px;text-align:center;font:500 12px system-ui,sans-serif;opacity:.7}.cl-divider{font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a7a7a;border-top:1px dashed rgba(127,127,127,.55);padding:10px 0 0;margin:20px 0 10px}.cl-edit [data-cl-if]{outline:1px dashed rgba(109,40,217,.55);outline-offset:3px}.cl-edit [data-cl-if]::before{content:attr(data-cl-if);display:block;width:max-content;max-width:100%;font:500 11px/1.7 system-ui,sans-serif;color:#6d28d9;background:rgba(109,40,217,.08);border-radius:4px;padding:0 6px;margin-bottom:6px;white-space:normal}.cl-block{display:flex;flex-direction:column;gap:8px}.cl-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cl-addr{display:flex;flex-direction:column;gap:8px}.cl-rate{display:flex;flex-wrap:wrap;gap:6px;font-size:26px;line-height:1;opacity:.6}.cl-ends{display:flex;justify-content:space-between;gap:12px;font-size:12px;opacity:.6}.cl-num{font-size:14px;border:1px solid currentColor;border-radius:8px;padding:8px 12px}.cl-sign{min-height:110px}.cl-calc{display:block;font-variant-numeric:tabular-nums}.cl-pay{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.cl-pay b,.cl-res b{font-size:1.4em;font-variant-numeric:tabular-nums}.cl-res{display:flex;flex-direction:column;gap:4px}.cl-grid{width:100%;border-collapse:collapse}.cl-grid th,.cl-grid td{padding:6px;text-align:center}.cl-grid th:first-child,.cl-grid td:first-child{text-align:start}.cl-rank{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}.cl-hid{font:500 11px/1.8 system-ui,sans-serif;opacity:.6;border:1px dashed currentColor;border-radius:6px;padding:0 8px;width:max-content}
+export const PAGE_BASE = `${ACCESS_CSS}${PICK_CSS}${MEDIA_CSS}${ONE_CSS}.cl-edit [data-cl-step],.cl-edit [data-cl-thanks]{animation:none!important}.cl-edit select{cursor:pointer}.cl-rdr{display:flex;flex-direction:column;min-height:560px;background:#fff;color:#171717;font:14px system-ui,sans-serif}.cl-rdr-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#fafafa}.cl-rdr-url{flex:1;min-width:0;overflow-wrap:anywhere;color:#525252;font-size:13px}.cl-rdr-bar a{color:#086444;font-weight:500;text-decoration:none}.cl-rdr-win{position:relative;overflow:hidden;flex:1;min-height:360px}.cl-rdr-win iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}.cl-rdr-shot{display:block;width:100%;height:auto}.cl-rdr-msg{margin:auto;padding:48px 24px;text-align:center;color:#525252}.cl-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:96px;border-style:dashed!important;text-align:center;opacity:.85}.cl-divider{font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a7a7a;border-top:1px dashed rgba(127,127,127,.55);padding:10px 0 0;margin:20px 0 10px}.cl-edit [data-cl-if]{outline:1px dashed rgba(109,40,217,.55);outline-offset:3px}.cl-edit [data-cl-if]::before{content:attr(data-cl-if);display:block;width:max-content;max-width:100%;font:500 11px/1.7 system-ui,sans-serif;color:#6d28d9;background:rgba(109,40,217,.08);border-radius:4px;padding:0 6px;margin-bottom:6px;white-space:normal}.cl-block{display:flex;flex-direction:column;gap:8px}.cl-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cl-addr{display:flex;flex-direction:column;gap:8px}.cl-rate{display:flex;flex-wrap:wrap;gap:6px;font-size:26px;line-height:1;opacity:.6}.cl-ends{display:flex;justify-content:space-between;gap:12px;font-size:12px;opacity:.6}.cl-num{font-size:14px;border:1px solid currentColor;border-radius:8px;padding:8px 12px}.cl-sign{min-height:110px}.cl-calc{display:block;font-variant-numeric:tabular-nums}.cl-pay{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.cl-pay b,.cl-res b{font-size:1.4em;font-variant-numeric:tabular-nums}.cl-res{display:flex;flex-direction:column;gap:4px}.cl-grid{width:100%;border-collapse:collapse}.cl-grid th,.cl-grid td{padding:6px;text-align:center}.cl-grid th:first-child,.cl-grid td:first-child{text-align:start}.cl-rank{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}.cl-hid{font:500 11px/1.8 system-ui,sans-serif;opacity:.6;border:1px dashed currentColor;border-radius:6px;padding:0 8px;width:max-content}
 .cl-consent{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;opacity:.85}.cl-consent input{margin:2px 0 0}
 .cl-pick{display:flex;justify-content:space-between;align-items:center;gap:8px;opacity:.75}.cl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.cl-card{display:flex;flex-direction:column;gap:6px;padding:8px;height:auto}.cl-card img,.cl-ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:rgba(127,127,127,.15);display:block}.cl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cl-row>input{flex:1 1 120px;min-width:0}.cl-btn2{display:inline-flex;width:max-content;font:500 12px/1 system-ui,sans-serif;border:1px solid currentColor;border-radius:999px;padding:7px 12px;opacity:.7}.cl-qty{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}.cl-step{display:inline-flex;gap:12px;align-items:center;border:1px solid rgba(127,127,127,.5);border-radius:999px;padding:4px 12px}.cl-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cl-chip{display:inline-flex;align-items:center;padding:6px 12px;height:auto;width:auto;border-radius:999px;border:1px solid rgba(127,127,127,.5);font-size:13px}.cl-map{height:160px;position:relative;background:repeating-linear-gradient(45deg,rgba(127,127,127,.08) 0 12px,rgba(127,127,127,.14) 12px 24px)}.cl-pin{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-16px 0 0 -8px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d93025}.cl-crop{width:160px;aspect-ratio:1;height:auto}.cl-media{border:1px dashed rgba(127,127,127,.6);border-radius:10px;padding:22px;text-align:center;font:500 12px system-ui,sans-serif;opacity:.7;overflow-wrap:anywhere}.cl-edit [data-cl-review]:empty::before{content:"Answer review: the answers show here before sending";display:block;font:500 12px system-ui,sans-serif;opacity:.6;border:1px dashed rgba(127,127,127,.6);border-radius:8px;padding:14px}.cl-edit .cl-section{outline:1px dashed rgba(127,127,127,.45);outline-offset:6px;border-radius:4px}
 :host{all:initial;display:flex;flex-direction:column;flex:1 0 auto}*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}.cl-root{flex:1 0 auto;min-height:560px;display:flex;flex-direction:column}.cl-root>*{flex:1 0 auto}
-${CAL_CSS}
 .cl-edit [data-k]{cursor:default}.cl-edit [contenteditable]{outline:none;cursor:text}`;
 
 export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
@@ -1174,13 +1119,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
 
   // ── State ─────────────────────────────────────────────────────────────────────────────────────────────
   let brands = [];
-  let MEETINGS = [];
-  // Paid plans book in the form's own style; Free gets the plain calendar.
-  let CAL_BRAND = true;
   // Add field's types the plan doesn't have (signature, payment), with the plan's name and the line.
   let LOCKED = {};
-  // The people who take meetings, for the Team member field.
-  let PEOPLE = ["Anyone"];
   let chats = [];
   let cur = null;
   let loaded = false;
@@ -1202,7 +1142,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     return b;
   };
   const brandOf = (c) => brands.find((b) => b.id === c?.brandId) || styleBrand(c) || null;
-  const blank = (brandId) => ({ id: uuid(), name: "New form", state: "new", brandId: brandId || "", formId: "", body: { html: "", css: "", after: { kind: "thanks", url: "", meeting: MEETINGS[0]?.id || "", routes: [] }, turns: [], log: [], ids: {}, langs: {}, langFrom: {}, lang: "" } });
+  const blank = (brandId) => ({ id: uuid(), name: "New form", state: "new", brandId: brandId || "", formId: "", body: { html: "", css: "", after: { kind: "thanks", url: "" }, turns: [], log: [], ids: {}, langs: {}, langFrom: {}, lang: "" } });
   const body = () => cur.body;
 
   // Saved a second after the last change, and when the page closes.
@@ -1303,8 +1243,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (S.mode === "edit") {
       // Each part shown only if an answer says so wears its condition in words.
       wrap.querySelectorAll("[data-cl-show-if]").forEach((el) => { if (!el.hasAttribute("data-cl-step")) el.setAttribute("data-cl-if", ifWords(el.getAttribute("data-cl-show-if"))); });
-      // The booking spot, which the calendar fills after the send.
-      wrap.querySelectorAll("[data-cl-book]").forEach((x) => (body().after?.kind === "meeting" ? x.replaceChildren(h("div", { class: "cl-bookph", text: "Booking calendar" })) : x.replaceChildren()));
+      // A booking spot left from before scheduling was removed shows nothing.
+      wrap.querySelectorAll("[data-cl-book]").forEach((x) => x.replaceChildren());
       // All steps at once: a divider names each.
       if (S.view === "all") {
         stepsIn(wrap).forEach((st, i) => st.before(h("div", { class: "cl-divider", text: stepName(st, i) })));
@@ -1315,26 +1255,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     // A Redirect ending has no page of its own: the Ending says where people go.
     if (S.mode === "edit" && S.view === "thanks" && body().after?.kind === "page") wrap.replaceChildren(redirectBox());
     stepUi();
-    asUi();
     requestAnimationFrame(overlay);
     runCheck();
-  }
-  // Preview as (On submission with Routing): one chip per rule and Otherwise; the booking page shows what that lead
-  // gets, and says so when an earlier rule catches them first.
-  function asUi() {
-    const bar = $("asBar"), a = body().after;
-    const routes = S.mode === "edit" && S.view === "thanks" && a?.kind === "meeting" && (!a.tool || a.tool === "claritia") && isRouting(a) ? (a.routes || []).map(cleanRoute).filter(Boolean) : [];
-    bar.hidden = !routes.length;
-    if (!routes.length) return bar.replaceChildren();
-    if (!(S.as >= -1 && S.as < routes.length)) S.as = 0;
-    const qs = cleanPage(sourceHtml()).questions;
-    const pick = (i) => { S.as = i; openRule = i; draw(); endUi(); };
-    const chip = (i, text) => h("button", { class: `pill${S.as === i ? " on" : ""}`, "aria-pressed": String(S.as === i), text, onclick: () => pick(i) });
-    const lead = S.as >= 0 ? sampleFor(routes[S.as], qs) : { values: {}, past: {} };
-    const hit = routeIndex(routes, lead.values, qs, lead.past);
-    const nameOf = (i) => `Rule ${i + 1}${routes[i].name ? `, ${routes[i].name},` : ""}`;
-    const line = hit !== S.as ? (hit >= 0 ? `${nameOf(hit)} catches this lead first.` : "No rule catches this lead, so Otherwise books it.") : "";
-    bar.replaceChildren(h("div", { class: "chips" }, h("span", { class: "w", text: "Preview as" }), ...routes.map((r, i) => chip(i, `${i + 1}. ${r.name || `Rule ${i + 1}`}`)), chip(-1, "Otherwise")), ...(line ? [h("p", { text: line })] : []));
   }
   const live = (k) => root.querySelector(`[data-k="${k}"]`);
   const BLOCK_NAMES = { file: "File upload", phone: "Phone", address: "Address", date: "Date", time: "Time", daterange: "Date range", rating: "Rating", signature: "Signature", country: "Country", calc: "Calculation", payment: "Payment", result: "Result", grid: "Grid", ranking: "Ranking", hidden: "Hidden value", list: "Searchable list", pictures: "Picture choice", group: "Repeating group", sum: "Points to spread", range: "Range slider", table: "Table input", slots: "Availability grid", products: "Product picker", amount: "Amount picker", duration: "Duration", rich: "Rich text", draw: "Drawing", location: "Current location", map: "Map pin", record: "Audio or video answer", crop: "Image with crop", image: "Image", video: "Video" };
@@ -1476,112 +1398,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (t.hasAttribute("data-cl-start")) { coverOn = false; apply(); stepUi(); return; }
       if (t.hasAttribute("data-cl-back")) return move(-1);
       if (t.hasAttribute("data-cl-next")) { if (check(steps[stepAt] || w)) move(1); return; }
-      if (check(w)) { done = true; apply(); booking(w, values(w)); if (thanks?.hasAttribute("data-cl-confetti")) confetti(pageBox(w)); }
+      if (check(w)) { done = true; apply(); afterSend(w); if (thanks?.hasAttribute("data-cl-confetti")) confetti(pageBox(w)); }
     });
     w.addEventListener("submit", (e) => e.preventDefault());
     apply();
-    if (done && !editing) booking(w, values(w));
-    // Edit shows the booking under the message, as visitors will see it.
-    if (editing && S.view === "thanks" && body().after?.kind === "meeting" && w.querySelector("[data-cl-thanks] [data-cl-book]")) booking(w, {});
+    if (done && !editing) afterSend(w);
   }
-  // After the send in the preview: the page, or a sample of the booking calendar for the meeting the answers pick.
-  // Real open times per meeting type, read once a minute at most.
-  const timesCache = new Map();
-  let bookBaseCache = null;
-  const bookBaseP = () => (bookBaseCache ||= api.bookBase ? api.bookBase().then((b) => { if (!b) bookBaseCache = null; return b; }, () => { bookBaseCache = null; return ""; }) : Promise.resolve(""));
-  const timesFor = (id) => { const hit = timesCache.get(id); if (hit && Date.now() - hit.at < 60_000) return hit.p; const p = api.times(id).catch(() => null); timesCache.set(id, { at: Date.now(), p }); return p; };
-  function booking(w, v) {
-    const a0 = body().after;
-    const spot0 = w.querySelector("[data-cl-book]") || w.querySelector("[data-cl-thanks]");
-    // An outside scheduler opens in the form, as it will live.
-    if (a0.kind === "meeting" && a0.tool && a0.tool !== "claritia" && spot0) {
-      spot0.hidden = false;
-      spot0.replaceChildren(!linkProblem(a0.tool, a0.link || "") ? h("iframe", { src: a0.link, title: "Book a meeting", style: "width:100%;min-height:640px;border:0", loading: "lazy" }) : schedSample(a0.tool));
-      return;
-    }
-    if (a0.kind === "meeting" && spot0) return realCalendar(w, v, spot0);
-    return sampleCalendar(w);
-  }
-  // An outside scheduler with no link yet: a sample of its booking page (the tool, a month with open days and times),
-  // so the Ending shows what people will book on. It turns into the real page once the link is in.
-  function schedSample(tool) {
-    const x = SCHEDULERS.find((t) => t.value === tool);
-    const now = new Date();
-    const y = now.getFullYear(), mo = now.getMonth();
-    const lead = new Date(y, mo, 1).getDay(), days = new Date(y, mo + 1, 0).getDate();
-    const cells = Array.from({ length: lead }, () => h("span"));
-    let picked = false;
-    for (let d = 1; d <= days; d++) {
-      const wd = (lead + d - 1) % 7;
-      const open = d > now.getDate() && wd > 0 && wd < 6;
-      const pick = open && !picked;
-      if (pick) picked = true;
-      cells.push(h("span", { class: pick ? "on pick" : open ? "on" : "", text: String(d) }));
-    }
-    const month = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-    const label = x?.label && tool !== "link" ? x.label : "your scheduler";
-    const toolRow = h("span", { class: "cl-ss-tool", html: `${logoImg(x?.domain || "").replace('class="logo"', 'class="cl-ss-ico"')}<span></span>` });
-    toolRow.lastChild.textContent = tool === "link" ? "Your scheduler" : x?.label || "";
-    return h("div", { class: "cl-ss", role: "img", "aria-label": `Sample of ${label}` },
-      h("div", { class: "cl-ss-side" }, toolRow, h("span", { class: "cl-ss-av" }), h("b", { text: "Intro call" }), h("p", { text: "30 min" }), h("p", { text: "Video call" })),
-      h("div", { class: "cl-ss-main" }, h("b", { text: "Pick a date and time" }), h("span", { class: "cl-ss-mo", text: month }), h("div", { class: "cl-ss-grid" }, ...["S", "M", "T", "W", "T", "F", "S"].map((d) => h("i", { text: d })), ...cells)),
-      h("div", { class: "cl-ss-times" }, h("small", { text: "Times" }), ...["9:00", "9:30", "10:30", "11:00", "13:30", "15:00"].map((t) => h("span", { text: t }))),
-      h("div", { class: "cl-ss-note", text: `Sample. Paste your ${label === "your scheduler" ? "scheduler's" : label} link in Book with` }));
-  }
-  // Claritia's calendar with the meeting type's real open times, in the brand's classes, as the live form draws it.
-  const calBtn = (on) => (CAL_BRAND ? (on ? "btn" : "btn-secondary") : "");
-  async function realCalendar(w, v, spot) {
-    const a = body().after;
-    // The same rows the live form runs; past fills aren't known in the preview, so those rows wait.
-    const routes = isRouting(a) ? (a.routes || []).map(cleanRoute).filter(Boolean) : [];
-    const qs0 = cleanPage(sourceHtml()).questions;
-    // On submission: the lead picked in Preview as, run through every rule as a live lead would be.
-    const as = S.mode === "edit" && S.view === "thanks" && routes.length ? (S.as >= 0 && routes[S.as] ? sampleFor(routes[S.as], qs0) : { values: {}, past: {} }) : null;
-    const m = MEETINGS.find((x) => x.id === (as ? routeMeeting(routes, a.meeting, as.values, qs0, as.past) : routeMeeting(routes, a.meeting, v, qs0))) || MEETINGS[0];
-    spot.hidden = false;
-    if (!m) return spot.replaceChildren(h("p", { class: "text", text: "No meeting types yet." }));
-    // The meeting's own booking page, as Meetings sets it (its words, lengths, questions, place, host and look), in
-    // preview: everything works but Book. A Team meeting's rule that names a person books with them.
-    const hit = routes.length ? routeIndex(routes, as ? as.values : v, qs0, as ? as.past : {}) : -1;
-    const withUser = hit >= 0 && routes[hit].with?.kind === "user" ? routes[hit].with.id : "";
-    const base = m.slug ? await bookBaseP() : "";
-    if (!spot.isConnected) return;
-    if (base) {
-      const url = `${base}/${m.slug}?embed=1&preview=1${withUser ? `&host=${encodeURIComponent(withUser)}` : ""}`;
-      const f = h("iframe", { class: "cl-bookframe", src: url, title: `${m.name}: booking page`, loading: "lazy", allow: "payment" });
-      let origin = "";
-      try { origin = new URL(base).origin; } catch {}
-      const onMsg = (e) => { if (!f.isConnected) return removeEventListener("message", onMsg); if (e.source !== f.contentWindow || (e.origin !== origin && e.origin !== origin.replace("://", "://app."))) return; const d = e.data; if (d?.claritia === true && d.type === "book:height" && typeof d.height === "number") f.style.height = `${Math.max(320, Math.min(2400, Math.round(d.height)))}px`; };
-      addEventListener("message", onMsg);
-      return spot.replaceChildren(f);
-    }
-    spot.replaceChildren(h("p", { class: "text", text: "\u2026" }));
-    const t = await timesFor(m.id);
-    if (!spot.isConnected) return;
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const fmt = (ms, o) => new Intl.DateTimeFormat(undefined, { timeZone: zone, ...o }).format(ms);
-    const days = [];
-    for (const s of t?.starts || []) { const k = fmt(s, { year: "numeric", month: "2-digit", day: "2-digit" }); let d = days.find((x) => x.k === k); if (!d) { if (days.length >= 14) continue; d = { k, starts: [] }; days.push(d); } d.starts.push(s); }
-    // The same calendar the live form draws in a studio page (CAL_CSS), with the meeting's real open times.
-    const cal = h("div", { class: CAL_BRAND ? "cl-cal" : "cl-cal cl-plain" }, h("div", { class: "cl-host" }, h("div", {}, h("b", { text: m.name }), h("small", { text: `${t?.length || m.length} min` }))));
-    if (!days.length) { cal.append(h("p", { class: "text", text: t ? "No open times right now." : "Couldn't read the open times." })); return spot.replaceChildren(cal); }
-    let pick = days[0], more = false;
-    const dRow = h("div", { class: "cl-days", role: "group", "aria-label": "Day" }), tRow = h("div", { class: "cl-times", role: "group", "aria-label": "Times" }), moreBtn = h("button", { type: "button", class: "cl-link" });
-    const drawDays = () => dRow.replaceChildren(...days.map((d) => h("button", { type: "button", class: `${calBtn(d === pick)} cl-day`, "aria-pressed": String(d === pick), onclick: () => { pick = d; more = false; drawDays(); drawTimes(); } }, h("small", { text: fmt(d.starts[0], { weekday: "short" }) }), h("strong", { text: fmt(d.starts[0], { month: "short", day: "numeric" }) }))));
-    const drawTimes = () => {
-      const shown = more ? pick.starts : pick.starts.slice(0, 9);
-      tRow.replaceChildren(...shown.map((s) => h("button", { type: "button", class: `${calBtn(false)} cl-time`, text: fmt(s, { hour: "numeric", minute: "2-digit" }), onclick: () => cal.replaceChildren(h("h3", { class: CAL_BRAND ? "heading" : "", text: "You're booked" }), h("p", { class: CAL_BRAND ? "text" : "", text: `${fmt(s, { weekday: "long", month: "long", day: "numeric" })}, ${fmt(s, { hour: "numeric", minute: "2-digit" })}. Preview only: nothing was booked.` })) })));
-      moreBtn.hidden = shown.length >= pick.starts.length;
-      moreBtn.textContent = `${pick.starts.length - shown.length} more times`;
-    };
-    moreBtn.onclick = () => { more = true; drawTimes(); };
-    drawDays(); drawTimes();
-    cal.append(dRow, tRow, moreBtn, h("div", { class: "cl-zone" }, h("span", { text: `Times in ${zoneWords(zone)}` })));
-    spot.replaceChildren(cal);
-  }
-
   // After the send to a page: the preview says where it goes.
-  function sampleCalendar(w) {
+  function afterSend(w) {
     const a = body().after;
     if (a.kind === "page") w.replaceChildren(redirectBox());
   }
@@ -1976,10 +1800,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const f = $("subFoot");
     f.hidden = S.mode !== "edit" || !built();
     if (f.hidden) return;
-    const a = body().after;
-    const n = a?.kind === "meeting" && isRouting(a) ? (a.routes || []).map(cleanRoute).filter(Boolean).length : 0;
     f.innerHTML = `${SVG(P.bolt, 14)}<span class="sfw">On submission</span><span class="cnt"></span>`;
-    f.querySelector(".cnt").textContent = n ? `${n} ${n === 1 ? "rule" : "rules"}` : endKindName();
+    f.querySelector(".cnt").textContent = endKindName();
     f.setAttribute("aria-pressed", String(S.view === "thanks"));
     f.onclick = () => go("thanks");
   }
@@ -2047,11 +1869,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (c.type === "checkbox") return many ? "checks" : "agree";
     return INPUT_ICON[c.type] || (c.getAttribute("data-cl-save") === "name" ? "name" : "short");
   }
-  const endKindName = () => { const k = body().after?.kind; return k === "page" ? "Redirect" : k === "meeting" ? "Booking page" : "Thank-you page"; };
+  const endKindName = () => { const k = body().after?.kind; return k === "page" ? "Redirect" : "Thank-you page"; };
   let dragPage = null, renaming = null;
   /**
-   * Add page: the Welcome screen (until there is one), a plain page, a payment page, the scheduling page (the Ending
-   * books a meeting), or a page copied before.
+   * Add page: the Welcome screen (until there is one), a plain page, a payment page, or a page copied before.
    */
   function pageTools() {
     const box = $("pageTools");
@@ -2063,7 +1884,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       ...(src.querySelector("[data-cl-cover]") ? [] : [item(P.rating, "Welcome screen", addCover)]),
       item(P.section, "Page", addPage),
       item(P.payment, "Payment page", addPaymentPage),
-      item(P.cal, "Scheduling page", addSchedulingPage),
       ...(copied ? [h("div", { class: "msep" }), item(P.dup, "Paste the copied page", () => pastePage(copied))] : []),
     ], 220); };
     box.append(b);
@@ -2110,16 +1930,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (head) head.textContent = "Payment";
     st.setAttribute("data-cl-page", "Payment");
     addQuestion("payment");
-  }
-  /** Scheduling page: the Ending books a meeting, and it opens. */
-  function addSchedulingPage() {
-    if (!MEETINGS.length && !body().after?.tool) { toast("Add a meeting type first"); return api.openMeetings(); }
-    snap();
-    bookSpot();
-    body().after = { ...body().after, kind: "meeting", ...(body().after?.meeting ? {} : { meeting: MEETINGS[0]?.id || "" }) };
-    changed();
-    S.view = "thanks"; S.sel = null;
-    draw(); panel(); stepUi(); endUi(); runCheck();
   }
   function delCover() { const c = src.querySelector("[data-cl-cover]"); if (!c) return; snap(); c.remove(); S.view = 0; commit(); }
   // Next on every step but the last, the send button on the last, no Back on the first.
@@ -2542,10 +2352,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const taken = allNames();
     const name = isLayout(type) ? "" : uniqueName(baseName(type), taken);
     const save = SAVES[type] && !src.querySelector(`[data-cl-save="${SAVES[type]}"]`) ? SAVES[type] : undefined;
-    // Workspace lists: the meeting types and the people who take meetings, as they are now.
-    const options = type === "meeting" ? MEETINGS.map((m) => m.name) : type === "member" ? PEOPLE : undefined;
     const parent = type === "dependent" ? uniqueName("category", taken) : undefined;
-    const frag = clean(questionHtml(type, name, { save, options, parent }));
+    const frag = clean(questionHtml(type, name, { save, parent }));
     const map = classMap();
     frag.querySelectorAll("[class]").forEach((el) => { const next = el.className.split(/\s+/).map((c) => (c in map ? map[c] : c)).filter(Boolean).join(" "); next ? (el.className = next) : el.removeAttribute("class"); });
     const nodes = [...frag.children];
@@ -2805,12 +2613,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (input.tagName === "SELECT") return [...input.options].filter((o) => o.value !== "").map((o) => ({ value: o.value, node: o, words: { get: () => o.textContent.trim(), set: (t) => (o.textContent = t) }, setValue: (v) => o.setAttribute("value", v) }));
     return [...src.querySelectorAll(`input[name="${CSS.escape(name)}"]`)].filter((i) => !(i.value === "Other" && src.querySelector(`[name="${CSS.escape(`${name}_other`)}"]`))).map((i) => ({ value: i.value, node: i.closest("label") || i, input: i, words: wordsOf(i.closest("label")), setValue: (v) => { i.value = v; i.setAttribute("value", v); } }));
   }
-  /** A renamed value everywhere it's named: show-ifs, pages a jump skips, jumps, and the meeting routes. */
+  /** A renamed value everywhere it's named: show-ifs, pages a jump skips, and jumps. */
   function renameValue(name, from, to) {
     for (const a of ["data-cl-show-if", "data-cl-own"]) src.querySelectorAll(`[${a}]`).forEach((e) => e.setAttribute(a, renameValueIn(e.getAttribute(a), name, from, to)));
     src.querySelectorAll("[data-cl-jump]").forEach((q) => { if (namesIn(q).has(name)) q.setAttribute("data-cl-jump", writeJumps(readJumps(q.getAttribute("data-cl-jump")).map((j) => (j.value === from ? { ...j, value: to } : j)))); });
-    const swap = (c) => (c.field !== name ? c : Array.isArray(c.value) ? { ...c, value: c.value.map((v) => (v === from ? to : v)) } : c.value === from ? { ...c, value: to } : c);
-    body().after.routes = (body().after.routes || []).map((r) => ({ ...swap(r), ...(r.more ? { more: r.more.map(swap) } : {}) }));
   }
   /**
    * A question's choices (docs/forms-redesign-plan.md B6): each with a grip to drag it (or move it with the arrow keys),
@@ -2915,7 +2721,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   /**
    * The Question tab for a question (docs/forms-redesign-plan.md B6): its words, Type and Required, then its choices,
-   * then rows that show their value and open in place: Saves to, Show only if, Books a meeting, More settings, Style.
+   * then rows that show their value and open in place: Saves to, Show only if, More settings, Style.
    */
   function questionSettings(p, input, pickEl) {
     const name = input.name;
@@ -2955,8 +2761,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       src.querySelectorAll(`[data-cl-error-for="${CSS.escape(name)}"]`).forEach((e) => e.setAttribute("data-cl-error-for", v));
       for (const a of ["data-cl-show-if", "data-cl-own"]) src.querySelectorAll(`[${a}]`).forEach((e) => e.setAttribute(a, e.getAttribute(a).replace(new RegExp(`\\b${name}\\b`, "g"), v)));
       src.querySelectorAll("[data-cl-pipe]").forEach((e) => { const t = e.textContent.replace(new RegExp(`\\{${name}\\}`, "g"), `{${v}}`); e.textContent = t; });
-      const ren = (c) => (c.field === name ? { ...c, field: v } : c);
-      body().after.routes = (body().after.routes || []).map((r) => ({ ...ren(r), ...(r.more ? { more: r.more.map(ren) } : {}) }));
       if (body().ids?.[name]) { body().ids[v] = body().ids[name]; delete body().ids[name]; }
       commit();
     });
@@ -2967,20 +2771,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     // The condition's words without their start: "Shown if Mood is Tender" reads "Mood is Tender"; "Hidden" stays.
     // Try it at https://regex101.com/
     fold(p, "showif", P.branch, "Show only if", own ? ifWords(own).replace(/^Shown if /, "") : "Always", (b) => b.append(condSec(pickTarget, "")));
-    // Books a meeting: the Ending's rules that read this answer; they're edited in Logic.
-    const a = body().after;
-    if (a?.kind === "meeting" && (!a.tool || a.tool === "claritia") && isRouting(a) && MEETINGS.length) {
-      const routes = (a.routes || []).map(cleanRoute).filter(Boolean);
-      const mine = routes.filter((r) => condsOf(r).some((c) => c.field === name));
-      const qs = cleanPage(sourceHtml()).questions;
-      const qOf2 = (n) => qs.find((x) => x.name === n);
-      const fl = (f) => PAST_ROUTES.find((x) => x.field === f)?.label || qOf2(f)?.label || f;
-      const mName = (id) => MEETINGS.find((m) => m.id === id)?.name || "A meeting";
-      fold(p, "books", P.cal, "Books a meeting", mine.length ? `${mine.length} ${mine.length === 1 ? "rule" : "rules"}` : "No rules", (b) => {
-        mine.forEach((r) => b.append(h("p", { class: "rulew", text: `${ruleWords(r, qOf2, fl)} → ${mName(r.meeting)}` })));
-        b.append(h("div", {}, h("button", { type: "button", class: "pill", html: `${SVG(P.branch, 14)}<span>Edit rules in Logic</span>`, onclick: () => { S.logic = true; S.lsel = "thanks"; S.sel = null; setMode("edit"); endUi(); } })));
-      });
-    }
     // More settings: help words, limits, formats, the choice extras, skips and the width.
     fold(p, "more", P.set, "More settings", "", (b) => {
       const p = b;
@@ -3782,7 +3572,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     // Preview shows the form alone: the chat closes, and opens again from the bar.
     if (m === "preview") S.side = "build";
     $("canvas").hidden = m === "code";
-    // On submission shows the end page as it runs (the thank-you, the redirect or the booking page) beside its settings.
+    // On submission shows the end page as it runs (the thank-you or the redirect) beside its settings.
     if (m === "after") { S.view = "thanks"; m = "edit"; S.mode = "edit"; }
     $("codeView").hidden = m !== "code";
 
@@ -3857,7 +3647,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   // Design is the panel's second tab: the form's look, with the pick kept on the form. The first tab goes back to it.
   $("designBtn").onclick = () => { S.design = true; panel(); stepUi(); };
   $("questionTab").onclick = () => { S.design = false; panel(); stepUi(); };
-  // Logic: the form's flow in place of the form, and the step picked on the right (jumps, or the Ending's routing).
+  // Logic: the form's flow in place of the form, and the step picked on the right (its jumps).
   $("logicBtn").onclick = () => { S.logic = !S.logic; S.design = false; if (S.logic && S.lsel === undefined) S.lsel = S.view === "all" ? 0 : S.view; S.sel = null; overlay(); setMode("edit"); };
   function leaveLogic() { S.logic = false; S.sel = null; overlay(); setMode("edit"); }
   $("logicBack").onclick = leaveLogic;
@@ -3867,8 +3657,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const WIRE_BEND = 0.5;
   /**
    * Logic as a map (docs/forms-redesign-plan.md B8): pages as cards with their rules inside, wires to the next page,
-   * to the page a rule skips to, to the Ending and from its rules to meetings; a page or meeting no path reaches says
-   * so. The side reads the picked rule as a sentence, and Test it shows where an answer ends up.
+   * to the page a rule skips to and to the Ending; a page no path reaches says so. The side reads the picked rule as a sentence, and Test it shows where an answer ends up.
    */
   function logicUi() {
     const on = !!S.logic && S.mode === "edit" && built();
@@ -3886,24 +3675,15 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const flowMap = logicMap(steps);
     const g = $("lgraph"); g.innerHTML = "";
     const a = body().after;
-    const routes = a?.kind === "meeting" && (!a.tool || a.tool === "claritia") && isRouting(a) ? (a.routes || []).map(cleanRoute).filter(Boolean) : null;
-    const qs = cleanPage(sourceHtml()).questions;
-    const qOf2 = (n) => qs.find((x) => x.name === n);
-    const fl = (f) => PAST_ROUTES.find((x) => x.field === f)?.label || qOf2(f)?.label || f;
-    const mName = (id) => MEETINGS.find((m) => m.id === id)?.name || "A meeting";
-    // The meetings the Ending books: each rule's, and Otherwise's; a rule an earlier one always catches never runs.
-    const never = routes ? new Set(neverRuns(routes, qs)) : new Set();
-    const meetIds = a?.kind === "meeting" && (!a.tool || a.tool === "claritia") ? [...new Set([...(routes || []).map((r) => r.meeting), a.meeting].filter(Boolean))] : [];
-    const meetLive = (id) => id === a.meeting || (routes || []).some((r, i) => r.meeting === id && !never.has(i));
     const pageCount = Math.max(1, steps.length);
-    g.append(h("div", { class: "lhead" }, h("b", { text: "Paths" }), h("span", { class: "lmeta", text: `${pageCount} ${pageCount === 1 ? "page" : "pages"}${meetIds.length ? `, ${meetIds.length} ${meetIds.length === 1 ? "meeting" : "meetings"}` : ""}` }), h("span", { class: "spacer" }),
+    g.append(h("div", { class: "lhead" }, h("b", { text: "Paths" }), h("span", { class: "lmeta", text: `${pageCount} ${pageCount === 1 ? "page" : "pages"}` }), h("span", { class: "spacer" }),
       h("button", { type: "button", class: "pill", id: "logicAddRule", html: `${SVG(P.plus, 14)}<span>Add rule</span>`, onclick: () => addRule(typeof S.lsel === "number" ? S.lsel : 0) }),
       h("button", { type: "button", class: "pill ghost", id: "logicAsk", html: `${SPARK(14)}<span>Ask Tia</span>`, onclick: () => { leaveLogic(); setSide("ai"); $("askIn").value = "Add a rule: "; $("askIn").focus(); } })));
     const canvas = h("div", { class: "lcanvas", id: "lcanvas" });
-    const pagesCol = h("div", { class: "lcolm pages" }), endCol = h("div", { class: "lcolm ends" }), meetCol = h("div", { class: "lcolm meets" });
+    const pagesCol = h("div", { class: "lcolm pages" }), endCol = h("div", { class: "lcolm ends" });
     const wires = [];
     const card = (v, icon, name, sub, extra) => {
-      const c = h("div", { class: `lcard${S.lsel === v ? " on" : ""}`, "data-node": String(v) }, h("button", { type: "button", class: `lnode${v === "thanks" ? " end" : ""}`, "aria-pressed": String(S.lsel === v), onclick: () => { S.lsel = v; S.lrule = null; if (v !== "meet") S.view = v; endUi(); stepUi(); } }, h("i", { html: SVG(icon, 14) }), h("span", { class: "lnm" }, h("b", { text: name }), sub ? h("small", { text: sub }) : null)));
+      const c = h("div", { class: `lcard${S.lsel === v ? " on" : ""}`, "data-node": String(v) }, h("button", { type: "button", class: `lnode${v === "thanks" ? " end" : ""}`, "aria-pressed": String(S.lsel === v), onclick: () => { S.lsel = v; S.lrule = null; S.view = v; endUi(); stepUi(); } }, h("i", { html: SVG(icon, 14) }), h("span", { class: "lnm" }, h("b", { text: name }), sub ? h("small", { text: sub }) : null)));
       extra?.(c);
       return c;
     };
@@ -3925,36 +3705,18 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       }));
       if (i < pageList.length - 1 && !flowMap.blocks.has(i)) wires.push({ from: () => pagesCol.querySelector(`[data-node="${i}"]`), to: () => pagesCol.querySelector(`[data-node="${i + 1}"]`), down: true });
     });
-    // The Ending, with a Team meeting's rules in order and Otherwise.
-    const endSub = { thanks: "Thank-you page", page: "Redirect", meeting: routes ? "Team meeting" : "Booking page" }[a?.kind] || "";
-    endCol.append(card("thanks", P.check, thanks ? endKindName() : "Ending", endSub === endKindName() ? "" : endSub, (c) => {
-      (routes || []).forEach((r, i) => {
-        const row = h("div", { class: `lrule${never.has(i) ? " never" : ""}` }, h("span", { class: "lw", text: `${i + 1}. ${r.name || `Rule ${i + 1}`}: ${ruleWords(r, qOf2, fl)}` }), h("span", { class: "lto", text: mName(r.meeting) }));
-        c.append(row);
-        wires.push({ from: row, to: () => meetCol.querySelector(`[data-meet="${CSS.escape(r.meeting)}"]`), dashed: never.has(i) });
-      });
-      if (routes) {
-        const row = h("div", { class: "lrule other" }, h("span", { class: "lw", text: "Otherwise" }), h("span", { class: "lto", text: a.meeting ? mName(a.meeting) : "Anyone on the team" }));
-        c.append(row);
-        if (a.meeting) wires.push({ from: row, to: () => meetCol.querySelector(`[data-meet="${CSS.escape(a.meeting)}"]`) });
-      } else if (a?.kind === "meeting" && a.meeting) wires.push({ from: () => endCol.querySelector('[data-node="thanks"]'), to: () => meetCol.querySelector(`[data-meet="${CSS.escape(a.meeting)}"]`) });
-    }));
+    // The Ending.
+    const endSub = { thanks: "Thank-you page", page: "Redirect" }[a?.kind] || "";
+    endCol.append(card("thanks", P.check, thanks ? endKindName() : "Ending", endSub === endKindName() ? "" : endSub));
     wires.push({ from: () => pagesCol.querySelector(`[data-node="${pageList.length - 1}"]`), to: () => endCol.querySelector('[data-node="thanks"]') });
-    meetIds.forEach((id) => {
-      const m = MEETINGS.find((x) => x.id === id);
-      const c = h("div", { class: "lcard meet", "data-meet": id }, h("div", { class: "lnode static" }, h("i", { html: SVG(P.cal, 14) }), h("span", { class: "lnm" }, h("b", { text: mName(id) }), m?.length ? h("small", { text: `${m.length} min` }) : null)));
-      if (!meetLive(id)) dead(c);
-      meetCol.append(c);
-    });
     canvas.append(pagesCol, endCol);
-    if (meetIds.length) canvas.append(meetCol);
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "lwires"); svg.setAttribute("aria-hidden", "true");
     canvas.append(svg);
     g.append(canvas);
     S.wires = { svg, canvas, list: wires };
     requestAnimationFrame(drawWires);
-    logicSide(steps, flowMap, routes, qs);
+    logicSide(steps, flowMap);
   }
   /** The map's wires, drawn once its cards are laid out (and again when the window changes size). */
   function drawWires() {
@@ -4049,12 +3811,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     writeRule(null, { q: q0.q, c: q0.c, values: [free[0]], toId: steps.at(-1).id });
   }
   /** The side of the map: the picked page's rules as sentences, the rule picked, and Test it. */
-  function logicSide(steps, flowMap, routes, qs) {
+  function logicSide(steps, flowMap) {
     const box = $("lbody"); box.innerHTML = "";
-    const a = body().after;
     if (S.lsel === "thanks") {
-      $("ltitle").textContent = routes ? "Team meeting" : endKindName();
-      if (!routes) box.append(h("p", { class: "hint0", text: a?.kind === "meeting" ? "Everyone books the same meeting." : "Everyone sees the Ending." }), h("div", {}, h("button", { class: "pill", text: "Open the Ending", onclick: () => { S.logic = false; S.view = "thanks"; setMode("edit"); } })));
+      $("ltitle").textContent = endKindName();
+      box.append(h("p", { class: "hint0", text: "Everyone sees the Ending." }), h("div", {}, h("button", { class: "pill", text: "Open the Ending", onclick: () => { S.logic = false; S.view = "thanks"; setMode("edit"); } })));
       return;
     }
     if (S.lsel === "cover") { $("ltitle").textContent = "Welcome"; box.append(h("p", { class: "hint0", text: "Everyone starts here." })); return; }
@@ -4093,7 +3854,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       R.append(h("p", { class: "hint0", text: `Otherwise go to ${nextName}` }));
       box.append(R);
     }
-    // Test it: an answer, and the path it takes from here to the Ending (and the meeting it books).
+    // Test it: an answer, and the path it takes from here to the Ending.
     if (qsHere.length) {
       const T = h("div", { class: "sec ltest" }, h("span", { class: "slbl", text: "Test it" }));
       const t0 = S.ltest && qsHere.find(({ c }) => nameIn(c) === S.ltest.name) ? S.ltest : { name: nameIn((picked || qsHere[0]).c), value: picked?.values[0] ?? answersOf(qsHere[0].q, qsHere[0].c)[0]?.[0] ?? "" };
@@ -4102,27 +3863,20 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const words = tv.find(([v]) => v === t0.value)?.[1] || tv[0]?.[1] || "";
       T.append(h("div", { class: "srow" }, pick(questionText(tq.q, tq.c), qsHere.map(({ q, c }) => [questionText(q, c), () => { S.ltest = { name: nameIn(c), value: answersOf(q, c)[0]?.[0] ?? "" }; logicUi(); }, c === tq.c]), "Test question"), pick(words, tv.map(([v, t]) => [t, () => { S.ltest = { name: t0.name, value: v }; logicUi(); }, v === t0.value]), "Test answer")));
       T.append(h("p", { class: "lpath", id: "ltest", html: `${SVG(P.arrow, 12)}<span></span>` }));
-      T.querySelector("#ltest span").textContent = pathWords(steps, flowMap, i, t0, routes, qs);
+      T.querySelector("#ltest span").textContent = pathWords(steps, flowMap, i, t0);
       box.append(T);
     }
     const own = st.hasAttribute("data-cl-own") ? st.getAttribute("data-cl-own") : st.getAttribute("data-cl-show-if");
     box.append(h("div", { class: "sec" }, h("span", { class: "slbl", text: "Display condition" }), h("p", { class: "hint0", text: own ? ifWords(own) : "Always shown" }), h("div", {}, h("button", { class: "pill", text: "Edit display condition", onclick: () => { S.logic = false; S.view = i; setMode("edit"); select(st.getAttribute("data-k")); } }))));
   }
-  /** Where an answer on a page ends up: the pages it goes through, then the Ending, and the meeting it books. */
-  function pathWords(steps, flowMap, from, ans, routes, qs) {
+  /** Where an answer on a page ends up: the pages it goes through, then the Ending. */
+  function pathWords(steps, flowMap, from, ans) {
     const seen = [];
     let at = from;
     const jumped = (flowMap.rules[from] || []).find((r) => r.name === ans.name && r.values.includes(ans.value));
     at = jumped ? jumped.to : from + 1;
     while (at < steps.length) { seen.push(stepName(steps[at], at)); at += 1; }
-    const a = body().after;
-    let end = endKindName();
-    if (a?.kind === "meeting" && (!a.tool || a.tool === "claritia")) {
-      const id = routes ? routeMeeting(routes, a.meeting || "", { [ans.name]: ans.value }, qs) : a.meeting;
-      const m = MEETINGS.find((x) => x.id === id);
-      if (m) end = `${end} with ${m.name}`;
-    }
-    return [...seen, end].join(", then ");
+    return [...seen, endKindName()].join(", then ");
   }
 
   // Ask Tia: the chat opens with the question sent; while Tia works the button stops it. With no brand or style yet,
@@ -4155,30 +3909,22 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   };
 
   // The Ending (docs/on-submission.md): what happens after the send, set beside the ending page itself. Ending type
-  // and its settings sit in the left sidebar, like Add fields; a Team meeting's rules are edited in the center, beside
-  // the booking page they lead to.
-  let openRule = 0;
-  let newTeamAt = -1;
+  // and its settings sit in the panel, like Add fields.
   const onEnding = () => S.mode === "edit" && S.view === "thanks" && !!cur && built();
   function endUi() {
     const flow = $("flow");
-    const a = cur ? body().after : null;
-    const routing = a?.kind === "meeting" && (!a.tool || a.tool === "claritia") && isRouting(a) && MEETINGS.length > 0;
-    // A Team meeting's rules are edited in Logic, with the Ending picked.
-    const team = routing && !!S.logic && S.mode === "edit" && S.lsel === "thanks";
-    flow.hidden = !team;
-    if (!team) flow.replaceChildren();
+    flow.hidden = true;
+    flow.replaceChildren();
     // The Ending's settings are the right panel while nothing on it is picked.
     if (onEnding() && !S.sel && !S.design && !S.logic) panel();
-    if (team) renderAfter(h("div"));
   }
   function renderAfter(box) {
     box = box || $("pscroll");
     const flow = $("flow"); flow.innerHTML = "";
     const a = body().after;
-    const set = (p) => { snap(); if (p.kind === "meeting") bookSpot(); body().after = { ...a, ...p }; changed(); stepUi(); runCheck(); draw(); endUi(); };
+    const set = (p) => { snap(); body().after = { ...a, ...p }; changed(); stepUi(); runCheck(); draw(); endUi(); };
     const seg = choice;
-    const c1 = h("div", { class: "sec" }, h("h4", { text: "Ending type" }), seg("Ending type", [["thanks", "Thank-you page"], ["page", "Redirect"], ["meeting", "Booking page"]], a.kind, (k) => set({ kind: k, ...(k === "meeting" && !a.meeting && MEETINGS[0] ? { meeting: MEETINGS[0].id } : {}) })));
+    const c1 = h("div", { class: "sec" }, h("h4", { text: "Ending type" }), seg("Ending type", [["thanks", "Thank-you page"], ["page", "Redirect"]], a.kind, (k) => set({ kind: k })));
     if (a.kind === "page") { const i = h("input", { class: "in", placeholder: "https://yourcompany.com/thanks", value: a.url || "", "aria-label": "Page address", style: "height:34px" }); i.addEventListener("change", () => set({ url: i.value.trim() })); c1.append(i); }
     // Confetti over the thank-you once it's sent (data-cl-confetti on the thank-you, run by the form script).
     const tk = src.querySelector("[data-cl-thanks]");
@@ -4192,22 +3938,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       } }))));
     }
     box.append(c1);
-    if (a.kind === "meeting") meetingCards(box, a, set);
     box.append(alwaysCard(a, set));
   }
-  // Book a meeting: the calendar sits under the thank-you's message, so the message stays the team's to edit.
-  function bookSpot() {
-    const t = src.querySelector("[data-cl-thanks]");
-    if (!t || t.querySelector("[data-cl-book]")) return;
-    const d = document.createElement("div");
-    d.setAttribute("data-cl-book", "");
-    d.id = "book";
-    d.setAttribute("data-k", String(++kSeq));
-    t.append(d);
-    body().html = sourceHtml();
-  }
-
-  const pills = (opts, val, fn) => h("div", { class: "chips" }, ...opts.map(([v, t]) => h("button", { class: `pill${v === val ? " on" : ""}`, text: t, onclick: () => fn(v) })));
   // A pill that opens a menu. Items: [label, run, checked?] or "sep".
   const menuPill = (text, items, label) => {
     const b = h("button", { class: "pill", html: `<span></span>${SVG(P.chev, 12)}`, "aria-label": label || null });
@@ -4217,204 +3949,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   };
   const logoImg = (domain) => (domain ? `<img class="logo" alt="" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64" loading="lazy">` : SVG(P.link, 14));
 
-  function meetingCards(box, a, set) {
-    // Where they book: Claritia's own calendar, or an outside scheduler opened in the form.
-    const tool = a.tool || "claritia";
-    // Each scheduler shows its logo beside its name; Claritia its own mark, Other link a link icon.
-    const logo = (x) => (x === "claritia" ? markSvg(16, 'class="logo mark"') : logoImg(x.domain));
-    const tools = [{ v: "claritia", t: "Claritia calendar", icon: logo("claritia") }, ...SCHEDULERS.map((x) => ({ v: x.value, t: x.label, icon: logo(x) }))];
-    const cS = h("div", { class: "sec" }, h("h4", { text: "Book with" }), logoPick("Book with", tools, tool, (v) => set({ tool: v === "claritia" ? "" : v })));
-    if (tool !== "claritia") {
-      const i = h("input", { class: "in", placeholder: SCHEDULERS.find((x) => x.value === tool)?.domain ? `https://${SCHEDULERS.find((x) => x.value === tool).domain}/your-team/demo` : "https://", value: a.link || "", "aria-label": "Scheduler link", style: "height:34px;margin-top:8px" });
-      i.addEventListener("change", () => set({ link: i.value.trim() }));
-      cS.append(i);
-      const problem = a.link ? linkProblem(tool, a.link) : null;
-      if (problem) cS.append(h("p", { class: "err", text: problem }));
-      box.append(cS);
-      return;
-    }
-    box.append(cS);
-    if (!MEETINGS.length) { box.append(h("div", { class: "sec" }, h("h4", { text: "No meeting types yet" }), h("div", {}, h("button", { class: "pill", text: "Open Meetings", onclick: () => api.openMeetings() })))); return; }
-    const mName = (id) => MEETINGS.find((m) => m.id === id)?.name || "Pick";
-    const routing = isRouting(a);
-    const seg = h("div", { class: "seg", role: "group", "aria-label": "Who they book with" }, ...[["one", "Individual"], ["routing", "Team meeting"]].map(([v, t]) => h("button", { "aria-pressed": String((v === "routing") === routing), text: t, onclick: () => set({ mode: v }) })));
-    const cB = h("div", { class: "sec" }, seg);
-    box.append(cB);
-    if (!routing) {
-      // Individual: everyone books this meeting, with the people the meeting names.
-      cB.append(pills(MEETINGS.map((m) => [m.id, `${m.name}, ${m.length} min`]), a.meeting, (id) => set({ meeting: id })));
-      const m = MEETINGS.find((x) => x.id === a.meeting);
-      if (m) cB.append(h("div", { class: "who" }, h("p", { text: m.dynamic ? m.who || "Dynamic" : "" }), h("button", { class: "pill", text: "Edit meeting", onclick: () => api.openMeeting(m.id) })));
-    } else {
-      // Team meeting: its rules are edited in Logic, beside the form's flow. Below Pro they go live without their rules.
-      routingCards($("flow"), a, set, mName);
-      if (LOCKED.routing) cB.append(h("p", { class: "hint0", text: LOCKED.routing.line }));
-      const n = (a.routes || []).length;
-      cB.append(h("p", { class: "hint0", text: `${n} ${n === 1 ? "rule" : "rules"}, then Otherwise` }), h("div", {}, h("button", { class: "pill", html: `${SVG('<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8.3 7l7.4 3.8M8.3 17l7.4-3.8"/>', 14)}<span>Edit rules in Logic</span>`, onclick: () => { S.logic = true; S.lsel = "thanks"; S.sel = null; setMode("edit"); endUi(); } })));
-    }
-    if (routing || MEETINGS.find((x) => x.id === a.meeting)?.dynamic) {
-      const none = a.none === "later" ? "later" : "message";
-      box.append(h("div", { class: "sec" }, h("h4", { text: "If no one is free" }), choice("If no one is free", [["message", "Show the thank-you"], ["later", "Email times later"]], none, (v) => set({ none: v === "later" ? "later" : undefined }))));
-    }
-  }
-
-  // Routing's teams and people, for who takes a rule's meeting. Read once, when Routing is first open.
-  let FACTS = null, factsAsked = false;
-  function needFacts() {
-    if (factsAsked || !api.routingFacts) return;
-    factsAsked = true;
-    api.routingFacts().then((f) => { FACTS = f; if (alive) endUi(); }).catch(() => {});
-  }
-
-  // Routing: Before any rule, the rules in run order (first match wins), Otherwise, and Add a rule.
-  function routingCards(box, a, set, mName) {
-    needFacts();
-    const qs = cleanPage(sourceHtml()).questions;
-    const qOf = (name) => qs.find((x) => x.name === name);
-    const fieldLabel = (f) => PAST_ROUTES.find((p) => p.field === f)?.label || qOf(f)?.label || f;
-    const routes = (a.routes || []).map((r) => cleanRoute(r) || r);
-    const setRoutes = (list) => set({ routes: list, mode: "routing" });
-
-    // Spam is screened and existing owners keep their leads before any rule, as Routing always does (a.before).
-    const teamOf = (id) => FACTS?.teams?.find((t) => t.key === id);
-    const teamName = (id) => teamOf(id)?.name || "A team";
-    const personName = (id) => FACTS?.people?.find((p) => p.id === id)?.name || "A teammate";
-    const teamWords = (t, all) => `${t?.name || "A team"} (${all ? "Collective" : METHOD_LABEL[t?.method] || "Round robin"})`;
-    const withWords = (r) => (r.with ? (r.with.kind === "team" ? teamWords(teamOf(r.with.id), r.with.all) : personName(r.with.id)) : "Meeting hosts");
-    const never = routes.every((r) => r && r.field) ? neverRuns(routes, qs) : routes.map(() => -1);
-    if (openRule >= routes.length) openRule = routes.length - 1;
-
-    routes.forEach((r, i) => {
-      const open = openRule === i;
-      const upd = (p2) => setRoutes(routes.map((x, j) => (j === i ? { ...x, ...p2 } : x)));
-      const conds = condsOf(r);
-      const setConds = (list) => { const next = withConds(r, list); if (next) setRoutes(routes.map((x, j) => (j === i ? next : x))); };
-      const move = (d) => { const j = i + d; if (j < 0 || j >= routes.length) return; const list = routes.slice(); [list[i], list[j]] = [list[j], list[i]]; openRule = j; if (S.as === i) S.as = j; setRoutes(list); };
-      const card = h("div", { class: `card2 rcard${open ? " on" : ""}` });
-      const head = h("div", { class: "rhead" }, h("span", { class: "rnum", text: String(i + 1) }));
-      if (open) { const n = h("input", { class: "in", value: r.name || "", placeholder: `Rule ${i + 1}`, "aria-label": "Rule name" }); n.addEventListener("change", () => upd({ name: n.value.trim().slice(0, 60) || undefined })); head.append(n); }
-      else head.append(h("button", { class: "rname", text: r.name || `Rule ${i + 1}`, onclick: () => { openRule = i; S.as = i; endUi(); draw(); } }));
-      head.append(
-        h("button", { class: "ib", "aria-label": "Move up", "data-tip": "Move up", html: SVG(P.up, 14), disabled: i === 0 ? "" : null, onclick: () => move(-1) }),
-        h("button", { class: "ib", "aria-label": "Move down", "data-tip": "Move down", html: SVG(P.down, 14), disabled: i === routes.length - 1 ? "" : null, onclick: () => move(1) }),
-        h("button", { class: "ib", "aria-label": "Delete the rule", "data-tip": "Delete", html: SVG(P.x, 14), onclick: () => { openRule = Math.max(0, i - 1); S.as = 0; setRoutes(routes.filter((_, j) => j !== i)); } }),
-      );
-      card.append(head);
-      if (!open) {
-        card.append(h("button", { class: "rsum", onclick: () => { openRule = i; S.as = i; endUi(); draw(); } }, h("span", { text: ruleWords(r, qOf, fieldLabel) }), h("b", { text: `${mName(r.meeting)}, ${withWords(r)}` })));
-      } else {
-        conds.forEach((c, j) => card.append(condRow(c, j ? (r.match === "any" ? "or" : "and") : "When", qs, qOf, fieldLabel, (p2) => setConds(conds.map((x, k) => (k === j ? { ...x, ...p2 } : x))), conds.length > 1 ? () => setConds(conds.filter((_, k) => k !== j)) : null)));
-        const addC = (match) => { if (conds.length >= 10) return; const f = qs.find((x) => x.options.length) || qs[0]; const field = f ? f.name : PAST_ROUTES[0].field; const next = withConds(r, [...conds, { field, ...routeStart(field, f) }]); setRoutes(routes.map((x, j) => (j === i ? { ...next, ...(match === "any" ? { match: "any" } : { match: undefined }) } : x))); };
-        card.append(h("div", { class: "chips" }, h("button", { class: "pill", text: "+ and", onclick: () => addC("all") }), h("button", { class: "pill", text: "+ or", onclick: () => addC("any") })));
-        card.append(h("div", { class: "rule" }, h("span", { class: "w", text: "Book" }), menuPill(mName(r.meeting), MEETINGS.map((m) => [`${m.name}, ${m.length} min`, () => upd({ meeting: m.id }), m.id === r.meeting]), "Meeting")));
-        // Each team twice: its distribution (one host, chosen in turn) and Collective (everyone on the team attends).
-        const onTeam = (t, all) => r.with?.kind === "team" && r.with.id === t.key && !!r.with.all === all;
-        const teamItems = (FACTS?.teams || []).flatMap((t) => [[teamWords(t, false), () => upd({ with: { kind: "team", id: t.key } }), onTeam(t, false)], [teamWords(t, true), () => upd({ with: { kind: "team", id: t.key, all: true } }), onTeam(t, true)]]);
-        const withItems = [["Meeting hosts", () => upd({ with: undefined }), !r.with], ...(teamItems.length ? ["sep"] : []), ...teamItems, ...((FACTS?.people || []).length ? ["sep"] : []), ...(FACTS?.people || []).map((p) => [p.name, () => upd({ with: { kind: "user", id: p.id } }), r.with?.kind === "user" && r.with.id === p.id]), ...(api.createTeam ? ["sep", ["New team", () => { newTeamAt = i; endUi(); draw(); }]] : [])];
-        card.append(h("div", { class: "rule" }, h("span", { class: "w", text: "With" }), menuPill(withWords(r), withItems, "With")));
-        if (newTeamAt === i) card.append(newTeamRow((key) => upd({ with: { kind: "team", id: key } })));
-        else if (r.with?.kind === "team") { const tb = teamBox(r.with.id, !!r.with.all); if (tb) card.append(tb); }
-      }
-      if (never[i] >= 0) card.append(h("p", { class: "rwarn", text: `Can never run: rule ${never[i] + 1} catches every lead it would.` }));
-      box.append(card);
-    });
-
-    box.append(h("div", { class: `card2 rcard${S.as === -1 ? " on" : ""}` }, h("div", { class: "rhead" }, h("span", { class: "rname", text: routes.length ? "Otherwise" : "Everyone" })), h("div", { class: "rule" }, h("span", { class: "w", text: "Book" }), menuPill(mName(a.meeting), MEETINGS.map((m) => [`${m.name}, ${m.length} min`, () => set({ meeting: m.id }), m.id === a.meeting]), "Otherwise"))));
-    if (routes.length < 30) box.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Add a rule`, onclick: () => { const f = qs.find((x) => x.options.length) || qs[0]; const field = f ? f.name : PAST_ROUTES[0].field; openRule = routes.length; S.as = routes.length; setRoutes([...routes, { field, ...routeStart(field, f), meeting: MEETINGS.find((m) => m.id !== a.meeting)?.id || MEETINGS[0].id }]); } })));
-  }
-
-  /**
-   * The picked team, in place: how it distributes meetings (Round robin, Weighted round robin, Load balanced) and its
-   * members in round-robin order, each with a weight under Weighted round robin. Changes save to the team itself (the
-   * same team as Routing › Teams and Meetings), so every form and meeting using it follows.
-   */
-  function teamBox(key, all) {
-    const t = FACTS?.teams?.find((x) => x.key === key);
-    if (!t || !t.id || !Array.isArray(t.members)) return null;
-    const pname = (id) => FACTS?.people?.find((p) => p.id === id)?.name || "Former teammate";
-    const method = t.method || "rr";
-    const save = async (p) => {
-      if (!api.saveTeam) return;
-      try {
-        await api.saveTeam({ id: t.id, name: t.name, revision: t.revision ?? 0, method: p.method ?? method, members: p.members ?? t.members });
-        toast("Team saved");
-      } catch (e) {
-        toast(userMessage(e) || "Couldn't save the team. Try again.");
-      }
-      // Read the team again (its new revision, or what someone else saved meanwhile).
-      try { FACTS = await api.routingFacts(); } catch {}
-      if (alive) endUi();
-    };
-    const box = h("div", { class: "tbox" });
-    // Leads who already have an account owner book with that owner before any rule (Routing's keep step).
-    box.append(h("div", { class: "rule" }, h("span", { class: "w", text: "First" }), h("span", { class: "tfix", text: "Account owner" })));
-    if (all) box.append(h("div", { class: "rule" }, h("span", { class: "w", text: "Attendees" }), h("span", { class: "tfix", text: "Everyone on the team" })));
-    else box.append(h("div", { class: "rule" }, h("span", { class: "w", text: "Distribution" }), menuPill(METHOD_LABEL[method] || "Round robin", Object.entries(METHOD_LABEL).map(([v, label]) => [label, () => void save({ method: v }), v === method]), "Distribution")));
-    const list = h("div", { class: "tmems" });
-    t.members.forEach((m, i) => {
-      const row = h("div", { class: "tmem" }, h("span", { class: "tav", text: (pname(m.user)[0] || "?").toUpperCase(), "aria-hidden": "true" }), h("span", { class: "tname", text: pname(m.user) }));
-      if (method === "weighted" && !all) {
-        const w = h("input", { class: "in tw", type: "number", min: "1", max: "10", value: String(m.weight || 1), "aria-label": `Weight for ${pname(m.user)}` });
-        w.addEventListener("change", () => { const v = Math.max(1, Math.min(10, Math.round(Number(w.value) || 1))); void save({ members: t.members.map((x, j) => (j === i ? { ...x, weight: v } : x)) }); });
-        row.append(w);
-      }
-      row.append(h("button", { class: "ib sm", "aria-label": `Remove ${pname(m.user)}`, "data-tip": "Remove", html: SVG(P.x, 12), disabled: t.members.length < 2 ? "" : null, onclick: () => void save({ members: t.members.filter((_, j) => j !== i) }) }));
-      list.append(row);
-    });
-    box.append(list);
-    const addable = (FACTS?.people || []).filter((p) => !t.members.some((m) => m.user === p.id));
-    if (addable.length) box.append(h("div", {}, menuPill("Add member", addable.map((p) => [p.name, () => void save({ members: [...t.members, { user: p.id, weight: 1 }] })]), "Add member")));
-    return box;
-  }
-
-  /** A new team from the With menu: its name, then Create. It starts with no members; they're added in the team box. */
-  function newTeamRow(pick) {
-    const name = h("input", { class: "in", placeholder: "Team name", maxlength: "80", "aria-label": "Team name" });
-    const go = h("button", { class: "pill primary", type: "submit", text: "Create", disabled: "" });
-    name.addEventListener("input", () => { go.disabled = !name.value.trim(); });
-    const create = async () => {
-      const n = name.value.trim();
-      if (!n || !api.createTeam) return;
-      go.disabled = true;
-      try {
-        const { key } = await api.createTeam(n);
-        try { FACTS = await api.routingFacts(); } catch {}
-        newTeamAt = -1;
-        pick(key);
-        toast("Team created");
-      } catch (e) {
-        go.disabled = false;
-        toast(userMessage(e) || "Couldn't create the team. Try again.");
-      }
-    };
-    setTimeout(() => name.focus(), 0);
-    return h("form", { class: "tbox tnew", onsubmit: (e) => { e.preventDefault(); void create(); } }, name, h("div", { class: "chips" }, go, h("button", { class: "pill", type: "button", text: "Cancel", onclick: () => { newTeamAt = -1; endUi(); draw(); } })));
-  }
-
-  /** One condition: the question or past fill, its test and its value, with a lead word (When, and, or). */
-  function condRow(r, lead, qs, qOf, fieldLabel, upd, remove) {
-    const q = qOf(r.field);
-    const kind = routeKind(r.field, q);
-    const row = h("div", { class: "rule" }, h("span", { class: "w", text: lead }));
-    row.append(menuPill(fieldLabel(r.field), [...qs.map((x) => [x.label, () => upd({ field: x.name, ...routeStart(x.name, x) }), x.name === r.field]), "sep", ...PAST_ROUTES.map((p) => [p.label, () => upd({ field: p.field, ...routeStart(p.field) }), p.field === r.field])], "Question"));
-    const ops = ROUTE_OPS[kind];
-    if (ops.length > 1) row.append(menuPill(OP_LABEL[r.op] || "is", ops.map((op) => [OP_LABEL[op], () => upd({ op, value: op === "between" ? ["", ""] : op === "filled" || op === "empty" ? undefined : Array.isArray(r.value) && kind !== "choice" ? r.value[0] : r.value === undefined ? (kind === "choice" ? [] : "") : r.value }), op === r.op]), "Test"));
-    const num = (v, label, fn) => { const i2 = h("input", { class: "in num", type: "number", inputmode: "decimal", value: v ?? "", "aria-label": label }); i2.addEventListener("change", () => fn(i2.value.trim())); return i2; };
-    if (r.op !== "filled" && r.op !== "empty") {
-      if (kind === "choice") {
-        const vals = Array.isArray(r.value) ? r.value : r.value ? [r.value] : [];
-        row.append(menuPill(vals.map((v) => q?.options.find((o) => o.value === v)?.label || v).join(" or ") || "Pick", (q?.options || []).map((o) => [o.label || o.value, () => upd({ value: vals.includes(o.value) ? vals.filter((v) => v !== o.value) : [...vals, o.value] }), vals.includes(o.value)]), "Answer"));
-      } else if (kind === "yesno") row.append(menuPill(r.value === "false" ? "No" : "Yes", [["Yes", () => upd({ value: "true" }), r.value !== "false"], ["No", () => upd({ value: "false" }), r.value === "false"]], "Yes or no"));
-      else if (kind === "days") row.append(num(r.value, "Days", (v) => upd({ value: v === "" ? "" : Number(v) })), h("span", { class: "w", text: "days" }));
-      else if (r.op === "between") { const v2 = Array.isArray(r.value) ? r.value : ["", ""]; row.append(num(v2[0], "From", (v) => upd({ value: [v, v2[1]] })), h("span", { class: "w", text: "and" }), num(v2[1], "To", (v) => upd({ value: [v2[0], v] }))); }
-      else if (kind === "number") row.append(num(Array.isArray(r.value) ? r.value[0] : r.value, "Number", (v) => upd({ value: v })));
-      else { const t = h("input", { class: "in txt", value: Array.isArray(r.value) ? r.value[0] || "" : r.value ?? "", "aria-label": "Answer" }); t.addEventListener("change", () => upd({ value: t.value.trim() })); row.append(t); }
-    }
-    if (remove) row.append(h("button", { class: "ib", "aria-label": "Remove the condition", html: SVG(P.x, 14), onclick: remove }));
-    return row;
-  }
-
-  // Always do: what every send does, whatever it books. Email and Slack ride on the form; Send to and Follow-ups are
+  // Always do: what every send does. Email and Slack ride on the form; Send to and Follow-ups are
   // the form's destinations and workflows, so they need the form saved once.
   let extra = { form: "", sends: null, tools: null, flows: null, lists: null, allLists: null, crm: null, crmList: null, busy: false };
   async function loadExtra(force) {
@@ -4500,7 +4035,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const list = h("div", { class: "arow" });
       for (const f of flows) list.append(h("button", { class: "pill", text: f.name, onclick: () => api.openWorkflow(f.id) }));
       const follow = async (when) => { const id = await ensureForm(); if (id) { save(true); api.newFollowUp(id, when); } };
-      list.append(menuPill("New follow-up", [["When they send it", () => follow("sent")], ...(a.kind === "meeting" ? [["When they don't book", () => follow("not_booked")]] : [])], "New follow-up"));
+      list.append(menuPill("New follow-up", [["When they send it", () => follow("sent")]], "New follow-up"));
       body0.append(list);
     }
     card.append(body0);
@@ -4519,7 +4054,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     checkT = setTimeout(async () => {
       if (!alive || !cur || PK) return;
       if (!built()) { issues = []; layoutFound = []; return checkUi(); }
-      const key = `${sourceHtml()}\n${body().css}\n${brandOf(cur)?.css || ""}\n${JSON.stringify(body().after)}\n${MEETINGS.length}\n${brandOf(cur)?.profile?.industry || ""}\n${JSON.stringify(body().langs)}`;
+      const key = `${sourceHtml()}\n${body().css}\n${brandOf(cur)?.css || ""}\n${JSON.stringify(body().after)}\n${brandOf(cur)?.profile?.industry || ""}\n${JSON.stringify(body().langs)}`;
       // Each change once, never while Tia writes or the owner types CSS, and never one Undo or Redo brought back.
       let looks = false;
       if (!S.busy && S.mode !== "code" && key !== tunedKey) {
@@ -4530,7 +4065,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       }
       if (key === checkKey && !looks) return;
       checkKey = key;
-      const base = [...checkStudioPage({ html: sourceHtml(), after: body().after, meetings: loaded ? MEETINGS : null, industry: brandOf(cur)?.profile?.industry ?? null, langs: body().langs }), ...staleLangs()];
+      const base = [...checkStudioPage({ html: sourceHtml(), after: body().after, industry: brandOf(cur)?.profile?.industry ?? null, langs: body().langs }), ...staleLangs()];
       issues = base; checkUi();
       const run = ++checkRun;
       const lay = await layoutIssues().catch(() => ({ found: [], rules: new Map() }));
@@ -4695,7 +4230,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   async function publishNow() {
     // The page's own rules run here, on the page as it is now; the measure never stops it (the guard makes it right).
     if (S.publishing || !cur || !built() || !brandOf(cur) || S.busy) return "failed";
-    const now = [...checkStudioPage({ html: sourceHtml(), after: body().after, meetings: loaded ? MEETINGS : null, industry: brandOf(cur)?.profile?.industry ?? null, langs: body().langs }), ...staleLangs()];
+    const now = [...checkStudioPage({ html: sourceHtml(), after: body().after, industry: brandOf(cur)?.profile?.industry ?? null, langs: body().langs }), ...staleLangs()];
     const errs = now.filter((i) => i.level === "error");
     if (errs.length) { issues = now; S.pubMsg = `Fix ${errs.length === 1 ? "1 problem" : `${errs.length} problems`} first`; emit(); return "blocked"; }
     const c = cur;
@@ -4725,7 +4260,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   async function open(c) {
     if (cur && cur !== c) save(true);
     if (!c.body) { const full = await api.chat(c.id).catch(() => null); c.body = full?.body || blank(c.brandId).body; if (full?.name) c.name = full.name; }
-    c.body.after ||= { kind: "thanks", url: "", meeting: "", routes: [] };
+    c.body.after ||= { kind: "thanks", url: "" };
+    // A booking ending saved before scheduling was removed is the thank-you now.
+    if (c.body.after.kind !== "page") c.body.after = { kind: "thanks", url: "", ...(c.body.after.always ? { always: c.body.after.always } : {}) };
     c.body.turns ||= []; c.body.log ||= []; c.body.ids ||= {}; c.body.langs ||= {}; c.body.langFrom ||= {};
     await loadThreads(c);
     cur = c;
@@ -5167,7 +4704,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     snap();
     // The brand block is the same for every message in this chat, so the server caches it; each message carries only
     // the form as it is now (whitespace between tags dropped) and the new words.
-    const brandBlock = `BRAND\n${b.style ? `[Style: ${b.name}, one of Claritia's form styles, picked by the owner. Build only with its CSS and keep the page's classes.]` : `[Brand: ${b.name} (${b.site}), confirmed. Build only with its brand CSS.]`}${b.profile ? `\n${recipeText(b.profile)}` : ""}\n<brand_css>${b.css}</brand_css>\n[Meeting types (id: name)] ${MEETINGS.length ? MEETINGS.map((m) => `${m.id}: ${m.name}, ${m.length} min`).join("; ") : "none yet"}${b.logo ? "\n[The brand's logo is set; the form shows it in img[data-cl-logo].]" : "\n[No logo yet. Use img[data-cl-logo] anyway; it hides until one is added.]"}`;
+    const brandBlock = `BRAND\n${b.style ? `[Style: ${b.name}, one of Claritia's form styles, picked by the owner. Build only with its CSS and keep the page's classes.]` : `[Brand: ${b.name} (${b.site}), confirmed. Build only with its brand CSS.]`}${b.profile ? `\n${recipeText(b.profile)}` : ""}\n<brand_css>${b.css}</brand_css>${b.logo ? "\n[The brand's logo is set; the form shows it in img[data-cl-logo].]" : "\n[No logo yet. Use img[data-cl-logo] anyway; it hides until one is added.]"}`;
     const ctx = `\n\n[${wasBuilt ? "THE FORM IS BUILT" : "NOTHING BUILT YET"}]${files.length ? `\n[Attached: ${files.map((f) => f.name).join(", ")}]` : ""}\n[The form now]\n<form_html>${sourceHtml().replace(/>\s+</g, "><")}</form_html>\n<form_css>${c.body.css}</form_css>\n<after>${JSON.stringify(c.body.after)}</after>${about ? `\n[This message is about the element with id="${about.id}" (${about.label}). Change only that element unless the owner asks for more.]` : ""}${extra?.from ? `\n[The brand just changed from ${extra.from} to ${b.name}. Put ${b.name} in place of ${extra.from} everywhere in the words, change any form CSS that used ${extra.from}'s own colors, fonts or variables to the brand CSS, and keep every question, name, value and id.]` : ""}`;
     const textFiles = files.filter((f) => f.text !== undefined);
     // Tia reads this chat's last turns and the form as it is now, so a new chat still knows the form.
@@ -5220,7 +4757,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       changedSomething = true;
     }
     if (add?.closed && add.body.trim()) { const css = c.body.css; const i = css.indexOf(EDIT); c.body.css = i >= 0 ? `${css.slice(0, i).trimEnd()}\n${add.body.trim()}\n${css.slice(i)}` : `${css.trimEnd()}\n${add.body.trim()}`; changedSomething = true; }
-    if (af?.closed) { try { const a = JSON.parse(af.body); if (["thanks", "page", "meeting"].includes(a.kind)) { c.body.after = { kind: a.kind, url: String(a.url || ""), ...(a.tool && a.tool !== "claritia" && SCHEDULERS.some((x) => x.value === a.tool) ? { tool: a.tool, link: String(a.link || "") } : {}), meeting: MEETINGS.some((m) => m.id === a.meeting) ? a.meeting : c.body.after.meeting || MEETINGS[0]?.id || "", routes: Array.isArray(a.routes) ? a.routes.map(cleanRoute).filter((r) => r && MEETINGS.some((m) => m.id === r.meeting)) : [], ...(a.mode === "one" || a.mode === "routing" ? { mode: a.mode } : c.body.after.mode ? { mode: c.body.after.mode } : {}), ...(c.body.after.none ? { none: c.body.after.none } : {}), ...(c.body.after.before ? { before: c.body.after.before } : {}), ...(c.body.after.always ? { always: c.body.after.always } : {}) }; changedSomething = true; } } catch {} }
+    if (af?.closed) { try { const a = JSON.parse(af.body); if (["thanks", "page"].includes(a.kind)) { c.body.after = { kind: a.kind, url: String(a.url || ""), ...(c.body.after.always ? { always: c.body.after.always } : {}) }; changedSomething = true; } } catch {} }
     // Built is built: a question only stands when nothing changed.
     if (ask?.closed && !(wasBuilt && changedSomething)) { try { const a = JSON.parse(ask.body); if (a.question) reply.ask = { question: String(a.question), options: (a.options || []).map(String).slice(0, 5) }; } catch {} }
     if (changedSomething) reply.did = (did?.closed && did.body.trim().slice(0, 60)) || (wasBuilt ? "Changed the form" : "Built the form");
@@ -5289,13 +4826,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   setDevice("desk");
   brandUi();
   (async () => {
-    const [bs, ms, cs] = await Promise.all([api.brands().catch(() => []), api.meetings().catch(() => []), api.chats().catch(() => [])]);
-    void api.people?.().then((ps) => { if (ps?.length) PEOPLE = ["Anyone", ...ps]; }).catch(() => {});
+    const [bs, cs] = await Promise.all([api.brands().catch(() => []), api.chats().catch(() => [])]);
     if (!alive) return;
     // Each brand's text colors read on its backgrounds, brands read before this rule too (readable.ts).
     brands = bs.map((b) => ({ ...b, css: b.css ? readableCssText(b.css) : b.css, lookErr: "" }));
-    MEETINGS = ms;
-    void api.calendarBrand?.().then((v) => { if (alive && v !== CAL_BRAND) { CAL_BRAND = v; if (built()) draw(); } }).catch(() => {});
     void api.planLocks?.().then((v) => { if (alive) { LOCKED = v || {}; addsUi(); } }).catch(() => {});
     chats = cs;
     loaded = true;

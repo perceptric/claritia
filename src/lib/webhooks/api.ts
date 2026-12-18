@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { checkEndpoint, newSecret, openEndpoint, sealEndpoint, WEBHOOK_EVENTS } from "../meetings/webhooks.ts";
+import { checkEndpoint, newSecret, openEndpoint, sealEndpoint, WEBHOOK_EVENTS } from "./endpoints.ts";
 import { isUuid } from "../uuid.ts";
 
 // The webhook endpoints through the API (T4): GET/POST /api/v1/webhooks, PATCH/DELETE /api/v1/webhooks/<id>. The same

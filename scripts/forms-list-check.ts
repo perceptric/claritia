@@ -44,10 +44,9 @@ const DEMO_GROWTH = 2;
 const NEWS_VIEWS = 90;
 const NEWS_FALL = 3;
 const STARTS_SHARE = 2;
-/** Fills: Demo every other day, Newsletter every third day; how many of Demo's booked. */
+/** Fills: Demo every other day, Newsletter every third day. */
 const DEMO_EVERY = 2;
 const NEWS_EVERY = 3;
-const BOOKED_EVERY = 3;
 /** Visits that started Demo, in tenths: how many stopped on page 1 and on page 2; how long each took. */
 const VISITS = 700;
 const TENTHS = 10;
@@ -237,15 +236,7 @@ try {
     { channel: "email" },
   ];
   const demoFills = days.filter((d) => d % DEMO_EVERY === 0);
-  await inOrder(demoFills, async (ago) => {
-    const id = await fill(demo, ago, demoWays[(ago / DEMO_EVERY) % demoWays.length]!);
-    if (ago % BOOKED_EVERY) return;
-    await q(
-      `insert into meetings (workspace_id, hosts, guest_email, start_at, end_at, block_start, block_end, source, token_hash, submission_id, status)
-       values ($1, array[$2::uuid], 'g@acme.io', now() + interval '1 day', now() + interval '1 day 30 minutes', now() + interval '1 day', now() + interval '1 day 30 minutes', 'form', $3, $4, 'booked')`,
-      [ws, st.user.id, randomUUID(), id],
-    );
-  });
+  await inOrder(demoFills, async (ago) => void (await fill(demo, ago, demoWays[(ago / DEMO_EVERY) % demoWays.length]!)));
   await inOrder(
     days.filter((d) => d % NEWS_EVERY === 0 && d > HALF),
     async (ago) => void (await fill(news, ago, { page: "https://acme.io/blog", channel: "slider" })),
@@ -292,7 +283,7 @@ try {
 
   // Results: the numbers and the two cards over the fills.
   await everyView("results", `/forms/${demo}?tab=submissions`, "Where people stop", async () => {
-    check((await count("Time to fill")) > 0 && (await count("Booked")) > 0, "Results opens on its numbers");
+    check((await count("Time to fill")) > 0, "Results opens on its numbers");
     check((await page.locator("[data-results-card=stop] [data-stop-row]").count()) >= PAGES, "Where people stop lists each page");
     check((await page.locator("[data-results-card=channels]").getByText("Popup").count()) > 0, "Where fills come from names the channels");
     check((await count("Ask Tia why")) > 0, "Where people stop has Ask Tia why");

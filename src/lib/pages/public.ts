@@ -15,8 +15,6 @@ export type PublicPage = {
   team: string;
   doc: PageDoc;
   forms: string[];
-  booking: string | null;
-  meetings: Record<string, string>;
   target: string;
   target_url: string | null;
 };
@@ -28,5 +26,5 @@ export const loadPublicPage = cache(async (slug: string): Promise<PublicPage | n
   if (error) throw dbError(error);
   if (!data) return null;
   const p = data as Omit<PublicPage, "doc"> & { doc: unknown };
-  return { ...p, doc: readDoc(p.doc), forms: (p.forms ?? []).map(String), meetings: p.meetings ?? {}, target: p.target ?? "claritia", target_url: p.target_url ?? null };
+  return { ...p, doc: readDoc(p.doc), forms: (p.forms ?? []).map(String), target: p.target ?? "claritia", target_url: p.target_url ?? null };
 });

@@ -5,7 +5,7 @@ import type { Session } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase, type SupaConfig } from "@/lib/supa";
-import { activeItem, emailsPage, hueOf, NAV, campaignsPage, socialPage, pagesPage, resolveRoute, routingPage, schedulingPage, START, START_PATH } from "@/lib/nav";
+import { activeItem, emailsPage, hueOf, NAV, campaignsPage, socialPage, pagesPage, resolveRoute, START, START_PATH } from "@/lib/nav";
 import { LogOut, Moon, Sun } from "../Icons";
 import { Logo } from "../Logo";
 import { AuthScreen, isAuthPath, takeNext } from "./AuthScreen";
@@ -14,9 +14,8 @@ import { ClaimForm } from "./ClaimForm";
 import { AiMark } from "./Ai";
 import { Throbber } from "./Throbber";
 import { CommandBar, type Command } from "./CommandBar";
-import { DialogHost, tell } from "./Dialogs";
-import { bookingOrigin, bookingUrl } from "@/lib/meetings/handles";
-import { cache, ErrorBoundary, ErrorNote, errorText, Loading, mayLeave, must, postJson, type Role, type Route, type ViewProps, type Workspace } from "./ui";
+import { DialogHost } from "./Dialogs";
+import { cache, ErrorBoundary, ErrorNote, errorText, Loading, mayLeave, must, type Role, type Route, type ViewProps, type Workspace } from "./ui";
 import { ToastHost } from "./Toaster";
 import { NAV_ICONS, Sidebar, type CreateItem, type WorkspaceChoice } from "./Sidebar";
 import { AlertBell } from "./AlertBell";
@@ -26,7 +25,6 @@ import { AgentBar, ASK_TIA_EVENT } from "./AgentBar";
 import { readSetup, Welcome } from "./Welcome";
 import { setupStep, type SetupStep } from "@/lib/setup";
 import { isMissingFn } from "@/lib/forms/newer";
-import { useRoutingCommands } from "./routing/commands";
 import { useAppCounts } from "./appCounts";
 import { isUuid } from "@/lib/uuid";
 
@@ -38,9 +36,6 @@ const LOADERS = {
   pages: () => import("./pages/PagesView").then((m) => m.PagesView),
   ads: () => import("./ads/AdsView").then((m) => m.AdsView),
   apps: () => import("./views/AppsView").then((m) => m.AppsView),
-  meetings: () => import("./meetings/MeetingsView").then((m) => m.MeetingsView),
-  routing: () => import("./routing/RoutingView").then((m) => m.RoutingView),
-  scheduling: () => import("./scheduling/SchedulingView").then((m) => m.SchedulingView),
   workflows: () => import("./workflows/WorkflowsView").then((m) => m.WorkflowsView),
   emails: () => import("./emails/EmailsView").then((m) => m.EmailsView),
   forms: () => import("./forms/FormsView").then((m) => m.FormsView),
@@ -55,9 +50,6 @@ const VIEWS: Record<ViewRoute, React.ComponentType<ViewProps>> = {
   social: dynamic(LOADERS.social, { ssr: false, loading }),
   pages: dynamic(LOADERS.pages, { ssr: false, loading }),
   ads: dynamic(LOADERS.ads, { ssr: false, loading }),
-  meetings: dynamic(LOADERS.meetings, { ssr: false, loading }),
-  routing: dynamic(LOADERS.routing, { ssr: false, loading }),
-  scheduling: dynamic(LOADERS.scheduling, { ssr: false, loading }),
   workflows: dynamic(LOADERS.workflows, { ssr: false, loading }),
   emails: dynamic(LOADERS.emails, { ssr: false, loading }),
   forms: dynamic(LOADERS.forms, { ssr: false, loading }),
@@ -91,11 +83,7 @@ const readLoc = (): Loc => {
     const t = r.id.split("/")[1] ?? "";
     return { route: r.route, id: /^[a-z0-9-]{3,80}$/.test(t) ? `templates/${t}` : "templates" };
   }
-  // Meetings: /meetings/<id>.
-  if (r.route === "meetings") return { route: r.route, id: isUuid(a) ? a : "" };
   // Pages inside a route (src/lib/nav.ts).
-  if (r.route === "routing") return { route: r.route, id: routingPage(r.id).id };
-  if (r.route === "scheduling") return { route: r.route, id: schedulingPage(r.id).id };
   if (r.route === "emails") return { route: r.route, id: emailsPage(r.id).id };
   if (r.route === "pages") return { route: r.route, id: pagesPage(r.id).id };
   if (r.route === "campaigns") return { route: r.route, id: campaignsPage(r.id).id };
@@ -187,7 +175,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
       setLoc(l);
       // Old and unknown addresses show where they landed.
       const want = `/${l.route}${l.id ? `/${l.id}` : ""}`;
-      if (window.location.pathname !== want && !(l.route === "settings" && !l.id) && !(l.route === "scheduling" && l.id === "types" && window.location.pathname === "/scheduling"))
+      if (window.location.pathname !== want && !(l.route === "settings" && !l.id))
         window.history.replaceState(null, "", want + window.location.search);
     };
     sync();
@@ -239,7 +227,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
     if (session === null) cache.clear();
   }, [session]);
 
-  // Counts in the sidebar (today's meetings) and its dots (a rep with no calendar, routing not live).
+  // Counts in the sidebar and its dots, from one call.
   const appCounts = useAppCounts(sb, ws?.id ?? null).data;
   const counts = appCounts?.sidebar ?? NO_COUNTS;
   const dots = appCounts?.dots ?? NO_DOTS;
@@ -270,7 +258,6 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
       setWsPick((n) => n + 1);
     });
   }, []);
-  const routingCommands = useRoutingCommands({ sb, session, ws: ws?.id ?? null, navigate });
 
   if (session === undefined) return <Splash />;
   if (!session) return <AuthScreen sb={sb} config={config} turnstileSiteKey={turnstileSiteKey} />;
@@ -293,32 +280,13 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
 
   const create: CreateItem[] = [
     { group: "Forms", label: "Form", run: () => navigate("forms", "new") },
-    { group: "Meetings", label: "Meeting type", run: () => navigate("scheduling", "types/new") },
-    { group: "Meetings", label: "Single-use link", run: () => navigate("scheduling", "types/links", "create=single_use") },
-    { group: "Meetings", label: "Poll", run: () => navigate("scheduling", "types/links", "create=poll") },
     { group: "Emails", label: "Workflow", run: () => navigate("workflows", "new") },
   ];
-
-  // ⌘K "Copy my booking link": your page's address, or the Booking page to set one.
-  const copyBookingLink = async () => {
-    if (!session || !ws) return;
-    try {
-      const r = await postJson<{ profile: { handle: string | null } | null }>(session, "/api/meetings/booking", { workspaceId: ws.id, action: "load" });
-      const handle = r.profile?.handle;
-      if (!handle) return navigate("scheduling", "types/booking");
-      await navigator.clipboard.writeText(bookingUrl(bookingOrigin(window.location), handle));
-      await tell("Copied your booking link");
-    } catch (e) {
-      await tell(errorText(e));
-    }
-  };
 
   const commands: Command[] = [
     ...NAV.map((n) => ({ id: n.key, label: n.label, group: GROUP_LABEL[n.group], icon: NAV_ICONS[n.key] ?? NAV_ICONS[n.route], run: () => navigate(n.route, n.page) })),
     ...create.map((c) => ({ id: `create-${c.label}`, label: `New ${c.label.toLowerCase()}`, group: "Create", icon: NAV_ICONS.objects, run: c.run })),
-    ...routingCommands,
     { id: "ask-tia", label: "Ask Tia", group: "Tia", icon: <AiMark size={15} />, run: () => window.dispatchEvent(new Event(ASK_TIA_EVENT)) },
-    { id: "booking-link", label: "Copy my booking link", group: "Meetings", icon: NAV_ICONS.scheduling, run: () => void copyBookingLink() },
     { id: "theme", label: theme === "dark" ? "Light mode" : "Dark mode", group: "Look", icon: theme === "dark" ? <Sun size={15} /> : <Moon size={15} />, run: flip },
     { id: "out", label: "Sign out", group: "Account", icon: <LogOut size={15} />, run: () => void sb.auth.signOut() },
   ];

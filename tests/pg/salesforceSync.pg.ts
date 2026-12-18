@@ -1,7 +1,7 @@
 // Two-way Salesforce sync on a real database (supabase/migrations/220_salesforce_sync.sql,
 // docs/salesforce-sync-plan.md): what the cron queues and for whom, the old job kinds still dropped, a full round
-// against a fake Salesforce (a Lead in, a form fill out as a Lead, owner and status kept), meetings as Events that a
-// move and a cancel change, a batch where one record fails, and a round that waits when the daily API calls run low.
+// against a fake Salesforce (a Lead in, a form fill out as a Lead, owner and status kept), a batch where one record
+// fails, and a round that waits when the daily API calls run low.
 process.env.SECRETS_KEY ||= "test-secrets-key-that-is-long-enough-1234";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -191,48 +191,6 @@ test("one bad record in a batch is logged and the rest still link", async () => 
   // Matches Salesforce's "Email: invalid email address"; not a blank error.
   assert.match(err.error, /invalid email/);
   assert.equal(writes(org.calls, "PATCH").length, 0, "Into Salesforce reads nothing and patches nothing new");
-});
-
-test("a meeting goes in as an Event; a move changes its time and a cancel marks it", async () => {
-  const s = await workspace("business");
-  const id = await source(s.ws, "salesforce", SYNC_ON);
-  const contact = (await q(`insert into contacts (workspace_id, email, email_clean, source) values ($1, 'cy@fern.io', 'cy@fern.io', 'form') returning id`, [s.ws]))[0].id as string;
-  await q(`insert into source_links (workspace_id, source_id, object, local_id, external_id) values ($1, $2, 'contact', $3, '00Q00000000000C')`, [s.ws, id, contact]);
-  const type = (await q(`insert into meeting_types (workspace_id, slug, name, kind, settings) values ($1, $2, 'Intro call', 'one', '{}') returning id`, [s.ws, `intro-${tag(s.ws)}`]))[0].id as string;
-  const meeting = (
-    await q(
-      `insert into meetings (workspace_id, type_id, hosts, contact_id, guest_email, start_at, end_at, block_start, block_end, source, token_hash, location)
-       values ($1, $2, array[$3::uuid], $4, 'cy@fern.io', '2026-12-21T15:00:00Z', '2026-12-21T15:30:00Z', '2026-12-21T15:00:00Z', '2026-12-21T15:30:00Z', 'page', $5, '{"url": "https://meet.example.com/abc"}') returning id`,
-      [s.ws, type, s.owner, contact, randomUUID()],
-    )
-  )[0].id as string;
-
-  await q(`select meeting_timeline($1, 'meeting.booked')`, [meeting]);
-  const first = fakeOrg();
-  await runActivity(opts(first.fetcher), id);
-  const [event] = writes(first.calls, "POST");
-  assert.deepEqual([(event.attributes as { type: string }).type, event.WhoId, event.Subject, event.StartDateTime, event.EndDateTime, event.Location], ["Event", "00Q00000000000C", "Intro call", "2026-12-21T15:00:00Z", "2026-12-21T15:30:00Z", "https://meet.example.com/abc"]);
-  const [{ external_id: eventId }] = await q(`select external_id from activity_out where source_id = $1 and kind = 'meeting.booked'`, [id]);
-
-  await q(`update meetings set start_at = '2026-12-22T16:00:00Z', end_at = '2026-12-22T16:30:00Z', block_start = '2026-12-22T16:00:00Z', block_end = '2026-12-22T16:30:00Z' where id = $1`, [meeting]);
-  await q(`select meeting_timeline($1, 'meeting.rescheduled')`, [meeting]);
-  const moved = fakeOrg();
-  await runActivity(opts(moved.fetcher), id);
-  assert.deepEqual(writes(moved.calls, "POST"), [], "a move makes no second Event");
-  const [patch] = writes(moved.calls, "PATCH");
-  assert.deepEqual([patch.id, patch.StartDateTime], [eventId, "2026-12-22T16:00:00Z"]);
-
-  await q(`update meetings set status = 'canceled', cancel_reason = 'Out sick' where id = $1`, [meeting]);
-  await q(`select meeting_timeline($1, 'meeting.canceled')`, [meeting]);
-  const canceled = fakeOrg();
-  await runActivity(opts(canceled.fetcher), id);
-  const [mark] = writes(canceled.calls, "PATCH");
-  assert.deepEqual([mark.id, mark.Subject], [eventId, "Canceled: Intro call"]);
-
-  // Each event went out once: a second round sends nothing.
-  const none = fakeOrg();
-  await runActivity(opts(none.fetcher), id);
-  assert.equal(writes(none.calls, "POST").length + writes(none.calls, "PATCH").length, 0);
 });
 
 test("a round waits when Salesforce is near its daily API limit, and writes nothing", async () => {

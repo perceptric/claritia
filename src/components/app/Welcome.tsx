@@ -2,28 +2,21 @@
 
 // The guided setup after sign-up (docs/signup.md), shown to a new workspace's owner in place of the app, like
 // Omniscient's welcome flow and Arrowsterr's onboarding: name the team and give the website (its brand is read for the
-// forms), connect a calendar, pick the tools customers come through and the domain to send from
-// (docs/audienceful-gaps-plan.md G1), pick a first form that books a meeting, and invite the team. Every step but the first
-// can be skipped. The step is kept on this computer, so it comes back after the calendar's sign-in page; "done" ends
-// it. The rules are in src/lib/setup.ts.
+// forms), pick the tools customers come through and the domain to send from (docs/audienceful-gaps-plan.md G1), pick
+// a first form, and invite the team. Every step but the first can be skipped. The step is kept on this computer, so a
+// reload comes back to it; "done" ends it. The rules are in src/lib/setup.ts.
 
 import { useEffect, useState } from "react";
 import { PAGE_TOOLS } from "@/lib/sources/details";
 import { AUTOMATION_APPS } from "@/lib/oauth/apps";
 import { catOf } from "@/lib/sources/appGroups";
-import { templateSettings, templateById as meetingTemplate } from "@/lib/meetings/templates";
 import { cleanDomain, FIRST_FORMS, guessTeam, nextStep, parseInvites, SETUP_STEPS, toolsShown, type SetupStep } from "@/lib/setup";
 import { Check, Search } from "../Icons";
 import { RequestApp } from "./views/RequestApp";
 import { Records } from "./views/DnsRecords";
 import { Logo } from "../Logo";
 import { BrandLogo } from "./BrandLogo";
-import { meetingsApi } from "./meetings/parts";
-import { PROVIDERS } from "./meetings/MyCalendar";
-import { connectCalendar, useCalendarAccounts } from "./scheduling/ConnectCalendar";
 import { Badge, Button, ErrorNote, errorText, Field, Input, must, postJson, Spinner, type Route, type ViewProps } from "./ui";
-
-const CALENDARS = PROVIDERS.filter((p) => p.id !== "zoom");
 
 const key = (ws: string, part = "") => `claritia:setup:${ws}${part}`;
 export function readSetup(ws: string, part = ""): string | null {
@@ -51,16 +44,6 @@ async function retry<T>(fn: () => Promise<T>, tries = 3): Promise<T> {
       await new Promise((r) => setTimeout(r, 600 * (i + 1)));
     }
   }
-}
-
-/**
- * The note the calendar's sign-in sent back (?error=, src/app/api/calendar/callback): our own sentences read as they
- * are; the calendar's raw answer, or anything else in the address, becomes one plain line.
- */
-function backError(raw: string | null): string {
-  const t = (raw ?? "").trim();
-  if (!t) return "";
-  return t.length <= 200 && /^[A-Z][^{}<>[\]_=:;|\\]*[.!)]$/.test(t) ? t : "Couldn't connect the calendar. Try again.";
 }
 
 const big = "font-semibold tracking-[-0.02em] text-[28px] leading-tight text-ink";
@@ -120,7 +103,6 @@ export function Welcome(props: Props) {
           ))}
         </div>
         {step === "team" ? <TeamStep {...props} next={next} /> : null}
-        {step === "calendar" ? <CalendarStep {...props} next={next} /> : null}
         {step === "tools" ? <ToolsStep {...props} next={next} /> : null}
         {step === "domain" ? <DomainStep {...props} next={next} /> : null}
         {step === "form" ? <FormStep {...props} next={next} finish={finish} /> : null}
@@ -180,7 +162,7 @@ function TeamStep({ sb, session, ws, onNamed, next }: StepProps) {
     >
       <div>
         <h1 className={big}>Set up your team</h1>
-        <p className="mt-1 text-sm text-muted">Your forms and booking page use your website&apos;s logo and colors.</p>
+        <p className="mt-1 text-sm text-muted">Your forms and emails use your website&apos;s logo and colors.</p>
       </div>
       <Field label="Team name">
         <Input className="h-11" value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme" autoFocus maxLength={80} />
@@ -193,66 +175,6 @@ function TeamStep({ sb, session, ws, onNamed, next }: StepProps) {
         {busy === "site" ? "Reading your site…" : busy ? "Saving…" : "Continue"}
       </Button>
     </form>
-  );
-}
-
-/** Google Calendar or Outlook, so people only book free times. The sign-in comes back to this step. */
-function CalendarStep({ sb, session, ws, next }: StepProps) {
-  const accounts = useCalendarAccounts({ sb, session, ws });
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState(() => (typeof window === "undefined" ? "" : backError(new URLSearchParams(window.location.search).get("error"))));
-  const connected = (accounts.data ?? []).filter((a) => a.provider !== "zoom" && a.status === "ok");
-
-  async function connect(provider: string) {
-    setBusy(provider);
-    setError("");
-    try {
-      await connectCalendar(session, ws.id, provider);
-    } catch (e) {
-      setError(errorText(e));
-      setBusy("");
-    }
-  }
-
-  return (
-    <div className="space-y-5">
-      <div>
-        <h1 className={big}>Connect your calendar</h1>
-        <p className="mt-1 text-sm text-muted">People only book times you&apos;re free.</p>
-      </div>
-      {connected.length ? (
-        <div className="space-y-2">
-          {connected.map((a) => {
-            const p = CALENDARS.find((x) => x.id === a.provider);
-            return (
-              <div key={a.id} className="flex min-h-11 flex-wrap items-center gap-3 rounded-xl px-4 py-2 shadow-rest">
-                {p ? <BrandLogo domain={p.domain} name={p.name} size={18} /> : null}
-                <span className="min-w-0 flex-1 text-[13.5px] wrap-anywhere text-ink">{a.account_email}</span>
-                <Badge tone="green">Connected</Badge>
-              </div>
-            );
-          })}
-          <Button className="mt-2 h-11 w-full" onClick={() => next()}>
-            Continue
-          </Button>
-        </div>
-      ) : (
-        <div className="space-y-2.5">
-          {CALENDARS.map((p) => (
-            <button key={p.id} type="button" className={`${pick} justify-center`} disabled={!!busy || accounts.data === null} onClick={() => void connect(p.id)}>
-              {busy === p.id ? <Spinner /> : <BrandLogo domain={p.domain} name={p.name} size={18} />}
-              {busy === p.id ? `Opening ${p.name}…` : p.connect}
-            </button>
-          ))}
-        </div>
-      )}
-      <ErrorNote message={error} />
-      {connected.length ? null : (
-        <button type="button" className={quiet} onClick={() => next(true)}>
-          Skip for now
-        </button>
-      )}
-    </div>
   );
 }
 
@@ -460,8 +382,8 @@ function DomainStep({ sb, ws, next }: StepProps) {
   );
 }
 
-/** A first form that books a meeting. The workspace's one meeting type is made from the matching template if it has none. */
-function FormStep({ sb, session, ws, next, finish }: StepProps & { finish: (to?: [Route, string]) => void }) {
+/** A first form, from a gallery template. */
+function FormStep({ session, ws, next, finish }: StepProps & { finish: (to?: [Route, string]) => void }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
@@ -469,14 +391,6 @@ function FormStep({ sb, session, ws, next, finish }: StepProps & { finish: (to?:
     setBusy(f.id);
     setError("");
     try {
-      const types = await retry(async () => must(await sb.from("meeting_types").select("id").eq("workspace_id", ws.id).limit(1)));
-      if (!types?.length) {
-        const t = meetingTemplate(f.meeting);
-        if (t) {
-          const me = session.user.id;
-          await meetingsApi(session, ws.id, "types", { action: "save", id: null, type: { name: t.name, slug: t.slug, kind: t.kind, hosts: [{ user_id: me }], settings: templateSettings(t), secret: false, active: true, locked: [], owner_user_id: me } });
-        }
-      }
       // Made once: a lost answer is never sent again, so no second copy of the form appears.
       const kitId = readSetup(ws.id, ":kit") ?? undefined;
       const r = await postJson<{ id: string }>(session, "/api/forms/templates", { workspaceId: ws.id, template: f.template, ...(kitId ? { kitId } : {}) });
@@ -492,7 +406,6 @@ function FormStep({ sb, session, ws, next, finish }: StepProps & { finish: (to?:
     <div className="space-y-5">
       <div>
         <h1 className={big}>Pick your first form</h1>
-        <p className="mt-1 text-sm text-muted">It comes with a meeting people book when they send it.</p>
       </div>
       <div className="space-y-2.5">
         {FIRST_FORMS.map((f) => (

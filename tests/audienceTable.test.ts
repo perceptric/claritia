@@ -7,7 +7,7 @@ import { audienceItems, groupItems, shownItems, tabCounts, type Overview } from 
 const F1 = "11111111-1111-4111-8111-111111111111";
 const F2 = "22222222-2222-4222-8222-222222222222";
 const GONE = "33333333-3333-4333-8333-333333333333";
-const READY_VIEWS = 6;
+const READY_VIEWS = 5;
 const PAYING = 412;
 const NEWSLETTER = 1920;
 const EVERYONE = 2481;
@@ -37,8 +37,8 @@ test("every list, segment and ready-made view is a row; lists are the only Stati
   assert.equal(items.length, OVERVIEW.lists.length + OVERVIEW.segments.length + READY_VIEWS);
   assert.deepEqual(tabCounts(items), { all: items.length, lists: OVERVIEW.lists.length, segments: 1 + READY_VIEWS });
   assert.deepEqual(items.find((i) => i.id === "l1")?.ads, ["google_ads", "meta_ads"]);
-  assert.equal(items.find((i) => i.id === "booked")?.people, READY.booked);
-  assert.equal(audienceItems(OVERVIEW, null).find((i) => i.id === "booked")?.people, null, "a count still loading shows nothing yet");
+  assert.equal(items.find((i) => i.id === "filled")?.people, READY.filled);
+  assert.equal(audienceItems(OVERVIEW, null).find((i) => i.id === "filled")?.people, null, "a count still loading shows nothing yet");
 });
 
 test("tabs, search and sort", () => {

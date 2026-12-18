@@ -19,7 +19,7 @@ import { warmDays } from "@/lib/emails/warm";
 import { fillMerge } from "@/lib/workflows/merge";
 import { X } from "../../Icons";
 import { DatePick, isoDay } from "../DatePick";
-import { useNow } from "../meetings/parts";
+import { useNow } from "../people";
 import { Select } from "../Select";
 import { AbTest, abBody, abProblem, abStart, type AbState } from "./AbTest";
 import { Button, ErrorNote, errorText, IconButton, must, postJson, useQuery } from "../ui";

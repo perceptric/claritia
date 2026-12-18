@@ -11,7 +11,7 @@ import { emailSteps } from "@/lib/workflows/stepEmails";
 import type { Body } from "@/lib/workflows/types";
 import { Search } from "../../Icons";
 import { askConfirm } from "../Dialogs";
-import { Modal } from "../meetings/parts";
+import { Modal } from "../people";
 import { Sheet } from "../Sheet";
 import { Badge, Button, ErrorNote, errorText, Input, must, postJson, Spinner, Tabs, timeAgo, type Tone, useQuery } from "../ui";
 import type { Version } from "./data";
@@ -30,7 +30,7 @@ function Drawer({ title, onClose, children }: { title: string; onClose: () => vo
 // Try a contact ---------------------------------------------------------------------------------------------------
 
 type TryLine = { step: string; path: string | null; note: string | null; email: { subject: string; paragraphs: string[]; cta: string | null; suppressed: boolean } | null };
-type TryOut = { entered: boolean; goal: unknown; lines: TryLine[] };
+type TryOut = { entered: boolean; lines: TryLine[] };
 type Found = { id: string; label: string };
 
 const PATH: Record<string, string> = { yes: "if yes", no: "if no", a: "A", b: "B" };
@@ -127,8 +127,6 @@ export function TryPanel({ sb, session, ws, body, names, onPath, onClose }: { sb
         {out ? (
           !out.entered ? (
             <p className="text-[13.5px] text-muted">They wouldn&apos;t enter: the entry conditions don&apos;t match.</p>
-          ) : out.goal ? (
-            <p className="text-[13.5px] text-muted">They wouldn&apos;t enter: they already meet a goal.</p>
           ) : !out.lines.length ? (
             <p className="text-[13.5px] text-muted">No steps yet</p>
           ) : (

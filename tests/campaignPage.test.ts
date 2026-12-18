@@ -24,7 +24,8 @@ test("the filter's menu has three groups, and Audiences' segment menu keeps its 
     ["Person", "Belongs to", "Did something"],
   );
   const kinds = CAMPAIGN_KINDS.flatMap((g) => g.kinds.map((k) => k.kind));
-  ["segment", "form", "meeting", "workflow", "event", "added"].forEach((k) => assert.ok(kinds.includes(k as never), k));
+  ["segment", "form", "workflow", "event", "added"].forEach((k) => assert.ok(kinds.includes(k as never), k));
+  assert.ok(!kinds.includes("meeting"), "meetings went with Scheduling");
   assert.ok(!KINDS.some((k) => k.kind === "segment"), "a segment can't be built from another segment");
 });
 
@@ -34,7 +35,7 @@ test("the new kinds pass with what they need and fail in words without it", () =
   assert.deepEqual(checkCond({ kind: "form", op: "did", form: ID, days: DAYS }), { kind: "form", op: "did", form: ID, days: DAYS });
   assert.deepEqual(checkCond({ kind: "form", op: "did_not" }), { kind: "form", op: "did_not" }, "any form, ever");
   assert.deepEqual(checkCond({ kind: "form", op: "did", form: "nope" }), { error: "Pick a form." });
-  assert.deepEqual(checkCond({ kind: "meeting", op: "did", days: TOO_MANY_DAYS }), { error: "Pick 1 to 365 days." });
+  assert.deepEqual(checkCond({ kind: "form", op: "did", days: TOO_MANY_DAYS }), { error: "Pick 1 to 365 days." });
   assert.deepEqual(checkCond({ kind: "workflow", op: "is", workflow: OTHER }), { kind: "workflow", op: "is", workflow: OTHER });
   assert.deepEqual(checkCond({ kind: "event", op: "did", value: "trial.started" }), { kind: "event", op: "did", value: "trial.started" });
   assert.deepEqual(checkCond({ kind: "event", op: "did", value: "" }), { error: "Pick an event." });
@@ -44,8 +45,6 @@ test("the new kinds pass with what they need and fail in words without it", () =
 });
 
 test("a new condition of each filter kind starts filled in, and a rule with groups to leave out checks clean", () => {
-  const meeting = newCond("meeting", {});
-  assert.equal(meeting.kind, "meeting");
   assert.ok("error" in checkCond(newCond("segment", {})), "a segment has to be picked");
   assert.ok(!("error" in checkCond(newCond("segment", { segment: ID }))));
   const rule = checkRule({

@@ -9,7 +9,7 @@ import type { Claimed } from "../src/lib/email/render.ts";
 import type { Rpc } from "../src/lib/jobs.ts";
 import { reconnectNote, viaMailbox } from "../src/lib/mailbox/server.ts";
 import { sendAs, type Mailbox } from "../src/lib/mailbox/send.ts";
-import { sealToken } from "../src/lib/meetings/providers/index.ts";
+import { seal } from "../src/lib/seal.ts";
 import { mailboxRaw, mailboxRound } from "../worker-intel/jobs/email.ts";
 
 process.env.SECRETS_KEY ??= "s".repeat(40);
@@ -72,7 +72,7 @@ function db(o: { box?: Partial<{ sent_day: number; limit: number; room_at: strin
   const rpc: Rpc = async (fn, args) => {
     calls.push({ fn, args });
     if (fn === "mailbox_for")
-      return { data: o.box === null ? null : { id: "mb1", provider: "gmail", email: "ada@acme.com", sealed: sealToken(fresh()), sent_day: 0, limit: 450, room_at: null, ...o.box }, error: null };
+      return { data: o.box === null ? null : { id: "mb1", provider: "gmail", email: "ada@acme.com", sealed: seal(JSON.stringify(fresh())), sent_day: 0, limit: 450, room_at: null, ...o.box }, error: null };
     if (fn === "mailbox_broken") {
       const tell = !told;
       told = true;

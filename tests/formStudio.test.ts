@@ -1,9 +1,8 @@
 // The form studio's schema (docs/form-studio.md 2.4 and Part 3): content blocks, field checks, CRM links, field
-// looks, and who sees the calendar after the submit.
+// looks and steps.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { applyOp } from "../src/lib/forms/ops.ts";
-import { WORK_EMAIL, showsMeeting, type Schedule } from "../src/lib/forms/schedule.ts";
 import { allFields, checkForm, emptyForm, nextStep, type Field, type Form } from "../src/lib/forms/schema.ts";
 import { checkAnswers, OTHER, stepPath } from "../src/lib/forms/values.ts";
 
@@ -131,29 +130,6 @@ test("adding and retyping content through ops keeps keys right", () => {
   const dd = applyOp(f, { op: "add_field", field: { type: "dropdown", label: "Role" } });
   assert.ok("form" in dd);
   assert.deepEqual(allFields(dd.form).at(-1)!.options, [{ value: "Option 1", label: "Option 1" }]);
-});
-
-test("who sees the calendar: rules match on answers, and a skipped question never books", () => {
-  const s: Schedule = { tool: "calendly", url: "https://calendly.com/acme/demo", perOwner: false, who: "match", rules: [{ field: "size", op: "gte", value: "50" }, { field: WORK_EMAIL, op: "is" }] };
-  assert.equal(showsMeeting(s, { size: "120" }, true), true);
-  assert.equal(showsMeeting(s, { size: "120" }, false), false, "free mail with a big team");
-  assert.equal(showsMeeting(s, { size: "10" }, true), false);
-  assert.equal(showsMeeting(s, {}, true), false, "the size was skipped");
-  assert.equal(showsMeeting(s, { size: "lots" }, true), false, "an answer that isn't a number");
-  assert.equal(showsMeeting({ ...s, any: true }, { size: "10" }, true), true);
-  assert.equal(showsMeeting({ ...s, rules: [{ field: "role", op: "is_not", value: "Student" }] }, {}, true), false, "is_not on a skipped answer");
-  assert.equal(showsMeeting({ ...s, rules: [{ field: "role", op: "empty" }] }, {}, true), true);
-  assert.equal(showsMeeting({ ...s, who: "all" }, {}, false), true);
-  assert.equal(showsMeeting({ ...s, rules: [] }, {}, false), true, "match with no rules shows to everyone");
-});
-
-test("booking rules are checked against the form's fields", () => {
-  const sched = (rules: unknown[]) => ({ ...withFields([{ id: "sz", key: "q.size", type: "number", label: "Size" }]), after: { end: { kind: "message", title: "Thanks" }, schedule: { tool: "calendly", url: "https://calendly.com/acme/demo", perOwner: false, who: "match", rules, heading: "Pick a time", prefill: false } } });
-  const f = ok(sched([{ field: "sz", op: "gte", value: "50" }, { field: WORK_EMAIL, op: "is" }]));
-  assert.deepEqual(f.after.schedule, { tool: "calendly", url: "https://calendly.com/acme/demo", perOwner: false, who: "match", rules: [{ field: "sz", op: "gte", value: "50" }, { field: WORK_EMAIL, op: "is" }], heading: "Pick a time", prefill: false });
-  assert.match(errs(sched([{ field: "gone", op: "filled" }])), /field that's gone/);
-  assert.match(errs(sched([{ field: "sz", op: "gte", value: "many" }])), /number that isn't one/);
-  assert.match(errs(sched([])), /add a rule/);
 });
 
 test("rules for a field can all have to hold, and links can require https", () => {

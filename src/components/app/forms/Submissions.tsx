@@ -15,13 +15,13 @@ import { entryOf } from "@/lib/sources/catalog";
 import { Popover } from "../FilterBar";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
-import { usePeople } from "../meetings/parts";
+import { usePeople } from "../people";
 import { Select } from "../Select";
 import { Badge, ErrorNote, errorText, Loading, must, postJson, Spinner, useLoad, useQuery, type ViewProps } from "../ui";
 import { toast } from "../Toaster";
 import { allows } from "@/lib/plans";
 import { maskFill } from "@/lib/planHidden";
-import { Eyebrow, PanelFooter, PanelSection } from "../scheduling/panel";
+import { Eyebrow, PanelFooter, PanelSection } from "../panel";
 import { ago } from "./formModel";
 import { Ic } from "./ic";
 import { GHOST, GHOST_SM, GHOST_SM_RED, IB, LINK, Seg, SegN, useNote, Tg } from "./parts";
@@ -40,7 +40,6 @@ type Fill = {
   contact_id: string | null;
   contacts: { email: string | null; first_name: string | null; last_name: string | null; owner_user_id: string | null; score: number | null } | null;
   deliveries: { id: string; status: string; error: string | null; external_url: string | null; destination_id: string; updated_at: string }[];
-  meetings: { id: string; status: string; start_at: string }[];
   over_cap?: boolean;
   /** Past Free's monthly cap: answers hidden until an upgrade (src/lib/planHidden.ts). */
   locked?: boolean;
@@ -48,7 +47,7 @@ type Fill = {
 type Left = { started_at: string; left_field: string | null; step: number };
 type View = "leads" | "partial" | "spam";
 
-const SELECT = "id, created_at, values, hidden, spam, spam_reason, form_version, contact_id, over_cap, contacts(email, first_name, last_name, owner_user_id, score), deliveries(id, status, error, external_url, destination_id, updated_at), meetings(id, status, start_at)";
+const SELECT = "id, created_at, values, hidden, spam, spam_reason, form_version, contact_id, over_cap, contacts(email, first_name, last_name, owner_user_id, score), deliveries(id, status, error, external_url, destination_id, updated_at)";
 const PAGE = 50;
 export const SPAM_WORDS: Record<string, string> = {
   trap: "Filled the hidden box",
@@ -74,7 +73,6 @@ const SPAM_WHY: Record<string, string> = {
 /** The days the numbers on top cover: the range picked, or the last 12 months for Any time. */
 const YEAR_DAYS = 365;
 const rangeDays = (range: string) => RANGES.find((r) => r.value === range)?.days || YEAR_DAYS;
-const slot = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
 export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View }) {
   const { sb, session, ws, form, formId, dests, sources } = props;
@@ -117,11 +115,11 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
     ]);
     return { leads: Number(must(leads) ?? 0), spam: Number(must(spam) ?? 0), left: (left.data ?? { count: 0, rows: [] }) as { count: number; rows: Left[] } };
   }, `${formId}:${from}:${tick}`);
-  // Where fills came from (124): fills and booked meetings for each channel, for the filters other than the channel.
+  // Where fills came from (124): fills for each channel, for the filters other than the channel.
   const channels = useLoad(async () => {
     const r = await sb.rpc("form_fill_channels", { p_form: formId, p_filters: cleanFilters({ kind: "leads", q, from }) });
     if (r.error) return null;
-    return (r.data ?? {}) as Record<string, { fills: number; booked: number }>;
+    return (r.data ?? {}) as Record<string, { fills: number }>;
   }, `${formId}:${from}:${q}:${tick}`);
   const meta = useLoad(async () => {
     // The columns come from the last 50 versions' questions (not every body ever published).
@@ -170,16 +168,6 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
   const nameOf = (s: Fill) => [s.contacts?.first_name, s.contacts?.last_name].filter(Boolean).join(" ") || String(s.values.name ?? [s.values.first_name, s.values.last_name].filter(Boolean).join(" ") ?? "");
   const emailOf = (s: Fill) => s.contacts?.email ?? String(s.values.email ?? "");
   const rep = (s: Fill) => (s.contacts?.owner_user_id ? (people.data?.byId.get(s.contacts.owner_user_id)?.name ?? "Former teammate") : s.contact_id ? "Not routed" : "");
-  const meeting = (s: Fill) => {
-    const m = [...(s.meetings ?? [])].sort((a, b) => (a.status === "canceled" ? 1 : 0) - (b.status === "canceled" ? 1 : 0))[0];
-    if (!m) return <span className="text-faint">None</span>;
-    if (m.status === "canceled") return <Badge>Booked, then canceled</Badge>;
-    return (
-      <Badge tone="green" dot>
-        {slot(m.start_at)}
-      </Badge>
-    );
-  };
   const syncCell = (s: Fill) => {
     const failed = s.deliveries.find((d) => d.status === "failed");
     if (failed) return <Badge tone="red">Not synced</Badge>;
@@ -286,7 +274,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
 
   const openRow = rows?.find((r) => r.id === open) ?? null;
   const all = rows ?? [];
-  const head = view === "spam" ? ["Sent", "Name", "Why", "From"] : ["Sent", "Name", ...(hasCompany ? ["Company"] : []), ...shownCols.map((c) => c.label), "Owner", "Meeting", "Sync"];
+  const head = view === "spam" ? ["Sent", "Name", "Why", "From"] : ["Sent", "Name", ...(hasCompany ? ["Company"] : []), ...shownCols.map((c) => c.label), "Owner", "Sync"];
   const leftLabel = (id: string | null) => (id ? (fields.find((x) => x.id === id)?.label || "A question that's gone") : "Before the first question");
 
   return (
@@ -351,7 +339,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                   { value: "", label: "Anywhere" },
                   ...CHANNELS.filter((c) => channels.data![c]).map((c) => {
                     const n = channels.data![c]!;
-                    return { value: c, label: channelLabel(c), hint: [`${n.fills.toLocaleString("en-US")} fills`, n.booked ? `${n.booked.toLocaleString("en-US")} booked` : ""].filter(Boolean).join(", ") };
+                    return { value: c, label: channelLabel(c), hint: `${n.fills.toLocaleString("en-US")} fills` };
                   }),
                 ]}
                 onChange={(c) => (setChannel(c || null), setRows(null), setSel(new Set()))}
@@ -421,7 +409,6 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                             ...(hasCompany ? [String(s.values.company ?? "") || <span key="c" className="text-faint">None</span>] : []),
                             ...shownCols.map((c) => answerText(c, s.values[c.key]) || <span key={c.key} className="text-faint">None</span>),
                             rep(s) || <span key="r" className="text-faint">None</span>,
-                            meeting(s),
                             syncCell(s),
                           ];
                     return (
@@ -566,7 +553,6 @@ const EmptyLine = ({ title }: { title: string }) => (
   </div>
 );
 
-/** One channel in the Came from row: its fills and the meetings they booked, and a click to see only those. */
 function Check({ on, label, onClick }: { on: boolean; label: string; onClick: (e: React.MouseEvent) => void }) {
   return (
     <button type="button" role="checkbox" aria-checked={on} aria-label={label} onClick={onClick} className={`inline-flex size-[16px] shrink-0 items-center justify-center rounded-[4px] border-[1.5px] align-middle text-card ${on ? "border-ink bg-ink" : "border-line-strong"}`}>
@@ -631,7 +617,6 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
   // Uploaded files by question, so their answers open the file.
   const fileOf = new Map(fields.filter((f) => (f.type === "file" || f.type === "signature") && typeof s.values[f.key] === "string").map((f) => [f.label || f.key, String(s.values[f.key]).slice(3, 39)]));
   const failed = s.deliveries.filter((d) => d.status === "failed");
-  const m = s.meetings?.find((x) => x.status !== "canceled");
   const fix = failed.map((d) => fields.find((f) => f.crm && d.error && (d.error.includes(f.crm.label ?? "\u0000") || d.error.includes(f.crm.property)))).find(Boolean);
   const crmName = dests.find((d) => d.kind === "source")?.name ?? "the CRM";
   const page = (s.hidden.page ?? "").replace(/^https?:\/\//, "");
@@ -644,11 +629,6 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
           <div className="mt-[4px] flex flex-wrap gap-[6px]">
             {s.locked ? <Badge tone="violet">Upgrade to see</Badge> : null}
             {s.spam ? <Badge tone="amber">{SPAM_WORDS[s.spam_reason ?? ""] ?? "Spam"}</Badge> : s.contacts?.score != null ? <Badge>{`Score ${s.contacts.score}`}</Badge> : null}
-            {m ? (
-              <Badge tone="green" dot>
-                {`Booked ${slot(m.start_at)}`}
-              </Badge>
-            ) : null}
             {pay?.status && PAY_WORDS[pay.status] ? <Badge tone={PAY_WORDS[pay.status]![1]}>{`${PAY_WORDS[pay.status]![0]}${pay.amount && pay.currency ? ` ${new Intl.NumberFormat("en-US", { style: "currency", currency: pay.currency.toUpperCase() }).format(pay.amount / (pay.currency === "jpy" ? 1 : 100))}` : ""}`}</Badge> : null}
           </div>
         </div>
@@ -691,8 +671,6 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
               <span>{rep || "Not yet"}</span>
               <span className="text-muted">Score</span>
               <span>{s.contacts?.score ?? "None"}</span>
-              <span className="text-muted">Meeting</span>
-              <span>{m ? slot(m.start_at) : "None"}</span>
             </div>
           </PanelSection>
         )}

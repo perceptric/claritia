@@ -54,7 +54,6 @@ test("the strip says each number against the range before", () => {
       ["Views", "22,068", "+12% on the 30 before", "up"],
       ["Fills", "2,190", "+12% on the 30 before", "up"],
       ["Rate", "9.9%", "Steady", "flat"],
-      ["Meetings booked", "214", "From 3 forms", "flat"],
     ],
   );
   assert.equal(changeNote(1, 0, DAYS).note, "None in the 30 before");
@@ -94,7 +93,6 @@ test("Results: the numbers on top", () => {
       ["Views", "4,120", "None in the 30 before"],
       ["Started", "2,980", "72% of views"],
       ["Fills", "386", "9.4% of views"],
-      ["Booked", "312", "81% of fills"],
       ["Time to fill", "1m 48s", "Median"],
     ],
   );

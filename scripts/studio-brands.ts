@@ -56,7 +56,7 @@ for (const [want, host] of SITES.slice(0, only)) {
     const ctx = `\n\n[NOTHING BUILT YET]\n[Brand: ${look.name} (${look.site}), confirmed. Its brand CSS follows; build only with it.]\n${recipeText(profile)}\n<brand_css>${css}</brand_css>\n[The form now]\n<form_html></form_html>\n<form_css></form_css>\n<after>{"kind":"thanks"}</after>\n[Meeting types (id: name)] none yet\nBuild it now without questions.`;
     const built = await opus(CHAT_RULES, `${ask}${ctx}`, 32000);
     const html = tag(built, "form_html") ?? "";
-    const issues = html ? checkStudioPage({ html, after: { kind: "thanks" }, meetings: [], industry: profile?.industry ?? null }) : [{ level: "error" as const, code: "no-form", text: "Tia didn't build a form." }];
+    const issues = html ? checkStudioPage({ html, after: { kind: "thanks" }, industry: profile?.industry ?? null }) : [{ level: "error" as const, code: "no-form", text: "Tia didn't build a form." }];
     rows.push({ site: host, want, got: profile?.industry ?? "?", errors: errorsIn(issues).map((i) => i.code), warnings: issues.length - errorsIn(issues).length });
   } catch (e) {
     rows.push({ site: host, want, got: "", errors: [], warnings: 0, note: (e as Error).message.slice(0, 120) });

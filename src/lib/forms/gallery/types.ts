@@ -141,8 +141,6 @@ export type FormEnd = {
   text: string;
   /** Send people to this address after submitting. */
   redirect?: string;
-  /** Show the booking button (settings.booking_url) on the end screen. */
-  booking?: boolean;
   /** Quizzes: the score's bands, highest min first or any order. */
   score?: ScoreBand[];
   photo?: GalleryPhoto;

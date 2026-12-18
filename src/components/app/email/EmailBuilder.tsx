@@ -57,12 +57,12 @@ const BLOCKS: { type: BlockType; label: string; icon: string }[] = [
   { type: "video", label: "Video", icon: "image" },
   { type: "product", label: "Product", icon: "star" },
   { type: "event", label: "Event", icon: "calendar" },
-  { type: "meeting", label: "Meeting link", icon: "calendar" },
   { type: "signature", label: "Signature", icon: "user" },
   { type: "footer", label: "Footer", icon: "short" },
   { type: "html", label: "HTML", icon: "hash" },
 ];
-export const BLOCK_LABEL = { ...Object.fromEntries(BLOCKS.map((b) => [b.type, b.label])), widget: "Block" } as Record<BlockType, string>;
+// A saved email can still hold a Meeting link block (Scheduling was removed): it keeps its name but can't be added.
+export const BLOCK_LABEL = { ...Object.fromEntries(BLOCKS.map((b) => [b.type, b.label])), meeting: "Meeting link", widget: "Block" } as Record<BlockType, string>;
 
 export function EmailBuilder({
   session,

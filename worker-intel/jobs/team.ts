@@ -4,10 +4,10 @@
 
 import { outcomeOf } from "../../src/lib/email/provider.ts";
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
-import { mime, validAddress } from "../../src/lib/meetings/emails.ts";
+import { mime, validAddress } from "../../src/lib/email/mime.ts";
 import { inviteEmail } from "../../src/lib/team/invite.ts";
 import { welcomeEmail } from "../../src/lib/team/welcome.ts";
-import type { Mailer } from "./meetings.ts";
+import type { Mailer } from "./mailer.ts";
 import { isUuid } from "../../src/lib/uuid.ts";
 
 

@@ -1,25 +1,13 @@
-// The plan checks the server runs before saving (supabase/migrations/120_plans.sql): a meeting type's kind, the number
-// of types and hosts on Free, and calendars per host. Each answers null when the change fits the plan, or the line to
-// show. A database without the plans migration yet lets the change through, as before.
-//   The feature locks (docs/pricing.md Part 4, FEATURES in plans.ts) read the workspace's plan here: polls, one-off
-// and single-use links, signatures and payments on forms, routing by answer, integrations and Salesforce. A read that
+// The feature locks (docs/pricing.md Part 4, FEATURES in plans.ts) read the workspace's plan here: signatures and
+// payments on forms, routing by answer, integrations and Salesforce. A read that
 // hiccups (timeout, busy, network) is tried again with growing waits; a plan that still can't be read lets the work
-// through (a missed lead or booking costs more than a feature used once on a lower plan), and the database's own
+// through (a missed lead costs more than a feature used once on a lower plan), and the database's own
 // checks (171_plan_locks.sql) still hold every new link, tool and destination to the plan.
 
 import type { Rpc } from "./jobs.ts";
-import { allows, FEATURES, linkFeature, lockLine, type Feature } from "./plans.ts";
+import { allows, FEATURES, lockLine, type Feature } from "./plans.ts";
 import { isMissingFunction } from "./rpcCompat.ts";
 import { setTimeout as pause } from "node:timers/promises";
-
-export async function planCheck(rpc: Rpc, fn: "plan_check_type" | "plan_check_calendar", args: Record<string, unknown>): Promise<string | null> {
-  const { data, error } = await rpc(fn, args);
-  if (error) {
-    if (isMissingFunction(error.message, fn)) return null;
-    throw new Error(`${fn}: ${error.message}`);
-  }
-  return typeof data === "string" && data ? data : null;
-}
 
 /** A failure worth trying again: the database or the network was slow, busy or away for a moment. */
 export const TRANSIENT = /time(d)? ?out|timeout|ECONN|ETIMEDOUT|EAI_AGAIN|ENOTFOUND|fetch failed|network|socket|terminat|connection|too many|rate limit|busy|unavailable|\b(408|425|429|5\d\d)\b/i;
@@ -51,7 +39,7 @@ export async function readPlan(rpc: Rpc, ws: string, o: PlanRead = {}): Promise<
 }
 
 /**
- * The plan on a visitor's path (booking links, polls, routing a fill), kept a minute per workspace like the live
+ * The plan on a visitor's path (routing a fill), kept a minute per workspace like the live
  * form's look. Callers that arrive together share one read; a plan that couldn't be read is never kept.
  */
 export const PLAN_TTL_MS = 60_000;
@@ -92,12 +80,4 @@ export function planRefusal(message: string | null | undefined): string | null {
   if (!message) return null;
   for (const f of Object.keys(FEATURES) as Feature[]) if (message.includes(lockLine(f))) return lockLine(f);
   return null;
-}
-
-/**
- * Whether a link's workspace has moved to a plan without its kind (docs/pricing.md): the link then takes no new
- * booking or vote, as if closed. Its meeting and votes stay. A plan that can't be read keeps the link open.
- */
-export async function linkLocked(rpc: Rpc, link: { workspace_id: string; kind: string }, o: PlanRead = {}): Promise<boolean> {
-  return !!(await lockFor(rpc, link.workspace_id, linkFeature(link.kind), { ...o, cached: true }));
 }

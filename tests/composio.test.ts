@@ -261,7 +261,7 @@ test("connectors: Dynamics 365 on Composio calls the environment picked on Compo
 
 test("which tools: managed sign-ins and key tools connect on Composio with the key; DocuSign waits for its own app; Kit, Discord, Twilio and the kept ones never", () => {
   const e = { COMPOSIO_API_KEY: "k" } as NodeJS.ProcessEnv;
-  for (const k of ["hubspot", "salesforce", "pipedrive", "close", "gohighlevel", "klaviyo", "google_sheets", "teams", "trello", "freshdesk", "pandadoc", "box", "webex"]) assert.ok(viaComposio(k, e), k);
+  for (const k of ["hubspot", "salesforce", "pipedrive", "close", "gohighlevel", "klaviyo", "google_sheets", "teams", "trello", "freshdesk", "pandadoc", "box"]) assert.ok(viaComposio(k, e), k);
   assert.equal(viaComposio("docusign", e), false, "OAuth with no managed app on Composio");
   assert.equal(viaComposio("docusign", { ...e, COMPOSIO_AUTH_CONFIG_DOCUSIGN: "ac_ds" }), true);
   for (const k of ["kit", "discord", "twilio", "stripe", "paypal", "square", "segment", "meta_ads", "google_ads", "bigquery", "google_forms", "omniscient", "keap", "smartsuite", "s3", "whereby", "postgres"]) assert.equal(viaComposio(k, e), false, k);

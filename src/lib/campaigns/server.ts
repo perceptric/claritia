@@ -104,7 +104,7 @@ export async function updatePlan(db: SupabaseClient, ws: string, id: string, inp
 
 export async function addItem(db: SupabaseClient, ws: string, planId: string, input: Record<string, unknown>, madeBy: MadeBy): Promise<Item> {
   const i = cleanItem(input);
-  if (!i.kind) throw new UserError("Say what kind of piece it is: email, social, blog, form, page, workflow, meeting or other.");
+  if (!i.kind) throw new UserError("Say what kind of piece it is: email, social, blog, form, page, workflow or other.");
   if (!i.title) throw new UserError("Give the piece a title.");
   const { count } = await db.from("campaign_items").select("id", { count: "exact", head: true }).eq("plan_id", planId);
   const row = { ...i, app: i.app ?? APP_OF[i.kind], plan_id: planId, workspace_id: ws, made_by: madeBy, position: count ?? 0 };

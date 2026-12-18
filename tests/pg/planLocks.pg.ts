@@ -68,7 +68,7 @@ test("Free: no new link or poll, with the app's line; Starter makes all three", 
   await refused(link(free.ws, free.user, "single_use"), "Single-use links are on Starter and up.");
   const starter = await workspace("starter");
   for (const k of ["poll", "one_off", "single_use"]) assert.ok(await link(starter.ws, starter.user, k));
-  assert.equal(await lockFor(pgRpc(pool), free.ws, "polls"), "Meeting polls are on Starter and up.", "the app reads the same plan");
+  assert.equal(await lockFor(pgRpc(pool), free.ws, "integrations"), "Integrations are on Starter and up.", "the app reads the same plan");
   assert.equal(await readPlan(pgRpc(pool), starter.ws), "starter");
 });
 

@@ -16,6 +16,35 @@ export type Job = {
   priority?: number;
 };
 
+/**
+ * Job kinds of removed parts. The database drops them on the way in (job_kind_removed: 116, 140, and 224 for
+ * Scheduling), and no worker handles them. meeting_webhook isn't here: it still carries fill and routing webhooks.
+ */
+export const REMOVED_JOB_KINDS: readonly string[] = [
+  "enrich_company",
+  "enrich_contact",
+  "enrich_backfill",
+  "qualify",
+  "score_refresh",
+  "import_file",
+  "import_undo",
+  "source_pull",
+  "crm_push",
+  "crm_activity",
+  "segment_refresh",
+  "calendar_refresh",
+  "calendar_watch",
+  "calendar_reconnect",
+  "meeting_sync",
+  "meeting_notify",
+  "meeting_remind",
+  "meeting_after",
+  "meeting_book_later",
+  "meeting_team_run",
+  "form_not_booked",
+  "routing_abandon",
+];
+
 /** The one call the queue needs: Supabase's `rpc`, or a fake in tests. */
 export type Rpc = (fn: string, args: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>;
 

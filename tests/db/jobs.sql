@@ -146,10 +146,10 @@ select pg_temp.check((select count(*) from jobs where kind = 'deliver_held' and 
 -- Pruning: the busiest kinds keep a day, the rest a week, failures a month.
 delete from jobs;
 insert into jobs (workspace_id, kind, key, status, finished_at) values
-  (null, 'calendar_refresh', 'a', 'done', now() - interval '2 days'),
-  (null, 'meeting_notify', 'b', 'done', now() - interval '2 days'),
-  (null, 'meeting_notify', 'c', 'done', now() - interval '8 days'),
-  (null, 'calendar_refresh', 'd', 'failed', now() - interval '2 days');
+  (null, 'send', 'a', 'done', now() - interval '2 days'),
+  (null, 'deliver', 'b', 'done', now() - interval '2 days'),
+  (null, 'deliver', 'c', 'done', now() - interval '8 days'),
+  (null, 'send', 'd', 'failed', now() - interval '2 days');
 select prune_jobs();
 select pg_temp.check((select string_agg(key, ',' order by key) from jobs) = 'b,d', 'Pruning kept or dropped the wrong jobs');
 
@@ -161,6 +161,20 @@ select enqueue_job('99999999-0000-0000-0000-000000000000', 'deliver', 'kept-2', 
 select pg_temp.check((select count(*) from jobs where kind in ('enrich_contact', 'source_pull')) = 0, 'A removed job kind was queued');
 select pg_temp.check((select count(*) from jobs where kind in ('source_hook', 'deliver')) = 2, 'A kept job kind was dropped');
 select pg_temp.check(public.routing_sync_needed('99999999-0000-0000-0000-000000000000') = false, 'Routing still waits on a CRM sync');
+
+-- Scheduling was removed (224): its job kinds are dropped too, by either call and by a direct insert; meeting_webhook
+-- (fill and routing webhooks under its old name) still queues; the calendar and meetings sweeps queue nothing.
+delete from jobs;
+select enqueue_job('99999999-0000-0000-0000-000000000000', 'meeting_notify', 'gone-3', '{}');
+select enqueue_job('99999999-0000-0000-0000-000000000000', 'form_not_booked', 'gone-4', '{}');
+select enqueue_jobs('[{"workspace_id":"99999999-0000-0000-0000-000000000000","kind":"calendar_refresh","key":"gone-5"},{"workspace_id":"99999999-0000-0000-0000-000000000000","kind":"meeting_remind","key":"gone-6"}]');
+insert into jobs (workspace_id, kind, key) values ('99999999-0000-0000-0000-000000000000', 'routing_abandon', 'gone-7');
+select enqueue_job('99999999-0000-0000-0000-000000000000', 'meeting_webhook', 'kept-3', '{}');
+select pg_temp.check((select count(*) from jobs where key like 'gone-%') = 0, 'A Scheduling job kind was queued');
+select pg_temp.check((select count(*) from jobs where kind = 'meeting_webhook') = 1, 'meeting_webhook was dropped');
+select pg_temp.check(public.calendars_due() = 0, 'The calendar sweep still queues refreshes');
+select public.meetings_tick();
+select pg_temp.check((select count(*) from jobs where kind <> 'meeting_webhook') = 0, 'The meetings sweep queued a job');
 
 delete from jobs;
 delete from workspaces where id = '99999999-0000-0000-0000-000000000000';

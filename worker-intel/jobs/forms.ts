@@ -5,8 +5,7 @@
 //                removed submissions send nothing. `only` splits the alerts (sent now) from the auto-reply (5 minutes
 //                later). Both wait up to 2 minutes for a route job that hasn't finished, so they name the rep: the job
 //                goes back in line (the wait uses no try) and the route's commit wakes it (087_job_lanes.sql). The
-//                Slack post is left to Routing when the router is live, and the auto-reply's link is the meeting the
-//                lead was offered, for their rep, and left out once they booked (docs/scheduling-plan.md Part 13).
+//                Slack post is left to Routing when the router is live.
 // Each part is claimed in form_notify_sent before it goes (and given back if the provider says not now), so two
 // workers holding the same job never both send it. The teammates' alerts go in one Resend batch when the worker has
 // the API (they carry no attachment); one by one over the mailer otherwise.
@@ -19,8 +18,8 @@ import { allFields, type Form } from "../../src/lib/forms/schema.ts";
 import { answerText } from "../../src/lib/forms/results.ts";
 import { alertEmail, replyEmail, replyGoes, resultsEmail, resumeEmail, type MergeValues } from "../../src/lib/forms/notify.ts";
 import { call, enqueueJob, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
-import { mime, validAddress } from "../../src/lib/meetings/emails.ts";
-import type { Mailer } from "./meetings.ts";
+import { mime, validAddress } from "../../src/lib/email/mime.ts";
+import type { Mailer } from "./mailer.ts";
 import { isUuid } from "../../src/lib/uuid.ts";
 
 
@@ -36,8 +35,6 @@ export type NotifyInfo = {
   sending: { from_name: string | null; from_email: string | null; reply_to: string | null; paused: boolean };
   sent: string[];
   routing?: "none" | "pending" | "done";
-  booked?: boolean;
-  meet?: { id: string; slug: string } | null;
 };
 
 /** How long the alerts and auto-reply wait for a route job, and how often they look. */
@@ -177,9 +174,7 @@ export const formNotify =
     if (r && only !== "alerts" && replyGoes(r, c?.email, c?.email_class) && !info.sending.paused) {
       const fromRep = r.from === "owner" && info.owner;
       const sender = fromRep ? info.owner!.name : info.sending.from_name || info.workspace || "The team";
-      // The meeting the lead was offered, for their rep; none once they've booked.
-      const booking = info.booked || !info.handle ? null : `${base}/booking/${encodeURIComponent(info.handle)}${info.meet?.slug ? `/${encodeURIComponent(info.meet.slug)}` : ""}`;
-      const parts = replyEmail({ reply: r, lead, form, sender, booking });
+      const parts = replyEmail({ reply: r, lead, form, sender });
       await send("reply", c!.email!.trim().toLowerCase(), parts, sender, fromRep ? info.owner!.email : info.sending.reply_to);
     }
 

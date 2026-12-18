@@ -8,7 +8,7 @@ export type Interval = "month" | "year";
 export type Plan = {
   id: PlanId;
   name: string;
-  /** Dollars per seat per month, billed monthly. A seat is a person people can book. */
+  /** Dollars per seat per month, billed monthly. Seats are counted by plan_hosts (120), unchanged since Scheduling went. */
   monthly: number;
   /** Dollars per seat per month when billed yearly (20% off); the year is 12 times this. */
   yearly: number;
@@ -17,19 +17,15 @@ export type Plan = {
   aiCredits: number;
   /** Workflow and campaign emails a month (plan_sends in 144_send_limits.sql). Past it they wait, never dropped. */
   sends: number;
-  /** Calendar accounts each seat can connect. */
-  calendars: number | null;
-  /** Active meeting types in the workspace. */
-  meetingTypes: number | null;
   /** The testing product's limits, for workspaces that still run tests (005, 016). */
   testing: { projects: number | null; minutes: number | null; credits: number | null };
 };
 
 export const PLANS: Plan[] = [
-  { id: "free", name: "Free", monthly: 0, yearly: 0, submissions: 250, aiCredits: 100, sends: 1000, calendars: 1, meetingTypes: 1, testing: { projects: 1, minutes: 300, credits: 200 } },
-  { id: "starter", name: "Starter", monthly: 15, yearly: 12, submissions: 2000, aiCredits: 500, sends: 10000, calendars: 6, meetingTypes: null, testing: { projects: 3, minutes: 2000, credits: 2000 } },
-  { id: "pro", name: "Pro", monthly: 39, yearly: 31, submissions: 5000, aiCredits: 2000, sends: 50000, calendars: 6, meetingTypes: null, testing: { projects: null, minutes: 10000, credits: 10000 } },
-  { id: "business", name: "Business", monthly: 79, yearly: 63, submissions: null, aiCredits: 5000, sends: 200000, calendars: 6, meetingTypes: null, testing: { projects: null, minutes: null, credits: null } },
+  { id: "free", name: "Free", monthly: 0, yearly: 0, submissions: 250, aiCredits: 100, sends: 1000, testing: { projects: 1, minutes: 300, credits: 200 } },
+  { id: "starter", name: "Starter", monthly: 15, yearly: 12, submissions: 2000, aiCredits: 500, sends: 10000, testing: { projects: 3, minutes: 2000, credits: 2000 } },
+  { id: "pro", name: "Pro", monthly: 39, yearly: 31, submissions: 5000, aiCredits: 2000, sends: 50000, testing: { projects: null, minutes: 10000, credits: 10000 } },
+  { id: "business", name: "Business", monthly: 79, yearly: 63, submissions: null, aiCredits: 5000, sends: 200000, testing: { projects: null, minutes: null, credits: null } },
 ];
 
 export const PAID: PlanId[] = ["starter", "pro", "business"];
@@ -42,17 +38,6 @@ export const isInterval = (v: unknown): v is Interval => v === "month" || v === 
 
 /** What's held back to a plan and up. Everything else is on every plan. */
 export const FEATURES = {
-  // Meetings
-  group: "starter",
-  polls: "starter",
-  one_off: "starter",
-  single_use: "starter",
-  paid_meetings: "starter",
-  booking_brand: "starter",
-  round_robin: "pro",
-  collective: "pro",
-  owner_first: "business",
-  double: "business",
   // Forms and sharing
   signatures: "starter",
   form_payments: "starter",
@@ -73,16 +58,6 @@ export type Feature = keyof typeof FEATURES;
 
 /** What each lock is called in the one line that says where it is (lockLine). `many` takes "are". */
 const LOCK_WORDS: Record<Feature, { name: string; many?: boolean }> = {
-  group: { name: "Group meetings", many: true },
-  polls: { name: "Meeting polls", many: true },
-  one_off: { name: "One-off meetings", many: true },
-  single_use: { name: "Single-use links", many: true },
-  paid_meetings: { name: "Paid meetings", many: true },
-  booking_brand: { name: "Your brand on booking pages" },
-  round_robin: { name: "Round robin" },
-  collective: { name: "Meetings with everyone free", many: true },
-  owner_first: { name: "Owner first" },
-  double: { name: "Double round robin" },
   signatures: { name: "Signatures", many: true },
   form_payments: { name: "Payments on forms", many: true },
   no_badge: { name: "Removing the Claritia badge" },
@@ -95,16 +70,11 @@ const LOCK_WORDS: Record<Feature, { name: string; many?: boolean }> = {
   inbox_health: { name: "Inbox health" },
 };
 
-/** The one line for a locked feature: "Meeting polls are on Starter and up.", "Salesforce is on Business." */
+/** The one line for a locked feature: "Signatures are on Starter and up.", "Salesforce is on Business." */
 export function lockLine(f: Feature): string {
   const w = LOCK_WORDS[f];
   const p = planFor(f);
   return `${w.name} ${w.many ? "are" : "is"} on ${p.name}${p.id === "business" ? "" : " and up"}.`;
-}
-
-/** The feature a link kind needs (Meetings › Links and polls). */
-export function linkFeature(kind: unknown): Feature | null {
-  return kind === "poll" ? "polls" : kind === "one_off" ? "one_off" : kind === "single_use" ? "single_use" : null;
 }
 
 /**
@@ -136,13 +106,7 @@ export const formBadge = (plan: string | null | undefined): "full" | "small" | "
 /** The lowest plan with a feature, for the upgrade line. */
 export const planFor = (f: Feature): Plan => planById(FEATURES[f]);
 
-/** The meeting kinds each plan can save (src/lib/meetings/check.ts). "one" is on every plan. */
-export function kindAllowed(plan: string | null | undefined, kind: string): boolean {
-  if (kind === "group" || kind === "round_robin" || kind === "collective" || kind === "owner_first" || kind === "double") return allows(plan, kind);
-  return true;
-}
-
-/** The seats Stripe bills for: the people anyone can book, never fewer than 1. */
+/** The seats Stripe bills for (plan_hosts), never fewer than 1. */
 export const seats = (hosts: number): number => Math.max(1, Math.floor(hosts) || 0);
 
 /** What a plan costs a month with this many seats, in dollars (a yearly plan's month). */
@@ -156,7 +120,7 @@ export const cents = (plan: Plan, interval: Interval): number => (interval === "
 /**
  * AI credits for one uncached Tia step a person asked for, by kind (src/lib/ai/cache.ts). A small change is 1; building
  * a whole new form is about 10 (brief 1, plan 1, build 8). A step replayed from the cache is free, and so is work no
- * one asked for in the moment (reading a brand for a booking page, matching templates while someone types).
+ * one asked for in the moment (reading a brand, matching templates while someone types).
  */
 const CREDIT_COST: Record<string, number> = {
   form_new_brief: 1,

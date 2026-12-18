@@ -10,7 +10,7 @@ export function fillText(text: string, vars: Record<string, string | null | unde
 }
 
 /** The words beside a Text consent box, kept with the consent. */
-export const SMS_WORDING = "Text me about my booking. Message and data rates may apply. Reply STOP to opt out.";
+export const SMS_WORDING = "Text me about my request. Message and data rates may apply. Reply STOP to opt out.";
 
 /** Every text says how to stop them, unless it already does. */
 export const STOP_LINE = "Reply STOP to opt out.";

@@ -45,24 +45,18 @@ before(async () => {
 
 test("a new workspace: no empty Workflows folder, then Notification and Follow-up as drafts, only the first time", async () => {
   assert.equal(await asUser(a.user, `select workflow_folders_start($1) as r`, [a.ws]), 0, "nothing to file, so no folder");
-  assert.equal(await asUser(a.user, `select workflow_defaults($1, $2::jsonb) as r`, [a.ws, items]), 5);
-  assert.deepEqual(await tree(a.ws), [
-    "Notification: Form announcement (draft)",
-    "Notification: Meeting announcement (draft)",
-    "Follow-up: Form follow-up (draft)",
-    "Follow-up: Meeting follow-up (draft)",
-    "Follow-up: No-show follow-up (draft)",
-  ]);
+  assert.equal(await asUser(a.user, `select workflow_defaults($1, $2::jsonb) as r`, [a.ws, items]), 2);
+  assert.deepEqual(await tree(a.ws), ["Notification: Form announcement (draft)", "Follow-up: Form follow-up (draft)"]);
   assert.equal(await asUser(a.user, `select workflow_defaults($1, $2::jsonb) as r`, [a.ws, items]), 0, "only once");
   assert.equal(await asUser(a.user, `select workflow_folders_start($1) as r`, [a.ws]), 0);
   const drafts = await q(`select draft from workflows where workspace_id = $1`, [a.ws]);
   assert.ok(drafts.every((d) => d.draft.steps.filter((s: { kind: string }) => s.kind === "email").every((s: { approved: boolean }) => !s.approved)), "emails start unapproved");
 
   // Deleting one keeps it deleted: the next visit makes nothing.
-  const one = (await q(`select id from workflows where workspace_id = $1 and name = 'Meeting follow-up'`, [a.ws]))[0].id;
+  const one = (await q(`select id from workflows where workspace_id = $1 and name = 'Form follow-up'`, [a.ws]))[0].id;
   await asUser(a.user, `select workflow_delete($1) as r`, [one]);
   assert.equal(await asUser(a.user, `select workflow_defaults($1, $2::jsonb) as r`, [a.ws, items]), 0);
-  assert.equal((await q(`select count(*)::int n from workflows where workspace_id = $1`, [a.ws]))[0].n, 4);
+  assert.equal((await q(`select count(*)::int n from workflows where workspace_id = $1`, [a.ws]))[0].n, 1);
 });
 
 test("an older workspace keeps its workflows; the starting folders go first", async () => {
@@ -70,10 +64,10 @@ test("an older workspace keeps its workflows; the starting folders go first", as
   await q(`insert into workflows (workspace_id, name, stage) values ($1, 'Missed demo', 'pipeline')`, [b.ws]);
   await q(`insert into workflows (workspace_id, name) values ($1, 'Broadcast')`, [b.ws]);
   assert.equal(await asUser(b.user, `select workflow_folders_start($1) as r`, [b.ws]), 2);
-  assert.equal(await asUser(b.user, `select workflow_defaults($1, $2::jsonb) as r`, [b.ws, items]), 5);
+  assert.equal(await asUser(b.user, `select workflow_defaults($1, $2::jsonb) as r`, [b.ws, items]), 2);
   const folders = (await q(`select name, position from workflow_folders where workspace_id = $1 order by position`, [b.ws])).map((f) => `${f.position} ${f.name}`);
   assert.deepEqual(folders, ["0 Notification", "1 Follow-up", "2 Pipeline", "3 Workflows"]);
-  assert.equal((await q(`select count(*)::int n from workflows where workspace_id = $1`, [b.ws]))[0].n, 7);
+  assert.equal((await q(`select count(*)::int n from workflows where workspace_id = $1`, [b.ws]))[0].n, 4);
 });
 
 test("only members, and only a sane list", async () => {

@@ -14,9 +14,9 @@
 // The turn-off link is signed with SECRETS_KEY.
 
 import { outcomeOf } from "../email/provider.ts";
-import { mime, validAddress } from "../meetings/emails.ts";
+import { mime, validAddress } from "../email/mime.ts";
 import { planById, planFor } from "../plans.ts";
-import { awayMail, calendarMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail, type Foot, type Mail, type Sign } from "./mail.ts";
+import { awayMail, followupMail, formMail, helpMail, limitMail, responsesMail, shareMail, teamMail, welcomeMail, type Foot, type Mail, type Sign } from "./mail.ts";
 import { periodOf, pickStep, sentSteps, TEMPLATE_COUNT, type TipStep } from "./plan.ts";
 import { tipsToken } from "./token.ts";
 import { isUuid } from "../uuid.ts";
@@ -108,8 +108,6 @@ select
   (select count(*) from public.forms f where f.workspace_id = w.id)::int as forms,
   (select count(*) from public.forms f where f.workspace_id = w.id and f.status = 'live')::int as live,
   (select count(*) from public.submissions s where s.workspace_id = w.id and not s.spam and not s.test)::int as responses,
-  (select count(*) from public.meetings t where t.workspace_id = w.id and t.status in ('booked', 'held', 'no_show'))::int as meetings,
-  (select count(*) from public.calendar_accounts c where c.workspace_id = w.id)::int as calendars,
   ((select count(*) from public.workflows f where f.workspace_id = w.id and f.status = 'live' and f.meeting_kind is null)
     + (select count(*) from public.emails e where e.workspace_id = w.id and e.kind = 'broadcast' and e.status in ('scheduled', 'sending', 'sent')))::int as followups,
   (select count(*) from public.workspace_members x where x.workspace_id = w.id)::int as members,
@@ -123,9 +121,7 @@ from public.workspaces w where w.id = $1::uuid`;
 
 const SINCE_SQL = `
 select
-  (select count(*) from public.submissions s where s.workspace_id = $1::uuid and not s.spam and not s.test and s.created_at > $2::timestamptz)::int as responses,
-  (select count(*) from public.meetings t where t.workspace_id = $1::uuid and t.status in ('booked', 'held', 'no_show') and t.created_at > $2::timestamptz)::int as meetings,
-  (select count(*) from public.meetings t where t.workspace_id = $1::uuid and t.status = 'booked' and t.start_at > now())::int as upcoming`;
+  (select count(*) from public.submissions s where s.workspace_id = $1::uuid and not s.spam and not s.test and s.created_at > $2::timestamptz)::int as responses`;
 
 const LATEST_SQL = `
 select coalesce(f.name, 'A form') as form, s.created_at from public.submissions s left join public.forms f on f.id = s.form_id
@@ -139,8 +135,6 @@ type State = {
   forms: number;
   live: number;
   responses: number;
-  meetings: number;
-  calendars: number;
   followups: number;
   members: number;
   invites: number;
@@ -162,16 +156,6 @@ const hourIn = (d: Date, tz: string) => Number(fmt(d, tz, { hour: "numeric", hou
 /** "Tue 3:12 PM" in the workspace's zone. */
 const when = (at: Date | string, tz: string) => fmt(new Date(at), tz, { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(",", "");
 
-/** Tomorrow, or Monday when tomorrow is a weekend day: "Tuesday, Nov 24". */
-function nextWorkday(now: Date, tz: string): string {
-  for (let i = 1; i <= 3; i++) {
-    const d = new Date(now.getTime() + i * DAY);
-    const wd = fmt(d, tz, { weekday: "short" });
-    if (wd !== "Sat" && wd !== "Sun") return fmt(d, tz, { weekday: "long", month: "short", day: "numeric" });
-  }
-  return fmt(new Date(now.getTime() + DAY), tz, { weekday: "long", month: "short", day: "numeric" });
-}
-
 /** The 1st of next month, as the plan counts reset: "Dec 1". */
 const nextMonth = (now: Date) => fmt(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 12)), "UTC", { month: "short", day: "numeric" });
 
@@ -189,7 +173,6 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
         { title: "Set up your workspace", done: true },
         { title: "Build your first form", line: "Describe it in a sentence or pick a template", done: s.forms > 0, url: `${app}/forms/new` },
         { title: "Share it or add it to your site", line: "Send the link or paste it on a page", done: s.live > 0, url: `${app}/forms` },
-        { title: "Connect your calendar", line: "So people only book times you're free", done: s.calendars > 0, url: `${app}/scheduling/availability/calendars` },
         { title: "Turn on a follow-up email", line: "A workflow writes to every new lead", done: s.followups > 0, url: `${app}/emails/automations` },
         { title: "Invite your team", line: "Teammates who build forms are free", done: s.members > 1 || s.invites > 0, url: `${app}/settings/team` },
       ];
@@ -207,10 +190,8 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
     case "responses": {
       const [rows, form] = await Promise.all([latest(null), latestForm()]);
       const url = form && isUuid(form.id) ? `${app}/forms/${form.id}` : `${app}/forms`;
-      return (f) => responsesMail({ responses: s.responses, meetings: s.meetings, live: s.live, latest: rows, url }, f);
+      return (f) => responsesMail({ responses: s.responses, live: s.live, latest: rows, url }, f);
     }
-    case "calendar":
-      return (f) => calendarMail({ day: nextWorkday(now, tz), url: `${app}/scheduling/availability/calendars` }, f);
     case "followup": {
       // The workflows every workspace starts with as drafts (workflow_defaults, 119), ready to turn on.
       const { rows } = await db.query(`select name from public.workflows where workspace_id = $1::uuid and status = 'draft' and meeting_kind is null and journey is not null order by created_at limit 3`, [who.id]);
@@ -220,8 +201,8 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
     case "team": {
       const perks = [
         { main: "Build and edit forms together", plan: "Free" },
-        { main: "Group meetings and polls", plan: planFor("group").name },
-        { main: "Round robin across the team", plan: planFor("round_robin").name },
+        { main: "Send leads to your tools", plan: planFor("integrations").name },
+        { main: "Route leads by their answers", plan: planFor("routing").name },
       ];
       return (f) => teamMail({ you: who.person || who.email, workspace: who.name, perks, url: `${app}/settings/team` }, f);
     }
@@ -240,8 +221,7 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
             cols: cols.map((p) => p.name),
             rows: [
               { label: "Responses a month", values: cols.map((p) => amount(p.submissions)) },
-              { label: "Meeting types", values: cols.map((p) => amount(p.meetingTypes)) },
-              { label: "Calendars per seat", values: cols.map((p) => amount(p.calendars)) },
+              { label: "Workflow emails a month", values: cols.map((p) => amount(p.sends)) },
               { label: "Price per seat", values: cols.map((p) => `$${p.monthly}`) },
             ],
             pick: 1,
@@ -258,9 +238,9 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
       if (!s.last_seen) return null;
       const seen = new Date(s.last_seen);
       const [{ rows }, rows3] = await Promise.all([db.query(SINCE_SQL, [who.id, seen.toISOString()]), latest(seen)]);
-      const c = rows[0] as { responses: number; meetings: number; upcoming: number } | undefined;
-      if (!c || c.responses + c.meetings === 0) return null;
-      return (f) => awayMail({ responses: c.responses, meetings: c.meetings, upcoming: c.upcoming, since: fmt(seen, tz, { month: "short", day: "numeric" }), latest: rows3, url: c.responses ? `${app}/forms` : `${app}/scheduling/upcoming` }, f);
+      const c = rows[0] as { responses: number } | undefined;
+      if (!c || c.responses === 0) return null;
+      return (f) => awayMail({ responses: c.responses, live: s.live, since: fmt(seen, tz, { month: "short", day: "numeric" }), latest: rows3, url: `${app}/forms` }, f);
     }
   }
 }
@@ -287,8 +267,8 @@ export async function tipOne(db: Db, who: Who, o: TipsOpts & { cfg: TipsConfig }
   let newSinceSeen = 0;
   if (!paid && ageHours >= 21 * 24 && idleDays !== null && idleDays >= 14 && seen) {
     const { rows } = await db.query(SINCE_SQL, [who.id, new Date(seen).toISOString()]);
-    const c = rows[0] as { responses: number; meetings: number } | undefined;
-    newSinceSeen = (c?.responses ?? 0) + (c?.meetings ?? 0);
+    const c = rows[0] as { responses: number } | undefined;
+    newSinceSeen = c?.responses ?? 0;
   }
   const step = pickStep({
     ageHours,
@@ -296,7 +276,6 @@ export async function tipOne(db: Db, who: Who, o: TipsOpts & { cfg: TipsConfig }
     paid,
     forms: s.forms,
     responses: s.responses,
-    calendars: s.calendars,
     followups: s.followups,
     members: s.members,
     invites: s.invites,

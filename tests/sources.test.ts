@@ -190,7 +190,7 @@ test("Stripe and Intercom: pages; Stripe customers are customers", async () => {
   assert.equal(ic.consent(ic.records[0]), "unsubscribed");
 });
 
-test("forms and meeting tools: signatures, answers to columns, one person per email", () => {
+test("form tools: signatures, answers to columns, one person per email", () => {
   const h = (headers: Record<string, string>, body: string) => ({ headers: new Headers(headers), body, url: "", method: "POST" });
   const tf = connectorFor("typeform")!;
   const tfBody = JSON.stringify({
@@ -219,17 +219,8 @@ test("forms and meeting tools: signatures, answers to columns, one person per em
   assert.ok(tl.verify!(h({ "tally-signature": createHmac("sha256", "k").update(tlBody).digest("base64") }, tlBody), "k"));
   assert.equal(tl.parse!(JSON.parse(tlBody), new Headers())[0].record!.data.Size, "11-50");
 
-  const cal = connectorFor("calendly")!;
-  const calBody = JSON.stringify({ event: "invitee.created", payload: { email: "b@x.com", name: "B C", uri: "u1", questions_and_answers: [{ question: "Company", answer: "Beta" }] } });
-  const t = Math.floor(Date.now() / 1000);
-  assert.ok(cal.verify!(h({ "calendly-webhook-signature": `t=${t},v1=${createHmac("sha256", "k").update(`${t}.${calBody}`).digest("hex")}` }, calBody), "k"));
-  assert.equal(cal.parse!(JSON.parse(calBody), new Headers())[0].record!.data.Company, "Beta");
-  assert.deepEqual(cal.parse!({ event: "invitee.canceled", payload: { email: "b@x.com" } }, new Headers()), []);
-
-  const cc = connectorFor("calcom")!;
-  const ccBody = JSON.stringify({ triggerEvent: "BOOKING_CREATED", payload: { uid: "b1", attendees: [{ email: "c@x.com", name: "C" }], responses: { company: { label: "Company", value: "Gamma" } } } });
-  assert.ok(cc.verify!(h({ "x-cal-signature-256": createHmac("sha256", "k").update(ccBody).digest("hex") }, ccBody), "k"));
-  assert.equal(cc.parse!(JSON.parse(ccBody), new Headers())[0].record!.data.Company, "Gamma");
+  assert.equal(connectorFor("calendly"), undefined, "Calendly and Cal.com went with Scheduling");
+  assert.equal(connectorFor("calcom"), undefined);
 
   const api = connectorFor("api")!;
   const twice = api.parse!({ contacts: [{ email: "d@x.com", company: { name: "Delta" } }] }, new Headers());

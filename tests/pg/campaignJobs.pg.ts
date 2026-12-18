@@ -8,7 +8,7 @@ import { after, test } from "node:test";
 import pg from "pg";
 import { pgRpc } from "../../worker-intel/rpc.ts";
 import { alertsEmail, campaignDaily, campaignDailyAlone, giveUp } from "../../worker-intel/jobs/campaigns.ts";
-import type { Mail } from "../../worker-intel/jobs/meetings.ts";
+import type { Mail } from "../../worker-intel/jobs/mailer.ts";
 
 const url = process.env.PG_URL;
 if (!url) throw new Error("PG_URL is not set");

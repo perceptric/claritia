@@ -1,12 +1,12 @@
-// A form's or meeting type's Salesforce Campaign (docs/salesforce-hygiene-plan.md H3, 222), for a form's On
-// Submission and a meeting type's Workflows. The link: crm_campaign_get. The Campaigns: /api/sources/salesforce-campaigns.
+// A form's Salesforce Campaign (docs/salesforce-hygiene-plan.md H3, 222), for a form's On Submission. Old meeting
+// type links stay in the database, unused. The link: crm_campaign_get. The Campaigns: /api/sources/salesforce-campaigns.
 // Linking asks before adding the statuses the Campaign doesn't have yet.
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { askConfirm } from "./Dialogs";
 import { getJson, must, postJson } from "./ui";
 
-export type CampaignKind = "form" | "meeting_type";
+export type CampaignKind = "form";
 export type CampaignLink = { source_id: string | null; statuses?: Record<string, string>; link: { campaign_id: string; campaign_name: string } | null };
 export type SfCampaign = { id: string; name: string };
 

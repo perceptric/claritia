@@ -25,7 +25,6 @@ test("a Delay's card says every setting in one line", () => {
   assert.equal(w({ weekday: [1, 3, 5] }), "2 days, then Mon, Wed or Fri");
   assert.equal(w({ at: "14:30" }), "2 days, then at 2:30 PM");
   assert.equal(w({ days: 0, hours: 3 }), "3 hours");
-  assert.equal(w({ before: "meeting", days: 1 }), "1 day before meeting");
 });
 
 test("every kind of step has its one line", () => {

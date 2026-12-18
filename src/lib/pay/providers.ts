@@ -1,6 +1,6 @@
-// PayPal and Square for payment blocks and paid meeting types (docs/integrations-plan.md, Next step 12), on the
+// PayPal and Square for payment blocks (docs/integrations-plan.md, Next step 12), on the
 // team's own account (its keys in Settings › Integrations); the money goes to the team and the fees are theirs.
-// The amount is always the server's (payAmount, the meeting type's price). A payment counts only once the server
+// The amount is always the server's (payAmount). A payment counts only once the server
 // has read it back from PayPal or Square: never from the page coming back, never from a webhook's own words.
 //   PayPal: Orders v2. A checkout is an order; coming back captures it. A capture that times out (or answers 5xx, or
 //   says it was captured already) is read back with GET before anything counts.
@@ -15,7 +15,7 @@ export type PayProvider = "paypal" | "square";
 export const isPayProvider = (v: unknown): v is PayProvider => v === "paypal" || v === "square";
 export const PROVIDER_NAME: Record<PayProvider, string> = { paypal: "PayPal", square: "Square" };
 
-/** What's being paid for: a form's fill (f:<submission>) or a meeting (m:<meeting>). */
+/** What's being paid for: a form's fill (f:<submission>), or a meeting (m:<meeting>) from before Scheduling was removed. */
 export type PayRef = { kind: "form" | "meeting"; id: string };
 export const refText = (r: PayRef) => `${r.kind === "form" ? "f" : "m"}:${r.id}`;
 export function readRef(raw: unknown): PayRef | null {

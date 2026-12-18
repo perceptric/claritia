@@ -4,17 +4,14 @@ import { forgetPublic } from "@/lib/forms/server";
 import { publishLocks } from "@/lib/forms/planLocks";
 import { readPlan } from "@/lib/planGate";
 import { forgetFields } from "@/lib/router/actions";
-import { publishFormRouting } from "@/lib/routing/formPublish";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
-import { fail, publicMessage } from "@/lib/http";
+import { fail } from "@/lib/http";
 
 // Publish a form's draft: POST { workspaceId, id }. The draft is checked against the schema and the workspace's
-// fields first; only a clean copy goes live (docs/form-builder.md Part 3). Its routing goes live with it
-// (src/lib/routing/formPublish.ts): the answer says what was left out, or why the routing didn't go. Signatures and
-// payments are on Starter and up (402 with the line below it); routing by answer on Pro and up: below it the routing
-// goes live without its conditions, and the answer says so (src/lib/forms/planLocks.ts).
+// fields first; only a clean copy goes live (docs/form-builder.md Part 3). Signatures and payments are on Starter and up
+// (402 with the line below it, src/lib/forms/planLocks.ts).
 
 const bad = (error: string, status = 400, extra: object = {}) => Response.json({ error, ...extra }, { status });
 
@@ -47,9 +44,5 @@ export async function POST(request: Request) {
   forgetPublic(body.id);
   // Routing's field list includes the form's questions.
   forgetFields(body.workspaceId as string);
-  const schedule = r.form.after.schedule && !locks.routing ? { ...r.form.after.schedule, routes: [] } : r.form.after.schedule;
-  const routing = await publishFormRouting((f, args) => db.rpc(f, args), db, { ws: body.workspaceId as string, user: auth.user.id, formId: body.id, formName: (form.name as string) ?? "Form", schedule })
-    .then((x) => ({ problems: x.problems, ...(locks.note ? { locked: locks.note } : {}) }))
-    .catch((e: unknown) => ({ problems: [] as string[], error: publicMessage(e) }));
-  return Response.json({ version: data as number, routing });
+  return Response.json({ version: data as number });
 }

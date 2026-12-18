@@ -6,7 +6,7 @@
 
 import { Warn } from "../../Icons";
 import { Select, type Option } from "../Select";
-import { PersonAvatar, type Person } from "../meetings/parts";
+import { PersonAvatar, type Person } from "../people";
 
 /** The working column: 980 px wide at most, centered, with the page's gaps. */
 export function Column({ children }: { children: React.ReactNode }) {

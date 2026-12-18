@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, test } from "node:test";
 import pg from "pg";
-import { sealEndpoint } from "../../src/lib/meetings/webhooks.ts";
+import { sealEndpoint } from "../../src/lib/webhooks/endpoints.ts";
 import { emptyBody, type Body } from "../../src/lib/workflows/types.ts";
 import { webhookOnce } from "../../worker-intel/jobs/webhooks.ts";
 import { pgRpc } from "../../worker-intel/rpc.ts";

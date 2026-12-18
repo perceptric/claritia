@@ -26,10 +26,8 @@ test("hosts: the site and app as before, a workspace's subdomain, and anything e
 });
 
 test("on a link host only its links answer, never the app", () => {
-  assert.equal(linkPath("acme", "/"), "/book/acme");
-  assert.equal(linkPath("acme", "/book"), "/book/acme");
-  assert.equal(linkPath("acme", "/book/demo"), "/book/acme/demo");
-  assert.equal(linkPath("acme", "/book/m/abcdefghijklmnopqrstuv"), "/book/m/abcdefghijklmnopqrstuv", "manage, single-use and poll links as they are");
+  // Booking pages went with Scheduling: the root and /book addresses are not found.
+  for (const gone of ["/", "/book", "/book/demo", "/book/m/abcdefghijklmnopqrstuv", "/booking"]) assert.equal(linkPath("acme", gone), null, gone);
   assert.equal(linkPath("acme", "/demo-request"), "/lp/acme/demo-request", "a live page with that address, else the form");
   assert.equal(linkPath("acme", "/demo-request/"), "/lp/acme/demo-request");
   const long = `spring-${"a".repeat(50)}`;
@@ -38,7 +36,7 @@ test("on a link host only its links answer, never the app", () => {
   assert.equal(linkPath("acme", "/l/spring"), null, "the /l/ address stays on the app's host");
   for (const app of ["/forms", "/settings/team", "/scheduling", "/workflows", "/f/11111111-1111-4111-8111-111111111111", "/book/other/demo", "/booking/dana", "/Demo"]) {
     const to = linkPath("acme", app);
-    assert.ok(to === null || to.startsWith("/lp/acme/") || to.startsWith("/book/acme"), `${app} → ${to}`);
+    assert.ok(to === null || to.startsWith("/lp/acme/"), `${app} → ${to}`);
   }
   assert.equal(linkPath("acme", "/settings/team"), null);
   assert.equal(linkPath("acme", "/f/11111111-1111-4111-8111-111111111111"), null, "another workspace's form by its id never opens here");
@@ -192,7 +190,7 @@ test("the proxy on a workspace subdomain: its links, and 'not found' for the app
   const form = await at("https://acme.tryclaritia.com/demo-request?utm_source=x");
   assert.equal(new URL(form.headers.get("x-middleware-rewrite")!).pathname, "/lp/acme/demo-request");
   assert.equal(new URL(form.headers.get("x-middleware-rewrite")!).search, "?utm_source=x");
-  assert.equal(new URL((await at("https://acme.tryclaritia.com/book/demo")).headers.get("x-middleware-rewrite")!).pathname, "/book/acme/demo");
+  assert.equal((await at("https://acme.tryclaritia.com/book/demo")).status, 404, "booking pages are gone");
   assert.equal((await at("https://acme.tryclaritia.com/settings/team")).status, 404, "never the app");
   const app = await at("https://app.tryclaritia.com/settings");
   assert.equal(app.headers.get("x-middleware-rewrite"), null, "the app's host as before");

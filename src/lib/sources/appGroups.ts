@@ -13,7 +13,6 @@ export const CATS = [
   { id: "docs", label: "Documents and files" },
   { id: "chat", label: "Messages and texts" },
   { id: "form", label: "Forms" },
-  { id: "event", label: "Meetings" },
   { id: "pay", label: "Payments" },
   { id: "shop", label: "Ecommerce" },
   { id: "auth", label: "Sign-in" },
@@ -30,7 +29,7 @@ export function catOf(e: Entry): Cat {
   if (e.shop) return "shop";
   if (e.auth) return "auth";
   if (e.site) return "site";
-  if (e.meetPay && e.group !== "event") return "pay";
+  if (e.pays) return "pay";
   if (e.group === "crm") return "crm";
   if (e.lists || e.group === "email") return "email";
   if (e.rows && !e.work) return "sheets";
@@ -38,7 +37,6 @@ export function catOf(e: Entry): Cat {
   if (e.docs || e.files) return "docs";
   if (e.chat || e.texts) return "chat";
   if (e.group === "form") return "form";
-  if (e.group === "event") return "event";
   if (e.analytics || e.ads) return "growth";
   if (e.warehouse) return "warehouse";
   return "other";

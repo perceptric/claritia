@@ -1,5 +1,5 @@
-// "Team members", never "reps" (src/lib/words.ts): teams aren't only sales. Every string and JSX text in Meetings,
-// Routing, Workflows, Reports and Forms, and in the router, routing, workflow and meeting libraries, is read; a word
+// "Team members", never "reps" (src/lib/words.ts): teams aren't only sales. Every string and JSX text in Workflows
+// and Forms, and in the router, routing and workflow libraries, is read; a word
 // "rep" or "reps" in anything a person could see fails. Code names (router_reps, the "rep" action) stay as they are.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -9,7 +9,7 @@ import { anyoneOn, count, OLD_WHOLE_TEAM, WHOLE_TEAM } from "../src/lib/words.ts
 import { cleanBody } from "../src/lib/router/check.ts";
 
 const root = new URL("../src/", import.meta.url).pathname;
-const DIRS = ["components/app/meetings", "components/app/scheduling", "components/app/routing", "components/app/workflows", "components/app/forms", "components/book", "lib/router", "lib/routing", "lib/workflows", "lib/meetings"];
+const DIRS = ["components/app/workflows", "components/app/forms", "lib/router", "lib/routing", "lib/workflows"];
 const files = (d: string): string[] => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? files(join(d, f)) : /\.tsx?$/.test(f) ? [join(d, f)] : []));
 const WORD = /\b[Rr]eps?\b/;
 
@@ -36,7 +36,7 @@ export function readable(src: string): string[] {
     .filter((t) => /\s/.test(t.trim()) || /^[A-Z]/.test(t.trim()));
 }
 
-test("no 'rep' or 'reps' in anything people read in Meetings, Routing, Workflows, Reports or Forms", () => {
+test("no 'rep' or 'reps' in anything people read in Workflows or Forms", () => {
   const found: string[] = [];
   for (const d of DIRS) for (const f of files(join(root, d))) for (const t of readable(readFileSync(f, "utf8"))) if (WORD.test(t)) found.push(`${f.slice(root.length)}: ${t.trim().slice(0, 80)}`);
   assert.deepEqual(found, []);

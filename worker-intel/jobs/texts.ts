@@ -4,12 +4,12 @@
 // that won't change, the step's email goes instead when it has one. A send with no answer is "unknown" and never
 // sent again (Twilio takes no idempotency key), and nothing else goes in its place.
 
-import { mime } from "../../src/lib/meetings/emails.ts";
+import { mime } from "../../src/lib/email/mime.ts";
 import { call, JobError, type Handler, type Rpc } from "../../src/lib/jobs.ts";
 import { unseal } from "../../src/lib/seal.ts";
 import type { Creds } from "../../src/lib/sources/types.ts";
 import { sendText, STOPPED, twilioFromEnv, twilioFromKeys, type TwilioAccount } from "../../src/lib/texts/twilio.ts";
-import type { Mailer } from "./meetings.ts";
+import type { Mailer } from "./mailer.ts";
 import { isUuid } from "../../src/lib/uuid.ts";
 
 const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

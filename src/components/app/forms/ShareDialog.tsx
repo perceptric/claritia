@@ -13,7 +13,7 @@ import type { Form } from "@/lib/forms/schema";
 import { blankDoc } from "@/lib/pages/blocks";
 import { embedSteps, formEmbedCode, overPage, PLATS, type FormEmbed, type FormMode, type Opens, type Plat } from "@/lib/share/embed";
 import { viaLink } from "@/lib/share/channels";
-import { QrCode } from "../meetings/Share";
+import { QrCode } from "../QrCode";
 import { savePage } from "../pages/data";
 import { Select } from "../Select";
 import { BuilderPick, EmbedSteps, SitePreview, useCopied } from "../SharePieces";

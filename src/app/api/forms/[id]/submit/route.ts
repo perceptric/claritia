@@ -7,7 +7,7 @@ import { startFormCheckout } from "@/lib/forms/pay";
 import { closedMessage } from "@/lib/forms/access";
 import { acceptFill, qaOk, type Incoming } from "@/lib/forms/submit";
 import { missingProofs } from "@/lib/forms/codes";
-import { formPayStripe } from "@/lib/meetings/payServer";
+import { formPayStripe } from "@/lib/pay/stripe";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
 

@@ -42,9 +42,9 @@ test("a rule with no conditions is everyone, and empty groups are dropped", () =
   assert.equal(cleanRule(rule), null);
   assert.equal(ruleWords(rule, choices), null);
   assert.equal(ruleWords(null, choices), null);
-  const two: Rule = { groups: [{ match: "any", exclude: false, conds: [{ kind: "meeting", op: "did" }] }, { match: "all", exclude: true, conds: [] }] };
+  const two: Rule = { groups: [{ match: "any", exclude: false, conds: [{ kind: "form", op: "did" }] }, { match: "all", exclude: true, conds: [] }] };
   assert.deepEqual(cleanRule(two), { groups: [two.groups[0]] });
-  assert.equal(ruleWords(two, choices)?.[0]?.conds[0]?.head, "Meeting");
+  assert.equal(ruleWords(two, choices)?.[0]?.conds[0]?.head, "Form fill");
 });
 
 test("the left-out line names only the reasons that have people", () => {

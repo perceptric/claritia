@@ -90,18 +90,6 @@ function linkCard(link: string) {
   );
 }
 
-/** A day of times, one booked: the Slot, Claritia's mark, as a booking page shows it. */
-function slots(day: string, times: { time: string; booked?: boolean }[]) {
-  const rows = times
-    .map((t) =>
-      t.booked
-        ? `<tr><td style="padding-top:8px">${table(`<tr><td bgcolor="${GREEN}" style="background:${GREEN};border:1px solid ${GREEN};border-radius:10px;padding:9px 14px">${table(`<tr><td style="font-family:${FONT};font-size:14px;line-height:20px;font-weight:500;color:#ffffff">${esc(t.time)}</td><td align="right" style="font-family:${FONT};font-size:12px;line-height:20px;font-weight:500;color:#ffffff">Booked</td></tr>`)}</td></tr>`)}</td></tr>`
-        : `<tr><td style="padding-top:8px"><div style="border:1px solid ${LINE};border-radius:10px;padding:9px 14px;font-family:${FONT};font-size:14px;line-height:20px;font-weight:500;color:${TEXT}">${esc(t.time)}</div></td></tr>`,
-    )
-    .join("");
-  return card(`<div style="font-family:${FONT};font-size:13px;line-height:18px;font-weight:500;color:${MUTED}">${esc(day)}</div>${table(rows)}`, "16px 18px 18px");
-}
-
 /** A workflow as three steps joined by the dashed green line of the welcome picture. */
 function flow(steps: { label: string; kind: string }[]) {
   const node = (s: { label: string; kind: string }) =>
@@ -207,7 +195,7 @@ ${o.sub ? `<p style="margin:10px 0 0;font-family:${FONT};font-size:15px;line-hei
 </td></tr>`)}
 </td></tr>
 <tr><td style="padding:22px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${FAINT}">You get these tips because you made a Claritia workspace. <a href="${esc(f.unsubscribe)}" style="color:${MUTED};text-decoration:underline">Turn them off</a>&nbsp;&nbsp;<a href="${esc(f.settings)}" style="color:${MUTED};text-decoration:underline">Settings</a></td></tr>
-<tr><td style="padding:14px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${FAINT}"><a href="https://tryclaritia.com" style="color:${MUTED};text-decoration:none;font-weight:500">Claritia</a>&nbsp;&nbsp;Forms, meetings and email in one app</td></tr>
+<tr><td style="padding:14px 4px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${FAINT}"><a href="https://tryclaritia.com" style="color:${MUTED};text-decoration:none;font-weight:500">Claritia</a>&nbsp;&nbsp;Forms, workflows and email in one app</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -229,10 +217,10 @@ export function welcomeMail(w: { name: string | null; workspace: string; steps: 
   return mail(
     {
       subject: "Your first week with Claritia",
-      preheader: "A short list to get your first leads booking meetings.",
+      preheader: "A short list to get your first leads in.",
       kicker: "Welcome to Claritia",
       title: hi ? `Welcome, ${hi}. Here's your first week.` : "Welcome. Here's your first week.",
-      sub: `${w.workspace} is ready. Do one step a day and your first leads can book a meeting by the weekend.`,
+      sub: `${w.workspace} is ready. Do one step a day and your first leads can come in by the weekend.`,
       visual: progress(done, w.steps.length, "Getting started", `${done} of ${w.steps.length} done`),
       body: label("Your first week") + steps(w.steps),
       button: { label: "Open Claritia", url: w.url },
@@ -243,7 +231,7 @@ export function welcomeMail(w: { name: string | null; workspace: string; steps: 
 }
 
 export function formMail(m: { templates: number | null; url: string; templatesUrl: string }, f: Foot): Mail {
-  const picks = ["Book a call", "Demo request", "Consultation request"];
+  const picks = ["Contact us", "Demo request", "Consultation request"];
   return mail(
     {
       subject: "Build your first form in one sentence",
@@ -251,8 +239,8 @@ export function formMail(m: { templates: number | null; url: string; templatesUr
       kicker: "Your first form",
       title: "Describe it in one sentence",
       sub: "Tia writes the questions and styles the form in your brand. You can change anything after.",
-      visual: prompt("A demo request form that asks team size, then books a call"),
-      body: label("Or start from a template") + rows(picks.map((p) => ({ main: p, tag: { text: "Books a meeting", tone: "green" as Tone } }))),
+      visual: prompt("A demo request form that asks team size and what they need"),
+      body: label("Or start from a template") + rows(picks.map((p) => ({ main: p, tag: { text: "Lead form", tone: "green" as Tone } }))),
       button: { label: "Build a form", url: m.url },
       after: note(m.templates ? `Or browse all ${n(m.templates)} templates in ${quietLink("Forms", m.templatesUrl)}.` : `Or browse the templates in ${quietLink("Forms", m.templatesUrl)}.`),
       text: ["Describe the form you want in one sentence and Tia builds it.", `Or start from a template: ${picks.join(", ")}.`, `Templates: ${m.templatesUrl}`],
@@ -282,50 +270,29 @@ export function shareMail(s: { form: string; live: boolean; link: string; url: s
   );
 }
 
-export function responsesMail(r: { responses: number; meetings: number; live: number; latest: { form: string; when: string }[]; url: string }, f: Foot): Mail {
+export function responsesMail(r: { responses: number; live: number; latest: { form: string; when: string }[]; url: string }, f: Foot): Mail {
   const one = r.responses === 1;
   return mail(
     {
       subject: one ? "Your first response came in" : `${plural(r.responses, "response")} so far`,
-      preheader: r.meetings ? `${plural(r.meetings, "meeting")} booked too.` : "Next, let people book a meeting when they send it.",
+      preheader: "Next, follow up with each one on its own.",
       kicker: "Leads are coming in",
       title: one ? "Your first response is in" : `${plural(r.responses, "response")} so far`,
-      sub: r.meetings ? `${plural(r.meetings, "person", "people")} booked a meeting too.` : "Next, let people book a meeting right after they send your form.",
+      sub: "Next, turn on a workflow that follows up with each one.",
       visual: stats([
         { n: n(r.responses), label: one ? "Response" : "Responses" },
-        { n: n(r.meetings), label: "Meetings booked" },
         { n: n(r.live), label: r.live === 1 ? "Form live" : "Forms live" },
       ]),
       body: r.latest.length ? label("Latest") + rows(r.latest.slice(0, 3).map((x) => ({ main: x.form, side: x.when }))) : para("Open the form to read every answer."),
       button: { label: "See responses", url: r.url },
-      text: [`${plural(r.responses, "response")}, ${plural(r.meetings, "meeting")} booked, ${plural(r.live, "form")} live.`, ...r.latest.slice(0, 3).map((x) => `- ${x.form}, ${x.when}`)],
-    },
-    f,
-  );
-}
-
-export function calendarMail(c: { day: string; url: string }, f: Foot): Mail {
-  return mail(
-    {
-      subject: "Let leads book a time with you",
-      preheader: "Connect Google Calendar or Outlook in one click.",
-      kicker: "Connect your calendar",
-      title: "Let leads book a time right away",
-      sub: "Connect Google Calendar or Outlook. People only see the times you're free.",
-      visual: slots(c.day, [{ time: "9:00 AM" }, { time: "10:30 AM", booked: true }, { time: "2:00 PM" }]),
-      body: steps([
-        { title: "Busy times stay blocked", line: "Nobody books over your other meetings", done: false },
-        { title: "Meetings land on your calendar", line: "With the invite and a video link", done: false },
-      ]),
-      button: { label: "Connect your calendar", url: c.url },
-      text: ["Connect Google Calendar or Outlook. People only see the times you're free, and booked meetings land on your calendar."],
+      text: [`${plural(r.responses, "response")}, ${plural(r.live, "form")} live.`, ...r.latest.slice(0, 3).map((x) => `- ${x.form}, ${x.when}`)],
     },
     f,
   );
 }
 
 export function followupMail(w: { ready: string[]; url: string }, f: Foot): Mail {
-  const ideas = w.ready.length ? w.ready.slice(0, 3).map((r) => ({ main: r, tag: { text: "Ready", tone: "green" as Tone } })) : ["Thank them and share a next step", "Remind people who didn't book", "Check in a week later"].map((r) => ({ main: r }));
+  const ideas = w.ready.length ? w.ready.slice(0, 3).map((r) => ({ main: r, tag: { text: "Ready", tone: "green" as Tone } })) : ["Thank them and share a next step", "Send what they asked for", "Check in a week later"].map((r) => ({ main: r }));
   return mail(
     {
       subject: "Follow up with every lead on its own",
@@ -353,7 +320,7 @@ export function teamMail(t: { you: string; workspace: string; perks: { main: str
       preheader: "Teammates who build forms and edit workflows are free.",
       kicker: "Your team",
       title: `Invite your team to ${t.workspace}`,
-      sub: "Teammates who build forms or edit workflows are free. You only pay for people others can book.",
+      sub: "Teammates who build forms or edit workflows are free.",
       visual: faces(t.you),
       body: rows(t.perks.map((p) => ({ main: p.main, tag: { text: p.plan, tone: p.plan === "Free" ? ("green" as Tone) : ("gray" as Tone) } }))),
       button: { label: "Invite your team", url: t.url },
@@ -390,16 +357,16 @@ export function helpMail(h: { url: string; sign?: Sign | null }, f: Foot): Mail 
       title: "Want us to set it up with you?",
       sub: "Just reply to this email. A person on our team reads every reply.",
       visual: person(h.sign),
-      body: para("Tell us what people should fill in and who should get the meetings. We'll build your first form with you and connect it to your calendar."),
+      body: para("Tell us what people should fill in and who should get the leads. We'll build your first form and its follow-up with you."),
       button: { label: "Open Claritia", url: h.url },
-      text: ["Reply and tell us what people should fill in and who should get the meetings. We'll build your first form with you."],
+      text: ["Reply and tell us what people should fill in and who should get the leads. We'll build your first form with you."],
     },
     f,
   );
 }
 
-export function awayMail(a: { responses: number; meetings: number; upcoming: number; since: string; latest: { form: string; when: string }[]; url: string }, f: Foot): Mail {
-  const subject = a.responses ? `${plural(a.responses, "new response")} since you were last here` : `${plural(a.meetings, "meeting")} booked while you were away`;
+export function awayMail(a: { responses: number; live: number; since: string; latest: { form: string; when: string }[]; url: string }, f: Foot): Mail {
+  const subject = `${plural(a.responses, "new response")} since you were last here`;
   return mail(
     {
       subject,
@@ -409,12 +376,11 @@ export function awayMail(a: { responses: number; meetings: number; upcoming: num
       sub: `Since your last visit on ${a.since}.`,
       visual: stats([
         { n: n(a.responses), label: "New responses" },
-        { n: n(a.meetings), label: "Meetings booked" },
-        { n: n(a.upcoming), label: "Coming up" },
+        { n: n(a.live), label: a.live === 1 ? "Form live" : "Forms live" },
       ]),
       body: a.latest.length ? label("Latest") + rows(a.latest.slice(0, 3).map((x) => ({ main: x.form, side: x.when }))) : para("Open Claritia to read every answer."),
       button: { label: "See what's new", url: a.url },
-      text: [`Since ${a.since}: ${plural(a.responses, "new response")}, ${plural(a.meetings, "meeting")} booked, ${n(a.upcoming)} coming up.`, ...a.latest.slice(0, 3).map((x) => `- ${x.form}, ${x.when}`)],
+      text: [`Since ${a.since}: ${plural(a.responses, "new response")}.`, ...a.latest.slice(0, 3).map((x) => `- ${x.form}, ${x.when}`)],
     },
     f,
   );

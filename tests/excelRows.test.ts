@@ -43,11 +43,11 @@ const ROW: FillRow = { id: "0190a0b0-0000-7000-8000-0000000000f3", at: "2026-11-
 const HEAD = ["Sent at", "Fill ID", "Form", "Work email", "Notes"];
 const notFound = { status: 404, body: { error: { code: "ItemNotFound", message: "The requested resource doesn't exist." } } };
 
-test("Excel Online takes a row per fill on the Microsoft app meetings use, with the Files scope", () => {
+test("Excel Online takes a row per fill on the Microsoft app, with the Files scope", () => {
   const e = CATALOG.find((x) => x.kind === "excel")!;
   assert.ok(e.rows && e.pushes && e.oauth && e.group === "sheets");
   assert.ok(connectorFor("excel")!.append && connectorFor("excel")!.targets);
-  assert.equal(OAUTH.excel!.env, OAUTH.microsoft_calendar!.env);
+  assert.equal(OAUTH.excel!.env, "MICROSOFT");
   assert.match(OAUTH.excel!.scope!, /Files\.ReadWrite/);
   assert.equal(shareId("https://1drv.ms/x/s!abc"), `u!${Buffer.from("https://1drv.ms/x/s!abc").toString("base64url")}`);
   assert.deepEqual(["=1+1", "+1 415", "-5", "@sum", "ana", ""].map(cell), ["'=1+1", "'+1 415", "'-5", "'@sum", "ana", ""]);
