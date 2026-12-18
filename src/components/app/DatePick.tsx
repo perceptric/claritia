@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CalendarIcon, ChevronRight } from "../Icons";
 import { Popover } from "./FilterBar";
+import { LINE_FIELD } from "./LineInput";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 export const isoDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -38,6 +39,7 @@ export function DatePick({
   on = false,
   placeholder,
   className = "",
+  plain = false,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -49,6 +51,8 @@ export function DatePick({
   /** Shown in place of the date. */
   placeholder?: string;
   className?: string;
+  /** Drawn as text with one line under it, for property rows. */
+  plain?: boolean;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   return (
@@ -59,9 +63,13 @@ export function DatePick({
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className={`press inline-flex h-9 shrink-0 items-center gap-2 rounded-sm border px-3.5 text-[13px] font-medium tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"} ${className}`}
+        className={
+          plain
+            ? `${LINE_FIELD} inline-flex shrink-0 items-center tabular-nums ${value ? "" : "text-faint"} ${className}`
+            : `press inline-flex h-9 shrink-0 items-center gap-2 rounded-sm border px-3.5 text-[13px] font-medium tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"} ${className}`
+        }
       >
-        <CalendarIcon size={13} />
+        {plain ? null : <CalendarIcon size={13} />}
         {placeholder ?? (value ? dayWords(value) : "Pick a day")}
       </button>
       {anchor ? (

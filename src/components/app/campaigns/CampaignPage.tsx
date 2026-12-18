@@ -16,11 +16,12 @@ import { AiAvatar, AiMark, AiTag } from "../Ai";
 import { DbView } from "../db/DbView";
 import { askConfirm, askText } from "../Dialogs";
 import { DatePick } from "../DatePick";
+import { LineInput } from "../LineInput";
 import { DocEditor } from "../editor/DocEditor";
 import { MoreMenu } from "../emails/AudienceMenus";
 import { Select } from "../Select";
 import { toast } from "../Toaster";
-import { Badge, Button, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Page, postJson, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
+import { Badge, Button, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, Page, postJson, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { fmtDay, fmtWhen, plansKey, STATUS_TONE } from "./CampaignsView";
 import { Docs } from "./Docs";
 import { TaskPeek } from "./TaskPeek";
@@ -503,7 +504,7 @@ function ListField({ value, onSave, label, placeholder }: { value: string[]; onS
     setText(value.join(", "));
   }
   return (
-    <Input
+    <LineInput
       aria-label={label}
       value={text}
       placeholder={placeholder}
@@ -512,13 +513,27 @@ function ListField({ value, onSave, label, placeholder }: { value: string[]; onS
         const next = text.split(",").map((s) => s.trim()).filter(Boolean);
         if (next.join(",") !== value.join(",")) onSave(next);
       }}
-      className="h-8 max-w-full min-w-0 flex-1"
+      className="max-w-full flex-1"
     />
   );
 }
 
+/** The most a goal can count. */
+const GOAL_MAX = 100_000_000;
+
 function Props({ plan, signups, setPlan, people }: { plan: Plan; signups: number; setPlan: (p: Partial<Plan>) => void; people: Teammate[] }) {
   const [goal, setGoal] = useState(plan.goal);
+  const [count, setCount] = useState(plan.goal_count ? String(plan.goal_count) : "");
+  const [wasCount, setWasCount] = useState(plan.goal_count);
+  if (wasCount !== plan.goal_count) {
+    setWasCount(plan.goal_count);
+    setCount(plan.goal_count ? String(plan.goal_count) : "");
+  }
+  const saveCount = () => {
+    const n = Math.min(Number(count.replace(/\D/g, "")) || 0, GOAL_MAX); // digits only
+    if (n !== (plan.goal_count ?? 0)) setPlan({ goal_count: n || null });
+    setCount(n ? String(n) : "");
+  };
   return (
     <dl className="grid min-w-0 grid-cols-[minmax(110px,140px)_minmax(0,1fr)] gap-x-4">
       <Prop icon={<ListIcon size={14} />} label="Status">
@@ -528,13 +543,13 @@ function Props({ plan, signups, setPlan, people }: { plan: Plan; signups: number
         <Select<string> ariaLabel="Owner" value={plan.owner_id ?? ""} onChange={(v) => setPlan({ owner_id: v || null })} options={[{ value: "", label: "Nobody" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]} down />
       </Prop>
       <Prop icon={<CalendarIcon size={14} />} label="Dates">
-        <DatePick label="Starts" value={plan.starts_on ?? ""} onChange={(v) => setPlan({ starts_on: v || null })} placeholder={plan.starts_on ? undefined : "Start"} />
+        <DatePick plain label="Starts" value={plan.starts_on ?? ""} onChange={(v) => setPlan({ starts_on: v || null })} placeholder={plan.starts_on ? undefined : "Start"} />
         <span className="text-faint">to</span>
-        <DatePick label="Ends" value={plan.ends_on ?? ""} min={plan.starts_on ?? undefined} onChange={(v) => setPlan({ ends_on: v || null })} placeholder={plan.ends_on ? undefined : "End"} />
+        <DatePick plain label="Ends" value={plan.ends_on ?? ""} min={plan.starts_on ?? undefined} onChange={(v) => setPlan({ ends_on: v || null })} placeholder={plan.ends_on ? undefined : "End"} />
       </Prop>
       <Prop icon={<Megaphone size={14} />} label="Goal">
-        <Input aria-label="Goal" value={goal} placeholder="Sign-ups" onChange={(e) => setGoal(e.target.value)} onBlur={() => goal !== plan.goal && setPlan({ goal: goal.trim() })} className="h-8 w-40 min-w-0" />
-        <NumberField label="Goal count" value={plan.goal_count ?? 0} max={100_000_000} onChange={(n) => setPlan({ goal_count: n || null })} />
+        <LineInput aria-label="Goal count" inputMode="numeric" value={count} placeholder="0" onChange={(e) => setCount(e.target.value)} onBlur={saveCount} className="w-16 tabular-nums" />
+        <LineInput aria-label="Goal" value={goal} placeholder="Sign-ups" onChange={(e) => setGoal(e.target.value)} onBlur={() => goal !== plan.goal && setPlan({ goal: goal.trim() })} className="w-48 max-w-full" />
         <span className="text-muted tabular-nums">{signups} so far</span>
       </Prop>
       <Prop icon={<Users size={14} />} label="Audience">
@@ -544,7 +559,7 @@ function Props({ plan, signups, setPlan, people }: { plan: Plan; signups: number
         <ListField label="Channels" value={plan.channels} onSave={(channels) => setPlan({ channels })} placeholder="Email, LinkedIn, X" />
       </Prop>
       <Prop icon={<FileText size={14} />} label="Link tag">
-        <code className="rounded-sm bg-paper px-1.5 py-0.5 font-mono text-[12px] break-all shadow-chip">utm_campaign={plan.tag || "none"}</code>
+        <code className="font-mono text-[12px] break-all text-muted">utm_campaign={plan.tag || "none"}</code>
       </Prop>
     </dl>
   );

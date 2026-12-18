@@ -11,6 +11,7 @@ import { KIND_LABEL, PRIORITIES, PRIORITY_LABEL, TASK_STATUSES, TASK_STATUS_LABE
 import { CalendarIcon, CircleDot, Flag, Link, ListIcon, Tag, Trash, User } from "../../Icons";
 import { AiAvatar, AiMark } from "../Ai";
 import { DatePick } from "../DatePick";
+import { LineInput } from "../LineInput";
 import { askConfirm } from "../Dialogs";
 import { DocEditor } from "../editor/DocEditor";
 import { Select } from "../Select";
@@ -129,9 +130,9 @@ export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, ac
             />
           </Row>
           <Row icon={<CalendarIcon size={ICON} />} label="Dates">
-            <DatePick label="Starts" value={task.starts_on ?? ""} onChange={(v) => set({ starts_on: v || null })} placeholder={task.starts_on ? undefined : "Start"} />
+            <DatePick plain label="Starts" value={task.starts_on ?? ""} onChange={(v) => set({ starts_on: v || null })} placeholder={task.starts_on ? undefined : "Start"} />
             <span className="text-faint">to</span>
-            <DatePick label="Due" value={task.due ?? ""} min={task.starts_on ?? undefined} onChange={(v) => set({ due: v || null })} placeholder={task.due ? undefined : "Due"} />
+            <DatePick plain label="Due" value={task.due ?? ""} min={task.starts_on ?? undefined} onChange={(v) => set({ due: v || null })} placeholder={task.due ? undefined : "Due"} />
           </Row>
           <Row icon={<Flag size={ICON} />} label="Priority">
             <Select<Priority> ariaLabel="Priority" value={task.priority} onChange={(priority) => set({ priority })} options={PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABEL[p] }))} down />
@@ -217,7 +218,7 @@ function LabelsField({ value, onSave }: { value: string[]; onSave: (v: string[])
     setText(value.join(", "));
   }
   return (
-    <Input
+    <LineInput
       aria-label="Labels"
       value={text}
       placeholder="Empty"
@@ -226,7 +227,7 @@ function LabelsField({ value, onSave }: { value: string[]; onSave: (v: string[])
         const next = text.split(",").map((s) => s.trim()).filter(Boolean);
         if (next.join(",") !== value.join(",")) onSave(next);
       }}
-      className="h-8 max-w-full min-w-0 flex-1"
+      className="max-w-full flex-1"
     />
   );
 }
