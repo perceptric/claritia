@@ -25,7 +25,7 @@
   .logo { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; padding: 2px 8px 12px; }
   .mark { width: 22px; height: 22px; border-radius: 6px; background: #22a55a; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 4px; }
   .mark i { background: rgba(255,255,255,.55); border-radius: 1px; } .mark i:nth-child(5) { background: #fff; }
-  .nav { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--body); }
+  .nav { text-decoration: none; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--body); }
   .nav:hover { background: var(--hover); }
   .nav.on { background: var(--brand); color: var(--on-brand); }
   .tile { width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; background: var(--hover); }
@@ -157,6 +157,32 @@
   .tia-in .row .sp { flex: 1; }
   .send { width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; }
 </style>
+<style>
+  .home-top { padding: 28px 32px 0; }
+  .home-top h1 { font-size: 26px; margin: 10px 0 2px; }
+  .home-top h1:hover { background: none; }
+  .home-body { padding: 0 32px 60px; }
+  .grp td { background: var(--paper) !important; padding-top: 18px; font-weight: 600; border-bottom: 1px solid var(--line); }
+  .grp td span { color: var(--faint); font-weight: 400; margin-left: 6px; }
+  tr.click { cursor: pointer; }
+  .nm { min-width: 190px; display: flex; align-items: center; gap: 8px; font-weight: 500; }
+  .nm .ic { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: var(--hue-wash); color: var(--hue); flex-shrink: 0; }
+  .nm .ic svg { width: 12px; height: 12px; }
+  .star { color: #e3a008; }
+  .mini { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .mini .bar { width: 64px; }
+  .num { color: var(--muted); white-space: nowrap; }
+  .ctabs { position: sticky; top: 48px; background: var(--paper); z-index: 4; margin-top: 18px; }
+  .sec { padding-top: 14px; }
+  .doclist .embed { cursor: pointer; }
+  .act { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
+  .act small { color: var(--faint); margin-left: auto; white-space: nowrap; }
+  .cal { display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); border-radius: 10px; box-shadow: var(--ring); overflow: hidden; }
+  .cal div { min-height: 84px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 6px; font-size: 12px; color: var(--faint); display: flex; flex-direction: column; gap: 4px; }
+  .cal .tag { font-weight: 500; white-space: normal; height: auto; padding: 2px 6px; }
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; }
+  .stat { border-radius: 10px; box-shadow: var(--ring); padding: 14px; } .stat small { color: var(--muted); } .stat b { display: block; font-size: 22px; margin-top: 4px; }
+</style>
 </head>
 <body>
 <svg style="display:none">
@@ -199,35 +225,57 @@
   <symbol id="i-flow" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 6h4a4 4 0 0 1 4 4v0"/></symbol>
 </svg>
 
+
 <div class="app">
   <aside class="side">
     <div class="logo"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i></span>Claritia</div>
     <a class="nav"><span class="tile"><svg><use href="#i-chat"/></svg></span>Chat</a>
     <div class="group">Marketing</div>
-    <a class="nav on"><span class="tile"><svg><use href="#i-mega"/></svg></span>Campaigns</a>
-    <div class="pages">
-      <a class="nav" style="color:var(--ink);font-weight:500"><svg style="color:var(--hue)"><use href="#i-mega"/></svg>January Webinar</a>
-      <a class="nav"><svg style="color:var(--faint)"><use href="#i-doc"/></svg>Speaker brief</a>
-      <a class="nav"><svg style="color:var(--faint)"><use href="#i-doc"/></svg>Kickoff notes</a>
-      <a class="nav"><svg style="color:var(--faint)"><use href="#i-mega"/></svg>Spring launch</a>
-      <a class="nav"><svg style="color:var(--faint)"><use href="#i-list"/></svg>My tasks <span style="margin-left:auto;color:var(--faint)">4</span></a>
-    </div>
+    <a class="nav on" href="#" onclick="go('home');return false"><span class="tile"><svg><use href="#i-mega"/></svg></span>Campaigns</a>
     <a class="nav"><span class="tile"><svg><use href="#i-chat"/></svg></span>Social</a>
     <a class="nav"><span class="tile"><svg><use href="#i-users"/></svg></span>Audiences</a>
     <a class="nav"><span class="tile"><svg><use href="#i-mail"/></svg></span>Emails</a>
     <a class="nav"><span class="tile"><svg><use href="#i-form"/></svg></span>Forms</a>
     <a class="nav"><span class="tile"><svg><use href="#i-cal"/></svg></span>Scheduling</a>
   </aside>
-
-  <main>
+  <main id="home">
     <div class="top">
-      <div class="crumb"><svg><use href="#i-mega"/></svg>Campaigns <span>/</span> <b>January Webinar</b></div>
+      <div class="crumb"><svg><use href="#i-mega"/></svg><b>Campaigns</b></div>
+      <div class="sp"></div>
+      <button class="btn"><svg><use href="#i-todo"/></svg>My tasks <span style="color:var(--faint)">4</span></button>
+      <button class="btn primary"><svg><use href="#i-plus"/></svg>New campaign</button>
+    </div>
+    <div class="home-body">
+      <div class="views" style="padding-top:14px">
+        <button class="vt on" data-h="table"><svg><use href="#i-table"/></svg>All campaigns</button>
+        <button class="vt" data-h="board"><svg><use href="#i-board"/></svg>By status</button>
+        <button class="vt" data-h="timeline"><svg><use href="#i-time"/></svg>Timeline</button>
+        <button class="vt"><svg><use href="#i-todo"/></svg>All tasks</button>
+        <button class="vt" style="color:var(--faint)"><svg><use href="#i-plus"/></svg></button>
+        <div class="sp"></div>
+        <button class="chip"><svg><use href="#i-funnel"/></svg>Filter</button>
+        <button class="chip"><svg><use href="#i-sort"/></svg>Sort</button>
+        <button class="chip set"><svg><use href="#i-group"/></svg>Group: Status</button>
+        <button class="chip"><svg><use href="#i-search"/></svg></button>
+      </div>
+      <div id="h-table">
+        <table>
+          <thead><tr><th><svg><use href="#i-list"/></svg>Campaign</th><th><svg><use href="#i-user"/></svg>Owner</th><th><svg><use href="#i-cal"/></svg>Dates</th><th><svg><use href="#i-target"/></svg>Goal</th><th><svg><use href="#i-todo"/></svg>Open tasks</th><th><svg><use href="#i-flag"/></svg>Next</th></tr></thead>
+          <tbody id="hrows"></tbody>
+        </table>
+      </div>
+      <div id="h-board" class="board hidden"></div>
+      <div id="h-timeline" class="hidden"><div class="tl"><div class="tl-grid" id="htl"></div></div></div>
+    </div>
+  </main>
+  <main id="camp" class="hidden">
+    <div class="top">
+      <div class="crumb"><a href="#" onclick="go('home');return false" style="display:inline-flex;gap:6px;align-items:center;color:inherit;text-decoration:none"><svg><use href="#i-mega"/></svg>Campaigns</a> <span>/</span> <b>January Webinar</b></div>
       <div class="sp"></div>
       <div class="avatars"><span class="av" style="background:#4f46e5">M</span><span class="av" style="background:#0d9488">T</span><span class="av tia"><svg style="width:12px;height:12px"><use href="#i-spark"/></svg></span></div>
       <button class="btn ghost"><svg><use href="#i-msg"/></svg>3</button>
       <button class="btn"><svg><use href="#i-share"/></svg>Share</button>
     </div>
-
     <div class="page">
       <div class="icon"><svg><use href="#i-mega"/></svg></div>
       <h1 contenteditable="true" spellcheck="false">January Webinar</h1>
@@ -253,6 +301,16 @@
         <div class="addprop"><svg><use href="#i-plus"/></svg>Add a property</div><div></div>
       </div>
 
+      <div class="tabs ctabs">
+        <button class="tab on" data-t="overview"><svg><use href="#i-doc"/></svg>Overview</button>
+        <button class="tab" data-t="tasks"><svg><use href="#i-todo"/></svg>Tasks <span>9</span></button>
+        <button class="tab" data-t="pieces"><svg><use href="#i-mail"/></svg>Pieces <span>8</span></button>
+        <button class="tab" data-t="calendar"><svg><use href="#i-cal"/></svg>Calendar</button>
+        <button class="tab" data-t="docs"><svg><use href="#i-doc"/></svg>Docs <span>2</span></button>
+        <button class="tab" data-t="results"><svg><use href="#i-chart"/></svg>Results</button>
+        <button class="tab" data-t="activity"><svg><use href="#i-act"/></svg>Activity</button>
+      </div>
+      <div class="sec" id="t-overview">
       <div class="needs">
         <div class="needs-h"><svg><use href="#i-spark"/></svg>Needs you <span>3</span></div>
         <div class="need">
@@ -298,14 +356,8 @@
         </div>
       </div>
 
-      <div class="tabs">
-        <button class="tab on"><svg><use href="#i-todo"/></svg>Tasks <span>9</span></button>
-        <button class="tab"><svg><use href="#i-mail"/></svg>Pieces <span>8</span></button>
-        <button class="tab"><svg><use href="#i-cal"/></svg>Calendar</button>
-        <button class="tab"><svg><use href="#i-doc"/></svg>Docs <span>2</span></button>
-        <button class="tab"><svg><use href="#i-chart"/></svg>Results</button>
-        <button class="tab"><svg><use href="#i-act"/></svg>Activity</button>
       </div>
+      <div class="sec hidden" id="t-tasks">
       <div class="views">
         <button class="vt" data-v="table"><svg><use href="#i-table"/></svg>Table</button>
         <button class="vt on" data-v="board"><svg><use href="#i-board"/></svg>Board</button>
@@ -329,6 +381,28 @@
       </div>
       <div id="v-board" class="board"></div>
       <div id="v-timeline" class="hidden"><div class="tl"><div class="tl-grid" id="tl"></div></div></div>
+      </div>
+      <div class="sec hidden" id="t-pieces">
+        <table>
+          <thead><tr><th><svg><use href="#i-list"/></svg>Piece</th><th><svg><use href="#i-status"/></svg>Status</th><th><svg><use href="#i-cal"/></svg>Goes out</th><th><svg><use href="#i-user"/></svg>Made by</th></tr></thead>
+          <tbody id="prows"></tbody>
+        </table>
+      </div>
+      <div class="sec hidden" id="t-calendar"><div class="cal" id="cal"></div></div>
+      <div class="sec hidden" id="t-docs"><div class="doclist">
+        <div class="embed"><span class="k" style="background:var(--hover)"><svg><use href="#i-doc"/></svg></span><div>Speaker brief<small>Marc · edited today</small></div></div>
+        <div class="embed"><span class="k" style="background:var(--hover)"><svg><use href="#i-doc"/></svg></span><div>Kickoff notes<small>Thu · Dec 16</small></div></div>
+        <div class="addprop"><svg><use href="#i-plus"/></svg>New doc</div>
+      </div></div>
+      <div class="sec hidden" id="t-results"><div class="stats">
+        <div class="stat"><small>Sign-ups</small><b>42</b></div><div class="stat"><small>Visits</small><b>1,180</b></div>
+        <div class="stat"><small>Email opens</small><b>46%</b></div><div class="stat"><small>LinkedIn clicks</small><b>212</b></div>
+      </div></div>
+      <div class="sec hidden" id="t-activity">
+        <div class="act"><span class="av tia" style="margin:0;box-shadow:none;width:20px;height:20px"><svg style="width:11px;height:11px"><use href="#i-spark"/></svg></span>Tia moved <b>Registration form</b> to In review<small>2 min ago</small></div>
+        <div class="act"><span class="av" style="margin:0;box-shadow:none;width:20px;height:20px;background:#0d9488">T</span>Thu changed the webinar day to Jan 20<small>1 hour ago</small></div>
+        <div class="act"><span class="av" style="margin:0;box-shadow:none;width:20px;height:20px;background:#4f46e5">M</span>Marc commented on <b>Invite email</b><small>Yesterday</small></div>
+      </div>
     </div>
   </main>
 
@@ -402,6 +476,73 @@
     document.querySelectorAll(".vt[data-v]").forEach((o) => o.classList.toggle("on", o === b));
     ["table", "board", "timeline"].forEach((v) => document.getElementById("v-" + v).classList.toggle("hidden", v !== b.dataset.v));
   }));
+  const camps = [
+    ["January Webinar", "Running", "M", "Dec 21 → Jan 22", 42, 300, 5, "Registration form · Dec 21", 0, 33, true],
+    ["Spring launch", "Running", "T", "Dec 1 → Jan 15", 610, 800, 3, "Launch email · Dec 22", -16, 29, true],
+    ["Holiday promo", "Running", "M", "Dec 10 → Dec 31", 128, 200, 1, "Last call email · Dec 30", -7, 14],
+    ["Partner newsletter swap", "Running", "T", "Dec 15 → Jan 10", 9, 50, 2, "LinkedIn post · Dec 19", -2, 24],
+    ["Q1 customer stories", "Planning", "M", "Jan 5 → Feb 28", 0, 6, 7, "Brief needs an owner", 19, 34],
+    ["Product Hunt launch", "Planning", "T", "Jan 12 → Jan 19", 0, 500, 11, "Teaser post · Jan 5", 26, 33],
+    ["Trial nurture refresh", "Planning", "M", "Jan 8 → Feb 8", 0, 120, 4, "Welcome email · Jan 8", 22, 34],
+    ["Event: SaaS Connect", "Planning", "T", "Feb 3 → Feb 6", 0, 80, 6, "Booth form · Jan 20", 34, 34],
+    ["Pricing page test", "Planning", "M", "Jan 15 → Feb 15", 0, 0, 2, "Landing page · Jan 15", 29, 34],
+    ["Black Friday", "Done", "M", "Nov 20 → Nov 30", 940, 800, 0, "", -27, -17],
+    ["Fall webinar", "Done", "T", "Oct 2 → Oct 30", 288, 250, 0, "", -76, -48],
+    ["Re-engage cold leads", "Done", "M", "Oct 15 → Nov 15", 64, 100, 0, "", -63, -32],
+  ];
+  const sCls = { Running: "t-green", Planning: "t-amber", Done: "t-gray" };
+  const person = (k) => `<span class="person"><span class="av" style="background:${P[k][1]}">${P[k][0][0]}</span>${P[k][0]}</span>`;
+  const nm = (c) => `<span class="nm"><span class="ic"><svg><use href="#i-mega"/></svg></span>${c[0]}${c[10] ? ' <svg class="star" style="width:12px;height:12px;fill:currentColor"><use href="#i-spark"/></svg>' : ""}</span>`;
+  const goal = (c) => c[5] ? `<span class="mini"><b>${c[4]}</b><span class="num">of ${c[5]}</span><span class="bar"><i style="width:${Math.min(100, c[4] / c[5] * 100)}%"></i></span></span>` : '<span class="num">No goal</span>';
+  document.getElementById("hrows").innerHTML = ["Running", "Planning", "Done"].map((g) => {
+    const list = camps.filter((c) => c[1] === g);
+    return `<tr class="grp"><td colspan="6">${st2(g)}<span>${list.length}</span></td></tr>` + list.map((c) =>
+      `<tr class="click" onclick="go('camp')"><td>${nm(c)}</td><td>${person(c[2])}</td><td class="num">${c[3]}</td><td>${goal(c)}</td><td class="num">${c[6] || ""}</td><td style="color:var(--muted)">${c[7]}</td></tr>`).join("");
+  }).join("") + '<tr class="newrow"><td colspan="6"><svg style="vertical-align:-2px"><use href="#i-plus"/></svg> New campaign</td></tr>';
+  function st2(g) { return `<span class="tag ${sCls[g]}"><span class="dot"></span>${g}</span>`; }
+  document.getElementById("h-board").innerHTML = ["Planning", "Running", "Done"].map((g) => {
+    const list = camps.filter((c) => c[1] === g);
+    return `<div class="col"><div class="col-h">${st2(g)}<b>${list.length}</b></div>${list.map((c) =>
+      `<div class="card" style="cursor:pointer" onclick="go('camp')"><div class="t">${nm(c)}</div><div class="m">${goal(c)}</div><div class="m">${person(c[2])}<span class="sp"></span>${c[3]}</div></div>`).join("")}</div>`;
+  }).join("");
+  document.getElementById("h-board").style.gridTemplateColumns = "repeat(3, minmax(180px, 1fr))";
+  { let t = `<div class="tl-h m">Campaign</div>`;
+    for (let i = 0; i < 34; i++) { const d = new Date(2026, 11, 17); d.setDate(d.getDate() + i); t += `<div class="tl-h">${d.getDate()}</div>`; }
+    camps.filter((c) => c[9] >= 0).forEach((c) => {
+      t += `<div class="tl-name">${c[0]}</div>`;
+      const a = Math.max(0, c[8]), b = Math.min(34, c[9]);
+      for (let i = 0; i < 34; i++) {
+        const col = c[1] === "Running" ? ["var(--green-wash)", "var(--green)"] : ["var(--amber-wash)", "var(--amber)"];
+        const bar = i === a ? `<div class="tl-bar" style="width:${(b - a) * 26 - 4}px;background:${col[0]};color:${col[1]};cursor:pointer" onclick="go('camp')">${c[0]}</div>` : "";
+        t += `<div class="tl-cell">${bar}${i === 1 ? '<div class="today"></div>' : ""}</div>`;
+      }
+    });
+    document.getElementById("htl").innerHTML = t; }
+  document.querySelectorAll(".vt[data-h]").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".vt[data-h]").forEach((o) => o.classList.toggle("on", o === b));
+    ["table", "board", "timeline"].forEach((v) => document.getElementById("h-" + v).classList.toggle("hidden", v !== b.dataset.h));
+  }));
+  const pieces = [["Webinar registration form", "In review", "Dec 21"], ["Invite email", "Draft", "Dec 22"], ["LinkedIn launch post", "Draft", "Dec 23"], ["Second invite: last spots", "Draft", "Jan 12"], ["LinkedIn reminder post", "Draft", "Jan 14"], ["Reminder: tomorrow", "Ready", "Jan 19"], ["Reminder: starts in one hour", "Ready", "Jan 20"], ["Follow-up with replay", "Draft", "Jan 21"]];
+  const pCls = { "In review": "t-amber", Draft: "t-gray", Ready: "t-blue" };
+  document.getElementById("prows").innerHTML = pieces.map((x) => `<tr><td class="title">${x[0]}</td><td><span class="tag ${pCls[x[1]]}"><span class="dot"></span>${x[1]}</span></td><td class="num">${x[2]}</td><td>${who("A")}</td></tr>`).join("");
+  { let c = ""; const first = new Date(2026, 11, 14);
+    for (let i = 0; i < 42; i++) { const d = new Date(first); d.setDate(d.getDate() + i);
+      const lab = d.toLocaleString("en", { month: "short" }) + " " + d.getDate();
+      const here = pieces.filter((x) => x[2] === lab).map((x) => `<span class="tag ${pCls[x[1]]}">${x[0]}</span>`).join("");
+      c += `<div>${d.getDate()}${here}</div>`; }
+    document.getElementById("cal").innerHTML = c; }
+  document.querySelectorAll(".tab[data-t]").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".tab[data-t]").forEach((o) => o.classList.toggle("on", o === b));
+    ["overview", "tasks", "pieces", "calendar", "docs", "results", "activity"].forEach((v) => document.getElementById("t-" + v).classList.toggle("hidden", v !== b.dataset.t));
+  }));
+  function go(where) {
+    document.querySelector(".tia-h small").textContent = where === "home" ? "All campaigns" : "January Webinar";
+    document.querySelector(".tia-in .ctx").style.display = where === "home" ? "none" : "";
+    document.querySelector(".tia-b").style.visibility = where === "home" ? "hidden" : "";
+    document.getElementById("home").classList.toggle("hidden", where !== "home");
+    document.getElementById("camp").classList.toggle("hidden", where !== "camp");
+  }
+  go(location.hash === "#camp" ? "camp" : "home");
 </script>
 </body>
 </html>

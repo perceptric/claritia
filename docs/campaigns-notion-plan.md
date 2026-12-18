@@ -18,6 +18,16 @@ Campaigns works today: Tia plans a campaign, and its page shows a goal, Needs yo
 
 Claritia already matches most of this (brief, task list, calendar, pieces, chats, Tia notes). The gap is the Notion feel and real project tools.
 
+## Where things live
+
+Built for many campaigns: the sidebar has one Campaigns item and never lists campaigns or their parts.
+
+- **Level 1, Campaigns:** every campaign in one database (grouped by status, or as a board or timeline), plus All tasks and My tasks across campaigns.
+- **Level 2, one campaign:** its page holds its own sections as tabs under the properties: Overview (Needs you and the brief), Tasks, Pieces, Calendar, Docs, Results and Activity. The breadcrumb goes back to Campaigns.
+- Nothing goes deeper than a peek: a task, a piece or a doc opens over the page, with Open as page.
+
+Demo: `docs/demos/campaign-notion.html`.
+
 ## What the team gets
 
 ### 1. Campaigns home as a database
