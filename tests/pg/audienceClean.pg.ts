@@ -116,7 +116,7 @@ test("the numbers over the table count the view on screen", async () => {
 test("ready-made views: a mail scanner's open never counts, and someone never emailed has never opened nothing", async () => {
   const s = await setup();
   const counts = await as<{ c: Record<string, number> }>(s.member, `select audience_ready_counts($1) c`, [s.ws]);
-  assert.deepEqual(counts.c, { opened_30: 1, never_opened: 1, booked: 1, filled: 1 });
+  assert.deepEqual(counts.c, { opened_30: 1, never_opened: 1, booked: 1, filled: 1, duplicates: 0, stale: 0 });
   const names = async (ready: string) =>
     (await asAll<{ first_name: string }>(s.member, `select first_name from audience_people($1, p_ready => $2) order by first_name`, [s.ws, ready])).map((r) => r.first_name);
   assert.deepEqual(await names("opened_30"), ["ana"]);

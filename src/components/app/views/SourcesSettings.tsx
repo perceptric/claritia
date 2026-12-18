@@ -181,12 +181,23 @@ export function appCounts(): Record<string, number> {
 /** `tail`: the page's own group (AI and API) after the tools, with how many it shows. `onConnected`: how many are connected, for the Connected tab. */
 export type AppsMode = { q: string; cat: string; picked: string[]; tail?: { node: React.ReactNode; count: number }; onConnected?: (n: number) => void; onClear?: () => void };
 
-export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick<ViewProps, "sb" | "session" | "ws" | "role"> & { onBilling?: () => void; apps?: AppsMode }) {
+export function SourcesSettings({
+  sb,
+  session,
+  ws,
+  role,
+  onBilling,
+  onAudience,
+  apps,
+}: Pick<ViewProps, "sb" | "session" | "ws" | "role"> & { onBilling?: () => void; onAudience?: (view: string) => void; apps?: AppsMode }) {
   const sources = useLoad(async () => must(await sb.from("sources").select("id, kind, name, account, status, settings, last_run_at").eq("workspace_id", ws.id).neq("status", "disconnected").order("created_at")) as Source[], ws.id);
   // Omniscient's own Connect button sends people to /settings/suite?connect=omniscient; Form › Tracking to ?connect=meta_ads.
   const [open, setOpen] = useState<Open | null>(() => {
     const k = search().get("connect") ?? "";
-    return entryOf(k) && SENDS.some((e) => e.kind === k) ? { kind: k, form: true } : null;
+    if (entryOf(k) && SENDS.some((e) => e.kind === k)) return { kind: k, form: true };
+    // Tia's alerts open a tool's sheet: /apps?app=salesforce&tab=log.
+    const app = search().get("app") ?? "";
+    return entryOf(app) ? { kind: app, form: false } : null;
   });
   const [error, setError] = useState(() => backError(search().get("error")));
   // A sign-in that isn't set up on this server sends its tool to the key form, with why.
@@ -554,7 +565,7 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
               }}
             />
           ) : on && !lock && e.kind === "salesforce" ? (
-            <SalesforceSync sb={sb} sourceId={on.id} name={on.name} owner={owner} />
+            <SalesforceSync sb={sb} sourceId={on.id} name={on.name} owner={owner} start={search().get("tab")} onAudience={onAudience} />
           ) : null
         }
         error={error}

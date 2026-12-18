@@ -1,7 +1,7 @@
 "use client";
 
 // Audiences opens on one table (docs/audiences-table-plan.md, 215), laid out like Conversion's: Everyone as the first
-// row, then the lists and segments in no folder, each folder's line with its rows under it, and the four ready-made
+// row, then the lists and segments in no folder, each folder's line with its rows under it, and the ready-made
 // views under Ready-made. Each row shows its type (Static for a list, Live for a segment), its people, the ad platforms
 // a list goes to and when it last changed; a click opens it on its own page. Tabs (All, Lists, Segments), a search and
 // a sort sit over the table; picked rows move to a folder. The header has Import and one black New (List, Segment,

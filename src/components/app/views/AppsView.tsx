@@ -153,6 +153,7 @@ export function AppsView(props: ViewProps) {
             ws={ws}
             role={role}
             onBilling={() => navigate("settings", "billing")}
+            onAudience={(view) => navigate("emails", `audiences/ready/${view}`)}
             apps={{ q, cat: tab, picked: picked.data ?? [], tail: { node: aiGroup, count: ai.length }, onConnected: setConnected, onClear: () => setQ("") }}
           />
         )}

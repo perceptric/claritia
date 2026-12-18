@@ -26,6 +26,7 @@ import { Popover } from "../FilterBar";
 import { Select } from "../Select";
 import { toast } from "../Toaster";
 import { FileRuns, FillsFrom, ImportHistory } from "./AudienceParts";
+import { DupesArea } from "./DupesArea";
 import { ButtonMenu, FilterMenu, MenuRow, MoreMenu, type MenuItem } from "./AudienceMenus";
 import { AudienceAds } from "./AudienceAds";
 import { AudiencesHome, overviewKey, refreshAudiences, ruleFromTia } from "./AudiencesHome";
@@ -488,6 +489,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
           <AudienceStart onImport={(el) => startImport(el)} onForms={() => navigate("forms")} onApps={() => navigate("apps")} onAdd={() => setSheet({ person: null })} />
         </>
       );
+    if (ready === "duplicates") return <DupesArea sb={sb} ws={ws.id} onChanged={() => invalidate(`audience_ready:${ws.id}`)} />;
     if (list && listTab === "ads") return <AudienceAds sb={sb} ws={ws.id} list={list} owner={role === "owner"} navigate={navigate} />;
     return (
       <PeopleArea

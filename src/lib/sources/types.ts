@@ -74,7 +74,14 @@ export type PushOptions = {
 /** A record in the tool with the same name at the same company domain, found before creating a new one. */
 export type Similar = { id: string; email: string | null; name: string };
 /** `gone`: the tool no longer has the record (deleted there and the news missed); the link goes, nothing is re-created. */
-export type PushResult = { localId: string; externalId?: string; error?: string; gone?: boolean; skipped?: string };
+export type PushResult = { localId: string; externalId?: string; error?: string; gone?: boolean; skipped?: string; reason?: SyncReason };
+
+/** A person to add to a CRM Campaign, or whose member status changes (222). */
+export type MemberRow = { contact_id: string; campaign_id: string; status: string; external_id: string; member_id: string | null; event_id: string };
+export type MemberResult = { contact_id: string; campaign_id: string; member_id?: string; error?: string };
+
+/** Why a record failed or was skipped, in the sync log (221). */
+export type SyncReason = "no_email" | "converted" | "validation" | "picklist" | "required" | "do_not_sync" | "duplicate" | "limit" | "auth" | "merged";
 
 export type Creds =
   | { type: "oauth"; access: string; refresh: string | null; expiresAt: number; extra?: Record<string, string> }
@@ -112,6 +119,12 @@ export type Settings = {
   sync?: boolean;
   /** Salesforce: which way people move. both (default), in (into Claritia) or out (into Salesforce). */
   direction?: "both" | "in" | "out";
+  /** Salesforce: one mode per Claritia field (221, src/lib/sources/fieldRules.ts). */
+  fields?: Record<string, import("./fieldRules.ts").Mode>;
+  /** Salesforce: the share of the org's daily API calls a sync may use, 10 to 90 (default 80). */
+  daily_cap?: number;
+  /** Salesforce: the org's API calls today, as the last round read them. */
+  api?: { used: number; max: number; at: string };
 };
 
 /** A contact event a CRM hears about (supabase/migrations/040_sync.sql activity_candidates). */
@@ -206,8 +219,13 @@ export type Connector = {
   similar?(ctx: Ctx, p: { first: string; last: string; domain: string }): Promise<Similar[]>;
   /** Write email and form activity to the CRM, one result per item. */
   activity?(ctx: Ctx, items: ActivityItem[]): Promise<ActivityResult[]>;
-  /** Whether the account has API calls left today for a sync round (Salesforce's daily limit); a scheduled sync waits when it doesn't. */
-  room?(ctx: Ctx): Promise<boolean>;
+  /** Salesforce Campaigns (222): the open ones, a Campaign's member statuses, adding missing statuses, and members. */
+  campaigns?(ctx: Ctx): Promise<{ id: string; name: string }[]>;
+  campaignStatuses?(ctx: Ctx, campaignId: string): Promise<string[]>;
+  addCampaignStatuses?(ctx: Ctx, campaignId: string, labels: string[]): Promise<void>;
+  members?(ctx: Ctx, rows: MemberRow[]): Promise<MemberResult[]>;
+  /** The org's API calls used today and its daily limit, or null when the tool has no limit to read. */
+  room?(ctx: Ctx): Promise<{ used: number; max: number } | null>;
   /** The CRM's users who can own a contact, for routing rules. */
   owners?(ctx: Ctx): Promise<{ id: string; label: string }[]>;
   /** The tool's columns a push can set, when it takes fewer than it sends us. */

@@ -7,7 +7,7 @@ import { audienceItems, groupItems, shownItems, tabCounts, type Overview } from 
 const F1 = "11111111-1111-4111-8111-111111111111";
 const F2 = "22222222-2222-4222-8222-222222222222";
 const GONE = "33333333-3333-4333-8333-333333333333";
-const READY_VIEWS = 4;
+const READY_VIEWS = 6;
 const PAYING = 412;
 const NEWSLETTER = 1920;
 const EVERYONE = 2481;
@@ -30,7 +30,7 @@ const OVERVIEW: Overview = {
   ],
   segments: [{ id: "s1", name: "Customers who booked", folder_id: F1, people: BOOKED, updated_at: "2026-12-14T10:00:00Z" }],
 };
-const READY = { opened_30: OPENED_30, never_opened: NEVER_OPENED, booked: BOOKED, filled: FILLED };
+const READY = { opened_30: OPENED_30, never_opened: NEVER_OPENED, booked: BOOKED, filled: FILLED, duplicates: 0, stale: 0 };
 
 test("every list, segment and ready-made view is a row; lists are the only Static ones", () => {
   const items = audienceItems(OVERVIEW, READY);
@@ -48,7 +48,8 @@ test("tabs, search and sort", () => {
   assert.deepEqual(names("lists", "", "people"), ["Newsletter", "Paying customers", "Old list"]);
   assert.deepEqual(names("lists", "", "name"), ["Newsletter", "Old list", "Paying customers"]);
   assert.deepEqual(names("all", "CUSTOM", "name"), ["Customers who booked", "Paying customers"], "search ignores case");
-  assert.equal(names("segments", "", "updated").at(-1), "Opened in 30 days", "the ready-made views come last when they never change");
+  const made = new Set(items.filter((i) => i.kind === "ready").map((i) => i.name));
+  assert.ok(made.has(names("segments", "", "updated").at(-1) ?? ""), "the ready-made views come last when they never change");
 });
 
 test("rows sit at the top, under their folder, or under Ready-made; a folder that's gone puts its rows at the top", () => {

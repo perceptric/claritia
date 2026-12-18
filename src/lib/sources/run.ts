@@ -53,9 +53,19 @@ async function finish(o: RunOpts, d: Deps, object: string, direction: "in" | "ou
 
 const WAIT_FOR_ROOM_S = 3600;
 
-/** A sync round waits while the account is short of API calls for today. */
+const CAP_DEFAULT = 80;
+const PERCENT = 100;
+
+/**
+ * A sync round waits once the org has used the source's daily cap of its API calls (80% unless the owner set
+ * another, 221). Each reading is saved on the source for the meter on the Salesforce sheet.
+ */
 async function needRoom(d: Deps) {
-  if (d.connector.room && !(await d.connector.room(d.ctx))) throw new RateLimited("Salesforce is near its daily API limit. The sync waits and tries again.", WAIT_FOR_ROOM_S);
+  const r = d.connector.room ? await d.connector.room(d.ctx) : null;
+  if (!r) return;
+  await call(d.rpc, "source_api_save", { p_id: d.ctx.source.id, p_used: r.used, p_max: r.max });
+  const cap = d.ctx.source.settings.daily_cap ?? CAP_DEFAULT;
+  if (r.used >= (r.max * cap) / PERCENT) throw new RateLimited("Salesforce is near its daily API limit. The sync waits and tries again.", WAIT_FOR_ROOM_S);
 }
 
 /** A scheduled pull, then a push for two-way sources. Returns whether there's more to read. */

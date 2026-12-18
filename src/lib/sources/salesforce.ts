@@ -8,7 +8,7 @@ import { activityText } from "./activity.ts";
 import { readCursor } from "./ctx.ts";
 import { dealRecord, day, num } from "./opportunities.ts";
 import { describeSObject, SF_API } from "./properties.ts";
-import type { ActivityItem, ActivityResult, Connector, Ctx, Page, PushChange, PushOptions, PushResult, RawRecord } from "./types.ts";
+import type { ActivityItem, ActivityResult, Connector, Ctx, MemberResult, MemberRow, Page, PushChange, PushOptions, PushResult, RawRecord, SyncReason } from "./types.ts";
 import { UserError } from "../errors.ts";
 
 const V = SF_API;
@@ -19,8 +19,10 @@ const base = (ctx: Ctx) => {
   return `${u}/services/data/${V}`;
 };
 
-const LEAD = "Id, Email, FirstName, LastName, Title, Phone, Company, Website, Country, State, Status, OwnerId, HasOptedOutOfEmail, EmailBouncedReason, IsDeleted, SystemModstamp";
-const CONTACT = "Id, Email, FirstName, LastName, Title, Phone, Account.Name, Account.Website, MailingCountry, MailingState, OwnerId, HasOptedOutOfEmail, EmailBouncedReason, IsDeleted, SystemModstamp";
+const LEAD = "Id, Email, FirstName, LastName, Title, Phone, Company, Website, Country, State, Status, OwnerId, HasOptedOutOfEmail, EmailBouncedReason, IsDeleted, SystemModstamp, IsConverted, ConvertedContactId, MasterRecordId";
+const CONTACT = "Id, Email, FirstName, LastName, Title, Phone, Account.Name, Account.Website, MailingCountry, MailingState, OwnerId, HasOptedOutOfEmail, EmailBouncedReason, IsDeleted, SystemModstamp, MasterRecordId";
+/** The checkbox an org adds to Lead and Contact to keep a record out of the sync (221). */
+export const DO_NOT_SYNC = "Claritia_Do_Not_Sync__c";
 const ACCOUNT = "Id, Name, Website, Industry, NumberOfEmployees, BillingCountry, IsDeleted, SystemModstamp";
 
 type Row = Record<string, unknown> & { Id: string; SystemModstamp: string; IsDeleted?: boolean };
@@ -29,13 +31,15 @@ type Cur = { phase: "Lead" | "Contact"; since: Record<string, string>; next: str
 
 const soqlTime = (iso: string) => new Date(iso).toISOString().replace(/\.\d{3}Z$/, "Z");
 
-// Leads and Contacts share one set of column names, so one mapping fits both.
+// Leads and Contacts share one set of column names, so one mapping fits both. A converted Lead, a record marked Do
+// not sync and one merged away in Salesforce carry what the sync needs to follow them (221).
 function person(type: "Lead" | "Contact", r: Row): RawRecord {
   const acc = (r.Account ?? {}) as Record<string, unknown>;
+  const marks = { ConvertedContactId: r.IsConverted ? (r.ConvertedContactId ?? null) : null, MasterRecordId: r.MasterRecordId ?? null, DoNotSync: r[DO_NOT_SYNC] === true };
   const data =
     type === "Lead"
-      ? { Type: "Lead", Email: r.Email, FirstName: r.FirstName, LastName: r.LastName, Title: r.Title, Phone: r.Phone, Company: r.Company, Website: r.Website, Country: r.Country, State: r.State, LeadStatus: r.Status, OwnerId: r.OwnerId, HasOptedOutOfEmail: r.HasOptedOutOfEmail, EmailBouncedReason: r.EmailBouncedReason }
-      : { Type: "Contact", Email: r.Email, FirstName: r.FirstName, LastName: r.LastName, Title: r.Title, Phone: r.Phone, Company: acc.Name, Website: acc.Website, Country: r.MailingCountry, State: r.MailingState, OwnerId: r.OwnerId, HasOptedOutOfEmail: r.HasOptedOutOfEmail, EmailBouncedReason: r.EmailBouncedReason };
+      ? { Type: "Lead", Email: r.Email, FirstName: r.FirstName, LastName: r.LastName, Title: r.Title, Phone: r.Phone, Company: r.Company, Website: r.Website, Country: r.Country, State: r.State, LeadStatus: r.Status, OwnerId: r.OwnerId, HasOptedOutOfEmail: r.HasOptedOutOfEmail, EmailBouncedReason: r.EmailBouncedReason, ...marks }
+      : { Type: "Contact", Email: r.Email, FirstName: r.FirstName, LastName: r.LastName, Title: r.Title, Phone: r.Phone, Company: acc.Name, Website: acc.Website, Country: r.MailingCountry, State: r.MailingState, OwnerId: r.OwnerId, HasOptedOutOfEmail: r.HasOptedOutOfEmail, EmailBouncedReason: r.EmailBouncedReason, ...marks };
   return { id: r.Id, updatedAt: r.SystemModstamp, deleted: !!r.IsDeleted, data };
 }
 
@@ -47,10 +51,12 @@ async function query(ctx: Ctx, soql: string, next: string | null): Promise<Query
 async function pullPeople(ctx: Ctx, cursor: string | null): Promise<Page> {
   const c = readCursor<Cur>(cursor, { phase: "Lead", since: {}, next: null, max: "" });
   const since = c.since[c.phase] ?? "1970-01-01T00:00:00.000Z";
+  // Converted Leads come too, so their links can move to the Contact. The Do not sync box is read where the org has it.
+  const marked = (await customFields(ctx, c.phase))?.has(DO_NOT_SYNC) ? `, ${DO_NOT_SYNC}` : "";
   const soql =
     c.phase === "Lead"
-      ? `SELECT ${LEAD} FROM Lead WHERE IsConverted = false AND SystemModstamp >= ${soqlTime(since)} ORDER BY SystemModstamp ASC`
-      : `SELECT ${CONTACT} FROM Contact WHERE SystemModstamp >= ${soqlTime(since)} ORDER BY SystemModstamp ASC`;
+      ? `SELECT ${LEAD}${marked} FROM Lead WHERE SystemModstamp >= ${soqlTime(since)} ORDER BY SystemModstamp ASC`
+      : `SELECT ${CONTACT}${marked} FROM Contact WHERE SystemModstamp >= ${soqlTime(since)} ORDER BY SystemModstamp ASC`;
   const d = await query(ctx, soql, c.next);
   const records = d.records.map((r) => person(c.phase, r));
   const max = records.reduce((m, r) => ((r.updatedAt ?? "") > m ? (r.updatedAt as string) : m), c.max);
@@ -132,7 +138,20 @@ async function customFields(ctx: Ctx, type: "Lead" | "Contact"): Promise<Set<str
 const needsCustom = (changes: PushChange[]) => changes.some((c) => Object.keys(c.values).some((k) => k.startsWith("Claritia") || k.endsWith("__c")));
 const soqlList = (xs: string[]) => xs.map((x) => `'${x.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`).join(",");
 
-type SaveResult = { id?: string; success: boolean; errors?: { statusCode: string; message: string }[] };
+type SaveResult = { id?: string; success: boolean; errors?: { statusCode: string; message: string; fields?: string[] }[] };
+
+/** Salesforce's error codes as the sync log's reasons (221). */
+const REASONS: Record<string, SyncReason> = {
+  FIELD_CUSTOM_VALIDATION_EXCEPTION: "validation",
+  INVALID_OR_NULL_FOR_RESTRICTED_PICKLIST: "picklist",
+  REQUIRED_FIELD_MISSING: "required",
+  DUPLICATES_DETECTED: "duplicate",
+  CANNOT_UPDATE_CONVERTED_LEAD: "converted",
+};
+const failure = (r: SaveResult | undefined): { error: string; reason?: SyncReason } => {
+  const e = r?.errors?.[0];
+  return { error: e?.message ?? "Salesforce didn't take this contact.", ...(e && REASONS[e.statusCode] ? { reason: REASONS[e.statusCode] } : {}) };
+};
 
 async function collection(ctx: Ctx, method: "POST" | "PATCH", records: Record<string, unknown>[], autoAssign?: boolean) {
   // Salesforce's own assignment rules run on new records only when asked (the Sforce-Auto-Assign header).
@@ -173,7 +192,7 @@ async function pushAll(ctx: Ctx, changes: PushChange[], o?: PushOptions): Promis
         const r = res[j];
         if (r?.success) out.push({ localId: c.localId, externalId: id! });
         else if (r?.errors?.some((e) => e.statusCode === "ENTITY_IS_DELETED" || e.statusCode === "NOT_FOUND" || e.statusCode === "INVALID_CROSS_REFERENCE_KEY")) out.push({ localId: c.localId, gone: true });
-        else out.push({ localId: c.localId, error: r?.errors?.[0]?.message ?? "Salesforce didn't take this contact." });
+        else out.push({ localId: c.localId, ...failure(r) });
       });
     }
     if (creates.length) {
@@ -189,7 +208,7 @@ async function pushAll(ctx: Ctx, changes: PushChange[], o?: PushOptions): Promis
       );
       creates.forEach((c, j) => {
         const r = res[j];
-        out.push(r?.success && r.id ? { localId: c.localId, externalId: r.id } : { localId: c.localId, error: r?.errors?.[0]?.message ?? "Salesforce didn't take this contact." });
+        out.push(r?.success && r.id ? { localId: c.localId, externalId: r.id } : { localId: c.localId, ...failure(r) });
       });
     }
   }
@@ -223,6 +242,21 @@ export const salesforce: Connector = {
   },
   activity: tasks,
   room: hasRoom,
+  async campaigns(ctx) {
+    const d = await ctx.api<QueryOut>(`${base(ctx)}/query?q=${encodeURIComponent("SELECT Id, Name FROM Campaign WHERE IsActive = true ORDER BY Name LIMIT 500")}`);
+    return d.records.map((r) => ({ id: r.Id, name: String(r.Name ?? r.Id) }));
+  },
+  async campaignStatuses(ctx, id) {
+    const d = await ctx.api<QueryOut>(`${base(ctx)}/query?q=${encodeURIComponent(`SELECT Label FROM CampaignMemberStatus WHERE CampaignId = ${soqlList([id])}`)}`);
+    return d.records.map((r) => String(r.Label ?? ""));
+  },
+  async addCampaignStatuses(ctx, id, labels) {
+    if (!labels.length) return;
+    const res = await collection(ctx, "POST", labels.map((Label) => ({ attributes: { type: "CampaignMemberStatus" }, CampaignId: id, Label, HasResponded: Label !== "Canceled" && Label !== "No-show" })));
+    const bad = res.find((r) => !r.success);
+    if (bad) throw new UserError(bad.errors?.[0]?.message ?? "Salesforce didn't add the statuses.");
+  },
+  members: campaignMembers,
   consent(r) {
     if (r.data.EmailBouncedReason) return "bounced";
     if (r.data.HasOptedOutOfEmail === true) return "unsubscribed";
@@ -326,19 +360,49 @@ async function tasks(ctx: Ctx, items: ActivityItem[]): Promise<ActivityResult[]>
   return items.map((x) => byId.get(x.id) ?? { id: x.id, status: "unknown", error: "Salesforce didn't answer for this event." });
 }
 
-// API calls left today, read at most every 5 minutes per org. A sync round waits while fewer than a fifth are left,
-// so the customer's own tools keep working.
+// Campaign members, 200 a call (222): an existing member's status changes; a new one is added to the Lead or Contact.
+async function campaignMembers(ctx: Ctx, rows: MemberRow[]): Promise<MemberResult[]> {
+  const out: MemberResult[] = [];
+  await chunked(rows).reduce(async (prev, part) => {
+    await prev;
+    const unknown = part.filter((r) => !r.member_id);
+    const known = new Map<string, string>();
+    if (unknown.length) {
+      const people = soqlList([...new Set(unknown.map((r) => r.external_id))]);
+      const soql = `SELECT Id, CampaignId, LeadId, ContactId FROM CampaignMember WHERE CampaignId IN (${soqlList([...new Set(unknown.map((r) => r.campaign_id))])}) AND (LeadId IN (${people}) OR ContactId IN (${people}))`;
+      const d = await ctx.api<QueryOut>(`${base(ctx)}/query?q=${encodeURIComponent(soql)}`);
+      d.records.forEach((m) => known.set(`${String(m.CampaignId).slice(0, 15)}|${String(m.LeadId ?? m.ContactId).slice(0, 15)}`, m.Id));
+    }
+    const idOf = (r: MemberRow) => r.member_id ?? known.get(`${r.campaign_id.slice(0, 15)}|${r.external_id.slice(0, 15)}`) ?? null;
+    const updates = part.filter((r) => idOf(r));
+    const creates = part.filter((r) => !idOf(r));
+    const save = async (method: "POST" | "PATCH", xs: MemberRow[], records: Record<string, unknown>[]) => {
+      if (!xs.length) return;
+      const res = await collection(ctx, method, records);
+      xs.forEach((r, j) => {
+        const s = res[j];
+        out.push(s?.success ? { contact_id: r.contact_id, campaign_id: r.campaign_id, member_id: s.id ?? idOf(r) ?? undefined } : { contact_id: r.contact_id, campaign_id: r.campaign_id, error: s?.errors?.[0]?.message ?? "Salesforce didn't take this member." });
+      });
+    };
+    await save("PATCH", updates, updates.map((r) => ({ attributes: { type: "CampaignMember" }, id: idOf(r), Status: r.status })));
+    await save("POST", creates, creates.map((r) => ({ attributes: { type: "CampaignMember" }, CampaignId: r.campaign_id, [typeOf(r.external_id) === "Lead" ? "LeadId" : "ContactId"]: r.external_id, Status: r.status })));
+  }, Promise.resolve());
+  return out;
+}
+
+// API calls used today and the daily limit, read at most every 5 minutes per org. The sync decides whether a round
+// may run from the source's daily cap (run.ts), so the customer's own tools keep working.
 const ROOM_MS = 5 * 60_000;
-const ROOM_SHARE = 0.2;
-const room = new Map<string, { at: number; ok: boolean }>();
+const room = new Map<string, { at: number; used: number; max: number }>();
 type Limits = { DailyApiRequests?: { Max?: number; Remaining?: number } };
 
-async function hasRoom(ctx: Ctx): Promise<boolean> {
+async function hasRoom(ctx: Ctx): Promise<{ used: number; max: number } | null> {
   const key = ctx.secret("instance_url");
   const hit = room.get(key);
-  if (hit && Date.now() - hit.at < ROOM_MS) return hit.ok;
+  if (hit && Date.now() - hit.at < ROOM_MS) return { used: hit.used, max: hit.max };
   const d = (await ctx.api<Limits>(`${base(ctx)}/limits`)).DailyApiRequests;
-  const ok = !d?.Max || (d.Remaining ?? 0) > d.Max * ROOM_SHARE;
-  room.set(key, { at: Date.now(), ok });
-  return ok;
+  if (!d?.Max) return null;
+  const read = { used: Math.max(0, d.Max - (d.Remaining ?? 0)), max: d.Max };
+  room.set(key, { at: Date.now(), ...read });
+  return read;
 }

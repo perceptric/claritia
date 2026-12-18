@@ -70,7 +70,7 @@ test("short dates", () => {
 });
 
 test("every view has its own address, and unknown ones open the table", () => {
-  assert.deepEqual(READY_VIEWS.map((k) => READY_LABEL[k]), ["Opened in 30 days", "Never opened", "Booked a meeting", "Filled a form"]);
+  assert.deepEqual(READY_VIEWS.map((k) => READY_LABEL[k]), ["Opened in 30 days", "Never opened", "Booked a meeting", "Filled a form", "Possible duplicates", "Not engaged in 12 months"]);
   assert.ok(isReady("booked"));
   assert.ok(!isReady("nope"));
   READY_VIEWS.forEach((k) => {

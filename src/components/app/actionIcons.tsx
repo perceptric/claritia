@@ -2,6 +2,7 @@
 // menu. The shared Button and MoreMenu look an action up here by its label; a label that names no action gets none.
 
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
@@ -35,6 +36,7 @@ import {
   Save,
   Search,
   Send,
+  Shuffle,
   Share,
   Sparkle,
   Trash,
@@ -147,6 +149,9 @@ const ACTIONS: [string, IconT][] = [
   ["restore", Undo],
   ["reset", Undo],
   ["retry", Refresh],
+  ["load more", ArrowDown],
+  ["merge", Shuffle],
+  ["not the same", X],
   ["reload", Refresh],
   ["refresh", Refresh],
   ["reconnect", Refresh],

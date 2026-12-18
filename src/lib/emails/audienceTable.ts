@@ -1,5 +1,5 @@
 // Audiences as one table (docs/audiences-table-plan.md): every list and segment as a row, from audiences_overview
-// (215), with the four ready-made views as Live rows of their own. The tabs (All, Lists, Segments), the search and the
+// (215), with the ready-made views as Live rows of their own. The tabs (All, Lists, Segments), the search and the
 // sort pick the rows; the rows then sit at the top (in no folder), under their folder's line, or under Ready-made.
 // Pure, so tests/audienceTable.test.ts can read it.
 
@@ -24,7 +24,7 @@ export const TAB_LABEL: Record<AudienceTab, string> = { all: "All", lists: "List
 export const SORT_LABEL: Record<AudienceSort, string> = { updated: "Recently updated", name: "Name", people: "Most people" };
 export const isLive = (kind: AudienceKind) => kind !== "list";
 
-/** Every row: the lists, the saved segments, then the four ready-made views (no folder, no ads). */
+/** Every row: the lists, the saved segments, then the ready-made views (no folder, no ads). */
 export function audienceItems(o: Overview, ready: Partial<Record<ReadyKey, number>> | null): AudienceItem[] {
   const lists = o.lists.map((l): AudienceItem => ({ kind: "list", id: l.id, name: l.name, folder_id: l.folder_id, people: l.people, ads: l.ads ?? [], updated_at: l.updated_at }));
   const segments = o.segments.map((s): AudienceItem => ({ kind: "segment", id: s.id, name: s.name, folder_id: s.folder_id, people: s.people, ads: [], updated_at: s.updated_at }));

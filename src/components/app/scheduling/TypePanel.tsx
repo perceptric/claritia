@@ -35,6 +35,7 @@ import { bookingBase } from "@/lib/meetings/handles";
 import { ShareMeeting, type Pane as SharePane } from "./ShareMeeting";
 import { toast } from "../Toaster";
 import { typeFlows, TypeWorkflows } from "./TypeWorkflows";
+import { TypeCampaign } from "./TypeCampaign";
 
 export type HostStatus = { cal: boolean; out: { from: string; to: string }[] };
 export type Named = { user_id: string; name: string } & Availability;
@@ -560,7 +561,14 @@ export function TypePanel({
         </PanelSection>
 
         <PanelSection icon={<Branch />} title="Workflows" summary="Confirmation, reminders, follow-ups" open={open === "notify"} onToggle={() => toggle("notify")}>
-          {row ? <TypeWorkflows sb={sb} ws={ws.id} type={row.id} navigate={navigate} /> : <span className="text-[12.5px] text-muted">Made when you save.</span>}
+          {row ? (
+            <>
+              <TypeWorkflows sb={sb} ws={ws.id} type={row.id} navigate={navigate} />
+              <TypeCampaign sb={sb} session={session} ws={ws.id} type={row.id} />
+            </>
+          ) : (
+            <span className="text-[12.5px] text-muted">Made when you save.</span>
+          )}
           {s.noShowFollowUp === false ? (
             <span className="flex items-center gap-2.5 text-[12.5px] text-ink">
               <span className="flex-1">No-show follow-up</span>

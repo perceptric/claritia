@@ -3,6 +3,7 @@
 // import uses, so a phone, a name or a consent answer means the same thing from any source.
 
 import type { ContactInput } from "../contacts/import.ts";
+import { domainOf } from "./normalize.ts";
 import { guessTarget, type Target } from "../contacts/fields.ts";
 import type { CustomField } from "../records/fields.ts";
 import type { CompanyTarget, Connector, RawRecord } from "./types.ts";
@@ -194,7 +195,7 @@ export function recordsToCompanies(records: RawRecord[], cols: Col[], custom: Cu
       const v = mapValue(cellOf(r.data[m.col]), m.valueMap);
       if (!v) continue;
       const t = m.target as CompanyTarget;
-      if (t === "domain") out.domain = v.replace(/^(https?:\/\/)?(www\.)?/i, "").replace(/[/?#].*$/, "").toLowerCase();
+      if (t === "domain") out.domain = domainOf(v) ?? undefined;
       else if (t === "country") out.country = countryCode(v);
       else if (t === "name" || t === "industry" || t === "size") out[t] = v;
       else if (t.startsWith("f.") && keys.has(t.slice(2))) out.fields[t.slice(2)] = v;

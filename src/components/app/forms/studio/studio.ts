@@ -1090,6 +1090,10 @@ export type StudioApi = {
   setFormList(listId: string, formId: string, on: boolean): Promise<void>;
   newList(): Promise<{ id: string; name: string } | null>;
   openWorkflow(id: string): void;
+  /** The form's Salesforce Campaign (222): its link, the org's Campaigns, and linking one (null unlinks). */
+  crmLink?(formId: string): Promise<{ source_id: string | null; link: { campaign_id: string; campaign_name: string } | null }>;
+  crmCampaigns?(sourceId: string): Promise<{ id: string; name: string }[]>;
+  setCrmCampaign?(sourceId: string, formId: string, c: { id: string; name: string } | null): Promise<boolean>;
   /** The people who take meetings, by name (the Team member field). */
   people?(): Promise<string[]>;
   /** The gallery's templates, most used first, and its families with labels. */
@@ -4412,14 +4416,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
 
   // Always do: what every send does, whatever it books. Email and Slack ride on the form; Send to and Follow-ups are
   // the form's destinations and workflows, so they need the form saved once.
-  let extra = { form: "", sends: null, tools: null, flows: null, lists: null, allLists: null, busy: false };
+  let extra = { form: "", sends: null, tools: null, flows: null, lists: null, allLists: null, crm: null, crmList: null, busy: false };
   async function loadExtra(force) {
     const id = cur?.formId || "";
     if (!force && extra.form === id && extra.sends) return;
-    extra = { form: id, sends: id ? null : [], tools: extra.tools, flows: id ? null : [], lists: id ? null : [], allLists: null, busy: true };
-    const [sends, tools, flows, lists, allLists] = await Promise.all([id ? api.sends(id).catch(() => []) : [], extra.tools || api.tools().catch(() => []), id ? api.followUps(id).catch(() => []) : [], id ? api.formLists(id).catch(() => []) : [], api.allLists().catch(() => [])]);
+    extra = { form: id, sends: id ? null : [], tools: extra.tools, flows: id ? null : [], lists: id ? null : [], allLists: null, crm: null, crmList: null, busy: true };
+    const [sends, tools, flows, lists, allLists, crm] = await Promise.all([id ? api.sends(id).catch(() => []) : [], extra.tools || api.tools().catch(() => []), id ? api.followUps(id).catch(() => []) : [], id ? api.formLists(id).catch(() => []) : [], api.allLists().catch(() => []), id && api.crmLink ? api.crmLink(id).catch(() => null) : null]);
     if (!alive || extra.form !== id) return;
-    extra = { ...extra, sends, tools, flows, lists, allLists, busy: false };
+    extra = { ...extra, sends, tools, flows, lists, allLists, crm, busy: false };
     endUi();
   }
   async function ensureForm() {
@@ -4451,6 +4455,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       { v: "send", t: "Send to a tool", icon: SVG('<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>', 16), st: count(sends.length) },
       { v: "follow", t: "Follow-up", icon: SVG('<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v3a3 3 0 0 0 3 3h6.5"/><path d="M13 12l2.5 2.5L13 17"/>', 16), st: count(flows.length) },
       { v: "list", t: "Add to a list", icon: SVG('<path d="M4 6h11M4 12h11M4 18h7"/><path d="M18 15v6M15 18h6"/>', 16), st: count(lists.length) },
+      // A Salesforce Campaign (222): only with a Salesforce sync on.
+      ...(extra.crm?.source_id ? [{ v: "crm", t: "Salesforce Campaign", icon: logoImg("salesforce.com"), st: extra.crm.link ? "On" : "" }] : []),
     ];
     const now = kinds.some((k) => k.v === S.notif) ? S.notif : "email";
     const card = h("div", { class: "sec" }, h("h4", { text: "Notification" }), logoPick("Notification", kinds, now, (v) => { S.notif = v; endUi(); }));
@@ -4477,6 +4483,17 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const have = new Set(lists.map((l) => l.id));
       const newList = async () => { const l = await api.newList(); if (l) await setList(l, true); };
       row.append(menuPill("Add", [...(extra.allLists || []).filter((l) => !have.has(l.id)).map((l) => [l.name, () => setList(l, true)]), ...((extra.allLists || []).some((l) => !have.has(l.id)) ? ["sep"] : []), ["New list", newList]], "Add to a list"));
+      body0.append(row);
+    } else if (now === "crm") {
+      // Salesforce Campaign: each fill joins the Campaign as Submitted.
+      const crm = extra.crm, row = h("div", { class: "arow" });
+      const setCamp = async (c) => { const id = await ensureForm(); if (!id) return; try { if (await api.setCrmCampaign(crm.source_id, id, c)) void loadExtra(true); } catch (e) { toast(userMessage(e) || "Couldn't change it. Try again."); } };
+      if (crm.link) row.append(h("span", { class: "pill" }, h("span", { html: logoImg("salesforce.com") }), h("span", { text: crm.link.campaign_name }), h("button", { class: "ib sm", "aria-label": `Stop adding fills to ${crm.link.campaign_name}`, html: SVG(P.x, 12), onclick: () => setCamp(null) })));
+      if (!extra.crmList) {
+        extra.crmList = [];
+        void (async () => { try { extra.crmList = await api.crmCampaigns(crm.source_id); endUi(); } catch (e) { toast(userMessage(e) || "Couldn't read Salesforce's Campaigns."); } })();
+      }
+      row.append(menuPill(crm.link ? "Change" : "Pick a Campaign", (extra.crmList || []).map((c) => [c.name, () => setCamp(c)]), "Salesforce Campaign"));
       body0.append(row);
     } else {
       // Follow-ups: workflows that start on this form.

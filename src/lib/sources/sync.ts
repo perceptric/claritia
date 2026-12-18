@@ -13,19 +13,37 @@ import { writeContacts } from "../contacts/contacts.ts";
 import { call, type Rpc } from "../jobs.ts";
 import { agreed, cellOf, changedKeys, compared, decide, effectiveMapping, outOnly, OWNER, propOf, pushable, recordsToCompanies, recordsToRows, toRemote, type Col, type SavedMapping } from "./map.ts";
 import { toOpportunityRows } from "./opportunities.ts";
-import type { ActivityItem, ActivityResult, Connector, Ctx, HookEvent, ObjectKind, PushChange, PushOptions, RawRecord } from "./types.ts";
+import type { ActivityItem, ActivityResult, Connector, Ctx, HookEvent, ObjectKind, MemberRow, PushChange, PushOptions, RawRecord, SyncReason } from "./types.ts";
 import { UserError, dbError } from "../errors.ts";
+import { goesOut, pick, ruleOf, type Mode } from "./fieldRules.ts";
 
 export type Deps = { rpc: Rpc; connector: Connector; ctx: Ctx; clean: CleanCtx; saved: SavedMapping[]; now?: () => number };
 export type Counts = { pulled: number; written: number; skipped: number; errors: number };
-type Link = { local_id: string; values: Record<string, unknown> | null; deleted: boolean; email_clean: string | null };
-type LogRow = { direction: "in" | "out"; object: string; local_id?: string | null; external_id?: string | null; action: string; fields?: string[]; error?: string };
+type Link = { local_id: string; values: Record<string, unknown> | null; deleted: boolean; blocked?: boolean; email_clean: string | null };
+type LogRow = {
+  direction: "in" | "out";
+  object: string;
+  local_id?: string | null;
+  external_id?: string | null;
+  action: string;
+  fields?: string[];
+  error?: string;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  reason?: SyncReason;
+};
 
 /**
  * The scheduled sync's rules (docs/salesforce-sync-plan.md): owner and lead status stay as the CRM has them on
  * records it holds, and new people go in as Leads.
  */
 export const SYNC_OPTIONS: PushOptions = { owner: "keep", keepStatus: true, create: "Lead" };
+
+/** Salesforce's field rules (221): null for other tools, which keep the mapping's own winner. */
+const rulesOf = (d: Deps): Record<string, Mode> | null => (d.connector.kind === "salesforce" ? (d.ctx.source.settings.fields ?? {}) : null);
+
+/** Just these keys of a value set, for the log's old and new values. */
+const only = (v: Record<string, unknown> | null | undefined, keys: string[]) => (v && keys.length ? Object.fromEntries(keys.filter((k) => k in v).map((k) => [k, v[k]])) : null);
 
 const zero = (): Counts => ({ pulled: 0, written: 0, skipped: 0, errors: 0 });
 const enabled = (d: Deps, o: ObjectKind) => (d.ctx.source.settings.objects?.[o] ?? (o === "companies" ? "off" : "in")) !== "off";
@@ -55,16 +73,99 @@ function withMissing(cols: Col[], values: Record<string, unknown>, r: RawRecord 
   return out;
 }
 
+type Decision = ReturnType<typeof decide>;
+
+/**
+ * The field rules on top of the mapping's decision: for each ruled field Salesforce changed, `pick` says which side
+ * keeps it. Salesforce's value is set (force), or the value here stays (strip).
+ */
+function applyRules(
+  rules: Record<string, Mode>,
+  r: Decision,
+  remote: Record<string, unknown>,
+  last: Record<string, unknown> | null | undefined,
+  local: Record<string, unknown>,
+  remoteAt: number | null,
+  localAt: (t: string) => number | null,
+) {
+  for (const t of new Set([...Object.keys(remote), ...r.strip, ...Object.keys(r.force)])) {
+    const mode = ruleOf(rules, t);
+    if (!mode || t === "email" || t === OWNER || JSON.stringify(remote[t] ?? null) === JSON.stringify(last?.[t] ?? null)) continue;
+    const side = pick(mode, local[t], remote[t], localAt(t), remoteAt);
+    r.strip = r.strip.filter((x) => x !== t);
+    delete r.force[t];
+    if (side === "theirs") r.force[t] = remote[t] ?? null;
+    else r.strip.push(t);
+  }
+}
+
+/**
+ * Records the CRM merged into another (deleted with a master record): the Claritia people linked to both become one,
+ * or the link moves to the master. Returns the ids handled, which are not deletes.
+ */
+async function followMerges(d: Deps, gone: RawRecord[]): Promise<Set<string>> {
+  const src = d.ctx.source;
+  const merged = gone.filter((r) => typeof r.data.MasterRecordId === "string" && r.data.MasterRecordId);
+  if (!merged.length) return new Set();
+  const ids = merged.flatMap((r) => [r.id, String(r.data.MasterRecordId)]);
+  const links = await call<Record<string, Link>>(d.rpc, "source_links_get", { p_source: src.id, p_object: "contact", p_external: ids });
+  const rows: LogRow[] = [];
+  await merged.reduce(async (prev, r) => {
+    await prev;
+    const master = String(r.data.MasterRecordId);
+    const from = links[r.id];
+    const to = links[master];
+    if (!from || from.deleted) return;
+    if (to && !to.deleted && to.local_id !== from.local_id) {
+      await call(d.rpc, "contacts_merge_server", { p_keep: to.local_id, p_drop: from.local_id, p_why: "salesforce" });
+      await call(d.rpc, "source_links_delete", { p_source: src.id, p_object: "contact", p_external: [r.id] });
+    } else await call(d.rpc, "source_link_move", { p_source: src.id, p_from: r.id, p_to: master });
+    rows.push({ direction: "in", object: "contact", local_id: to?.local_id ?? from.local_id, external_id: master, action: "move", reason: "merged" });
+  }, Promise.resolve());
+  if (rows.length) await log(d, rows);
+  return new Set(merged.map((r) => r.id));
+}
+
+/**
+ * Converted Leads move their link to the Contact they became, and records marked Do not sync are held back (221).
+ * Returns the records left to apply.
+ */
+async function holdBack(d: Deps, live: RawRecord[]): Promise<RawRecord[]> {
+  const src = d.ctx.source;
+  const converted = live.filter((r) => typeof r.data.ConvertedContactId === "string" && r.data.ConvertedContactId);
+  const marked = live.filter((r) => r.data.DoNotSync === true && !converted.includes(r));
+  const rows: LogRow[] = [];
+  await converted.reduce(async (prev, r) => {
+    await prev;
+    const local = await call<string | null>(d.rpc, "source_link_move", { p_source: src.id, p_from: r.id, p_to: String(r.data.ConvertedContactId) });
+    if (local) rows.push({ direction: "in", object: "contact", local_id: local, external_id: r.id, action: "move", reason: "converted" });
+  }, Promise.resolve());
+  if (marked.length) {
+    const n = await call<number>(d.rpc, "source_links_block", { p_source: src.id, p_external: marked.map((r) => r.id), p_on: true });
+    if (n) rows.push(...marked.map((r) => ({ direction: "in" as const, object: "contact", external_id: r.id, action: "skip", reason: "do_not_sync" as const })));
+  }
+  const rest = live.filter((r) => !converted.includes(r) && !marked.includes(r));
+  // A record unticked in Salesforce syncs again.
+  if (rest.length && d.connector.kind === "salesforce") await call(d.rpc, "source_links_block", { p_source: src.id, p_external: rest.map((r) => r.id), p_on: false });
+  if (rows.length) await log(d, rows);
+  return rest;
+}
+
 async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
   const c = zero();
   const src = d.ctx.source;
+  const rules = rulesOf(d);
   c.pulled = records.length;
-  const gone = records.filter((r) => r.deleted).map((r) => r.id);
+  const deleted = records.filter((r) => r.deleted);
+  const followed = await followMerges(d, deleted);
+  const gone = deleted.filter((r) => !followed.has(r.id)).map((r) => r.id);
   if (gone.length) {
     await call(d.rpc, "source_links_delete", { p_source: src.id, p_object: "contact", p_external: gone });
     await log(d, gone.map((id) => ({ direction: "in", object: "contact", external_id: id, action: "delete" })));
   }
-  const live = records.filter((r) => !r.deleted);
+  const kept = await holdBack(d, records.filter((r) => !r.deleted));
+  c.skipped += records.length - deleted.length - kept.length;
+  const live = kept;
   if (!live.length) return c;
 
   const cols = effectiveMapping(d.connector, "contact", d.saved, await seen(d, "contact", live), d.clean.custom);
@@ -75,6 +176,12 @@ async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
   const { targets, rows } = recordsToRows(live, inCols, d.connector.consent);
   const p = prepareImport(rows, { columns: targets, source: "crm_export", basis: src.settings.basis ?? null, list: "contacts" }, d.clean);
   c.skipped += rows.length - p.contacts.length;
+  // Records with no usable email can't be matched: the log says so.
+  if (rules) {
+    const emailCol = cols.find((m) => m.target === "email")?.col ?? "";
+    const missing = live.filter((r) => !String(r.data[emailCol] ?? "").includes("@"));
+    if (missing.length) await log(d, missing.map((r) => ({ direction: "in", object: "contact", external_id: r.id, action: "skip", reason: "no_email" })));
+  }
 
   // Unsubscribes and bounces first, so a contact never lands sendable.
   if (p.suppress.length) {
@@ -89,6 +196,10 @@ async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
   for (const x of p.contacts) {
     const link = links[x.source_id ?? ""];
     const held = link && !link.deleted ? link : undefined;
+    if (held?.blocked) {
+      c.skipped++;
+      continue;
+    }
     const values = withMissing(inCols, agreed(inCols, x), raw.get(x.source_id ?? ""), held?.values);
     // Out-only values stay as last agreed, so a pull never looks like a change to them.
     for (const t of compared(cols)) if (outOnly(t) && held?.values?.[t] !== undefined) values[t] = held.values[t];
@@ -106,6 +217,15 @@ async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
       const { error } = await d.rpc("contact_update", { p_id: held.local_id, p_source: src.kind, p_values: { email: x.email, email_clean: x.email_clean, email_class: x.email_class } });
       if (error && !/Another contact has this email/.test(error.message)) throw dbError(error);
     }
+    // A field Salesforce never sets here (Claritia always, or off) stays out of a new person's write too.
+    if (rules && !held)
+      for (const t of compared(inCols)) {
+        const mode = ruleOf(rules, t);
+        if (mode !== "claritia" && mode !== "off") continue;
+        const prop = propOf(t);
+        if (prop.startsWith("fields.")) delete x.fields?.[prop.slice(7)];
+        else delete (x as Record<string, unknown>)[prop];
+      }
     write.push(x);
     meta.push({ x, values, before: held });
   }
@@ -122,7 +242,9 @@ async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
       const h = byLocal.get(m.before!.local_id);
       if (!h) continue;
       const remoteAt = Date.parse(raw.get(m.x.source_id ?? "")?.updatedAt ?? "") || null;
-      const r = decide(inCols, m.values, m.before!.values, agreed(inCols, plain(h)), remoteAt, (t) => Date.parse(h.sources?.[t]?.at ?? "") || null);
+      const localAt = (t: string) => Date.parse(h.sources?.[t]?.at ?? "") || null;
+      const r = decide(inCols, m.values, m.before!.values, agreed(inCols, plain(h)), remoteAt, localAt);
+      if (rules) applyRules(rules, r, m.values, m.before!.values, agreed(inCols, plain(h)), remoteAt, localAt);
       for (const t of r.strip) {
         const prop = propOf(t);
         if (prop.startsWith("fields.")) delete m.x.fields?.[prop.slice(7)];
@@ -151,6 +273,8 @@ async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
     const owners = meta
       .filter((m) => ids[m.x.email_clean])
       .filter((m) => (m.before ? (m.values[OWNER] ?? null) !== (m.before.values?.[OWNER] ?? null) : !!m.values[OWNER]))
+      // Salesforce unless empty: a record with no owner leaves the one here.
+      .filter((m) => !(rules && ruleOf(rules, OWNER) === "sf_unless_empty" && !m.values[OWNER]))
       .map((m) => ({ id: ids[m.x.email_clean], owner: (m.values[OWNER] as string | undefined) ?? null }));
     if (owners.length) await call(d.rpc, "contacts_owner_crm_set", { p_ws: src.workspace_id, p_rows: owners });
   }
@@ -162,7 +286,10 @@ async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
   }
   await log(
     d,
-    meta.map((m) => ({ direction: "in", object: "contact", local_id: ids[m.x.email_clean] ?? null, external_id: m.x.source_id, action: m.before ? "update" : "create", fields: changedKeys(m.before?.values, m.values) })),
+    meta.map((m) => {
+      const fields = changedKeys(m.before?.values, m.values);
+      return { direction: "in", object: "contact", local_id: ids[m.x.email_clean] ?? null, external_id: m.x.source_id, action: m.before ? "update" : "create", fields, before: only(m.before?.values, fields), after: only(m.values, fields) };
+    }),
   );
   c.written += write.length;
 
@@ -451,6 +578,7 @@ export async function push(
   const keys = new Set(compared(cols).filter(pushable));
   const pushPart = (v: Record<string, unknown> | null | undefined) => Object.fromEntries(Object.entries(v ?? {}).filter(([k]) => keys.has(k)));
   const pushNew = src.settings.push_new ?? "lifecycle";
+  const rules = rulesOf(d);
   let cursor = opts.ids ? null : src.push_cursor;
   for (;;) {
     if (d.ctx.signal?.aborted) throw new Error("Stopped");
@@ -459,18 +587,22 @@ export async function push(
     const changes: (PushChange & { values: Record<string, unknown>; ours: Record<string, unknown>; last: Record<string, unknown> | null })[] = [];
     for (const k of cands) {
       const x = plain(k);
-      const ours = agreed(cols, x);
+      // Salesforce's field rules (221): only the fields Claritia may write on this record go out.
+      const sent = rules ? cols.filter((m) => goesOut(ruleOf(rules, m.target), !!k.external_id, k.last?.[m.target === "name" ? "first_name" : m.target])) : cols;
+      const sentKeys = new Set(compared(sent));
+      const part = (v: Record<string, unknown> | null | undefined) => Object.fromEntries(Object.entries(pushPart(v)).filter(([key]) => sentKeys.has(key)));
+      const ours = agreed(sent, x);
       if (!k.external_id) {
         const allowed = opts.force || pushNew === "all" || (pushNew === "lifecycle" && !!k.lifecycle && k.lifecycle !== "subscriber");
         if (!allowed) continue;
-      } else if (!opts.options?.list && changedKeys(pushPart(k.last), pushPart(ours)).length === 0) {
+      } else if (!opts.options?.list && changedKeys(part(k.last), part(ours)).length === 0) {
         // Unchanged since the last push: nothing to send. A list add (an email tool's destination) always goes:
         // the same person filling another form joins that form's list.
         c.skipped++;
         opts.outcome?.set(k.id, { externalId: k.external_id });
         continue;
       }
-      changes.push({ localId: k.id, externalId: k.external_id, values: toRemote(cols, x), ours, last: k.last });
+      changes.push({ localId: k.id, externalId: k.external_id, values: toRemote(sent, x), ours: part(ours), last: k.last });
     }
     if (changes.length) {
       const results = await d.connector.push(d.ctx, changes, opts.options);
@@ -495,13 +627,14 @@ export async function push(
         if (!r || r.error || !r.externalId) {
           opts.outcome?.set(ch.localId, { error: r?.error ?? "The tool didn't answer for this contact." });
           c.errors++;
-          rows.push({ direction: "out", object: "contact", local_id: ch.localId, external_id: ch.externalId, action: "error", error: r?.error ?? "The tool didn't answer for this contact." });
+          rows.push({ direction: "out", object: "contact", local_id: ch.localId, external_id: ch.externalId, action: "error", error: r?.error ?? "The tool didn't answer for this contact.", reason: r?.reason });
           continue;
         }
         // What the tool now holds: what it had, with what we sent.
         put.push({ external_id: r.externalId, local_id: ch.localId, values: { ...(ch.last ?? {}), ...pushPart(ch.ours) } });
         opts.outcome?.set(ch.localId, { externalId: r.externalId });
-        rows.push({ direction: "out", object: "contact", local_id: ch.localId, external_id: r.externalId, action: ch.externalId ? "update" : "create", fields: changedKeys(pushPart(ch.last), pushPart(ch.ours)) });
+        const fields = changedKeys(pushPart(ch.last), pushPart(ch.ours)).filter((f) => f in ch.ours || f in (ch.last ?? {}));
+        rows.push({ direction: "out", object: "contact", local_id: ch.localId, external_id: r.externalId, action: ch.externalId ? "update" : "create", fields: fields.filter((f) => f in ch.ours), before: only(pushPart(ch.last), fields), after: only(ch.ours, fields) });
         c.written++;
       }
       if (put.length) await call(d.rpc, "source_links_put", { p_source: src.id, p_object: "contact", p_rows: put });
@@ -537,7 +670,11 @@ export async function push(
 export async function pushActivity(d: Deps, opts: { budgetMs?: number; batch?: number } = {}): Promise<Counts & { more: boolean }> {
   const c = { ...zero(), more: false };
   const src = d.ctx.source;
-  if (!d.connector.activity || src.settings.activity === false) return c;
+  if (!d.connector.activity || src.settings.activity === false) {
+    // Campaign members go out even when Tasks are off.
+    const m = await pushMembers(d);
+    return { ...c, written: m.written, errors: m.errors };
+  }
   const now = d.now ?? Date.now;
   const start = now();
   for (;;) {
@@ -569,5 +706,33 @@ export async function pushActivity(d: Deps, opts: { budgetMs?: number; batch?: n
       break;
     }
   }
+  const m = await pushMembers(d);
+  c.written += m.written;
+  c.errors += m.errors;
   return c;
+}
+
+/**
+ * Campaign members (222): people who filled a linked form or booked a linked meeting type join its Campaign with the
+ * matching status. Runs after Tasks, so the person exists in Salesforce; one with no record yet waits a round.
+ */
+export async function pushMembers(d: Deps): Promise<{ written: number; errors: number }> {
+  const src = d.ctx.source;
+  if (!d.connector.members) return { written: 0, errors: 0 };
+  const rows = await call<MemberRow[]>(d.rpc, "crm_member_candidates", { p_source: src.id, p_limit: 200 });
+  if (!rows.length) return { written: 0, errors: 0 };
+  const results = await d.connector.members(d.ctx, rows);
+  const byKey = new Map(results.map((r) => [`${r.contact_id}|${r.campaign_id}`, r]));
+  const done = rows.flatMap((r) => {
+    const res = byKey.get(`${r.contact_id}|${r.campaign_id}`);
+    return res && !res.error ? [{ ...r, member_id: res.member_id ?? r.member_id }] : [];
+  });
+  const failed = rows.filter((r) => !done.some((x) => x.contact_id === r.contact_id && x.campaign_id === r.campaign_id));
+  if (done.length) await call(d.rpc, "crm_members_done", { p_source: src.id, p_rows: done });
+  if (failed.length)
+    await log(
+      d,
+      failed.map((r) => ({ direction: "out", object: "campaign_member", local_id: r.contact_id, external_id: r.campaign_id, action: "error", error: byKey.get(`${r.contact_id}|${r.campaign_id}`)?.error ?? "Salesforce didn't answer for this member.", after: { status: r.status } })),
+    );
+  return { written: done.length, errors: failed.length };
 }

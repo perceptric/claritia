@@ -40,7 +40,14 @@ export const crmSync =
     if (!isUuid(id)) throw new JobError(`${kind} needs a source`, { retry: false });
     if (!(await syncs(pool, rpc, id))) return;
     try {
-      const r = await RUN[kind]({ rpc, clean: (ws) => ctxFor(pool, ws), signal, budgetMs: SYNC_ROUND_MS, ...extra }, id);
+      const o: RunOpts = { rpc, clean: (ws) => ctxFor(pool, ws), signal, budgetMs: SYNC_ROUND_MS, ...extra };
+      // Retry from the sync log (sync_log_retry, 221): just those people, out again.
+      const retry = Array.isArray(job.payload.ids) ? job.payload.ids.map(String).filter(isUuid) : [];
+      if (kind === "crm_sync_out" && retry.length) {
+        await runPull(o, id, retry);
+        return;
+      }
+      const r = await RUN[kind](o, id);
       if (r?.more) await enqueueJob(rpc, { workspaceId: job.workspace_id, kind, key: id, payload: { source_id: id }, maxAttempts: ATTEMPTS });
     } catch (e) {
       // A refused sign-in won't fix itself: the card shows Reconnect (source_ran saved the reason).

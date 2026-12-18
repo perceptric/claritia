@@ -7,6 +7,7 @@
 // /api/studio. Until 112 is applied, chats and brand CSS are kept in this browser. The app's sidebar stays as it was;
 // the Studio's three columns fit the room beside it.
 
+import { campaignLink, setCampaign, sfCampaigns } from "../../crmCampaign";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { logoOf, logosOf, type KitLite } from "./brandKit";
 import { styleCssById, styleOf } from "@/lib/studio/styleCss";
@@ -353,6 +354,9 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         must(await sb.rpc("form_destination_delete", { p_id: d.id }));
         return true;
       },
+      crmLink: (id) => campaignLink(sb, "form", id),
+      crmCampaigns: (source) => sfCampaigns(sessionRef.current, ws.id, source),
+      setCrmCampaign: (source, id, c) => setCampaign(sessionRef.current, ws.id, source, "form", id, c),
       followUps: async (id) => {
         const res = await sb.from("workflows").select("id, name, status").eq("workspace_id", ws.id).contains("draft", { trigger: { forms: [id] } }).order("created_at");
         return ((must(res) ?? []) as { id: string; name: string; status: string }[]).map((x) => ({ id: x.id, name: x.name, status: x.status }));

@@ -230,6 +230,78 @@ try {
     await page.waitForTimeout(SETTLE_MS);
     check((await mark.count()) === 1, "the person shows the Salesforce mark");
   });
+
+  // Hygiene (221 to 223): the API meter and daily cap, Fields, Log with Retry, Health, and Possible duplicates.
+  const twin = (await q(`insert into contacts (workspace_id, email, email_clean, first_name, last_name, phone, source) values ($1, 'ana.d@acme.io', 'ana.d@acme.io', 'Ana', 'Diaz', '+15550001111', 'salesforce') returning id`, [ws]))[0].id as string;
+  await q(`update contacts set phone = '+15550001111' where id = $1`, [person]);
+  const [lo, hi] = [person, twin].sort();
+  await q(`insert into contact_dupes (workspace_id, a, b, why) values ($1, $2, $3, 'phone')`, [ws, lo, hi]);
+  await q(`update sources set settings = settings || jsonb_build_object('api', jsonb_build_object('used', 4200, 'max', 15000, 'at', now())) where id = $1`, [source]);
+  await q(
+    `insert into sync_log (workspace_id, source_id, direction, object, local_id, external_id, action, fields, error, reason, before, after)
+     values ($1, $2, 'in', 'contact', $3, '00Q000000000001', 'update', '{title}', null, null, '{"title":"Sales"}', '{"title":"Head of sales"}'),
+            ($1, $2, 'out', 'contact', $3, '00Q000000000001', 'error', '{}', 'FIELD_CUSTOM_VALIDATION_EXCEPTION: Phone is required', 'validation', null, null)`,
+    [ws, source, person],
+  );
+  /** Opens one of the sheet's tabs. */
+  const tab = async (name: string) => {
+    await sheet();
+    await page.getByRole("tab", { name }).click();
+    await page.waitForTimeout(SETTLE_MS);
+  };
+
+  await everyView("sync-meter", "Salesforce", "apps", async () => {
+    await sheet();
+    check((await page.getByText("API calls today").count()) > 0, "the API meter shows");
+    check((await page.getByRole("button", { name: "Stop for the day at" }).count()) > 0, "the daily cap shows");
+  });
+
+  await everyView("sync-fields", "Salesforce", "apps", async () => {
+    await tab("Fields");
+    check((await page.getByText("Check these before your first sync").count()) === 0, "the first-sync line goes once a sync ran");
+    check((await page.getByRole("button", { name: "Job title rule" }).count()) === 1, "each field has its rule");
+    check((await page.getByRole("button", { name: "Email rule" }).count()) === 0, "Email is locked");
+  });
+  await open("Salesforce", "apps");
+  await tab("Fields");
+  await page.getByRole("button", { name: "Job title rule" }).click();
+  await page.getByRole("option", { name: "Claritia always" }).click();
+  await until(async () => (await q(`select settings->'fields'->>'title' t from sources where id = $1`, [source]))[0].t === "claritia", PAGE_WAIT_MS, "the rule saved");
+  check(true, "a field's rule saves");
+
+  await everyView("sync-log", "Salesforce", "apps", async () => {
+    await tab("Log");
+    check((await page.getByText("title: Sales → Head of sales").count()) > 0, "the log shows before and after");
+    check((await page.getByText("Salesforce rule").count()) > 0, "a failure says why in words");
+  });
+  await open("Salesforce", "apps");
+  await tab("Log");
+  await page.getByText("Failed", { exact: true }).click();
+  await page.waitForTimeout(SETTLE_MS);
+  check((await page.getByText("title: Sales → Head of sales").count()) === 0, "Failed shows only failures");
+  await page.getByRole("checkbox").first().click();
+  await page.getByRole("button", { name: /^Retry 1/ }).click();
+  await until(async () => (await q(`select 1 from jobs where workspace_id = $1 and kind = 'crm_sync_out' and payload ? 'ids'`, [ws])).length > 0, PAGE_WAIT_MS, "Retry queued");
+  check(true, "Retry sends the failed rows again");
+
+  await everyView("sync-health", "Salesforce", "apps", async () => {
+    await tab("Health");
+    check((await page.getByText("Possible duplicates").count()) > 0 && (await page.getByText("Failed in 7 days").count()) > 0, "Health shows its numbers");
+  });
+  await open("Salesforce", "apps");
+  await tab("Health");
+  await page.getByRole("button", { name: /Possible duplicates/ }).click();
+  await page.getByRole("button", { name: "Merge" }).first().waitFor({ timeout: PAGE_WAIT_MS });
+  check(page.url().endsWith("/emails/audiences/ready/duplicates"), "Possible duplicates opens its Audiences view");
+
+  await everyView("dupes", "Possible duplicates", "emails/audiences/ready/duplicates", async () => {
+    check((await page.getByText("Same phone").count()) > 0, "a pair says why it matched");
+  });
+  await open("Possible duplicates", "emails/audiences/ready/duplicates");
+  await page.getByRole("button", { name: "Merge" }).first().click();
+  await page.getByRole("dialog").getByRole("button", { name: "Merge" }).click();
+  await until(async () => (await q(`select 1 from contacts where id = $1 and merged_into is not null`, [hi])).length > 0, PAGE_WAIT_MS, "Merge done");
+  check(true, "Merge keeps one person");
 } catch (e) {
   check(false, `the run finished: ${(e as Error).message}`);
 } finally {
