@@ -27,6 +27,7 @@ import { textSend } from "./jobs/texts.ts";
 import { inviteSend, welcomeSend } from "./jobs/team.ts";
 import { ctxFor } from "./jobs/ctx.ts";
 import { appBackfill, appCheckout, movePage, sourceHook } from "./jobs/sources.ts";
+import { crmSync } from "./jobs/crmSync.ts";
 import { recheckDomains } from "./jobs/linkDomains.ts";
 import { recheckTracking } from "./jobs/trackingDomains.ts";
 import { domainMoves } from "./jobs/domainMoves.ts";
@@ -68,6 +69,10 @@ const handlers = {
   app_checkout: appCheckout(rpc),
   // Move from another tool: Mailchimp, Kit and beehiiv, a page a job (G7).
   move_page: movePage(pool, rpc),
+  // Two-way Salesforce sync (docs/salesforce-sync-plan.md, 220): read, write and activity, each its own kind.
+  crm_sync_in: crmSync("crm_sync_in", pool, rpc),
+  crm_sync_out: crmSync("crm_sync_out", pool, rpc),
+  crm_sync_activity: crmSync("crm_sync_activity", pool, rpc),
   deliver: deliver(pool, rpc),
   deliver_held: deliverHeld(pool, rpc),
   send: send(rpc, { sender, base: linkBase() }),
@@ -115,7 +120,7 @@ const stop = new AbortController();
 const worker = `intel-${hostname()}-${process.pid}`;
 // Bulk kinds that run long: one at a time per worker, so two of them never take both of the shared loops.
 // Tia's task runs wait on the app for minutes: two at a time per worker.
-const kindMax = { deliver_held: 1, contacts_import: 1, reader_export: 1, campaign_task_tia: 2 };
+const kindMax = { deliver_held: 1, contacts_import: 1, reader_export: 1, campaign_task_tia: 2, crm_sync_in: 2 };
 const reserved = Math.max(0, Math.min(Number(process.env.URGENT_LOOPS ?? 2), loops - 1));
 
 health({ ok: true, worker, kinds: Object.keys(handlers), loops, reserved });

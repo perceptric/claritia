@@ -3,7 +3,17 @@
 
 import type { ActivityItem } from "./types.ts";
 
-const LABEL: Record<string, string> = { "email.sent": "Email sent", "email.clicked": "Email clicked", "email.unsubscribed": "Unsubscribed", "form.submitted": "Form submitted" };
+const LABEL: Record<string, string> = {
+  "email.sent": "Email sent",
+  "email.opened": "Email opened",
+  "email.clicked": "Email clicked",
+  "email.unsubscribed": "Unsubscribed",
+  "form.submitted": "Form submitted",
+  "meeting.booked": "Meeting booked",
+  "meeting.rescheduled": "Meeting moved",
+  "meeting.canceled": "Meeting canceled",
+  "meeting.no_show": "No-show",
+};
 
 export function activityText(x: ActivityItem): { action: string; title: string; detail: string } {
   const action = LABEL[x.kind] ?? x.kind;
@@ -14,6 +24,12 @@ export function activityText(x: ActivityItem): { action: string; title: string; 
       .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : String(v)}`)
       .join("\n");
     return { action, title: String(x.data.form_name ?? "Form"), detail: detail.slice(0, 2000) };
+  }
+  if (x.kind.startsWith("meeting.")) {
+    const m = x.meeting;
+    const when = m ? `${m.start.replace("T", " ").replace("Z", " UTC")}` : "";
+    const detail = [when, m?.url ?? "", x.kind === "meeting.canceled" && m?.reason ? `Reason: ${m.reason}` : ""].filter(Boolean).join("\n");
+    return { action, title: m?.name ?? "Meeting", detail: detail.slice(0, 2000) };
   }
   const title = x.subject ?? "Email";
   if (x.kind === "email.clicked") return { action, title, detail: String(x.data.url ?? "").slice(0, 500) };

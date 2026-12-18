@@ -8,6 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { activityLine, shortDate, starsWord, type Activity } from "@/lib/emails/audienceWords";
 import { CalendarIcon, FileText, Link, ListIcon, MailOpen, Pencil, Upload, UserMinus, UserPlus } from "../../Icons";
+import { BrandLogo } from "../BrandLogo";
 import { Sheet } from "../Sheet";
 import { Avatar, Badge, Button, ErrorNote, Loading, must, useQuery } from "../ui";
 import { Stars, STATUS_LABEL, STATUS_TONE } from "./AudienceStats";
@@ -50,8 +51,14 @@ const activityIcon = (a: Activity) => {
 const count = (x: number) => x.toLocaleString("en-US");
 export const personKey = (ws: string, id: string) => `audience_person:${ws}:${id}`;
 
+/** Salesforce opens any record by its id from its sign-in address, whatever the org's own address is. */
+const SALESFORCE_RECORD = "https://login.salesforce.com/";
+const LOGO = 14;
+type CrmLink = { kind: string; external_id: string };
+
 export function PersonPanel({ sb, ws, id, name, onEdit, onClose }: { sb: SupabaseClient; ws: string; id: string; name: string; onEdit: () => void; onClose: () => void }) {
   const card = useQuery(personKey(ws, id), async () => must(await sb.rpc("audience_person", { p_ws: ws, p_contact: id })) as PersonCard, { staleMs: 0 });
+  const crm = useQuery(`contact_crm:${ws}:${id}`, async () => must(await sb.rpc("contact_crm_links", { p_contact: id })) as CrmLink[]);
   const p = card.data;
   const shown = (p && [p.first_name, p.last_name].filter(Boolean).join(" ")) || p?.email || name;
   const head = (
@@ -63,6 +70,18 @@ export function PersonPanel({ sb, ws, id, name, onEdit, onClose }: { sb: Supabas
           {STATUS_LABEL[p.status] ?? p.status}
         </Badge>
       ) : null}
+      {(crm.data ?? []).map((l) => (
+        <a
+          key={l.external_id}
+          href={`${SALESFORCE_RECORD}${encodeURIComponent(l.external_id)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 text-[12px] font-medium text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus"
+        >
+          <BrandLogo domain="salesforce.com" name="Salesforce" size={LOGO} />
+          Salesforce
+        </a>
+      ))}
     </div>
   );
   const actions = (

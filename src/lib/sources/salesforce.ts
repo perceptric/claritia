@@ -144,6 +144,7 @@ async function collection(ctx: Ctx, method: "POST" | "PATCH", records: Record<st
 function shaped(fields: Record<string, unknown>, o: PushOptions | undefined, existing: boolean): Record<string, unknown> {
   const out = { ...fields };
   if (o?.owner === "none" || (o?.owner === "keep" && existing)) delete out.OwnerId;
+  if (o?.keepStatus && existing) delete out.Status;
   if (o?.optIn) out.HasOptedOutOfEmail = false;
   return out;
 }
@@ -221,6 +222,7 @@ export const salesforce: Connector = {
     return d.records.map((r) => ({ id: r.Id, label: String(r.Name ?? r.Email ?? r.Id) }));
   },
   activity: tasks,
+  room: hasRoom,
   consent(r) {
     if (r.data.EmailBouncedReason) return "bounced";
     if (r.data.HasOptedOutOfEmail === true) return "unsubscribed";
@@ -233,39 +235,110 @@ export const salesforce: Connector = {
   },
 };
 
-// Activity: a completed Task on the Lead or Contact, 200 per call. Salesforce has no way to refuse a second copy, so
-// the caller claims each event first and never sends one twice.
-async function tasks(ctx: Ctx, items: ActivityItem[]): Promise<ActivityResult[]> {
-  const out: ActivityResult[] = [];
-  for (let i = 0; i < items.length; i += 200) {
-    const part = items.slice(i, i + 200);
+// Activity, 200 records a call. Email and form events are completed Tasks on the Lead or Contact. A booked meeting is
+// an Event at its time; a move changes that Event's time and a cancel or no-show marks its subject, when Claritia
+// made the Event (the meeting's earlier Event id comes with the item, 220). Salesforce has no way to refuse a second
+// copy, so the caller claims each event first and never sends one twice.
+const BATCH = 200;
+const SUBJECT_MAX = 255;
+const LOCATION_MAX = 255;
+const ERROR_MAX = 300;
+const MARK: Record<string, string> = { "meeting.canceled": "Canceled", "meeting.no_show": "No-show" };
+
+type Out = { item: ActivityItem; record: Record<string, unknown> };
+
+function taskOf(x: ActivityItem): Record<string, unknown> {
+  const t = activityText(x);
+  return {
+    attributes: { type: "Task" },
+    WhoId: x.external_id,
+    Subject: `${t.action}: ${t.title}`.slice(0, SUBJECT_MAX),
+    Description: t.detail || undefined,
+    Status: "Completed",
+    Priority: "Normal",
+    ActivityDate: x.at.slice(0, 10),
+    TaskSubtype: x.kind.startsWith("email.") ? "Email" : "Task",
+  };
+}
+
+function eventOf(x: ActivityItem): Record<string, unknown> {
+  const m = x.meeting!;
+  return {
+    attributes: { type: "Event" },
+    WhoId: x.external_id,
+    Subject: m.name.slice(0, SUBJECT_MAX),
+    StartDateTime: m.start,
+    EndDateTime: m.end,
+    Location: m.url ? m.url.slice(0, LOCATION_MAX) : undefined,
+    Description: "Booked in Claritia",
+  };
+}
+
+/** Which call each item goes out in: a new Event, a change to the meeting's Event, or a Task. */
+function sortActivity(items: ActivityItem[]): { create: Out[]; update: Out[] } {
+  const create: Out[] = [];
+  const update: Out[] = [];
+  items.forEach((x) => {
+    const m = x.meeting;
+    const known = m?.event_id ?? null;
+    if (m && x.kind === "meeting.booked") create.push({ item: x, record: eventOf(x) });
+    else if (m && x.kind === "meeting.rescheduled" && known) update.push({ item: x, record: { attributes: { type: "Event" }, id: known, StartDateTime: m.start, EndDateTime: m.end } });
+    else if (m && x.kind === "meeting.rescheduled") create.push({ item: x, record: eventOf(x) });
+    else if (m && known && MARK[x.kind]) update.push({ item: x, record: { attributes: { type: "Event" }, id: known, Subject: `${MARK[x.kind]}: ${m.name}`.slice(0, SUBJECT_MAX) } });
+    else create.push({ item: x, record: taskOf(x) });
+  });
+  return { create, update };
+}
+
+const chunked = <T,>(xs: T[]): T[][] => Array.from({ length: Math.ceil(xs.length / BATCH) }, (_, i) => xs.slice(i * BATCH, (i + 1) * BATCH));
+
+async function sendActivity(ctx: Ctx, method: "POST" | "PATCH", outs: Out[]): Promise<ActivityResult[]> {
+  const results: ActivityResult[] = [];
+  let failed: string | null = null;
+  await chunked(outs).reduce(async (prev, part) => {
+    await prev;
+    if (failed) {
+      part.forEach((o) => results.push({ id: o.item.id, status: "unknown", error: failed! }));
+      return;
+    }
     let res: SaveResult[];
     try {
-      res = await collection(
-        ctx,
-        "POST",
-        part.map((x) => {
-          const t = activityText(x);
-          return {
-            attributes: { type: "Task" },
-            WhoId: x.external_id,
-            Subject: `${t.action}: ${t.title}`.slice(0, 255),
-            Description: t.detail || undefined,
-            Status: "Completed",
-            Priority: "Normal",
-            ActivityDate: x.at.slice(0, 10),
-            TaskSubtype: x.kind.startsWith("email.") ? "Email" : "Task",
-          };
-        }),
-      );
+      res = await collection(ctx, method, part.map((o) => o.record));
     } catch (e) {
-      for (const x of items.slice(i)) out.push({ id: x.id, status: "unknown", error: String((e as Error).message).slice(0, 300) });
-      return out;
+      failed = String((e as Error).message).slice(0, ERROR_MAX);
+      part.forEach((o) => results.push({ id: o.item.id, status: "unknown", error: failed! }));
+      return;
     }
-    part.forEach((x, j) => {
+    part.forEach((o, j) => {
       const r = res[j];
-      out.push(r?.success && r.id ? { id: x.id, status: "sent", external_id: r.id } : { id: x.id, status: r ? "failed" : "unknown", error: r?.errors?.[0]?.message ?? "Salesforce didn't answer for this event." });
+      const id = r?.id ?? (method === "PATCH" ? (o.record.id as string) : undefined);
+      results.push(r?.success && id ? { id: o.item.id, status: "sent", external_id: id } : { id: o.item.id, status: r ? "failed" : "unknown", error: r?.errors?.[0]?.message ?? "Salesforce didn't answer for this event." });
     });
-  }
-  return out;
+  }, Promise.resolve());
+  return results;
+}
+
+async function tasks(ctx: Ctx, items: ActivityItem[]): Promise<ActivityResult[]> {
+  const { create, update } = sortActivity(items);
+  const made = await sendActivity(ctx, "POST", create);
+  const changed = await sendActivity(ctx, "PATCH", update);
+  const byId = new Map([...made, ...changed].map((r) => [r.id, r]));
+  return items.map((x) => byId.get(x.id) ?? { id: x.id, status: "unknown", error: "Salesforce didn't answer for this event." });
+}
+
+// API calls left today, read at most every 5 minutes per org. A sync round waits while fewer than a fifth are left,
+// so the customer's own tools keep working.
+const ROOM_MS = 5 * 60_000;
+const ROOM_SHARE = 0.2;
+const room = new Map<string, { at: number; ok: boolean }>();
+type Limits = { DailyApiRequests?: { Max?: number; Remaining?: number } };
+
+async function hasRoom(ctx: Ctx): Promise<boolean> {
+  const key = ctx.secret("instance_url");
+  const hit = room.get(key);
+  if (hit && Date.now() - hit.at < ROOM_MS) return hit.ok;
+  const d = (await ctx.api<Limits>(`${base(ctx)}/limits`)).DailyApiRequests;
+  const ok = !d?.Max || (d.Remaining ?? 0) > d.Max * ROOM_SHARE;
+  room.set(key, { at: Date.now(), ok });
+  return ok;
 }

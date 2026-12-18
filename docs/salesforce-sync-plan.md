@@ -77,6 +77,23 @@ Claritia writes what happened (forms, meetings, emails) onto the Salesforce reco
   scopes `api` and `refresh_token`. This has not been checked yet.
 - Customers on Salesforce Professional Edition may not have API access without an add-on (check).
 
+## What was built
+
+- Migration 220: job kinds `crm_sync_in`, `crm_sync_out`, `crm_sync_activity`; `crm_syncs` (Salesforce, active,
+  `settings.sync` on, Business plan); `sources_due` queues only those; `source_sync_now` refuses until Sync is on;
+  `activity_kinds` adds email opens and meetings; `activity_candidates` carries each meeting (type name, start, end,
+  link, status, the Event made before); `source_sync_state` for the sheet; `contact_crm_links` for the person panel.
+- `worker-intel/jobs/crmSync.ts`: the three handlers, skipped without an error when Sync is off or the plan dropped.
+- `src/lib/sources/run.ts` and `sync.ts`: the API-limit check before every round (`room`, stops under 20 percent
+  left), `SYNC_OPTIONS` (owner and lead status kept on records Salesforce has, new people as Leads), Into Claritia
+  never writes out.
+- `src/lib/sources/salesforce.ts`: a booked meeting is an Event; a move changes that Event's time; a cancel or a
+  no-show marks its subject. Other activity stays a completed Task.
+- Apps › Salesforce sheet: `src/components/app/views/SalesforceSync.tsx`. Audiences person panel: the Salesforce mark.
+- Checks: `tests/pg/salesforceSync.pg.ts` (8 tests on a real database with a fake Salesforce),
+  `scripts/salesforce-sync-check.ts` (browser, light and dark, 1440px and 1024px).
+- Sync starts off for every workspace, including ones already connected for form delivery.
+
 ## Later
 
 - Live changes through Change Data Capture (Pub/Sub API) in place of the 5 minute read.

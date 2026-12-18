@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { entryOf, type Entry } from "@/lib/sources/catalog";
 import { CATS, catOf, type Cat } from "@/lib/sources/appGroups";
 import { AppGroup, AppListPick, AppTile, SiteGuide } from "./AppPieces";
+import { SalesforceSync } from "./SalesforceSync";
 export { CATS };
 import { detailsOf, PAGE_TOOLS } from "@/lib/sources/details";
 import { AUTOMATION_APPS } from "@/lib/oauth/apps";
@@ -501,6 +502,8 @@ export function SourcesSettings({ sb, session, ws, role, onBilling, apps }: Pick
                 if (e.hook) void showHook({ id });
               }}
             />
+          ) : on && !lock && e.kind === "salesforce" ? (
+            <SalesforceSync sb={sb} sourceId={on.id} name={on.name} owner={owner} />
           ) : null
         }
         error={error}

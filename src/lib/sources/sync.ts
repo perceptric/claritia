@@ -21,6 +21,12 @@ export type Counts = { pulled: number; written: number; skipped: number; errors:
 type Link = { local_id: string; values: Record<string, unknown> | null; deleted: boolean; email_clean: string | null };
 type LogRow = { direction: "in" | "out"; object: string; local_id?: string | null; external_id?: string | null; action: string; fields?: string[]; error?: string };
 
+/**
+ * The scheduled sync's rules (docs/salesforce-sync-plan.md): owner and lead status stay as the CRM has them on
+ * records it holds, and new people go in as Leads.
+ */
+export const SYNC_OPTIONS: PushOptions = { owner: "keep", keepStatus: true, create: "Lead" };
+
 const zero = (): Counts => ({ pulled: 0, written: 0, skipped: 0, errors: 0 });
 const enabled = (d: Deps, o: ObjectKind) => (d.ctx.source.settings.objects?.[o] ?? (o === "companies" ? "off" : "in")) !== "off";
 
@@ -162,9 +168,9 @@ async function applyContacts(d: Deps, records: RawRecord[]): Promise<Counts> {
 
   // A value that lost to one set here (a person's edit beats the CRM by default) goes back out, so both sides end
   // equal; the contact itself didn't change, so the push cursor would never bring it up.
-  if (d.connector.push && (src.settings.objects?.contacts ?? "in") === "both") {
+  if (d.connector.push && (src.settings.objects?.contacts ?? "in") === "both" && src.settings.direction !== "in") {
     const linked = put.map((x) => x.local_id);
-    if (linked.length) await push(d, { ids: linked });
+    if (linked.length) await push(d, { ids: linked, options: SYNC_OPTIONS });
   }
 
   // Lists that came with their members.

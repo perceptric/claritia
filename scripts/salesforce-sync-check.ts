@@ -1,0 +1,228 @@
+// The two-way Salesforce sync (220, docs/salesforce-sync-plan.md), in a real browser against the whole app: the local
+// stack and `next dev`, signed in as one test user on Business with Salesforce connected. Apps › Salesforce shows Sync
+// off; turning it on shows the direction, Sync now and the last runs, and saves the settings. A person linked to a
+// Salesforce record shows the Salesforce mark in their panel. No page errors and nothing spilling out of its box, at
+// 1440px and 1024px, in light and dark.
+//   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/salesforce-sync-check.ts   (SHOTS=dir saves screenshots)
+
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import pg from "pg";
+import { seal } from "../src/lib/seal.ts";
+import pw from "playwright-core";
+
+const failures: string[] = [];
+const check = (ok: boolean, what: string) => {
+  if (!ok) failures.push(what);
+  console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
+};
+const POLL_MS = 500;
+const STACK_WAIT_MS = 240_000;
+const DEV_WAIT_MS = 300_000;
+const PAGE_WAIT_MS = 60_000;
+const SETTLE_MS = 3000;
+const OPEN_WIDTH = 1440;
+const FOLDED_WIDTH = 1024;
+const HEIGHT = 900;
+const SNIPPET = 40;
+const SHOWN_SPILLS = 3;
+const STACK_PORT_BASE = 54800;
+const APP_PORT_BASE = 3800;
+const PORT_SPREAD = 400;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** Runs `fn` on each item one after another (the browser does one thing at a time). */
+const inOrder = <T>(items: T[], fn: (item: T) => Promise<void>) =>
+  items.reduce(async (prev, item) => {
+    await prev;
+    await fn(item);
+  }, Promise.resolve());
+/** Whether `fn` finished, with a failed check naming `what` when it didn't. */
+const tried = async (fn: () => Promise<unknown>, what: string) => {
+  try {
+    await fn();
+    return true;
+  } catch (e) {
+    check(false, `${what}: ${(e as Error).message}`);
+    return false;
+  }
+};
+const until = async (fn: () => Promise<boolean>, ms: number, what: string): Promise<void> => {
+  const done = await (async () => {
+    try {
+      return await fn();
+    } catch {
+      return false;
+    }
+  })();
+  if (done) return;
+  if (ms <= 0) throw new Error(`Timed out: ${what}`);
+  await wait(POLL_MS);
+  return until(fn, ms - POLL_MS, what);
+};
+const SHOTS = process.env.SHOTS;
+const HOUR_MS = 3_600_000;
+const EVERY_MIN = 5;
+const SECRET = "sfsync-check-secrets-key-long-1234567890";
+
+const out = join(tmpdir(), `claritia-stack-${process.pid}.json`);
+const port = STACK_PORT_BASE + (process.pid % PORT_SPREAD);
+const appPort = APP_PORT_BASE + (process.pid % PORT_SPREAD);
+const kids: ChildProcess[] = [];
+const stop = () =>
+  kids.forEach((k) => {
+    try {
+      if (k.pid) process.kill(-k.pid, "SIGTERM");
+    } catch {}
+  });
+process.on("exit", stop);
+
+const stack = spawn(process.execPath, ["scripts/local-stack.mjs"], { env: { ...process.env, LOCAL_OUT: out, LOCAL_PORT: String(port), LOCAL_DB: `claritia_sfsync_${process.pid}`, PGOPTIONS: "-c client_min_messages=warning" }, stdio: ["ignore", "ignore", "inherit"], detached: true });
+kids.push(stack);
+await until(async () => existsSync(out), STACK_WAIT_MS, "the local stack");
+const st = JSON.parse(readFileSync(out, "utf8")) as { env: Record<string, string>; pg: string; session: object; storageKey: string; user: { id: string } };
+rmSync(out, { force: true });
+const base = `http://localhost:${appPort}`;
+/** Starts `next dev` and waits for it; a dev server that stops on its first try gets one more. */
+const startApp = async (tries = 0): Promise<void> => {
+  const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", String(appPort)], { env: { ...process.env, ...st.env, SECRETS_KEY: SECRET, APP_URL: base, NEXT_TELEMETRY_DISABLED: "1" }, stdio: ["ignore", "ignore", "ignore"], detached: true });
+  kids.push(app);
+  let exited = false;
+  app.on("exit", () => (exited = true));
+  try {
+    await until(async () => exited || (await fetch(`${base}/forms`)).ok, DEV_WAIT_MS, "next dev");
+  } catch (e) {
+    if (tries) throw e;
+  }
+  if (!exited) return;
+  if (tries) throw new Error("next dev stopped");
+  return startApp(tries + 1);
+};
+await startApp();
+
+const db = new pg.Client({ connectionString: st.pg });
+await db.connect();
+const q = async (sql: string, p: unknown[] = []) => (await db.query(sql, p)).rows;
+const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const page = await browser.newPage({ viewport: { width: OPEN_WIDTH, height: HEIGHT } });
+const errors: string[] = [];
+page.on("pageerror", (e) => errors.push(e.message));
+await page.goto(base);
+await page.evaluate(([k, v]) => localStorage.setItem(k, v), [st.storageKey, JSON.stringify(st.session)]);
+const shot = async (name: string) => (SHOTS ? void (await page.screenshot({ path: join(SHOTS, `${name}.png`) })) : undefined);
+/** No button or text runs past the right edge of its card. A box that scrolls sideways on its own is fine. */
+const spills = () =>
+  page.evaluate(() =>
+    [...document.querySelectorAll("main button, main a, main h1, main h2, main h3, main span, main label, aside button, aside span")]
+      .filter((el) => {
+        if (el.closest(".overflow-x-auto")) return false;
+        const r = el.getBoundingClientRect();
+        const box = el.closest("section, [class*=rounded]")?.getBoundingClientRect();
+        return r.width > 0 && box && r.right > box.right + 1;
+      })
+      .map((el) => (el.textContent ?? "").slice(0, SNIPPET)),
+  );
+const open = async (waitFor: string, path: string) => {
+  errors.length = 0;
+  await page.goto(`${base}/${path}`);
+  await page.getByText(waitFor).first().waitFor({ timeout: PAGE_WAIT_MS });
+  await page.waitForTimeout(SETTLE_MS);
+};
+const views = ["light", "dark"].flatMap((theme) => [OPEN_WIDTH, FOLDED_WIDTH].map((width) => ({ theme, width })));
+/** Opens a page at every width and theme, checks it, and saves a picture named `name`. */
+const everyView = (name: string, waitFor: string, path: string, also: () => Promise<void> = async () => {}) =>
+  inOrder(views, async ({ theme, width }) => {
+    await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
+    await page.setViewportSize({ width, height: HEIGHT });
+
+    const where = `${name} (${theme}, ${width}px)`;
+    if (!(await tried(() => open(waitFor, path), `${where} opens`))) return;
+    await also();
+    check(errors.length === 0, `${where} has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
+    const spilled = await spills();
+    check(spilled.length === 0, `${where} has nothing spilling${spilled.length ? `: ${spilled.slice(0, SHOWN_SPILLS).join(" | ")}` : ""}`);
+    await shot(`${name}-${theme}-${width}`);
+  });
+
+
+try {
+  await page.goto(`${base}/`);
+  await until(async () => (await q(`select 1 from workspace_members where user_id = $1`, [st.user.id])).length > 0, PAGE_WAIT_MS, "the workspace");
+  const ws = (await q(`select workspace_id from workspace_members where user_id = $1`, [st.user.id]))[0].workspace_id as string;
+  await q(`update workspaces set named = true, name = 'Acme' where id = $1`, [ws]);
+  await q(`insert into workspace_billing (workspace_id, plan) values ($1, 'business') on conflict (workspace_id) do update set plan = 'business'`, [ws]);
+  const creds = { type: "oauth", access: "tok", refresh: "ref", expiresAt: Date.now() + HOUR_MS, extra: { instance_url: "https://acme.my.salesforce.com" } };
+  const source = (
+    await q(`insert into sources (workspace_id, kind, name, account, settings, status) values ($1, 'salesforce', 'Salesforce', '00D000000000001', $2, 'active') returning id`, [
+      ws,
+      JSON.stringify({ objects: { contacts: "both", companies: "in", opportunities: "in" }, every_min: EVERY_MIN, push_new: "lifecycle", basis: "legitimate_interest" }),
+    ])
+  )[0].id as string;
+  await q(`insert into source_secrets (source_id, sealed) values ($1, $2)`, [source, seal(JSON.stringify(creds), SECRET)]);
+  const person = (await q(`insert into contacts (workspace_id, email, email_clean, first_name, last_name, source) values ($1, 'ana@acme.io', 'ana@acme.io', 'Ana', 'Diaz', 'salesforce') returning id`, [ws]))[0].id as string;
+  await q(`insert into source_links (workspace_id, source_id, object, local_id, external_id) values ($1, $2, 'contact', $3, '00Q000000000001')`, [ws, source, person]);
+  await q(
+    `insert into source_runs (workspace_id, source_id, object, direction, started_at, finished_at, pulled, written, skipped, errors, error)
+     values ($1, $2, 'contacts', 'in', now() - interval '6 minutes', now() - interval '6 minutes', 40, 38, 2, 0, null),
+            ($1, $2, 'contacts', 'out', now() - interval '6 minutes', now() - interval '6 minutes', 0, 12, 0, 1, null),
+            ($1, $2, 'activity', 'out', now() - interval '5 minutes', now() - interval '5 minutes', 9, 9, 0, 0, null)`,
+    [ws, source],
+  );
+  await q(`update sources set last_run_at = now() - interval '5 minutes' where id = $1`, [source]);
+
+  /** Opens Salesforce's sheet from Apps › Connected. */
+  const sheet = async () => {
+    await page.getByRole("button", { name: "About Salesforce" }).first().click();
+    await page.getByRole("switch", { name: "Sync people" }).waitFor({ timeout: PAGE_WAIT_MS });
+    await page.waitForTimeout(SETTLE_MS);
+  };
+
+  // Sync off: the switch, nothing else.
+  await everyView("sync-off", "Salesforce", "apps", async () => {
+    await sheet();
+    check((await page.getByRole("switch", { name: "Sync people" }).getAttribute("aria-checked")) === "false", "Sync starts off");
+    check((await page.getByText("Into Salesforce").count()) === 0, "the direction shows only once Sync is on");
+  });
+
+  // Turned on: the settings are saved, and the direction, Sync now and the runs show.
+  await open("Salesforce", "apps");
+  await sheet();
+  await page.getByRole("switch", { name: "Sync people" }).click();
+  await until(async () => (await q(`select settings->>'sync' s from sources where id = $1`, [source]))[0].s === "true", PAGE_WAIT_MS, "Sync saved");
+  const saved = (await q(`select settings from sources where id = $1`, [source]))[0].settings as { direction: string; push_new: string; objects: Record<string, string> };
+  check(saved.direction === "both" && saved.push_new === "all" && saved.objects.opportunities === "off" && saved.objects.contacts === "both", "turning Sync on saves both ways, new people out, no deals");
+  await page.getByText("Into Salesforce").waitFor({ timeout: PAGE_WAIT_MS });
+  check((await page.getByText("People in").count()) > 0 && (await page.getByText("Activity out").count()) > 0, "the last runs show");
+  check((await page.getByText("1 linked").count()) > 0, "the linked count shows");
+  await page.getByRole("button", { name: "Sync now" }).click();
+  await until(async () => (await q(`select 1 from jobs where workspace_id = $1 and kind = 'crm_sync_in'`, [ws])).length > 0, PAGE_WAIT_MS, "Sync now queued a run");
+  check(true, "Sync now queues a run");
+  await page.getByText("Into Claritia").click();
+  await until(async () => (await q(`select settings->>'direction' d from sources where id = $1`, [source]))[0].d === "in", PAGE_WAIT_MS, "the direction saved");
+  check(await tried(() => until(async () => (await page.getByText("Activity in Salesforce").count()) === 0, PAGE_WAIT_MS, "activity hidden"), "Into Claritia hides activity"), "Into Claritia hides activity");
+  await page.getByText("Both ways").click();
+  await until(async () => (await q(`select settings->>'direction' d from sources where id = $1`, [source]))[0].d === "both", PAGE_WAIT_MS, "the direction saved back");
+
+  await everyView("sync-on", "Salesforce", "apps", async () => {
+    await sheet();
+    check((await page.getByText("Both ways").count()) > 0, "the sheet shows the direction");
+  });
+
+  // The person's panel shows the Salesforce mark, linking to the record.
+  await everyView("person", "ana@acme.io", "emails/audiences/everyone", async () => {
+    await page.getByText("ana@acme.io").first().click();
+    const mark = page.locator("a[href='https://login.salesforce.com/00Q000000000001']");
+    await mark.waitFor({ timeout: PAGE_WAIT_MS });
+    await page.waitForTimeout(SETTLE_MS);
+    check((await mark.count()) === 1, "the person shows the Salesforce mark");
+  });
+} catch (e) {
+  check(false, `the run finished: ${(e as Error).message}`);
+} finally {
+  await browser.close();
+  await db.end();
+  stop();
+}
+console.log(failures.length ? `\n${failures.length} failed` : "\nall passed");
+process.exit(failures.length ? 1 : 0);

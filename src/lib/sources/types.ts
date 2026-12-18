@@ -61,6 +61,8 @@ export type PushOptions = {
   autoAssign?: boolean;
   create?: "Lead" | "Contact";
   optIn?: boolean;
+  /** Leave the lead status out of changes to records the CRM has: the scheduled sync takes it from the CRM (220). */
+  keepStatus?: boolean;
   /**
    * Email tools (docs/integrations-plan.md step 1): the list, audience, form or group the person joins, its tags, and
    * whether they may get marketing email (they ticked the consent box, or the destination adds everyone).
@@ -106,10 +108,16 @@ export type Settings = {
   follow_deletes?: boolean;
   /** Two-way CRMs: write email and form activity to the CRM (on unless false). */
   activity?: boolean;
+  /** Salesforce: the scheduled two-way sync is on (220). Off until the owner turns it on. */
+  sync?: boolean;
+  /** Salesforce: which way people move. both (default), in (into Claritia) or out (into Salesforce). */
+  direction?: "both" | "in" | "out";
 };
 
 /** A contact event a CRM hears about (supabase/migrations/040_sync.sql activity_candidates). */
-export type ActivityItem = { id: string; kind: string; at: string; contact_id: string; external_id: string; data: Record<string, unknown>; subject: string | null };
+/** A meeting an activity event is about (220): its type's name, start and end in UTC, its link and status. */
+export type ActivityMeeting = { name: string; start: string; end: string; url: string | null; status: string; reason: string | null; event_id: string | null };
+export type ActivityItem = { id: string; kind: string; at: string; contact_id: string; external_id: string; data: Record<string, unknown>; subject: string | null; meeting?: ActivityMeeting | null };
 /** sent: the CRM has it. failed: the CRM said no. unknown: no clear answer, so it isn't sent again. */
 export type ActivityResult = { id: string; status: "sent" | "failed" | "unknown"; external_id?: string; error?: string };
 
@@ -198,6 +206,8 @@ export type Connector = {
   similar?(ctx: Ctx, p: { first: string; last: string; domain: string }): Promise<Similar[]>;
   /** Write email and form activity to the CRM, one result per item. */
   activity?(ctx: Ctx, items: ActivityItem[]): Promise<ActivityResult[]>;
+  /** Whether the account has API calls left today for a sync round (Salesforce's daily limit); a scheduled sync waits when it doesn't. */
+  room?(ctx: Ctx): Promise<boolean>;
   /** The CRM's users who can own a contact, for routing rules. */
   owners?(ctx: Ctx): Promise<{ id: string; label: string }[]>;
   /** The tool's columns a push can set, when it takes fewer than it sends us. */

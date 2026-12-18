@@ -8,8 +8,8 @@ import { makeCtx } from "./ctx.ts";
 import { isMoveKind, MOVERS, type Found } from "./moves.ts";
 import type { SavedMapping } from "./map.ts";
 import { connectorFor } from "./registry.ts";
-import { applyHooks, pull, push, pushActivity, type Counts, type Deps } from "./sync.ts";
-import { AuthError, type Creds, type HookEvent, type SourceRow } from "./types.ts";
+import { applyHooks, pull, push, pushActivity, SYNC_OPTIONS, type Counts, type Deps } from "./sync.ts";
+import { AuthError, RateLimited, type Creds, type HookEvent, type SourceRow } from "./types.ts";
 
 export type RunOpts = {
   rpc: Rpc;
@@ -51,15 +51,23 @@ async function finish(o: RunOpts, d: Deps, object: string, direction: "in" | "ou
   await call(o.rpc, "source_run_log", { p_id: d.ctx.source.id, p_object: object, p_direction: direction, p_started: started.toISOString(), p_counts: counts, p_error: error });
 }
 
+const WAIT_FOR_ROOM_S = 3600;
+
+/** A sync round waits while the account is short of API calls for today. */
+async function needRoom(d: Deps) {
+  if (d.connector.room && !(await d.connector.room(d.ctx))) throw new RateLimited("Salesforce is near its daily API limit. The sync waits and tries again.", WAIT_FOR_ROOM_S);
+}
+
 /** A scheduled pull, then a push for two-way sources. Returns whether there's more to read. */
 export async function runPull(o: RunOpts, sourceId: string, retryIds?: string[]): Promise<{ more: boolean } | null> {
   const d = await deps(o, sourceId);
   if (!d) return null;
   if (d.ctx.source.status === "paused") return { more: false };
+  await needRoom(d);
   const started = new Date();
   try {
     if (retryIds?.length) {
-      const c = await push(d, { ids: retryIds });
+      const c = await push(d, { ids: retryIds, options: SYNC_OPTIONS });
       await finish(o, d, "contacts", "out", started, c, null);
       return { more: false };
     }
@@ -67,7 +75,8 @@ export async function runPull(o: RunOpts, sourceId: string, retryIds?: string[])
     for (const [object, c] of Object.entries(r.counts)) if (c.pulled || c.written || c.errors) await finish(o, d, object, "in", started, c, null);
     // The push gets what's left of the round, so a pull and a push together stay within one budget.
     const left = o.budgetMs === undefined ? undefined : Math.max(1_000, o.budgetMs - (Date.now() - started.getTime()));
-    const p = await push(d, { budgetMs: left });
+    const out = (d.ctx.source.settings.direction ?? "both") !== "in";
+    const p = out ? await push(d, { budgetMs: left, options: SYNC_OPTIONS }) : { written: 0, errors: 0, more: false };
     if (p.written || p.errors) await finish(o, d, "contacts", "out", started, p, null);
     if (!r.more && !p.more) await call(o.rpc, "source_ran", { p_id: sourceId, p_error: null });
     return { more: r.more || p.more };
@@ -85,8 +94,9 @@ export async function runPull(o: RunOpts, sourceId: string, retryIds?: string[])
 export async function runPush(o: RunOpts, sourceId: string): Promise<{ more: boolean } | null> {
   const d = await deps(o, sourceId);
   if (!d || d.ctx.source.status !== "active") return null;
+  await needRoom(d);
   const started = new Date();
-  const p = await push(d, { budgetMs: o.budgetMs });
+  const p = await push(d, { budgetMs: o.budgetMs, options: SYNC_OPTIONS });
   if (p.written || p.errors) await finish(o, d, "contacts", "out", started, p, null);
   return { more: p.more };
 }
@@ -95,6 +105,7 @@ export async function runPush(o: RunOpts, sourceId: string): Promise<{ more: boo
 export async function runActivity(o: RunOpts, sourceId: string): Promise<{ more: boolean } | null> {
   const d = await deps(o, sourceId);
   if (!d || d.ctx.source.status !== "active") return null;
+  await needRoom(d);
   const started = new Date();
   const a = await pushActivity(d, { budgetMs: o.budgetMs });
   if (a.written || a.errors) await finish(o, d, "activity", "out", started, a, null);
