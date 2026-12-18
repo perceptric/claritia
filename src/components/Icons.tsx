@@ -34,6 +34,12 @@ export const ChevronsUpDown = (p: P) => (
   </Svg>
 );
 
+export const ChevronLeft = (p: P) => (
+  <Svg {...p}>
+    <path d="m15 18-6-6 6-6" />
+  </Svg>
+);
+
 export const ChevronRight = (p: P) => (
   <Svg {...p}>
     <path d="m9 18 6-6-6-6" />

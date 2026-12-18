@@ -173,6 +173,11 @@ try {
     // Meetings with Show.
     await open("/scheduling/upcoming");
     check(await page.getByRole("button", { name: "Show" }).isVisible(), tag("Meetings has a Show dropdown"));
+    check(await page.getByRole("button", { name: "Next week" }).isVisible(), tag("Meetings opens on the calendar"));
+    check(!(await page.getByPlaceholder("Ask Tia anything").count()), tag("no Ask Tia box at the foot of the page"));
+    await page.getByRole("button", { name: "Next week" }).click();
+    check(await page.getByRole("button", { name: "Today" }).isVisible(), tag("Next week moves the calendar and shows Today"));
+    await page.getByRole("button", { name: "Today" }).click();
     check(!(await spills()).length, tag("Meetings: nothing spills"));
     await shot(`meetings-${theme}`);
 

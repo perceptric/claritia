@@ -1,6 +1,6 @@
 "use client";
 
-// Ask Tia (docs/audienceful-gaps-plan.md G10): a pill at the foot of every page opens a panel on the right that keeps
+// Ask Tia (docs/audienceful-gaps-plan.md G10): ⌘K's Ask Tia (or a page's Ask Tia button) opens a panel on the right that keeps
 // the page in view. Tia answers questions about the account and does work with the MCP server's tools; a send,
 // schedule or publish shows a Confirm card first (src/lib/agent/agent.ts). The page's place goes with each question.
 // ⌘K's "Ask Tia" opens it too. The same chat fills the Chat page (ChatView, docs/conversion-layout-plan.md Part 2):
@@ -11,7 +11,6 @@ import { CHAT_MODEL, TIA_MODELS, tiaModelOf, type TiaModel } from "@/lib/ai/chat
 import { ArrowUp, Mic, Paperclip, X } from "../Icons";
 import { AiAvatar, ClaudeLogo } from "./Ai";
 import { Select } from "./Select";
-import { useTiaRoom } from "./tiaRoom";
 import { Button, ErrorNote, errorText, getJson, IconButton, postJson, type ViewProps } from "./ui";
 
 /** What Tia made or changed in a reply, as a link (docs/tia-campaigns-plan.md). */
@@ -22,8 +21,6 @@ type Chat = { id: string; title: string; messages: Msg[]; pending: { token: stri
 export const ASK_TIA_EVENT = "claritia:ask-tia";
 const IDEAS = ["How did my last email do?", "Which forms got the most fills this month?", "Draft a welcome email for new customers"];
 
-/** Pages with their own Tia bar (Form Studio, the email canvas) keep theirs; the pill stays out of the way there. */
-export const hidesPill = (route: string, id: string) => route === "chat" || route === "campaigns" || route === "social" || (route === "forms" && !!id && id !== "templates") || (route === "emails" && id.startsWith("campaigns/")) || (route === "pages" && !!id);
 
 export type TiaChat = ReturnType<typeof useTiaChat>;
 
@@ -357,13 +354,8 @@ export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm", p
 
 export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "session" | "ws"> & { route: string; id: string; title: string }) {
   const [open, setOpen] = useState(false);
-  // The saved chat loads once the box is used, so a question from the box goes on in the same chat.
-  const [warm, setWarm] = useState(false);
-  const t = useTiaChat({ session, ws, on: open || warm, page: { route, id, title } });
+  const t = useTiaChat({ session, ws, on: open, page: { route, id, title } });
   const input = useRef<HTMLTextAreaElement>(null);
-  const dockBox = useRef<HTMLDivElement>(null);
-  const docked = !open && !hidesPill(route, id);
-  useTiaRoom(dockBox, docked);
 
   const { setText } = t;
   useEffect(() => {
@@ -380,25 +372,8 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
     if (open) input.current?.focus();
   }, [open]);
 
-  if (!open) {
-    if (!docked) return null;
-    // Sending from the box opens the panel with the answer.
-    const fromBox: TiaChat = {
-      ...t,
-      ask: async (words: string) => {
-        if (!words.trim()) return;
-        setOpen(true);
-        await t.ask(words);
-      },
-    };
-    return (
-      <div ref={dockBox} className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:px-4 md:pb-4">
-        <div className="anim-rise-sm pointer-events-auto w-full max-w-[680px]" onFocus={() => setWarm(true)}>
-          <TiaInput t={fromBox} rows={1} placeholder="Ask Tia anything" className="shadow-float" />
-        </div>
-      </div>
-    );
-  }
+  // No box at the foot of the page: the panel opens only from ⌘K's Ask Tia or a page's own Ask Tia button.
+  if (!open) return null;
 
   return (
     <aside

@@ -11,7 +11,7 @@ import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import type { MeetingStatus } from "@/lib/meetings/types";
 import { toCsv } from "@/lib/contacts/csv";
 import { bookingOrigin, bookingUrl } from "@/lib/meetings/handles";
-import { Download, Link as LinkIcon, Plus, Search, Video, X } from "../../Icons";
+import { ChevronLeft, ChevronRight, Download, Link as LinkIcon, Plus, Search, Video, X } from "../../Icons";
 import { DatePick, isoDay } from "../DatePick";
 import { MoreMenu } from "../StatCards";
 import { toast } from "../Toaster";
@@ -62,9 +62,9 @@ const EMPTY_WORDS: Record<Tab, string> = { upcoming: "No meetings coming up", pa
 const viewKey = (ws: string) => `claritia:upcoming-view:${ws}`;
 const readView = (ws: string): View => {
   try {
-    return localStorage.getItem(viewKey(ws)) === "week" ? "week" : "list";
+    return localStorage.getItem(viewKey(ws)) === "list" ? "list" : "week";
   } catch {
-    return "list";
+    return "week";
   }
 };
 
@@ -88,11 +88,11 @@ function dayTitle(d: Date, now: number): string {
 const clock = (t: string) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 const lengthOf = (m: Pick<Meeting, "start_at" | "end_at">) => minutesText(Math.round((Date.parse(m.end_at) - Date.parse(m.start_at)) / MINUTE));
 
-/** The span a tab reads: the whole week in the Week view, else the tab's own days. */
-function spanOf(view: View, tab: Tab, now: number, day: string): { from: number; to: number } {
+/** The span a tab reads: the whole week in the calendar (moved `shift` weeks), else the tab's own days. */
+function spanOf(view: View, tab: Tab, now: number, day: string, shift: number): { from: number; to: number } {
   if (view === "week") {
-    let anchor = now;
-    if (tab === "day") anchor = presetSpan("day", now, day).from;
+    let anchor = now + shift * WEEK_DAYS * DAY;
+    if (tab === "day") anchor = presetSpan("day", now, day).from + shift * WEEK_DAYS * DAY;
     if (tab === "past") anchor = now - WEEK_DAYS * DAY;
     const mon = mondayOf(anchor);
     return { from: mon.getTime(), to: new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + WEEK_DAYS).getTime() };
@@ -131,7 +131,7 @@ export function UpcomingPage(props: ViewProps) {
   const [query, setQuery] = useState("");
   // Filters: host ("" is you), type, status, source, and "claritia" for booked in Claritia only.
   const [f, setF] = useState<Record<string, string>>({});
-  const [view, setViewRaw] = useState<View>(() => (typeof window === "undefined" ? "list" : readView(ws.id)));
+  const [view, setViewRaw] = useState<View>(() => (typeof window === "undefined" ? "week" : readView(ws.id)));
   const setView = (v: View) => {
     setViewRaw(v);
     try {
@@ -152,7 +152,10 @@ export function UpcomingPage(props: ViewProps) {
     const to = new Date(Date.now() + AHEAD_DAYS * DAY).toISOString();
     return (must(await sb.from("meetings").select(`${MEETING_COLUMNS}, location`).eq("workspace_id", ws.id).gte("end_at", from).lt("start_at", to).order("start_at").limit(WIDE_LIMIT)) ?? []) as unknown as Row[];
   });
-  const span = useMemo(() => spanOf(view, tab, now, day), [view, tab, day, now]);
+  // Weeks moved from the tab's own week in the calendar; a new tab or day starts over.
+  const [shift, setShift] = useState(0);
+  useEffect(() => setShift(0), [tab, day]);
+  const span = useMemo(() => spanOf(view, tab, now, day, shift), [view, tab, day, now, shift]);
   const own = view === "week" || tab === "day";
   const spanKey = `${new Date(span.from).toDateString()}-${new Date(span.to).toDateString()}`;
   const narrow = useQuery(own ? `meetings:${ws.id}:span:${spanKey}` : null, async () =>
@@ -369,6 +372,7 @@ export function UpcomingPage(props: ViewProps) {
               ...(tab === "day" ? [{ value: "day" as Tab, label: new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }) }] : []),
             ]}
           />
+          {view === "week" ? <WeekNav from={span.from} to={span.to} shifted={shift !== 0} onShift={(n) => setShift((x) => (n ? x + n : 0))} /> : null}
           <DatePick label="Pick a day" value={day} on={tab === "day"} onChange={(d) => (setDay(d), setTab("day"))} />
           <span className="flex-1" />
           <label className="relative flex w-full items-center sm:w-60">
@@ -391,8 +395,8 @@ export function UpcomingPage(props: ViewProps) {
             label="View"
             value={view}
             options={[
+              { value: "week", label: "Calendar" },
               { value: "list", label: "List" },
-              { value: "week", label: "Week" },
             ]}
             onChange={setView}
           />
@@ -543,6 +547,30 @@ const MeetingRow = memo(function MeetingRow({
     </div>
   );
 });
+
+/** Back and on a week in the calendar, with the week's dates and Today when moved off it. */
+function WeekNav({ from, to, shifted, onShift }: { from: number; to: number; shifted: boolean; onShift: (n: number) => void }) {
+  const last = new Date(to - DAY);
+  const first = new Date(from);
+  const sameMonth = first.getMonth() === last.getMonth();
+  const words = `${first.toLocaleDateString("en-US", { month: "short", day: "numeric" })} to ${last.toLocaleDateString("en-US", sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" })}`;
+  return (
+    <span className="flex min-w-0 items-center gap-1">
+      <IconButton label="Last week" onClick={() => onShift(-1)}>
+        <ChevronLeft size={15} />
+      </IconButton>
+      <IconButton label="Next week" onClick={() => onShift(1)}>
+        <ChevronRight size={15} />
+      </IconButton>
+      <span className="px-1 text-[13px] font-medium text-ink tabular-nums">{words}</span>
+      {shifted ? (
+        <Button variant="ghost" size="sm" icon={false} onClick={() => onShift(0)}>
+          Today
+        </Button>
+      ) : null}
+    </span>
+  );
+}
 
 /** "9 AM" for an hour of the day. */
 const hourLabel = (h: number) => new Date(new Date().setHours(h, 0, 0, 0)).toLocaleTimeString("en-US", { hour: "numeric" });
