@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Campaign demo: January Webinar</title>
+<style>
+  :root {
+    --ink: #111111; --body: #3a3a3a; --muted: #6b6b6b; --faint: #9a9a9a;
+    --line: #ececec; --line-strong: #dcdcdc; --hover: #f5f5f4; --well: #f7f7f6; --paper: #ffffff;
+    --brand: #111111; --on-brand: #ffffff;
+    --hue: #e0457b; --hue-wash: #fdeef3;
+    --green: #16a34a; --green-wash: #e9f8ef; --amber: #b45309; --amber-wash: #fdf3e4;
+    --blue: #2563eb; --blue-wash: #eaf1fe; --rose: #dc2626; --rose-wash: #fdeeee; --violet: #6d4aff; --violet-wash: #f1edff;
+    --ring: 0 0 0 1px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--paper); }
+  button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; }
+  .app { display: grid; grid-template-columns: 232px minmax(0,1fr) 340px; height: 100vh; }
+  svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  /* sidebar */
+  .side { border-right: 1px solid var(--line); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; overflow: auto; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; padding: 2px 8px 12px; }
+  .mark { width: 22px; height: 22px; border-radius: 6px; background: #22a55a; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 4px; }
+  .mark i { background: rgba(255,255,255,.55); border-radius: 1px; } .mark i:nth-child(5) { background: #fff; }
+  .nav { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; color: var(--body); }
+  .nav:hover { background: var(--hover); }
+  .nav.on { background: var(--brand); color: var(--on-brand); }
+  .tile { width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; background: var(--hover); }
+  .nav.on .tile { background: rgba(255,255,255,.15); }
+  .group { font-size: 12px; color: var(--faint); padding: 12px 8px 4px; }
+  .subnav { padding-left: 22px; }
+  .pages { margin-top: 4px; padding-left: 14px; border-left: 1px solid var(--line); margin-left: 18px; display: flex; flex-direction: column; gap: 1px; }
+  .pages .nav { padding: 4px 8px; font-size: 12.5px; }
+
+  /* main */
+  main { overflow: auto; min-width: 0; }
+  .top { height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--paper); z-index: 5; flex-wrap: wrap; }
+  .crumb { display: flex; align-items: center; gap: 6px; color: var(--muted); min-width: 0; flex-wrap: wrap; }
+  .crumb b { color: var(--ink); font-weight: 500; }
+  .top .sp { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px; box-shadow: var(--ring); background: var(--paper); font-weight: 500; }
+  .btn:hover { background: var(--hover); }
+  .btn.primary { background: var(--brand); color: var(--on-brand); box-shadow: none; }
+  .btn.ghost { box-shadow: none; color: var(--muted); font-weight: 400; }
+  .avatars { display: flex; } .av { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 10.5px; font-weight: 600; color: #fff; margin-left: -5px; box-shadow: 0 0 0 2px var(--paper); }
+  .av.tia { background: var(--violet-wash); color: var(--violet); }
+
+  .page { max-width: 900px; margin: 0 auto; padding: 36px 48px 80px; }
+  .cover { height: 4px; border-radius: 2px; background: var(--hue); opacity: .85; margin-bottom: 28px; width: 64px; }
+  .icon { width: 44px; height: 44px; border-radius: 10px; background: var(--hue-wash); color: var(--hue); display: grid; place-items: center; }
+  .icon svg { width: 22px; height: 22px; }
+  h1 { font-size: 32px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 650; margin: 14px 0 4px; outline: none; border-radius: 4px; }
+  h1:hover { background: var(--hover); }
+  .made { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--violet); background: var(--violet-wash); padding: 1px 7px; border-radius: 6px; font-weight: 500; }
+
+  .props { margin: 18px 0 8px; display: grid; grid-template-columns: 150px minmax(0,1fr); row-gap: 2px; }
+  .pk { display: flex; align-items: center; gap: 7px; color: var(--muted); padding: 5px 6px; min-height: 32px; }
+  .pv { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 6px; min-height: 32px; flex-wrap: wrap; min-width: 0; }
+  .pv:hover { background: var(--hover); cursor: pointer; }
+  .tag { display: inline-flex; align-items: center; gap: 5px; height: 21px; padding: 0 7px; border-radius: 6px; font-size: 12px; font-weight: 500; background: var(--hover); color: var(--body); white-space: nowrap; }
+  .tag .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .t-amber { background: var(--amber-wash); color: var(--amber); } .t-green { background: var(--green-wash); color: var(--green); }
+  .t-blue { background: var(--blue-wash); color: var(--blue); } .t-rose { background: var(--rose-wash); color: var(--rose); }
+  .t-violet { background: var(--violet-wash); color: var(--violet); } .t-gray { background: var(--hover); color: var(--muted); }
+  .bar { height: 5px; width: 140px; background: var(--line); border-radius: 3px; overflow: hidden; } .bar i { display: block; height: 100%; width: 14%; background: var(--ink); }
+  .addprop { color: var(--faint); padding: 5px 6px; display: flex; gap: 7px; align-items: center; }
+  .person { display: inline-flex; align-items: center; gap: 6px; } .person .av { margin: 0; box-shadow: none; width: 20px; height: 20px; }
+
+  .needs { margin: 22px 0 6px; border-radius: 12px; box-shadow: var(--ring); overflow: hidden; }
+  .needs-h { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-weight: 600; border-bottom: 1px solid var(--line); background: var(--well); flex-wrap: wrap; }
+  .needs-h span { color: var(--faint); font-weight: 400; }
+  .need { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .need:first-of-type { border-top: 0; }
+  .need .what { flex: 1; min-width: 200px; } .need .what small { display: block; color: var(--muted); font-size: 12px; }
+  .need .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .doc { margin-top: 28px; font-size: 14px; color: var(--body); line-height: 1.65; }
+  .doc h2 { font-size: 20px; color: var(--ink); margin: 26px 0 6px; font-weight: 620; letter-spacing: -0.01em; }
+  .doc h3 { font-size: 15px; color: var(--ink); margin: 18px 0 4px; font-weight: 600; }
+  .doc p { margin: 4px 0; }
+  .blk { position: relative; border-radius: 4px; padding: 1px 0; }
+  .blk .grip { position: absolute; left: -44px; top: 3px; display: none; gap: 2px; color: var(--faint); }
+  .blk:hover .grip { display: flex; }
+  .grip button { width: 20px; height: 20px; border-radius: 4px; display: grid; place-items: center; } .grip button:hover { background: var(--hover); }
+  .todo { display: flex; gap: 8px; align-items: flex-start; padding: 2px 0; }
+  .cb { width: 16px; height: 16px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--line-strong); margin-top: 4px; flex-shrink: 0; display: grid; place-items: center; }
+  .cb.on { background: var(--brand); box-shadow: none; color: #fff; } .cb svg { width: 11px; height: 11px; stroke-width: 2.5; }
+  .todo.done span { color: var(--faint); text-decoration: line-through; }
+  .callout { display: flex; gap: 10px; background: var(--well); border-radius: 8px; padding: 12px 14px; margin: 10px 0; }
+  .callout svg { color: var(--violet); margin-top: 4px; }
+  .embed { display: flex; align-items: center; gap: 10px; border-radius: 8px; box-shadow: var(--ring); padding: 10px 12px; margin: 8px 0; flex-wrap: wrap; }
+  .embed .k { width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center; }
+  .embed div { flex: 1; min-width: 160px; } .embed small { display: block; color: var(--muted); font-size: 12px; }
+  .slash { position: relative; color: var(--faint); }
+  .menu { position: relative; margin-top: 6px; width: 250px; background: var(--paper); border-radius: 10px; box-shadow: 0 0 0 1px rgba(0,0,0,.07), 0 12px 32px rgba(0,0,0,.12); padding: 6px; z-index: 3; color: var(--ink); font-size: 13px; }
+  .menu .g { font-size: 11.5px; color: var(--faint); padding: 6px 8px 3px; }
+  .menu .r { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 6px; }
+  .menu .r.on { background: var(--hover); }
+  .menu .r .k { width: 24px; height: 24px; border-radius: 6px; box-shadow: var(--ring); display: grid; place-items: center; color: var(--muted); }
+
+  .tabs { display: flex; gap: 2px; margin: 40px 0 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tab { padding: 8px 10px; color: var(--muted); display: flex; align-items: center; gap: 6px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.on { color: var(--ink); border-color: var(--ink); font-weight: 500; }
+  .tab span { color: var(--faint); font-size: 12px; }
+  .views { display: flex; align-items: center; gap: 6px; padding: 10px 0; flex-wrap: wrap; }
+  .vt { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 9px; border-radius: 6px; color: var(--muted); }
+  .vt.on { background: var(--hover); color: var(--ink); font-weight: 500; }
+  .views .sp { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 6px; color: var(--muted); }
+  .chip:hover { background: var(--hover); }
+  .chip.set { color: var(--blue); background: var(--blue-wash); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-weight: 400; font-size: 12px; color: var(--muted); padding: 7px 10px; border-bottom: 1.5px solid var(--line-strong); white-space: nowrap; }
+  th svg { vertical-align: -2px; margin-right: 4px; color: var(--faint); }
+  td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:hover td { background: var(--well); }
+  td.title { font-weight: 500; } td.title .sub { color: var(--faint); font-weight: 400; font-size: 12px; margin-left: 6px; }
+  .newrow td { color: var(--faint); border-bottom: 0; }
+
+  .board { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 12px; padding-top: 4px; overflow-x: auto; }
+  .col { background: var(--well); border-radius: 10px; padding: 8px; min-width: 0; }
+  .col-h { display: flex; align-items: center; gap: 6px; padding: 2px 4px 8px; flex-wrap: wrap; }
+  .col-h b { color: var(--faint); font-weight: 400; }
+  .card { background: var(--paper); border-radius: 8px; box-shadow: var(--ring); padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 8px; }
+  .card .t { font-weight: 500; } .card .m { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+  .card .m .sp { flex: 1; }
+  .col .add { color: var(--faint); padding: 4px; display: flex; gap: 6px; align-items: center; }
+
+  .tl { position: relative; border-radius: 10px; box-shadow: var(--ring); overflow-x: auto; }
+  .tl-grid { display: grid; grid-template-columns: 230px repeat(34, 26px); min-width: 1114px; }
+  .tl-h { font-size: 11px; color: var(--faint); text-align: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .tl-h.m { text-align: left; padding-left: 12px; color: var(--muted); }
+  .tl-name { padding: 8px 12px; border-bottom: 1px solid var(--line); font-weight: 500; }
+  .tl-cell { border-bottom: 1px solid var(--line); border-left: 1px solid #f4f4f3; position: relative; }
+  .tl-bar { position: absolute; top: 7px; height: 22px; border-radius: 6px; font-size: 11.5px; font-weight: 500; padding: 0 8px; display: flex; align-items: center; white-space: nowrap; z-index: 1; }
+  .today { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--rose); z-index: 2; opacity: .6; }
+
+  .hidden { display: none !important; }
+
+  /* Tia panel */
+  .tia { border-left: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+  .tia-h { height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tia-h small { color: var(--muted); }
+  .tia-b { flex: 1; overflow: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 14px; }
+  .bub { align-self: flex-end; background: var(--hover); border-radius: 12px; padding: 8px 12px; max-width: 85%; }
+  .say { display: flex; gap: 8px; } .say p { margin: 0 0 6px; }
+  .made-row { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; flex-wrap: wrap; }
+  .made-row .tag { font-weight: 400; }
+  .tia-in { margin: 12px; border-radius: 12px; box-shadow: var(--ring); padding: 10px 12px; }
+  .tia-in .ctx { display: inline-flex; gap: 5px; align-items: center; font-size: 12px; background: var(--hover); padding: 2px 7px; border-radius: 6px; margin-bottom: 6px; }
+  .tia-in .ph { color: var(--faint); min-height: 38px; }
+  .tia-in .row { display: flex; align-items: center; gap: 8px; color: var(--muted); flex-wrap: wrap; }
+  .tia-in .row .sp { flex: 1; }
+  .send { width: 28px; height: 28px; border-radius: 50%; background: var(--brand); color: #fff; display: grid; place-items: center; }
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="i-mega" viewBox="0 0 24 24"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1zM15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/></symbol>
+  <symbol id="i-status" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="i-form" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/></symbol>
+  <symbol id="i-board" viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/></symbol>
+  <symbol id="i-time" viewBox="0 0 24 24"><path d="M4 6h9M8 12h12M6 18h8"/></symbol>
+  <symbol id="i-funnel" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
+  <symbol id="i-sort" viewBox="0 0 24 24"><path d="M7 4v16M4 17l3 3 3-3M17 20V4M14 7l3-3 3 3"/></symbol>
+  <symbol id="i-group" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></symbol>
+  <symbol id="i-act" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-h" viewBox="0 0 24 24"><path d="M6 4v16M18 4v16M6 12h12"/></symbol>
+  <symbol id="i-todo" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-quote" viewBox="0 0 24 24"><path d="M6 6v12M10 8h10M10 12h10M10 16h6"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11-8 8a5 5 0 0 1-7-7l8-8a3.5 3.5 0 0 1 5 5l-8 8a2 2 0 0 1-3-3l7-7"/></symbol>
+  <symbol id="i-flow" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 8v8M8 6h4a4 4 0 0 1 4 4v0"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side">
+    <div class="logo"><span class="mark"><i></i><i></i><i></i><i></i><i></i><i></i></span>Claritia</div>
+    <a class="nav"><span class="tile"><svg><use href="#i-chat"/></svg></span>Chat</a>
+    <div class="group">Marketing</div>
+    <a class="nav on"><span class="tile"><svg><use href="#i-mega"/></svg></span>Campaigns</a>
+    <div class="pages">
+      <a class="nav" style="color:var(--ink);font-weight:500"><svg style="color:var(--hue)"><use href="#i-mega"/></svg>January Webinar</a>
+      <a class="nav"><svg style="color:var(--faint)"><use href="#i-doc"/></svg>Speaker brief</a>
+      <a class="nav"><svg style="color:var(--faint)"><use href="#i-doc"/></svg>Kickoff notes</a>
+      <a class="nav"><svg style="color:var(--faint)"><use href="#i-mega"/></svg>Spring launch</a>
+      <a class="nav"><svg style="color:var(--faint)"><use href="#i-list"/></svg>My tasks <span style="margin-left:auto;color:var(--faint)">4</span></a>
+    </div>
+    <a class="nav"><span class="tile"><svg><use href="#i-chat"/></svg></span>Social</a>
+    <a class="nav"><span class="tile"><svg><use href="#i-users"/></svg></span>Audiences</a>
+    <a class="nav"><span class="tile"><svg><use href="#i-mail"/></svg></span>Emails</a>
+    <a class="nav"><span class="tile"><svg><use href="#i-form"/></svg></span>Forms</a>
+    <a class="nav"><span class="tile"><svg><use href="#i-cal"/></svg></span>Scheduling</a>
+  </aside>
+
+  <main>
+    <div class="top">
+      <div class="crumb"><svg><use href="#i-mega"/></svg>Campaigns <span>/</span> <b>January Webinar</b></div>
+      <div class="sp"></div>
+      <div class="avatars"><span class="av" style="background:#4f46e5">M</span><span class="av" style="background:#0d9488">T</span><span class="av tia"><svg style="width:12px;height:12px"><use href="#i-spark"/></svg></span></div>
+      <button class="btn ghost"><svg><use href="#i-msg"/></svg>3</button>
+      <button class="btn"><svg><use href="#i-share"/></svg>Share</button>
+    </div>
+
+    <div class="page">
+      <div class="icon"><svg><use href="#i-mega"/></svg></div>
+      <h1 contenteditable="true" spellcheck="false">January Webinar</h1>
+      <span class="made"><svg style="width:12px;height:12px"><use href="#i-spark"/></svg>Planned by Tia</span>
+
+      <div class="props">
+        <div class="pk"><svg><use href="#i-status"/></svg>Status</div>
+        <div class="pv"><span class="tag t-amber"><span class="dot"></span>Planning</span></div>
+        <div class="pk"><svg><use href="#i-cal"/></svg>Dates</div>
+        <div class="pv">Dec 21, 2026 → Jan 22, 2027</div>
+        <div class="pk"><svg><use href="#i-user"/></svg>Owner</div>
+        <div class="pv"><span class="person"><span class="av" style="background:#4f46e5">M</span>Marc Tran</span></div>
+        <div class="pk"><svg><use href="#i-target"/></svg>Goal</div>
+        <div class="pv"><b>42</b> of 300 sign-ups <span class="bar"><i></i></span></div>
+        <div class="pk"><svg><use href="#i-list"/></svg>Channels</div>
+        <div class="pv"><span class="tag t-blue">Email</span><span class="tag t-violet">LinkedIn</span><span class="tag t-gray">Form</span></div>
+        <div class="pk"><svg><use href="#i-users"/></svg>Audience</div>
+        <div class="pv"><span class="tag t-gray">Trial users</span><span class="tag t-gray">Webinar 2026 guests</span></div>
+        <div class="pk"><svg><use href="#i-hash"/></svg>UTM tag</div>
+        <div class="pv" style="font-family:ui-monospace,monospace;font-size:12px">jan-webinar</div>
+        <div class="pk"><svg><use href="#i-flag"/></svg>Webinar day</div>
+        <div class="pv">Wed, Jan 20, 2027 · 4:00 PM</div>
+        <div class="addprop"><svg><use href="#i-plus"/></svg>Add a property</div><div></div>
+      </div>
+
+      <div class="needs">
+        <div class="needs-h"><svg><use href="#i-spark"/></svg>Needs you <span>3</span></div>
+        <div class="need">
+          <span class="embed k" style="box-shadow:none;padding:0;margin:0"><span class="k" style="background:var(--green-wash);color:var(--green)"><svg><use href="#i-form"/></svg></span></span>
+          <div class="what">Approve the registration form<small>Tia finished it · goes live Dec 21</small></div>
+          <div class="acts"><button class="btn"><svg><use href="#i-pencil"/></svg>Change</button><button class="btn primary"><svg><use href="#i-check"/></svg>Approve</button></div>
+        </div>
+        <div class="need">
+          <span class="k" style="width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:var(--rose-wash);color:var(--rose)"><svg><use href="#i-user"/></svg></span>
+          <div class="what">Confirm the speaker and topic<small>Marc · due tomorrow · the invite email waits on it</small></div>
+          <div class="acts"><button class="btn"><svg><use href="#i-check"/></svg>Done</button></div>
+        </div>
+        <div class="need">
+          <span class="k" style="width:28px;height:28px;border-radius:7px;display:grid;place-items:center;background:var(--amber-wash);color:var(--amber)"><svg><use href="#i-users"/></svg></span>
+          <div class="what">Add people to the audience<small>Trial users has 0 people</small></div>
+          <div class="acts"><button class="btn"><svg><use href="#i-plus"/></svg>Add people</button></div>
+        </div>
+      </div>
+
+      <div class="doc">
+        <div class="blk"><div class="grip"><button><svg><use href="#i-plus"/></svg></button><button><svg><use href="#i-grip"/></svg></button></div><h2>Brief</h2></div>
+        <div class="blk"><div class="grip"><button><svg><use href="#i-plus"/></svg></button><button><svg><use href="#i-grip"/></svg></button></div><p>A live 45-minute webinar for trial users on getting their first booked meeting from a form. The goal is 300 sign-ups and 120 people live. Everyone who signs up gets the replay.</p></div>
+        <div class="callout"><svg><use href="#i-spark"/></svg><div><b>Tia:</b> last year's webinar got 38% of sign-ups from the second invite. I put it 8 days before, on a Tuesday.</div></div>
+        <div class="blk"><h3>Who it's for</h3></div>
+        <div class="blk"><p>Trial users in their first 14 days, and guests from the 2026 webinars who never booked.</p></div>
+        <div class="blk"><h3>Before we launch</h3></div>
+        <div class="todo done"><span class="cb on"><svg><use href="#i-check"/></svg></span><span>Pick the date with the team</span></div>
+        <div class="todo"><span class="cb"></span><span>Confirm the speaker and topic <span class="tag t-gray" style="margin-left:4px">@Marc</span></span></div>
+        <div class="todo"><span class="cb"></span><span>Record a 30-second teaser for LinkedIn <span class="tag t-gray" style="margin-left:4px">@Thu</span></span></div>
+        <div class="blk"><h3>What goes out</h3></div>
+        <div class="embed"><span class="k" style="background:var(--green-wash);color:var(--green)"><svg><use href="#i-form"/></svg></span><div>Webinar registration form<small>Form · live Dec 21</small></div><span class="tag t-blue">In review</span></div>
+        <div class="embed"><span class="k" style="background:var(--amber-wash);color:var(--amber)"><svg><use href="#i-flow"/></svg></span><div>Reminders workflow<small>Tomorrow and one hour before · 2 emails</small></div><span class="tag t-gray">Draft</span></div>
+        <div class="blk slash"><p>/em<span style="color:var(--ink)">|</span></p>
+          <div class="menu">
+            <div class="g">Make</div>
+            <div class="r on"><span class="k"><svg><use href="#i-mail"/></svg></span>Email<span style="margin-left:auto;color:var(--faint);font-size:12px">Tia writes it</span></div>
+            <div class="r"><span class="k"><svg><use href="#i-todo"/></svg></span>Task</div>
+            <div class="g">Blocks</div>
+            <div class="r"><span class="k"><svg><use href="#i-h"/></svg></span>Heading</div>
+            <div class="r"><span class="k"><svg><use href="#i-quote"/></svg></span>Callout</div>
+            <div class="r"><span class="k" style="color:var(--violet)"><svg><use href="#i-spark"/></svg></span>Ask Tia</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab on"><svg><use href="#i-todo"/></svg>Tasks <span>9</span></button>
+        <button class="tab"><svg><use href="#i-mail"/></svg>Pieces <span>8</span></button>
+        <button class="tab"><svg><use href="#i-cal"/></svg>Calendar</button>
+        <button class="tab"><svg><use href="#i-doc"/></svg>Docs <span>2</span></button>
+        <button class="tab"><svg><use href="#i-chart"/></svg>Results</button>
+        <button class="tab"><svg><use href="#i-act"/></svg>Activity</button>
+      </div>
+      <div class="views">
+        <button class="vt" data-v="table"><svg><use href="#i-table"/></svg>Table</button>
+        <button class="vt on" data-v="board"><svg><use href="#i-board"/></svg>Board</button>
+        <button class="vt" data-v="timeline"><svg><use href="#i-time"/></svg>Timeline</button>
+        <button class="vt" style="color:var(--faint)"><svg><use href="#i-plus"/></svg></button>
+        <div class="sp"></div>
+        <button class="chip set"><svg><use href="#i-user"/></svg>Assignee: anyone</button>
+        <button class="chip"><svg><use href="#i-funnel"/></svg>Filter</button>
+        <button class="chip"><svg><use href="#i-sort"/></svg>Sort</button>
+        <button class="chip"><svg><use href="#i-group"/></svg>Group</button>
+        <button class="chip"><svg><use href="#i-search"/></svg></button>
+        <button class="btn primary"><svg><use href="#i-plus"/></svg>New task</button>
+      </div>
+
+      <div id="v-table" class="hidden">
+        <table>
+          <thead><tr><th><svg><use href="#i-list"/></svg>Task</th><th><svg><use href="#i-status"/></svg>Status</th><th><svg><use href="#i-user"/></svg>Assignee</th><th><svg><use href="#i-cal"/></svg>Due</th><th><svg><use href="#i-link"/></svg>Piece</th><th><svg><use href="#i-flag"/></svg>Priority</th></tr></thead>
+          <tbody id="rows"></tbody>
+          <tbody><tr class="newrow"><td colspan="6"><svg style="vertical-align:-2px"><use href="#i-plus"/></svg> New task</td></tr></tbody>
+        </table>
+      </div>
+      <div id="v-board" class="board"></div>
+      <div id="v-timeline" class="hidden"><div class="tl"><div class="tl-grid" id="tl"></div></div></div>
+    </div>
+  </main>
+
+  <aside class="tia">
+    <div class="tia-h"><svg style="color:var(--violet)"><use href="#i-spark"/></svg><b>Tia</b><small>January Webinar</small></div>
+    <div class="tia-b">
+      <div class="bub">Take the invite email and the LinkedIn posts</div>
+      <div class="say"><span class="av tia" style="margin:0;box-shadow:none;width:24px;height:24px;flex-shrink:0"><svg style="width:12px;height:12px"><use href="#i-spark"/></svg></span>
+        <div>
+          <p>On it. I took 3 tasks and moved them to Doing. The invite email waits on Marc confirming the speaker, so I'll write it with a gap for the name and fill it in when he's done.</p>
+          <div class="made-row">Took <span class="tag t-gray">Write the invite email</span></div>
+          <div class="made-row" style="margin-top:4px">Took <span class="tag t-gray">LinkedIn launch post</span></div>
+          <div class="made-row" style="margin-top:4px">Took <span class="tag t-gray">LinkedIn reminder post</span></div>
+        </div>
+      </div>
+      <div class="say"><span class="av tia" style="margin:0;box-shadow:none;width:24px;height:24px;flex-shrink:0"><svg style="width:12px;height:12px"><use href="#i-spark"/></svg></span>
+        <div><p>The registration form is done and in review. Approve it and it goes live Dec 21.</p></div>
+      </div>
+    </div>
+    <div class="tia-in">
+      <span class="ctx"><svg style="width:12px;height:12px"><use href="#i-mega"/></svg>January Webinar</span>
+      <div class="ph">Ask Tia or give her a task</div>
+      <div class="row"><svg><use href="#i-clip"/></svg><span>Sonnet 5.5</span><span class="sp"></span><svg><use href="#i-mic"/></svg><span class="send"><svg><use href="#i-up"/></svg></span></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+  const P = { M: ["Marc", "#4f46e5"], T: ["Thu", "#0d9488"], A: ["Tia", null] };
+  const tasks = [
+    { t: "Confirm the speaker and topic", s: "To do", a: "M", due: "Dec 19", piece: "", pr: "High", d0: 0, d1: 2 },
+    { t: "Add trial users to the audience", s: "To do", a: "T", due: "Dec 20", piece: "", pr: "High", d0: 1, d1: 3 },
+    { t: "Record the LinkedIn teaser", s: "To do", a: "T", due: "Dec 22", piece: "LinkedIn launch post", pr: "", d0: 2, d1: 5 },
+    { t: "Write the invite email", s: "Doing", a: "A", due: "Dec 21", piece: "Invite email", pr: "", d0: 1, d1: 4, wait: true },
+    { t: "LinkedIn launch post", s: "Doing", a: "A", due: "Dec 22", piece: "LinkedIn launch post", pr: "", d0: 2, d1: 5 },
+    { t: "LinkedIn reminder post", s: "Doing", a: "A", due: "Jan 13", piece: "LinkedIn reminder post", pr: "", d0: 20, d1: 26 },
+    { t: "Registration form", s: "In review", a: "A", due: "Dec 21", piece: "Webinar registration form", pr: "", d0: 0, d1: 3 },
+    { t: "Pick the date with the team", s: "Done", a: "M", due: "Dec 17", piece: "", pr: "", d0: 0, d1: 1 },
+    { t: "Set up the reminders workflow", s: "Done", a: "A", due: "Dec 18", piece: "Reminders workflow", pr: "", d0: 0, d1: 1 },
+  ];
+  const stCls = { "To do": "t-gray", "Doing": "t-blue", "In review": "t-amber", "Done": "t-green" };
+  const who = (k) => k === "A"
+    ? `<span class="person"><span class="av tia"><svg style="width:11px;height:11px"><use href="#i-spark"/></svg></span>Tia</span>`
+    : `<span class="person"><span class="av" style="background:${P[k][1]}">${P[k][0][0]}</span>${P[k][0]}</span>`;
+  const st = (s) => `<span class="tag ${stCls[s]}"><span class="dot"></span>${s}</span>`;
+
+  document.getElementById("rows").innerHTML = tasks.map((x) =>
+    `<tr><td class="title">${x.t}${x.wait ? '<span class="sub">waits on: Confirm the speaker</span>' : ""}</td><td>${st(x.s)}</td><td>${who(x.a)}</td><td>${x.due}</td><td>${x.piece ? `<span class="tag t-gray">${x.piece}</span>` : ""}</td><td>${x.pr ? '<span class="tag t-rose">High</span>' : ""}</td></tr>`).join("");
+
+  document.getElementById("v-board").innerHTML = Object.keys(stCls).map((s) => {
+    const list = tasks.filter((x) => x.s === s);
+    return `<div class="col"><div class="col-h">${st(s)}<b>${list.length}</b></div>${list.map((x) =>
+      `<div class="card"><div class="t">${x.t}</div>${x.wait ? '<div class="m"><svg><use href="#i-link"/></svg>Waits on: Confirm the speaker</div>' : ""}<div class="m">${who(x.a)}<span class="sp"></span><svg><use href="#i-cal"/></svg>${x.due}${x.pr ? ' <span class="tag t-rose">High</span>' : ""}</div></div>`).join("")}<div class="add"><svg><use href="#i-plus"/></svg>New</div></div>`;
+  }).join("");
+
+  const days = 34, start = new Date(2026, 11, 17);
+  let h = `<div class="tl-h m">Task</div>`;
+  for (let i = 0; i < days; i++) { const d = new Date(start); d.setDate(d.getDate() + i); h += `<div class="tl-h">${d.getDate()}</div>`; }
+  const color = { "To do": ["var(--hover)", "var(--body)"], "Doing": ["var(--blue-wash)", "var(--blue)"], "In review": ["var(--amber-wash)", "var(--amber)"], "Done": ["var(--green-wash)", "var(--green)"] };
+  tasks.forEach((x) => {
+    h += `<div class="tl-name">${x.t}</div>`;
+    for (let i = 0; i < days; i++) {
+      const bar = i === x.d0 ? `<div class="tl-bar" style="width:${(x.d1 - x.d0) * 26 - 4}px;background:${color[x.s][0]};color:${color[x.s][1]}">${x.a === "A" ? "Tia" : P[x.a][0]}</div>` : "";
+      const today = i === 1 ? '<div class="today"></div>' : "";
+      h += `<div class="tl-cell">${bar}${today}</div>`;
+    }
+  });
+  document.getElementById("tl").innerHTML = h;
+
+  document.querySelectorAll(".vt[data-v]").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll(".vt[data-v]").forEach((o) => o.classList.toggle("on", o === b));
+    ["table", "board", "timeline"].forEach((v) => document.getElementById("v-" + v).classList.toggle("hidden", v !== b.dataset.v));
+  }));
+</script>
+</body>
+</html>
