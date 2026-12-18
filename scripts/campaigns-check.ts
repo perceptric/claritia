@@ -249,19 +249,20 @@ try {
   await everyView("list", "Attribution Webinar", async () => {
     check((await page.getByText("Planning").count()) > 0, "the table shows the status");
     check((await page.getByText(" of 300", { exact: true }).count()) > 0 && (await page.getByRole("progressbar", { name: "Toward the goal" }).count()) > 0, "the table shows the way toward the goal");
-    check((await page.getByRole("button", { name: "Open in Social" }).count()) > 0, "Needs you sends social drafts to Social");
+    check((await page.getByRole("button", { name: "Open in Social" }).count()) > 0, "Action items send social drafts to Social");
     check((await page.getByRole("tablist", { name: "Views" }).count()) === 1, "the home has saved views");
     check((await page.getByRole("button", { name: "All tasks" }).count()) === 1, "the home opens All tasks");
   });
 
   await everyView(
     "campaign",
-    "Needs you",
+    "Action items",
     async () => {
       check((await page.locator('input[value="Newsletter subscribers, Trial sign-ups"]').count()) + (await page.getByText("Newsletter subscribers, Trial sign-ups").count()) > 0, "the audience shows as text");
       check((await page.getByRole("tab", { name: /Pieces/ }).count()) === 1 && (await page.getByRole("tab", { name: /Activity/ }).count()) === 1, "the campaign has its tabs");
-      check((await page.getByText(`of 300 sign-ups`).count()) > 0, "the summary counts tagged fills against the goal");
-      check((await page.getByRole("button", { name: "Approve all 4" }).count()) === 1, "Needs you holds the 4 drafts");
+      check((await page.getByText("3 / 300").count()) > 0 && (await page.getByRole("progressbar", { name: "Toward the goal" }).count()) > 0, "the goal bar counts tagged fills against the goal");
+      check((await page.getByText("Where it stands").count()) === 0, "no summary panel");
+      check((await page.getByRole("button", { name: "Approve all 4" }).count()) === 1, "Action items hold the 4 drafts");
       check((await page.getByRole("button", { name: "Open in Social" }).count()) === 1, "a social draft can be opened in Social");
       check((await page.locator(".doc-editor").count()) > 0, "the brief is a doc");
       check((await page.getByRole("link", { name: /LinkedIn announcement/ }).count()) > 0, "Tia's reply shows what she made as a link");
@@ -271,7 +272,7 @@ try {
 
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
-  await open("Needs you", plan);
+  await open("Action items", plan);
   await page.getByRole("button", { name: "Change", exact: true }).first().click();
   check((await page.getByRole("textbox", { name: "Ask Tia" }).inputValue()).startsWith('Change "'), "Change hands the piece to Tia");
   await page.getByRole("button", { name: "Approve", exact: true }).first().click();
@@ -314,7 +315,7 @@ try {
 
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
-  await open("Needs you", plan);
+  await open("Action items", plan);
   await page.getByRole("link", { name: /LinkedIn announcement/ }).first().click();
   await page.getByText("Connect your social accounts in Social › Accounts").first().waitFor({ timeout: PAGE_WAIT_MS });
   check((await page.getByRole("button", { name: "Connect accounts" }).count()) === 1, "the social piece offers Connect accounts");

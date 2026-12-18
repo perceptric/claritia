@@ -118,9 +118,9 @@ function CampaignsList(props: ViewProps & { view: string }) {
       ...waiting.filter((i) => !isPost(i)).map((i) => ({ key: i.id, icon: KIND_ICON[i.kind], title: i.title, plan: i.plan_id, tia: i.made_by === "tia", posts: [] as Row[], item: i as Row | null })),
     ];
     return (
-      <section aria-label="Needs you" className="flex min-w-0 flex-col gap-3">
+      <section aria-label="Action items" className="flex min-w-0 flex-col gap-3">
         <div className="flex min-w-0 items-baseline gap-2">
-          <h2 className="text-[15px] font-semibold text-ink">Needs you</h2>
+          <h2 className="text-[15px] font-semibold text-ink">Action items</h2>
           <span className="text-[13px] text-faint tabular-nums">{lines.length}</span>
         </div>
         <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">

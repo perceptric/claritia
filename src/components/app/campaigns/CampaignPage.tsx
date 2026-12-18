@@ -8,10 +8,10 @@
 import { useMemo, useState } from "react";
 import { addTask, approveItem, homeKey, loadPage, loadTasks, loadTeam, loadViews, pageKey, savePlan, saveTemplate, sendBack, setApprover, starPlan, tasksKey, teamKey, viewsKey } from "@/lib/campaigns/client";
 import { docFromText } from "@/lib/campaigns/doc";
-import { APP_OF, ITEM_KINDS, KIND_LABEL, PLAN_STATUSES, PLAN_STATUS_LABEL, STATUS_LABEL, type DocJson, type Item, type ItemKind, type ItemStatus, type PageData, type Plan, type PlanStatus, type Signups, type Task, type TaskRow, type Teammate } from "@/lib/campaigns/shape";
+import { APP_OF, ITEM_KINDS, ITEM_STATUSES, KIND_LABEL, PLAN_STATUSES, PLAN_STATUS_LABEL, STATUS_LABEL, type DocJson, type Item, type ItemKind, type ItemStatus, type PageData, type Plan, type PlanStatus, type Signups, type Task, type TaskRow, type Teammate } from "@/lib/campaigns/shape";
 import { PLAN_TABS, type PlanTab } from "@/lib/nav";
 import { rankBetween } from "@/lib/rank";
-import { CalendarIcon, Check, FileText, FormIcon, ListIcon, Mail, Megaphone, Message, Plus, Star, Trash, Branch, User, Users } from "../../Icons";
+import { BarChart, CalendarIcon, Check, CheckCircle, Clock, FileText, History, HomeIcon, Layers, FormIcon, ListIcon, Mail, Megaphone, Message, Plus, Star, Trash, Branch, User, Users } from "../../Icons";
 import { AiAvatar, AiMark, AiTag } from "../Ai";
 import { DbView } from "../db/DbView";
 import { askConfirm, askText } from "../Dialogs";
@@ -45,6 +45,15 @@ export const KIND_ICON: Record<ItemKind, React.ReactNode> = {
 };
 const IDEAS = ["Write every piece that isn't written yet", "Move everything a week later", "How is this campaign doing?"];
 const PERCENT = 100;
+const TAB_ICON: Record<PlanTab, React.ReactNode> = {
+  overview: <HomeIcon size={14} />,
+  tasks: <CheckCircle size={14} />,
+  pieces: <Layers size={14} />,
+  calendar: <CalendarIcon size={14} />,
+  docs: <FileText size={14} />,
+  results: <BarChart size={14} />,
+  activity: <History size={14} />,
+};
 const WEEK_DAYS = 7;
 const DAY_CHARS = 10;
 const MAX_MONTHS = 3;
@@ -174,9 +183,10 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
 
   const overview = (
     <>
-      <Summary plan={plan} items={items} signups={signups.total} />
-      <NeedsYou items={items.filter((i) => !i.approver)} open={open} social={() => navigate("social")} approve={approve} change={(i) => handTia(tia, `Change "${i.title}": `)} write={(i) => void tia.t.ask(`Write "${i.title}".`)} schedule={() => void tia.t.ask("Schedule every piece that's ready.")} busy={!!tia.t.busy} />
-      {pageData ? <Waiting data={pageData} people={people} me={me} items={items} openTask={openTask} open={open} done={(id) => { const t = tasks.find((x) => x.id === id); if (t) actions.set(t, { status: "done" }); }} approve={(id) => void tryRun(() => approveItem(sb, id))} sendBack={async (id) => { const note = await askText("What should change?", { ok: "Send back" }); if (note !== null) await tryRun(() => sendBack(sb, id, note)); }} /> : null}
+      <ActionItems
+        waitingRows={pageData ? <WaitingRows data={pageData} people={people} me={me} items={items} openTask={openTask} open={open} done={(id) => { const t = tasks.find((x) => x.id === id); if (t) actions.set(t, { status: "done" }); }} approve={(id) => void tryRun(() => approveItem(sb, id))} sendBack={async (id) => { const note = await askText("What should change?", { ok: "Send back" }); if (note !== null) await tryRun(() => sendBack(sb, id, note)); }} /> : null}
+        waitingCount={pageData ? pageData.needs.review.length + pageData.needs.approve.length + pageData.needs.late.length : 0}
+        items={items.filter((i) => !i.approver)} open={open} social={() => navigate("social")} approve={approve} change={(i) => handTia(tia, `Change "${i.title}": `)} write={(i) => void tia.t.ask(`Write "${i.title}".`)} schedule={() => void tia.t.ask("Schedule every piece that's ready.")} busy={!!tia.t.busy} />
       <section aria-label="Brief" className="flex min-w-0 flex-col gap-2">
         <h2 className="text-[15px] font-semibold text-ink">Brief</h2>
         {full ? (
@@ -229,10 +239,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
     calendar: <PlanCalendar plan={plan} items={items} open={open} />,
     docs: <Docs sb={sb} ws={ws.id} plan={planId} docId={props.docId ?? ""} me={me} team={people} cards={cards} open={(id) => navigate("campaigns", id ? `${planId}/doc/${id}` : `${planId}/docs`)} onOpenCard={openCard} onMakeTask={makeTask} />,
     results: (
-      <>
-        <Summary plan={plan} items={items} signups={signups.total} />
-        <Results plan={plan} signups={signups} />
-      </>
+<Results plan={plan} signups={signups} />
     ),
     activity: (
       <div className="flex min-w-0 flex-col gap-8">
@@ -276,8 +283,8 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
         >
           <div className="mx-auto flex max-w-[960px] min-w-0 flex-col gap-6 pb-16">
             <ErrorNote message={error} onClose={() => setError("")} />
-            <Props plan={plan} signups={signups.total} setPlan={setPlan} people={people} />
-            <Tabs inline value={tab} onChange={go} tabs={PLAN_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: TAB_COUNT[t] }))} />
+            <Props plan={plan} items={items} signups={signups.total} setPlan={setPlan} people={people} />
+            <Tabs inline value={tab} onChange={go} tabs={PLAN_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: TAB_COUNT[t], icon: TAB_ICON[t] }))} />
             <div className="flex min-w-0 flex-col gap-8">{body[tab]}</div>
           </div>
         </Page>
@@ -301,15 +308,12 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
 }
 
 /** What waits on someone besides pieces to write: tasks Tia handed back, pieces to approve, late tasks. */
-function Waiting({ data, people, me, items, openTask, open, done, approve, sendBack }: { data: PageData; people: Teammate[]; me: string; items: Item[]; openTask: (id: string) => void; open: (i: Item) => void; done: (id: string) => void; approve: (id: string) => void; sendBack: (id: string) => void }) {
+function WaitingRows({ data, people, me, items, openTask, open, done, approve, sendBack }: { data: PageData; people: Teammate[]; me: string; items: Item[]; openTask: (id: string) => void; open: (i: Item) => void; done: (id: string) => void; approve: (id: string) => void; sendBack: (id: string) => void }) {
   const { review, approve: toApprove, late } = data.needs;
-  if (!review.length && !toApprove.length && !late.length) return null;
   const who = (id: string) => (id === "tia" ? "Tia" : shortName(people.find((m) => m.user_id === id)?.email ?? ""));
-  const line = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-light px-4 py-3 last:border-b-0";
+  const line = ROW;
   return (
-    <section aria-label="Waiting" className="flex min-w-0 flex-col gap-3">
-      <h2 className="text-[15px] font-semibold text-ink">Waiting</h2>
-      <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+    <>
         {review.map((t) => (
           <li key={t.id} className={line}>
             <AiAvatar size={18} />
@@ -330,7 +334,7 @@ function Waiting({ data, people, me, items, openTask, open, done, approve, sendB
               <span className="shrink-0 text-muted">{KIND_ICON[i.kind]}</span>
               <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
                 {item && pieceTarget(item) ? <button type="button" onClick={() => open(item)} className="text-left font-medium hover:underline">{i.title}</button> : <span className="font-medium">{i.title}</span>}
-                <span className="block text-[12.5px] text-muted">{i.approver === me ? "Needs your approval" : `Waiting on ${who(i.approver)}`}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5"><Badge tone="violet">Approval</Badge>{i.approver === me ? null : <WhoChip name={who(i.approver)} />}</span>
               </span>
               {i.approver === me ? (
                 <span className="flex shrink-0 flex-wrap gap-1.5">
@@ -348,79 +352,52 @@ function Waiting({ data, people, me, items, openTask, open, done, approve, sendB
             </span>
             <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
               <button type="button" onClick={() => openTask(t.id)} className="text-left font-medium hover:underline">{t.text}</button>
-              <span className="block text-[12.5px] text-danger">{`Was due ${fmtDay(t.due)}${t.assignee ? `, ${who(t.assignee)}` : ""}`}</span>
+              <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                <span className="inline-flex items-center gap-1 text-[12px] text-danger tabular-nums"><Clock size={11} />{fmtDay(t.due)}</span>
+                {t.assignee ? <WhoChip name={who(t.assignee)} /> : null}
+              </span>
             </span>
           </li>
         ))}
-      </ul>
-    </section>
+    </>
   );
 }
 
-const OUT: ItemStatus[] = ["scheduled", "live", "done"];
+const ROW = "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-light px-4 py-3 last:border-b-0";
+
+/** A person as a small avatar and their name. */
+function WhoChip({ name }: { name: string }) {
+  return name === "Tia" ? (
+    <span className="inline-flex items-center gap-1 text-[12px] text-muted"><AiAvatar size={14} />Tia</span>
+  ) : (
+    <span className="inline-flex items-center gap-1 text-[12px] text-muted">
+      <span className="flex size-3.5 items-center justify-center rounded-full bg-paper-deep text-[9px] font-semibold text-body uppercase">{name.slice(0, 1)}</span>
+      {name}
+    </span>
+  );
+}
+
+/** When a piece goes out, as a small calendar chip. */
+function WhenChip({ at }: { at: string | null }) {
+  return at ? <span className="inline-flex items-center gap-1 text-[12px] text-muted tabular-nums"><CalendarIcon size={11} />{fmtWhen(at)}</span> : null;
+}
+
 const WAITING: ItemStatus[] = ["idea", "draft"];
-
-/** The campaign at a glance: where it stands toward the goal, how much is out, and what goes out next. */
-function Summary({ plan, items, signups }: { plan: Plan; items: Item[]; signups: number }) {
-  const out = items.filter((i) => OUT.includes(i.status)).length;
-  const [now] = useState(() => Date.now());
-  const next = items.find((i) => i.goes_out && new Date(i.goes_out).getTime() >= now && !["done", "failed"].includes(i.status));
-  const share = plan.goal_count ? Math.min(PERCENT, Math.round((signups / plan.goal_count) * PERCENT)) : null;
-  return (
-    <section aria-label="Where it stands" className="flex min-w-0 flex-col gap-3">
-      <div className="flex min-w-0 flex-wrap items-center gap-2 text-[13px] text-muted">
-        <Badge tone={STATUS_TONE[plan.status]}>{PLAN_STATUS_LABEL[plan.status]}</Badge>
-        {plan.starts_on ? <span className="tabular-nums">{`${fmtDay(plan.starts_on)} to ${fmtDay(plan.ends_on)}`}</span> : null}
-      </div>
-      <div className="grid min-w-0 grid-cols-1 overflow-hidden rounded-xl bg-card shadow-rest sm:grid-cols-3">
-        <div className="flex min-w-0 flex-col gap-2 border-b border-line-light px-4 py-3.5 sm:border-r sm:border-b-0">
-          <span className="text-[12px] text-muted">Goal</span>
-          <span className="text-[15px] font-semibold text-ink tabular-nums">
-            {signups}
-            <span className="font-normal text-muted">{plan.goal_count ? ` of ${plan.goal_count} ${plan.goal || "sign-ups"}` : ` ${plan.goal || "sign-ups"}`}</span>
-          </span>
-          {share !== null ? (
-            <div className="h-1.5 min-w-0 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={share} aria-valuemin={0} aria-valuemax={PERCENT} aria-label="Toward the goal">
-              <div className="h-full rounded-full bg-brand" style={{ width: `${share}%` }} />
-            </div>
-          ) : null}
-        </div>
-        <div className="flex min-w-0 flex-col gap-2 border-b border-line-light px-4 py-3.5 sm:border-r sm:border-b-0">
-          <span className="text-[12px] text-muted">Pieces out</span>
-          <span className="text-[15px] font-semibold text-ink tabular-nums">
-            {out}
-            <span className="font-normal text-muted">{` of ${items.length}`}</span>
-          </span>
-        </div>
-        <div className="flex min-w-0 flex-col gap-2 px-4 py-3.5">
-          <span className="text-[12px] text-muted">Next</span>
-          {next ? (
-            <span className="min-w-0 text-[13.5px] break-words text-ink">
-              <span className="font-medium">{next.title}</span>
-              <span className="block text-[12.5px] text-muted">{fmtWhen(next.goes_out)}</span>
-            </span>
-          ) : (
-            <span className="text-[13.5px] text-muted">Nothing dated</span>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
 
 /** What waits on a person: pieces to write or to OK, then the ready ones to schedule. Changes go to Tia. */
 const isSocialPost = (i: Item) => i.app === "capybaroar" && !!i.ref;
 
-function NeedsYou({ items, open, social, approve, change, write, schedule, busy }: { items: Item[]; open: (i: Item) => void; social: () => void; approve: (list: Item[]) => void; change: (i: Item) => void; write: (i: Item) => void; schedule: () => void; busy: boolean }) {
+function ActionItems({ items, waitingRows, waitingCount, open, social, approve, change, write, schedule, busy }: { items: Item[]; waitingRows: React.ReactNode; waitingCount: number; open: (i: Item) => void; social: () => void; approve: (list: Item[]) => void; change: (i: Item) => void; write: (i: Item) => void; schedule: () => void; busy: boolean }) {
   const waiting = items.filter((i) => WAITING.includes(i.status));
   const drafts = waiting.filter((i) => i.status === "draft");
   const ready = items.filter((i) => i.status === "ready");
-  if (!waiting.length && !ready.length) return null;
+  const total = waiting.length + (ready.length ? 1 : 0) + waitingCount;
+  if (!total) return null;
   return (
-    <section aria-label="Needs you" className="flex min-w-0 flex-col gap-3">
+    <section aria-label="Action items" className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <h2 className="text-[15px] font-semibold text-ink">Needs you</h2>
-        <span className="text-[13px] text-faint tabular-nums">{waiting.length || ready.length}</span>
+        <h2 className="text-[15px] font-semibold text-ink">Action items</h2>
+        <span className="text-[13px] text-faint tabular-nums">{total}</span>
         <span className="flex-1" />
         {waiting.some(isSocialPost) ? (
           <Button variant="ghost" size="sm" onClick={social}>
@@ -433,10 +410,10 @@ function NeedsYou({ items, open, social, approve, change, write, schedule, busy 
           </Button>
         ) : null}
       </div>
-      {waiting.length ? (
-        <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+      <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+          {waitingRows}
           {waiting.map((i) => (
-            <li key={i.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-light px-4 py-3 last:border-b-0">
+            <li key={i.id} className={ROW}>
               <span className="shrink-0 text-muted">{KIND_ICON[i.kind]}</span>
               <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
                 {pieceTarget(i) ? (
@@ -446,7 +423,7 @@ function NeedsYou({ items, open, social, approve, change, write, schedule, busy 
                 ) : (
                   <span className="font-medium">{i.title}</span>
                 )}
-                <span className="block text-[12.5px] text-muted">{[`${KIND_LABEL[i.kind]} in ${APP_LABEL[i.app]}`, fmtWhen(i.goes_out)].filter(Boolean).join(", ")}</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5"><Badge tone={ITEM_TONE[i.status]}>{STATUS_LABEL[i.status]}</Badge><WhenChip at={i.goes_out} /></span>
               </span>
               <span className="flex shrink-0 flex-wrap items-center gap-1.5">
                 <Button variant="plain" size="sm" onClick={() => change(i)}>
@@ -466,20 +443,55 @@ function NeedsYou({ items, open, social, approve, change, write, schedule, busy 
               </span>
             </li>
           ))}
-        </ul>
-      ) : null}
-      {ready.length ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-rest">
-          <span className="min-w-0 flex-1 text-[13.5px] text-ink">
-            <span className="font-medium tabular-nums">{ready.length}</span> {ready.length === 1 ? "piece is" : "pieces are"} approved and ready to go out
-          </span>
-          <Button variant={waiting.length ? "ghost" : "primary"} size="sm" disabled={busy} onClick={schedule}>
-            <AiMark size={13} />
-            Schedule with Tia
-          </Button>
-        </div>
-      ) : null}
+          {ready.length ? (
+            <li className={ROW}>
+              <span className="shrink-0 text-muted"><CalendarIcon size={14} /></span>
+              <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+                <span className="font-medium">Schedule</span>
+                <span className="mt-0.5 flex flex-wrap items-center gap-1.5"><Badge tone="violet">{`${ready.length} ${STATUS_LABEL.ready}`}</Badge></span>
+              </span>
+              <Button variant={waiting.length ? "ghost" : "primary"} size="sm" disabled={busy} onClick={schedule}>
+                <AiMark size={13} />
+                Schedule with Tia
+              </Button>
+            </li>
+          ) : null}
+      </ul>
     </section>
+  );
+}
+
+/** How far toward the goal, as a bar and the count. */
+function GoalBar({ done, goal }: { done: number; goal: number }) {
+  const share = goal ? Math.min(PERCENT, Math.round((done / goal) * PERCENT)) : 0;
+  return (
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="h-1.5 w-28 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={share} aria-valuemin={0} aria-valuemax={PERCENT} aria-label="Toward the goal">
+        <span className="block h-full rounded-full bg-brand" style={{ width: `${share}%` }} />
+      </span>
+      <span className="text-[12px] text-muted tabular-nums">{goal ? `${done} / ${goal}` : done}</span>
+    </span>
+  );
+}
+
+/** The fill of each piece status in the pieces bar. */
+const BAR_FILL: Record<ItemStatus, string> = { idea: "bg-line-strong", draft: "bg-butter", ready: "bg-lilac", scheduled: "bg-sky", live: "bg-sage", done: "bg-ink", failed: "bg-rose" };
+
+/** The pieces by status, as one bar of segments with a small key. */
+function PieceBar({ items }: { items: Item[] }) {
+  const counts = ITEM_STATUSES.map((st) => ({ st, n: items.filter((i) => i.status === st).length })).filter((c) => c.n);
+  return (
+    <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+      <span className="flex h-1.5 w-48 max-w-full gap-[2px] overflow-hidden rounded-full" aria-hidden>
+        {counts.map((c) => <span key={c.st} className={`h-full ${BAR_FILL[c.st]}`} style={{ flexGrow: c.n }} />)}
+      </span>
+      {counts.map((c) => (
+        <span key={c.st} className="inline-flex items-center gap-1 text-[12px] text-muted tabular-nums">
+          <span className={`size-1.5 rounded-full ${BAR_FILL[c.st]}`} />
+          {`${c.n} ${STATUS_LABEL[c.st]}`}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -521,7 +533,7 @@ function ListField({ value, onSave, label, placeholder }: { value: string[]; onS
 /** The most a goal can count. */
 const GOAL_MAX = 100_000_000;
 
-function Props({ plan, signups, setPlan, people }: { plan: Plan; signups: number; setPlan: (p: Partial<Plan>) => void; people: Teammate[] }) {
+function Props({ plan, items, signups, setPlan, people }: { plan: Plan; items: Item[]; signups: number; setPlan: (p: Partial<Plan>) => void; people: Teammate[] }) {
   const [goal, setGoal] = useState(plan.goal);
   const [count, setCount] = useState(plan.goal_count ? String(plan.goal_count) : "");
   const [wasCount, setWasCount] = useState(plan.goal_count);
@@ -550,8 +562,13 @@ function Props({ plan, signups, setPlan, people }: { plan: Plan; signups: number
       <Prop icon={<Megaphone size={14} />} label="Goal">
         <LineInput aria-label="Goal count" inputMode="numeric" value={count} placeholder="0" onChange={(e) => setCount(e.target.value)} onBlur={saveCount} className="w-16 tabular-nums" />
         <LineInput aria-label="Goal" value={goal} placeholder="Sign-ups" onChange={(e) => setGoal(e.target.value)} onBlur={() => goal !== plan.goal && setPlan({ goal: goal.trim() })} className="w-48 max-w-full" />
-        <span className="text-muted tabular-nums">{signups} so far</span>
+        <GoalBar done={signups} goal={plan.goal_count ?? 0} />
       </Prop>
+      {items.length ? (
+        <Prop icon={<Layers size={14} />} label="Pieces">
+          <PieceBar items={items} />
+        </Prop>
+      ) : null}
       <Prop icon={<Users size={14} />} label="Audience">
         <ListField label="Audience" value={plan.audience} onSave={(audience) => setPlan({ audience })} placeholder="Lists or segments, by name" />
       </Prop>
