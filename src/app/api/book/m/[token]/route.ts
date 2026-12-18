@@ -1,7 +1,7 @@
 import { cors } from "@/lib/forms/server";
 import { buildIcs } from "@/lib/meetings/ics";
 import { cancelByGuest, guestMeeting, loadMeeting, reschedule, rescheduleSlots } from "@/lib/meetings/public";
-import { failed, json, limited, liveFor, readBody, rpcOrNull, startOf } from "../../_shared";
+import { failed, json, limited, liveFor, liveSlots, readBody, rpcOrNull, startOf } from "../../_shared";
 
 // The guest's manage link (docs/meetings-scheduler.md 1.7): GET the meeting (and ?slots=1 the times it can move
 // to); POST { action: "reschedule", start } or { action: "cancel", reason }.
@@ -45,7 +45,7 @@ export async function GET(request: Request, ctx: Ctx) {
       return new Response(file, { headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": 'attachment; filename="meeting.ics"', "cache-control": "no-store" } });
     }
     const wantSlots = sp.get("slots") === "1";
-    return json({ meeting: guestMeeting(x.v), ...(wantSlots ? { slots: await rescheduleSlots(x.rpc, x.v) } : {}) }, 200, { "Cache-Control": "no-store" });
+    return json({ meeting: guestMeeting(x.v), ...(wantSlots ? { slots: await rescheduleSlots(liveSlots(x.rpc), x.v) } : {}) }, 200, { "Cache-Control": "no-store" });
   } catch {
     return json({ error: "Try again in a moment." }, 503);
   }

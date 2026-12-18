@@ -3,7 +3,7 @@ import { fillCtx, readBooking } from "@/lib/forms/booking";
 import { heldByOthers, holds, holdToken, releaseHold, takeHold, withoutHeld } from "@/lib/meetings/holds";
 import { claimBook, claimSlots } from "@/lib/forms/bookPage";
 import { bookingTextConsent } from "@/lib/texts/booking";
-import { failed, json, limited, liveFor, readBody, rpcOrNull, startOf } from "../../_shared";
+import { failed, json, limited, liveFor, liveSlots, readBody, rpcOrNull, startOf } from "../../_shared";
 
 // The booking page inside a form (docs/ending-plan.md Part 4, src/lib/forms/bookPage.ts): GET the times for one
 // length (?len=30), POST a booking. The form's signed booking token in the address is the only key.
@@ -29,7 +29,7 @@ export async function GET(request: Request, ctx: Ctx) {
     const sp = new URL(request.url).searchParams;
     const len = Number(sp.get("len"));
     // Times other guests hold leave the list (only types that hold have any, src/lib/meetings/holds.ts).
-    const [r, held] = await Promise.all([claimSlots(x.rpc, x.token, x.c, Number.isInteger(len) ? len : undefined), heldByOthers(x.rpc, x.c.type, holdToken(sp.get("hold")))]);
+    const [r, held] = await Promise.all([claimSlots(liveSlots(x.rpc), x.token, x.c, Number.isInteger(len) ? len : undefined), heldByOthers(x.rpc, x.c.type, holdToken(sp.get("hold")))]);
     return json({ slots: withoutHeld(r.slots, held) }, r.status, { "Cache-Control": "no-store" });
   } catch {
     return json({ error: "Try again in a moment." }, 503);
@@ -48,7 +48,7 @@ export async function POST(request: Request, ctx: Ctx) {
     const start = startOf(body.start);
     const held = await heldByOthers(x.rpc, x.c.type, hold);
     if (start !== null && held.has(start)) {
-      const fresh = await claimSlots(x.rpc, x.token, x.c, Number.isInteger(Number(body.length)) ? Number(body.length) : undefined).catch(() => ({ slots: [] }));
+      const fresh = await claimSlots(liveSlots(x.rpc), x.token, x.c, Number.isInteger(Number(body.length)) ? Number(body.length) : undefined).catch(() => ({ slots: [] }));
       return failed({ error: "slot_taken", slots: withoutHeld(fresh.slots, held).filter((s) => s.start !== start) });
     }
     const r = await claimBook(x.rpc, x.token, x.c, body, { liveBusyFor: (ws) => liveFor(x.rpc, ws) });

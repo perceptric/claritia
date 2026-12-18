@@ -6,7 +6,7 @@ import { bookOneOff, bookType, guestSlots, linkGuestType, loadLink, oneOffSlots 
 import { startCheckout } from "@/lib/meetings/pay";
 import { payStripe } from "@/lib/meetings/payServer";
 import { stripeClient } from "@/lib/billing";
-import { base, booked, failed, json, limited, linkLocked, liveFor, readBody, rpcOrNull, spamOk, startOf } from "../../_shared";
+import { base, booked, failed, json, limited, linkLocked, liveFor, liveSlots, readBody, rpcOrNull, spamOk, startOf } from "../../_shared";
 
 // A one-off or single-use link, for guests (docs/meetings-scheduler.md 1.8b): GET what it offers (?len= for a
 // single-use link's type); POST a booking. Either kind books once; after that it answers that it's used. A link whose
@@ -34,7 +34,7 @@ export async function GET(request: Request, ctx: Ctx) {
     const closed = v.link.closed || x.locked;
     const open = !v.link.used && !closed;
     const len = Number(new URL(request.url).searchParams.get("len") ?? type.lengths[0]);
-    const slots = !open ? [] : v.link.kind === "one_off" ? await oneOffSlots(x.rpc, v) : await guestSlots(x.rpc, { ws: v.link.workspace_id, type: v.type!, length: len });
+    const slots = !open ? [] : v.link.kind === "one_off" ? await oneOffSlots(liveSlots(x.rpc), v) : await guestSlots(liveSlots(x.rpc), { ws: v.link.workspace_id, type: v.type!, length: len });
     return json({ kind: v.link.kind, type, slots, used: v.link.used, closed }, 200, { "Cache-Control": "no-store" });
   } catch {
     return json({ error: "Try again in a moment." }, 503);

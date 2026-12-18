@@ -3,6 +3,7 @@
 // queue's Rpc (the service client in the routes, Postgres in tests) and the caller, checks the caller's place in the
 // workspace and the input, then writes through the functions in supabase/migrations/058_meetings_screens.sql.
 
+import { withLiveBusy } from "../../../../lib/meetings/live.ts";
 import type { Rpc } from "../../../../lib/jobs.ts";
 import { checkAvailability, checkType } from "../../../../lib/meetings/check.ts";
 import { manageToken, manageUrl } from "../../../../lib/meetings/links.ts";
@@ -281,7 +282,7 @@ export async function copyTimes(rpc: Rpc, a: Actor, o: { type: unknown; length?:
   const [t, ws] = await inOrder([typeOf(rpc, a.ws, o.type), call<string>(rpc, "booking_slug_ensure", { p_ws: a.ws })] as const);
   const length = t.settings.lengths.includes(Number(o.length)) ? Number(o.length) : t.settings.lengths[0]!;
   const tz = typeof o.tz === "string" && o.tz.length <= 60 && isZone(o.tz) ? o.tz : "UTC";
-  const { slots } = await offer(rpc, { ws: a.ws, type: t, length, now: o.now });
+  const { slots } = await offer(withLiveBusy(rpc), { ws: a.ws, type: t, length, now: o.now });
   const starts = slots.map((s) => s.start);
   const text = timesText({ name: t.name, length, starts, tz, max: o.max, hour12: o.hour12, url: (start) => bookUrl(o.origin, ws, t.slug, { start, length }) });
   return { text, count: text.split("\n").filter((l) => / https?:\/\//.test(l)).length };
@@ -307,12 +308,12 @@ export async function freeStarts(rpc: Rpc, a: Actor, o: { type?: unknown; length
   if (named) {
     const t = named;
     const length = t.settings.lengths.includes(Number(o.length)) ? Number(o.length) : t.settings.lengths[0]!;
-    return { starts: (await offer(rpc, { ws: a.ws, type: t, length, now })).slots.map((s) => s.start), length };
+    return { starts: (await offer(withLiveBusy(rpc), { ws: a.ws, type: t, length, now })).slots.map((s) => s.start), length };
   }
   const length = Math.round(Number(o.length));
   if (!(length >= 5 && length <= 480)) throw new Refused(400, "Pick a length.");
   const settings = { ...DEFAULT_SETTINGS, lengths: [length], notice: 60, window: 14, step: length % 30 === 0 ? 30 : 15 };
-  const [me] = await hostStates(rpc, a.ws, [a.user], now, now + 15 * 86_400_000);
+  const [me] = await hostStates(withLiveBusy(rpc), a.ws, [a.user], now, now + 15 * 86_400_000);
   if (!me?.bookable) throw new Refused(409, me?.why === "reconnect" ? "Reconnect your calendar first." : me?.why === "no_hours" ? "Set your hours first." : "Connect your calendar first.");
   return { starts: engine({ kind: "one", hosts: [me.input], length, settings, now }).map((s) => s.start), length };
 }

@@ -9,7 +9,7 @@ import { answersOf, routedType } from "@/lib/meetings/dynamicServer";
 import { bookType, loadTarget, loadTargetCached, preferredSlots } from "@/lib/meetings/public";
 import { stripeClient } from "@/lib/billing";
 import { heldByOthers, holds, holdToken, releaseHold, takeHold, withoutHeld } from "@/lib/meetings/holds";
-import { base, booked, failed, json, limited, liveFor, readBody, rpcOrNull, spamOk, startOf } from "../../../_shared";
+import { base, booked, failed, json, limited, liveFor, liveSlots, readBody, rpcOrNull, spamOk, startOf } from "../../../_shared";
 
 // A meeting type's booking page, for guests (docs/meetings-scheduler.md 1.8): GET the times for one length
 // (?len=30, optional ?from= and ?to= in ms, ?host= to prefer one host, ?a= a Dynamic meeting's answers; the page
@@ -43,7 +43,7 @@ export async function GET(request: Request, ctx: Ctx) {
     const type = await routedType(x.rpc, x.db, { ws: x.t.ws.id, type: x.type, answers: answersOf(sp.get("a")) });
     // Times other guests hold leave the list (src/lib/meetings/holds.ts); the guest's own hold stays.
     const [slots, held] = await Promise.all([
-      preferredSlots(x.rpc, { ws: x.t.ws.id, type, length: len, from, to, host: sp.get("host"), profiles: x.t.profiles }),
+      preferredSlots(liveSlots(x.rpc), { ws: x.t.ws.id, type, length: len, from, to, host: sp.get("host"), profiles: x.t.profiles }),
       holds(x.type.kind) ? heldByOthers(x.rpc, x.type.id, holdToken(sp.get("hold"))) : Promise.resolve(new Set<number>()),
     ]);
     return json({ slots: withoutHeld(slots, held) }, 200, { "Cache-Control": "no-store" });
@@ -77,7 +77,7 @@ export async function POST(request: Request, ctx: Ctx) {
     if (holds(x.type.kind)) {
       const held = await heldByOthers(x.rpc, x.type.id, hold);
       if (held.has(start)) {
-        const fresh = await preferredSlots(x.rpc, { ws: x.t.ws.id, type, length, host, profiles: x.t.profiles }).catch(() => []);
+        const fresh = await preferredSlots(liveSlots(x.rpc), { ws: x.t.ws.id, type, length, host, profiles: x.t.profiles }).catch(() => []);
         return failed({ error: "slot_taken", slots: withoutHeld(fresh, held).filter((s) => s.start !== start) });
       }
     }

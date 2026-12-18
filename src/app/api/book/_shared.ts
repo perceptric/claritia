@@ -3,7 +3,7 @@ import { appBase } from "@/lib/billing";
 import { allowed, clientIp, json, turnstileOk } from "@/lib/forms/server";
 import type { Rpc } from "@/lib/jobs";
 import type { BookReply, Confirmation, GuestHost, GuestSlot, Profile } from "@/lib/meetings/guest";
-import { liveBusyFor } from "@/lib/meetings/live";
+import { liveBusyFor, withLiveBusy } from "@/lib/meetings/live";
 import type { BookOutcome } from "@/lib/meetings/public";
 import type { TypeSettings } from "@/lib/meetings/types";
 import { serviceClient } from "@/lib/serviceClient";
@@ -43,6 +43,8 @@ export async function spamOk(request: Request, on: boolean, token: unknown): Pro
 }
 
 export const liveFor = (rpc: Rpc, ws: string) => liveBusyFor(rpc, ws);
+/** The rpc a guest's list of times reads through: hosts' calendars are asked live, the cache is the fallback. */
+export const liveSlots = (rpc: Rpc) => withLiveBusy(rpc);
 export const base = () => appBase();
 
 const ERRORS: Record<string, string> = {
