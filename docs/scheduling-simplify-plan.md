@@ -1,6 +1,6 @@
 # Scheduling, simplified (plan)
 
-Status: plan, not built. Two parts. Part A fixes busy times on the booking page and ships first. Part B cuts
+Status: built (Part A and Part B). Teams moved to Settings › Team. `tests/liveSlots.test.ts`, `scripts/scheduling-check.ts`. Two parts. Part A fixes busy times on the booking page and ships first. Part B cuts
 Scheduling down to three pages and one meeting type editor.
 
 ## Part A: the booking page checks the calendar before it shows times

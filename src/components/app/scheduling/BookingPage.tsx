@@ -80,7 +80,8 @@ const initials = (name: string) =>
     .map((w) => w[0]!.toUpperCase())
     .join("") || "?";
 
-export function BookingPage(props: ViewProps) {
+/** `back` closes the sheet it opens in, over Meeting types (docs/scheduling-simplify-plan.md). */
+export function BookingPage(props: ViewProps & { back?: { label: string; onClick: () => void } }) {
   const { sb, session, ws, role } = props;
   const me = session.user.id;
   const owner = role === "owner";
@@ -135,7 +136,7 @@ export function BookingPage(props: ViewProps) {
 
   if (!data.data || !draft || !start)
     return (
-      <Page title="Booking page">
+      <Page title="Your booking page" back={props.back}>
         <ErrorNote message={data.error} onRetry={() => (page.reload(), allTypes.reload())} />
         {data.error ? null : <Loading />}
       </Page>
@@ -297,7 +298,7 @@ export function BookingPage(props: ViewProps) {
   const welcome = <WelcomeEditor value={look.welcome} disabled={!canEdit} placeholder="Pick a time that works for you." onChange={(welcome) => setLook({ welcome })} />;
 
   return (
-    <Page title="Booking page" flush actions={actions}>
+    <Page title="Your booking page" back={props.back} flush actions={actions}>
       <div className="flex h-full min-h-0 flex-col md:flex-row">
         <aside aria-label="Booking page settings" className="flex min-h-0 shrink-0 flex-col overflow-y-auto border-line md:w-[340px] md:border-r">
           <div className="flex shrink-0 items-center gap-2 border-b border-line p-4">

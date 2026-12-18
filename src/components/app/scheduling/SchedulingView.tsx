@@ -1,19 +1,15 @@
 "use client";
 
-// Inbound › Meetings (route "scheduling", once Calendar): Meetings (what people can book, one card each; a card opens
-// its panel, or the full editor at types/<id>/all), Upcoming (every meeting on the calendar, once CRM › Meetings),
-// Availability (everyone's hours, calendars and who's away, which forms and booking pages both read), Booking page,
-// and Links and polls (Stripe and webhooks live in Settings). A calendar that needs signing in again gets a Reconnect
+// Scheduling in three pages (docs/scheduling-simplify-plan.md Part B): Meetings (every meeting on the calendar),
+// Meeting types (what people can book, with links and polls under its Kind dropdown, and your booking page as a sheet)
+// and Availability (calendars, hours and days off on one page). Stripe and webhooks live in Settings. A calendar that needs signing in again gets a Reconnect
 // line across the top; there is no setup line.
 
 import { NAV, schedulingPage } from "@/lib/nav";
 import { Section, type ViewProps } from "../ui";
-import { TypeEditor } from "../meetings/TypeEditor";
 import { AvailabilityPage } from "./AvailabilityPage";
-import { BookingPage } from "./BookingPage";
 import { ConnectCalendar } from "./ConnectCalendar";
 import { MailLine } from "../meetings/MailHealth";
-import { LinksPage } from "./LinksPage";
 import { TypesPage } from "./TypesPage";
 import { UpcomingPage } from "./UpcomingPage";
 
@@ -34,14 +30,10 @@ export function SchedulingView(props: ViewProps) {
 function body(props: ViewProps, p: ReturnType<typeof schedulingPage>) {
   switch (p.page) {
     case "types":
-      return p.sub.endsWith("/all") ? <TypeEditor key={p.sub} {...props} id={p.sub.slice(0, -4)} /> : <TypesPage {...props} open={p.sub} />;
+      return <TypesPage {...props} open={p.sub} />;
     case "upcoming":
       return <UpcomingPage {...props} />;
     case "availability":
       return <AvailabilityPage {...props} tab={p.sub} />;
-    case "booking":
-      return <BookingPage {...props} />;
-    case "links":
-      return <LinksPage {...props} />;
   }
 }

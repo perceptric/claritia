@@ -13,7 +13,7 @@ import { anyoneOn, count, MEMBER, Members } from "@/lib/words";
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_AVAILABILITY, DEFAULT_SETTINGS, type Availability, type Location, type TypeSettings } from "@/lib/meetings/types";
 import type { Queue } from "@/lib/router/types";
-import { AlignLeft, Bolt, Branch, CalendarIcon, Card, Check, Clock, Copy, Eye, Hourglass, Link as LinkIcon, ListIcon, MapPin, PhoneCall, Plus, Users, X } from "../../Icons";
+import { Bolt, Branch, CalendarIcon, Check, Clock, Copy, Eye, Link as LinkIcon, ListIcon, MapPin, PhoneCall, Plus, Users, X } from "../../Icons";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
 import { Select } from "../Select";
@@ -268,7 +268,7 @@ export function TypePanel({
   const schedules = [...new Set(data.named.filter((n) => draft.hosts.some((h) => h.user_id === n.user_id)).map((n) => n.name))].sort();
   const hours = hoursOf(draft.hosts[0]?.user_id, s.schedule, data);
   const today = new Date().toLocaleDateString("en-CA");
-  const kindWord = dynamic ? "Dynamic" : draft.kind === "one" || draft.kind === "group" ? "Individual" : KIND_WORDS[draft.kind];
+  const kindWord = dynamic ? "A team" : draft.kind === "one" || draft.kind === "group" ? "One person" : KIND_WORDS[draft.kind];
 
   return (
     <aside aria-label="Meeting type" className="anim-panel absolute inset-y-0 right-0 z-20 flex w-full flex-col border-l border-line bg-card shadow-[-12px_0_32px_-16px_var(--color-scrim)] md:w-[480px] xl:w-[560px]">
@@ -317,15 +317,14 @@ export function TypePanel({
           </Button>
         ) : null}
         {sharing && row && data.wsSlug ? (
-          <ShareMeeting session={session} ws={ws} type={{ id: row.id, name: draft.name || row.name, slug: row.slug, active: row.active }} wsSlug={data.wsSlug} start={sharing} onClose={() => setSharing(false)} onSingleUse={() => (setSharing(false), navigate("scheduling", "links", "create=single_use"))} onEditPage={() => (setSharing(false), navigate("scheduling", "booking"))} />
+          <ShareMeeting session={session} ws={ws} type={{ id: row.id, name: draft.name || row.name, slug: row.slug, active: row.active }} wsSlug={data.wsSlug} start={sharing} onClose={() => setSharing(false)} onSingleUse={() => (setSharing(false), navigate("scheduling", "types/links", "create=single_use"))} onEditPage={() => (setSharing(false), navigate("scheduling", "types/booking"))} />
         ) : null}
         {row ? (
           <MoreMenu
             items={[
               data.wsSlug ? { label: "Embed on a website", run: () => setSharing("site") } : null,
-              { label: "Edit booking page", run: () => navigate("scheduling", "booking") },
+              { label: "Edit booking page", run: () => navigate("scheduling", "types/booking") },
               { label: "Duplicate", run: () => void duplicate() },
-              { label: "All settings", run: () => navigate("scheduling", `types/${row.id}/all`) },
               !copy || role === "owner" ? { label: "Delete", danger: true, run: () => void remove() } : null,
             ]}
           />
@@ -342,76 +341,76 @@ export function TypePanel({
           </div>
         ) : null}
 
-        <PanelSection icon={<AlignLeft />} title="Description" summary={s.description?.trim() ? s.description.trim().split("\n")[0]! : "None"} open={open === "about"} onToggle={() => toggle("about")} locked={isLocked("description")}>
-          <textarea
-            aria-label="Description"
-            value={s.description ?? ""}
-            maxLength={2000}
-            rows={4}
-            placeholder="What it's for and what to bring"
-            onChange={(e) => setS("description", e.target.value || undefined)}
-            className="w-full resize-y rounded-md bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
-          />
-          <Labeled label="What we'll cover">
+        <PanelSection icon={<Clock />} title="Basics" summary={`${lengthWords(s.lengths)}, ${PLACE_WORDS[s.location.kind]}`} open={open === "len"} onToggle={() => toggle("len")} locked={isLocked("lengths", "location")}>
+          <Labeled label="Length">
+            <Lengths value={s.lengths} onChange={(v) => setS("lengths", v)} />
+          </Labeled>
+          <Labeled label="Where">
+            <div className="flex flex-wrap gap-1.5">
+              {PLACES.map((p) => {
+                const on = p.kind === "phone_guest" ? s.location.kind === "phone_guest" || s.location.kind === "phone_host" : s.location.kind === p.kind;
+                return (
+                  <Chip key={p.kind} on={on} onClick={() => !on && setS("location", p.kind === "in_person" ? { kind: "in_person", address: "" } : p.kind === "link" ? { kind: "link", url: "" } : ({ kind: p.kind } as Location))}>
+                    {placeIcon(p.kind)}
+                    {p.label}
+                  </Chip>
+                );
+              })}
+            </div>
+            {s.location.kind === "phone_guest" || s.location.kind === "phone_host" ? (
+              <>
+                <Segmented<"phone_guest" | "phone_host">
+                  size="sm"
+                  label="Who calls"
+                  value={s.location.kind}
+                  options={[
+                    { value: "phone_guest", label: "Guest's number" },
+                    { value: "phone_host", label: "Your number" },
+                  ]}
+                  onChange={(k) => setS("location", k === "phone_host" ? { kind: "phone_host", number: "" } : { kind: "phone_guest" })}
+                />
+                {s.location.kind === "phone_host" ? <Input aria-label="Number" value={s.location.number} placeholder="+1 555 0100" onChange={(e) => setS("location", { kind: "phone_host", number: e.target.value })} className="h-[34px] text-[13px]" /> : null}
+              </>
+            ) : s.location.kind === "in_person" ? (
+              <Input aria-label="Address" value={s.location.address} placeholder="Address" onChange={(e) => setS("location", { kind: "in_person", address: e.target.value })} className="h-[34px] text-[13px]" />
+            ) : s.location.kind === "link" ? (
+              <Input aria-label="Link" value={s.location.url} placeholder="https://" onChange={(e) => setS("location", { kind: "link", url: e.target.value })} className="h-[34px] text-[13px]" />
+            ) : null}
+          </Labeled>
+          <Labeled label="Description">
             <textarea
-              aria-label="What we'll cover"
-              value={(s.agenda ?? []).join("\n")}
-              rows={3}
-              placeholder={"Your goals\nA quick tour\nNext steps"}
-              onChange={(e) => setS("agenda", e.target.value ? e.target.value.split("\n").slice(0, 8) : undefined)}
+              aria-label="Description"
+              value={s.description ?? ""}
+              maxLength={2000}
+              rows={4}
+              placeholder="What it's for and what to bring"
+              onChange={(e) => setS("description", e.target.value || undefined)}
               className="w-full resize-y rounded-md bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
             />
-          </Labeled>
-          <Labeled label="Before the call">
-            <textarea
-              aria-label="Before the call"
-              value={(s.prep ?? []).join("\n")}
-              rows={2}
-              placeholder={"Bring your numbers\nInvite your team"}
-              onChange={(e) => setS("prep", e.target.value ? e.target.value.split("\n").slice(0, 8) : undefined)}
-              className="w-full resize-y rounded-md bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
-            />
-          </Labeled>
-        </PanelSection>
-
-        <PanelSection icon={<Clock />} title="Duration" summary={lengthWords(s.lengths)} open={open === "len"} onToggle={() => toggle("len")} locked={isLocked("lengths")}>
-          <Lengths value={s.lengths} onChange={(v) => setS("lengths", v)} />
-        </PanelSection>
-
-        <PanelSection icon={<MapPin />} title="Location" summary={PLACE_WORDS[s.location.kind]} open={open === "where"} onToggle={() => toggle("where")} locked={isLocked("location")}>
-          <div className="flex flex-wrap gap-1.5">
-            {PLACES.map((p) => {
-              const on = p.kind === "phone_guest" ? s.location.kind === "phone_guest" || s.location.kind === "phone_host" : s.location.kind === p.kind;
-              return (
-                <Chip key={p.kind} on={on} onClick={() => !on && setS("location", p.kind === "in_person" ? { kind: "in_person", address: "" } : p.kind === "link" ? { kind: "link", url: "" } : ({ kind: p.kind } as Location))}>
-                  {placeIcon(p.kind)}
-                  {p.label}
-                </Chip>
-              );
-            })}
-          </div>
-          {s.location.kind === "phone_guest" || s.location.kind === "phone_host" ? (
-            <>
-              <Segmented<"phone_guest" | "phone_host">
-                size="sm"
-                label="Who calls"
-                value={s.location.kind}
-                options={[
-                  { value: "phone_guest", label: "Guest's number" },
-                  { value: "phone_host", label: "Your number" },
-                ]}
-                onChange={(k) => setS("location", k === "phone_host" ? { kind: "phone_host", number: "" } : { kind: "phone_guest" })}
+            <Labeled label="What we'll cover">
+              <textarea
+                aria-label="What we'll cover"
+                value={(s.agenda ?? []).join("\n")}
+                rows={3}
+                placeholder={"Your goals\nA quick tour\nNext steps"}
+                onChange={(e) => setS("agenda", e.target.value ? e.target.value.split("\n").slice(0, 8) : undefined)}
+                className="w-full resize-y rounded-md bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
               />
-              {s.location.kind === "phone_host" ? <Input aria-label="Number" value={s.location.number} placeholder="+1 555 0100" onChange={(e) => setS("location", { kind: "phone_host", number: e.target.value })} className="h-[34px] text-[13px]" /> : null}
-            </>
-          ) : s.location.kind === "in_person" ? (
-            <Input aria-label="Address" value={s.location.address} placeholder="Address" onChange={(e) => setS("location", { kind: "in_person", address: e.target.value })} className="h-[34px] text-[13px]" />
-          ) : s.location.kind === "link" ? (
-            <Input aria-label="Link" value={s.location.url} placeholder="https://" onChange={(e) => setS("location", { kind: "link", url: e.target.value })} className="h-[34px] text-[13px]" />
-          ) : null}
+            </Labeled>
+            <Labeled label="Before the call">
+              <textarea
+                aria-label="Before the call"
+                value={(s.prep ?? []).join("\n")}
+                rows={2}
+                placeholder={"Bring your numbers\nInvite your team"}
+                onChange={(e) => setS("prep", e.target.value ? e.target.value.split("\n").slice(0, 8) : undefined)}
+                className="w-full resize-y rounded-md bg-card shadow-input px-2.5 py-2 text-[13px] leading-[1.5] text-ink outline-none placeholder:text-faint"
+              />
+            </Labeled>
+          </Labeled>
         </PanelSection>
 
-        <PanelSection icon={<CalendarIcon />} title="Availability" summary={weeklyWords(hours)} open={open === "hours"} onToggle={() => toggle("hours")}>
+        <PanelSection icon={<CalendarIcon />} title="When" summary={`${weeklyWords(hours)}; ${limitsWords(s)}`} open={open === "hours"} onToggle={() => toggle("hours")} locked={isLocked("bufferBefore", "bufferAfter", "notice", "window", "perDay")}>
           {schedules.length && schedules.length <= 2 ? (
             <Segmented<string>
               size="sm"
@@ -437,19 +436,39 @@ export function TypePanel({
               <TextLink onClick={() => navigate("scheduling", "availability")}>Edit hours</TextLink>
             </>
           )}
+          <Labeled label="Limits and breaks">
+            <div className="grid grid-cols-2 gap-3.5">
+              <Labeled label="Break before each meeting">
+                <Choice values={BUFFERS} value={s.bufferBefore} word={(n) => (n ? `${n} min` : "None")} onChange={(v) => setS("bufferBefore", v)} label="Break before each meeting" short />
+              </Labeled>
+              <Labeled label="Break after each meeting">
+                <Choice values={BUFFERS} value={s.bufferAfter} word={(n) => (n ? `${n} min` : "None")} onChange={(v) => setS("bufferAfter", v)} label="Break after each meeting" short />
+              </Labeled>
+            </div>
+            <Labeled label="Earliest booking">
+              <Choice values={NOTICE} value={s.notice} word={(n) => (n ? `${n >= 1440 ? (n === 1440 ? "1 day" : `${n / 1440} days`) : n >= 60 ? `${n / 60} h` : `${n} min`} ahead` : "Any time")} onChange={(v) => setS("notice", v)} label="Notice" />
+            </Labeled>
+            <Labeled label="Furthest booking">
+              <Choice values={WINDOW} value={s.window} word={(n) => `${n} days out`} onChange={(v) => setS("window", v)} label="Furthest booking" />
+            </Labeled>
+            <Labeled label="Most meetings a day">
+              <Choice values={PER_DAY} value={s.perDay} word={(n) => (n ? String(n) : "No limit")} onChange={(v) => setS("perDay", v)} label="Most meetings a day" />
+            </Labeled>
+          </Labeled>
         </PanelSection>
 
-        <PanelSection icon={dynamic ? <Bolt /> : <Users />} title={dynamic ? "Dynamic" : "Individual"} summary={hostSummary} open={open === "host"} onToggle={() => toggle("host")} locked={copy}>
+        <PanelSection icon={dynamic ? <Bolt /> : <Users />} title="Who" summary={hostSummary} open={open === "host"} onToggle={() => toggle("host")} locked={copy}>
           <Segmented<"one" | "dynamic">
             size="sm"
-            label="Meeting type"
+            label="Who takes it"
             value={dynamic ? "dynamic" : "one"}
             options={[
-              { value: "one", label: "Individual" },
-              { value: "dynamic", label: "Dynamic" },
+              { value: "one", label: "One person" },
+              { value: "dynamic", label: "A team" },
             ]}
             onChange={setType}
           />
+          {draft.kind === "owner_first" || draft.kind === "double" ? <p className="text-[12.5px] text-muted">Shown as a team taking turns. The old setting stays until you change it.</p> : null}
           {!dynamic ? (
             <Select<string>
               value={draft.hosts[0]?.user_id ?? ""}
@@ -523,27 +542,7 @@ export function TypePanel({
           )}
         </PanelSection>
 
-        <PanelSection icon={<Hourglass />} title="Limits and buffers" summary={limitsWords(s)} open={open === "limits"} onToggle={() => toggle("limits")} locked={isLocked("bufferBefore", "bufferAfter", "notice", "window", "perDay")}>
-          <div className="grid grid-cols-2 gap-3.5">
-            <Labeled label="Break before each meeting">
-              <Choice values={BUFFERS} value={s.bufferBefore} word={(n) => (n ? `${n} min` : "None")} onChange={(v) => setS("bufferBefore", v)} label="Break before each meeting" short />
-            </Labeled>
-            <Labeled label="Break after each meeting">
-              <Choice values={BUFFERS} value={s.bufferAfter} word={(n) => (n ? `${n} min` : "None")} onChange={(v) => setS("bufferAfter", v)} label="Break after each meeting" short />
-            </Labeled>
-          </div>
-          <Labeled label="Earliest booking">
-            <Choice values={NOTICE} value={s.notice} word={(n) => (n ? `${n >= 1440 ? (n === 1440 ? "1 day" : `${n / 1440} days`) : n >= 60 ? `${n / 60} h` : `${n} min`} ahead` : "Any time")} onChange={(v) => setS("notice", v)} label="Notice" />
-          </Labeled>
-          <Labeled label="Furthest booking">
-            <Choice values={WINDOW} value={s.window} word={(n) => `${n} days out`} onChange={(v) => setS("window", v)} label="Furthest booking" />
-          </Labeled>
-          <Labeled label="Most meetings a day">
-            <Choice values={PER_DAY} value={s.perDay} word={(n) => (n ? String(n) : "No limit")} onChange={(v) => setS("perDay", v)} label="Most meetings a day" />
-          </Labeled>
-        </PanelSection>
-
-        <PanelSection icon={<ListIcon />} title="Booking questions" summary={questionsWords(s.questions)} open={open === "qs"} onToggle={() => toggle("qs")} locked={isLocked("questions")}>
+        <PanelSection icon={<ListIcon />} title="Questions" summary={questionsWords(s.questions)} open={open === "qs"} onToggle={() => toggle("qs")} locked={isLocked("questions")}>
           <div className="flex flex-wrap gap-1.5">
             {["Name", "Email"].map((q) => (
               <span key={q} className="inline-flex h-[26px] items-center rounded-sm border border-line px-2.5 text-[12px] text-body">
@@ -560,24 +559,7 @@ export function TypePanel({
           ) : null}
         </PanelSection>
 
-        <PanelSection icon={<Branch />} title="Workflows" summary="Confirmation, reminders, follow-ups" open={open === "notify"} onToggle={() => toggle("notify")}>
-          {row ? (
-            <>
-              <TypeWorkflows sb={sb} ws={ws.id} type={row.id} navigate={navigate} />
-              <TypeCampaign sb={sb} session={session} ws={ws.id} type={row.id} />
-            </>
-          ) : (
-            <span className="text-[12.5px] text-muted">Made when you save.</span>
-          )}
-          {s.noShowFollowUp === false ? (
-            <span className="flex items-center gap-2.5 text-[12.5px] text-ink">
-              <span className="flex-1">No-show follow-up</span>
-              <Toggle label="No-show follow-up" on={false} disabled={isLocked("noShowFollowUp")} onChange={(v) => setS("noShowFollowUp", v)} />
-            </span>
-          ) : null}
-        </PanelSection>
-
-        <PanelSection icon={<Check />} title="On successful booking" summary={confirmationWords(s.confirmation)} open={open === "confirm"} onToggle={() => toggle("confirm")} locked={isLocked("confirmation")}>
+        <PanelSection icon={<Check />} title="After booking" summary={`${confirmationWords(s.confirmation)}; ${priceWords(s.price)}`} open={open === "confirm"} onToggle={() => toggle("confirm")} locked={isLocked("confirmation", "price")}>
           <Segmented<"message" | "redirect">
             size="sm"
             label="On successful booking"
@@ -601,32 +583,48 @@ export function TypePanel({
           ) : (
             <Input aria-label="Page" value={s.confirmation.url} placeholder="https://" onChange={(e) => setS("confirmation", { kind: "redirect", url: e.target.value })} className="h-[34px] text-[13px]" />
           )}
+          <Labeled label="Payment">
+            <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-ink">
+              Take payment
+              <Toggle label="Take payment" on={!!s.price} onChange={(on) => setS("price", on ? { amount: 5000, currency: "usd" } : undefined)} />
+            </span>
+            {s.price ? (
+              <div className="flex items-center gap-2">
+                <Input
+                  aria-label="Amount"
+                  type="number"
+                  min={0.5}
+                  step={1}
+                  value={String(s.price.amount / 100)}
+                  onChange={(e) => setS("price", { ...s.price!, amount: Math.round(Number(e.target.value || 0) * 100) })}
+                  className="h-[34px] flex-1 text-[13px] tabular-nums"
+                />
+                <Select<string>
+                  value={s.price.currency}
+                  options={CURRENCIES.map((c) => ({ value: c, label: c.toUpperCase() }))}
+                  onChange={(c) => setS("price", { ...s.price!, currency: c })}
+                  ariaLabel="Currency"
+                  className="h-[34px] w-24 rounded-md bg-card shadow-input px-2.5 text-[13px] text-ink"
+                />
+              </div>
+            ) : null}
+          </Labeled>
         </PanelSection>
 
-        <PanelSection icon={<Card />} title="Payment" summary={priceWords(s.price)} open={open === "pay"} onToggle={() => toggle("pay")} locked={isLocked("price")}>
-          <span className="flex items-center justify-between gap-2 text-[13px] font-medium text-ink">
-            Take payment
-            <Toggle label="Take payment" on={!!s.price} onChange={(on) => setS("price", on ? { amount: 5000, currency: "usd" } : undefined)} />
-          </span>
-          {s.price ? (
-            <div className="flex items-center gap-2">
-              <Input
-                aria-label="Amount"
-                type="number"
-                min={0.5}
-                step={1}
-                value={String(s.price.amount / 100)}
-                onChange={(e) => setS("price", { ...s.price!, amount: Math.round(Number(e.target.value || 0) * 100) })}
-                className="h-[34px] flex-1 text-[13px] tabular-nums"
-              />
-              <Select<string>
-                value={s.price.currency}
-                options={CURRENCIES.map((c) => ({ value: c, label: c.toUpperCase() }))}
-                onChange={(c) => setS("price", { ...s.price!, currency: c })}
-                ariaLabel="Currency"
-                className="h-[34px] w-24 rounded-md bg-card shadow-input px-2.5 text-[13px] text-ink"
-              />
-            </div>
+        <PanelSection icon={<Branch />} title="Emails" summary="Confirmation, reminders, follow-ups" open={open === "notify"} onToggle={() => toggle("notify")}>
+          {row ? (
+            <>
+              <TypeWorkflows sb={sb} ws={ws.id} type={row.id} navigate={navigate} />
+              <TypeCampaign sb={sb} session={session} ws={ws.id} type={row.id} />
+            </>
+          ) : (
+            <span className="text-[12.5px] text-muted">Made when you save.</span>
+          )}
+          {s.noShowFollowUp === false ? (
+            <span className="flex items-center gap-2.5 text-[12.5px] text-ink">
+              <span className="flex-1">No-show follow-up</span>
+              <Toggle label="No-show follow-up" on={false} disabled={isLocked("noShowFollowUp")} onChange={(v) => setS("noShowFollowUp", v)} />
+            </span>
           ) : null}
         </PanelSection>
       </div>

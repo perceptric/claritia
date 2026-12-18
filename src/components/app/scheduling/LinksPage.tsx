@@ -1,6 +1,6 @@
 "use client";
 
-// Scheduling › Links and polls (docs/app-structure.md 6.5, docs/redesign-plan.md R2): a table of every single-use link,
+// Scheduling › Meeting types with Kind set to Links and polls (docs/scheduling-simplify-plan.md): a table of every single-use link,
 // one-off meeting and poll, with All, Open, Links and Polls tabs and a search. Each row shows its kind, its state
 // (Waiting, Voting, Booked, Closed, Expired), where it stands, who made it and when, Share, and for polls the votes per
 // time with Book this time. ?create=single_use|one_off|poll opens the new-link dialog (from the Create menu).
@@ -11,11 +11,12 @@ import { askConfirm } from "../Dialogs";
 import { Popover } from "../FilterBar";
 import { MoreMenu } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
-import { Badge, Button, Empty, ErrorNote, errorText, Input, Loading, must, Page, postJson, Tabs, Td, Th, useQuery, type ViewProps } from "../ui";
+import { Badge, Button, Empty, ErrorNote, errorText, Input, Loading, must, Page, postJson, Td, Th, useQuery, type ViewProps } from "../ui";
 import { useMeetingTypes } from "../meetings/TypesList";
 import { LinkDialog } from "../meetings/LinkDialog";
 import { PersonAvatar, usePeople } from "../meetings/parts";
 import { ShareMenu } from "../meetings/Share";
+import { Select } from "../Select";
 import { LINK_KIND, LINK_STATE, linkState, type LinkRow, type LinkState } from "./model";
 
 type Filter = "all" | "open" | "links" | "polls";
@@ -63,7 +64,8 @@ const createKind = (): Kind | null => {
   return k === "single_use" || k === "one_off" || k === "poll" ? k : null;
 };
 
-export function LinksPage(props: ViewProps) {
+/** `kindPick` is Meeting types' Kind dropdown: links and polls show on that page (docs/scheduling-simplify-plan.md). */
+export function LinksPage(props: ViewProps & { kindPick?: React.ReactNode }) {
   const { sb, session, ws, role } = props;
   const me = session.user.id;
   const people = usePeople(sb, ws.id);
@@ -128,8 +130,9 @@ export function LinksPage(props: ViewProps) {
 
   if (data.data && !data.data.links.length)
     return (
-      <Page title="Links and polls">
+      <Page title="Meeting types">
         {dialog}
+        {props.kindPick ? <div className="flex min-h-12 items-center border-b border-line px-4 py-2">{props.kindPick}</div> : null}
         <ToolIntro
           drawing="links"
           title="Make a link or a poll"
@@ -149,14 +152,16 @@ export function LinksPage(props: ViewProps) {
 
   const count = (f: Filter) => all.filter((l) => fits(l, f)).length;
   return (
-    <Page title="Links and polls" count={data.data ? all.length : undefined} actions={newButton} flush>
+    <Page title="Meeting types" count={data.data ? all.length : undefined} actions={newButton} flush>
       {dialog}
       <div className="flex min-w-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2">
-        <Tabs<Filter>
-          inline
+        {props.kindPick}
+        <Select<Filter>
+          ariaLabel="Show"
           value={filter}
           onChange={setFilter}
-          tabs={FILTERS.map((f) => ({ value: f.value, label: f.label, count: data.data ? count(f.value) : undefined }))}
+          className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input"
+          options={FILTERS.map((f) => ({ value: f.value, label: f.label, hint: data.data ? String(count(f.value)) : undefined }))}
         />
         <label className="relative ml-auto flex w-full items-center sm:w-60">
           <Search size={14} className="pointer-events-none absolute left-3 text-faint" />

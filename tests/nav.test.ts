@@ -24,7 +24,7 @@ test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, 
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Forms", "Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls", "Landing pages", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Forms", "Meetings", "Meeting types", "Availability", "Landing pages", "Apps", "Settings"]);
   assert.deepEqual(by("top"), ["Chat"]);
   assert.deepEqual(NAV.filter((n) => n.section === "meetings").map((n) => n.page), SCHEDULING_TABS.map((t) => t.value), "every Scheduling page is an item");
   // Every page of the emails route but Campaigns is an item: one-time sends live in Workflows (docs/email-workflows-plan.md).
@@ -54,8 +54,8 @@ test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, 
   assert.equal(new Set(NAV.map((n) => `${n.route}/${n.page}`)).size, NAV.length, "one item per page");
   assert.equal(new Set(NAV.map((n) => n.key)).size, NAV.length, "keys are unique");
   assert.deepEqual(ROUTING_TABS.map((t) => t.label), ["Policies", "Teams", "Activity"]);
-  assert.deepEqual(SCHEDULING_TABS.map((t) => t.label), ["Meeting types", "Upcoming", "Availability", "Booking page", "Links and polls"]);
-  assert.equal(NAV.find((n) => n.route === "scheduling")?.page, "types", "Meetings starts at Meeting types, at its old address");
+  assert.deepEqual(SCHEDULING_TABS.map((t) => t.label), ["Meetings", "Meeting types", "Availability"]);
+  assert.equal(NAV.find((n) => n.route === "scheduling")?.page, "upcoming", "Scheduling lists Meetings first");
 });
 
 test("old addresses open their new home", () => {
@@ -99,7 +99,7 @@ test("old addresses open their new home", () => {
   assert.deepEqual(resolveRoute("meetings", "types"), { route: "scheduling", id: "types" });
   assert.deepEqual(resolveRoute("meetings", `types/${id}`), { route: "scheduling", id: `types/${id}` });
   assert.deepEqual(resolveRoute("settings", "calendar"), { route: "scheduling", id: "availability/calendars" });
-  assert.deepEqual(resolveRoute("settings", "calendars"), { route: "scheduling", id: "availability/team" });
+  assert.deepEqual(resolveRoute("settings", "calendars"), { route: "settings", id: "team" });
   assert.deepEqual(resolveRoute("settings", "payments"), { route: "apps", id: "" }, "Stripe is a card in Apps");
   assert.deepEqual(resolveRoute("settings", "lead_scoring"), { route: "settings", id: "lead_scoring" }, "Settings opens Integrations for it");
   assert.deepEqual(resolveRoute("settings", "team"), { route: "settings", id: "team" });
@@ -111,26 +111,26 @@ test("Inbound's old addresses open their new home", () => {
   assert.deepEqual(resolveRoute("meetings", ""), { route: "scheduling", id: "upcoming" });
   assert.deepEqual(resolveRoute("meetings", "nope"), { route: "scheduling", id: "upcoming" });
   assert.deepEqual(resolveRoute("meetings", id), { route: "meetings", id });
-  assert.equal(activeItem("meetings", "11111111-1111-4111-8111-111111111111")?.label, "Upcoming", "one meeting lights Upcoming");
+  assert.equal(activeItem("meetings", "11111111-1111-4111-8111-111111111111")?.label, "Meetings", "one meeting lights Meetings");
   // Calendar (scheduling) keeps its address and tabs; Availability is a Meetings tab again (it was Routing › Teams').
   assert.deepEqual(resolveRoute("scheduling", "types"), { route: "scheduling", id: "types" });
   assert.deepEqual(resolveRoute("scheduling", "availability"), { route: "scheduling", id: "availability" });
   assert.deepEqual(schedulingPage("availability/calendars"), { page: "availability", sub: "calendars", id: "availability/calendars" });
-  assert.deepEqual(schedulingPage("availability/team"), { page: "availability", sub: "team", id: "availability/team" });
+  assert.deepEqual(schedulingPage("availability/team"), { page: "availability", sub: "", id: "availability" });
   assert.deepEqual(schedulingPage("availability/nope"), { page: "availability", sub: "", id: "availability" });
-  assert.deepEqual(resolveRoute("availability", "team"), { route: "scheduling", id: "availability/team" });
+  assert.deepEqual(resolveRoute("availability", "team"), { route: "settings", id: "team" });
   assert.deepEqual(resolveRoute("routing", "teams/availability"), { route: "scheduling", id: "availability" });
   assert.deepEqual(resolveRoute("routing", "teams/availability/days-off"), { route: "scheduling", id: "availability/days-off" });
   // The Reps page, then Routing › Sales reps, is Routing › Teams; its availability editor is in Meetings.
-  assert.deepEqual(resolveRoute("reps", ""), { route: "scheduling", id: "availability/team" });
+  assert.deepEqual(resolveRoute("reps", ""), { route: "settings", id: "team" });
   assert.deepEqual(resolveRoute("reps", "availability"), { route: "scheduling", id: "availability" });
   assert.deepEqual(resolveRoute("reps", "availability/calendars"), { route: "scheduling", id: "availability/calendars" });
-  assert.deepEqual(resolveRoute("reps", "nope"), { route: "scheduling", id: "availability/team" });
+  assert.deepEqual(resolveRoute("reps", "nope"), { route: "settings", id: "team" });
   // Routing's parts moved: policies are meetings, teams are in Availability; one policy and the activity log stay.
   assert.deepEqual(resolveRoute("routing", ""), { route: "scheduling", id: "types" });
   assert.deepEqual(resolveRoute("routing", "setup"), { route: "scheduling", id: "types" });
-  assert.deepEqual(resolveRoute("routing", "teams"), { route: "scheduling", id: "availability/team" });
-  assert.deepEqual(resolveRoute("routing", `teams/${id}`), { route: "scheduling", id: "availability/team" });
+  assert.deepEqual(resolveRoute("routing", "teams"), { route: "settings", id: "team" });
+  assert.deepEqual(resolveRoute("routing", `teams/${id}`), { route: "settings", id: "team" });
   assert.deepEqual(resolveRoute("routing", `policies/${id}`), { route: "routing", id: `policies/${id}` });
   assert.deepEqual(resolveRoute("routing", "activity/review"), { route: "routing", id: "activity/review" });
   // Routing's old tabs forward inside Routing: Assignment to Policies, Sales reps to Teams, History to Activity.
@@ -196,9 +196,11 @@ test("scheduling tabs", () => {
   assert.deepEqual(schedulingPage("types/nope"), { page: "types", sub: "", id: "types" });
   assert.equal(availabilityPage(""), "schedules");
   assert.equal(availabilityPage("days-off"), "days-off");
-  assert.deepEqual(schedulingPage(`types/${id}/all`), { page: "types", sub: `${id}/all`, id: `types/${id}/all` }, "the full editor");
+  assert.deepEqual(schedulingPage(`types/${id}/all`), { page: "types", sub: id, id: `types/${id}` }, "the old full editor opens the panel");
   assert.deepEqual(schedulingPage("types/new/all"), { page: "types", sub: "new", id: "types/new" });
-  for (const p of ["booking", "links", "upcoming"]) assert.equal(schedulingPage(p).page, p);
+  assert.equal(schedulingPage("upcoming").page, "upcoming");
+  assert.deepEqual(schedulingPage("booking"), { page: "types", sub: "booking", id: "types/booking" }, "the booking page is a sheet on Meeting types");
+  assert.deepEqual(schedulingPage("links"), { page: "types", sub: "links", id: "types/links" }, "links and polls are under Meeting types");
   assert.ok(SCHEDULING_TABS.every((t) => t.icon), "every tab has its icon");
   // Meeting settings is gone: Stripe is in Settings › Integrations, webhooks in Settings › Webhooks. Reminders are a workflow.
   assert.equal(SCHEDULING_TABS.some((t) => (t.value as string) === "settings"), false);
@@ -214,8 +216,8 @@ test("every page lights its one sidebar item", () => {
   assert.equal(activeItem("routing")?.label, "Meeting types", "a policy or the activity log lights Meeting types");
   assert.equal(activeItem("scheduling", "")?.label, "Meeting types");
   assert.equal(activeItem("scheduling", "types/11111111-1111-4111-8111-111111111111/all")?.label, "Meeting types");
-  assert.equal(activeItem("scheduling", "availability/team")?.label, "Availability");
-  assert.equal(activeItem("scheduling", "links")?.label, "Links and polls");
+  assert.equal(activeItem("scheduling", "availability/calendars")?.label, "Availability");
+  assert.equal(activeItem("scheduling", "links")?.label, "Meeting types");
   assert.equal(activeItem("emails", "")?.label, "Workflows", "the old Emails address opens Workflows");
   assert.equal(activeItem("emails", "campaigns/group/11111111-1111-4111-8111-111111111111")?.label, "Workflows", "a group of one-time sends lights Workflows");
   assert.equal(activeItem("emails", "campaigns/group/wf:11111111-1111-4111-8111-111111111111")?.label, "Workflows", "a workflow's emails light Workflows");

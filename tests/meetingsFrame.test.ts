@@ -14,7 +14,7 @@ test("no Meetings tab centers its own narrower column", () => {
 
 test("list tabs use the shared tab body, so they start where the tabs start", () => {
   // Links and polls is a full-width table under a bar of tabs (docs/redesign-plan.md R2).
-  assert.match(read("scheduling/LinksPage.tsx"), /<Page title="Links and polls"[^>]*flush>/);
+  assert.match(read("scheduling/LinksPage.tsx"), /<Page title="Meeting types"[^>]*flush>/, "links and polls show under Meeting types");
   for (const f of ["scheduling/UpcomingPage.tsx", "scheduling/TypesPage.tsx"]) assert.match(read(f), /\$\{TAB_X\}/, f);
   assert.match(read("scheduling/frame.tsx"), /export const TAB_X = "px-5"/);
 });
@@ -30,7 +30,7 @@ test("one primary button per tab header", () => {
   const head = upcoming.slice(upcoming.indexOf("const actions = "), upcoming.indexOf(") : null;", upcoming.indexOf("const actions = ")));
   assert.ok(head.length > 0 && !/<Button/.test(head), "Upcoming's header has no primary button");
   const links = read("scheduling/LinksPage.tsx");
-  assert.ok(!/<Page title="Links and polls"[^>]*flush>[\s\S]*New poll/.test(links), "one New link button, with Poll in its menu");
+  assert.ok(!/<Page title="Meeting types"[^>]*flush>[\s\S]*New poll/.test(links), "one New link button, with Poll in its menu");
   assert.match(read("scheduling/TypesPage.tsx"), /New meeting type/);
 });
 

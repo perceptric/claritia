@@ -146,7 +146,7 @@ export function TeamsTab({ session, ws, navigate, screen, teamId, pick }: ViewPr
                 if (v === "accepting") void saveMember(u, { paused_until: "", out_dates: withoutToday(p.out_dates, localDate(Date.now())) }, "Saved");
                 else if (v === "paused") void saveMember(u, { paused_until: "infinity" }, `${p.name} is paused in every team`);
                 else if (v === "ooo" && anchor) setAway({ user: u, anchor });
-                else if (v === "hours") navigate("scheduling", u === d.me ? "availability" : "availability/team");
+                else if (v === "hours") (u === d.me ? navigate("scheduling", "availability") : navigate("settings", "team"));
               }}
               onCap={(u, cap) => void saveMember(u, { cap_day: cap }, "Saved")}
             />

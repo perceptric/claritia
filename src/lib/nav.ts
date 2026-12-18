@@ -56,11 +56,10 @@ export const NAV: NavItem[] = [
   pageItem("emails", "emails", "automations", "Workflows"),
   pageItem("emails", "emails", "analytics", "Performance"),
   item("main", "forms", "Forms"),
+  // Scheduling in three pages (docs/scheduling-simplify-plan.md Part B).
+  pageItem("meetings", "scheduling", "upcoming", "Meetings"),
   pageItem("meetings", "scheduling", "types", "Meeting types"),
-  pageItem("meetings", "scheduling", "upcoming", "Upcoming"),
   pageItem("meetings", "scheduling", "availability", "Availability"),
-  pageItem("meetings", "scheduling", "booking", "Booking page"),
-  pageItem("meetings", "scheduling", "links", "Links and polls"),
   item("main", "pages", "Landing pages"),
   // Ads is hidden from the sidebar for now; /ads still opens it.
   item("settings", "apps", "Apps"),
@@ -209,16 +208,14 @@ export function teamsPage(sub: string): { page: "list" | "team" | "availability"
   return { page: "availability", sub: tab };
 }
 
-export type SchedulingPageKey = "types" | "upcoming" | "availability" | "booking" | "links";
+export type SchedulingPageKey = "types" | "upcoming" | "availability";
 export type AvailabilityTab = "schedules" | "calendars" | "team" | "days-off";
 /** The icon beside each Meetings tab (the screen draws it, from src/components/Icons.tsx). */
 export type SchedulingTabIcon = "grid" | "monitor" | "calendar" | "link";
 export const SCHEDULING_TABS: (Tab<SchedulingPageKey> & { icon: SchedulingTabIcon })[] = [
+  { value: "upcoming", label: "Meetings", icon: "calendar" },
   { value: "types", label: "Meeting types", icon: "grid" },
-  { value: "upcoming", label: "Upcoming", icon: "calendar" },
   { value: "availability", label: "Availability", icon: "calendar" },
-  { value: "booking", label: "Booking page", icon: "monitor" },
-  { value: "links", label: "Links and polls", icon: "link" },
 ];
 
 export type EmailsPageKey = "campaigns" | "automations" | "audiences" | "analytics";
@@ -291,25 +288,25 @@ export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?
 
 
 /**
- * Meetings' tabs (route "scheduling", once Calendar): Meetings with one type open in the panel ("types/<id>" or
- * "types/new") or in the full editor ("types/<id>/all"), Upcoming (the meetings on the calendar, once CRM ›
- * Meetings), Availability (everyone's hours, calendars and who's away, read by forms and booking pages alike:
- * "availability", "availability/team"...), Booking page, and Links and polls. Meeting settings is gone: its old
- * addresses open Settings › Integrations (Stripe) and Settings › Webhooks (see resolveRoute); Routing › Teams' old
- * availability addresses open here.
- * Anything else opens Meetings.
+ * Scheduling's three pages (route "scheduling", docs/scheduling-simplify-plan.md Part B): Meetings ("upcoming"), Meeting
+ * types with one type open in the panel ("types/<id>", "types/new"), the booking page sheet ("types/booking") or links
+ * and polls shown ("types/links"), and Availability, one page ("availability/<section>" scrolls to a section). Old
+ * addresses: "booking" and "links" open Meeting types with the sheet or the links, a type's "all" editor opens its
+ * panel, and Availability's old tabs open their section.
+ * Anything else opens Meeting types.
  */
 export function schedulingPage(id: string): { page: SchedulingPageKey; sub: string; id: string } {
-  const [a = "", b = "", c = ""] = id.split("/");
+  const [a = "", b = ""] = id.split("/");
   if (a === "types") {
-    if (isUuid(b) && c === "all") return { page: "types", sub: `${b}/all`, id: `types/${b}/all` };
-    return isUuid(b) || b === "new" ? { page: "types", sub: b, id: `types/${b}` } : { page: "types", sub: "", id: "types" };
+    if (isUuid(b) || b === "new" || b === "booking" || b === "links") return { page: "types", sub: b, id: `types/${b}` };
+    return { page: "types", sub: "", id: "types" };
   }
+  if (a === "booking" || a === "links") return { page: "types", sub: a, id: `types/${a}` };
   if (a === "availability") {
-    const tab = (["calendars", "team", "days-off"] as string[]).includes(b) ? b : "";
-    return { page: "availability", sub: tab, id: tab ? `availability/${tab}` : "availability" };
+    const section = (["calendars", "days-off"] as string[]).includes(b) ? b : "";
+    return { page: "availability", sub: section, id: section ? `availability/${section}` : "availability" };
   }
-  if (a === "booking" || a === "links" || a === "upcoming") return { page: a, sub: "", id: a };
+  if (a === "upcoming") return { page: "upcoming", sub: "", id: a };
   return { page: "types", sub: "", id: "types" };
 }
 
@@ -354,7 +351,7 @@ const REPORTS: Record<string, { route: Route; id: string }> = {
 /** Settings and Scheduling pages that moved. */
 const SETTINGS_MOVED: Record<string, { route: Route; id: string }> = {
   calendar: { route: "scheduling", id: "availability/calendars" },
-  calendars: { route: "scheduling", id: "availability/team" },
+  calendars: { route: "settings", id: "team" },
   payments: { route: "apps", id: "" },
   sources: { route: "apps", id: "" },
   integrations: { route: "apps", id: "" },
@@ -377,12 +374,14 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   if (first === "meetings" && a === "types") return { route: "scheduling", id: ["types", ...rest].join("/") };
   if (first === "meetings") return isUuid(a) ? { route: "meetings", id: a } : { route: "scheduling", id: "upcoming" };
   if (first === "scheduling" && a === "forms") return { route: "forms", id: "" };
-  const availability = (tab: string | undefined) => ({ route: "scheduling" as Route, id: schedulingPage(["availability", ...(tab ? [tab] : [])].join("/")).id });
+  // Teams moved to Settings › Team (docs/scheduling-simplify-plan.md Part B); the other old tabs are sections of Availability.
+  const availability = (tab: string | undefined) => (tab === "team" ? { route: "settings" as Route, id: "team" } : { route: "scheduling" as Route, id: schedulingPage(["availability", ...(tab ? [tab] : [])].join("/")).id });
+  if (first === "scheduling" && a === "availability" && rest[0] === "team") return availability("team");
   if (first === "availability") return availability(a);
   if (first === "routing" && a === "teams" && rest[0] === "availability") return availability(rest[1]);
   if (first === "reps" && a === "availability") return availability(rest[0]);
   // Routing's parts moved (docs/on-submission.md): its policies are meetings now, its teams and reps are in
-  // Availability › Team. One policy's page and the activity log still open where they were.
+  // Settings › Team. One policy's page and the activity log still open where they were.
   if (first === "reps" || (first === "routing" && (routingPage(id).page === "teams" || ["reps", "team"].includes(a)))) return availability("team");
   if (first === "routing" && routingPage(id).page === "" && !routingPage(id).sub) return { route: "scheduling", id: "types" };
   if (first === "settings" && SETTINGS_MOVED[a]) return SETTINGS_MOVED[a];

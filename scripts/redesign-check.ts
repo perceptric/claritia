@@ -55,8 +55,6 @@ const SCREENS: { name: string; path: string; drawing: boolean }[] = [
   { name: "meeting-types", path: "/scheduling/types", drawing: true },
   { name: "upcoming", path: "/scheduling/upcoming", drawing: true },
   { name: "availability", path: "/scheduling/availability", drawing: false },
-  { name: "booking-page", path: "/scheduling/booking", drawing: false },
-  { name: "links", path: "/scheduling/links", drawing: true },
   { name: "landing-pages", path: "/pages", drawing: true },
   { name: "ads", path: "/ads", drawing: true },
   { name: "apps", path: "/apps", drawing: false },

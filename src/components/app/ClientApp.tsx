@@ -294,8 +294,8 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
   const create: CreateItem[] = [
     { group: "Forms", label: "Form", run: () => navigate("forms", "new") },
     { group: "Meetings", label: "Meeting type", run: () => navigate("scheduling", "types/new") },
-    { group: "Meetings", label: "Single-use link", run: () => navigate("scheduling", "links", "create=single_use") },
-    { group: "Meetings", label: "Poll", run: () => navigate("scheduling", "links", "create=poll") },
+    { group: "Meetings", label: "Single-use link", run: () => navigate("scheduling", "types/links", "create=single_use") },
+    { group: "Meetings", label: "Poll", run: () => navigate("scheduling", "types/links", "create=poll") },
     { group: "Emails", label: "Workflow", run: () => navigate("workflows", "new") },
   ];
 
@@ -305,7 +305,7 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
     try {
       const r = await postJson<{ profile: { handle: string | null } | null }>(session, "/api/meetings/booking", { workspaceId: ws.id, action: "load" });
       const handle = r.profile?.handle;
-      if (!handle) return navigate("scheduling", "booking");
+      if (!handle) return navigate("scheduling", "types/booking");
       await navigator.clipboard.writeText(bookingUrl(bookingOrigin(window.location), handle));
       await tell("Copied your booking link");
     } catch (e) {

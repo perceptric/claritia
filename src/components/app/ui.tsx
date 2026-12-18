@@ -416,8 +416,8 @@ function TitleInput({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 /** A card on a soft ring shadow. `frame` gives the one frame a screen is about a deeper shadow. */
-export function Panel({ children, className = "", frame = false }: { children: React.ReactNode; className?: string; frame?: boolean }) {
-  return <div className={`rounded-xl bg-card ${frame ? "shadow-hover" : "shadow-rest"} ${className}`}>{children}</div>;
+export function Panel({ children, className = "", frame = false, id }: { children: React.ReactNode; className?: string; frame?: boolean; id?: string }) {
+  return <div id={id} className={`rounded-xl bg-card ${frame ? "shadow-hover" : "shadow-rest"} ${className}`}>{children}</div>;
 }
 
 /** A card's header bar: a label, with room for actions on the right. */

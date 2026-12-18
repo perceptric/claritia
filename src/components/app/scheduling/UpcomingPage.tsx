@@ -1,6 +1,6 @@
 "use client";
 
-// Scheduling › Upcoming (docs/redesign-plan.md R2): every meeting on the calendar, grouped by day. Tabs pick Upcoming
+// Scheduling › Meetings (docs/scheduling-simplify-plan.md): every meeting on the calendar, grouped by day. Show picks Upcoming
 // (now to 60 days ahead), Past (the last 30 days) or Cancelled, with counts; a picked day shows that day alone. One bar
 // holds the tabs, a search, filters as pills (host, type, status, source, booked in Claritia) and List or Week. Each
 // row is the time, the guest, the meeting, its host and place, and its state; busy times on your calendar are thin gray
@@ -16,17 +16,20 @@ import { DatePick, isoDay } from "../DatePick";
 import { MoreMenu } from "../StatCards";
 import { toast } from "../Toaster";
 import { ToolIntro } from "../ToolIntro";
-import { Avatar, Button, Empty, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, Page, Segmented, Tabs, useQuery, type ViewProps } from "../ui";
+import { Avatar, Button, Empty, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, Page, Segmented, useQuery, type ViewProps } from "../ui";
 import { MeetingSheet } from "../meetings/MeetingPage";
 import { guestName, MEETING_COLUMNS, type Meeting } from "../meetings/MeetingsView";
 import { canMark, joinOpen, joinUrl, minutesText, outsideBusy, presetSpan, SOURCES, STATUS, timeRange, weekHours } from "../meetings/model";
 import { AvatarStack, copyText, meetingsApi, StatusBadge, useNow, usePeople, type Person } from "../meetings/parts";
 import { PillFilters } from "../meetings/PillFilters";
+import { Select } from "../Select";
 import { useMeetingTypes } from "../meetings/TypesList";
 import { KIND_TONE } from "./model";
 import { placeIcon } from "./TypePanel";
 import { TAB_X } from "./frame";
 
+/** The Show dropdown's box. */
+const SHOW_BOX = "h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input";
 const EDGE: Record<string, string> = { sky: "bg-sky", sage: "bg-sage", clay: "bg-clay", butter: "bg-butter", rose: "bg-rose", lilac: "bg-lilac" };
 const MINUTE = 60_000;
 const HOUR_MS = 3_600_000;
@@ -264,7 +267,7 @@ export function UpcomingPage(props: ViewProps) {
   };
   const copyLink = async () => {
     const h = handle.data;
-    if (!h) return navigate("scheduling", "booking");
+    if (!h) return navigate("scheduling", "types/booking");
     if (await copyText(bookingUrl(bookingOrigin(window.location), h))) toast("Link copied");
     else toast({ text: "Couldn't copy. Try again.", tone: "error" });
   };
@@ -350,19 +353,20 @@ export function UpcomingPage(props: ViewProps) {
   };
 
   return (
-    <Page title="Upcoming" actions={actions} flush>
+    <Page title="Meetings" actions={actions} flush>
       {openId ? <MeetingSheet {...props} id={openId} onClose={() => setOpenId(null)} /> : null}
       <div className="flex h-full min-h-0 flex-col overflow-y-auto">
         <div className={`flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line ${TAB_X} py-2`}>
-          <Tabs<Tab>
-            bare
-            inline
+          <Select<Tab>
+            ariaLabel="Show"
             value={tab}
             onChange={setTab}
-            tabs={[
-              { value: "upcoming", label: "Upcoming", count: wide.data ? counts.upcoming : undefined },
+            className={SHOW_BOX}
+            options={[
+              { value: "upcoming", label: "Upcoming", hint: wide.data ? String(counts.upcoming) : undefined },
               { value: "past", label: "Past" },
-              { value: "canceled", label: "Cancelled", count: wide.data && counts.canceled ? counts.canceled : undefined },
+              { value: "canceled", label: "Cancelled", hint: wide.data && counts.canceled ? String(counts.canceled) : undefined },
+              ...(tab === "day" ? [{ value: "day" as Tab, label: new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }) }] : []),
             ]}
           />
           <DatePick label="Pick a day" value={day} on={tab === "day"} onChange={(d) => (setDay(d), setTab("day"))} />

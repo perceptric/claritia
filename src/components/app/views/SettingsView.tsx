@@ -14,6 +14,7 @@ import {
   type SettingsTab,
 } from "@/lib/settingsTabs";
 import { TeamPanel } from "./TeamSettings";
+import { TeamPeople } from "../scheduling/TeamPeople";
 import { MyCalendar } from "../meetings/MyCalendar";
 import { Payments } from "../meetings/Payments";
 import { TeamCalendars } from "../meetings/TeamCalendars";
@@ -124,14 +125,8 @@ const ICONS: Record<SettingsTab, ComponentType<{ size?: number }>> = {
  * Settings (docs/redesign-plan.md R2): the list of pages on the left, grouped as the demo has them, and the picked
  * page on the right: its title, one short line, its one button when it has one, then its content.
  */
-export function SettingsView({
-  sb,
-  session,
-  ws,
-  role,
-  id,
-  onWorkspace,
-}: ViewProps) {
+export function SettingsView(props: ViewProps) {
+  const { sb, session, ws, role, id, onWorkspace } = props;
   const [error, setError] = useState("");
   const [tab, setTab] = useState<SettingsTab>(() =>
     settingsTab(
@@ -190,7 +185,12 @@ export function SettingsView({
         part="sender"
       />
     ),
-    team: <TeamPanel sb={sb} ws={ws} role={role} session={session} />,
+    team: (
+      <div className="flex flex-col gap-4">
+        <TeamPanel sb={sb} ws={ws} role={role} session={session} />
+        <TeamPeople {...props} onFix={() => props.navigate("scheduling", "availability")} />
+      </div>
+    ),
     calendars: <TeamCalendars sb={sb} ws={ws} role={role} session={session} />,
     calendar: <MyCalendar sb={sb} ws={ws} session={session} />,
     payments: <Payments sb={sb} ws={ws} role={role} session={session} />,
