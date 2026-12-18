@@ -156,6 +156,12 @@ try {
     await open("/scheduling/booking");
     check(new URL(page.url()).pathname === "/scheduling/types/booking", tag("the old booking page address opens the sheet"));
     check(await page.getByText("Your booking page").first().isVisible(), tag("the booking page sheet shows"));
+    // Nothing (the sidebar included) is drawn over the sheet: the top element at its left edge belongs to it.
+    const covered = await page.evaluate(() => {
+      const at = document.elementFromPoint(40, 300);
+      return !at || !at.closest(".fixed.inset-0");
+    });
+    check(!covered, tag("the sidebar is not drawn over the booking page sheet"));
     await shot(`booking-sheet-${theme}`);
 
     // Links and polls under Kind, also from its old address.

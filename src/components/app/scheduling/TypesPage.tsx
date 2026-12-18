@@ -10,6 +10,7 @@
 // first meeting type.
 
 import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Availability, Kind } from "@/lib/meetings/types";
 import { Check, FormIcon, Globe, Link as LinkIcon, Plus, Search, X } from "../../Icons";
 import { askConfirm } from "../Dialogs";
@@ -130,12 +131,14 @@ export function TypesPage(props: ViewProps & { open: string }) {
     />
   );
   // Your booking page, as a sheet over the page.
-  const bookingSheet =
-    open === "booking" ? (
-      <div className="fixed inset-0 z-50 overflow-y-auto bg-card">
-        <BookingPage {...props} back={{ label: "Meeting types", onClick: () => navigate("scheduling", "types") }} />
-      </div>
-    ) : null;
+  // Drawn on document.body, so the sidebar and the page panel can't sit over it.
+  const sheet = (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-card">
+      <BookingPage {...props} back={{ label: "Meeting types", onClick: () => navigate("scheduling", "types") }} />
+    </div>
+  );
+  const onBody = typeof document === "undefined" ? sheet : createPortal(sheet, document.body);
+  const bookingSheet = open === "booking" ? onBody : null;
 
   const act = async (fn: () => Promise<unknown>) => {
     setError("");
