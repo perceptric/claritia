@@ -15,6 +15,7 @@ import { QrCode } from "../meetings/Share";
 import { BuilderPick, CodeBox, EmbedSteps, SitePreview, useCopied } from "../SharePieces";
 import { SendEmail } from "./SendEmail";
 import { useLinkBase } from "../views/LinkDomainSettings";
+import { Select } from "../Select";
 import { ErrorNote, errorText, must, Spinner, useQuery, type ViewProps } from "../ui";
 import { Ic } from "./ic";
 import { Menu } from "./Menu";
@@ -408,21 +409,15 @@ function Tiles<T extends string>({ value, onChange, items, cols }: { value: T; o
   );
 }
 
-/** The seven ways on a site, each drawn as a small page with the form where it shows. */
-const page = (
-  <>
-    <i className="absolute top-[12%] right-[10%] left-[10%] h-[5px] rounded-[3px] bg-line-strong" />
-    <i className="absolute top-[calc(12%+10px)] right-[10%] left-[10%] h-[5px] rounded-[3px] bg-line" />
-  </>
-);
-const MODES: { v: FormMode; l: string; draw: React.ReactNode }[] = [
-  { v: "inline", l: "In the page", draw: <>{page}<i className="absolute top-[40%] right-[18%] bottom-[10%] left-[18%] rounded-[3px] bg-ink" /></> },
-  { v: "full", l: "Full page", draw: <i className="absolute inset-[8%] rounded-[3px] bg-ink" /> },
-  { v: "popup", l: "Popup", draw: <>{page}<i className="absolute inset-0 bg-ink/15" /><i className="absolute top-[18%] right-[26%] bottom-[18%] left-[26%] rounded-[3px] bg-ink" /></> },
-  { v: "slider", l: "Slider", draw: <>{page}<i className="absolute inset-0 bg-ink/15" /><i className="absolute top-0 right-0 bottom-0 w-[38%] bg-ink" /></> },
-  { v: "popover", l: "Popover", draw: <>{page}<i className="absolute right-[8%] bottom-[34%] h-[42%] w-[34%] rounded-[3px] bg-ink" /><i className="absolute right-[8%] bottom-[8%] size-[16%] rounded-full bg-ink" /></> },
-  { v: "sidetab", l: "Side tab", draw: <>{page}<i className="absolute top-[30%] right-0 h-[40%] w-[7%] rounded-l-[2px] bg-ink" /></> },
-  { v: "sticky", l: "Sticky bar", draw: <>{page}<i className="absolute right-0 bottom-0 left-0 h-[18%] bg-ink" /></> },
+/** The seven ways on a site. */
+const MODES: { value: FormMode; label: string }[] = [
+  { value: "inline", label: "In the page" },
+  { value: "full", label: "Full page" },
+  { value: "popup", label: "Popup" },
+  { value: "slider", label: "Slider" },
+  { value: "popover", label: "Popover" },
+  { value: "sidetab", label: "Side tab" },
+  { value: "sticky", label: "Sticky bar" },
 ];
 
 function EmbedPane({ form, row }: Props) {
@@ -440,7 +435,7 @@ function EmbedPane({ form, row }: Props) {
   return (
     <>
       <H3>Website</H3>
-      <Tiles value={o.mode} onChange={(mode) => set({ mode })} items={MODES} cols="grid-cols-7 max-[1100px]:grid-cols-4" />
+      <Select<FormMode> ariaLabel="How it shows" className="w-full max-w-[320px] h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input" value={o.mode} onChange={(mode) => set({ mode })} options={MODES} />
       {row.version ? <SitePreview key={`${o.mode}:${o.size}:${o.side}:${o.place}`} code={shownCode} after={opener} label="How it looks on a site" height={o.mode === "full" ? 460 : 400} /> : null}
       {o.mode === "inline" ? (
         <div className={CARD}>

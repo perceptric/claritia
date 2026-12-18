@@ -13,7 +13,8 @@ import { CopyButton } from "../CopyButton";
 import { HueTile } from "../Hue";
 import { Modal } from "../meetings/parts";
 import { NetworkLogo } from "../NetworkLogo";
-import { Badge, Button, errorText, Input, Segmented, useQuery, type ViewProps } from "../ui";
+import { Select } from "../Select";
+import { Badge, Button, errorText, Input, useQuery, type ViewProps } from "../ui";
 import { appHost, appOrigin } from "./data";
 import { CodeBlock, ICON } from "./SiteParts";
 import { fetchLinkDomain, fetchSites, linkDomainKey, publishTo, sitesKey, type Published } from "./sitesApi";
@@ -108,21 +109,7 @@ function SitePick({ value, connected, onPick }: { value: SiteWay; connected: Bui
     { id: "path", label: "Other platform", icon: <Link size={ICON} /> },
   ];
   return (
-    <div role="radiogroup" aria-label="Website" className="flex min-w-0 flex-wrap gap-1.5">
-      {ways.map((w) => (
-        <button
-          key={w.id}
-          type="button"
-          role="radio"
-          aria-checked={value === w.id}
-          onClick={() => onPick(w.id)}
-          className={`press inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-[12.5px] font-medium text-ink transition-shadow duration-[150ms] focus-visible:shadow-focus focus-visible:outline-none ${value === w.id ? "shadow-[0_0_0_1.5px_var(--color-brand)]" : "shadow-chip hover:bg-hover"}`}
-        >
-          {w.icon}
-          {w.label}
-        </button>
-      ))}
-    </div>
+    <Select<SiteWay> ariaLabel="Website" className="w-full h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input" value={value} onChange={onPick} options={ways.map((w) => ({ value: w.id, label: w.label, icon: w.icon }))} />
   );
 }
 
@@ -146,7 +133,7 @@ function Done({ result, slug }: { result: Published; slug: string }) {
       {result.target === "path" ? (
         <div className="flex min-w-0 flex-col gap-2.5">
           <span className="flex max-w-full min-w-0">
-            <Segmented<PathHost> size="sm" value={host} onChange={setHost} options={PATH_HOSTS} label="Where your site runs" />
+            <Select<PathHost> ariaLabel="Where your site runs" className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input" value={host} onChange={setHost} options={PATH_HOSTS} />
           </span>
           <CodeBlock code={pathCode} />
         </div>

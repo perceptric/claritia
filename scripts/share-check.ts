@@ -119,7 +119,8 @@ async function run(width: number, tag: string) {
   await page.waitForTimeout(1500);
   check(sends.length === 0, `${tag}: the preview sends nothing (no view, start or fill) (${sends.join(", ")})`);
   // A popup opens in the preview to be seen.
-  await page.getByRole("radio", { name: "Popup" }).click();
+  await page.getByRole("button", { name: "How it shows" }).click();
+  await page.getByRole("option", { name: "Popup" }).click();
   await page.waitForFunction(() => {
     const f = (document.querySelector("iframe[data-site-preview]") as HTMLIFrameElement | null)?.contentDocument?.querySelector("claritia-form");
     const box = f?.shadowRoot?.querySelector(".pbox") as HTMLElement | null;
@@ -137,7 +138,8 @@ async function run(width: number, tag: string) {
   await page.getByRole("button", { name: "Site builder" }).click();
   await page.getByRole("option", { name: /Framer/ }).click();
   check((await steps.textContent())?.includes("End of <body> tag") === true, `${tag}: a popup in Framer goes in the site's footer code`);
-  await page.getByRole("radio", { name: "In the page" }).click();
+  await page.getByRole("button", { name: "How it shows" }).click();
+  await page.getByRole("option", { name: "In the page" }).click();
   check((await steps.textContent())?.includes("width to Fill") === true, `${tag}: in the page in Framer, the steps say to set the width to Fill`);
   await shot("form-embed-steps");
 

@@ -161,28 +161,17 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
         </p>
       ) : null}
       <Group name="Trigger">
-        <div role="radiogroup" aria-label="Trigger" className="grid grid-cols-2 gap-1.5">
-          {TRIGGERS.map((x) => {
+        <Select<TriggerKind>
+          ariaLabel="Trigger"
+          className="w-full h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input"
+          value={t.kind}
+          disabled={readOnly}
+          options={TRIGGERS.map((x) => {
             const Icon = TRIGGER_ICON[x.kind] ?? Clock;
-            const on = t.kind === x.kind;
-            return (
-              <button
-                key={x.kind}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                disabled={readOnly}
-                onClick={() => !on && onChange({ ...body, trigger: blankTrigger(x.kind) })}
-                className={`flex min-h-[58px] flex-col items-start gap-1.5 rounded-[10px] px-2.5 py-2 text-left text-[12.5px] font-medium transition-[box-shadow,background-color] duration-[140ms] ${on ? "bg-signal-pale text-ink shadow-[0_0_0_1.5px_var(--color-signal)]" : "bg-card text-ink shadow-chip hover:bg-hover"}`}
-              >
-                <span className={on ? "text-signal" : "text-muted"}>
-                  <Icon size={14} />
-                </span>
-                <span className="break-words">{x.label}</span>
-              </button>
-            );
+            return { value: x.kind, label: x.label, icon: <Icon size={14} /> };
           })}
-        </div>
+          onChange={(k) => k !== t.kind && onChange({ ...body, trigger: blankTrigger(k) })}
+        />
       </Group>
       {t.kind === "form" || t.kind === "not_booked" ? (
         <Group name="Forms">

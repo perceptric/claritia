@@ -27,7 +27,7 @@ import { localDate } from "../routing/screensModel";
 import { rt, useScreen, type Person as RtPerson, type Team } from "../routing/rt/api";
 import { CreateTeam, METHOD_WORDS, usedBy } from "../routing/rt/TeamsTab";
 import { toast } from "../routing/Toast";
-import { Badge, Button, ErrorNote, IconButton, invalidate, Loading, must, Segmented, Td, Th, Toggle, useQuery, type Role, type ViewProps } from "../ui";
+import { Badge, Button, ErrorNote, IconButton, invalidate, Loading, must, Td, Th, Toggle, useQuery, type Role, type ViewProps } from "../ui";
 import { errorText } from "@/lib/attempt";
 
 type Method = keyof typeof METHOD_WORDS;
@@ -334,11 +334,12 @@ export function TeamPeople(props: ViewProps & { onFix: () => void }) {
             <Badge key={s.key}>{s.name}</Badge>
           ))}
           <span className="flex-1" />
-          <Segmented<Method>
-            size="sm"
-            label="How the team shares"
+          <Select<Method>
+            ariaLabel="How the team shares"
+            className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input"
+            disabled={!owner}
             value={(team.method in METHOD_WORDS ? team.method : "rr") as Method}
-            options={(Object.keys(METHOD_WORDS) as Method[]).map((m) => ({ value: m, label: METHOD_WORDS[m], disabled: !owner }))}
+            options={(Object.keys(METHOD_WORDS) as Method[]).map((m) => ({ value: m, label: METHOD_WORDS[m] }))}
             onChange={(m) => owner && m !== team.method && void saveTeam(team, team.members.map((x) => x.user), m, `${teamName(team)}: ${METHOD_WORDS[m].toLowerCase()}`)}
           />
         </div>

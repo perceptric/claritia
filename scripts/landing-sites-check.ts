@@ -180,9 +180,10 @@ try {
   // Each sheet, in light and dark: its picture, no page errors and nothing spilling.
   const sheets: [string, string, string, (() => Promise<void>)?][] = [
     ["sheet-domain", "/pages/sites?card=domain", "Connect custom domain", async () => void (await page.getByPlaceholder("go.acme.com").fill("go.namecheap.com"))],
-    ["sheet-integration", "/pages/sites?card=integration", "Select your website platform", async () => void (await page.getByRole("radio", { name: "Webflow" }).click())],
+    ["sheet-integration", "/pages/sites?card=integration", "Select your website platform", async () => (await page.getByRole("button", { name: "Select your website platform" }).click(), void (await page.getByRole("option", { name: /Webflow/ }).click()))],
     ["sheet-embed", "/pages/sites?card=integration", "Select your website platform", async () => {
-      await page.getByRole("radio", { name: "Framer" }).click();
+      await page.getByRole("button", { name: "Select your website platform" }).click();
+      await page.getByRole("option", { name: /Framer/ }).click();
       await page.getByRole("button", { name: "Continue with Framer" }).click();
     }],
     ["sheet-wordpress", "/pages/sites?card=builders&connect=wordpress", "Application Password"],

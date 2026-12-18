@@ -16,6 +16,7 @@ import { Popover } from "../FilterBar";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
 import { usePeople } from "../meetings/parts";
+import { Select } from "../Select";
 import { Badge, ErrorNote, errorText, Loading, must, postJson, Spinner, useLoad, useQuery, type ViewProps } from "../ui";
 import { toast } from "../Toaster";
 import { allows } from "@/lib/plans";
@@ -341,11 +342,20 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
             </div>
           )}
           {view === "leads" && channels.data && CHANNELS.some((c) => channels.data![c]) ? (
-            <div role="radiogroup" aria-label="Came from" className="flex shrink-0 flex-wrap items-center gap-[6px] border-b border-line px-[16px] py-[8px]">
-              <ChannelChip label="Anywhere" on={!channel} onClick={() => (setChannel(null), setRows(null), setSel(new Set()))} />
-              {CHANNELS.filter((c) => channels.data![c]).map((c) => (
-                <ChannelChip key={c} label={channelLabel(c)} n={channels.data![c]!.fills} booked={channels.data![c]!.booked} on={channel === c} onClick={() => (setChannel(channel === c ? null : c), setRows(null), setSel(new Set()))} />
-              ))}
+            <div className="flex shrink-0 flex-wrap items-center gap-[6px] border-b border-line px-[16px] py-[8px]">
+              <Select<Channel | "">
+                ariaLabel="Came from"
+                className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input"
+                value={channel ?? ""}
+                options={[
+                  { value: "", label: "Anywhere" },
+                  ...CHANNELS.filter((c) => channels.data![c]).map((c) => {
+                    const n = channels.data![c]!;
+                    return { value: c, label: channelLabel(c), hint: [`${n.fills.toLocaleString("en-US")} fills`, n.booked ? `${n.booked.toLocaleString("en-US")} booked` : ""].filter(Boolean).join(", ") };
+                  }),
+                ]}
+                onChange={(c) => (setChannel(c || null), setRows(null), setSel(new Set()))}
+              />
             </div>
           ) : null}
           <ErrorNote message={error} onClose={() => setError("")} />
@@ -557,16 +567,6 @@ const EmptyLine = ({ title }: { title: string }) => (
 );
 
 /** One channel in the Came from row: its fills and the meetings they booked, and a click to see only those. */
-function ChannelChip({ label, n, booked, on, onClick }: { label: string; n?: number; booked?: number; on: boolean; onClick: () => void }) {
-  return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`press inline-flex min-h-[26px] items-center gap-[6px] rounded-sm px-[10px] text-[12.5px] ${on ? "bg-card text-ink shadow-focus" : "bg-card text-body shadow-chip hover:text-ink"}`}>
-      {label}
-      {n !== undefined ? <span className="text-faint tabular-nums">{n.toLocaleString("en-US")}</span> : null}
-      {booked ? <span className="text-signal-text tabular-nums">{`${booked.toLocaleString("en-US")} booked`}</span> : null}
-    </button>
-  );
-}
-
 function Check({ on, label, onClick }: { on: boolean; label: string; onClick: (e: React.MouseEvent) => void }) {
   return (
     <button type="button" role="checkbox" aria-checked={on} aria-label={label} onClick={onClick} className={`inline-flex size-[16px] shrink-0 items-center justify-center rounded-[4px] border-[1.5px] align-middle text-card ${on ? "border-ink bg-ink" : "border-line-strong"}`}>

@@ -115,14 +115,18 @@ try {
   const ids2 = await order();
   check(ids2.indexOf("w1") > ids2.indexOf("m1"), "⌘Z puts it back");
 
-  // The trigger as cards.
+  // The trigger as a dropdown.
   await p.getByRole("application", { name: "Workflow" }).focus();
   await p.keyboard.press("Shift+Digit1");
   await p.waitForTimeout(400);
   await p.locator('[data-node="trigger"]').click();
   if (shots) await p.screenshot({ path: `${shots}/automation-trigger.png` });
-  const radios = p.locator("aside").getByRole("radiogroup", { name: "Trigger" }).getByRole("radio");
-  check((await radios.count()) === 8 && (await p.locator("aside").getByRole("radio", { name: "Form submitted" }).getAttribute("aria-checked")) === "true", "the trigger is a set of cards with the current one picked");
+  const pickTrigger = p.locator("aside").getByRole("button", { name: "Trigger" });
+  const triggerNow = await pickTrigger.innerText();
+  await pickTrigger.click();
+  const triggerCount = await p.getByRole("option").count();
+  await p.keyboard.press("Escape");
+  check(triggerCount === 8 && triggerNow.includes("Form submitted"), `the trigger is a dropdown showing the current one (${triggerCount}, ${triggerNow})`);
 
   // One email (docs/workflows.md): the email in the panel, typed in place, no Approve, Open full editor.
   await p.locator('[data-node="m1"]').click();
@@ -235,9 +239,10 @@ try {
   const dlg = hm.getByRole("dialog", { name: "What starts it?" });
   await dlg.waitFor();
   await hm.waitForTimeout(400);
-  check((await dlg.getByRole("radio").count()) === 6 && (await dlg.getByRole("radio", { name: "Send once" }).getAttribute("aria-checked")) === "true", "New workflow asks what starts it, Send once first");
+  await dlg.getByRole("button", { name: "What starts it?" }).click();
+  check((await hm.getByRole("option").count()) === 6 && (await dlg.getByRole("button", { name: "What starts it?" }).innerText()).includes("Send once"), "New workflow asks what starts it in a dropdown, Send once first");
   if (shots) await hm.screenshot({ path: `${shots}/workflows-new.png` });
-  await dlg.getByRole("radio", { name: "Form is filled" }).click();
+  await hm.getByRole("option", { name: "Form is filled" }).click();
   await dlg.getByRole("button", { name: "Continue" }).click();
   await hm.waitForTimeout(300);
   const made = await hm.evaluate(() => (window as unknown as { calls: { fn: string; body: { p_draft?: { trigger?: { kind?: string } } } }[] }).calls.filter((c) => c.fn === "workflow_save").map((c) => c.body.p_draft?.trigger?.kind));

@@ -20,7 +20,7 @@ import { connectSite, removeSite, type ConnectBody, type SiteConnection } from "
 import { BUILDER_NAME, embedSnippet, type Builder, type EmbedPlatform, type IntegrationStep } from "@/lib/pages/siteWords";
 
 const TITLE = "Website integration";
-const TILE_LOGO = 36;
+const OPTION_LOGO = 16;
 const ROW_LOGO = 24;
 const SELECT = "h-9 w-full min-w-0 rounded-md bg-card px-3 text-[13.5px] text-ink shadow-input";
 
@@ -62,30 +62,14 @@ function PlatformGrid({ picked, connected, onPick, onOther }: { picked: Platform
       <span id="platform-label" className="text-[13px] font-medium text-ink">
         Select your website platform
       </span>
-      <div role="radiogroup" aria-labelledby="platform-label" className="grid min-w-0 grid-cols-3 gap-2.5">
-        {PLATFORMS.map((p) => {
-          const on = picked === p.id;
-          const linked = connected.some((b) => b === p.id);
-          return (
-            <button
-              key={p.id}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => onPick(p.id)}
-              className={`press flex min-w-0 flex-col items-center gap-2 rounded-xl px-2 py-4 text-center transition-shadow duration-[150ms] focus-visible:shadow-focus focus-visible:outline-none ${on ? "shadow-[0_0_0_2px_var(--color-brand)]" : "shadow-rest hover:shadow-hover"}`}
-            >
-              <NetworkLogo id={p.id} name={p.name} size={TILE_LOGO} />
-              <span className="min-w-0 text-[13px] font-medium break-words text-ink">{p.name}</span>
-              {linked ? (
-                <Badge tone="green" dot>
-                  Connected
-                </Badge>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
+      <Select<Platform | "">
+        ariaLabel="Select your website platform"
+        className="w-full h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input"
+        placeholder="Choose a platform"
+        value={picked ?? ""}
+        options={PLATFORMS.map((p) => ({ value: p.id, label: p.name, hint: connected.some((b) => b === p.id) ? "Connected" : undefined, icon: <NetworkLogo id={p.id} name={p.name} size={OPTION_LOGO} /> }))}
+        onChange={(p) => p && onPick(p)}
+      />
       <button type="button" onClick={onOther} className="self-start rounded-sm text-[13px] font-medium text-ink underline-offset-2 hover:underline focus-visible:shadow-focus focus-visible:outline-none">
         Other platform
       </button>

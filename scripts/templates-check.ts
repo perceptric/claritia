@@ -74,7 +74,7 @@ try {
   // ── From the website: Poster picked there ──
   await page.goto(`${base}/forms/templates/${templateSlug(inquiry)}?theme=poster`);
   await sheet.waitFor();
-  check((await page.getByRole("button", { name: "Style", exact: true }).textContent())?.includes("Poster style") === true, "the style picked on the website is the look");
+  check((await page.getByRole("button", { name: "Look", exact: true }).textContent())?.includes("Poster style") === true, "the style picked on the website is the look");
   check((await button()) === rgb(styleColors(themeById("poster")).accent), "the preview wears Poster");
   check((await stage()) === rgb(themeById("poster").card), "the form fills the preview in its own color, with no stage color around it");
   await shot("1-poster");
@@ -86,12 +86,13 @@ try {
   // ── The style menu: another style ──
   await page.goto(`${base}/forms/templates/${templateSlug(inquiry)}?theme=poster`);
   await sheet.waitFor();
-  await page.getByRole("button", { name: "Style", exact: true }).click();
+  await page.getByRole("button", { name: "Look", exact: true }).click();
   await page.getByRole("option", { name: /^Midnight/ }).click();
   check((await button()) === rgb(styleColors(themeById("midnight")).accent), "a style from the menu changes the preview");
   check(page.url().includes("theme=midnight"), "the address keeps the style");
   // ── A workspace brand, then Plain ──
-  await page.getByRole("radio", { name: "acme.com" }).click();
+  await page.getByRole("button", { name: "Look" }).click();
+  await page.getByRole("option", { name: "acme.com" }).click();
   check((await stage()) === "rgb(204, 251, 241)", "a brand changes the preview to the brand's look");
   await page.getByRole("button", { name: "Use form template" }).click();
   await page.waitForFunction(() => (window as unknown as { nav: unknown[] }).nav.length > 0);
@@ -99,7 +100,8 @@ try {
   check(b?.kitId === "11111111-1111-4111-8111-111111111111" && !b.theme, `Use template asks for the brand (${JSON.stringify(b)})`);
   await page.goto(`${base}/forms/templates/${templateSlug(inquiry)}`);
   await sheet.waitFor();
-  await page.getByRole("radio", { name: "Plain" }).click();
+  await page.getByRole("button", { name: "Look" }).click();
+  await page.getByRole("option", { name: "Plain" }).click();
   check((await stage()) === "rgb(255, 255, 255)", "Plain shows Claritia's plain look");
   await page.getByRole("button", { name: "Use form template" }).click();
   await page.waitForFunction(() => (window as unknown as { nav: unknown[] }).nav.length > 0);
@@ -107,9 +109,11 @@ try {
   // Back to the style: one click on its chip.
   await page.goto(`${base}/forms/templates/${templateSlug(inquiry)}`);
   await sheet.waitFor();
-  await page.getByRole("radio", { name: "Plain" }).click();
-  await page.getByRole("radio", { name: /style$/ }).click();
-  check((await button()) === rgb(styleColors(themeById(templateTheme(inquiry))).accent), "the style chip brings the style back");
+  await page.getByRole("button", { name: "Look" }).click();
+  await page.getByRole("option", { name: "Plain" }).click();
+  await page.getByRole("button", { name: "Look" }).click();
+  await page.getByRole("option", { name: `${themeById(templateTheme(inquiry)).name} style` }).click();
+  check((await button()) === rgb(styleColors(themeById(templateTheme(inquiry))).accent), "the Look menu brings the style back");
 
   // ── From the gallery: a card opens in its own style ──
   await page.goto(`${base}/forms/templates`);

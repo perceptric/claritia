@@ -11,6 +11,7 @@ import { CalendarIcon, Code, Cursor, FormIcon, ListIcon, Send } from "../../Icon
 import { AiMark } from "../Ai";
 import { blankDoc } from "../emails/Campaigns";
 import { Modal } from "../meetings/parts";
+import { Select } from "../Select";
 import { Button, ErrorNote, errorText, invalidate, must } from "../ui";
 
 export type StartKey = "send" | "form" | "meeting" | "list" | "clicked" | "event";
@@ -104,28 +105,14 @@ export function NewWorkflowDialog({
         </>
       }
     >
-      <div role="radiogroup" aria-label="What starts it?" className="grid grid-cols-1 gap-2 pb-2 sm:grid-cols-2">
-        {STARTS.map((s) => {
-          const on = pick === s.key;
-          const Icon = s.icon;
-          return (
-            <button
-              key={s.key}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              data-start={s.key}
-              onClick={() => setPick(s.key)}
-              onDoubleClick={() => (setPick(s.key), void go())}
-              className={`press flex min-h-12 items-center gap-3 rounded-md bg-card px-3 py-2 text-left text-[13px] font-medium text-ink ${on ? "shadow-focus" : "shadow-chip hover:bg-hover"}`}
-            >
-              <span className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-paper text-muted">
-                <Icon size={15} />
-              </span>
-              <span className="min-w-0 break-words">{s.label}</span>
-            </button>
-          );
-        })}
+      <div className="pb-2">
+        <Select<StartKey>
+          ariaLabel="What starts it?"
+          className="w-full h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input"
+          value={pick}
+          options={STARTS.map((s) => ({ value: s.key, label: s.label, icon: <s.icon size={14} /> }))}
+          onChange={setPick}
+        />
       </div>
       {error ? <ErrorNote message={error} onClose={() => setError("")} className="mt-2" /> : null}
     </Modal>

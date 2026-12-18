@@ -24,6 +24,7 @@ import { Check, ChevronDown, ExternalLink, Grip, Plus, Upload } from "../../Icon
 import { BookShell } from "@/components/book/BookShell";
 import { PageHead, TypeCards } from "@/components/book/TypeCards";
 import { askConfirm } from "../Dialogs";
+import { Select } from "../Select";
 import { Badge, Button, Checkbox, ErrorNote, errorText, Input, invalidate, Loading, Page, postJson, Segmented, setLeaveGuard, Toggle, useQuery, type ViewProps } from "../ui";
 import { CopyButton, meetingsApi, usePeople } from "../meetings/parts";
 import { useMeetingTypes, type TypeRow } from "../meetings/TypesList";
@@ -398,16 +399,17 @@ export function BookingPage(props: ViewProps) {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-[12px] text-muted">Preview</span>
             <span className="flex-1" />
-            <Segmented<PreviewStep>
-              size="sm"
-              label="Preview step"
+            <Select<PreviewStep>
+              ariaLabel="Preview step"
+              className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input"
               value={gt ? step : "page"}
+              disabled={!gt}
               options={[
                 { value: "page", label: "Page" },
-                { value: "meeting", label: "Meeting", disabled: !gt },
-                { value: "details", label: "Details", disabled: !gt },
-                { value: "done", label: "Booked", disabled: !gt },
-                { value: "move", label: "Reschedule", disabled: !gt },
+                { value: "meeting", label: "Meeting" },
+                { value: "details", label: "Details" },
+                { value: "done", label: "Booked" },
+                { value: "move", label: "Reschedule" },
               ]}
               onChange={setStep}
             />

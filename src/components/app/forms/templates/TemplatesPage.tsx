@@ -124,7 +124,9 @@ function StyleThumb({ t, th }: { t: FormTemplate; th: Theme }) {
 /** The sheet's looks besides a brand: the style (the template's own, or one picked) and Claritia's plain look. */
 const STYLE = "style";
 const PLAIN = "plain";
-const STYLE_OPTIONS = THEMES.map((th) => ({ value: th.id, label: th.name, hint: th.mood }));
+/** Prefixes on the Look menu's values: a style's id or a brand kit's id. */
+const STYLE_PICK = "style:";
+const KIT_PICK = "kit:";
 const PAGES_OPTIONS: { value: PagesMode; label: string }[] = [
   { value: "one", label: "One page" },
   { value: "multi", label: "Multi-page" },
@@ -343,15 +345,6 @@ function useBrandKits(sb: ViewProps["sb"], ws: string) {
 const CHIP = "press inline-flex min-h-[26px] items-center gap-[6px] rounded-sm px-[10px] text-[12.5px]";
 const chipOn = (on: boolean) => (on ? "bg-card text-ink shadow-focus" : "bg-card text-body shadow-chip hover:text-ink");
 
-function BrandChip({ name, on, onClick, children }: { name: string; on: boolean; onClick: () => void; children?: React.ReactNode }) {
-  return (
-    <button type="button" role="radio" aria-checked={on} onClick={onClick} className={`${CHIP} ${chipOn(on)}`}>
-      {children}
-      {name}
-    </button>
-  );
-}
-
 /** A style's colors, as a small pill. */
 function StyleSwatch({ id }: { id: string }) {
   const th = themeById(id);
@@ -360,36 +353,6 @@ function StyleSwatch({ id }: { id: string }) {
       <i className="flex-1" style={{ background: th.bg }} />
       <i className="flex-1" style={{ background: th.accent }} />
     </span>
-  );
-}
-
-/**
- * The style chip: picks the style as the look; once it's the look, it opens the list of styles to change it.
- */
-function StyleChip({ id, on, onPick }: { id: string; on: boolean; onPick: (id: string) => void }) {
-  const name = `${themeById(id).name} style`;
-  if (!on)
-    return (
-      <BrandChip name={name} on={false} onClick={() => onPick(id)}>
-        <StyleSwatch id={id} />
-      </BrandChip>
-    );
-  return (
-    <Select<string>
-      value={id}
-      options={STYLE_OPTIONS}
-      onChange={onPick}
-      ariaLabel="Style"
-      down
-      menuWidth={240}
-      className={`${CHIP} ${chipOn(true)}`}
-      shown={
-        <span className="inline-flex items-center gap-[6px]">
-          <StyleSwatch id={id} />
-          {name}
-        </span>
-      }
-    />
   );
 }
 
@@ -676,22 +639,22 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
             </div>
             <div className="flex flex-col gap-[8px]">
               <p className={EYEBROW}>Look</p>
-              <div role="radiogroup" aria-label="Look" className="flex flex-wrap gap-[6px]">
-                {styleId ? (
-                  <StyleChip
-                    id={styleId}
-                    on={inStyle}
-                    onPick={(x) => {
-                      setStyle(x);
-                      setLook(STYLE);
-                    }}
-                  />
-                ) : null}
-                {kits.map((k) => (
-                  <BrandChip key={k.id} name={k.name} on={kit?.id === k.id} onClick={() => setLook(k.id)} />
-                ))}
-                <BrandChip name="Plain" on={look === PLAIN} onClick={() => setLook(PLAIN)} />
-              </div>
+              <Select<string>
+                ariaLabel="Look"
+                className="w-full h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input"
+                value={kit ? `${KIT_PICK}${kit.id}` : inStyle && styleId ? `${STYLE_PICK}${styleId}` : PLAIN}
+                options={[
+                  ...THEMES.map((th) => ({ value: `${STYLE_PICK}${th.id}`, label: `${th.name} style`, hint: th.mood, group: "Styles", icon: <StyleSwatch id={th.id} /> })),
+                  ...kits.map((k) => ({ value: `${KIT_PICK}${k.id}`, label: k.name, group: "Brand kits" })),
+                  { value: PLAIN, label: "Plain", group: "Other" },
+                ]}
+                onChange={(v) => {
+                  if (v.startsWith(STYLE_PICK)) {
+                    setStyle(v.slice(STYLE_PICK.length));
+                    setLook(STYLE);
+                  } else setLook(v.startsWith(KIT_PICK) ? v.slice(KIT_PICK.length) : PLAIN);
+                }}
+              />
             </div>
             {canSwitch(open) ? (
               <div className="flex flex-col gap-[8px]">
