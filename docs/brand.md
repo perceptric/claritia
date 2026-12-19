@@ -9,7 +9,7 @@ Claritia uses the Omniscient brand system as its base. Read `docs/brand.md` in `
 - The color tokens in Omniscient's `src/app/globals.css` (`ink`, `body`, `muted`, `faint`, `panel`, `canvas`, `line`, `brand`, `fire`, the status colors).
 - Square containers, `radius-md` controls, `radius-sm` tags. No pills, card shadows, gradients or emoji.
 - `// ` mono captions (`fig`), corner marks on the one box a screen is about, black primary buttons.
-- Copy: plain words, short sentences, sentence case, speak to the user as "you".
+- Copy: plain words, sentence case, a warm and friendly tone, and "you" for the user. Keep UI text short. In longer copy, mix short and longer sentences and give each tip its reason.
 
 ## What changes for Claritia
 
