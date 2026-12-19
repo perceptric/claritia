@@ -11,8 +11,11 @@ import { brandColors, brandDesign } from "../src/lib/brand/design.ts";
 import type { Tokens } from "../src/lib/forms/brand.ts";
 import { JobError, type Job } from "../src/lib/jobs.ts";
 import { isUuid } from "../src/lib/uuid.ts";
+import type { GuideWriter } from "../src/lib/brand/guides.ts";
+import type { SaveAsset } from "./brandAssets.ts";
+import { runBrandReader, stepSaver } from "./brandRead.ts";
 
-export type ScanOpts = { chromiumPath?: string; briefer?: Briefer; allowPrivate?: boolean; scan?: typeof scanSite; log?: (...a: unknown[]) => void };
+export type ScanOpts = { chromiumPath?: string; briefer?: Briefer; allowPrivate?: boolean; scan?: typeof scanSite; log?: (...a: unknown[]) => void; guideWriter?: GuideWriter; saveAsset?: (ws: string, kit: string) => SaveAsset };
 
 export async function handleBrandScan(sb: SupabaseClient, job: Job, o: ScanOpts) {
   const kit = String(job.payload.kit_id ?? "");
@@ -23,22 +26,39 @@ export async function handleBrandScan(sb: SupabaseClient, job: Job, o: ScanOpts)
     const { error: e } = await sb.rpc("brand_scan_finish", { p_kit: kit, p_tokens: s?.tokens ?? {}, p_logo_url: s?.logo ?? null, p_notes: s?.notes ?? [], p_site_forms: s?.forms ?? [], p_error: error });
     if (e) throw new Error(e.message);
   };
+  // The brand reader's steps (docs/brand-reader.md) are shown live. Before migration 226 they can't be saved: the
+  // scan goes on without them.
+  const saveStep = stepSaver(sb, kit);
+  const step: typeof saveStep = (...a) => saveStep(...a).catch((e: Error) => o.log?.(`Brand step not saved: ${e.message}`));
+  await step("site", "running");
   let scan: Scan;
   try {
-    scan = await (o.scan ?? scanSite)(url, { chromiumPath: o.chromiumPath, allowPrivate: o.allowPrivate });
+    scan = await (o.scan ?? scanSite)(url, { chromiumPath: o.chromiumPath, allowPrivate: o.allowPrivate, read: true });
   } catch (e) {
     if (e instanceof ScanBlocked) {
+      await step("site", "failed", e.message);
       await finish(null, e.message);
       return;
     }
     if (job.attempts >= job.max_attempts) {
+      await step("site", "failed", "The site didn't finish loading.");
       await finish(null, "The scan didn't finish. Set the colors and font in Design.");
       return;
     }
     throw e;
   }
+  await step("site", "done");
   const { tokens, notes } = scan;
   await finish({ tokens, logo: scan.logo, notes: notes.slice(0, 20), forms: scan.forms }, null);
+  // Steps 2 to 5. Never fails the scan: the kit's look is already saved above.
+  if (scan.read?.pages.length) {
+    await runBrandReader(sb, ws, kit, url, scan.read, { guideWriter: o.guideWriter, saveAsset: o.saveAsset?.(ws, kit), log: o.log }).catch(async (e: Error) => {
+      o.log?.(`Brand read stopped: ${e.message}`);
+      await step("voice", "failed", "The read stopped early. Read again in a moment.");
+    });
+  } else {
+    await step("colors", "failed", "The site's pages couldn't be read.");
+  }
   if (scan.brand) await brandSetup(sb, ws, kit, url, scan.brand, tokens, o);
 }
 

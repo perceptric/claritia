@@ -13,6 +13,7 @@ import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
 import { dbError } from "@/lib/errors";
 import { askConfirm } from "../Dialogs";
 import { AiMark } from "../Ai";
+import { BrandReaderPanel } from "../brand/BrandReaderPanel";
 import { Badge, Button, CardHead, ErrorNote, errorText, Input, invalidate, Loading, must, Panel, postJson, useQuery, type ViewProps } from "../ui";
 
 type Kit = {
@@ -140,6 +141,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
   return (
     <div className="flex flex-col gap-5">
       <ErrorNote message={error} />
+      <BrandReaderPanel sb={sb} session={session} ws={ws} kitId={brand.id} scanning={brand.scan_status === "scanning"} />
       <Panel>
         <CardHead label={host(brand.source_url) || brand.name}>
           {brand ? (

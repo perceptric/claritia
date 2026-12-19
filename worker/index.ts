@@ -23,6 +23,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { claudeBriefer } from "../src/lib/brand/brief.ts";
 import { runJob, type Job } from "../src/lib/jobs.ts";
 import { handleBrandScan } from "./brandScan.ts";
+import { storageSaver } from "./brandAssets.ts";
+import { claudeGuideWriter } from "../src/lib/brand/guides.ts";
 import { handleFormQa } from "./formQa.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -148,7 +150,7 @@ async function slot(sb: SupabaseClient, n: number, writer: Writer | undefined, j
             async (j) =>
               j.kind === "form_qa"
                 ? void (await handleFormQa(sb, j, { appUrl, secret: env("SECRETS_KEY"), chromiumPath, log }))
-                : handleBrandScan(sb, j, { chromiumPath, log, briefer: key ? claudeBriefer(new Anthropic({ apiKey: key, maxRetries: 2, timeout: 60_000 })) : undefined }),
+                : handleBrandScan(sb, j, { chromiumPath, log, briefer: key ? claudeBriefer(new Anthropic({ apiKey: key, maxRetries: 2, timeout: 60_000 })) : undefined, guideWriter: key ? claudeGuideWriter(new Anthropic({ apiKey: key, maxRetries: 2, timeout: 180_000 })) : undefined, saveAsset: (ws, kit) => storageSaver(sb, ws, kit) }),
             300,
           );
           log(`${job!.kind} ${job!.key}: ${outcome}`);

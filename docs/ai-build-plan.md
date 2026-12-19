@@ -246,7 +246,7 @@ the deeper brand read: about $400 at Beta and $4,000 at Growth (check).
 
 ## Build order
 
-1. **Brand reader and guides** (Part 1): one reader, the two guides, the brand card, Settings › Brand editing.
+1. **Brand reader and guides** (Part 1): one reader, the two guides, the brand card, Settings › Brand editing. Built: `docs/brand-reader.md`.
 2. **Skills folder and one checker** (Part 4): move Tia's skills, add the new ones, merge the checks.
 3. **Pipeline for emails** (Part 3): router, planner, builder, checks, reviewer, on New email and workflows.
 4. **Pipeline for forms and posts.**

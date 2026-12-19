@@ -6,9 +6,13 @@
 import pw from "playwright-core";
 import { cleanColor, cleanFontUrl, cleanTokens, contrast, fixContrast, type Tokens } from "../forms/brand.ts";
 import { hostIsPrivate } from "../privateNet.ts";
+import { READ_FACTS, secondPage, type RawFacts } from "./readFacts.ts";
+import type { Shot } from "./guides.ts";
 
 export type SiteForm = { url: string; fields: { label: string; type: string }[]; button?: string };
-export type Scan = { tokens: Tokens; notes: string[]; logo: string | null; forms: SiteForm[]; pages: string[]; brand: BrandExtras };
+export type Scan = { tokens: Tokens; notes: string[]; logo: string | null; forms: SiteForm[]; pages: string[]; brand: BrandExtras; read?: SiteRead };
+/** What the brand reader adds when asked (docs/brand-reader.md): facts and a screenshot per page, and the words. */
+export type SiteRead = { pages: { url: string; raw: RawFacts }[]; shots: Shot[]; text: string };
 /** What the scan finds beyond the 22 tokens (docs/design-system.md Part 7.1). */
 export type BrandExtras = { palette: { color: string; weight: number }[]; headings: { level: number; size: string; weight: string }[]; shadow: string | null; social: { kind: string; url: string }[]; address: string | null; copy: string };
 export class ScanBlocked extends Error {}
@@ -242,7 +246,11 @@ async function isChallenge(page: { title(): Promise<string>; evaluate<T>(fn: () 
  * Scan a site. Throws ScanBlocked when the site turns the browser away (a bot wall, an error page, a private address).
  * `allowPrivate` is for tests on localhost only.
  */
-export async function scanSite(rawUrl: string, opts: { chromiumPath?: string; allowPrivate?: boolean; timeoutMs?: number } = {}): Promise<Scan> {
+/** Screenshots stop at this height and are saved as JPEG at this quality, so two fit in one model call. */
+const SHOT_MAX_H = 4000;
+const SHOT_QUALITY = 60;
+
+export async function scanSite(rawUrl: string, opts: { chromiumPath?: string; allowPrivate?: boolean; timeoutMs?: number; read?: boolean } = {}): Promise<Scan> {
   let u: URL;
   try {
     u = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
@@ -284,13 +292,27 @@ export async function scanSite(rawUrl: string, opts: { chromiumPath?: string; al
       })) as Raw;
       // The first answer's status only counts when no check cleared in between (a check answers 403, then the page loads).
       if (res && res.status() >= 400 && !r.forms.length && !(wasChallenged && !challenged)) r.blocked = r.blocked || res.status() === 403 || res.status() === 503;
+      if (opts.read && !r.blocked) await readMore(page.url(), r.copy);
       return r;
+    };
+    // The brand reader's extra read of the page just visited: its facts and a full screenshot. Never fails the scan.
+    const read: SiteRead = { pages: [], shots: [], text: "" };
+    const readMore = async (at: string, copy: string) => {
+      const raw = (await page.evaluate(READ_FACTS).catch(() => null)) as RawFacts | null;
+      if (raw) read.pages.push({ url: at, raw });
+      read.text += `${read.text ? "\n\n" : ""}${at}\n${copy}`;
+      const width = page.viewportSize()?.width ?? 1280;
+      const height = await page.evaluate(() => document.documentElement.scrollHeight).catch(() => 0);
+      const shot = await page.screenshot({ type: "jpeg", quality: SHOT_QUALITY, fullPage: height <= SHOT_MAX_H, clip: height > SHOT_MAX_H ? { x: 0, y: 0, width, height: SHOT_MAX_H } : undefined }).catch(() => null);
+      if (shot) read.shots.push({ url: at, type: "image/jpeg", data: Buffer.from(shot).toString("base64") });
     };
     const home = await visit(u.href);
     if (home.blocked) throw new ScanBlocked("The site turned the scan away. Set the colors and font in Design.");
     const pages = [page.url()];
     // The page most likely to hold a form: contact or demo first.
-    const next = home.ctas.sort((a, b) => Number(/contact|demo/i.test(b)) - Number(/contact|demo/i.test(a)))[0];
+    // The brand reader goes to pricing, contact or about from the nav; the plain scan wants the form page.
+    const navNext = opts.read && read.pages[0] ? secondPage(read.pages[0].raw, pages[0]!) : null;
+    const next = navNext ?? home.ctas.sort((a, b) => Number(/contact|demo/i.test(b)) - Number(/contact|demo/i.test(a)))[0];
     let formPage: Raw | null = null;
     if (next && next !== pages[0]) {
       try {
@@ -305,7 +327,7 @@ export async function scanSite(rawUrl: string, opts: { chromiumPath?: string; al
     const forms = [...home.forms, ...(formPage?.forms ?? [])].slice(0, 5);
     const logo = home.logo && /^https:\/\//.test(home.logo) ? home.logo.slice(0, 1000) : null;
     const brand: BrandExtras = { palette: home.palette, headings: home.headings, shadow: home.shadow, social: home.social, address: home.address, copy: home.copy };
-    return { tokens, notes, logo, forms, pages, brand };
+    return { tokens, notes, logo, forms, pages, brand, ...(opts.read ? { read } : {}) };
   } finally {
     await browser.close().catch(() => undefined);
   }
