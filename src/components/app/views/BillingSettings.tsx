@@ -1,14 +1,16 @@
 "use client";
 
-// Settings › Billing (docs/pricing.md): the plan, this month's submissions, AI credits, workflow emails and seats, and the four plans
-// to move between. Free to paid goes through Stripe's checkout; paid to paid changes the subscription in place,
-// prorated; cards, invoices and cancelling are on Stripe's billing page. Only the owner changes anything.
+// Settings › Billing (docs/pricing.md): the plan (or the free trial and its days left), this month's emails, AI
+// credits and submissions, the three paid plans, and email packs. Trial to paid goes through Stripe's checkout; paid to
+// paid and packs change the subscription in place, prorated; cards, invoices and cancelling are on Stripe's billing
+// page. Only the owner changes anything.
 
+import { Mail } from "../../Icons";
 import { useEffect, useState } from "react";
-import { amount, monthlyTotal, PLANS, planById, type Interval, type PlanId } from "@/lib/plans";
+import { amount, monthlyTotal, PACKS, packMonthly, PLANS, planById, type Interval, type PackId, type PlanId } from "@/lib/plans";
 import { askConfirm } from "../Dialogs";
 import { toast } from "../Toaster";
-import { Badge, Button, CardHead, ErrorNote, errorText, invalidate, Loading, must, Panel, postJson, Segmented, useQuery, type Role, type ViewProps } from "../ui";
+import { Badge, Button, CardHead, ErrorNote, errorText, invalidate, Loading, must, NumberField, Panel, postJson, Segmented, useQuery, type Role, type ViewProps } from "../ui";
 
 export type PlanStatus = {
   plan: PlanId;
@@ -17,8 +19,12 @@ export type PlanStatus = {
   period_end: string | null;
   customer: boolean;
   subscription: boolean;
-  hosts: number;
-  hosts_billed: number;
+  /** Before 225_package_pricing.sql the database sends none of these. */
+  trial_end?: string | null;
+  open?: boolean;
+  packs?: Partial<Record<PackId, number>>;
+  extra_sends?: number;
+  socials_cap?: number;
   submissions: number;
   submissions_cap: number | null;
   ai_credits: number;
@@ -53,15 +59,20 @@ function Meter({ label, used, cap }: { label: string; used: number; cap: number 
   );
 }
 
+const DAY = 86_400_000;
+const PAID_PLANS = PLANS.filter((p) => p.id !== "trial");
+
 export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" | "session" | "ws"> & { role: Role }) {
   const q = useQuery(planStatusKey(ws.id), async () => must(await sb.rpc("plan_status", { p_ws: ws.id })) as PlanStatus, { staleMs: 0 });
   const [picked, setPeriod] = useState<Interval | null>(null);
+  const [draft, setDraft] = useState<Partial<Record<PackId, number>> | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const owner = role === "owner";
   const s = q.data;
+  const trial = !s || s.plan === "trial";
   // A paying workspace opens on the period it pays by.
-  const interval: Interval = picked ?? (s && s.plan !== "free" ? s.interval : "month");
+  const interval: Interval = picked ?? (s && !trial ? s.interval : "month");
 
   // Back from Stripe's checkout: the webhook may land a moment after the page, so read again shortly.
   useEffect(() => {
@@ -88,12 +99,10 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
   const pick = (id: PlanId) =>
     go(id, async () => {
       if (!s) return;
-      if (id === "free") return openUrl("/api/billing/portal", { workspaceId: ws.id });
-      if (s.plan === "free" || !s.subscription) return openUrl("/api/billing/checkout", { workspaceId: ws.id, plan: id, interval });
+      if (trial || !s.subscription) return openUrl("/api/billing/checkout", { workspaceId: ws.id, plan: id, interval });
       const next = planById(id);
-      const total = monthlyTotal(next, interval, s.hosts);
       const ok = await askConfirm(`Move to ${next.name}?`, {
-        body: `${money(total)}/month${interval === "year" ? ", billed yearly" : ""} for ${s.hosts} ${s.hosts === 1 ? "seat" : "seats"}. The difference is prorated.`,
+        body: `${money(monthlyTotal(next, interval))}/month${interval === "year" ? ", billed yearly" : ""}. The difference is prorated.`,
         ok: `Move to ${next.name}`,
       });
       if (!ok) return;
@@ -105,7 +114,17 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
   if (q.error) return <ErrorNote message={q.error} onRetry={q.reload} />;
   if (!s) return <Loading />;
   const current = planById(s.plan);
-  const hostsShown = Math.max(1, s.hosts);
+  const packs = draft ?? s.packs ?? {};
+  const packsChanged = draft !== null && PACKS.some((p) => (draft[p.id] ?? 0) !== (s.packs?.[p.id] ?? 0));
+  const savePacks = () =>
+    go("packs", async () => {
+      await postJson(session, "/api/billing/change", { workspaceId: ws.id, plan: s.plan, interval: s.interval, packs });
+      setDraft(null);
+      invalidate(planStatusKey(ws.id));
+      toast("Email packs saved");
+    });
+  const daysLeft = s.trial_end ? Math.max(0, Math.ceil((new Date(s.trial_end).getTime() - Date.now()) / DAY)) : null;
+  const ended = s.open === false;
 
   return (
     <div className="flex flex-col gap-5">
@@ -120,22 +139,30 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
         </CardHead>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
           <span className="text-[15px] font-medium text-ink">{current.name}</span>
-          {s.plan !== "free" ? <Badge>{s.interval === "year" ? "Yearly" : "Monthly"}</Badge> : null}
+          {!trial ? <Badge>{s.interval === "year" ? "Yearly" : "Monthly"}</Badge> : null}
           {s.status === "past_due" ? <Badge tone="red">Payment due</Badge> : null}
-          <span className="text-[13px] text-muted">
-            {money(monthlyTotal(current, s.interval, s.plan === "free" ? 1 : s.hosts_billed))}/month
-            {s.period_end && s.plan !== "free" ? `, renews ${DATE.format(new Date(s.period_end))}` : ""}
-          </span>
+          {trial ? (
+            ended ? (
+              <Badge tone="red">Ended</Badge>
+            ) : daysLeft !== null ? (
+              <span className="text-[13px] text-muted">{daysLeft === 1 ? "1 day left" : `${daysLeft} days left`}</span>
+            ) : null
+          ) : (
+            <span className="text-[13px] text-muted">
+              {money(monthlyTotal(current, s.interval) + packMonthly(s.packs ?? {}))}/month
+              {s.period_end ? `, renews ${DATE.format(new Date(s.period_end))}` : ""}
+            </span>
+          )}
         </div>
+        {trial && ended ? <p className="px-5 pb-4 text-[13px] text-body">Sending, Tia and new posts are paused. Pick a plan to start again.</p> : null}
       </Panel>
 
       <Panel>
-        <CardHead label="This month" />
+        <CardHead label={trial ? "Free trial" : "This month"} />
         <div className="flex flex-col divide-y divide-line">
-          <Meter label="Submissions" used={s.submissions} cap={s.submissions_cap} />
+          {s.sends_cap !== undefined ? <Meter label="Emails" used={s.sends ?? 0} cap={s.sends_cap} /> : null}
           <Meter label="AI credits" used={s.ai_credits} cap={s.ai_credits_cap} />
-          {s.sends_cap !== undefined ? <Meter label="Workflow emails" used={s.sends ?? 0} cap={s.sends_cap} /> : null}
-          <Meter label="Seats" used={s.hosts} cap={s.plan === "free" ? 1 : null} />
+          <Meter label="Submissions" used={s.submissions} cap={s.submissions_cap} />
         </div>
       </Panel>
 
@@ -153,9 +180,8 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
           />
         </CardHead>
         <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
-          {PLANS.map((p) => {
-            const on = p.id === s.plan && (p.id === "free" || interval === s.interval);
-            const total = monthlyTotal(p, interval, p.id === "free" ? 1 : hostsShown);
+          {PAID_PLANS.map((p) => {
+            const on = p.id === s.plan && interval === s.interval;
             return (
               <div key={p.id} className={`flex min-w-0 flex-col gap-3 rounded-lg p-4 ${on ? "shadow-focus" : "shadow-rest"}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -163,30 +189,62 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
                   {on ? <Badge tone="green">Current</Badge> : null}
                 </div>
                 <div className="flex flex-wrap items-baseline gap-1.5">
-                  <span className="text-[24px] leading-none font-semibold tracking-[-0.02em] text-ink">{money(interval === "year" ? p.yearly : p.monthly)}</span>
-                  <span className="text-[12.5px] text-muted">{p.id === "free" ? "/month" : "/seat/month"}</span>
+                  <span className="text-[24px] leading-none font-semibold tracking-[-0.02em] text-ink">{money(monthlyTotal(p, interval))}</span>
+                  <span className="text-[12.5px] text-muted">/month</span>
                 </div>
                 <div className="flex flex-col gap-1 text-[12.5px] text-body">
-                  <span>{p.id === "free" ? "1 seat" : "Unlimited seats"}</span>
-                  <span>{amount(p.submissions)} submissions/month</span>
+                  <span>{amount(p.sends)} emails/month</span>
                   <span>{amount(p.aiCredits)} AI credits/month</span>
-                  <span>{amount(p.sends)} workflow emails/month</span>
-                  {p.id !== "free" && hostsShown > 1 ? (
-                    <span className="text-ink">
-                      {money(total)} for {hostsShown} seats
-                    </span>
-                  ) : null}
+                  <span>{amount(p.submissions)} submissions/month</span>
+                  <span>{p.socials} social accounts</span>
+                  <span>Unlimited teammates</span>
                 </div>
                 {owner ? (
-                  <Button className="mt-auto w-full" variant={on ? "ghost" : p.id === "free" ? "ghost" : "primary"} disabled={on || !!busy || (p.id === "free" && !s.customer)} busy={busy === p.id} onClick={() => pick(p.id)}>
-                    {on ? "Current plan" : busy === p.id ? "Opening" : p.id === "free" ? "Move to Free" : s.plan === "free" ? `Choose ${p.name}` : `Move to ${p.name}`}
+                  <Button className="mt-auto w-full" variant={on ? "ghost" : "primary"} disabled={on || !!busy} busy={busy === p.id} onClick={() => pick(p.id)}>
+                    {on ? "Current plan" : busy === p.id ? "Opening" : trial ? `Choose ${p.name}` : `Move to ${p.name}`}
                   </Button>
                 ) : null}
               </div>
             );
           })}
+          <div className="flex min-w-0 flex-col gap-3 rounded-lg p-4 shadow-rest">
+            <span className="text-[14px] font-medium text-ink">Enterprise</span>
+            <span className="text-[24px] leading-none font-semibold tracking-[-0.02em] text-ink">Custom</span>
+            <div className="flex flex-col gap-1 text-[12.5px] text-body">
+              <span>Custom email volume</span>
+              <span>Custom social accounts</span>
+              <span>A named account manager</span>
+            </div>
+            <a href="mailto:hello@tryclaritia.com?subject=Claritia%20Enterprise" className="mt-auto inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-sm text-[13px] font-medium text-ink shadow-outline hover:bg-hover focus-visible:shadow-focus focus-visible:outline-none">
+              <Mail size={14} />
+              Book a demo
+            </a>
+          </div>
         </div>
       </Panel>
+
+      {!trial && s.packs !== undefined ? (
+        <Panel>
+          <CardHead label="Email packs">
+            {owner && packsChanged ? (
+              <Button variant="primary" className="h-7 px-2.5" disabled={!!busy} busy={busy === "packs"} onClick={savePacks}>
+                Save
+              </Button>
+            ) : null}
+          </CardHead>
+          <div className="flex flex-col divide-y divide-line">
+            {PACKS.map((p) => (
+              <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <div className="flex min-w-0 flex-col">
+                  <span className="text-[13px] text-ink">+{p.sends.toLocaleString("en-US")} emails/month</span>
+                  <span className="text-[12.5px] text-muted">{money(s.interval === "year" ? p.monthly * 12 : p.monthly)}/{s.interval === "year" ? "year" : "month"} each</span>
+                </div>
+                <NumberField label={`${p.sends.toLocaleString("en-US")} email packs`} value={packs[p.id] ?? 0} min={0} max={20} disabled={!owner || !!busy} onChange={(n) => setDraft({ ...packs, [p.id]: n })} />
+              </div>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
     </div>
   );
 }

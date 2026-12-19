@@ -10,7 +10,7 @@ import { isUuid } from "@/lib/uuid";
 import { fail } from "@/lib/http";
 
 // Publish a form's draft: POST { workspaceId, id }. The draft is checked against the schema and the workspace's
-// fields first; only a clean copy goes live (docs/form-builder.md Part 3). Signatures and payments are on Starter and up
+// fields first; only a clean copy goes live (docs/form-builder.md Part 3). Signatures and payments are on Growth and up
 // (402 with the line below it, src/lib/forms/planLocks.ts).
 
 const bad = (error: string, status = 400, extra: object = {}) => Response.json({ error, ...extra }, { status });

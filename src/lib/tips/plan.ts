@@ -8,7 +8,7 @@
 // 3    responses  a form got responses
 // 6    followup   a form, but no live workflow of the team's own and no campaign sent
 // 8    team       the only member, with no open invite
-// any  limit      on Free with 80% of the month's responses used, once a month
+// any  limit      on the free trial with 80% of its responses used, once a month
 // 14   help       on Free and not seen in the last 7 days
 // 21+  away       not seen for 14 days and responses came in since, at most once every 90 days
 //
@@ -50,7 +50,7 @@ export type TipState = {
   sentRecently: boolean;
 };
 
-/** The share of the month's responses that brings the limit email. */
+/** The share of the trial's responses that brings the limit email. */
 export const LIMIT_SHARE = 0.8;
 
 export function pickStep(s: TipState): TipStep | null {

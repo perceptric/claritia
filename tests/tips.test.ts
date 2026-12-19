@@ -45,7 +45,7 @@ test("each email goes once", () => {
   assert.equal(pickStep(at(2, { forms: 1 }, ["welcome", "share"])), null);
 });
 
-test("Free at 80% of the month's responses gets the limit email once a month, paid plans never", () => {
+test("the trial at 80% of its responses gets the limit email once a month, paid plans never", () => {
   assert.equal(pickStep(at(9, { forms: 1, responses: 210, followups: 1, members: 2, monthResponses: 199 })), null);
   assert.equal(pickStep(at(9, { forms: 1, responses: 210, followups: 1, members: 2, monthResponses: 200 })), "limit");
   assert.equal(pickStep(at(9, { forms: 1, responses: 210, followups: 1, members: 2, monthResponses: 240, paid: true, cap: 2000 })), null);
@@ -105,8 +105,8 @@ const all = {
   share: shareMail({ form: "Demo request", live: true, link: "https://app.tryclaritia.com/f/acme/demo", url }, foot),
   responses: responsesMail({ responses: 1, live: 1, latest: [{ form: "Demo request", when: "Tue 3:12 PM" }], url }, foot),
   followup: followupMail({ ready: ["Form follow-up"], url }, foot),
-  team: teamMail({ you: "Ana Lima", workspace: "Acme", perks: [{ main: "Build and edit forms together", plan: "Free" }], url }, foot),
-  limit: limitMail({ used: 212, cap: 250, resets: "Dec 1", cols: ["Free", "Starter", "Pro"], rows: [{ label: "Responses a month", values: ["250", "2,000", "5,000"] }], pick: 1, price: 15, yearlyOff: 20, url }, foot),
+  team: teamMail({ you: "Ana Lima", workspace: "Acme", perks: [{ main: "Build and edit forms together", plan: "Every plan" }], url }, foot),
+  limit: limitMail({ used: 212, cap: 250, ends: "Dec 30", cols: ["Free trial", "Growth", "Pro"], rows: [{ label: "Responses", values: ["250", "2,000", "10,000"] }], pick: 1, price: 49, yearlyOff: 20, url }, foot),
   help: helpMail({ url, sign: { name: "Ana Lima", role: "Founder" } }, foot),
   away: awayMail({ responses: 14, live: 2, since: "Nov 2", latest: [], url }, foot),
 };
@@ -130,8 +130,9 @@ test("the emails carry the workspace's real numbers and escape what people typed
   assert.match(all.form.html, /all 840 templates/);
   assert.equal(all.responses.subject, "Your first response came in");
   assert.match(all.responses.text, /- Demo request, Tue 3:12 PM/);
-  assert.match(all.limit.subject, /212 of 250/);
-  assert.match(all.limit.html, /Get Starter, \$15 a seat/);
+  assert.match(all.limit.subject, /212 of 250 responses in your free trial/);
+  assert.match(all.limit.html, /Your trial ends on Dec 30/);
+  assert.match(all.limit.html, /Get Growth, \$49 a month/);
   assert.match(all.away.subject, /14 new responses since you were last here/);
   assert.match(all.help.html, />AL</);
   const x = shareMail({ form: "<b>Hi</b>", live: false, link: "https://app.tryclaritia.com/f/x", url }, foot);

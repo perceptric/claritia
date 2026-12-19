@@ -946,7 +946,7 @@ export class ClaritiaForm extends Base {
         }
         wrap.prepend(sw);
       }
-      // The Claritia badge under the form on Free and Starter, kept on the thank-you too.
+      // The Claritia badge under the form on the trial, kept on the thank-you too.
       const badge = this.data?.id === "preview" ? null : badgeRow(this.data?.badge);
       if (badge) (wrap.querySelector<HTMLElement>(".page") ?? wrap).append(badge);
       const logo = this.data?.logo_url ?? "";

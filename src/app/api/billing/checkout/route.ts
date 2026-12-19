@@ -1,11 +1,11 @@
-import { appBase, ensureProducts, ensureWebhook, hostsNow, isPaidPlan, linesFor, stripeClient } from "@/lib/billing";
-import { isInterval } from "@/lib/plans";
+import { appBase, ensureProducts, ensureWebhook, isPaidPlan, linesFor, stripeClient } from "@/lib/billing";
+import { cleanPacks, isInterval } from "@/lib/plans";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { fail } from "@/lib/http";
 
 /**
- * Start a Stripe checkout for a paid plan, monthly or yearly, with one line priced per seat. Only the
+ * Start a Stripe checkout for a paid plan, monthly or yearly, with the plan line and any email packs picked. Only the
  * workspace's owner can. Returns the checkout page's address. A workspace already paying changes plan with
  * /api/billing/change instead.
  */
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
   const auth = await requireUser(request, { fresh: true });
   if ("denied" in auth) return auth.denied;
   const { user } = auth;
-  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; plan?: unknown; interval?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; plan?: unknown; interval?: unknown; packs?: unknown };
   if (typeof body.workspaceId !== "string" || !isPaidPlan(body.plan)) return Response.json({ error: "Pick a plan." }, { status: 400 });
   const plan = body.plan;
   const interval = isInterval(body.interval) ? body.interval : "month";
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     admin.from("workspace_billing").select("stripe_customer_id, stripe_subscription_id, plan").eq("workspace_id", body.workspaceId).maybeSingle(),
   ]);
   if (role !== "owner") return Response.json({ error: "Only the workspace owner can change the plan." }, { status: 403 });
-  if (billing?.stripe_subscription_id && billing.plan !== "free") return Response.json({ error: "This workspace already has a plan. Change it from Billing." }, { status: 409 });
+  if (billing?.stripe_subscription_id && billing.plan !== "trial") return Response.json({ error: "This workspace already has a plan. Change it from Billing." }, { status: 409 });
   let customer = billing?.stripe_customer_id as string | undefined;
   if (!customer) {
     const made = await stripe.customers.create({ email: user.email, metadata: { workspace_id: body.workspaceId } });
@@ -37,13 +37,13 @@ export async function POST(request: Request) {
     if (error) return fail(error, 500);
   }
 
-  const [products, hosts] = await Promise.all([ensureProducts(stripe), hostsNow(admin, body.workspaceId), ensureWebhook(stripe)]);
+  const [products] = await Promise.all([ensureProducts(stripe), ensureWebhook(stripe)]);
   const base = appBase();
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer,
     client_reference_id: body.workspaceId,
-    line_items: linesFor(products, plan, interval, hosts),
+    line_items: linesFor(products, plan, interval, cleanPacks(body.packs)),
     subscription_data: { metadata: { workspace_id: body.workspaceId, plan, interval } },
     allow_promotion_codes: true,
     success_url: `${base}/settings/billing?billing=done`,

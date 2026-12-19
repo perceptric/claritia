@@ -14,7 +14,7 @@ import { bad, fail } from "@/lib/http";
 // (docs/form-builder.md 7.1). Addresses are sealed; only the host is kept where people can see it. A new webhook
 // gets a signing secret, shown once in the answer. A new CRM destination starts with the safe sync rules (7.4);
 // `rules` changes them on an existing one. An email tool's `list` ({ id, name }) and `tags` are kept beside them.
-// A tool or Slack is on Starter and up, Salesforce on Business (docs/pricing.md); a webhook on every plan. A lower plan
+// A tool or Slack is on Growth and up, Salesforce on Scale (docs/pricing.md); a webhook on every plan. A lower plan
 // gets 402 with the line. Removing or pausing a destination is never held back.
 
 export async function POST(request: Request) {

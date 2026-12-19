@@ -38,30 +38,34 @@ function planDb(script: (string | { error: string } | Error)[]) {
 
 test("each lock sits on the plan docs/pricing.md names", () => {
   const on = (f: Feature) => FEATURES[f];
-  assert.deepEqual([on("signatures"), on("form_payments"), on("integrations")], ["starter", "starter", "starter"]);
+  assert.deepEqual([on("signatures"), on("form_payments"), on("integrations")], ["growth", "growth", "growth"]);
   assert.equal(on("routing"), "pro");
-  assert.equal(on("salesforce"), "business");
-  assert.equal(allows("free", "integrations"), false);
-  assert.equal(allows("starter", "integrations"), true);
-  assert.equal(allows("starter", "routing"), false);
+  assert.equal(on("salesforce"), "scale");
+  assert.equal(allows("trial", "integrations"), false);
+  assert.equal(allows("growth", "integrations"), true);
+  assert.equal(allows("starter", "integrations"), true, "old Starter workspaces are Growth");
+  assert.equal(allows("growth", "routing"), false);
   assert.equal(allows("pro", "routing"), true);
   assert.equal(allows("team", "routing"), true, "old Team workspaces keep Pro's features");
   assert.equal(allows("pro", "salesforce"), false);
-  assert.equal(allows("business", "salesforce"), true);
+  assert.equal(allows("scale", "salesforce"), true);
+  assert.equal(allows("business", "salesforce"), true, "old Business workspaces are Scale");
   assert.equal(planFor("routing").name, "Pro");
 });
 
 test("the line says where the feature is, in plain words", () => {
   assert.equal(lockLine("routing"), "Routing by answer is on Pro and up.");
-  assert.equal(lockLine("salesforce"), "Salesforce is on Business.");
-  assert.equal(lockLine("integrations"), "Integrations are on Starter and up.");
+  assert.equal(lockLine("salesforce"), "Salesforce is on Scale.");
+  assert.equal(lockLine("integrations"), "Integrations are on Growth and up.");
 });
 
-test("the database says the same line and holds the same plans (171_plan_locks.sql)", () => {
+test("the database says the same line (225) and holds the same plans (171_plan_locks.sql)", () => {
   const sql = readFileSync(new URL("../supabase/migrations/171_plan_locks.sql", import.meta.url), "utf8");
-  const rank = { starter: 1, pro: 2, business: 3 } as const;
+  const lines = readFileSync(new URL("../supabase/migrations/225_package_pricing.sql", import.meta.url), "utf8");
+  // 171 ranks by number; 225's plan_rank gives growth 1, pro 2, scale 3.
+  const rank = { growth: 1, pro: 2, scale: 3 } as const;
   for (const f of ["integrations", "signatures", "form_payments", "routing", "salesforce"] as Feature[]) {
-    assert.ok(sql.includes(`when '${f}' then '${lockLine(f).replace(/'/g, "''")}'`), `plan_line says ${lockLine(f)}`);
+    assert.ok(lines.includes(`when '${f}' then '${lockLine(f).replace(/'/g, "''")}'`), `plan_line says ${lockLine(f)}`);
     assert.match(sql, new RegExp(`when '${f}' then ${rank[FEATURES[f] as keyof typeof rank]}\\b`), `plan_feature_rank holds ${f} on ${FEATURES[f]}`);
   }
   // plan_tool's latest version: 216 adds Capybaroar and Arrowsterr.
@@ -82,8 +86,8 @@ test("tools and destinations map to their feature", () => {
 });
 
 test("a database refusal reads back as its line; other errors don't", () => {
-  assert.equal(planRefusal("Signatures are on Starter and up."), "Signatures are on Starter and up.");
-  assert.equal(planRefusal("ERROR: Salesforce is on Business."), "Salesforce is on Business.");
+  assert.equal(planRefusal("Signatures are on Growth and up."), "Signatures are on Growth and up.");
+  assert.equal(planRefusal("ERROR: Salesforce is on Scale."), "Salesforce is on Scale.");
   assert.equal(planRefusal("duplicate key value violates unique constraint"), null);
   assert.equal(planRefusal(null), null);
 });
@@ -96,7 +100,7 @@ test("flaky: a plan read that times out twice is tried again with growing waits,
   assert.equal(await readPlan(db.rpc, WS, { wait: async (ms) => void waits.push(ms) }), "free");
   assert.equal(db.calls(), 3);
   assert.deepEqual(waits, [150, 450], "growing waits");
-  assert.equal(await lockFor(planDb([{ error: "503 Service Unavailable" }, "free"]).rpc, WS, "signatures", { wait: now }), "Signatures are on Starter and up.");
+  assert.equal(await lockFor(planDb([{ error: "503 Service Unavailable" }, "free"]).rpc, WS, "signatures", { wait: now }), "Signatures are on Growth and up.");
 });
 
 test("flaky: a plan that never comes back lets the work through, and a refusal that isn't a hiccup isn't tried again", async () => {
@@ -147,7 +151,7 @@ test("on Free a fill to Slack or a tool is skipped with the line, and the fill i
   forgetPlan();
   const free = planDb(["free"]);
   const r = await sendDelivery(taken("slack"), { run: { rpc: free.rpc, clean: async () => ({}) as never }, plan: { wait: now } });
-  assert.deepEqual(r, { status: "skipped", reason: "Integrations are on Starter and up." });
+  assert.deepEqual(r, { status: "skipped", reason: "Integrations are on Growth and up." });
   forgetPlan();
   // A tool on Free: skipped before the tool is even read.
   const calls: string[] = [];
@@ -157,11 +161,11 @@ test("on Free a fill to Slack or a tool is skipped with the line, and the fill i
     if (fn === "source_load") return { data: { source: { id: args.p_id, workspace_id: WS, kind, name: kind, status: "active", settings: {}, cursors: {} }, sealed: seal(JSON.stringify({ type: "key", values: { api_key: "k" } })) }, error: null };
     return { data: null, error: { message: `unexpected ${fn}` } };
   };
-  assert.deepEqual(await sendDelivery(taken("source"), { run: { rpc: tool("free", "hubspot"), clean: async () => ({}) as never } }), { status: "skipped", reason: "Integrations are on Starter and up." });
+  assert.deepEqual(await sendDelivery(taken("source"), { run: { rpc: tool("free", "hubspot"), clean: async () => ({}) as never } }), { status: "skipped", reason: "Integrations are on Growth and up." });
   assert.deepEqual(calls, ["workspace_plan"], "nothing is read or sent");
   forgetPlan();
   // Salesforce on Starter: the tool is read, then the plan says no before anything is sent.
-  assert.deepEqual(await sendDelivery(taken("source"), { run: { rpc: tool("starter", "salesforce"), clean: async () => ({}) as never } }), { status: "skipped", reason: "Salesforce is on Business." });
+  assert.deepEqual(await sendDelivery(taken("source"), { run: { rpc: tool("starter", "salesforce"), clean: async () => ({}) as never } }), { status: "skipped", reason: "Salesforce is on Scale." });
   forgetPlan();
   // HubSpot on Starter goes on to send (here: no contact on the fill, so nothing to send, as before).
   assert.deepEqual(await sendDelivery(taken("source"), { run: { rpc: tool("starter", "hubspot"), clean: async () => ({}) as never } }), { status: "skipped", reason: "No contact to send." });
@@ -188,10 +192,10 @@ function formWith(fields: { type: string; extra?: Record<string, unknown> }[]): 
 test("a form with a signature or a payment doesn't publish below Starter", () => {
   const signed = formWith([{ type: "signature" }]);
   assert.deepEqual(formFeatures(signed), ["signatures"]);
-  assert.deepEqual(publishLocks(signed, "free"), { refuse: ["Signatures are on Starter and up."] });
+  assert.deepEqual(publishLocks(signed, "free"), { refuse: ["Signatures are on Growth and up."] });
   assert.deepEqual(publishLocks(signed, "starter").refuse, []);
   const paid = formWith([{ type: "payment", extra: { pay: { amount: 1000, currency: "usd" } } }]);
-  assert.deepEqual(publishLocks(paid, "free").refuse, ["Payments on forms are on Starter and up."]);
+  assert.deepEqual(publishLocks(paid, "free").refuse, ["Payments on forms are on Growth and up."]);
   assert.deepEqual(publishLocks(signed, null).refuse, [], "a plan that can't be read holds nothing back");
   const plain = checkForm(emptyForm());
   assert.ok(!("errors" in plain) && formFeatures(plain.form).length === 0, "a plain form uses nothing on a higher plan");

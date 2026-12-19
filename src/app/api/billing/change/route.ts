@@ -1,16 +1,16 @@
 import { applySubscription, changePlan, ensureWebhook, isPaidPlan, stripeClient } from "@/lib/billing";
-import { isInterval } from "@/lib/plans";
+import { cleanPacks, isInterval } from "@/lib/plans";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 
 /**
- * Move a paying workspace to another paid plan or between monthly and yearly, prorated. Only the owner can. Going
- * back to Free is a cancel, on Stripe's billing page (/api/billing/portal).
+ * Move a paying workspace to another paid plan or between monthly and yearly, and set its email packs when `packs` is
+ * sent, prorated. Only the owner can. Stopping is a cancel, on Stripe's billing page (/api/billing/portal).
  */
 export async function POST(request: Request) {
   const auth = await requireUser(request, { fresh: true });
   if ("denied" in auth) return auth.denied;
-  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; plan?: unknown; interval?: unknown };
+  const body = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; plan?: unknown; interval?: unknown; packs?: unknown };
   if (typeof body.workspaceId !== "string" || !isPaidPlan(body.plan) || !isInterval(body.interval)) return Response.json({ error: "Pick a plan." }, { status: 400 });
   const stripe = stripeClient();
   const admin = serviceClient();
@@ -19,9 +19,9 @@ export async function POST(request: Request) {
   if (role !== "owner") return Response.json({ error: "Only the workspace owner can change the plan." }, { status: 403 });
   await ensureWebhook(stripe);
   try {
-    const sub = await changePlan(stripe, admin, body.workspaceId, body.plan, body.interval);
+    const sub = await changePlan(stripe, admin, body.workspaceId, body.plan, body.interval, body.packs === undefined ? undefined : cleanPacks(body.packs));
     const r = await applySubscription(admin, sub);
-    return Response.json({ plan: r.ok ? r.plan : "free" });
+    return Response.json({ plan: r.ok ? r.plan : "trial" });
   } catch (e) {
     const msg = (e as Error).message;
     if (/no paid plan/i.test(msg)) return Response.json({ error: "Start a plan first." }, { status: 409 });

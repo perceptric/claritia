@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Stripe from "stripe";
-import { applySubscription, changePlan, handleWebhook, LEGACY_EXTRA, linesFor, linesOf, syncHosts, type Products } from "../src/lib/billing.ts";
-import { allows, cents, creditCost, monthlyTotal, planById, PLANS, seats } from "../src/lib/plans.ts";
+import { applySubscription, changePlan, handleWebhook, linesFor, linesOf, OLD_SEAT, setPacks, type Products } from "../src/lib/billing.ts";
+import { allows, cents, cleanPacks, creditCost, monthlyTotal, packCents, packMonthly, packSends, PACKS, planById, PLANS, TRIAL_DAYS } from "../src/lib/plans.ts";
 import { fetchReceived, firstInbox, readRecipient } from "../src/lib/inbound.ts";
 
 
@@ -34,71 +34,80 @@ test("received emails are fetched from Resend with our key", async () => {
 // Plans ---------------------------------------------------------------------------------------------------------
 
 test("the plan list matches docs/pricing.md", () => {
-  assert.deepEqual(PLANS.map((p) => [p.id, p.monthly, p.yearly, p.submissions, p.aiCredits]), [
-    ["free", 0, 0, 250, 100],
-    ["starter", 15, 12, 2000, 500],
-    ["pro", 39, 31, 5000, 2000],
-    ["business", 79, 63, null, 5000],
+  assert.deepEqual(PLANS.map((p) => [p.id, p.monthly, p.yearly, p.submissions, p.aiCredits, p.sends, p.socials]), [
+    ["trial", 0, 0, 250, 100, 1000, 3],
+    ["growth", 49, 39, 2000, 1000, 10000, 5],
+    ["pro", 149, 119, 10000, 5000, 50000, 15],
+    ["scale", 399, 319, null, 15000, 200000, 50],
   ]);
-  // Workflow emails a month, the same as plan_sends in 144_send_limits.sql.
-  assert.deepEqual(PLANS.map((p) => [p.id, p.sends]), [["free", 1000], ["starter", 10000], ["pro", 50000], ["business", 200000]]);
+  assert.equal(TRIAL_DAYS, 30);
   // Yearly is 20% off, rounded to whole dollars.
   for (const p of PLANS) assert.ok(Math.abs(p.yearly - p.monthly * 0.8) < 1, p.id);
-  assert.equal(planById("team").id, "pro", "the old Team plan is Pro");
-  assert.equal(planById("nope").id, "free");
+  assert.equal(planById("free").id, "trial", "old Free is the trial");
+  assert.equal(planById("starter").id, "growth", "old Starter is Growth");
+  assert.equal(planById("team").id, "pro", "old Team is Pro");
+  assert.equal(planById("business").id, "scale", "old Business is Scale");
+  assert.equal(planById("nope").id, "trial");
 });
 
-test("totals: every seat costs the plan's price", () => {
+test("totals: one flat price a workspace, every teammate free", () => {
   const pro = planById("pro");
-  assert.equal(monthlyTotal(pro, "month", 1), 39);
-  assert.equal(monthlyTotal(pro, "month", 10), 390);
-  assert.equal(monthlyTotal(pro, "year", 3), 93);
-  assert.equal(monthlyTotal(planById("free"), "month", 5), 0);
-  assert.equal(seats(0), 1, "a paid plan always bills at least 1 seat");
-  assert.equal(seats(1), 1);
-  assert.equal(seats(4.7), 4);
-  assert.equal(seats(Number.NaN), 1);
-  assert.equal(cents(pro, "month"), 3900);
-  assert.equal(cents(pro, "year"), 37200);
+  assert.equal(monthlyTotal(pro, "month"), 149);
+  assert.equal(monthlyTotal(pro, "year"), 119);
+  assert.equal(monthlyTotal(planById("trial"), "month"), 0);
+  assert.equal(cents(pro, "month"), 14900);
+  assert.equal(cents(pro, "year"), 142800);
+});
+
+test("email packs: sizes, prices and clean input", () => {
+  assert.deepEqual(PACKS.map((p) => [p.id, p.sends, p.monthly]), [["10k", 10000, 10], ["50k", 50000, 40], ["100k", 100000, 70]]);
+  assert.equal(packSends({ "10k": 2, "100k": 1 }), 120000);
+  assert.equal(packMonthly({ "10k": 2, "100k": 1 }), 90);
+  assert.equal(packCents(PACKS[1]!, "month"), 4000);
+  assert.equal(packCents(PACKS[1]!, "year"), 48000, "a year of packs is 12 months, no discount");
+  assert.deepEqual(cleanPacks({ "10k": "3", "50k": -1, "100k": 99, junk: 4 }), { "10k": 3, "100k": 20 });
+  assert.deepEqual(cleanPacks(null), {});
+  // No pack price equals a plan price or an old seat price, so lines are told apart by price.
+  const plans = PLANS.flatMap((p) => [cents(p, "month"), cents(p, "year")]).filter((c) => c > 0);
+  const old = Object.values(OLD_SEAT).flatMap((o) => [o.month, o.year]);
+  for (const p of PACKS) for (const i of ["month", "year"] as const) assert.ok(![...plans, ...old].includes(packCents(p, i)), p.id);
 });
 
 test("features sit on their plan and up", () => {
-  assert.equal(allows("free", "form_payments"), false);
-  assert.equal(allows("starter", "form_payments"), true);
-  assert.equal(allows("starter", "routing"), false);
+  assert.equal(allows("trial", "form_payments"), false);
+  assert.equal(allows("growth", "form_payments"), true);
+  assert.equal(allows("growth", "routing"), false);
   assert.equal(allows("pro", "routing"), true);
   assert.equal(allows("team", "routing"), true, "old Team workspaces keep Pro's features");
-  assert.equal(allows("business", "link_domain"), true);
+  assert.equal(allows("scale", "link_domain"), true);
+  assert.equal(allows("business", "link_domain"), true, "old Business is Scale");
   assert.equal(allows("pro", "link_domain"), false);
 });
 
 test("AI credits: a new form is about 10, a small change 1, unasked work nothing", () => {
   assert.equal(creditCost("form_new_brief") + creditCost("form_new_plan") + creditCost("form_new_build"), 10);
   assert.equal(creditCost("studio_chat"), 1);
-  assert.equal(creditCost("brand_book"), 0, "reading a brand for a public booking page is never charged");
+  assert.equal(creditCost("brand_book"), 0);
   assert.equal(creditCost("template_match"), 0);
 });
 
 // Stripe --------------------------------------------------------------------------------------------------------
 
-const PRODUCTS: Products = { "starter:plan": "prod_sp", "pro:plan": "prod_pp", "business:plan": "prod_bp" };
+const PRODUCTS: Products = { "growth:plan": "prod_gp", "pro:plan": "prod_pp", "scale:plan": "prod_sp", "pack:10k": "prod_10", "pack:50k": "prod_50", "pack:100k": "prod_100" };
 
-test("checkout: one line at the plan's price per seat, as many as the seats", () => {
-  const one = linesFor(PRODUCTS, "pro", "month", 1);
+test("checkout: one plan line, and a line for each pack picked", () => {
+  const one = linesFor(PRODUCTS, "pro", "month");
   assert.equal(one.length, 1);
-  assert.deepEqual([one[0]!.price_data?.unit_amount, one[0]!.price_data?.product, one[0]!.price_data?.recurring?.interval, one[0]!.quantity], [3900, "prod_pp", "month", 1]);
-  const four = linesFor(PRODUCTS, "starter", "year", 4);
-  assert.equal(four.length, 1);
-  assert.deepEqual([four[0]!.price_data?.unit_amount, four[0]!.quantity], [14400, 4], "Starter yearly: $12 a month for 12 months, for each of 4 seats");
-  assert.equal(linesFor(PRODUCTS, "business", "month", 0)[0]!.quantity, 1, "never fewer than 1 seat");
+  assert.deepEqual([one[0]!.price_data?.unit_amount, one[0]!.price_data?.product, one[0]!.price_data?.recurring?.interval, one[0]!.quantity], [14900, "prod_pp", "month", 1]);
+  const packs = linesFor(PRODUCTS, "growth", "year", { "10k": 3, "50k": 0, "100k": 1 });
+  assert.deepEqual(packs.map((l) => [l.price_data?.product, l.price_data?.unit_amount, l.quantity]), [["prod_gp", 46800, 1], ["prod_10", 12000, 3], ["prod_100", 84000, 1]]);
 });
 
-/** A stand-in for the admin Supabase client: workspace_billing, and plan_hosts. */
-function fakeAdmin(rows: Record<string, unknown>[] = [], hosts = 1) {
+/** A stand-in for the admin Supabase client: workspace_billing. */
+function fakeAdmin(rows: Record<string, unknown>[] = []) {
   return {
     rows,
-    hosts,
-    rpc: async (fn: string) => (fn === "plan_hosts" ? { data: hosts, error: null } : { data: null, error: { message: `no ${fn}` } }),
+    rpc: async (fn: string) => ({ data: null, error: { message: `no ${fn}` } }),
     from: () => ({
       select: () => ({ eq: (k: string, v: unknown) => ({ maybeSingle: async () => ({ data: rows.find((r) => r[k] === v) ?? null, error: null }) }) }),
       upsert: async (row: Record<string, unknown>) => {
@@ -121,53 +130,52 @@ type Item = { id: string; quantity: number; price: { unit_amount: number; recurr
 const item = (id: string, cents: number, quantity = 1, interval = "month"): Item => ({ id, quantity, price: { unit_amount: cents, recurring: { interval, interval_count: 1 } }, current_period_start: 1_760_000_000, current_period_end: 1_762_600_000 });
 const sub = (status: string, items: Item[], metadata: Record<string, string> = {}) => ({ id: "sub_1", status, customer: "cus_1", metadata, items: { data: items } }) as unknown as Stripe.Subscription;
 
-test("a subscription sets the plan, interval and seats; canceling puts it back on Free", async () => {
-  const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "free" }]);
-  await applySubscription(admin as never, sub("active", [item("si_s", 3900, 5)], { plan: "pro", interval: "month" }));
-  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.billing_interval, admin.rows[0]!.hosts], ["pro", "month", 5]);
+test("a subscription sets the plan, interval and packs; canceling ends on the trial", async () => {
+  const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "trial" }]);
+  await applySubscription(admin as never, sub("active", [item("si_p", 14900), item("si_k", 1000, 2)], { plan: "pro", interval: "month" }));
+  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.billing_interval, admin.rows[0]!.extra_sends, admin.rows[0]!.packs], ["pro", "month", 20000, { "10k": 2 }]);
   assert.equal(admin.rows[0]!.period_end, new Date(1_762_600_000_000).toISOString());
-  await applySubscription(admin as never, sub("active", [item("si_s", 75600, 1, "year")], { plan: "business", interval: "year" }));
-  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.billing_interval, admin.rows[0]!.hosts], ["business", "year", 1]);
-  await applySubscription(admin as never, sub("past_due", [item("si_s", 1500)], { plan: "starter" }));
-  assert.equal(admin.rows[0]!.plan, "starter", "a missed payment keeps the plan while Stripe retries");
-  await applySubscription(admin as never, sub("canceled", [item("si_s", 1500, 3)], { plan: "starter" }));
-  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.hosts, admin.rows[0]!.stripe_subscription_id], ["free", 1, null]);
+  await applySubscription(admin as never, sub("active", [item("si_p", 382800, 1, "year")], { plan: "scale", interval: "year" }));
+  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.billing_interval, admin.rows[0]!.extra_sends], ["scale", "year", 0]);
+  await applySubscription(admin as never, sub("past_due", [item("si_p", 4900)], { plan: "growth" }));
+  assert.equal(admin.rows[0]!.plan, "growth", "a missed payment keeps the plan while Stripe retries");
+  await applySubscription(admin as never, sub("canceled", [item("si_p", 4900), item("si_k", 1000)], { plan: "growth" }));
+  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.extra_sends, admin.rows[0]!.stripe_subscription_id], ["trial", 0, null]);
 });
 
-test("an old subscription, 1 seat in the plan plus an extra-seat line, still reads with every seat", async () => {
-  const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "free" }]);
-  // Before per-seat pricing: Pro at $39 for the first seat, then 4 more at $15.
-  await applySubscription(admin as never, sub("active", [item("si_p", 3900), item("si_h", 1500, 4)], { plan: "pro", interval: "month" }));
-  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.hosts], ["pro", 5]);
-  // Starter yearly: $12 x 12 for the first, $6 x 12 for each of 2 more.
-  await applySubscription(admin as never, sub("active", [item("si_p", 14400, 1, "year"), item("si_h", 7200, 2, "year")], { plan: "starter", interval: "year" }));
-  assert.deepEqual([admin.rows[0]!.plan, admin.rows[0]!.hosts], ["starter", 3]);
+test("an old per-seat subscription keeps its plan under the new name", async () => {
+  const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "trial" }]);
+  await applySubscription(admin as never, sub("active", [item("si_p", 3900, 5)], { plan: "pro", interval: "month" }));
+  assert.equal(admin.rows[0]!.plan, "pro");
+  await applySubscription(admin as never, sub("active", [item("si_p", 14400, 3, "year")], { plan: "starter", interval: "year" }));
+  assert.equal(admin.rows[0]!.plan, "growth", "old Starter yearly is Growth");
+  await applySubscription(admin as never, sub("active", [item("si_p", 7900)], { plan: "business", interval: "month" }));
+  assert.equal(admin.rows[0]!.plan, "scale", "old Business is Scale");
+  await applySubscription(admin as never, sub("active", [item("si_p", 3900)], { plan: "team" }));
+  assert.equal(admin.rows[0]!.plan, "pro", "an old Team subscription at Pro's price is Pro");
 });
 
 test("a plan only counts at its own price", async () => {
-  const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "free" }]);
-  await applySubscription(admin as never, sub("active", [item("si_s", 1500, 3)], { plan: "business" }));
-  assert.equal(admin.rows[0]!.plan, "free", "Business paid at the Starter price never counts");
-  await applySubscription(admin as never, sub("active", [item("si_s", 3100)], { plan: "pro", interval: "month" }));
-  assert.equal(admin.rows[0]!.plan, "free", "the yearly month's price billed monthly never counts");
-  await applySubscription(admin as never, sub("active", [item("si_h", 1500, 4)], { plan: "pro", interval: "month" }));
-  assert.equal(admin.rows[0]!.plan, "free", "an old extra-seat line alone is no plan");
-  await applySubscription(admin as never, sub("active", [item("si_s", 3900)], { plan: "free" }));
-  assert.equal(admin.rows[0]!.plan, "free", "only paid plans come from Stripe");
-  await applySubscription(admin as never, sub("active", [item("si_s", 3900)], { plan: "team" }));
-  assert.equal(admin.rows[0]!.plan, "pro", "an old Team subscription at Pro's price is Pro");
-  const none = await applySubscription(fakeAdmin() as never, sub("active", [item("si_s", 3900)], { plan: "pro" }));
+  const admin = fakeAdmin([{ workspace_id: "ws1", stripe_customer_id: "cus_1", plan: "trial" }]);
+  await applySubscription(admin as never, sub("active", [item("si_p", 4900)], { plan: "scale" }));
+  assert.equal(admin.rows[0]!.plan, "trial", "Scale paid at the Growth price never counts");
+  await applySubscription(admin as never, sub("active", [item("si_p", 11900)], { plan: "pro", interval: "month" }));
+  assert.equal(admin.rows[0]!.plan, "trial", "the yearly month's price billed monthly never counts");
+  await applySubscription(admin as never, sub("active", [item("si_k", 1000, 4)], { plan: "pro", interval: "month" }));
+  assert.equal(admin.rows[0]!.plan, "trial", "packs alone are no plan");
+  await applySubscription(admin as never, sub("active", [item("si_p", 14900)], { plan: "trial" }));
+  assert.equal(admin.rows[0]!.plan, "trial", "only paid plans come from Stripe");
+  const none = await applySubscription(fakeAdmin() as never, sub("active", [item("si_p", 14900)], { plan: "pro" }));
   assert.equal(none.ok, false);
 });
 
-test("linesOf finds the seat line, and an old extra-seat line, by price", () => {
-  const s = sub("active", [item("si_other", 999), item("si_h", 1500, 2), item("si_s", 3900, 1)]);
+test("linesOf finds the plan line and the pack lines by price", () => {
+  const s = sub("active", [item("si_other", 999), item("si_k", 1000, 2), item("si_h", 7000), item("si_p", 14900)]);
   const l = linesOf(s, "pro", "month");
-  assert.deepEqual([l.seat?.id, l.legacy?.id, l.seats], ["si_s", "si_h", 3]);
-  const now = linesOf(sub("active", [item("si_s", 3900, 6)]), "pro", "month");
-  assert.deepEqual([now.seat?.id, now.legacy, now.seats], ["si_s", undefined, 6]);
-  assert.equal(linesOf(s, "pro", "year").seat, undefined);
-  assert.deepEqual(Object.keys(LEGACY_EXTRA), ["starter", "pro", "business"]);
+  assert.equal(l.plan?.id, "si_p");
+  assert.deepEqual(l.packs, { "10k": 2, "100k": 1 });
+  assert.deepEqual(l.packLines.map((i) => i.id), ["si_k", "si_h"]);
+  assert.equal(linesOf(s, "pro", "year").plan, undefined);
 });
 
 /** A stand-in for Stripe that records what changes. */
@@ -179,11 +187,6 @@ function fakeStripe(s: Stripe.Subscription) {
       retrieve: async () => s,
       update: async (id: string, p: unknown) => (calls.push(["sub.update", p]), s),
     },
-    subscriptionItems: {
-      update: async (id: string, p: unknown) => (calls.push([`item.update ${id}`, p]), {}),
-      del: async (id: string) => (calls.push([`item.del ${id}`, null]), {}),
-      create: async (p: unknown) => (calls.push(["item.create", p]), {}),
-    },
     products: {
       list: () => ({ async *[Symbol.asyncIterator]() { for (const [k, id] of Object.entries(PRODUCTS)) yield { id, metadata: { claritia_product: k } }; } }),
       create: async () => {
@@ -193,73 +196,28 @@ function fakeStripe(s: Stripe.Subscription) {
   };
 }
 
-test("seat sync: Stripe's seat count follows the people anyone can book", async () => {
-  const paid = { workspace_id: "ws1", plan: "pro", billing_interval: "month", stripe_subscription_id: "sub_1", hosts: 1 };
-  // One seat to four: the seat line's quantity goes up.
-  let admin = fakeAdmin([{ ...paid }], 4);
-  let stripe = fakeStripe(sub("active", [item("si_s", 3900, 1)], { plan: "pro" }));
-  assert.equal(await syncHosts(stripe as never, admin as never, "ws1"), 4);
-  assert.deepEqual(stripe.calls, [["item.update si_s", { quantity: 4, proration_behavior: "create_prorations" }]]);
-  assert.equal(admin.rows[0]!.hosts, 4);
-  // Four to two: it drops.
-  admin = fakeAdmin([{ ...paid, hosts: 4 }], 2);
-  stripe = fakeStripe(sub("active", [item("si_s", 3900, 4)], { plan: "pro" }));
-  await syncHosts(stripe as never, admin as never, "ws1");
-  assert.deepEqual(stripe.calls, [["item.update si_s", { quantity: 2, proration_behavior: "create_prorations" }]]);
-  // Nobody bookable: still 1 seat, never 0.
-  admin = fakeAdmin([{ ...paid, hosts: 2 }], 0);
-  stripe = fakeStripe(sub("active", [item("si_s", 3900, 2)], { plan: "pro" }));
-  assert.equal(await syncHosts(stripe as never, admin as never, "ws1"), 1);
-  assert.deepEqual(stripe.calls, [["item.update si_s", { quantity: 1, proration_behavior: "create_prorations" }]]);
-  // Already right: nothing changes. Free and canceled workspaces are never touched.
-  admin = fakeAdmin([{ ...paid, hosts: 3 }], 3);
-  stripe = fakeStripe(sub("active", [item("si_s", 3900, 3)], { plan: "pro" }));
-  await syncHosts(stripe as never, admin as never, "ws1");
-  assert.equal(stripe.calls.length, 0);
-  assert.equal(await syncHosts(stripe as never, fakeAdmin([{ workspace_id: "ws1", plan: "free" }], 9) as never, "ws1"), null);
-  stripe = fakeStripe(sub("canceled", [item("si_s", 3900)], { plan: "pro" }));
-  assert.equal(await syncHosts(stripe as never, fakeAdmin([{ ...paid }], 9) as never, "ws1"), null);
-  assert.equal(stripe.calls.length, 0);
-  // A subscription with no seat line at this plan's price is never changed.
-  stripe = fakeStripe(sub("active", [item("si_x", 999, 2)], { plan: "pro" }));
-  assert.equal(await syncHosts(stripe as never, fakeAdmin([{ ...paid }], 5) as never, "ws1"), null);
-  assert.equal(stripe.calls.length, 0);
-});
-
-test("seat sync folds an old extra-seat line into the seat line in one update", async () => {
-  const paid = { workspace_id: "ws1", plan: "pro", billing_interval: "month", stripe_subscription_id: "sub_1", hosts: 4 };
-  // Old: $39 for the first seat plus 3 extra at $15. Still 4 people bookable.
-  let admin = fakeAdmin([{ ...paid }], 4);
-  let stripe = fakeStripe(sub("active", [item("si_p", 3900, 1), item("si_h", 1500, 3), item("si_tax", 123)], { plan: "pro" }));
-  assert.equal(await syncHosts(stripe as never, admin as never, "ws1"), 4);
-  assert.deepEqual(stripe.calls, [["sub.update", { items: [{ id: "si_p", quantity: 4 }, { id: "si_h", deleted: true }], proration_behavior: "create_prorations" }]]);
-  assert.equal(admin.rows[0]!.hosts, 4);
-  // The count can change in the same update: 2 people now.
-  admin = fakeAdmin([{ ...paid }], 2);
-  stripe = fakeStripe(sub("active", [item("si_p", 3900, 1), item("si_h", 1500, 3)], { plan: "pro" }));
-  await syncHosts(stripe as never, admin as never, "ws1");
-  assert.deepEqual(stripe.calls, [["sub.update", { items: [{ id: "si_p", quantity: 2 }, { id: "si_h", deleted: true }], proration_behavior: "create_prorations" }]]);
-  // Run twice (a retried webhook): once folded, the second run changes nothing.
-  admin = fakeAdmin([{ ...paid }], 2);
-  stripe = fakeStripe(sub("active", [item("si_p", 3900, 2)], { plan: "pro" }));
-  await syncHosts(stripe as never, admin as never, "ws1");
-  assert.equal(stripe.calls.length, 0);
-});
-
-test("a plan change swaps our lines for the new seat line, prorated, and keeps others", async () => {
-  const admin = fakeAdmin([{ workspace_id: "ws1", plan: "starter", billing_interval: "month", stripe_subscription_id: "sub_1" }], 3);
-  const stripe = fakeStripe(sub("active", [item("si_p", 1500), item("si_h", 800, 2), item("si_tax", 123)], { plan: "starter", workspace_id: "ws1" }));
-  await changePlan(stripe as never, admin as never, "ws1", "business", "year");
+test("a plan change swaps our lines for new ones, prorated, keeps packs and other lines", async () => {
+  const admin = fakeAdmin([{ workspace_id: "ws1", plan: "growth", billing_interval: "month", stripe_subscription_id: "sub_1" }]);
+  const stripe = fakeStripe(sub("active", [item("si_p", 4900), item("si_k", 1000, 2), item("si_tax", 123)], { plan: "growth", workspace_id: "ws1" }));
+  await changePlan(stripe as never, admin as never, "ws1", "scale", "year");
   const [name, p] = stripe.calls[0] as [string, { items: Record<string, unknown>[]; proration_behavior: string; metadata: Record<string, string> }];
   assert.equal(name, "sub.update");
   assert.equal(p.proration_behavior, "create_prorations");
-  assert.deepEqual(p.metadata, { plan: "business", workspace_id: "ws1", interval: "year" });
-  assert.deepEqual(p.items.slice(0, 2), [{ id: "si_p", deleted: true }, { id: "si_h", deleted: true }], "the old plan line and extra-seat line go");
+  assert.deepEqual(p.metadata, { plan: "scale", workspace_id: "ws1", interval: "year" });
+  assert.deepEqual(p.items.slice(0, 2), [{ id: "si_p", deleted: true }, { id: "si_k", deleted: true }]);
   assert.equal(p.items.some((i) => i.id === "si_tax"), false, "a line that isn't ours stays");
-  assert.equal(p.items.length, 3);
-  const seat = p.items[2] as { quantity: number; price_data: { unit_amount: number; product: string; recurring: { interval: string } } };
-  assert.deepEqual([seat.quantity, seat.price_data.unit_amount, seat.price_data.product, seat.price_data.recurring.interval], [3, 75600, "prod_bp", "year"]);
-  await assert.rejects(() => changePlan(stripe as never, fakeAdmin([{ workspace_id: "ws1", plan: "free" }]) as never, "ws1", "pro", "month"), /no paid plan/);
+  const added = p.items.slice(2) as { quantity: number; price_data: { unit_amount: number; product: string } }[];
+  assert.deepEqual(added.map((i) => [i.price_data.product, i.price_data.unit_amount, i.quantity]), [["prod_sp", 382800, 1], ["prod_10", 12000, 2]]);
+  await assert.rejects(() => changePlan(stripe as never, fakeAdmin([{ workspace_id: "ws1", plan: "trial" }]) as never, "ws1", "pro", "month"), /no paid plan/);
+});
+
+test("setting packs keeps the plan and interval", async () => {
+  const admin = fakeAdmin([{ workspace_id: "ws1", plan: "pro", billing_interval: "month", stripe_subscription_id: "sub_1" }]);
+  const stripe = fakeStripe(sub("active", [item("si_p", 14900)], { plan: "pro", workspace_id: "ws1", interval: "month" }));
+  await setPacks(stripe as never, admin as never, "ws1", { "50k": 1 });
+  const p = stripe.calls[0]![1] as { items: Record<string, unknown>[]; metadata: Record<string, string> };
+  assert.equal(p.metadata.plan, "pro");
+  assert.deepEqual(p.items.map((i) => (i.deleted ? i.id : (i.price_data as { product: string }).product)), ["si_p", "prod_pp", "prod_50"]);
 });
 
 test("the webhook trusts only events it can fetch back from Stripe", async () => {
@@ -267,7 +225,7 @@ test("the webhook trusts only events it can fetch back from Stripe", async () =>
     evt_real: { id: "evt_real", type: "customer.subscription.updated", data: { object: { id: "sub_1" } } },
     evt_soon: { id: "evt_soon", type: "invoice.upcoming", data: { object: { parent: { subscription_details: { subscription: "sub_1" } } } } },
   };
-  const s = sub("active", [item("si_p", 1500)], { plan: "starter", workspace_id: "ws9", interval: "month" });
+  const s = sub("active", [item("si_p", 4900), item("si_k", 1000)], { plan: "growth", workspace_id: "ws9", interval: "month" });
   const stripe = {
     ...fakeStripe(s),
     events: {
@@ -277,14 +235,13 @@ test("the webhook trusts only events it can fetch back from Stripe", async () =>
       },
     },
   };
-  const admin = fakeAdmin([], 2);
-  const ok = await handleWebhook(stripe as never, admin as never, JSON.stringify({ id: "evt_real", type: "customer.subscription.updated", data: { object: { plan: "business" } } }));
+  const admin = fakeAdmin([]);
+  const ok = await handleWebhook(stripe as never, admin as never, JSON.stringify({ id: "evt_real", type: "customer.subscription.updated", data: { object: { plan: "scale" } } }));
   assert.equal(ok.ok, true);
-  assert.equal(admin.rows[0]!.plan, "starter", "the posted body is ignored; Stripe's copy is used");
-  // Before a renewal: the seat count is brought up to date.
+  assert.equal(admin.rows[0]!.plan, "growth", "the posted body is ignored; Stripe's copy is used");
+  admin.rows[0]!.extra_sends = 0;
   await handleWebhook(stripe as never, admin as never, JSON.stringify({ id: "evt_soon" }));
-  assert.deepEqual(stripe.calls[0], ["item.update si_p", { quantity: 2, proration_behavior: "create_prorations" }]);
-  assert.equal(admin.rows[0]!.hosts, 2);
+  assert.equal(admin.rows[0]!.extra_sends, 10000, "before a renewal the packs are read again");
   await assert.rejects(() => handleWebhook(stripe as never, admin as never, JSON.stringify({ id: "evt_fake" })));
   assert.equal((await handleWebhook(stripe as never, admin as never, "not json")).ok, false);
   assert.equal((await handleWebhook(stripe as never, admin as never, JSON.stringify({ id: "../x" }))).ok, false);

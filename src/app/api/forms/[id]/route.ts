@@ -35,8 +35,7 @@ import { isUuid } from "@/lib/uuid";
 const keeping = new Set<string>();
 
 /**
- * What the plan changes on the live form, kept a minute: the Claritia badge (full on Free, small on Starter, none
- * from Pro).
+ * What the plan changes on the live form, kept a minute: the Claritia badge (on the trial, none on a paid plan).
  */
 type PlanLook = { badge: "full" | "small" | "none"; guestClosed: boolean };
 const planCache = new Map<string, { at: number; look: PlanLook }>();
@@ -48,7 +47,7 @@ async function planLook(db: NonNullable<ReturnType<typeof serviceClient>>, ws: s
   const guestClosed = !g.error && (g.data as { open?: boolean } | null)?.open === false;
   // A plan that can't be read shows no badge, and isn't kept.
   if (r.error) return { badge: "none", guestClosed };
-  const plan = (r.data as { plan?: string } | null)?.plan ?? "free";
+  const plan = (r.data as { plan?: string } | null)?.plan ?? "trial";
   const look: PlanLook = { badge: formBadge(plan), guestClosed };
   if (planCache.size > 5000) planCache.clear();
   planCache.set(ws, { at: Date.now(), look });

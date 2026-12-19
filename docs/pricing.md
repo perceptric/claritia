@@ -1,12 +1,84 @@
 # Pricing
 
-Status: approved, November 3, 2026. Replaces the October draft (Free, Starter $79, Growth $299, Scale $799) and the
-draft in `docs/marketing-platform.md` Part 10. The plans in `src/lib/plans.ts` are still the testing product's and
-change in Part 8. The website (`claritia-site`: `/pricing`, the home pricing section and `pricing.md`) follows this file.
+Status: approved, December 19, 2026: package pricing. Replaces the per-seat plans of November 3, 2026 (Free, Starter
+$15, Pro $39, Business $79 a seat), kept below as history. The plans live in `src/lib/plans.ts` and
+`supabase/migrations/225_package_pricing.sql`. The website (`claritia-site`: `/pricing`, the home pricing section,
+`pricing.md` and `llms.txt`) follows this file.
 
-Competitor prices were read on each vendor's own pricing page on November 3, 2026, unless marked "check".
+## Package pricing (December 19, 2026)
+
+Flat plans sold by email volume, like Brew (brew.new/pricing). Forms and Social are on every plan, and every teammate
+is free.
+
+| | Free trial | Growth | Pro | Scale | Enterprise |
+|---|---|---|---|---|---|
+| Price a month (monthly / yearly) | $0 for 30 days | $49 / $39 | $149 / $119 | $399 / $319 | Custom |
+| Emails | 1,000 in the 30 days | 10,000/month | 50,000/month | 200,000/month | Custom |
+| AI credits | 100 in the 30 days | 1,000/month | 5,000/month | 15,000/month | Custom |
+| Form submissions | 250 in the 30 days | 2,000/month | 10,000/month | Unlimited | Unlimited |
+| Social accounts | 3 | 5 | 15 | 50 | Custom |
+| Teammates | Unlimited | Unlimited | Unlimited | Unlimited | Unlimited |
+| Claritia badge on forms | Yes | Removed | Removed | Removed | Removed |
+
+- **Email packs** on any paid plan, as many as wanted (up to 20 of each): +10,000 emails for $10/month, +50,000 for
+  $40/month, +100,000 for $70/month. Billed at the plan's interval; a year is 12 months with no discount.
+- **Feature tiers:** what was on Starter is on Growth (integrations, Slack, e-signatures, Stripe payments on forms,
+  custom brand); Pro keeps a custom tracking domain, inbox health and routing by answer; what was on Business is on
+  Scale (partial answers, drop-off by question, your own domain for forms, Salesforce). Removing the badge is on every
+  paid plan. Enterprise is a deal billed as Scale with custom limits.
+- **The trial** is 30 days and needs no card. It starts when the workspace is made (or, for workspaces on the old Free
+  plan, on the day 225 runs). Its emails, credits and submissions count over the whole 30 days, across the two months
+  it may span (`plan_carry`). When it ends: sending waits (`send_month_room` is 0), Tia stops (`ai_credit_take`
+  refuses), new social posts stop (`mayPost` in `src/lib/social/brandApi.ts`), and forms keep saving every answer,
+  hidden until a plan is picked. Picking a plan opens everything and shows every hidden answer.
+- **Social accounts** past the plan's number can't be connected (`/api/social`, 402 with the line).
+- **Old plan ids** map over everywhere (`plan_norm` in SQL, `normPlan` in TypeScript): free to trial, starter to
+  growth, team to pro, business to scale. A workspace_billing write with an old id is saved as the new one. A Stripe
+  subscription still on an old per-seat price (`OLD_SEAT` in `src/lib/billing.ts`) keeps its plan until the owner
+  changes plan; the change moves it to the flat price, prorated.
+
+### Built
+
+| Part | Where |
+|---|---|
+| The plan list, email packs, the trial length, feature tiers | `src/lib/plans.ts` |
+| Plan ids, the trial end and whether it's open, caps, sends with packs, social accounts, the trial's carry, credits, the submission counter, what Billing reads | `supabase/migrations/225_package_pricing.sql` |
+| Stripe: one plan line at the flat price plus a line per email pack; plan, interval and pack changes in one prorated update | `src/lib/billing.ts`, `src/app/api/billing/checkout`, `src/app/api/billing/change` (takes `packs`) |
+| Settings › Billing: the plan or the trial's days left, emails, AI credits and submissions, the three paid plans and Enterprise, email packs | `src/components/app/views/BillingSettings.tsx` |
+| Social: the account cap and posts stopping when the trial ends | `src/app/api/social/route.ts`, `src/lib/social/brandApi.ts` |
+| Tests | `tests/billing.test.ts`, `tests/pg/plans.pg.ts`, `tests/pg/sendLimits.pg.ts`, `tests/pg/planLocks.pg.ts` |
+
+### Margin, used to the limit
+
+| Cost a team a month | Trial (30 days) | Growth | Pro | Scale |
+|---|---|---|---|---|
+| Tia credits (about $0.0015 each at worst) | $0.15 | $1.50 | $7.50 | $22.50 |
+| Email on SES, about $0.10 per 1,000 (check) | $0.10 | $1 | $5 | $20 |
+| Storage, intake and hosting share (check) | $0.10 | $0.50 | $1 | $2 |
+| Social on Capybaroar (check) | check | check | check | check |
+| **Cost** | **About $0.35** | **About $3** | **About $13.50** | **About $44.50** |
+| **Gross margin, monthly price, before social** | — | 94% | 91% | 89% |
+
+An email pack costs about $1, $5 and $10 to send in full (check), against $10, $40 and $70.
+
+### Running cost of this change
+
+Mix assumed: Beta, 50 teams (20 on the trial, 15 Growth, 10 Pro, 5 Scale), about $4,220 a month in revenue. Growth,
+500 teams in the same mix, about $42,200 a month.
+
+| Item | Beta (50 teams) | Growth (500 teams) |
+|---|---|---|
+| Teams on their plans, used to the limit | About $410 | About $4,100 |
+| Stripe Billing, 0.7% of billing (check) | $30 | $295 |
+| Card fees, 2.9% plus $0.30 a charge (check) | $131 | $1,314 |
+| Capybaroar per social brand (check) | check | check |
+| **Added per month** | **About $570 plus Capybaroar** | **About $5,700 plus Capybaroar** |
+
+The code adds nothing to the server bill: no new service, job or table.
 
 ---
+
+# Per-seat pricing (November 3, 2026), replaced
 
 ## Part 1. The market
 

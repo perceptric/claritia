@@ -157,7 +157,7 @@ export const formTools: Tool<ApiCaller>[] = [
       if ("errors" in check) throw new ToolError(`Fix these first: ${check.errors.join(" ")}`);
       const unset = unsetConstants(check.form);
       if (unset.length) throw new ToolError(`Set these first: ${unset.map((c) => c.name).join(", ")}.`);
-      // Signatures and payments are on Starter and up (docs/pricing.md).
+      // Signatures and payments are on Growth and up (docs/pricing.md).
       const locks = publishLocks(check.form, await readPlan((fn, a) => ctx.sb.rpc(fn, a), ctx.workspaceId));
       if (locks.refuse.length) throw new ToolError(locks.refuse[0]!);
       const { data, error } = await ctx.sb.rpc("form_publish", { p_id: f.id, p_user: key!.created_by, p_body: check.form });

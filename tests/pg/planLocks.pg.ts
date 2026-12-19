@@ -63,13 +63,13 @@ test("plan_allows holds each lock on its plan", async () => {
 
 test("Free: no new link or poll, with the app's line; Starter makes all three", async () => {
   const free = await workspace();
-  await refused(link(free.ws, free.user, "poll"), "Meeting polls are on Starter and up.");
-  await refused(link(free.ws, free.user, "one_off"), "One-off meetings are on Starter and up.");
-  await refused(link(free.ws, free.user, "single_use"), "Single-use links are on Starter and up.");
+  await refused(link(free.ws, free.user, "poll"), "Meeting polls are on Growth and up.");
+  await refused(link(free.ws, free.user, "one_off"), "One-off meetings are on Growth and up.");
+  await refused(link(free.ws, free.user, "single_use"), "Single-use links are on Growth and up.");
   const starter = await workspace("starter");
   for (const k of ["poll", "one_off", "single_use"]) assert.ok(await link(starter.ws, starter.user, k));
-  assert.equal(await lockFor(pgRpc(pool), free.ws, "integrations"), "Integrations are on Starter and up.", "the app reads the same plan");
-  assert.equal(await readPlan(pgRpc(pool), starter.ws), "starter");
+  assert.equal(await lockFor(pgRpc(pool), free.ws, "integrations"), "Integrations are on Growth and up.", "the app reads the same plan");
+  assert.equal(await readPlan(pgRpc(pool), starter.ws), "growth");
 });
 
 test("moving down keeps every link, vote and tool; they can still be closed and deleted, and nothing new is made", async () => {
@@ -83,9 +83,9 @@ test("moving down keeps every link, vote and tool; they can still be closed and 
   assert.equal((await q(`select status from sources where id = $1`, [tool]))[0].status, "active", "the tool stays connected");
   await q(`update meeting_links set closed_at = now() where id = $1`, [poll]);
   await q(`update sources set settings = settings || '{"every_min": 30}' where id = $1`, [tool]);
-  await refused(connect(ws, user, "typeform"), "Integrations are on Starter and up.");
+  await refused(connect(ws, user, "typeform"), "Integrations are on Growth and up.");
   await q(`update sources set status = 'disconnected' where id = $1`, [tool]);
-  await refused(q(`update sources set status = 'active' where id = $1`, [tool]), "Integrations are on Starter and up.");
+  await refused(q(`update sources set status = 'active' where id = $1`, [tool]), "Integrations are on Growth and up.");
   await q(`delete from meeting_links where id = $1`, [poll]);
   assert.equal(Number((await q(`select count(*) n from meeting_links where workspace_id = $1`, [ws]))[0].n), 0, "a lower plan still deletes");
 });
@@ -93,10 +93,10 @@ test("moving down keeps every link, vote and tool; they can still be closed and 
 test("tools: the webhook and Google Forms on every plan, the rest on Starter, Salesforce on Business", async () => {
   const free = await workspace();
   assert.ok(await connect(free.ws, free.user, "api"));
-  await refused(connect(free.ws, free.user, "hubspot"), "Integrations are on Starter and up.");
+  await refused(connect(free.ws, free.user, "hubspot"), "Integrations are on Growth and up.");
   const pro = await workspace("pro");
   assert.ok(await connect(pro.ws, pro.user, "hubspot"));
-  await refused(connect(pro.ws, pro.user, "salesforce"), "Salesforce is on Business.");
+  await refused(connect(pro.ws, pro.user, "salesforce"), "Salesforce is on Scale.");
   const biz = await workspace("business");
   assert.ok(await connect(biz.ws, biz.user, "salesforce"));
 });
@@ -105,7 +105,7 @@ test("destinations: a webhook on Free, Slack and tools on Starter, Salesforce on
   const free = await workspace();
   const f1 = await liveForm(free.ws, free.user);
   assert.ok(await q(`select form_destination_save($1, $2, null, 'webhook', null, 'Hook', '{}', 'upsert', $3)`, [free.user, f1, seal(JSON.stringify({ url: "https://example.com/h", secret: "s" }))]));
-  await refused(destination(free.user, f1, "slack"), "Integrations are on Starter and up.");
+  await refused(destination(free.user, f1, "slack"), "Integrations are on Growth and up.");
   const s = await workspace("starter");
   const f2 = await liveForm(s.ws, s.user);
   const slack = await destination(s.user, f2, "slack");
@@ -114,7 +114,7 @@ test("destinations: a webhook on Free, Slack and tools on Starter, Salesforce on
   await setPlan(s.ws, "business");
   const sf = await connect(s.ws, s.user, "salesforce");
   await setPlan(s.ws, "pro");
-  await refused(destination(s.user, f2, "source", sf), "Salesforce is on Business.");
+  await refused(destination(s.user, f2, "source", sf), "Salesforce is on Scale.");
   await setPlan(s.ws, "free");
   await q(`select form_destination_save($1, $2, $3, 'source', $4, 'HubSpot', '{"rules": {}}', 'upsert', null)`, [s.user, f2, toHub, hub]);
   assert.equal(Number((await q(`select count(*) n from form_destinations where form_id = $1`, [f2]))[0].n), 2, "both stay on Free");
@@ -126,8 +126,8 @@ test("flaky: links made at once while the plan changes each go by the plan their
   const { ws, user } = await workspace("starter");
   const tries = Array.from({ length: 12 }, (_, i) => (i === 6 ? setPlan(ws, "free").then(() => "plan") : link(ws, user, "single_use").then(() => "made", (e: Error) => e.message)));
   const out = await Promise.all(tries);
-  assert.ok(out.every((x) => x === "plan" || x === "made" || x === "Single-use links are on Starter and up."), `only made or the plan's line: ${out.join(", ")}`);
-  assert.equal(await link(ws, user, "single_use").catch((e: Error) => e.message), "Single-use links are on Starter and up.", "once Free shows, every new one is held");
+  assert.ok(out.every((x) => x === "plan" || x === "made" || x === "Single-use links are on Growth and up."), `only made or the plan's line: ${out.join(", ")}`);
+  assert.equal(await link(ws, user, "single_use").catch((e: Error) => e.message), "Single-use links are on Growth and up.", "once Free shows, every new one is held");
   const made = out.filter((x) => x === "made").length;
   assert.equal(Number((await q(`select count(*) n from meeting_links where workspace_id = $1`, [ws]))[0].n), made, "every link that said made is there, none more");
 });

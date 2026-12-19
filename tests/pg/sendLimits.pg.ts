@@ -71,11 +71,18 @@ async function wokenByTick(ws: string): Promise<number> {
 }
 
 test("the plans' monthly emails, and Settings › Billing shows them", async () => {
-  assert.deepEqual((await q(`select p, plan_sends(p) n from unnest(array['free','starter','pro','business','team']) p`)).map((r) => [r.p, r.n]), [["free", 1000], ["starter", 10000], ["pro", 50000], ["business", 200000], ["team", 1000]]);
+  assert.deepEqual((await q(`select p, plan_sends(p) n from unnest(array['trial','growth','pro','scale','free','starter','business','team']) p`)).map((r) => [r.p, r.n]), [
+    ["trial", 1000], ["growth", 10000], ["pro", 50000], ["scale", 200000], ["free", 1000], ["starter", 10000], ["business", 200000], ["team", 50000],
+  ]);
   const { ws } = await workspace("pro", 0);
   await used(ws, 1234);
   const s = await one<{ s: { sends: number; sends_cap: number } }>(`select plan_status($1) s`, [ws]);
   assert.deepEqual([s.s.sends, s.s.sends_cap], [1234, 50000]);
+  // Email packs add to a paid plan's month.
+  await q(`update workspace_billing set extra_sends = 60000, packs = '{"10k": 1, "50k": 1}' where workspace_id = $1`, [ws]);
+  const p = await one<{ s: { sends_cap: number; packs: Record<string, number> } }>(`select plan_status($1) s`, [ws]);
+  assert.deepEqual([p.s.sends_cap, p.s.packs], [110000, { "10k": 1, "50k": 1 }]);
+  assert.equal((await one<{ r: number }>(`select send_month_room($1) r`, [ws])).r, 110000 - 1234);
 });
 
 test("each message counts once when it's sent; later events and repeats don't count again", async () => {
@@ -105,8 +112,8 @@ test("at the limit nothing more goes, and nothing is skipped: messages wait, and
   assert.equal(await wokenByTick(ws), 0);
   await runSend(ws);
   assert.equal(sent.length, 2);
-  // An upgrade to Starter: the rest go, and the tick wakes the workspace again.
-  await q(`insert into workspace_billing (workspace_id, plan) values ($1, 'starter') on conflict (workspace_id) do update set plan = 'starter'`, [ws]);
+  // An upgrade to Growth: the rest go, and the tick wakes the workspace again.
+  await q(`insert into workspace_billing (workspace_id, plan) values ($1, 'growth') on conflict (workspace_id) do update set plan = 'growth'`, [ws]);
   assert.equal(await wokenByTick(ws), 1);
   await runSend(ws);
   assert.deepEqual(await statuses(ws), { sent: 5 });

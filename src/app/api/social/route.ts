@@ -1,3 +1,4 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { bad, publicMessage } from "@/lib/http";
 import { APP_URL } from "@/lib/site";
 import { connectSource } from "@/lib/sources/server";
@@ -17,6 +18,15 @@ export const dynamic = "force-dynamic";
 const NOT_FOUND = 404;
 const FORBIDDEN = 403;
 const MAX_IDS = 20;
+const PAYMENT_REQUIRED = 402;
+
+/** The social accounts the plan may connect (plan_socials in 225), or null before 225. */
+async function socialCap(db: SupabaseClient, ws: string): Promise<number | null> {
+  const { data, error } = await db.rpc("plan_status", { p_ws: ws });
+  const cap = (data as { socials_cap?: unknown } | null)?.socials_cap;
+  return !error && typeof cap === "number" ? cap : null;
+}
+const capLine = (cap: number) => `Your plan connects up to ${cap} social accounts. Pick a bigger plan in Settings › Billing.`;
 /** Capybaroar's ids: letters, digits, dashes and underscores. */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,200}$/;
 const safe = (v: unknown): v is string => typeof v === "string" && SAFE_ID.test(v);
@@ -44,6 +54,8 @@ export async function POST(request: Request) {
   try {
     if (b.action === "connect") {
       if (!safe(b.network)) return bad("Pick a network.");
+      const cap = await socialCap(g.db, g.ws);
+      if (cap !== null && (await socialView(g.db, g.ws)).channels.length >= cap) return bad(capLine(cap), PAYMENT_REQUIRED);
       let brand = await brandOf(g.db, g.ws);
       if (!brand) {
         // The first connect makes the brand and saves its key, which only an owner may do (source_connect).
@@ -57,6 +69,8 @@ export async function POST(request: Request) {
     if (b.action === "pick") {
       const ids = Array.isArray(b.ids) ? b.ids.filter(safe).slice(0, MAX_IDS) : [];
       if (!safe(b.token) || !ids.length) return bad("Pick at least one account.");
+      const cap = await socialCap(g.db, g.ws);
+      if (cap !== null && (await socialView(g.db, g.ws)).channels.length + ids.length > cap) return bad(capLine(cap), PAYMENT_REQUIRED);
       return Response.json(await partnerCall(`/connect/pick/${b.token}`, { method: "POST", body: { ids } }));
     }
     if (b.action === "disconnect") {

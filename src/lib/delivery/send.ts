@@ -3,7 +3,7 @@
 // retry after a timeout updates the record it made. Slack gets a message; a webhook gets a signed POST.
 //   The answer says what the jobs queue should do: done, skipped, failed for good (a refusal that won't change), or
 //   retry (the other side was down, slow or rate limited).
-//   Tools and Slack are on Starter and up, Salesforce on Business (docs/pricing.md): on a lower plan the delivery is
+//   Tools and Slack are on Growth and up, Salesforce on Scale (docs/pricing.md): on a lower plan the delivery is
 //   skipped with the line, so the fill stays in Claritia and Send again works after an upgrade. A webhook goes on
 //   every plan, and a plan that can't be read sends as before.
 
@@ -117,7 +117,7 @@ function recordUrl(kind: string, account: string | null, externalId: string, sec
 }
 
 async function toSource(t: Taken, d: SendDeps): Promise<Result> {
-  // Tools are on Starter and up; once the tool is read, Salesforce on Business.
+  // Tools are on Growth and up; once the tool is read, Salesforce on Scale.
   const early = await planSkip(t, d);
   if (early) return early;
   const dep = await deps(d.run, t.destination.source_id!);

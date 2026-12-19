@@ -16,7 +16,7 @@ export const TRANSIENT = /time(d)? ?out|timeout|ECONN|ETIMEDOUT|EAI_AGAIN|ENOTFO
 export type PlanRead = { tries?: number; wait?: (ms: number) => Promise<void> };
 
 /**
- * The workspace's plan id ("free", "starter", "pro", "business"), or null when it can't be known: the database has no
+ * The workspace's plan id ("trial", "growth", "pro", "scale"), or null when it can't be known: the database has no
  * plans yet (before 120), or the read kept failing. A hiccup is tried again after 150 ms, then 450 ms.
  */
 export async function readPlan(rpc: Rpc, ws: string, o: PlanRead = {}): Promise<string | null> {
@@ -26,7 +26,7 @@ export async function readPlan(rpc: Rpc, ws: string, o: PlanRead = {}): Promise<
     let message: string;
     try {
       const { data, error } = await rpc("workspace_plan", { p_ws: ws });
-      if (!error) return typeof data === "string" && data ? data : "free";
+      if (!error) return typeof data === "string" && data ? data : "trial";
       if (isMissingFunction(error.message, "workspace_plan")) return null;
       message = error.message;
     } catch (e) {

@@ -1,8 +1,8 @@
-// Plans on a real database (supabase/migrations/120_plans.sql, docs/pricing.md): Free's 250th fill is the last that
-// shows, and two fills racing for it both save with exactly one under the cap; a repeat send, spam and tests never
-// count, a released spam fill does; an upgrade shows every hidden answer. Two Tia steps racing for the last credits
-// never both get them. Free holds 1 meeting type with 1 host; kinds sit on their plans; calendars per host; the hosts
-// Stripe bills for; and what Settings › Billing reads.
+// Plans on a real database (supabase/migrations/120_plans.sql, 225_package_pricing.sql, docs/pricing.md): the trial's
+// 250th fill is the last that shows, and two fills racing for it both save with exactly one under the cap; a repeat
+// send, spam and tests never count, a released spam fill does; an upgrade shows every hidden answer. Two Tia steps
+// racing for the last credits never both get them. The trial lasts 30 days, its limits cover both months it spans,
+// and when it ends sending, Tia and new fills wait. Old plan ids map to the new ones; what Settings › Billing reads.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import pg from "pg";
@@ -106,8 +106,8 @@ test("AI credits: two steps racing for the last ones never both get them", async
   assert.equal((await used(ws)).ai_credits, 92);
   assert.equal((await q(`select ai_credit_take($1, 0) ok`, [ws]))[0].ok, true, "a free step always goes");
   const pro = await workspace("pro");
-  await q(`insert into plan_usage (workspace_id, month, ai_credits) values ($1, plan_month(), 1995)`, [pro.ws]);
-  assert.equal((await q(`select ai_credit_take($1, 5) ok`, [pro.ws]))[0].ok, true, "Pro has 2,000");
+  await q(`insert into plan_usage (workspace_id, month, ai_credits) values ($1, plan_month(), 4995)`, [pro.ws]);
+  assert.equal((await q(`select ai_credit_take($1, 5) ok`, [pro.ws]))[0].ok, true, "Pro has 5,000");
   assert.equal((await q(`select ai_credit_take($1, 1) ok`, [pro.ws]))[0].ok, false);
 });
 
@@ -124,30 +124,6 @@ async function saveType(ws: string, hosts: string[], o: Record<string, unknown> 
     ])
   )[0].id as string;
 }
-
-test("Free holds 1 meeting type with 1 host; kinds sit on their plans", async () => {
-  const { ws, user } = await workspace();
-  const other = uuid7();
-  assert.equal(await check(ws, null, type({ hosts: [{ user_id: user }] })), null);
-  const t1 = await saveType(ws, [user]);
-  assert.match((await check(ws, null, type({ hosts: [{ user_id: user }] })))!, /1 meeting type/);
-  assert.equal(await check(ws, t1, type({ hosts: [{ user_id: user }], name: "Renamed" })), null, "changing the one type is fine");
-  assert.match((await check(ws, t1, type({ hosts: [{ user_id: user }, { user_id: other }] })))!, /1 seat/);
-  assert.equal(await check(ws, null, type({ active: false })), null, "an inactive type doesn't count");
-  assert.match((await check(ws, null, type({ kind: "group" })))!, /Starter/);
-  assert.match((await check(ws, t1, type({ settings: { price: { amount: 2000, currency: "usd" } } })))!, /Paid meetings/);
-
-  const starter = await workspace("starter");
-  assert.equal(await check(starter.ws, null, type({ kind: "group" })), null);
-  assert.match((await check(starter.ws, null, type({ kind: "round_robin" })))!, /Pro/);
-  await saveType(starter.ws, [starter.user]);
-  assert.equal(await check(starter.ws, null, type({ hosts: [{ user_id: starter.user }, { user_id: other }] })), null, "paid plans have any number of types and hosts");
-  const pro = await workspace("pro");
-  assert.equal(await check(pro.ws, null, type({ kind: "collective" })), null);
-  assert.match((await check(pro.ws, null, type({ kind: "owner_first" })))!, /Business/);
-  const biz = await workspace("business");
-  assert.equal(await check(biz.ws, null, type({ kind: "double" })), null);
-});
 
 test("hosts: the people in active meeting types and their owners, counted once", async () => {
   const { ws, user } = await workspace("pro");
@@ -177,14 +153,16 @@ test("calendars per seat: Free 1, paid 6, a reconnect always fits, Zoom isn't a 
   assert.match((await calCheck("microsoft", "a@acme.com"))!, /6 calendars/, "Business has 6 too");
 });
 
-test("Settings › Billing reads the plan and this month; members only; old Team is Pro", async () => {
+test("Settings › Billing reads the plan and this month; members only; old ids map to the new plans", async () => {
   const { ws, user } = await workspace("pro");
-  await q(`update workspace_billing set billing_interval = 'year', hosts = 3 where workspace_id = $1`, [ws]);
-  await saveType(ws, [user]);
+  await q(`update workspace_billing set billing_interval = 'year' where workspace_id = $1`, [ws]);
   await fill(ws);
   await q(`select ai_credit_take($1, 3)`, [ws]);
   const s = (await q(`select plan_status($1) s`, [ws]))[0].s;
-  assert.deepEqual([s.plan, s.interval, s.hosts, s.hosts_billed, s.submissions, s.submissions_cap, s.ai_credits, s.ai_credits_cap], ["pro", "year", 1, 3, 1, 5000, 3, 2000]);
+  assert.deepEqual(
+    [s.plan, s.interval, s.submissions, s.submissions_cap, s.ai_credits, s.ai_credits_cap, s.sends_cap, s.socials_cap, s.open, s.trial_end],
+    ["pro", "year", 1, 10000, 3, 5000, 50000, 15, true, null],
+  );
   const c = await pool.connect();
   try {
     const stranger = uuid7();
@@ -192,6 +170,7 @@ test("Settings › Billing reads the plan and this month; members only; old Team
     await c.query(`select set_config('request.jwt.claim.sub', $1, false)`, [stranger]);
     await assert.rejects(c.query(`select plan_status($1)`, [ws]), /Workspace not found/);
     await assert.rejects(c.query(`select ai_credit_take($1, 1)`, [ws]), /permission denied/);
+    await assert.rejects(c.query(`select plan_open($1)`, [ws]), /permission denied/);
     await assert.rejects(c.query(`update plan_usage set ai_credits = 0`), /permission denied/);
     await c.query(`select set_config('request.jwt.claim.sub', $1, false)`, [user]);
     assert.equal((await c.query(`select plan_status($1) s`, [ws])).rows[0].s.plan, "pro");
@@ -200,5 +179,51 @@ test("Settings › Billing reads the plan and this month; members only; old Team
     await c.query(`select set_config('request.jwt.claim.sub', '', false)`);
     c.release();
   }
-  await assert.rejects(q(`update workspace_billing set plan = 'team' where workspace_id = $1`, [ws]), /check constraint/);
+  for (const [old, now] of [["team", "pro"], ["starter", "growth"], ["business", "scale"], ["free", "trial"]]) {
+    await q(`update workspace_billing set plan = $2 where workspace_id = $1`, [ws, old]);
+    assert.equal((await q(`select plan from workspace_billing where workspace_id = $1`, [ws]))[0].plan, now, `${old} is saved as ${now}`);
+  }
+});
+
+test("the trial: 30 days from the start, its limits cover both months it spans, and when it ends work waits", async () => {
+  const { ws } = await workspace();
+  const s0 = (await q(`select plan_status($1) s`, [ws]))[0].s;
+  assert.equal(s0.plan, "trial");
+  assert.equal(s0.open, true);
+  const days = (new Date(s0.trial_end).getTime() - Date.now()) / 86_400_000;
+  assert.ok(days > 29.9 && days <= 30, "30 days from when the workspace was made");
+  // A trial that started last month: what it used then counts against the same 30 days.
+  await q(`insert into workspace_billing (workspace_id, plan, trial_ends_at) values ($1, 'trial', now() + interval '3 days')`, [ws]);
+  await q(`insert into plan_usage (workspace_id, month, ai_credits, sends, submissions) values ($1, (plan_month() - interval '1 month')::date, 95, 900, 249)`, [ws]);
+  assert.equal((await q(`select send_month_room($1) r`, [ws]))[0].r, 100);
+  assert.equal((await q(`select ai_credit_take($1, 6) ok`, [ws]))[0].ok, false, "95 used last month leaves 5");
+  assert.equal((await q(`select ai_credit_take($1, 5) ok`, [ws]))[0].ok, true);
+  await fill(ws);
+  assert.equal(await hidden(ws), 0, "fill 250 of the trial shows");
+  await fill(ws);
+  assert.equal(await hidden(ws), 1, "fill 251 is saved and hidden");
+  const s1 = (await q(`select plan_status($1) s`, [ws]))[0].s;
+  assert.deepEqual([s1.ai_credits, s1.sends, s1.submissions], [100, 900, 251]);
+  // The trial ends: sending waits, Tia stops, every fill is saved and hidden.
+  await q(`update workspace_billing set trial_ends_at = now() - interval '1 minute' where workspace_id = $1`, [ws]);
+  assert.equal((await q(`select plan_open($1) o`, [ws]))[0].o, false);
+  assert.equal((await q(`select send_month_room($1) r`, [ws]))[0].r, 0);
+  assert.equal((await q(`select ai_credit_take($1, 1) ok`, [ws]))[0].ok, false);
+  assert.equal((await q(`select ai_credit_take($1, 0) ok`, [ws]))[0].ok, true, "a step that costs nothing still goes");
+  await fill(ws);
+  assert.equal(await hidden(ws), 2);
+  assert.equal((await q(`select plan_status($1) s`, [ws]))[0].s.open, false);
+  // Picking a plan opens everything and shows every hidden fill; last month's use no longer counts.
+  await q(`update workspace_billing set plan = 'growth' where workspace_id = $1`, [ws]);
+  assert.equal(await hidden(ws), 0);
+  assert.equal((await q(`select plan_open($1) o`, [ws]))[0].o, true);
+  assert.equal((await q(`select send_month_room($1) r`, [ws]))[0].r, 10000);
+  assert.equal((await q(`select ai_credit_take($1, 900) ok`, [ws]))[0].ok, true, "Growth has 1,000 a month");
+});
+
+test("a workspace older than 30 days with no billing row has an ended trial", async () => {
+  const { ws } = await workspace();
+  await q(`update workspaces set created_at = now() - interval '31 days' where id = $1`, [ws]);
+  assert.equal((await q(`select plan_open($1) o`, [ws]))[0].o, false);
+  assert.equal((await q(`select send_month_room($1) r`, [ws]))[0].r, 0);
 });

@@ -12,7 +12,7 @@ import { bad, fail } from "@/lib/http";
 // Settings › Link domain (docs/sharing-plan.md step 4).
 //   GET ?workspaceId=      the workspace's subdomain (when those are on), its custom domain and its state, and the
 //                          CNAME target
-//   POST { workspaceId, action: "add", hostname }   owners, on Business: one domain a workspace, checked at once.
+//   POST { workspaceId, action: "add", hostname }   owners, on Scale: one domain a workspace, checked at once.
 //                                                   Once its DNS points at us, Traefik gets it a certificate
 //                                                   (/api/domains/traefik, docs/landing-sites-plan.md section 2)
 //   POST { workspaceId, action: "check" }           check the DNS and the secure link again
@@ -43,7 +43,7 @@ async function state(db: NonNullable<ReturnType<typeof serviceClient>>, ws: stri
     domain: d.error ? null : ((d.data as DomainRow | null) ?? null),
     missing: !!d.error,
     target: linkTarget(),
-    paid: allows((b.data as { plan?: string } | null)?.plan ?? "free", "link_domain"),
+    paid: allows((b.data as { plan?: string } | null)?.plan ?? "trial", "link_domain"),
   };
 }
 
@@ -63,7 +63,7 @@ export async function POST(request: Request) {
 
   if (b.action === "add") {
     if (role !== "owner") return bad("Only owners add a domain.", 403);
-    if (!cur.paid) return bad("Your own domain is on Business.", 402);
+    if (!cur.paid) return bad("Your own domain is on Scale.", 402);
     if (cur.domain) return bad("Remove the domain you have first.", 409);
     const raw = typeof b.hostname === "string" ? b.hostname : "";
     const problem = hostnameProblem(raw, SITE_HOST);

@@ -99,7 +99,7 @@ function Steps({ d }: { d: Domain }) {
 
 /** Why the domain can't be added from here, or "". */
 const blockedWords = (paid: boolean, owner: boolean) => {
-  if (!paid) return "Custom domains are on the Business plan.";
+  if (!paid) return "Custom domains are on the Scale plan.";
   if (!owner) return "Only an owner can connect a domain.";
   return "";
 };

@@ -112,7 +112,9 @@ select
     + (select count(*) from public.emails e where e.workspace_id = w.id and e.kind = 'broadcast' and e.status in ('scheduled', 'sending', 'sent')))::int as followups,
   (select count(*) from public.workspace_members x where x.workspace_id = w.id)::int as members,
   (select count(*) from public.invites i where i.workspace_id = w.id and i.accepted_at is null and (i.expires_at is null or i.expires_at > now()))::int as invites,
-  coalesce((select p.submissions from public.plan_usage p where p.workspace_id = w.id and p.month = public.plan_month()), 0)::int as month_responses,
+  (coalesce((select p.submissions from public.plan_usage p where p.workspace_id = w.id and p.month = public.plan_month()), 0)
+    + (public.plan_carry(w.id)).submissions)::int as month_responses,
+  public.plan_trial_end(w.id) as trial_end,
   public.last_seen($2::uuid) as last_seen,
   coalesce((select s.timezone from public.send_settings s where s.workspace_id = w.id and s.timezone is not null),
            (select a.tz from public.availability_schedules a where a.workspace_id = w.id and a.user_id = $2::uuid order by a.created_at limit 1),
@@ -139,6 +141,7 @@ type State = {
   members: number;
   invites: number;
   month_responses: number;
+  trial_end: string | Date | null;
   last_seen: Date | string | null;
   tz: string;
 };
@@ -200,14 +203,14 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
     }
     case "team": {
       const perks = [
-        { main: "Build and edit forms together", plan: "Free" },
+        { main: "Build and edit forms together", plan: "Every plan" },
         { main: "Send leads to your tools", plan: planFor("integrations").name },
         { main: "Route leads by their answers", plan: planFor("routing").name },
       ];
       return (f) => teamMail({ you: who.person || who.email, workspace: who.name, perks, url: `${app}/settings/team` }, f);
     }
     case "limit": {
-      const cols = [planById("free"), planById("starter"), planById("pro")];
+      const cols = [planById("trial"), planById("growth"), planById("pro")];
       const amount = (v: number | null) => (v === null ? "Unlimited" : v.toLocaleString("en-US"));
       const cap = planById(s.plan).submissions;
       if (cap === null) return null;
@@ -217,12 +220,12 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
           {
             used: s.month_responses,
             cap,
-            resets: nextMonth(now),
+            ends: s.trial_end ? fmt(new Date(s.trial_end), "UTC", { month: "short", day: "numeric" }) : nextMonth(now),
             cols: cols.map((p) => p.name),
             rows: [
-              { label: "Responses a month", values: cols.map((p) => amount(p.submissions)) },
-              { label: "Workflow emails a month", values: cols.map((p) => amount(p.sends)) },
-              { label: "Price per seat", values: cols.map((p) => `$${p.monthly}`) },
+              { label: "Responses", values: cols.map((p) => amount(p.submissions)) },
+              { label: "Emails", values: cols.map((p) => amount(p.sends)) },
+              { label: "Price a month", values: cols.map((p) => `$${p.monthly}`) },
             ],
             pick: 1,
             price: pick.monthly,
@@ -262,7 +265,7 @@ export async function tipOne(db: Db, who: Who, o: TipsOpts & { cfg: TipsConfig }
   const seen = s.last_seen ? new Date(s.last_seen).getTime() : null;
   const idleDays = seen ? (now.getTime() - seen) / DAY : null;
   const ageHours = (now.getTime() - new Date(who.created_at).getTime()) / HOUR;
-  const paid = planById(s.plan).id !== "free";
+  const paid = planById(s.plan).id !== "trial";
   // What came in since they were last here: only looked up when the away email could be due.
   let newSinceSeen = 0;
   if (!paid && ageHours >= 21 * 24 && idleDays !== null && idleDays >= 14 && seen) {

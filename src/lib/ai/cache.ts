@@ -12,7 +12,7 @@ import { UserError, dbError } from "../errors.ts";
 export class OutOfCredits extends UserError {
   status = 402;
   constructor() {
-    super("You've used this month's AI credits. Upgrade in Settings › Billing for more.");
+    super("Tia is out of AI credits. Pick a plan in Settings › Billing for more.");
     this.name = "OutOfCredits";
   }
 }

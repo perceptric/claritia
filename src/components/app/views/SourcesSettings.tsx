@@ -12,7 +12,7 @@
 // page, and a card still signed in the old way offers Reconnect, which moves it there.
 // Zapier and Make connect from their own side (src/lib/oauth/apps.ts); signing in there makes an API key
 // with the app's name, and Disconnect here revokes it, which also removes the app's hooks.
-// Tools are on Starter and up and Salesforce on Business (docs/pricing.md): on a lower plan a tool that isn't connected
+// Tools are on Growth and up and Salesforce on Scale (docs/pricing.md): on a lower plan a tool that isn't connected
 // shows its plan and Upgrade in place of Connect; one already connected keeps Disconnect.
 
 import { useEffect, useState } from "react";

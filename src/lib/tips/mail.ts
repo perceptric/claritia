@@ -322,7 +322,7 @@ export function teamMail(t: { you: string; workspace: string; perks: { main: str
       title: `Invite your team to ${t.workspace}`,
       sub: "Teammates who build forms or edit workflows are free.",
       visual: faces(t.you),
-      body: rows(t.perks.map((p) => ({ main: p.main, tag: { text: p.plan, tone: p.plan === "Free" ? ("green" as Tone) : ("gray" as Tone) } }))),
+      body: rows(t.perks.map((p) => ({ main: p.main, tag: { text: p.plan, tone: p.plan === "Every plan" ? ("green" as Tone) : ("gray" as Tone) } }))),
       button: { label: "Invite your team", url: t.url },
       text: ["Teammates who build forms or edit workflows are free.", ...t.perks.map((p) => `- ${p.main} (${p.plan})`)],
     },
@@ -330,19 +330,19 @@ export function teamMail(t: { you: string; workspace: string; perks: { main: str
   );
 }
 
-export function limitMail(l: { used: number; cap: number; resets: string; cols: string[]; rows: { label: string; values: string[] }[]; pick: number; price: number; url: string; yearlyOff: number }, f: Foot): Mail {
+export function limitMail(l: { used: number; cap: number; ends: string; cols: string[]; rows: { label: string; values: string[] }[]; pick: number; price: number; url: string; yearlyOff: number }, f: Foot): Mail {
   return mail(
     {
-      subject: `You've used ${n(l.used)} of ${n(l.cap)} free responses this month`,
-      preheader: `Responses past ${n(l.cap)} are saved. You'll see them when you upgrade.`,
-      kicker: "Free plan",
-      title: "You're close to this month's free responses",
-      sub: `Every response is saved. Past ${n(l.cap)}, they stay hidden until you upgrade or the month turns on ${l.resets}.`,
-      visual: progress(l.used, l.cap, "Responses this month", `${n(l.used)} of ${n(l.cap)}`, "butter"),
+      subject: `You've used ${n(l.used)} of ${n(l.cap)} responses in your free trial`,
+      preheader: `Responses past ${n(l.cap)} are saved. You'll see them when you pick a plan.`,
+      kicker: "Free trial",
+      title: "You're close to your trial's responses",
+      sub: `Every response is saved. Past ${n(l.cap)}, they stay hidden until you pick a plan. Your trial ends on ${l.ends}.`,
+      visual: progress(l.used, l.cap, "Responses in your trial", `${n(l.used)} of ${n(l.cap)}`, "butter"),
       body: compare(l.cols, l.rows, l.pick),
-      button: { label: `Get ${l.cols[l.pick]}, $${n(l.price)} a seat`, url: l.url },
+      button: { label: `Get ${l.cols[l.pick]}, $${n(l.price)} a month`, url: l.url },
       after: note(`Pay yearly and save ${l.yearlyOff}%.`),
-      text: [`${n(l.used)} of ${n(l.cap)} free responses used this month. Every response is saved; past ${n(l.cap)} they stay hidden until you upgrade or the month turns on ${l.resets}.`, l.cols.join(" | "), ...l.rows.map((r) => `${r.label}: ${r.values.join(" | ")}`)],
+      text: [`${n(l.used)} of ${n(l.cap)} responses used in your free trial. Every response is saved; past ${n(l.cap)} they stay hidden until you pick a plan. Your trial ends on ${l.ends}.`, l.cols.join(" | "), ...l.rows.map((r) => `${r.label}: ${r.values.join(" | ")}`)],
     },
     f,
   );

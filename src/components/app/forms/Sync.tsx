@@ -4,7 +4,7 @@
 // this form sends to shows the leads that didn't reach it with Send again, what a lead is made as, what happens when
 // the email is already there, the owner and consent, then every question and the field it goes to with Fix or Check
 // choices. A CRM that's connected but not used here, or not connected at all, has one
-// button that starts it. Tools are on Starter and up and Salesforce on Business (docs/pricing.md): on a lower plan a
+// button that starts it. Tools are on Growth and up and Salesforce on Scale (docs/pricing.md): on a lower plan a
 // tool's pane shows the line and Upgrade instead; webhooks stay on every plan.
 
 import { Fragment, useState } from "react";

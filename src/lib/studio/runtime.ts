@@ -181,7 +181,7 @@ export function consentSpot(send: Element, w: Element): Element {
   return row && row !== w && row.querySelectorAll("button,a").length > 1 && !row.matches("form,section,[data-cl-step]") ? row : send;
 }
 
-// The Claritia badge under a live form on Free ("Made with Claritia") and Starter (the mark and the name). It links to
+// The Claritia badge under a live form on the trial ("Made with Claritia"; the small one with the mark and the name is no longer used). It links to
 // the website with ?ref=form, so every form sent is a way in. Its own look, whatever the form wears.
 const BADGE_MARK =
   '<svg width=16 height=16 viewBox="0 0 32 32"><rect width=32 height=32 rx=8 fill=#0C8C5E /><g fill=#fff><g opacity=.35><rect x=4 y=8 width=10 height=6 rx=3 /><rect x=18 y=8 width=10 height=6 rx=3 /><rect x=4 y=18 width=10 height=6 rx=3 /></g><rect x=18 y=18 width=10 height=6 rx=3 /></g></svg>';

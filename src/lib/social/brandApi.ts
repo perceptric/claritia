@@ -167,7 +167,15 @@ async function syncPiece(db: SupabaseClient, ws: string, post: Post, planId: str
   if (error) throw dbError(error);
 }
 
+/** When the free trial has ended, new posts stop until a plan is picked (plan_open in 225). Before 225 nothing stops. */
+export const TRIAL_ENDED = "Your free trial has ended. Pick a plan in Settings › Billing to post again.";
+export async function mayPost(db: Pick<SupabaseClient, "rpc">, ws: string): Promise<void> {
+  const { data, error } = await db.rpc("plan_open", { p_ws: ws });
+  if (!error && data === false) throw new UserError(TRIAL_ENDED);
+}
+
 export async function createPost(db: SupabaseClient, ws: string, call: BrandCaller, raw: unknown): Promise<Post> {
+  await mayPost(db, ws);
   const i = cleanInput(raw);
   const r = await call<{ post: Post & Record<string, unknown> }>("/posts", { method: "POST", body: bodyOf(i) });
   const post = postOf(r.post);
@@ -188,6 +196,7 @@ export async function updatePost(db: SupabaseClient, ws: string, call: BrandCall
 export async function approvePosts(db: SupabaseClient, ws: string, call: BrandCaller, ids: unknown): Promise<{ done: string[]; failed: { id: string; error: string }[] }> {
   const list = Array.isArray(ids) ? [...new Set(ids.filter(safeId))].slice(0, APPROVE_MAX) : [];
   if (!list.length) throw new UserError("Pick the posts to approve.");
+  await mayPost(db, ws);
   const done: string[] = [];
   const failed: { id: string; error: string }[] = [];
   // One at a time, so a long list doesn't flood the social service.
@@ -216,6 +225,7 @@ export async function removePost(db: SupabaseClient, ws: string, call: BrandCall
 
 export async function retryPost(db: SupabaseClient, ws: string, call: BrandCaller, id: string): Promise<Post> {
   if (!safeId(id)) throw new UserError("That post isn't there.");
+  await mayPost(db, ws);
   const r = await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}/retry`, { method: "POST", body: {} });
   const post = postOf(r.post);
   await syncPiece(db, ws, post, null);

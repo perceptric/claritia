@@ -451,7 +451,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
             <span className="text-muted"> back</span>
           </h1>
         )}
-        {mode === "signup" && !invite ? <p className="mt-2 text-sm text-ink">Free for one seat. No card needed.</p> : null}
+        {mode === "signup" && !invite ? <p className="mt-2 text-sm text-ink">Free for 30 days. No card needed.</p> : null}
         <p className={`mt-1 text-sm text-muted ${invite ? "hidden" : ""}`}>
           {mode === "signup" ? "Already have an account? " : "New to Claritia? "}
           <button type="button" onClick={() => go(mode === "signup" ? "signin" : "signup")} className="font-medium text-ink underline-offset-4 hover:underline">

@@ -125,8 +125,8 @@ select pg_temp.check(pg_temp.touched($$update projects set inbox_id = (select in
 select pg_temp.fails($$update workspace_billing set plan = 'team'$$, 'Ben upgrades his own plan');
 select pg_temp.fails($$insert into workspace_billing (workspace_id, plan) values ('11111111-0000-0000-0000-000000000000', 'team')$$, 'Ben writes a plan');
 select pg_temp.fails($$update workspaces set first_pass_at = now()$$, 'Ben fakes the first passing run time');
-select pg_temp.check((select plan from workspace_billing) = 'starter' and (select count(*) from workspace_billing) = 1, 'Ben can''t read only his own plan');
-select pg_temp.check((select plan from workspace_usage('11111111-0000-0000-0000-000000000000')) = 'starter' and (select minutes_limit from workspace_usage('11111111-0000-0000-0000-000000000000')) = 2000, 'Ben can''t see his usage');
+select pg_temp.check((select plan from workspace_billing) = 'growth' and (select count(*) from workspace_billing) = 1, 'Ben can''t read only his own plan');
+select pg_temp.check((select plan from workspace_usage('11111111-0000-0000-0000-000000000000')) = 'growth' and (select minutes_limit from workspace_usage('11111111-0000-0000-0000-000000000000')) = 2000, 'Ben can''t see his usage');
 select pg_temp.fails($$select * from workspace_usage('22222222-0000-0000-0000-000000000000')$$, 'Ben reads Cat''s usage');
 -- Fixes from the Healer
 select pg_temp.check((select count(*) from heals) = 2 and not exists (select 1 from heals where step_label = 'Cat'), 'Ben can''t see only his own fixes');

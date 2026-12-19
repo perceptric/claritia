@@ -108,10 +108,10 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
           .filter((k) => k.source_url)
           .map((k) => ({ id: k.id, name: brandName(k), site: hostOf(k.source_url), logo: logoOf(k), logos: logosOf(k), css: k.studio_css || read<string>(cssKey(k.id), ""), profile: readProfile(k.studio_profile) ?? readProfile(read(profileKey(k.id), null)) }));
       },
-      // Signatures and payments are on Starter and up (docs/pricing.md): Add field marks the fields; publishing holds them.
+      // Signatures and payments are on Growth and up (docs/pricing.md): Add field marks the fields; publishing holds them.
       planLocks: async () => {
         const r = await sb.from("workspace_billing").select("plan").eq("workspace_id", ws.id).maybeSingle();
-        const plan = r.error ? null : ((r.data as { plan?: string } | null)?.plan ?? "free");
+        const plan = r.error ? null : ((r.data as { plan?: string } | null)?.plan ?? "trial");
         const out: Record<string, { plan: string; line: string }> = {};
         for (const [type, f] of [["signature", "signatures"], ["payment", "form_payments"]] as const) if (!planHas(plan, f)) out[type] = { plan: planFor(f).name, line: lockLine(f) };
         return out;
@@ -282,8 +282,8 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       tools: async () => {
         const [res, bill] = await Promise.all([sb.from("sources").select("id, kind, name, status").eq("workspace_id", ws.id).order("name"), sb.from("workspace_billing").select("plan").eq("workspace_id", ws.id).maybeSingle()]);
         const rows = (must(res) ?? []) as { id: string; kind: string; name: string; status: string }[];
-        // Tools are on Starter and up, Salesforce on Business (docs/pricing.md); a plan that can't be read lists them all.
-        const plan = bill.error ? null : ((bill.data as { plan?: string } | null)?.plan ?? "free");
+        // Tools are on Growth and up, Salesforce on Scale (docs/pricing.md); a plan that can't be read lists them all.
+        const plan = bill.error ? null : ((bill.data as { plan?: string } | null)?.plan ?? "trial");
         // Email tools need a list picked and sheets a target: they're set up in the form's Sync tab.
         return rows.filter((x) => x.status !== "disconnected" && planHas(plan, toolFeature(x.kind)) && (entryOf(x.kind)?.twoWay || entryOf(x.kind)?.pushes) && !entryOf(x.kind)?.lists && !entryOf(x.kind)?.rows).map((x) => ({ id: x.id, kind: x.kind, name: x.name, domain: entryOf(x.kind)?.domain ?? null }));
       },

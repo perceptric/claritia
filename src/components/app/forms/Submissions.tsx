@@ -76,8 +76,8 @@ const rangeDays = (range: string) => RANGES.find((r) => r.value === range)?.days
 
 export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View }) {
   const { sb, session, ws, form, formId, dests, sources } = props;
-  const plan = useQuery(`workspace_plan:${ws.id}`, async () => ((await sb.from("workspace_billing").select("plan").eq("workspace_id", ws.id).maybeSingle()).data as { plan?: string } | null)?.plan ?? "free", { staleMs: 60_000 });
-  // Left early (partial fills) is on Business (docs/pricing.md).
+  const plan = useQuery(`workspace_plan:${ws.id}`, async () => ((await sb.from("workspace_billing").select("plan").eq("workspace_id", ws.id).maybeSingle()).data as { plan?: string } | null)?.plan ?? "trial", { staleMs: 60_000 });
+  // Left early (partial fills) is on Scale (docs/pricing.md).
   const partial = allows(plan.data, "partial");
   const [viewPicked, setView] = useState<View>(props.start ?? "leads");
   const view: View = viewPicked === "partial" && plan.data !== undefined && !partial ? "leads" : viewPicked;

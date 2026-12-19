@@ -40,7 +40,7 @@ async function context(request: Request, ws: unknown) {
 
 async function state(db: Db, ws: string) {
   const [d, b] = await Promise.all([db.from("tracking_domains").select(COLS).eq("workspace_id", ws).maybeSingle(), db.from("workspace_billing").select("plan").eq("workspace_id", ws).maybeSingle()]);
-  return { domain: d.error ? null : ((d.data as Row | null) ?? null), missing: !!d.error, target: linkTarget(), paid: allows((b.data as { plan?: string } | null)?.plan ?? "free", "tracking_domain") };
+  return { domain: d.error ? null : ((d.data as Row | null) ?? null), missing: !!d.error, target: linkTarget(), paid: allows((b.data as { plan?: string } | null)?.plan ?? "trial", "tracking_domain") };
 }
 
 /** Check the DNS and the secure link (src/lib/domains/server.ts) and save the new state. */

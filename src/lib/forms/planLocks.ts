@@ -1,5 +1,5 @@
 // What a form uses that sits on a higher plan (docs/pricing.md Part 4): a signature field and a payment block on
-// Starter and up. Publishing checks them (/api/forms/publish and the MCP's publish): a form with a signature or a
+// Growth and up. Publishing checks them (/api/forms/publish and the MCP's publish): a form with a signature or a
 // payment doesn't go live on a lower plan. A form already live stays as it was published. Pure: runs in the browser
 // and on the server.
 

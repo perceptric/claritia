@@ -1,4 +1,4 @@
-import { amount, PLANS } from "@/lib/plans";
+import { amount, PACKS, PLANS, TRIAL_DAYS } from "@/lib/plans";
 import { APP_URL, CONTACT_EMAIL } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -9,27 +9,28 @@ export function GET() {
   const row = (label: string, f: (p: (typeof PLANS)[number]) => string) => `| ${label} | ${PLANS.map(f).join(" | ")} |`;
   const text = `# Claritia pricing
 
-Claritia is emails, workflows and forms: forms that turn visitors into leads, and workflows and campaigns that email them.
+Claritia is emails, workflows, forms and social posts: forms that turn visitors into leads, workflows and campaigns that email them, and posts on your social accounts.
 
-Each plan is priced per seat. Everyone who builds forms, edits workflows or reads results is free.
+Each plan is one price a month for the whole team, sold by how many emails you send. Forms and Social are on every plan, and every teammate is free.
 
-| | ${PLANS.map((p) => p.name).join(" | ")} |
-|---|${PLANS.map(() => "---|").join("")}
-${row("Price per seat/month", (p) => money(p.monthly))}
-${row("Price per seat/month, billed yearly", (p) => money(p.yearly))}
-${row("Seats", (p) => (p.id === "free" ? "1" : "Unlimited"))}
-${row("Submissions/month", (p) => amount(p.submissions))}
-${row("AI credits/month", (p) => amount(p.aiCredits))}
-${row("Workflow emails/month", (p) => amount(p.sends))}
+| | ${PLANS.map((p) => p.name).join(" | ")} | Enterprise |
+|---|${PLANS.map(() => "---|").join("")}---|
+${row("Price a month", (p) => (p.id === "trial" ? `$0 for ${TRIAL_DAYS} days` : money(p.monthly)))} Custom |
+${row("Price a month, billed yearly", (p) => (p.id === "trial" ? "—" : money(p.yearly)))} Custom |
+${row("Emails", (p) => `${amount(p.sends)}${p.id === "trial" ? ` in ${TRIAL_DAYS} days` : "/month"}`)} Custom |
+${row("AI credits", (p) => `${amount(p.aiCredits)}${p.id === "trial" ? ` in ${TRIAL_DAYS} days` : "/month"}`)} Custom |
+${row("Form submissions", (p) => (p.submissions === null ? "Unlimited" : `${amount(p.submissions)}${p.id === "trial" ? ` in ${TRIAL_DAYS} days` : "/month"}`))} Unlimited |
+${row("Social accounts", (p) => String(p.socials))} Custom |
+${row("Teammates", () => "Unlimited")} Unlimited |
 
-- Unlimited forms and editors on every plan.
-- Past 250 submissions on Free, forms keep working and every submission is saved. Submissions past 250 show after an upgrade or on the 1st.
+- The free trial lasts ${TRIAL_DAYS} days and needs no card. When it ends, sending waits, Tia stops and new social posts stop until you pick a plan. Forms keep saving every answer.
+- Extra email packs on any paid plan: ${PACKS.map((p) => `+${amount(p.sends)} emails for ${money(p.monthly)}/month`).join(", ")}.
 - An AI credit is one thing Tia does for you: a small change is 1 credit, a whole new form is 10.
 - Billed monthly, or yearly at 20% off. Change or cancel any time from Settings › Billing.
 - Questions: ${CONTACT_EMAIL}.
 
 Every feature: https://tryclaritia.com/pricing
-Start free: ${APP_URL}
+Start your free trial: ${APP_URL}
 `;
   return new Response(text, { headers: { "content-type": "text/markdown; charset=utf-8" } });
 }

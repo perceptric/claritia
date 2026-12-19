@@ -17,8 +17,8 @@ import { queueAdsSync } from "@/lib/ads/kick";
 // (src/lib/sources/composio.ts) returns Composio's connect page, which asks for the sign-in or the key and comes back
 // to /api/sources/composio; a tool with Claritia's own sign-in returns its link; one connected by key is checked and
 // saved now; a webhook tool gets its URL. GET ?workspaceId: the kinds that connect on
-// Composio on this server, and the workspace's rows of them to reconnect. Tools are on Starter and up, Salesforce on
-// Business, the webhook and Google Forms import on every plan (docs/pricing.md): a lower plan gets 402 with the line,
+// Composio on this server, and the workspace's rows of them to reconnect. Tools are on Growth and up, Salesforce on
+// Scale, the webhook and Google Forms import on every plan (docs/pricing.md): a lower plan gets 402 with the line,
 // before any sign-in page opens.
 
 
