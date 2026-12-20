@@ -707,6 +707,7 @@ function Feed({
       ) : null}
       {openAccount ? (
         <AccountSheet
+          key={openAccount.domain}
           a={openAccount}
           onClose={() => setOpenDomain(null)}
           navigate={navigate}
@@ -938,7 +939,7 @@ function StageBadge({ stage }: { stage: Stage }) {
 function Meter({ score, width = 56 }: { score: number; width?: number }) {
   return (
     <span
-      className="h-1 shrink-0 overflow-hidden rounded-full bg-chip"
+      className="inline-block h-1 shrink-0 overflow-hidden rounded-full bg-chip align-middle"
       style={{ width }}
       aria-hidden="true"
     >
@@ -1149,6 +1150,7 @@ function AccountSheet({
   navigate: ViewProps["navigate"];
 }) {
   const now = a.lastSeen;
+  const [tab, setTab] = useState<AccountTab>("overview");
   const channels = [
     ...new Map(
       a.touches
@@ -1190,116 +1192,172 @@ function AccountSheet({
         </div>
       }
     >
-      <div className="flex flex-col gap-7 px-5 py-5">
-        <dl className="flex flex-col">
-          <Prop icon={<Gauge size={15} />} label="Score">
-            <span className="flex flex-wrap items-center gap-2.5">
-              <span className="font-medium tabular-nums">{a.score}</span>
-              <Meter score={a.score} width={96} />
-              <Trend a={a} />
-            </span>
-          </Prop>
-          <Prop icon={<Flag size={15} />} label="Stage">
-            <StageBadge stage={a.stage} />
-          </Prop>
-          <Prop icon={<Users size={15} />} label="People">
-            {a.people.length ? (
-              <span className="flex flex-col gap-1.5 py-1.5">
-                {a.people.map((p) => (
-                  <span key={p.name} className="flex items-center gap-2">
-                    <Avatar label={p.name} size={20} />
-                    <span>{p.name}</span>
-                    {p.title ? (
-                      <span className="text-muted">{p.title}</span>
-                    ) : null}
+      <div className="sticky top-0 z-10 bg-card">
+        <Tabs<AccountTab>
+          dense
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            {
+              value: "overview",
+              label: "Overview",
+              icon: <Building size={13} />,
+            },
+            { value: "score", label: "Score", icon: <Gauge size={13} /> },
+            {
+              value: "journey",
+              label: "Journey",
+              icon: <Signpost size={13} />,
+              count: a.touches.length,
+            },
+            {
+              value: "people",
+              label: "People",
+              icon: <Users size={13} />,
+              count: a.people.length,
+            },
+          ]}
+        />
+      </div>
+      <div className="px-5 py-5">
+        {tab === "overview" ? (
+          <dl className="flex flex-col">
+            <Prop icon={<Gauge size={15} />} label="Score">
+              <span className="flex flex-wrap items-center gap-2.5">
+                <span className="font-medium tabular-nums">{a.score}</span>
+                <Meter score={a.score} width={96} />
+                <Trend a={a} />
+              </span>
+            </Prop>
+            <Prop icon={<Flag size={15} />} label="Stage">
+              <StageBadge stage={a.stage} />
+            </Prop>
+            <Prop icon={<Users size={15} />} label="People">
+              {a.people.length ? (
+                <span className="flex flex-col gap-1.5 py-1.5">
+                  {a.people.map((p) => (
+                    <span key={p.name} className="flex items-center gap-2">
+                      <Avatar label={p.name} size={20} />
+                      <span>{p.name}</span>
+                      {p.title ? (
+                        <span className="text-muted">{p.title}</span>
+                      ) : null}
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                <span className="text-muted">No names yet</span>
+              )}
+            </Prop>
+            <Prop icon={<FileText size={15} />} label="Visits">
+              {a.visits}
+              {a.unnamed ? (
+                <span className="text-muted">
+                  {a.unnamed === a.visits
+                    ? ", all unnamed"
+                    : `, ${a.unnamed} unnamed`}
+                </span>
+              ) : null}
+            </Prop>
+            <Prop icon={<Signpost size={15} />} label="First touch">
+              <TouchSource t={a.firstTouch} now={now} />
+            </Prop>
+            <Prop icon={<FormIcon size={15} />} label="Lead from">
+              <TouchSource t={a.leadFrom} now={now} />
+            </Prop>
+            <Prop icon={<ArrowUpRight size={15} />} label="Channels">
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {channels.map((t) => (
+                  <span key={t.id} className="inline-flex items-center gap-1.5">
+                    <TouchIcon t={t} size={13} />
+                    {sourceLabel(t)}
                   </span>
                 ))}
               </span>
-            ) : (
-              <span className="text-muted">No names yet</span>
-            )}
-          </Prop>
-          <Prop icon={<FileText size={15} />} label="Visits">
-            {a.visits}
-            {a.unnamed ? (
-              <span className="text-muted">
-                {a.unnamed === a.visits
-                  ? ", all unnamed"
-                  : `, ${a.unnamed} unnamed`}
-              </span>
-            ) : null}
-          </Prop>
-          <Prop icon={<Signpost size={15} />} label="First touch">
-            <TouchSource t={a.firstTouch} now={now} />
-          </Prop>
-          <Prop icon={<FormIcon size={15} />} label="Lead from">
-            <TouchSource t={a.leadFrom} now={now} />
-          </Prop>
-          <Prop icon={<ArrowUpRight size={15} />} label="Channels">
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              {channels.map((t) => (
-                <span key={t.id} className="inline-flex items-center gap-1.5">
-                  <TouchIcon t={t} size={13} />
-                  {sourceLabel(t)}
-                </span>
-              ))}
-            </span>
-          </Prop>
-          <Prop icon={<Clock size={15} />} label="Last seen">
-            {timeAgo(new Date(a.lastSeen).toISOString())}
-          </Prop>
-        </dl>
-        <Why a={a} />
-        <Journey a={a} />
+            </Prop>
+            <Prop icon={<Clock size={15} />} label="Last seen">
+              {timeAgo(new Date(a.lastSeen).toISOString())}
+            </Prop>
+          </dl>
+        ) : tab === "score" ? (
+          <Why a={a} />
+        ) : tab === "journey" ? (
+          <Journey a={a} />
+        ) : (
+          <PeopleTable a={a} />
+        )}
       </div>
     </Sheet>
+  );
+}
+
+type AccountTab = "overview" | "score" | "journey" | "people";
+
+/** A table inside a sheet: the app's Th and Td on a raised card. */
+function SheetTable({
+  head,
+  children,
+}: {
+  head: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr>{head}</tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
   );
 }
 
 /** The score, taken apart: each rule's points, so nobody has to trust a number they can't check. */
 function Why({ a }: { a: Account }) {
   const top = a.reasons[0]?.points ?? 1;
+  if (!a.reasons.length)
+    return <p className="text-[13px] text-muted">Nothing counts yet</p>;
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="flex items-center gap-2 text-[13px] font-medium text-ink">
-        <Gauge size={14} className="text-muted" />
-        Why {a.score}
-      </h3>
-      {a.reasons.length ? (
-        <ul className="flex flex-col">
-          {a.reasons.map((r) => (
-            <li
-              key={r.rule}
-              className="grid min-h-8 grid-cols-[minmax(0,1fr)_88px_40px] items-center gap-3 border-b border-line-light last:border-b-0"
-            >
-              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[13px] text-text">
-                {r.label}
-                {r.count > 1 ? (
-                  <span className="text-[12px] text-muted tabular-nums">
-                    {r.count} times
-                  </span>
-                ) : null}
-              </span>
-              <Meter score={(r.points / top) * 100} width={88} />
-              <span className="text-right text-[13px] font-medium text-ink tabular-nums">
-                +{r.points}
-              </span>
-            </li>
-          ))}
-          {a.capped ? (
-            <li className="pt-2 text-[12px] text-muted">Capped at 100</li>
-          ) : null}
-        </ul>
-      ) : (
-        <p className="text-[13px] text-muted">Nothing counts yet</p>
-      )}
-    </section>
+    <SheetTable
+      head={
+        <>
+          <Th>Reason</Th>
+          <Th className="text-right">Times</Th>
+          <Th>Share</Th>
+          <Th className="text-right">Points</Th>
+        </>
+      }
+    >
+      {a.reasons.map((r) => (
+        <tr key={r.rule}>
+          <Td className="text-ink">{r.label}</Td>
+          <Td className="text-right text-muted tabular-nums">{r.count}</Td>
+          <Td>
+            <Meter score={(r.points / top) * 100} width={96} />
+          </Td>
+          <Td className="text-right font-medium text-ink tabular-nums">
+            +{r.points}
+          </Td>
+        </tr>
+      ))}
+      <tr>
+        <Td className="font-medium text-ink">
+          {a.capped ? "Score, capped at 100" : "Score"}
+        </Td>
+        <Td> </Td>
+        <Td> </Td>
+        <Td className="text-right font-medium text-ink tabular-nums">
+          {a.score}
+        </Td>
+      </tr>
+    </SheetTable>
   );
 }
 
 type Row = { kind: "touch"; t: Touch } | { kind: "milestone"; m: Milestone };
 
-/** Every touch in order, a day at a time, with the moments the account crossed a line. */
+/** Every touch in order, one row each, with a row where the account crossed a line. */
 function Journey({ a }: { a: Account }) {
   const now = a.lastSeen;
   const rows: Row[] = [
@@ -1313,93 +1371,118 @@ function Journey({ a }: { a: Account }) {
     // A milestone comes right after the touch that made it.
     return ax - ay || (x.kind === "milestone" ? 1 : -1);
   });
-  const days: { label: string; rows: Row[] }[] = [];
-  for (const r of rows) {
-    const label = dayLabel(r.kind === "touch" ? r.t.at : r.m.at, now);
-    if (days.at(-1)?.label !== label) days.push({ label, rows: [] });
-    days.at(-1)!.rows.push(r);
-  }
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="flex items-center gap-2 text-[13px] font-medium text-ink">
-        <Signpost size={14} className="text-muted" />
-        Journey
-        <span className="text-[12px] font-normal text-muted tabular-nums">
-          {a.touches.length} touches
-        </span>
-      </h3>
-      <ol className="flex flex-col gap-4">
-        {days.map((d) => (
-          <li key={d.label} className="flex flex-col">
-            <span className="pb-1 text-[12px] font-medium text-muted">
-              {d.label}
-            </span>
-            <ol className="relative ml-3 flex flex-col border-l border-line">
-              {d.rows.map((r) =>
-                r.kind === "milestone" ? (
-                  <li
-                    key={`m-${r.m.label}`}
-                    className="relative flex items-center gap-2 py-1.5 pl-6"
-                  >
+    <SheetTable
+      head={
+        <>
+          <Th>When</Th>
+          <Th>Touch</Th>
+          <Th>Who</Th>
+          <Th>Pages</Th>
+        </>
+      }
+    >
+      {rows.map((r) =>
+        r.kind === "milestone" ? (
+          <tr key={`m-${r.m.label}`} className="bg-paper">
+            <Td className="text-[12.5px] whitespace-nowrap text-muted">
+              {dayLabel(r.m.at, now)}
+            </Td>
+            <Td className="text-ink">
+              <span className="inline-flex items-center gap-2 font-medium">
+                <Flag size={13} />
+                {r.m.label}
+              </span>
+            </Td>
+            <Td> </Td>
+            <Td> </Td>
+          </tr>
+        ) : (
+          <tr key={r.t.id}>
+            <Td className="text-[12.5px] whitespace-nowrap text-muted tabular-nums">
+              <span className="flex flex-col">
+                <span>{dayLabel(r.t.at, now)}</span>
+                <span>{clock(r.t.at)}</span>
+              </span>
+            </Td>
+            <Td>
+              <span className="inline-flex items-center gap-2 text-ink">
+                <TouchIcon t={r.t} size={13} />
+                {touchText(r.t)}
+              </span>
+            </Td>
+            <Td
+              className={`text-[12.5px] ${r.t.who ? "text-text" : "text-muted"}`}
+            >
+              {r.t.who ?? "Unnamed"}
+            </Td>
+            <Td className="text-[12.5px]">
+              {r.t.pages?.length ? (
+                <span className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                  {r.t.pages.map((p, i) => (
                     <span
-                      className="absolute -left-[12px] flex size-6 items-center justify-center rounded-full bg-ink text-on-brand ring-2 ring-card"
-                      aria-hidden="true"
+                      key={`${p}${i}`}
+                      className={`inline-flex items-center gap-1 ${isIntent(p) ? "font-medium text-ink" : "text-muted"}`}
                     >
-                      <Flag size={12} />
+                      {i ? (
+                        <ChevronRight size={11} className="text-faint" />
+                      ) : null}
+                      {isIntent(p) ? <Target size={11} /> : null}
+                      {pageName(p)}
                     </span>
-                    <span className="text-[13px] font-medium text-ink">
-                      {r.m.label}
-                    </span>
-                  </li>
-                ) : (
-                  <li
-                    key={r.t.id}
-                    className="relative flex items-start gap-3 py-1.5 pl-6"
-                  >
-                    <span
-                      className="absolute -left-[12px] flex size-6 items-center justify-center rounded-full bg-card shadow-outline"
-                      aria-hidden="true"
-                    >
-                      <TouchIcon t={r.t} size={12} />
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="text-[13px] text-ink">
-                        {touchText(r.t)}
-                      </span>
-                      <span className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[12px] text-muted">
-                        <span>{r.t.who ?? "Someone unnamed"}</span>
-                        {r.t.pages?.length ? (
-                          <>
-                            <span aria-hidden="true">·</span>
-                            {r.t.pages.map((p, i) => (
-                              <span
-                                key={`${p}${i}`}
-                                className={`inline-flex items-center gap-1 ${isIntent(p) ? "font-medium text-ink" : ""}`}
-                              >
-                                {i ? (
-                                  <ChevronRight
-                                    size={11}
-                                    className="text-faint"
-                                  />
-                                ) : null}
-                                {isIntent(p) ? <Target size={11} /> : null}
-                                {pageName(p)}
-                              </span>
-                            ))}
-                          </>
-                        ) : null}
-                      </span>
-                    </span>
-                    <span className="shrink-0 pt-px text-[12px] text-muted tabular-nums">
-                      {clock(r.t.at)}
-                    </span>
-                  </li>
-                ),
-              )}
-            </ol>
-          </li>
-        ))}
-      </ol>
-    </section>
+                  ))}
+                </span>
+              ) : null}
+            </Td>
+          </tr>
+        ),
+      )}
+    </SheetTable>
+  );
+}
+
+/** The people at the account who gave their name, and what each did. */
+function PeopleTable({ a }: { a: Account }) {
+  if (!a.people.length)
+    return <p className="text-[13px] text-muted">No names yet</p>;
+  return (
+    <SheetTable
+      head={
+        <>
+          <Th>Name</Th>
+          <Th>Email</Th>
+          <Th className="text-right">Touches</Th>
+          <Th className="text-right">Last seen</Th>
+        </>
+      }
+    >
+      {a.people.map((p) => {
+        const theirs = a.touches.filter((t) => t.who === p.name);
+        return (
+          <tr key={p.name}>
+            <Td>
+              <span className="flex items-center gap-2.5">
+                <Avatar label={p.name} size={24} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-medium text-ink">{p.name}</span>
+                  {p.title ? (
+                    <span className="text-[12px] text-muted">{p.title}</span>
+                  ) : null}
+                </span>
+              </span>
+            </Td>
+            <Td className="text-[12.5px] text-text">{p.email}</Td>
+            <Td className="text-right text-text tabular-nums">
+              {theirs.length}
+            </Td>
+            <Td className="text-right text-[12.5px] whitespace-nowrap text-muted">
+              {theirs.length
+                ? timeAgo(new Date(theirs.at(-1)!.at).toISOString())
+                : ""}
+            </Td>
+          </tr>
+        );
+      })}
+    </SheetTable>
   );
 }
