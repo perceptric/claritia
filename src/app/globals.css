@@ -1162,11 +1162,11 @@ input[type="radio"] {
 }
 
 /* Sign-in panel: Claritia running one job across your tools (AgentMap). Dashes march, one chip lights at a time. */
-.agentmap .am-wire { stroke: var(--color-line-strong); stroke-dasharray: 4 5; animation: am-march 1.2s linear infinite; }
+.agentmap .am-wire { stroke: var(--color-line-strong); stroke-dasharray: 1 6; stroke-width: 1.5; animation: am-march 1.6s linear infinite; }
 .agentmap .am-dot { fill: var(--color-ink); }
 .agentmap .am-core { background: var(--color-card); box-shadow: 0 0 0 1px var(--color-line-strong); }
 .agentmap .am-chip { background: var(--color-card); color: var(--color-muted); box-shadow: 0 0 0 1px var(--color-line); animation-name: am-lit; animation-timing-function: ease; animation-iteration-count: infinite; }
-@keyframes am-march { to { stroke-dashoffset: -9; } }
+@keyframes am-march { to { stroke-dashoffset: -14; } }
 @keyframes am-lit {
   0%, 12% { color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
   17%, 100% { color: var(--color-muted); box-shadow: 0 0 0 1px var(--color-line); }

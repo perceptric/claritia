@@ -7,10 +7,10 @@ type Node = { x: number; y: number; logos: string[]; label: string; path: string
 
 const NODES: Node[] = [
   { x: 300, y: 62, logos: ["claude", "openai", "gemini", "cursor"], label: "Your AI", path: "M300 82V250" },
-  { x: 118, y: 150, logos: ["linkedin", "instagram"], label: "Posts scheduled", path: "M118 170V292H200" },
-  { x: 482, y: 150, logos: ["gmail"], label: "Emails sent", path: "M482 170V292H400" },
-  { x: 140, y: 470, logos: ["hubspot"], label: "Leads in HubSpot", path: "M140 450V318H200" },
-  { x: 460, y: 470, logos: ["slack"], label: "Team pinged", path: "M460 450V318H400" },
+  { x: 118, y: 150, logos: ["linkedin", "instagram"], label: "Posts scheduled", path: "M118 170V270Q118 292 140 292H200" },
+  { x: 482, y: 150, logos: ["gmail"], label: "Emails sent", path: "M482 170V270Q482 292 460 292H400" },
+  { x: 140, y: 470, logos: ["hubspot"], label: "Leads in HubSpot", path: "M140 450V340Q140 318 162 318H200" },
+  { x: 460, y: 470, logos: ["slack"], label: "Team pinged", path: "M460 450V340Q460 318 438 318H400" },
   { x: 300, y: 548, logos: ["googlesheets"], label: "Report in Sheets", path: "M300 528V350" },
 ];
 
@@ -21,7 +21,7 @@ export function AgentMap({ className = "" }: { className?: string }) {
   return (
     <div className={`agentmap relative aspect-square w-full ${className}`}>
       <svg viewBox="0 0 600 600" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <g fill="none" strokeWidth="1" vectorEffect="non-scaling-stroke">
+        <g fill="none" strokeWidth="1" strokeLinecap="round" vectorEffect="non-scaling-stroke">
           {NODES.map((n) => (
             <path key={n.label} d={n.path} className="am-wire" />
           ))}
@@ -33,7 +33,7 @@ export function AgentMap({ className = "" }: { className?: string }) {
           const pts = k === 0 ? "0;0;1;1" : "1;1;0;0";
           return (
             <circle key={n.label} r="3.5" className="am-dot" opacity="0">
-              <animateMotion dur={`${CYCLE}s`} repeatCount="indefinite" calcMode="linear" keyTimes={`0;${s.toFixed(3)};${e.toFixed(3)};1`} keyPoints={pts} path={n.path} />
+              <animateMotion dur={`${CYCLE}s`} repeatCount="indefinite" calcMode="spline" keySplines="0 0 1 1;0.45 0 0.25 1;0 0 1 1" keyTimes={`0;${s.toFixed(3)};${e.toFixed(3)};1`} keyPoints={pts} path={n.path} />
               <animate attributeName="opacity" dur={`${CYCLE}s`} repeatCount="indefinite" calcMode="discrete" keyTimes={`0;${s.toFixed(3)};${e.toFixed(3)}`} values="0;1;0" />
             </circle>
           );
