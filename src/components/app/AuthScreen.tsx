@@ -43,19 +43,57 @@ function GitHubLogo() {
 
 const ssoClass = "flex h-11 w-full items-center justify-center gap-3 rounded-md border border-line bg-panel text-sm font-medium text-ink hover:border-line-strong hover:bg-canvas disabled:opacity-50";
 
+const OUTS = [
+  { cy: 50, word: "Attract", note: "5 posts scheduled" },
+  { cy: 140, word: "Collect", note: "Form linked to CRM" },
+  { cy: 230, word: "Nurture", note: "3 emails sending" },
+  { cy: 320, word: "Learn", note: "Report is ready" },
+];
+
+/** A thin-line drawing: your AI asks, Claritia runs the work, four results light up in turn. */
+function AgentFlow() {
+  return (
+    <svg viewBox="0 0 560 370" className="agentflow w-full max-w-xl" role="img" aria-label="Your AI asks, Claritia runs the workflow, and the posts, form, emails and report come out.">
+      <g className="af-line" fill="none" strokeWidth="1">
+        <rect x="1" y="155" width="132" height="60" />
+        <rect x="222" y="157" width="56" height="56" />
+        <path pathLength="1" d="M133 185H222" />
+        {OUTS.map((o) => (
+          <path key={o.word} pathLength="1" d={`M278 185C336 185 336 ${o.cy} 400 ${o.cy}`} />
+        ))}
+      </g>
+      <g className="af-pulse" fill="none" strokeWidth="2" strokeLinecap="round">
+        <path pathLength="1" d="M133 185H222" style={{ animationDelay: "0.4s" }} />
+        {OUTS.map((o, n) => (
+          <path key={o.word} pathLength="1" d={`M278 185C336 185 336 ${o.cy} 400 ${o.cy}`} style={{ animationDelay: `${1.6 + n * 1.1}s` }} />
+        ))}
+      </g>
+      <g fontFamily="var(--font-mono, ui-monospace, monospace)" fill="currentColor">
+        <text x="16" y="176" fontSize="9.5" className="af-faint">YOUR AI</text>
+        <text x="16" y="196" fontSize="12.5" className="af-ink">Plan the launch</text>
+        <text x="16" y="209" fontSize="12.5" className="af-ink" opacity=".45">of our report.</text>
+        <g transform="translate(236 171) scale(.88)">
+          <rect width="32" height="32" rx="8" fill="var(--color-brand)" />
+          <path d="M7 12V7h5M20 7h5v5M25 20v5h-5M12 25H7v-5" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M11.5 16.5l3 3 6-7" fill="none" stroke="white" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        </g>
+        {OUTS.map((o, n) => (
+          <g key={o.word} className="af-out" style={{ animationDelay: `${2.5 + n * 1.1}s` }}>
+            <rect className="af-box" x="400.5" y={o.cy - 22} width="159" height="44" fill="none" strokeWidth="1" />
+            <text x="414" y={o.cy - 3} fontSize="9.5" className="af-faint">{`0${n + 2} ${o.word.toUpperCase()}`}</text>
+            <text x="414" y={o.cy + 13} fontSize="12" className="af-ink">{o.note}</text>
+          </g>
+        ))}
+      </g>
+    </svg>
+  );
+}
+
 function Tip() {
   return (
     <aside className="hidden flex-col justify-between border-l border-line bg-brand-pale p-14 lg:flex">
-      <div className="mt-24 w-full max-w-md space-y-3 self-center">
-        <p className="ml-auto w-fit max-w-[85%] border border-line bg-panel px-4 py-3 text-sm text-ink">Plan the launch of our report and put the posts on the calendar.</p>
-        <div className="max-w-[85%] space-y-2 border border-brand-line bg-panel px-4 py-3 text-sm">
-          <p className="font-mono text-[11px] uppercase tracking-wide text-muted">Claritia, from Claude</p>
-          <p className="text-ink">Done. 5 pieces are written in your voice and 4 posts are scheduled for your best hours.</p>
-          <p className="flex items-center gap-2 text-xs text-muted">
-            <span className="inline-block h-1.5 w-1.5 bg-success" />
-            Used 6 tools
-          </p>
-        </div>
+      <div className="flex flex-1 items-center">
+        <AgentFlow />
       </div>
       <div>
         <p className="font-mono text-xs uppercase tracking-wide text-muted">{"// Did you know?"}</p>

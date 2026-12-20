@@ -312,3 +312,21 @@ input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--color-ink);
 }
+
+/* Sign-in panel: the agentic workflow drawing (thin lines, one pulse at a time, 9s loop). */
+.agentflow { color: var(--color-ink); overflow: visible; }
+.agentflow .af-line rect, .agentflow .af-line path { stroke: rgb(12 12 11 / 0.28); }
+.agentflow .af-ink { fill: var(--color-ink); }
+.agentflow .af-faint { fill: var(--color-muted); letter-spacing: 0.06em; }
+.agentflow .af-box { stroke: rgb(12 12 11 / 0.28); }
+.agentflow .af-pulse path { stroke: var(--color-brand); stroke-dasharray: 0.14 1; stroke-dashoffset: 0.14; opacity: 0; animation: af-run 9s linear infinite; }
+.agentflow .af-out { opacity: 0.42; animation: af-lit 9s linear infinite; }
+.agentflow .af-out .af-box { animation: af-edge 9s linear infinite; animation-delay: inherit; }
+@keyframes af-run { 0% { opacity: 1; stroke-dashoffset: 0.14; } 10% { opacity: 1; stroke-dashoffset: -1; } 10.1%, 100% { opacity: 0; stroke-dashoffset: -1; } }
+@keyframes af-lit { 0% { opacity: 0.42; } 3% { opacity: 1; } 55% { opacity: 1; } 62%, 100% { opacity: 0.42; } }
+@keyframes af-edge { 0% { stroke: rgb(12 12 11 / 0.28); } 3% { stroke: var(--color-brand); } 55% { stroke: var(--color-brand); } 62%, 100% { stroke: rgb(12 12 11 / 0.28); } }
+@media (prefers-reduced-motion: reduce) {
+  .agentflow .af-pulse { display: none; }
+  .agentflow .af-out { animation: none; opacity: 1; }
+  .agentflow .af-out .af-box { animation: none; stroke: var(--color-brand); }
+}
