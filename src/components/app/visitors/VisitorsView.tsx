@@ -6,7 +6,28 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { demoStart, demoTick, type DemoVisit } from "@/lib/visitors/demo";
-import { Check, ExternalLink, Pause, Play, Radar, User } from "../../Icons";
+import {
+  ArrowUpRight,
+  Building,
+  Check,
+  ChevronRight,
+  Clock,
+  ExternalLink,
+  FileText,
+  FormIcon,
+  Hourglass,
+  Mail,
+  MapPin,
+  Megaphone,
+  Pause,
+  Play,
+  Radar,
+  Search,
+  Sparkle,
+  Target,
+  User,
+} from "../../Icons";
+import { NetworkLogo } from "../NetworkLogo";
 import { CopyButton } from "../CopyButton";
 import { Drawing } from "../Drawing";
 import { Sheet } from "../Sheet";
@@ -56,14 +77,45 @@ const nameOf = (v: DemoVisit) =>
 /** A named visitor's initials; an unnamed one is a plain person, never made-up initials. */
 function VisitorMark({ v, size }: { v: DemoVisit; size: number }) {
   if (v.contact) return <Avatar label={v.contact.name} size={size} />;
+  const Icon = v.company ? Building : MapPin;
   return (
     <span
       aria-hidden="true"
       className="flex shrink-0 items-center justify-center rounded-full bg-chip text-muted"
       style={{ width: size, height: size }}
     >
-      <User size={Math.round(size * 0.5)} />
+      <Icon size={Math.round(size * 0.5)} />
     </span>
+  );
+}
+
+/** A page's address as words: "/" is Home, "/docs/getting-started" is "Docs / Getting started". */
+function pageName(path: string) {
+  const parts = path.split("/").filter(Boolean);
+  if (!parts.length) return "Home";
+  return parts
+    .map((x) => x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, " "))
+    .join(" / ");
+}
+
+/** Where a visit came from, as an icon: a network's own logo where there is one. */
+function SourceIcon({ v, size = 14 }: { v: DemoVisit; size?: number }) {
+  if (v.source === "LinkedIn") return <NetworkLogo id="linkedin" size={size} />;
+  if (v.source === "Ads" && /google/i.test(v.referrer))
+    return <NetworkLogo id="googleads" size={size} />;
+  const Icon = {
+    Search,
+    AI: Sparkle,
+    Email: Mail,
+    Ads: Megaphone,
+    Direct: ArrowUpRight,
+    LinkedIn: ArrowUpRight,
+  }[v.source];
+  return (
+    <Icon
+      size={size}
+      className={v.source === "AI" ? "text-violet" : "text-muted"}
+    />
   );
 }
 
@@ -188,7 +240,7 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
           >
             <div className="flex flex-col gap-3">
               <div className="flex min-w-0 items-start gap-2">
-                <pre className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-paper px-3 py-2 font-mono text-[12px] leading-5 text-text shadow-input">
+                <pre className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-paper px-3 py-2 text-[12.5px] leading-5 text-text shadow-input">
                   {tagFor(saved.site)}
                 </pre>
                 <CopyButton text={tagFor(saved.site)} label="Copy tag" />
@@ -330,8 +382,8 @@ function Preview() {
             {v.contact ? (
               <Badge tone="green">Filled a form</Badge>
             ) : (
-              <span className="font-mono text-[11.5px] text-muted">
-                {v.pages.at(-1)!.path}
+              <span className="text-[12px] text-muted">
+                {pageName(v.pages.at(-1)!.path)}
               </span>
             )}
           </li>
@@ -498,21 +550,29 @@ function Feed({
                         </span>
                       </span>
                     </Td>
-                    <Td className="max-w-[320px]">
+                    <Td className="max-w-[340px]">
                       <span
-                        className="flex flex-wrap gap-x-2.5 gap-y-0.5 font-mono text-[12px]"
-                        title={v.pages.map((p) => p.path).join("  ")}
+                        className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[12.5px]"
+                        title={v.pages.map((p) => pageName(p.path)).join(", ")}
                       >
                         {v.pages.map((p, i) => (
                           <span
                             key={`${p.path}${i}`}
-                            className={
-                              isIntent(p.path)
-                                ? "font-medium text-ink"
-                                : "text-muted"
-                            }
+                            className="inline-flex items-center gap-1"
                           >
-                            {p.path}
+                            {i ? (
+                              <ChevronRight size={12} className="text-faint" />
+                            ) : null}
+                            {isIntent(p.path) ? (
+                              <span className="inline-flex items-center gap-1 font-medium text-ink">
+                                <Target size={12} />
+                                {pageName(p.path)}
+                              </span>
+                            ) : (
+                              <span className="text-muted">
+                                {pageName(p.path)}
+                              </span>
+                            )}
                           </span>
                         ))}
                       </span>
@@ -521,10 +581,12 @@ function Feed({
                       {activeTime(v.active)}
                     </Td>
                     <Td className="text-[12.5px]">
-                      <span className="text-muted">{v.source}</span>
-                      {v.referrer && v.referrer !== v.source ? (
-                        <span className="text-text">{` ${v.referrer}`}</span>
-                      ) : null}
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                        <SourceIcon v={v} />
+                        <span className="text-text">
+                          {v.referrer || v.source}
+                        </span>
+                      </span>
                     </Td>
                     <Td className="text-right text-[12.5px] whitespace-nowrap text-muted">
                       {timeAgo(new Date(v.at).toISOString())}
@@ -624,51 +686,105 @@ function VisitSheet({
         </span>
       }
     >
-      <div className="flex flex-col gap-5 px-5 py-5">
-        {v.contact ? (
-          <section className="flex flex-col gap-1.5 rounded-xl bg-card p-4 shadow-rest">
-            <span className="flex flex-wrap items-center gap-2">
-              <Badge tone="green">Filled a form</Badge>
-              <span className="text-[13px] text-ink">{v.contact.form}</span>
-              <span className="text-[12.5px] text-muted">
-                {clock(v.contact.at)}
-              </span>
-            </span>
-            <span className="font-mono text-[12px] text-muted">
-              {v.contact.email}
-            </span>
-          </section>
-        ) : null}
-        <p className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
-          <span>
-            <span className="font-medium text-ink">{v.pages.length}</span>{" "}
-            {v.pages.length === 1 ? "page" : "pages"}
-          </span>
-          <span>
-            <span className="font-medium text-ink">{activeTime(v.active)}</span>{" "}
-            active
-          </span>
-          <span>
-            from{" "}
-            <span className="font-medium text-ink">
-              {v.referrer || v.source}
-            </span>
-          </span>
-        </p>
-        <ol className="flex flex-col">
-          {v.pages.map((p, i) => (
-            <li
-              key={`${p.path}${i}`}
-              className="flex items-center gap-3 border-b border-line-light py-2.5 last:border-b-0"
-            >
-              <span className="w-16 shrink-0 text-[12px] text-muted tabular-nums">
-                {clock(p.at)}
-              </span>
-              <span className="font-mono text-[12.5px] text-ink">{p.path}</span>
-            </li>
-          ))}
-        </ol>
+      <div className="flex flex-col gap-6 px-5 py-5">
+        <dl className="flex flex-col">
+          {v.contact ? (
+            <>
+              <Prop icon={<Building size={15} />} label="Company">
+                {v.company!.name}
+              </Prop>
+              <Prop icon={<User size={15} />} label="Title">
+                {v.contact.title}
+              </Prop>
+              <Prop icon={<Mail size={15} />} label="Email">
+                {v.contact.email}
+              </Prop>
+              <Prop icon={<FormIcon size={15} />} label="Form">
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge tone="green">Filled a form</Badge>
+                  {v.contact.form}
+                  <span className="text-muted">{clock(v.contact.at)}</span>
+                </span>
+              </Prop>
+            </>
+          ) : (
+            <Prop icon={<Building size={15} />} label="Company">
+              {v.company?.name ?? <span className="text-muted">Unknown</span>}
+            </Prop>
+          )}
+          <Prop
+            icon={<MapPin size={15} />}
+            label="Location"
+          >{`${v.city}, ${v.country}`}</Prop>
+          <Prop icon={<SourceIcon v={v} size={15} />} label="Source">
+            {v.referrer && v.referrer !== v.source
+              ? `${v.source}, ${v.referrer}`
+              : v.source}
+          </Prop>
+          <Prop icon={<Clock size={15} />} label="Visited">
+            {clock(v.at)}
+          </Prop>
+          <Prop icon={<Hourglass size={15} />} label="Active time">
+            {activeTime(v.active)}
+          </Prop>
+          <Prop icon={<FileText size={15} />} label="Pages">
+            {v.pages.length}
+          </Prop>
+        </dl>
+        <section className="flex flex-col gap-1">
+          <h3 className="flex items-center gap-2 text-[13px] font-medium text-ink">
+            <FileText size={14} className="text-muted" />
+            Pages visited
+          </h3>
+          <ol className="relative ml-[7px] flex flex-col border-l border-line pl-5">
+            {v.pages.map((p, i) => (
+              <li
+                key={`${p.path}${i}`}
+                className="relative flex items-center gap-3 py-2"
+              >
+                <span
+                  className={`absolute -left-[25px] size-[9px] rounded-full ring-2 ring-card ${isIntent(p.path) ? "bg-ink" : "bg-line-strong"}`}
+                  aria-hidden="true"
+                />
+                <span
+                  className={`flex min-w-0 flex-1 items-center gap-1.5 text-[13px] ${isIntent(p.path) ? "font-medium text-ink" : "text-text"}`}
+                >
+                  {isIntent(p.path) ? <Target size={13} /> : null}
+                  {pageName(p.path)}
+                </span>
+                <span className="shrink-0 text-[12px] text-muted tabular-nums">
+                  {clock(p.at)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
       </div>
     </Sheet>
+  );
+}
+
+/** One property of a lead, laid out like a Notion page: an icon and a grey label, then the value. */
+function Prop({
+  icon,
+  label,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid min-h-9 grid-cols-[132px_minmax(0,1fr)] items-center gap-3 rounded-sm px-2 -mx-2 hover:bg-paper">
+      <dt className="flex items-center gap-2 text-[13px] text-muted">
+        <span className="flex size-4 shrink-0 items-center justify-center">
+          {icon}
+        </span>
+        {label}
+      </dt>
+      <dd className="m-0 min-w-0 text-[13px] break-words text-ink">
+        {children}
+      </dd>
+    </div>
   );
 }
