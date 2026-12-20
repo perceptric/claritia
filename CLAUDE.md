@@ -51,3 +51,26 @@ Everything runs on the OVH server: the web app (`claritia-web`), the runner (`cl
 - Drawings are Hairline's line figures (`Drawing` in `src/components/app/Drawing.tsx`, one a screen named in `drawings.ts`, drawn by `src/lib/hairline`, MIT, whose notice stays on every file taken from it). They go on a tool's first screen (`ToolIntro drawing=`) and on a search or filter that finds nothing (`Empty drawing="nomatch"`). A part that's empty on a screen with other content (a list under a library, a side panel, a section of a page) gets one short line and its button, never a drawing. A feature on a higher plan shows its own drawing with what it does and Upgrade (`PlanPeek`, `PlanShelf` and `PlanNudge` in `src/components/app/PlanLock.tsx`, words in `src/lib/planPeeks.ts`), never a bare "is on Pro" line.
 - Every bar and line comes from `src/components/app/Chart.tsx` (`Meter`, `LinePlot`) in the one data color, `data` (green), on `data-soft`. A bar shows progress toward a limit, a goal or an end; a list of counts has the numbers alone (docs/brand.md, Charts; `tests/charts.test.ts`).
 - Motion uses the three speeds and two curves in `docs/brand.md`, and stops under reduced motion. Every screen works in light and dark.
+
+## How to code (Karpathy rules)
+
+These four rules come from Andrej Karpathy's notes on where AI coding agents go wrong. They apply to every code change in this repo. When another rule in this file is more specific, follow that one.
+
+### 1. Think before coding
+- Read the code you're about to change, and the code that calls it, before you edit anything.
+- If a request could mean more than one thing, say what you're assuming. If a wrong guess would be costly, ask first.
+- If you see a simpler way to reach the goal, say so before you build the harder one.
+
+### 2. Simplicity first
+- Write the least code that solves the problem. Skip options, layers and "just in case" code that nobody asked for.
+- If 200 lines could be 50, rewrite it, so the next person has less to read.
+
+### 3. Surgical changes
+- Touch only what the task needs. Don't reformat or rename nearby code, so the diff stays easy to review.
+- Match the style the file already uses.
+- Remove only the dead code your own change created. Mention other dead code in your summary instead of deleting it.
+
+### 4. Goal-driven execution
+- Turn each task into a check you can run. For a bug, write a test that fails first, then make it pass.
+- For work with several steps, write a short plan with a check for each step.
+- Before you say you're done, run the checks and report what passed and what didn't.
