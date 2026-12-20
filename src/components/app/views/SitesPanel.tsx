@@ -30,7 +30,7 @@ export function Copy({ text }: { text: string }) {
   );
 }
 
-function Install({ site }: { site: SiteHealth }) {
+export function Install({ site }: { site: SiteHealth }) {
   const [mode, setMode] = useState<"direct" | "proxy">("direct");
   const tag = (src: string) => `<script defer src="${src}" data-site="${site.site_key}"></script>`;
   const next = `// app/_clr/[...path]/route.ts (folder name: %5Fclr)
@@ -99,6 +99,9 @@ CLR_PROXY_SECRET=${site.proxy_secret}`;
   );
 }
 
+/** A typed site address as a bare domain: "https://www.Acme.com/pricing" is "acme.com". */
+export const cleanDomain = (raw: string) => raw.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0] ?? "";
+
 export function SitesPanel({ sb, ws, role }: Pick<ViewProps, "sb" | "ws" | "role">) {
   const sites = useLoad(async () => ({ rows: must(await sb.rpc("site_health", { p_ws: ws.id })) as SiteHealth[], at: Date.now() }), ws.id);
   const [error, setError] = useState("");
@@ -108,7 +111,7 @@ export function SitesPanel({ sb, ws, role }: Pick<ViewProps, "sb" | "ws" | "role
     if (!domain) return;
     setError("");
     try {
-      must(await sb.rpc("add_site", { p_workspace: ws.id, p_domain: domain.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split("/")[0] }));
+      must(await sb.rpc("add_site", { p_workspace: ws.id, p_domain: cleanDomain(domain) }));
       sites.reload();
     } catch (e) {
       setError(errorText(e));

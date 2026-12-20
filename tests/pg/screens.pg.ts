@@ -66,3 +66,95 @@ test("visitors, accounts, account page, timeline and site health", async () => {
     c.release();
   }
 });
+
+// How a visitor was matched (039): a form in this visit, an older link on the device, or nothing that counts.
+test("visitors_live says who a visitor is and how they were matched", async () => {
+  const ws = uuid7();
+  const user = uuid7();
+  await q(`insert into workspaces (id, name) values ($1, 'match test')`, [ws]);
+  await q(`insert into auth.users (id, email) values ($1, $2)`, [user, `${user}@t.io`]);
+  await q(`insert into workspace_members (workspace_id, user_id, role) values ($1, $2, 'owner')`, [ws, user]);
+  const site = (await q(`insert into sites (workspace_id, domain) values ($1, $2) returning id`, [ws, `mt-${ws.slice(-8)}.com`]))[0].id;
+  const person = async (email: string, display: string | null = null) => {
+    const id = uuid7();
+    await q(`insert into persons (id, workspace_id, primary_email, display_name) values ($1, $2, $3, $4)`, [id, ws, email, display]);
+    return id;
+  };
+  const devices = new Set<string>();
+  const visit = async (personId: string | null, device: string, minsAgo: number) => {
+    if (!devices.has(device)) {
+      await q(`insert into devices (id, workspace_id, site_id) values ($1, $2, $3)`, [device, ws, site]);
+      devices.add(device);
+    }
+    const id = uuid7();
+    await q(`insert into sessions (id, workspace_id, site_id, device_id, started_at, ended_at, policy, cookieless_key, person_id, person_level, pageviews, engaged_s)
+             values ($1, $2, $3, $4, now() - make_interval(mins => $5), now(), 'notice', '\\x01', $6, $7, 1, 5)`, [id, ws, site, device, minsAgo, personId, personId ? "asserted" : null]);
+    return id;
+  };
+  const evidence = async (source: string, device: string, session: string | null, opts: { stitched?: boolean; revoked?: boolean; ignored?: string; minsAgo?: number } = {}) => {
+    const id = uuid7();
+    await q(`insert into identity_evidence (id, workspace_id, site_id, device_id, session_id, source, level, identifiers, server_at, stitched_at, revoked_at, ignored)
+             values ($1, $2, $3, $4, $5, $6, 'asserted', '[{"kind":"email","value":"x@y.com"}]', now() - make_interval(mins => $7), $8, $9, $10)`,
+      [id, ws, site, device, session, source, opts.minsAgo ?? 1, opts.stitched === false ? null : new Date(), opts.revoked ? new Date() : null, opts.ignored ?? null]);
+    return id;
+  };
+  const link = async (device: string, personId: string, ev: string, minsAgo: number) =>
+    q(`insert into device_links (id, workspace_id, device_id, person_id, level, from_at, evidence_id) values ($1, $2, $3, $4, 'asserted', now() - make_interval(mins => $5), $6)`, [uuid7(), ws, device, personId, minsAgo, ev]);
+
+  // 1. Filled the form during this visit, and has a contact with a name and title.
+  const jane = await person("jane@acme.com", "J. Doe");
+  const d1 = uuid7();
+  const s1 = await visit(jane, d1, 5);
+  const e1 = await evidence("form", d1, s1);
+  await link(d1, jane, e1, 1);
+  await q(`insert into contacts (workspace_id, person_id, email, email_clean, first_name, last_name, title) values ($1, $2, 'jane@acme.com', 'jane@acme.com', 'Jane', 'Doe', 'VP Marketing')`, [ws, jane]);
+
+  // 2. Came back on the same device: matched by the earlier booking, not in this visit. Contact deleted: display name.
+  const raj = await person("raj@acme.com", "Raj");
+  const d2 = uuid7();
+  const old = await visit(raj, d2, 600);
+  const e2 = await evidence("booking", d2, old, { minsAgo: 590 });
+  await link(d2, raj, e2, 590);
+  await q(`insert into contacts (workspace_id, person_id, email, email_clean, first_name, deleted_at) values ($1, $2, 'raj@acme.com', 'raj@acme.com', 'Rajesh', now())`, [ws, raj]);
+  const s2 = await visit(raj, d2, 3);
+  // A form heard in this visit that stitch hasn't processed yet, and one it ignored, don't count.
+  await evidence("form", d2, s2, { stitched: false });
+  await evidence("form", d2, s2, { ignored: "policy" });
+
+  // 3. The only evidence was revoked (Unlink): no source, even though the session still names the person.
+  const kim = await person("kim@initech.com");
+  const d3 = uuid7();
+  const s3 = await visit(kim, d3, 2);
+  const e3 = await evidence("identify", d3, s3, { revoked: true });
+  await link(d3, kim, e3, 2);
+
+  // 4. Anonymous: evidence on the device but no person on the session.
+  const d4 = uuid7();
+  const s4 = await visit(null, d4, 1);
+  await evidence("form", d4, s4);
+
+  const c = await pool.connect();
+  try {
+    await c.query(`select set_config('request.jwt.claim.sub', $1, false)`, [user]);
+    const rows = (await c.query(`select visitors_live($1, 24, 100) as r`, [ws])).rows[0].r as Record<string, unknown>[];
+    const by = Object.fromEntries(rows.map((r) => [r.id as string, r]));
+    for (const k of ["contact_id", "person_name", "person_title", "match_source", "matched_here"]) assert.ok(k in by[s1]!, `visitors_live.${k}`);
+
+    assert.equal(by[s1]!.person_name, "Jane Doe");
+    assert.equal(by[s1]!.person_title, "VP Marketing");
+    assert.ok(by[s1]!.contact_id);
+    assert.deepEqual([by[s1]!.match_source, by[s1]!.matched_here], ["form", true]);
+
+    assert.equal(by[s2]!.person_name, "Raj", "a deleted contact isn't shown");
+    assert.equal(by[s2]!.contact_id, null);
+    assert.deepEqual([by[s2]!.match_source, by[s2]!.matched_here], ["booking", false], "unstitched and ignored forms don't count");
+
+    assert.deepEqual([by[s3]!.match_source, by[s3]!.matched_here], [null, false], "revoked evidence doesn't count");
+    assert.equal(by[s3]!.person_name, null);
+
+    assert.deepEqual([by[s4]!.person_name, by[s4]!.match_source, by[s4]!.matched_here], [null, null, false], "no person, no match");
+  } finally {
+    await c.query(`select set_config('request.jwt.claim.sub', '', false)`);
+    c.release();
+  }
+});

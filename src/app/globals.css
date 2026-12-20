@@ -259,6 +259,61 @@ body {
   }
 }
 
+/* Visitors: a new row arrives, the setup screen waits for the first event, the empty feed listens.
+   Movement only runs when motion is allowed; every state reads the same without it. */
+@media (prefers-reduced-motion: no-preference) {
+  .clr-arrive {
+    animation: clr-arrive 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+  .clr-flash {
+    animation: clr-flash 2.4s ease-out both;
+  }
+  .clr-ping {
+    animation: clr-ping 1.8s cubic-bezier(0.2, 0.7, 0.2, 1) infinite;
+  }
+  .clr-scan {
+    animation: clr-scan 2.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+  .clr-blink {
+    animation: clr-blink 1.4s ease-in-out infinite;
+  }
+}
+@keyframes clr-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@keyframes clr-flash {
+  from {
+    background-color: var(--color-brand-pale);
+  }
+}
+@keyframes clr-ping {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes clr-scan {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(var(--scan-h, 56px));
+  }
+}
+@keyframes clr-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
 /* A card's header bar: a black dot, then a mono label in capitals */
 @layer components {
 .card-head {
