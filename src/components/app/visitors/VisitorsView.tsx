@@ -93,7 +93,7 @@ function useSaved(wsId: string) {
   return [saved, save] as const;
 }
 
-export function VisitorsView({ ws }: ViewProps) {
+export function VisitorsView({ ws, navigate }: ViewProps) {
   const [saved, save] = useSaved(ws.id);
   const reset = () => save({ site: "", tagged: false, live: false });
   return (
@@ -109,7 +109,7 @@ export function VisitorsView({ ws }: ViewProps) {
       }
     >
       {saved.live ? (
-        <Feed site={saved.site || "acme.com"} />
+        <Feed site={saved.site || "acme.com"} navigate={navigate} />
       ) : (
         <Setup saved={saved} save={save} />
       )}
@@ -343,7 +343,13 @@ function Preview() {
 
 // The feed --------------------------------------------------------------------------------------------------------
 
-function Feed({ site }: { site: string }) {
+function Feed({
+  site,
+  navigate,
+}: {
+  site: string;
+  navigate: ViewProps["navigate"];
+}) {
   const [visits, setVisits] = useState<DemoVisit[]>([]);
   const [show, setShow] = useState<Show>("all");
   const [openId, setOpenId] = useState<string | null>(null);
@@ -457,11 +463,10 @@ function Feed({ site }: { site: string }) {
               <thead>
                 <tr>
                   <Th>Visitor</Th>
-                  <Th>Company</Th>
                   <Th>Pages</Th>
                   <Th className="text-right">Active</Th>
                   <Th>Source</Th>
-                  <Th>When</Th>
+                  <Th className="text-right">When</Th>
                 </tr>
               </thead>
               <tbody>
@@ -475,48 +480,53 @@ function Feed({ site }: { site: string }) {
                       <span className="flex items-center gap-2.5">
                         <VisitorMark v={v} size={26} />
                         <span className="flex min-w-0 flex-col">
-                          <span
-                            className={`font-medium ${v.contact ? "text-ink" : "text-muted"}`}
-                          >
-                            {v.contact?.name ?? "Anonymous"}
-                          </span>
-                          {v.contact ? (
-                            <span className="text-[12px] text-muted">
-                              {v.contact.title}
+                          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span
+                              className={`font-medium ${v.company ? "text-ink" : "text-muted"}`}
+                            >
+                              {nameOf(v)}
                             </span>
-                          ) : null}
+                            {v.contact ? (
+                              <Badge tone="green">Filled a form</Badge>
+                            ) : null}
+                          </span>
+                          <span className="text-[12px] text-muted">
+                            {v.contact
+                              ? `${v.contact.title}, ${v.company!.name}`
+                              : `${v.city}, ${v.country}`}
+                          </span>
                         </span>
-                        {v.contact ? (
-                          <Badge tone="green">Filled a form</Badge>
-                        ) : null}
                       </span>
                     </Td>
-                    <Td>
-                      {v.company ? (
-                        <span className="text-ink">{v.company.name}</span>
-                      ) : (
-                        <span className="text-muted">{`${v.city}, ${v.country}`}</span>
-                      )}
+                    <Td className="max-w-[320px]">
+                      <span
+                        className="flex flex-wrap gap-x-2.5 gap-y-0.5 font-mono text-[12px]"
+                        title={v.pages.map((p) => p.path).join("  ")}
+                      >
+                        {v.pages.map((p, i) => (
+                          <span
+                            key={`${p.path}${i}`}
+                            className={
+                              isIntent(p.path)
+                                ? "font-medium text-ink"
+                                : "text-muted"
+                            }
+                          >
+                            {p.path}
+                          </span>
+                        ))}
+                      </span>
                     </Td>
-                    <Td className="max-w-[280px] truncate font-mono text-[12px]">
-                      {v.pages.map((p) => p.path).join("  ")}
-                    </Td>
-                    <Td className="text-right font-mono text-[12px] tabular-nums">
+                    <Td className="text-right text-[12.5px] text-text tabular-nums">
                       {activeTime(v.active)}
                     </Td>
-                    <Td>
-                      <span className="flex items-center gap-2">
-                        <Badge tone={v.source === "AI" ? "violet" : "gray"}>
-                          {v.source}
-                        </Badge>
-                        {v.referrer ? (
-                          <span className="text-[12px] text-muted">
-                            {v.referrer}
-                          </span>
-                        ) : null}
-                      </span>
+                    <Td className="text-[12.5px]">
+                      <span className="text-muted">{v.source}</span>
+                      {v.referrer && v.referrer !== v.source ? (
+                        <span className="text-text">{` ${v.referrer}`}</span>
+                      ) : null}
                     </Td>
-                    <Td className="text-[12.5px] text-muted">
+                    <Td className="text-right text-[12.5px] whitespace-nowrap text-muted">
                       {timeAgo(new Date(v.at).toISOString())}
                     </Td>
                   </tr>
@@ -526,10 +536,20 @@ function Feed({ site }: { site: string }) {
           </div>
         )}
       </div>
-      {open ? <VisitSheet v={open} onClose={() => setOpenId(null)} /> : null}
+      {open ? (
+        <VisitSheet
+          v={open}
+          onClose={() => setOpenId(null)}
+          navigate={navigate}
+        />
+      ) : null}
     </div>
   );
 }
+
+/** Pages that say a visitor is weighing a purchase: the ones a follow-up should start from. */
+const INTENT = /^\/(pricing|demo|compare)(\/|$)/;
+const isIntent = (path: string) => INTENT.test(path);
 
 const rowKey = (v: DemoVisit) => `${v.id}-${v.contact ? "named" : "anon"}`;
 
@@ -558,11 +578,35 @@ function Listening({ site }: { site: string }) {
   );
 }
 
-function VisitSheet({ v, onClose }: { v: DemoVisit; onClose: () => void }) {
+function VisitSheet({
+  v,
+  onClose,
+  navigate,
+}: {
+  v: DemoVisit;
+  onClose: () => void;
+  navigate: ViewProps["navigate"];
+}) {
   return (
     <Sheet
       title={nameOf(v)}
       onClose={onClose}
+      footer={
+        <div className="flex flex-wrap justify-end gap-2">
+          {v.contact ? (
+            <Button
+              variant="ghost"
+              icon={<User size={14} />}
+              onClick={() => navigate("emails", "audiences")}
+            >
+              Open contact
+            </Button>
+          ) : null}
+          <Button onClick={() => navigate("emails", "automations")}>
+            Add to workflow
+          </Button>
+        </div>
+      }
       head={
         <span className="flex min-w-0 items-center gap-3">
           <VisitorMark v={v} size={36} />
