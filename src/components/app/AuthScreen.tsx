@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { authMessage, linkLine } from "@/lib/authLimits";
 import { suggestEmail } from "@/lib/emailTypos";
 import { Logo } from "../Logo";
-import { FlowDemo } from "./FlowDemo";
+import { AgentMap } from "./AgentMap";
 import { tokenSoon } from "@/lib/tokenSoon";
 import { Turnstile, type CheckState } from "./Turnstile";
 import { Badge, Button, ErrorNote, errorText, Spinner } from "./ui";
@@ -203,7 +203,7 @@ const ssoClass = "press flex h-11 w-full items-center justify-center gap-3 round
 // Open Gmail and Open Outlook on the Check your inbox screen.
 const mailLink = "press flex h-10 min-w-0 items-center justify-center rounded-sm bg-card px-4 text-center text-[13px] font-medium text-ink shadow-outline hover:bg-hover";
 
-/** Split screen: the form on the left, and Claritia's flow (form, then follow-up emails) on the right. */
+/** Split screen: the form on the left, and on the right Claritia running a job across your marketing tools. */
 function Frame({ children }: { children: React.ReactNode }) {
   return (
     <main className="grid min-h-screen bg-card md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -213,13 +213,15 @@ function Frame({ children }: { children: React.ReactNode }) {
         </a>
         <div className="anim-rise my-auto w-full max-w-sm space-y-6 self-center py-10">{children}</div>
       </div>
-      <div className="relative m-2 hidden overflow-hidden rounded-2xl border border-line bg-paper md:block">
-        <div className="relative flex h-full flex-col items-center justify-center gap-8 p-10">
-          <p className="max-w-md text-center text-[36px] leading-[1.05] font-medium tracking-[-0.04em] text-ink">
-            Catch every lead.
-            <span className="block text-faint">Follow up on its own.</span>
+      <div data-theme="dark" className="relative m-2 hidden overflow-hidden rounded-2xl bg-shell md:flex md:flex-col">
+        <div className="flex flex-1 items-center justify-center px-8 pt-8">
+          <AgentMap className="max-w-[560px]" />
+        </div>
+        <div className="px-10 pb-10">
+          <p className="text-[13px] text-muted">Did you know?</p>
+          <p className="mt-2 max-w-md text-[30px] leading-[1.12] font-medium tracking-[-0.035em] text-ink">
+            Claritia can do everything for you from your favorite AI. No more button-clicking.
           </p>
-          <FlowDemo className="max-w-[440px]" />
         </div>
       </div>
     </main>

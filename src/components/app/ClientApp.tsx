@@ -12,7 +12,6 @@ import { AuthScreen, isAuthPath, takeNext } from "./AuthScreen";
 import { OAuthApprove } from "./OAuthApprove";
 import { ClaimForm } from "./ClaimForm";
 import { AiMark } from "./Ai";
-import { Throbber } from "./Throbber";
 import { CommandBar, type Command } from "./CommandBar";
 import { DialogHost } from "./Dialogs";
 import { cache, ErrorBoundary, ErrorNote, errorText, Loading, mayLeave, must, type Role, type Route, type ViewProps, type Workspace } from "./ui";
@@ -110,7 +109,9 @@ const savePicked = (id: string) => {
 function Splash() {
   return (
     <main className="flex min-h-screen items-center justify-center">
-      <Throbber size={28} />
+      <span className="animate-pulse">
+        <Logo />
+      </span>
     </main>
   );
 }
