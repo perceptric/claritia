@@ -40,9 +40,11 @@ test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, 
   assert.deepEqual(resolveRoute("pages", ""), { route: "pages", id: "" });
   assert.deepEqual(resolveRoute("ads", ""), { route: "ads", id: "" });
   assert.deepEqual(resolveRoute("chat", ""), { route: "chat", id: "" });
-  // The CRM, Enrichment, Scoring, Segments and Visitors are gone: their addresses open Email › Campaigns.
-  for (const gone of ["companies", "opportunities", "objects", "enrichment", "scoring", "segments", "visitors", "signals", "leads", "people", "accounts"])
+  // The CRM, Enrichment, Scoring and Segments are gone: their addresses open Email › Campaigns.
+  for (const gone of ["companies", "opportunities", "objects", "enrichment", "scoring", "segments", "signals", "leads", "people", "accounts"])
     assert.deepEqual(resolveRoute(gone, "11111111-1111-4111-8111-111111111111"), { route: "emails", id: "automations" }, gone);
+  // Visitors is back as a demo (docs/visitors-plan.md): its old addresses, with a visit's id, open the demo.
+  assert.deepEqual(resolveRoute("visitors", "11111111-1111-4111-8111-111111111111"), { route: "visitors", id: "" });
   assert.equal(defaultRoute, "emails");
   assert.equal(new Set(NAV.map((n) => `${n.route}/${n.page}`)).size, NAV.length, "one item per page");
   assert.equal(new Set(NAV.map((n) => n.key)).size, NAV.length, "keys are unique");

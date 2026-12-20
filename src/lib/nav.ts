@@ -4,9 +4,9 @@ import { isUuid } from "./uuid.ts";
 // Audiences, Emails (Workflows, Performance; docs/email-workflows-plan.md), Forms, Landing pages and Ads, with Apps
 // and Settings at the very bottom. Each item is a route and a page, with its own address; the pages have no tab rows.
 // The app opens on Emails › Workflows. Old addresses keep working: they forward to their new page, and the removed
-// CRM, Enrichment, Scoring, Visitors and Scheduling open Workflows.
+// CRM, Enrichment, Scoring and Scheduling open Workflows. Visitors is back as a demo at /visitors (docs/visitors-plan.md).
 
-export type Route = "chat" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "ads" | "apps" | "settings";
+export type Route = "chat" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "ads" | "visitors" | "apps" | "settings";
 
 /** "top": Chat, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
 export type GroupKey = "top" | "main" | "settings";
@@ -56,12 +56,13 @@ export const NAV: NavItem[] = [
   pageItem("emails", "emails", "analytics", "Performance"),
   item("main", "forms", "Forms"),
   item("main", "pages", "Landing pages"),
-  // Ads is hidden from the sidebar for now; /ads still opens it.
+  // Ads is hidden from the sidebar for now; /ads still opens it. So is the Visitors demo (docs/visitors-plan.md), at
+  // /visitors, until its tracking is built.
   item("settings", "apps", "Apps"),
   item("settings", "settings", "Settings"),
 ];
 
-const ROUTES = new Set<string>([...NAV.map((n) => n.route), "ads"]);
+const ROUTES = new Set<string>([...NAV.map((n) => n.route), "ads", "visitors"]);
 
 export const defaultRoute: Route = "emails";
 /** Where the app opens: Emails › Workflows. */
@@ -259,8 +260,9 @@ const SETTINGS_MOVED: Record<string, { route: Route; id: string }> = {
 const REMOVED = new Set(["scheduling", "meetings", "routing", "reps", "availability", "book", "booking"]);
 
 /**
- * The screen for an address's first part and the rest. Unknown and removed addresses (the CRM, Enrichment, Scoring,
- * Visitors and the old testing screens) open Email › Campaigns; moved ones open their new home.
+ * The screen for an address's first part and the rest. Unknown and removed addresses (the CRM, Enrichment, Scoring
+ * and the old testing screens) open Email › Campaigns; moved ones open their new home. /visitors opens the Visitors
+ * demo, whatever follows it.
  */
 export function resolveRoute(first: string, id: string): { route: Route; id: string } {
   const [a = "", ...rest] = id.split("/");
@@ -272,6 +274,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   // addresses open Workflows. Its old Webhooks page is Settings › Webhooks.
   if (first === "scheduling" && (a === "webhooks" || (a === "settings" && rest[0] === "webhooks"))) return { route: "settings", id: "webhooks" };
   if (REMOVED.has(first)) return { ...START };
+  if (first === "visitors") return { route: "visitors", id: "" };
   if (first === "settings" && SETTINGS_MOVED[a]) return { ...SETTINGS_MOVED[a] };
   if (first === "reports") return REPORTS[a] ?? REPORTS[""]!;
   // Workflows live in Emails › Automations: folders of workflows, one open beside them (/emails/automations/<id>);
@@ -296,7 +299,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
 export type Hue = "lilac" | "pink" | "sky" | "teal" | "amber" | "indigo" | "sage" | "rose" | "orange" | "cyan" | "gray";
 
 /** Each part of the app's hue: Chat is Tia's lilac, each Marketing item its own, Apps and Settings gray. */
-const HUES: Record<string, Hue> = { chat: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", pages: "orange", ads: "cyan" };
+const HUES: Record<string, Hue> = { chat: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", pages: "orange", ads: "cyan", visitors: "rose" };
 
 /** A sidebar item's hue: its section's, else its own key's, else its route's. */
 export const hueOf = (n: Pick<NavItem, "key" | "route" | "section">): Hue => HUES[n.section ?? ""] ?? HUES[n.key] ?? HUES[n.route] ?? "gray";

@@ -1,7 +1,9 @@
 # Visitors: see who's on your site, and who filled your form (plan)
 
-Status: proposal, December 20, 2026. Not built. It brings back a smaller Visitors on purpose, after 116 and 135
-removed the old one, so it needs the founder's yes before any code lands on `main`.
+Status: proposal, December 20, 2026. A demo is built: `/visitors` (out of the sidebar, like Ads) shows the setup steps
+and a live feed of sample visits made in the browser (`src/components/app/visitors`, `src/lib/visitors/demo.ts`),
+marked Demo, with nothing tracked, saved or sent. The tracking below isn't built. It brings back a smaller Visitors on
+purpose, after 116 and 135 removed the old one, so it needs the founder's yes before that part lands.
 
 ## Part 1. What this is
 

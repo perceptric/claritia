@@ -1176,3 +1176,44 @@ input[type="radio"] {
   .agentmap .am-dot { display: none; }
   .agentmap .am-chip { color: var(--color-ink); }
 }
+
+/* Visitors (docs/visitors-plan.md): a new visit slides in and its row glows green for a moment, the live dot's ring
+   grows and fades, and the empty feed's scanner sweeps. Transform and opacity only; reduced motion stops them all. */
+.visitors-arrive {
+  animation: rise-sm var(--duration-calm) var(--ease-out) both;
+}
+.visitors-flash {
+  animation:
+    rise-sm var(--duration-calm) var(--ease-out) both,
+    visitors-flash 2.4s var(--ease-calm) both;
+}
+.visitors-ping {
+  animation: visitors-ping 1.8s var(--ease-out) infinite;
+}
+.visitors-scan {
+  animation: visitors-scan 2.6s var(--ease-calm) infinite;
+}
+@keyframes visitors-flash {
+  from {
+    background-color: var(--color-signal-pale);
+  }
+}
+@keyframes visitors-ping {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes visitors-scan {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(63px);
+  }
+}
