@@ -7,16 +7,29 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { demoStart, demoTick, type DemoVisit } from "@/lib/visitors/demo";
 import {
+  buildAccounts,
+  type Account,
+  type Milestone,
+  type Stage,
+  type Touch,
+} from "@/lib/visitors/accounts";
+import {
+  ArrowDown,
+  ArrowUp,
   ArrowUpRight,
   Building,
   Check,
   ChevronRight,
   Clock,
+  Cursor,
   ExternalLink,
   FileText,
+  Flag,
   FormIcon,
+  Gauge,
   Hourglass,
   Mail,
+  MailOpen,
   MapPin,
   Megaphone,
   Pause,
@@ -24,8 +37,10 @@ import {
   Radar,
   Search,
   Sparkle,
+  Signpost,
   Target,
   User,
+  Users,
 } from "../../Icons";
 import { NetworkLogo } from "../NetworkLogo";
 import { CopyButton } from "../CopyButton";
@@ -39,6 +54,7 @@ import {
   Empty,
   Input,
   Page,
+  Segmented,
   Tabs,
   Td,
   Th,
@@ -48,6 +64,8 @@ import {
 
 type Saved = { site: string; tagged: boolean; live: boolean };
 type Show = "all" | "forms" | "companies" | "ai" | "unknown";
+type View = "accounts" | "visits";
+type StageShow = "all" | Stage;
 
 const STREAM_MS = 3500;
 const FIRST_VISIT_MS = 2600;
@@ -94,12 +112,23 @@ function pageName(path: string) {
   const parts = path.split("/").filter(Boolean);
   if (!parts.length) return "Home";
   return parts
-    .map((x) => x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, " "))
+    .map((x) =>
+      (x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, " ")).replace(
+        /\bAi\b/g,
+        "AI",
+      ),
+    )
     .join(" / ");
 }
 
 /** Where a visit came from, as an icon: a network's own logo where there is one. */
-function SourceIcon({ v, size = 14 }: { v: DemoVisit; size?: number }) {
+function SourceIcon({
+  v,
+  size = 14,
+}: {
+  v: Pick<DemoVisit, "source" | "referrer">;
+  size?: number;
+}) {
   if (v.source === "LinkedIn") return <NetworkLogo id="linkedin" size={size} />;
   if (v.source === "Ads" && /google/i.test(v.referrer))
     return <NetworkLogo id="googleads" size={size} />;
@@ -404,7 +433,10 @@ function Feed({
 }) {
   const [visits, setVisits] = useState<DemoVisit[]>([]);
   const [show, setShow] = useState<Show>("all");
+  const [view, setView] = useState<View>("accounts");
+  const [stage, setStage] = useState<StageShow>("all");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [openDomain, setOpenDomain] = useState<string | null>(null);
   // Visits on screen at the start don't slide in; every later one, and every new name, does.
   const [firstKeys, setFirstKeys] = useState<Set<string> | null>(null);
 
@@ -447,39 +479,84 @@ function Feed({
     [visits, show],
   );
   const open = visits.find((v) => v.id === openId) ?? null;
+  // Scores are worked out at the newest moment on screen, so they move only when a visit or a form fill lands.
+  const accounts = useMemo(() => {
+    const now = visits.reduce(
+      (m, v) => Math.max(m, v.at, v.contact?.at ?? 0),
+      0,
+    );
+    return now ? buildAccounts(visits, now) : [];
+  }, [visits]);
+  const shownAccounts = accounts.filter(
+    (a) => stage === "all" || a.stage === stage,
+  );
+  const openAccount = accounts.find((a) => a.domain === openDomain) ?? null;
+  const countStage = (s: Stage) => accounts.filter((a) => a.stage === s).length;
 
   if (!firstKeys) return <Listening site={site} />;
   return (
     <div className="flex flex-col">
       <ListBar>
-        <Tabs<Show>
-          inline
-          value={show}
-          onChange={setShow}
-          tabs={[
-            { value: "all", label: "All visits", count: visits.length },
-            {
-              value: "forms",
-              label: "Filled a form",
-              count: visits.filter((v) => v.contact).length,
-            },
-            {
-              value: "companies",
-              label: "With a company",
-              count: visits.filter((v) => v.company).length,
-            },
-            {
-              value: "ai",
-              label: "From AI",
-              count: visits.filter((v) => v.source === "AI").length,
-            },
-            {
-              value: "unknown",
-              label: "Unknown",
-              count: visits.filter((v) => !v.company).length,
-            },
+        <Segmented<View>
+          size="sm"
+          label="Show"
+          value={view}
+          onChange={setView}
+          options={[
+            { value: "accounts", label: "Accounts" },
+            { value: "visits", label: "Visits" },
           ]}
         />
+        {view === "accounts" ? (
+          <Tabs<StageShow>
+            inline
+            value={stage}
+            onChange={setStage}
+            tabs={[
+              { value: "all", label: "All accounts", count: accounts.length },
+              {
+                value: "Ready to buy",
+                label: "Ready to buy",
+                count: countStage("Ready to buy"),
+              },
+              {
+                value: "Engaged",
+                label: "Engaged",
+                count: countStage("Engaged"),
+              },
+              { value: "Aware", label: "Aware", count: countStage("Aware") },
+            ]}
+          />
+        ) : (
+          <Tabs<Show>
+            inline
+            value={show}
+            onChange={setShow}
+            tabs={[
+              { value: "all", label: "All visits", count: visits.length },
+              {
+                value: "forms",
+                label: "Filled a form",
+                count: visits.filter((v) => v.contact).length,
+              },
+              {
+                value: "companies",
+                label: "With a company",
+                count: visits.filter((v) => v.company).length,
+              },
+              {
+                value: "ai",
+                label: "From AI",
+                count: visits.filter((v) => v.source === "AI").length,
+              },
+              {
+                value: "unknown",
+                label: "Unknown",
+                count: visits.filter((v) => !v.company).length,
+              },
+            ]}
+          />
+        )}
         <span className="flex-1" />
         <span className="flex items-center gap-2 text-[12.5px] text-muted">
           <Beacon live={live} />
@@ -495,7 +572,25 @@ function Feed({
         </Button>
       </ListBar>
       <div className="px-6 py-5">
-        {!rows.length ? (
+        {view === "accounts" ? (
+          !shownAccounts.length ? (
+            <Empty
+              drawing="nomatch"
+              title="No matches"
+              action={
+                <Button
+                  variant="ghost"
+                  icon={false}
+                  onClick={() => setStage("all")}
+                >
+                  Show all accounts
+                </Button>
+              }
+            />
+          ) : (
+            <AccountsTable accounts={shownAccounts} onOpen={setOpenDomain} />
+          )
+        ) : !rows.length ? (
           <Empty
             drawing="nomatch"
             title="No matches"
@@ -601,7 +696,19 @@ function Feed({
       {open ? (
         <VisitSheet
           v={open}
+          account={accounts.find((a) => a.domain === open.company?.domain)}
+          onAccount={(d) => {
+            setOpenId(null);
+            setOpenDomain(d);
+          }}
           onClose={() => setOpenId(null)}
+          navigate={navigate}
+        />
+      ) : null}
+      {openAccount ? (
+        <AccountSheet
+          a={openAccount}
+          onClose={() => setOpenDomain(null)}
           navigate={navigate}
         />
       ) : null}
@@ -642,10 +749,14 @@ function Listening({ site }: { site: string }) {
 
 function VisitSheet({
   v,
+  account,
+  onAccount,
   onClose,
   navigate,
 }: {
   v: DemoVisit;
+  account?: Account;
+  onAccount: (domain: string) => void;
   onClose: () => void;
   navigate: ViewProps["navigate"];
 }) {
@@ -712,6 +823,24 @@ function VisitSheet({
               {v.company?.name ?? <span className="text-muted">Unknown</span>}
             </Prop>
           )}
+          {account ? (
+            <Prop icon={<Gauge size={15} />} label="Account score">
+              <button
+                type="button"
+                onClick={() => onAccount(account.domain)}
+                className="inline-flex flex-wrap items-center gap-2 rounded-sm text-left hover:underline focus-visible:shadow-focus focus-visible:outline-none"
+              >
+                <span className="font-medium tabular-nums">
+                  {account.score}
+                </span>
+                <StageBadge stage={account.stage} />
+                <span className="inline-flex items-center gap-1 text-muted">
+                  Open account
+                  <ChevronRight size={13} />
+                </span>
+              </button>
+            </Prop>
+          ) : null}
           <Prop
             icon={<MapPin size={15} />}
             label="Location"
@@ -786,5 +915,491 @@ function Prop({
         {children}
       </dd>
     </div>
+  );
+}
+
+// Accounts ---------------------------------------------------------------------------------------------------------
+
+const STAGE_TONE = {
+  "Ready to buy": "red",
+  Engaged: "amber",
+  Aware: "gray",
+} as const;
+
+function StageBadge({ stage }: { stage: Stage }) {
+  return (
+    <Badge tone={STAGE_TONE[stage]} dot>
+      {stage}
+    </Badge>
+  );
+}
+
+/** A score as a number over a thin bar: the bar is there to compare rows, the number to read. */
+function Meter({ score, width = 56 }: { score: number; width?: number }) {
+  return (
+    <span
+      className="h-1 shrink-0 overflow-hidden rounded-full bg-chip"
+      style={{ width }}
+      aria-hidden="true"
+    >
+      <span
+        className="block h-full rounded-full bg-ink"
+        style={{ width: `${score}%` }}
+      />
+    </span>
+  );
+}
+
+/** Which way the score went over the last seven days. */
+function Trend({ a }: { a: Account }) {
+  const d = a.score - a.scoreWeekAgo;
+  if (!d) return null;
+  const Icon = d > 0 ? ArrowUp : ArrowDown;
+  return (
+    <span
+      className="inline-flex items-center gap-0.5 text-[12px] text-muted tabular-nums"
+      title={`${a.scoreWeekAgo} a week ago`}
+    >
+      <Icon size={11} />
+      {Math.abs(d)}
+    </span>
+  );
+}
+
+/** One touch as an icon: where a visit came from, a form, or an email opened or clicked. */
+function TouchIcon({ t, size = 14 }: { t: Touch; size?: number }) {
+  if (t.kind === "form") return <FormIcon size={size} className="text-ink" />;
+  if (t.kind === "email")
+    return t.action === "clicked" ? (
+      <Cursor size={size} className="text-muted" />
+    ) : (
+      <MailOpen size={size} className="text-muted" />
+    );
+  return (
+    <SourceIcon
+      v={{ source: t.source ?? "Direct", referrer: t.referrer ?? "" }}
+      size={size}
+    />
+  );
+}
+
+const sourceLabel = (t: Touch) =>
+  t.referrer && t.referrer !== t.source
+    ? t.referrer
+    : t.source === "Direct"
+      ? "Direct"
+      : (t.source ?? "Direct");
+
+function touchText(t: Touch) {
+  if (t.kind === "form") return `Filled the ${t.title} form`;
+  if (t.kind === "email")
+    return `${t.action === "clicked" ? "Clicked" : "Opened"} ${t.title}`;
+  return t.source === "Direct" && !t.referrer
+    ? "Visited directly"
+    : `Visited from ${sourceLabel(t)}`;
+}
+
+function AccountMark({ size }: { size: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex shrink-0 items-center justify-center rounded-md bg-chip text-muted"
+      style={{ width: size, height: size }}
+    >
+      <Building size={Math.round(size * 0.5)} />
+    </span>
+  );
+}
+
+function People({ a }: { a: Account }) {
+  if (!a.people.length)
+    return <span className="text-[12.5px] text-muted">No names yet</span>;
+  return (
+    <span
+      className="flex items-center"
+      title={a.people.map((p) => p.name).join(", ")}
+    >
+      <span className="flex -space-x-1.5">
+        {a.people.map((p) => (
+          <Avatar key={p.name} label={p.name} size={22} />
+        ))}
+      </span>
+      <span className="ml-2 text-[12.5px] text-text">
+        {a.people.length === 1
+          ? a.people[0]!.name
+          : `${a.people.length} people`}
+      </span>
+    </span>
+  );
+}
+
+function AccountsTable({
+  accounts,
+  onOpen,
+}: {
+  accounts: Account[];
+  onOpen: (domain: string) => void;
+}) {
+  return (
+    <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr>
+            <Th>Account</Th>
+            <Th>Score</Th>
+            <Th>Stage</Th>
+            <Th>People</Th>
+            <Th>Journey</Th>
+            <Th className="text-right">Last seen</Th>
+          </tr>
+        </thead>
+        <tbody>
+          {accounts.map((a) => (
+            <tr
+              key={a.domain}
+              onClick={() => onOpen(a.domain)}
+              className="cursor-pointer transition-colors duration-[var(--duration-quick)] hover:bg-paper"
+            >
+              <Td>
+                <span className="flex items-center gap-2.5">
+                  <AccountMark size={26} />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-medium text-ink">{a.name}</span>
+                    <span className="text-[12px] text-muted">{a.domain}</span>
+                  </span>
+                </span>
+              </Td>
+              <Td>
+                <span className="flex items-center gap-2.5">
+                  <span className="w-6 text-right font-medium text-ink tabular-nums">
+                    {a.score}
+                  </span>
+                  <Meter score={a.score} />
+                  <Trend a={a} />
+                </span>
+              </Td>
+              <Td>
+                <StageBadge stage={a.stage} />
+              </Td>
+              <Td>
+                <People a={a} />
+              </Td>
+              <Td>
+                <span
+                  className="flex flex-wrap items-center gap-1.5"
+                  title={`${a.touches.length} touches`}
+                >
+                  {a.touches.slice(-8).map((t) => (
+                    <span
+                      key={t.id}
+                      className="flex size-6 items-center justify-center rounded-full bg-paper"
+                      title={touchText(t)}
+                    >
+                      <TouchIcon t={t} size={13} />
+                    </span>
+                  ))}
+                  {a.touches.length > 8 ? (
+                    <span className="text-[12px] text-muted tabular-nums">
+                      +{a.touches.length - 8}
+                    </span>
+                  ) : null}
+                </span>
+              </Td>
+              <Td className="text-right text-[12.5px] whitespace-nowrap text-muted">
+                {timeAgo(new Date(a.lastSeen).toISOString())}
+              </Td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const DAY_MS = 86_400_000;
+function dayLabel(ms: number, now: number) {
+  const days = Math.floor(now / DAY_MS) - Math.floor(ms / DAY_MS);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return new Date(ms).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function TouchSource({ t, now }: { t: Touch | null; now: number }) {
+  if (!t) return <span className="text-muted">Not a lead yet</span>;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <TouchIcon t={t} size={14} />
+      {sourceLabel(t)}
+      <span className="text-muted">{dayLabel(t.at, now)}</span>
+    </span>
+  );
+}
+
+function AccountSheet({
+  a,
+  onClose,
+  navigate,
+}: {
+  a: Account;
+  onClose: () => void;
+  navigate: ViewProps["navigate"];
+}) {
+  const now = a.lastSeen;
+  const channels = [
+    ...new Map(
+      a.touches
+        .filter((t) => t.kind === "visit")
+        .map((t) => [sourceLabel(t), t] as const),
+    ).values(),
+  ];
+  return (
+    <Sheet
+      title={a.name}
+      wide
+      onClose={onClose}
+      head={
+        <span className="flex min-w-0 items-center gap-3">
+          <AccountMark size={36} />
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[14px] font-medium text-ink">{a.name}</span>
+            <span className="flex flex-wrap gap-x-3 text-[12.5px] text-muted">
+              <span>{a.domain}</span>
+              <span>{`${a.city}, ${a.country}`}</span>
+            </span>
+          </span>
+        </span>
+      }
+      footer={
+        <div className="flex flex-wrap justify-end gap-2">
+          {a.people.length ? (
+            <Button
+              variant="ghost"
+              icon={<Users size={14} />}
+              onClick={() => navigate("emails", "audiences")}
+            >
+              Open in Audiences
+            </Button>
+          ) : null}
+          <Button onClick={() => navigate("emails", "automations")}>
+            Add to workflow
+          </Button>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-7 px-5 py-5">
+        <dl className="flex flex-col">
+          <Prop icon={<Gauge size={15} />} label="Score">
+            <span className="flex flex-wrap items-center gap-2.5">
+              <span className="font-medium tabular-nums">{a.score}</span>
+              <Meter score={a.score} width={96} />
+              <Trend a={a} />
+            </span>
+          </Prop>
+          <Prop icon={<Flag size={15} />} label="Stage">
+            <StageBadge stage={a.stage} />
+          </Prop>
+          <Prop icon={<Users size={15} />} label="People">
+            {a.people.length ? (
+              <span className="flex flex-col gap-1.5 py-1.5">
+                {a.people.map((p) => (
+                  <span key={p.name} className="flex items-center gap-2">
+                    <Avatar label={p.name} size={20} />
+                    <span>{p.name}</span>
+                    {p.title ? (
+                      <span className="text-muted">{p.title}</span>
+                    ) : null}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span className="text-muted">No names yet</span>
+            )}
+          </Prop>
+          <Prop icon={<FileText size={15} />} label="Visits">
+            {a.visits}
+            {a.unnamed ? (
+              <span className="text-muted">
+                {a.unnamed === a.visits
+                  ? ", all unnamed"
+                  : `, ${a.unnamed} unnamed`}
+              </span>
+            ) : null}
+          </Prop>
+          <Prop icon={<Signpost size={15} />} label="First touch">
+            <TouchSource t={a.firstTouch} now={now} />
+          </Prop>
+          <Prop icon={<FormIcon size={15} />} label="Lead from">
+            <TouchSource t={a.leadFrom} now={now} />
+          </Prop>
+          <Prop icon={<ArrowUpRight size={15} />} label="Channels">
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {channels.map((t) => (
+                <span key={t.id} className="inline-flex items-center gap-1.5">
+                  <TouchIcon t={t} size={13} />
+                  {sourceLabel(t)}
+                </span>
+              ))}
+            </span>
+          </Prop>
+          <Prop icon={<Clock size={15} />} label="Last seen">
+            {timeAgo(new Date(a.lastSeen).toISOString())}
+          </Prop>
+        </dl>
+        <Why a={a} />
+        <Journey a={a} />
+      </div>
+    </Sheet>
+  );
+}
+
+/** The score, taken apart: each rule's points, so nobody has to trust a number they can't check. */
+function Why({ a }: { a: Account }) {
+  const top = a.reasons[0]?.points ?? 1;
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="flex items-center gap-2 text-[13px] font-medium text-ink">
+        <Gauge size={14} className="text-muted" />
+        Why {a.score}
+      </h3>
+      {a.reasons.length ? (
+        <ul className="flex flex-col">
+          {a.reasons.map((r) => (
+            <li
+              key={r.rule}
+              className="grid min-h-8 grid-cols-[minmax(0,1fr)_88px_40px] items-center gap-3 border-b border-line-light last:border-b-0"
+            >
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[13px] text-text">
+                {r.label}
+                {r.count > 1 ? (
+                  <span className="text-[12px] text-muted tabular-nums">
+                    {r.count} times
+                  </span>
+                ) : null}
+              </span>
+              <Meter score={(r.points / top) * 100} width={88} />
+              <span className="text-right text-[13px] font-medium text-ink tabular-nums">
+                +{r.points}
+              </span>
+            </li>
+          ))}
+          {a.capped ? (
+            <li className="pt-2 text-[12px] text-muted">Capped at 100</li>
+          ) : null}
+        </ul>
+      ) : (
+        <p className="text-[13px] text-muted">Nothing counts yet</p>
+      )}
+    </section>
+  );
+}
+
+type Row = { kind: "touch"; t: Touch } | { kind: "milestone"; m: Milestone };
+
+/** Every touch in order, a day at a time, with the moments the account crossed a line. */
+function Journey({ a }: { a: Account }) {
+  const now = a.lastSeen;
+  const rows: Row[] = [
+    ...a.touches.map((t) => ({ kind: "touch" as const, t })),
+    ...a.milestones
+      .filter((m) => m.label !== "First visit")
+      .map((m) => ({ kind: "milestone" as const, m })),
+  ].sort((x, y) => {
+    const ax = x.kind === "touch" ? x.t.at : x.m.at;
+    const ay = y.kind === "touch" ? y.t.at : y.m.at;
+    // A milestone comes right after the touch that made it.
+    return ax - ay || (x.kind === "milestone" ? 1 : -1);
+  });
+  const days: { label: string; rows: Row[] }[] = [];
+  for (const r of rows) {
+    const label = dayLabel(r.kind === "touch" ? r.t.at : r.m.at, now);
+    if (days.at(-1)?.label !== label) days.push({ label, rows: [] });
+    days.at(-1)!.rows.push(r);
+  }
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="flex items-center gap-2 text-[13px] font-medium text-ink">
+        <Signpost size={14} className="text-muted" />
+        Journey
+        <span className="text-[12px] font-normal text-muted tabular-nums">
+          {a.touches.length} touches
+        </span>
+      </h3>
+      <ol className="flex flex-col gap-4">
+        {days.map((d) => (
+          <li key={d.label} className="flex flex-col">
+            <span className="pb-1 text-[12px] font-medium text-muted">
+              {d.label}
+            </span>
+            <ol className="relative ml-3 flex flex-col border-l border-line">
+              {d.rows.map((r) =>
+                r.kind === "milestone" ? (
+                  <li
+                    key={`m-${r.m.label}`}
+                    className="relative flex items-center gap-2 py-1.5 pl-6"
+                  >
+                    <span
+                      className="absolute -left-[12px] flex size-6 items-center justify-center rounded-full bg-ink text-on-brand ring-2 ring-card"
+                      aria-hidden="true"
+                    >
+                      <Flag size={12} />
+                    </span>
+                    <span className="text-[13px] font-medium text-ink">
+                      {r.m.label}
+                    </span>
+                  </li>
+                ) : (
+                  <li
+                    key={r.t.id}
+                    className="relative flex items-start gap-3 py-1.5 pl-6"
+                  >
+                    <span
+                      className="absolute -left-[12px] flex size-6 items-center justify-center rounded-full bg-card shadow-outline"
+                      aria-hidden="true"
+                    >
+                      <TouchIcon t={r.t} size={12} />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="text-[13px] text-ink">
+                        {touchText(r.t)}
+                      </span>
+                      <span className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[12px] text-muted">
+                        <span>{r.t.who ?? "Someone unnamed"}</span>
+                        {r.t.pages?.length ? (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            {r.t.pages.map((p, i) => (
+                              <span
+                                key={`${p}${i}`}
+                                className={`inline-flex items-center gap-1 ${isIntent(p) ? "font-medium text-ink" : ""}`}
+                              >
+                                {i ? (
+                                  <ChevronRight
+                                    size={11}
+                                    className="text-faint"
+                                  />
+                                ) : null}
+                                {isIntent(p) ? <Target size={11} /> : null}
+                                {pageName(p)}
+                              </span>
+                            ))}
+                          </>
+                        ) : null}
+                      </span>
+                    </span>
+                    <span className="shrink-0 pt-px text-[12px] text-muted tabular-nums">
+                      {clock(r.t.at)}
+                    </span>
+                  </li>
+                ),
+              )}
+            </ol>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

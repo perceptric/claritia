@@ -141,6 +141,30 @@ If Claritia shares the suite's MoltSets account with Omniscient instead (its Tea
 week at Beta), Beta adds $0, and Growth likely moves that account from Team to Max, about $600 (check). IPinfo is the
 other choice: about $249 at Beta and $1,000 at Growth from the old M1 plan (check).
 
+## Part 6b. Accounts, score and journey (in the demo)
+
+Learned from Dreamdata: a B2B buyer is a company, not one person, so Visitors opens on **Accounts** (Visits is the
+switch beside it). Built in the demo only, in `src/lib/visitors/accounts.ts`, tested in
+`tests/visitorsAccounts.test.ts`.
+
+- **Account**: every visit and form fill from one company, plus the follow-up emails its people opened or clicked, in
+  one line. People are only those who filled a form; everyone else counts as an unnamed visit.
+- **Score (0 to 100)** with its reasons on show ("Why 84"): Asked for a demo 30, Filled a form 20, Saw the demo page
+  15, Saw pricing 12, Another person from the team 10, Compared you with another tool 8, Came back on another day 6,
+  Clicked an email 4, Found you through AI 3, Read other pages 1 each (at most 10). A touch counts in full on its day
+  and half as much every 14 days after, so a cold account falls. The reasons always add up to the score (capped at
+  100), and the arrow shows the change over 7 days.
+- **Stage**: Ready to buy at 60, Engaged at 30, Aware below. The journey marks where the account first visited, became
+  known, became engaged and became ready to buy.
+- **Journey**: every touch a day at a time, oldest first, with its source (network logos), who (or "Someone
+  unnamed"), the pages with buying pages marked, and the stage marks between touches.
+- **First touch** and **Lead from** (the last visit before the first form fill), and the channels used.
+
+For real, this needs the beacon in Part 2 plus email opens and clicks per contact (already in the send pipeline). The
+score runs in the web app when an account is read (no job, no AI). An alert or a workflow start on "Ready to buy" is
+the next step (Part 4). Added cost: $0 at Beta and $0 at Growth beyond Part 6; CLAUDE.md still says Scoring was removed
+(116), so bringing a score back is a decision for the founder (Part 7, item 5).
+
 ## Part 7. Decisions for the founder
 
 1. Bring back a smaller Visitors at all, after 135 (this plan's whole premise).
@@ -148,3 +172,4 @@ other choice: about $249 at Beta and $1,000 at Growth from the old M1 plan (chec
 3. Which plans get it, and the lookup caps above.
 4. Whether the tab id in `sessionStorage` needs consent in the EU and UK (check with counsel). Without it, matching
    falls back to same day only.
+5. Bring back an account score and stages (removed in 116), as built in the demo (Part 6b).
