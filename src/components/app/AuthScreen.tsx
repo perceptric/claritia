@@ -220,7 +220,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         <div className="px-10 pb-10">
           <p className="text-[13px] text-muted">Did you know?</p>
           <p className="mt-2 max-w-md text-[30px] leading-[1.12] font-medium tracking-[-0.035em] text-ink">
-            Claritia can do everything for you from your favorite AI. No more button-clicking.
+            Claritia does your marketing for you, right from your favorite AI, so you can stop clicking through screens.
           </p>
         </div>
       </div>
