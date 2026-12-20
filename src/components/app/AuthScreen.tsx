@@ -43,15 +43,51 @@ function GitHubLogo() {
 
 const ssoClass = "flex h-11 w-full items-center justify-center gap-3 rounded-md border border-line bg-panel text-sm font-medium text-ink hover:border-line-strong hover:bg-canvas disabled:opacity-50";
 
+function Tip() {
+  return (
+    <aside className="hidden flex-col justify-between border-l border-line bg-brand-pale p-14 lg:flex">
+      <div className="mt-24 w-full max-w-md space-y-3 self-center">
+        <p className="ml-auto w-fit max-w-[85%] border border-line bg-panel px-4 py-3 text-sm text-ink">Plan the launch of our report and put the posts on the calendar.</p>
+        <div className="max-w-[85%] space-y-2 border border-brand-line bg-panel px-4 py-3 text-sm">
+          <p className="font-mono text-[11px] uppercase tracking-wide text-muted">Claritia, from Claude</p>
+          <p className="text-ink">Done. 5 pieces are written in your voice and 4 posts are scheduled for your best hours.</p>
+          <p className="flex items-center gap-2 text-xs text-muted">
+            <span className="inline-block h-1.5 w-1.5 bg-success" />
+            Used 6 tools
+          </p>
+        </div>
+      </div>
+      <div>
+        <p className="font-mono text-xs uppercase tracking-wide text-muted">{"// Did you know?"}</p>
+        <p className="mt-3 max-w-md text-3xl font-medium leading-tight tracking-[-0.02em] text-ink">Claritia can do everything for you from your favorite AI. No more button-clicking.</p>
+      </div>
+    </aside>
+  );
+}
+
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <main className="paper flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm space-y-6">
-        <a href="https://tryclaritia.com" aria-label="Claritia home">
-          <Logo />
+    <main className="grid min-h-screen bg-panel lg:grid-cols-2">
+      <div className="flex min-h-screen flex-col px-6 py-8 sm:px-12 lg:px-14">
+        <a href="https://tryclaritia.com" aria-label="Claritia home" className="w-fit">
+          <Logo size={30} />
         </a>
-        <div className="frame space-y-5 border border-line bg-panel p-7">{children}</div>
+        <div className="flex flex-1 items-center">
+          <div className="w-full max-w-sm space-y-5 py-10">{children}</div>
+        </div>
+        <p className="text-xs text-muted">
+          By continuing, you agree to our{" "}
+          <a className="underline hover:text-ink" href="https://tryclaritia.com/terms">
+            Terms
+          </a>{" "}
+          and{" "}
+          <a className="underline hover:text-ink" href="https://tryclaritia.com/privacy">
+            Privacy Policy
+          </a>
+          .
+        </p>
       </div>
+      <Tip />
     </main>
   );
 }
@@ -122,7 +158,7 @@ export function AuthScreen({ sb }: { sb: SupabaseClient }) {
   return (
     <Frame>
       <div>
-        <h1 className="text-lg font-medium">Welcome to Claritia</h1>
+        <h1 className="text-2xl font-medium tracking-[-0.02em]">Welcome to Claritia</h1>
         <p className="mt-1 text-sm text-muted">Sign in or create your account.</p>
       </div>
       <div className="space-y-2.5">

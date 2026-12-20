@@ -88,7 +88,7 @@ function Splash() {
   return (
     <main className="flex min-h-screen items-center justify-center">
       <span className="animate-pulse">
-        <Logo compact />
+        <Logo size={44} />
       </span>
     </main>
   );
