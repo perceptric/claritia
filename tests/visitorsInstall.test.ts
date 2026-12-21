@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   doneText,
+  siteFace,
   addToHead,
   demoGuess,
   detect,
@@ -92,4 +93,19 @@ test("Tia reports each planned step in the past tense once it's done", () => {
   assert.equal(doneText("Leave checkout untouched"), "Left checkout untouched");
   assert.equal(doneText("Turn it on with your site key"), "Turned it on with your site key");
   assert.equal(doneText("Connected to GitHub"), "Connected to GitHub");
+});
+
+test("the site's name and icon come from its home page, as full https addresses", () => {
+  const page = `<html><head><title>Acme | Run your books</title>
+    <link rel="icon" href="/favicon.ico"><link rel="icon" type="image/svg+xml" href="/brand/mark.svg?v=2">
+    <meta property="og:site_name" content="Acme &amp; Co"></head>`;
+  assert.deepEqual(siteFace(page, "https://acme.com/"), { name: "Acme & Co", icon: "https://acme.com/brand/mark.svg?v=2" });
+  // The touch icon wins; the title gives the name when there's no og:site_name.
+  assert.deepEqual(
+    siteFace(`<title>Fernway — Plan trips</title><link href="https://cdn.fernway.io/t.png" rel="apple-touch-icon">`, "https://fernway.io/"),
+    { name: "Fernway", icon: "https://cdn.fernway.io/t.png" },
+  );
+  // No icon named: the site's favicon. Never an http address.
+  assert.deepEqual(siteFace(`<title>Plain</title><link rel="icon" href="http://plain.dev/i.png">`, "https://plain.dev/"), { name: "Plain", icon: "https://plain.dev/favicon.ico" });
+  assert.deepEqual(siteFace("", "https://empty.dev/"), { name: "", icon: "https://empty.dev/favicon.ico" });
 });

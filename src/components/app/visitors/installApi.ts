@@ -23,6 +23,9 @@ export type Look = {
   routes: Route[];
   found: boolean;
   connected: Partial<Record<Route, boolean>>;
+  /** The site's own name and icon (https only). */
+  name: string;
+  icon: string;
 };
 export type Plan =
   | {
@@ -56,6 +59,8 @@ export async function look(
       .map(routeOf)
       .filter((x): x is Route => !!x),
     found: r.found === true,
+    name: text(r.name).slice(0, 80),
+    icon: /^https:\/\//.test(text(r.icon)) ? text(r.icon) : "",
     connected: Object.fromEntries(ROUTE_KEYS.map((k) => [k, c[k] === true])),
   };
 }

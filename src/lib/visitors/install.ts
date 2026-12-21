@@ -487,3 +487,50 @@ export function doneText(step: string): string {
   const said = DID[first] ? [DID[first], ...rest].join(" ") : step;
   return said.replace(/ for you to merge$/, "");
 }
+
+/** The site as people know it: its name and icon, read from its home page. The icon is always a full https address. */
+export function siteFace(
+  html: string,
+  pageUrl: string,
+): { name: string; icon: string } {
+  const head = html.slice(0, 200_000);
+  const attr = (tag: string, name: string) =>
+    new RegExp(`\\b${name}\\s*=\\s*["']([^"']*)["']`, "i").exec(tag)?.[1];
+  const abs = (href: string | undefined) => {
+    if (!href) return "";
+    try {
+      const u = new URL(href.replace(/&amp;/g, "&"), pageUrl);
+      return u.protocol === "https:" ? u.href : "";
+    } catch {
+      return "";
+    }
+  };
+  const links = head.match(/<link\b[^>]*>/gi) ?? [];
+  const rel = (r: RegExp) =>
+    links.find((l) => r.test(attr(l, "rel") ?? "") && attr(l, "href"));
+  const iconTag =
+    rel(/apple-touch-icon/i) ??
+    links.find(
+      (l) =>
+        /(^|\s)icon(\s|$)/i.test(attr(l, "rel") ?? "") &&
+        /\.(svg|png)(\?|$)/i.test(attr(l, "href") ?? ""),
+    ) ??
+    rel(/(^|\s)icon(\s|$)/i);
+  const icon =
+    abs(iconTag ? attr(iconTag, "href") : undefined) || abs("/favicon.ico");
+  const meta = (head.match(/<meta\b[^>]*>/gi) ?? []).find(
+    (m) => (attr(m, "property") ?? attr(m, "name")) === "og:site_name",
+  );
+  const title = /<title[^>]*>([^<]*)<\/title>/i.exec(head)?.[1] ?? "";
+  const clean = (s: string) =>
+    s
+      .replace(/&amp;/g, "&")
+      .replace(/&#39;|&apos;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/\s+/g, " ")
+      .trim();
+  const name =
+    clean(meta ? (attr(meta, "content") ?? "") : "") ||
+    clean(title.split(/\s+[|\-–—·:]\s+/)[0] ?? "");
+  return { name, icon };
+}

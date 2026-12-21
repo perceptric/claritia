@@ -15,6 +15,7 @@ import {
 import { authConfigFor } from "../sources/composioConnect.ts";
 import {
   detect,
+  siteFace,
   hasTag,
   routesFor,
   tagFor,
@@ -160,6 +161,10 @@ export function cleanDomain(raw: unknown): string {
 
 /** The home page, refusing private addresses at every redirect. */
 export async function readSite(domain: string): Promise<string> {
+  return (await readPage(domain)).text;
+}
+
+async function readPage(domain: string): Promise<{ url: string; text: string }> {
   if (await hostIsPrivate(domain))
     throw new UserError("That address isn't on the public internet.");
   const page = await fetchText(
@@ -169,7 +174,7 @@ export async function readSite(domain: string): Promise<string> {
     10_000,
   );
   if (!page) throw new UserError(`${domain} didn't answer.`);
-  return page.text;
+  return page;
 }
 
 export type Look = {
@@ -177,13 +182,17 @@ export type Look = {
   gtm: string | null;
   routes: Route[];
   found: boolean;
+  name: string;
+  icon: string;
 };
 
 export async function lookAt(domain: string): Promise<Look> {
-  const html = await readSite(domain);
+  const page = await readPage(domain);
+  const html = page.text;
   const d = detect(html);
   return {
     ...d,
+    ...siteFace(html, page.url),
     routes: routesFor(d.platform, d.gtm),
     found: hasTag(html, domain),
   };

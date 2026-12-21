@@ -76,6 +76,7 @@ import {
   Checkbox,
   Empty,
   Page,
+  Spinner,
   Tabs,
   Td,
   Th,
@@ -321,12 +322,34 @@ function Setup({
   const site = saved.site || typed;
   const guess = useMemo(() => demoGuess(site || "acme.com"), [site]);
   const [look, setLook] = useState<installApi.Look | null>(null);
-  const [lookNote, setLookNote] = useState("");
+  // The site read as it's typed: its icon, name and builder show before Continue.
+  const [peek, setPeek] = useState<{
+    domain: string;
+    look: installApi.Look | null;
+    note: string;
+  } | null>(null);
+  const shown = peek && peek.domain === typed ? peek : null;
+  const peeking = screen === "site" && okDomain(typed) && !shown;
+  useEffect(() => {
+    if (!peeking) return;
+    let gone = false;
+    const t = setTimeout(() => {
+      installApi.look(session, wsId, typed).then(
+        (l) => !gone && setPeek({ domain: typed, look: l, note: "" }),
+        (e) =>
+          !gone && setPeek({ domain: typed, look: null, note: errorText(e) }),
+      );
+    }, 450);
+    return () => {
+      gone = true;
+      clearTimeout(t);
+    };
+  }, [peeking, typed, session, wsId]);
   // Pretend: the sign-ins and changes are shown, not made (the server couldn't read the site, or has no sign-ins yet).
   const [pretend, setPretend] = useState(false);
   const real = !!look && !pretend;
   const [platform, setPlatform] = useState<Platform | null>(null);
-  const built = platform ?? look?.platform ?? guess.platform;
+  const built = platform ?? look?.platform ?? (pretend ? guess.platform : "html");
   const gtm = look ? look.gtm : guess.gtm;
   const routes = routesFor(built, gtm);
   const [method, setMethod] = useState<Method | null>(null);
@@ -381,11 +404,9 @@ function Setup({
     try {
       const l = await installApi.look(session, wsId, d);
       setLook(l);
-      setLookNote("");
       return l;
-    } catch (e) {
+    } catch {
       setLook(null);
-      setLookNote(errorText(e));
       return null;
     } finally {
       setBusy(false);
@@ -515,7 +536,10 @@ function Setup({
             setPlatform(null);
             setMethod(null);
             setPretend(false);
-            const l = await readSite(typed);
+            let l = shown?.look ?? null;
+            if (shown) {
+              setLook(shown.look);
+            } else l = await readSite(typed);
             setScreen(l?.found ? "live" : "built");
           }}
           className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
@@ -530,17 +554,37 @@ function Setup({
             className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
           />
         </form>
+        {okDomain(typed) ? (
+          <div
+            aria-live="polite"
+            className="anim-rise-sm mt-3 flex items-center gap-3 rounded-xl bg-card px-3.5 py-3 shadow-rest"
+          >
+            <SiteIcon key={shown?.look?.icon ?? ""} src={shown?.look?.icon ?? ""} size={36} />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[13.5px] font-medium text-ink">
+                {shown?.look?.name || typed}
+              </span>
+              <span className="text-[12.5px] [overflow-wrap:anywhere] text-muted">
+                {shown?.note || (shown?.look?.name ? typed : "")}
+              </span>
+            </div>
+            {peeking ? (
+              <Spinner size={16} className="text-faint" />
+            ) : shown?.look ? (
+              <span className="flex shrink-0 items-center gap-1.5 rounded-sm bg-paper px-2 py-1 text-[12px] font-medium text-body shadow-chip">
+                <BuilderLogo p={shown.look.platform} size={14} />
+                {PLATFORMS[shown.look.platform].label}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </WizardScreen>
     );
   else if (screen === "built")
     body = (
       <WizardScreen
         title={`What's ${site} built with?`}
-        sub={
-          lookNote
-            ? "We couldn't read the site, so this is a guess."
-            : "Tia had a look. Change it if she got it wrong."
-        }
+        sub={look ? "Inferred from your tech stack." : undefined}
         foot={
           <Button
             icon={<ArrowRight size={14} />}
@@ -566,9 +610,7 @@ function Setup({
               }}
               icon={<BuilderLogo p={p} size={22} />}
               title={PLATFORMS[p].label}
-              tag={
-                p === (look?.platform ?? guess.platform) ? "Tia's guess" : undefined
-              }
+              tag={look && p === look.platform ? "Detected" : undefined}
             />
           ))}
         </div>
@@ -1081,7 +1123,12 @@ function Setup({
                 Set up Visitors
               </span>
               {site && screen !== "site" ? (
-                <span className="text-[12.5px] text-faint">{site}</span>
+                <span className="flex items-center gap-2 text-[12.5px] text-muted">
+                  {look?.icon ? (
+                    <SiteIcon key={look.icon} src={look.icon} size={20} />
+                  ) : null}
+                  {look?.name || site}
+                </span>
               ) : null}
             </div>
             <Progress value={PROGRESS[screen]} />
@@ -1230,6 +1277,32 @@ function Choice({
         {on ? <span className="size-1.5 rounded-full bg-card" /> : null}
       </span>
     </button>
+  );
+}
+
+/** The site's own icon, from its home page; a globe when it has none or it won't load. */
+function SiteIcon({ src, size }: { src: string; size: number }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <span
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-card text-faint shadow-chip"
+      style={{ width: size, height: size }}
+    >
+      {src && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt=""
+          width={Math.round(size * 0.66)}
+          height={Math.round(size * 0.66)}
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(true)}
+          className="object-contain"
+        />
+      ) : (
+        <Globe size={Math.round(size * 0.45)} />
+      )}
+    </span>
   );
 }
 
