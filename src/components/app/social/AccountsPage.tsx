@@ -5,7 +5,7 @@
 // which finishes a pick when the network shared several Pages or accounts. Capybaroar runs it underneath and never
 // shows (/api/social).
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { REASON_TEXT, returnOf, type Channel, type Network, type PickOption, type SocialView } from "@/lib/social/shape";
 import { Plus } from "../../Icons";
 import { NetworkLogo } from "../NetworkLogo";
@@ -18,18 +18,25 @@ type Pick = { token: string; network: string; options: PickOption[] };
 
 export function AccountsPage({ session, ws, navigate }: ViewProps) {
   const q = useQuery(socialKey(ws.id), () => getJson<SocialView>(session, `/api/social?workspaceId=${ws.id}`));
-  const [error, setError] = useState("");
+  // Back from a network's sign-in: read once from the address.
+  const [back] = useState(() =>
+    typeof window === "undefined" ? null : returnOf(new URLSearchParams(window.location.search)),
+  );
+  const [error, setError] = useState(() =>
+    back?.status === "error" ? (REASON_TEXT[back.reason] ?? "The account didn't connect. Try again.") : "",
+  );
+  const handled = useRef(false);
   const [busy, setBusy] = useState("");
   const [pick, setPick] = useState<Pick | null>(null);
 
   // Back from a network's sign-in: say how it went, or show its accounts to pick from. The address is cleaned so a
   // reload doesn't repeat it.
   useEffect(() => {
-    const r = returnOf(new URLSearchParams(window.location.search));
-    if (r.status === "none") return;
+    const r = back;
+    if (!r || r.status === "none" || handled.current) return;
+    handled.current = true;
     window.history.replaceState(null, "", window.location.pathname);
     if (r.status === "connected") toast("Connected");
-    if (r.status === "error") setError(REASON_TEXT[r.reason] ?? "The account didn't connect. Try again.");
     if (r.status !== "pick" || !r.pick) return;
     const load = async () => {
       try {
@@ -40,7 +47,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
       }
     };
     void load();
-  }, [session, ws.id]);
+  }, [back, session, ws.id]);
 
   const connect = async (network: string) => {
     setBusy(network);
