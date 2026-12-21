@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Tia, 10 versions</title>
+<style>
+  body{margin:0;font-family:Inter,system-ui,sans-serif;background:#fafaf8;color:#171717}
+  h1{font-size:22px;font-weight:600;margin:40px 48px 4px;letter-spacing:-.01em}
+  p.sub{margin:0 48px 28px;color:#737373;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;padding:0 48px 48px}
+  .card{background:#fff;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);padding:20px 16px 16px;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .card.dark{background:#1f1f1d;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+  .num{align-self:flex-start;font-size:12px;color:#a3a3a3}
+  .name{font-size:14px;font-weight:600}
+  .what{font-size:12.5px;color:#737373;text-align:center;line-height:1.45;min-height:54px}
+  .row{display:flex;gap:10px;align-items:center}
+  .chip{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#525252;background:#f5f5f3;border-radius:999px;padding:3px 10px 3px 3px}
+  .dk{background:#1f1f1d;border-radius:10px;padding:8px 10px;display:flex;gap:8px;align-items:center}
+  .tia .body{animation:bob 3.2s ease-in-out infinite;transform-origin:60px 110px}
+  .tia .eyes{animation:blink 4.6s infinite;transform-origin:60px 66px}
+  .tia .spark{animation:twinkle 2.4s ease-in-out infinite;transform-origin:60px 11px}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+  @keyframes blink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.1)}}
+  @keyframes twinkle{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(.8) rotate(20deg)}}
+  @media (prefers-reduced-motion:reduce){.tia *{animation:none!important}}
+</style></head><body>
+<h1>Tia, 10 versions</h1>
+<p class="sub">Zippie's style (eyes that follow you, blinks, cheeks, one small extra), in Claritia green. Each one is shown big, as a 28px avatar, and on dark.</p>
+<div class="grid" id="grid"></div>
+<script>
+const G="#0c8c5e", D="#086444", L="#c9eadb", INK="#0b2a1e", PINK="#FF8FA3", Y="#FFC53D", YD="#F5A70A";
+const face=(y=66,gap=11,r=8.5,mouth="smile")=>`
+  <g class="eyes"><ellipse cx="${60-gap}" cy="${y}" rx="${r}" ry="${r+1}" fill="#fff"/><ellipse cx="${60+gap}" cy="${y}" rx="${r}" ry="${r+1}" fill="#fff"/>
+  <g class="pupils"><circle cx="${60-gap}" cy="${y+1}" r="${r*.54}" fill="${INK}"/><circle cx="${60+gap}" cy="${y+1}" r="${r*.54}" fill="${INK}"/>
+  <circle cx="${61.6-gap}" cy="${y-.8}" r="1.6" fill="#fff"/><circle cx="${61.6+gap}" cy="${y-.8}" r="1.6" fill="#fff"/></g></g>
+  <ellipse cx="${60-gap-9.5}" cy="${y+13}" rx="4.5" ry="2.6" fill="${PINK}" opacity=".6"/><ellipse cx="${60+gap+9.5}" cy="${y+13}" rx="4.5" ry="2.6" fill="${PINK}" opacity=".6"/>
+  ${mouth==="smile"?`<path d="M54.5 ${y+12} Q60 ${y+17} 65.5 ${y+12}" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`:`<path d="M53 ${y+11} Q60 ${y+20} 67 ${y+11} Z" fill="${INK}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`}`;
+const spark=(x=60,y=11,s=1)=>`<g class="spark"><path transform="translate(${x-60*s} ${y-11*s}) scale(${s})" d="M60 2c1.6 6 3.2 7.6 9.2 9.2-6 1.6-7.6 3.2-9.2 9.2-1.6-6-3.2-7.6-9.2-9.2 6-1.6 7.6-3.2 9.2-9.2z" fill="${Y}"/></g>`;
+const shadow=`<ellipse cx="60" cy="118" rx="32" ry="4" fill="#0B1B3F" opacity=".1"/>`;
+const bow=(y)=>`<g transform="translate(60 ${y})"><path d="M-1.5 0 L-9 -4.5 Q-10.5 -5 -10.5 -3.5 L-10.5 3.5 Q-10.5 5 -9 4.5 Z M1.5 0 L9 -4.5 Q10.5 -5 10.5 -3.5 L10.5 3.5 Q10.5 5 9 4.5 Z" fill="${Y}"/><rect x="-2.6" y="-2.6" width="5.2" height="5.2" rx="1.6" fill="${YD}"/></g>`;
+const shine=(d)=>`<path d="${d}" stroke="#fff" stroke-opacity=".25" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+
+const T=[
+ {n:"Slot",w:"The logo's green tile, alive. The booked slot is her hair clip.",s:`${shadow}<g class="body">
+   <rect x="20" y="30" width="80" height="80" rx="24" fill="${G}"/>
+   ${shine("M30 48 L30 80")}
+   <rect x="58" y="24" width="26" height="12" rx="6" fill="#fff" stroke="${D}" stroke-width="2"/>
+   ${face(68)}</g>`},
+ {n:"Spark",w:"Tia is the AI sparkle itself: a soft four-point star with a face.",s:`${shadow}<g class="body">
+   <path d="M60 18 C66 52 70 56 104 66 C70 76 66 80 60 112 C54 80 50 76 16 66 C50 56 54 52 60 18 Z" fill="${G}" stroke="${G}" stroke-width="10" stroke-linejoin="round"/>
+   ${shine("M55 34 L50 54")}
+   ${face(66,10,7.5)}</g>`},
+ {n:"Bubble",w:"A chat bubble with a little foot. Says what she is: someone to talk to.",s:`${shadow}<g class="body">
+   <path d="M34 28 H86 Q104 28 104 46 V82 Q104 100 86 100 H52 L36 114 L38 100 H34 Q16 100 16 82 V46 Q16 28 34 28 Z" fill="${G}"/>
+   ${shine("M26 46 L26 76")}
+   ${face(62)}${spark(98,22,.8)}</g>`},
+ {n:"Envelope",w:"An envelope with the flap as a cap and a seal for a tie. Emails first.",s:`${shadow}<g class="body">
+   <rect x="16" y="40" width="88" height="68" rx="16" fill="${G}"/>
+   <path d="M20 46 Q20 40 28 40 H92 Q100 40 100 46 L64 64 Q60 66 56 64 Z" fill="${D}"/>
+   ${face(78,12,8)}
+   <circle cx="60" cy="58" r="5" fill="${Y}"/></g>`},
+ {n:"Sprout",w:"A green bean with a sprout on top: leads that grow.",s:`${shadow}<g class="body">
+   <ellipse cx="60" cy="74" rx="40" ry="36" fill="${G}"/>
+   ${shine("M30 60 Q27 72 31 84")}
+   <path d="M60 39 V26" stroke="${D}" stroke-width="3.5" stroke-linecap="round"/>
+   <path d="M60 28 Q48 14 38 22 Q48 32 60 28 Z" fill="#3fb984"/><path d="M60 26 Q72 10 84 18 Q72 30 60 26 Z" fill="#3fb984"/>
+   ${face(70)}</g>`},
+ {n:"Drop",w:"Zippie's cousin: a drop that points up, with the spark over her head.",s:`${spark()}${shadow}<g class="body">
+   <path d="M60 24 C74 46 100 62 100 82 C100 100 82 110 60 110 C38 110 20 100 20 82 C20 62 46 46 60 24 Z" fill="${G}"/>
+   ${shine("M44 50 Q32 66 30 82")}
+   ${face(78)}</g>`},
+ {n:"Catch",w:"Claritia's corner bracket as round glasses. Sees what you miss.",s:`${shadow}<g class="body">
+   <rect x="18" y="32" width="84" height="78" rx="38" fill="${G}"/>
+   ${shine("M30 56 Q27 70 30 84")}
+   ${face(68,13,8.5)}
+   <path d="M38 56 V53 Q38 50 41 50 H45 M82 80 V83 Q82 86 79 86 H75" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+   ${bow(97)}</g>`},
+ {n:"Headset",w:"A round helper with a headset and mic: your marketing assistant on call.",s:`${shadow}<g class="body">
+   <circle cx="60" cy="72" r="38" fill="${G}"/>
+   ${shine("M30 58 Q26 72 31 86")}
+   <path d="M24 66 Q24 28 60 28 Q96 28 96 66" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+   <rect x="16" y="60" width="11" height="18" rx="5" fill="${INK}"/><rect x="93" y="60" width="11" height="18" rx="5" fill="${INK}"/>
+   <path d="M98 78 Q98 96 76 92" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="74" cy="92" r="3.4" fill="${INK}"/>
+   ${face(68)}</g>`},
+ {n:"Card",w:"A form card with a green top bar and a ticked box for a tie. Forms first.",s:`${shadow}<g class="body">
+   <rect x="22" y="26" width="76" height="86" rx="14" fill="#fff" stroke="${G}" stroke-width="4"/>
+   <path d="M24 40 Q24 28 36 28 H84 Q96 28 96 40 V44 H24 Z" fill="${G}"/>
+   <g transform="translate(0 4)">${face(66)}</g>
+   <rect x="52" y="90" width="16" height="16" rx="4" fill="${G}"/><path d="M56 98 L59 101 L64.5 94.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>`},
+ {n:"Bloom",w:"Five soft petals round a happy face. Warm, a bit silly, easy to love.",s:`${shadow}<g class="body">
+   ${[0,72,144,216,288].map(a=>`<circle cx="${60+34*Math.sin(a*Math.PI/180)}" cy="${70-34*Math.cos(a*Math.PI/180)}" r="20" fill="#3fb984"/>`).join("")}
+   <circle cx="60" cy="70" r="32" fill="${G}"/>
+   ${face(66,10,7.5,"happy")}
+   <path d="M60 104 V116" stroke="${D}" stroke-width="3.5" stroke-linecap="round"/></g>`},
+];
+const svg=(t,size)=>`<svg class="tia" viewBox="0 0 120 124" width="${size}" height="${size*124/120}" role="img" aria-label="Tia">${t.s}</svg>`;
+document.getElementById("grid").innerHTML=T.map((t,i)=>`<div class="card"><span class="num">${i+1}</span>${svg(t,128)}
+  <span class="name">${t.n}</span><span class="what">${t.w}</span>
+  <div class="row"><span class="chip">${svg(t,22)}Tia</span><span class="dk">${svg(t,28)}<span style="color:#e8e8e3;font-size:12.5px">Tia</span></span></div></div>`).join("");
+// Eyes follow the pointer, like Zippie's.
+addEventListener("pointermove",e=>document.querySelectorAll(".tia").forEach(s=>{const b=s.getBoundingClientRect(),p=s.querySelector(".pupils");if(!p)return;const c=v=>Math.max(-1,Math.min(1,v));p.style.transform=`translate(${(c((e.clientX-b.left-b.width/2)/420)*2.6).toFixed(2)}px,${(c((e.clientY-b.top-b.height/2)/420)*2.6).toFixed(2)}px)`}));
+</script></body></html>
