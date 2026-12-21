@@ -81,13 +81,13 @@ export function Tia({
       height={size}
       role="img"
       aria-label="Tia"
-      className={`tia tia--${mood} shrink-0 ${small ? "tia--small" : ""} ${className}`}
+      className={`tiab tiab--${mood} shrink-0 ${small ? "tiab--small" : ""} ${className}`}
     >
       <clipPath id={`${id}c`}>
         <rect x="8" y="12" width="104" height="104" />
       </clipPath>
       <g clipPath={`url(#${id}c)`}>
-        <g className="tia__body">
+        <g className="tiab__body">
           {/* The bubble, its foot at the bottom left */}
           <path
             d="M34 28 H86 Q104 28 104 46 V82 Q104 100 86 100 H52 L36 114 L38 100 H34 Q16 100 16 82 V46 Q16 28 34 28 Z"
@@ -101,12 +101,12 @@ export function Tia({
             strokeWidth="5"
             strokeLinecap="round"
           />
-          <g className="tia__eyes">
+          <g className="tiab__eyes">
             <ellipse cx="49" cy="62" rx="8.5" ry="9.5" fill="#fff" />
             <ellipse cx="71" cy="62" rx="8.5" ry="9.5" fill="#fff" />
             <g
               ref={pupils}
-              className="tia__pupils"
+              className="tiab__pupils"
               style={
                 mood === "thinking"
                   ? { transform: "translate(2.5px, -3px)" }
@@ -160,7 +160,7 @@ export function Tia({
           )}
         </g>
         {small ? null : (
-          <g className="tia__spark">
+          <g className="tiab__spark">
             <path
               d="M98 14c1.3 4.8 2.6 6.1 7.4 7.4-4.8 1.3-6.1 2.6-7.4 7.4-1.3-4.8-2.6-6.1-7.4-7.4 4.8-1.3 6.1-2.6 7.4-7.4z"
               fill={GOLD}
