@@ -53,6 +53,7 @@ import {
   MapPin,
   Megaphone,
   Play,
+  Pencil,
   Plus,
   Refresh,
   Radar,
@@ -369,7 +370,7 @@ const BACK: Record<Screen, Screen | null> = {
   copy: "how",
   review: "connect",
   working: null,
-  live: null,
+  live: "how",
 };
 
 function Setup({
@@ -1235,6 +1236,20 @@ function Setup({
               <ExternalLink size={14} />
               Open {site}
             </a>
+            <Button
+              variant="ghost"
+              icon={<Pencil size={14} />}
+              onClick={() => {
+                save({ ...saved, tagged: false });
+                setDomain(site);
+                setChosen(false);
+                setCheckNote("");
+                setErr("");
+                setScreen("site");
+              }}
+            >
+              Change site
+            </Button>
           </div>
           {errLine}
         </div>
@@ -1265,23 +1280,28 @@ function Setup({
               ) : null}
             </div>
             <Progress value={PROGRESS[screen]} />
-            <div className="mt-4 h-8">
-              {backTo ? (
-                <button
-                  type="button"
-                  aria-label="Back"
-                  onClick={() => {
-                    setErr("");
-                    setScreen(backTo);
-                  }}
-                  className="flex size-8 items-center justify-center rounded-full text-body transition-colors duration-[var(--duration-quick)] hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none"
-                >
-                  <ArrowLeft size={16} />
-                </button>
-              ) : null}
-            </div>
           </>
         )}
+        <div className={wide ? "h-8" : "mt-4 h-8"}>
+          {backTo ? (
+            <button
+              type="button"
+              aria-label="Back"
+              onClick={() => {
+                setErr("");
+                setCheckNote("");
+                if (screen === "live") {
+                  save({ ...saved, tagged: false });
+                  if (!look) void readSite(site);
+                }
+                setScreen(backTo);
+              }}
+              className="flex size-8 items-center justify-center rounded-full text-body transition-colors duration-[var(--duration-quick)] hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none"
+            >
+              <ArrowLeft size={16} />
+            </button>
+          ) : null}
+        </div>
         <div
           key={screen}
           className={
