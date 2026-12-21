@@ -23,11 +23,13 @@ import {
   Clock,
   Cursor,
   ExternalLink,
+  Eye,
   FileText,
   Flag,
   FormIcon,
   Gauge,
   Hourglass,
+  ListIcon,
   Mail,
   MailOpen,
   MapPin,
@@ -46,15 +48,18 @@ import { NetworkLogo } from "../NetworkLogo";
 import { CopyButton } from "../CopyButton";
 import { Drawing } from "../Drawing";
 import { Sheet } from "../Sheet";
-import { ListBar } from "../emails/ListBar";
+import { ListBar, PickedBar, SearchBox } from "../emails/ListBar";
+import { PageLookProvider } from "../Hue";
+import { Select } from "../Select";
+import { MoreMenu } from "../StatCards";
 import {
   Avatar,
   Badge,
   Button,
+  Checkbox,
   Empty,
   Input,
   Page,
-  Segmented,
   Tabs,
   Td,
   Th,
@@ -174,27 +179,37 @@ function useSaved(wsId: string) {
   return [saved, save] as const;
 }
 
+/** Visitors isn't in the sidebar, so it sets its own hue and icon beside the title. */
+const LOOK = { hue: "rose" as const, icon: <Radar size={14} /> };
+
 export function VisitorsView({ ws, navigate }: ViewProps) {
   const [saved, save] = useSaved(ws.id);
   const reset = () => save({ site: "", tagged: false, live: false });
   return (
-    <Page
-      title="Visitors"
-      badge={<Badge tone="amber">Demo</Badge>}
-      actions={
-        saved.site ? (
-          <Button variant="ghost" size="sm" onClick={reset}>
-            Reset demo
-          </Button>
-        ) : null
-      }
-    >
+    <PageLookProvider look={LOOK}>
       {saved.live ? (
-        <Feed site={saved.site || "acme.com"} navigate={navigate} />
+        <Feed
+          key={saved.site}
+          site={saved.site || "acme.com"}
+          navigate={navigate}
+          onReset={reset}
+        />
       ) : (
-        <Setup saved={saved} save={save} />
+        <Page
+          title="Visitors"
+          badge={<Badge tone="amber">Demo</Badge>}
+          actions={
+            saved.site ? (
+              <Button variant="ghost" onClick={reset}>
+                Reset demo
+              </Button>
+            ) : null
+          }
+        >
+          <Setup saved={saved} save={save} />
+        </Page>
       )}
-    </Page>
+    </PageLookProvider>
   );
 }
 
@@ -427,19 +442,22 @@ function Preview() {
 function Feed({
   site,
   navigate,
+  onReset,
 }: {
   site: string;
   navigate: ViewProps["navigate"];
+  onReset: () => void;
 }) {
   const [visits, setVisits] = useState<DemoVisit[]>([]);
-  const [show, setShow] = useState<Show>("all");
   const [view, setView] = useState<View>("accounts");
+  const [show, setShow] = useState<Show>("all");
   const [stage, setStage] = useState<StageShow>("all");
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [openId, setOpenId] = useState<string | null>(null);
   const [openDomain, setOpenDomain] = useState<string | null>(null);
   // Visits on screen at the start don't slide in; every later one, and every new name, does.
   const [firstKeys, setFirstKeys] = useState<Set<string> | null>(null);
-
   // New visits arrive only after Play live is clicked, and stop on Pause.
   const [live, setLive] = useState(false);
   const tick = useRef(0);
@@ -463,22 +481,6 @@ function Feed({
     return () => clearInterval(t);
   }, [live]);
 
-  const rows = useMemo(
-    () =>
-      visits.filter((v) =>
-        show === "forms"
-          ? !!v.contact
-          : show === "companies"
-            ? !!v.company
-            : show === "ai"
-              ? v.source === "AI"
-              : show === "unknown"
-                ? !v.company
-                : true,
-      ),
-    [visits, show],
-  );
-  const open = visits.find((v) => v.id === openId) ?? null;
   // Scores are worked out at the newest moment on screen, so they move only when a visit or a form fill lands.
   const accounts = useMemo(() => {
     const now = visits.reduce(
@@ -487,214 +489,243 @@ function Feed({
     );
     return now ? buildAccounts(visits, now) : [];
   }, [visits]);
-  const shownAccounts = accounts.filter(
-    (a) => stage === "all" || a.stage === stage,
+
+  const term = q.trim().toLowerCase();
+  const fits = (...parts: (string | null | undefined)[]) =>
+    !term || parts.filter(Boolean).join(" ").toLowerCase().includes(term);
+  const visitRows = visits.filter(
+    (v) =>
+      inShow(show, v) &&
+      fits(
+        nameOf(v),
+        v.company?.domain,
+        v.contact?.email,
+        v.city,
+        v.referrer,
+        v.source,
+        ...v.pages.map((p) => pageName(p.path)),
+      ),
   );
+  const accountRows = accounts.filter(
+    (a) =>
+      (stage === "all" || a.stage === stage) &&
+      fits(a.name, a.domain, a.city, ...a.people.map((p) => p.name)),
+  );
+  const open = visits.find((v) => v.id === openId) ?? null;
   const openAccount = accounts.find((a) => a.domain === openDomain) ?? null;
   const countStage = (s: Stage) => accounts.filter((a) => a.stage === s).length;
 
-  if (!firstKeys) return <Listening site={site} />;
-  return (
-    <div className="flex flex-col">
-      <ListBar>
-        <Segmented<View>
-          size="sm"
-          label="Show"
-          value={view}
-          onChange={setView}
-          options={[
-            { value: "accounts", label: "Accounts" },
-            { value: "visits", label: "Visits" },
-          ]}
-        />
-        {view === "accounts" ? (
-          <Tabs<StageShow>
-            inline
-            value={stage}
-            onChange={setStage}
-            tabs={[
-              { value: "all", label: "All accounts", count: accounts.length },
-              {
-                value: "Ready to buy",
-                label: "Ready to buy",
-                count: countStage("Ready to buy"),
-              },
-              {
-                value: "Engaged",
-                label: "Engaged",
-                count: countStage("Engaged"),
-              },
-              { value: "Aware", label: "Aware", count: countStage("Aware") },
-            ]}
-          />
-        ) : (
-          <Tabs<Show>
-            inline
-            value={show}
-            onChange={setShow}
-            tabs={[
-              { value: "all", label: "All visits", count: visits.length },
-              {
-                value: "forms",
-                label: "Filled a form",
-                count: visits.filter((v) => v.contact).length,
-              },
-              {
-                value: "companies",
-                label: "With a company",
-                count: visits.filter((v) => v.company).length,
-              },
-              {
-                value: "ai",
-                label: "From AI",
-                count: visits.filter((v) => v.source === "AI").length,
-              },
-              {
-                value: "unknown",
-                label: "Unknown",
-                count: visits.filter((v) => !v.company).length,
-              },
-            ]}
-          />
-        )}
-        <span className="flex-1" />
-        <span className="flex items-center gap-2 text-[12.5px] text-muted">
-          <Beacon live={live} />
-          {site}
-        </span>
+  const keys =
+    view === "accounts"
+      ? accountRows.map((a) => a.domain)
+      : visitRows.map((v) => v.id);
+  const allPicked = keys.length > 0 && keys.every((k) => picked.has(k));
+  const toggle = (k: string) =>
+    setPicked((s) => {
+      const x = new Set(s);
+      if (x.has(k)) x.delete(k);
+      else x.add(k);
+      return x;
+    });
+  const pickAll = () => setPicked(allPicked ? new Set() : new Set(keys));
+  const switchView = (v: View) => {
+    setView(v);
+    setPicked(new Set());
+    setQ("");
+  };
+  const clear = () => {
+    setQ("");
+    setShow("all");
+    setStage("all");
+  };
+  const toWorkflow = () => navigate("emails", "automations");
+  const toAudiences = () => navigate("emails", "audiences");
+
+  const head = {
+    title: "Visitors",
+    badge: <Badge tone="amber">Demo</Badge>,
+    actions: (
+      <>
+        <Button variant="ghost" onClick={onReset}>
+          Reset demo
+        </Button>
         <Button
           variant={live ? "ghost" : "primary"}
-          size="sm"
           icon={live ? <Pause size={13} /> : <Play size={13} />}
           onClick={() => setLive((l) => !l)}
         >
           {live ? "Pause" : "Play live"}
         </Button>
-      </ListBar>
-      <div className="px-6 py-5">
-        {view === "accounts" ? (
-          !shownAccounts.length ? (
+      </>
+    ),
+  };
+  if (!firstKeys)
+    return (
+      <Page {...head}>
+        <Listening site={site} />
+      </Page>
+    );
+
+  const railButton = (
+    key: View,
+    name: string,
+    count: number,
+    icon: React.ReactNode,
+  ) => {
+    const on = view === key;
+    return (
+      <button
+        key={key}
+        type="button"
+        aria-current={on ? "page" : undefined}
+        onClick={() => switchView(key)}
+        className={`flex min-h-8 items-center gap-2 rounded-sm py-1.5 pr-3 pl-2.5 text-left text-[13px] focus-visible:shadow-focus ${on ? "bg-hover font-medium text-ink" : "text-muted hover:bg-hover hover:text-ink"}`}
+      >
+        {icon}
+        <span className="min-w-0 flex-1 break-words">{name}</span>
+        <span className="text-[12px] text-faint tabular-nums">{count}</span>
+      </button>
+    );
+  };
+  const shown = view === "accounts" ? accountRows.length : visitRows.length;
+
+  return (
+    <Page
+      {...head}
+      count={view === "accounts" ? accounts.length : visits.length}
+      flush
+    >
+      <div className="flex min-h-full flex-col md:flex-row">
+        <nav
+          aria-label="Views"
+          className="hidden w-56 shrink-0 flex-col gap-0.5 border-r border-line px-2 py-3 md:flex"
+        >
+          {railButton(
+            "accounts",
+            "Accounts",
+            accounts.length,
+            <Building size={14} className="shrink-0 text-faint" />,
+          )}
+          {railButton(
+            "visits",
+            "Visits",
+            visits.length,
+            <Eye size={14} className="shrink-0 text-faint" />,
+          )}
+          <span className="mt-auto flex items-center gap-2 px-2.5 pt-3 text-[12.5px] text-muted">
+            <Beacon live={live} />
+            <span className="min-w-0 break-words">{site}</span>
+          </span>
+        </nav>
+        <div className="min-w-0 flex-1">
+          {picked.size ? (
+            <PickedBar count={picked.size} onClear={() => setPicked(new Set())}>
+              <Button size="sm" variant="ghost" onClick={toWorkflow}>
+                Add to workflow
+              </Button>
+            </PickedBar>
+          ) : (
+            <ListBar>
+              <span className="md:hidden">
+                <Select<View>
+                  ariaLabel="View"
+                  value={view}
+                  onChange={switchView}
+                  options={[
+                    { value: "accounts", label: "Accounts" },
+                    { value: "visits", label: "Visits" },
+                  ]}
+                  menuWidth={200}
+                  className="h-7 rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+                />
+              </span>
+              {view === "accounts" ? (
+                <Tabs<StageShow>
+                  inline
+                  value={stage}
+                  onChange={(s) => (setStage(s), setPicked(new Set()))}
+                  tabs={[
+                    { value: "all", label: "All", count: accounts.length },
+                    {
+                      value: "Ready to buy",
+                      label: "Ready to buy",
+                      count: countStage("Ready to buy"),
+                    },
+                    {
+                      value: "Engaged",
+                      label: "Engaged",
+                      count: countStage("Engaged"),
+                    },
+                    {
+                      value: "Aware",
+                      label: "Aware",
+                      count: countStage("Aware"),
+                    },
+                  ]}
+                />
+              ) : (
+                <Tabs<Show>
+                  inline
+                  value={show}
+                  onChange={(s) => (setShow(s), setPicked(new Set()))}
+                  tabs={SHOWS.map(([value, label]) => ({
+                    value,
+                    label,
+                    count: visits.filter((v) => inShow(value, v)).length,
+                  }))}
+                />
+              )}
+              <span className="flex-1" />
+              <SearchBox
+                value={q}
+                onChange={setQ}
+                placeholder={
+                  view === "accounts" ? "Search accounts" : "Search visits"
+                }
+              />
+            </ListBar>
+          )}
+          {!shown ? (
             <Empty
               drawing="nomatch"
               title="No matches"
               action={
-                <Button
-                  variant="ghost"
-                  icon={false}
-                  onClick={() => setStage("all")}
-                >
-                  Show all accounts
+                <Button variant="ghost" onClick={clear}>
+                  Clear filters
                 </Button>
               }
+            >
+              {term ? `Nothing fits “${q.trim()}”.` : "None here yet."}
+            </Empty>
+          ) : view === "accounts" ? (
+            <AccountsTable
+              accounts={accountRows}
+              picked={picked}
+              allPicked={allPicked}
+              onPick={toggle}
+              onPickAll={pickAll}
+              onOpen={setOpenDomain}
+              onWorkflow={toWorkflow}
+              onAudiences={toAudiences}
             />
           ) : (
-            <AccountsTable accounts={shownAccounts} onOpen={setOpenDomain} />
-          )
-        ) : !rows.length ? (
-          <Empty
-            drawing="nomatch"
-            title="No matches"
-            action={
-              <Button
-                variant="ghost"
-                icon={false}
-                onClick={() => setShow("all")}
-              >
-                Show all visits
-              </Button>
-            }
-          />
-        ) : (
-          <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr>
-                  <Th>Visitor</Th>
-                  <Th>Pages</Th>
-                  <Th className="text-right">Active</Th>
-                  <Th>Source</Th>
-                  <Th className="text-right">When</Th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((v) => (
-                  <tr
-                    key={rowKey(v)}
-                    onClick={() => setOpenId(v.id)}
-                    className={`cursor-pointer transition-colors duration-[var(--duration-quick)] hover:bg-paper ${firstKeys.has(rowKey(v)) ? "" : "visitors-arrive visitors-flash"}`}
-                  >
-                    <Td>
-                      <span className="flex items-center gap-2.5">
-                        <VisitorMark v={v} size={26} />
-                        <span className="flex min-w-0 flex-col">
-                          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span
-                              className={`font-medium ${v.company ? "text-ink" : "text-muted"}`}
-                            >
-                              {nameOf(v)}
-                            </span>
-                            {v.contact ? (
-                              <Badge tone="green">Filled a form</Badge>
-                            ) : null}
-                          </span>
-                          <span className="text-[12px] text-muted">
-                            {v.contact
-                              ? `${v.contact.title}, ${v.company!.name}`
-                              : `${v.city}, ${v.country}`}
-                          </span>
-                        </span>
-                      </span>
-                    </Td>
-                    <Td className="max-w-[340px]">
-                      <span
-                        className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[12.5px]"
-                        title={v.pages.map((p) => pageName(p.path)).join(", ")}
-                      >
-                        {v.pages.map((p, i) => (
-                          <span
-                            key={`${p.path}${i}`}
-                            className="inline-flex items-center gap-1"
-                          >
-                            {i ? (
-                              <ChevronRight size={12} className="text-faint" />
-                            ) : null}
-                            {isIntent(p.path) ? (
-                              <span className="inline-flex items-center gap-1 font-medium text-ink">
-                                <Target size={12} />
-                                {pageName(p.path)}
-                              </span>
-                            ) : (
-                              <span className="text-muted">
-                                {pageName(p.path)}
-                              </span>
-                            )}
-                          </span>
-                        ))}
-                      </span>
-                    </Td>
-                    <Td className="text-right text-[12.5px] text-text tabular-nums">
-                      {activeTime(v.active)}
-                    </Td>
-                    <Td className="text-[12.5px]">
-                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                        <SourceIcon v={v} />
-                        <span className="text-text">
-                          {v.referrer || v.source}
-                        </span>
-                      </span>
-                    </Td>
-                    <Td className="text-right text-[12.5px] whitespace-nowrap text-muted">
-                      {timeAgo(new Date(v.at).toISOString())}
-                    </Td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+            <VisitsTable
+              visits={visitRows}
+              firstKeys={firstKeys}
+              picked={picked}
+              allPicked={allPicked}
+              onPick={toggle}
+              onPickAll={pickAll}
+              onOpen={setOpenId}
+              onAccount={setOpenDomain}
+              onWorkflow={toWorkflow}
+            />
+          )}
+        </div>
       </div>
       {open ? (
         <VisitSheet
+          key={rowKey(open)}
           v={open}
           account={accounts.find((a) => a.domain === open.company?.domain)}
           onAccount={(d) => {
@@ -702,7 +733,8 @@ function Feed({
             setOpenDomain(d);
           }}
           onClose={() => setOpenId(null)}
-          navigate={navigate}
+          onWorkflow={toWorkflow}
+          onAudiences={toAudiences}
         />
       ) : null}
       {openAccount ? (
@@ -710,10 +742,204 @@ function Feed({
           key={openAccount.domain}
           a={openAccount}
           onClose={() => setOpenDomain(null)}
-          navigate={navigate}
+          onWorkflow={toWorkflow}
+          onAudiences={toAudiences}
         />
       ) : null}
+    </Page>
+  );
+}
+
+const SHOWS: [Show, string][] = [
+  ["all", "All"],
+  ["forms", "Filled a form"],
+  ["companies", "With a company"],
+  ["ai", "From AI"],
+  ["unknown", "Unknown"],
+];
+const inShow = (s: Show, v: DemoVisit) =>
+  s === "forms"
+    ? !!v.contact
+    : s === "companies"
+      ? !!v.company
+      : s === "ai"
+        ? v.source === "AI"
+        : s === "unknown"
+          ? !v.company
+          : true;
+
+/** A row's pick box: a click on it doesn't open the row. */
+function PickCell({
+  on,
+  label,
+  onChange,
+}: {
+  on: boolean;
+  label: string;
+  onChange: () => void;
+}) {
+  return (
+    <Td>
+      <span onClick={(e) => e.stopPropagation()} className="flex">
+        <Checkbox on={on} label={label} onChange={onChange} />
+      </span>
+    </Td>
+  );
+}
+
+function MenuCell({
+  label,
+  items,
+}: {
+  label: string;
+  items: ({ label: string; run: () => void } | null)[];
+}) {
+  return (
+    <Td className="pr-3 text-right">
+      <span onClick={(e) => e.stopPropagation()} className="inline-flex">
+        <MoreMenu small label={label} items={items} />
+      </span>
+    </Td>
+  );
+}
+
+function VisitsTable({
+  visits,
+  firstKeys,
+  picked,
+  allPicked,
+  onPick,
+  onPickAll,
+  onOpen,
+  onAccount,
+  onWorkflow,
+}: {
+  visits: DemoVisit[];
+  firstKeys: Set<string>;
+  picked: Set<string>;
+  allPicked: boolean;
+  onPick: (id: string) => void;
+  onPickAll: () => void;
+  onOpen: (id: string) => void;
+  onAccount: (domain: string) => void;
+  onWorkflow: () => void;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[960px] border-collapse">
+        <thead>
+          <tr>
+            <Th className="w-10">
+              <Checkbox
+                on={allPicked}
+                label="Pick every row shown"
+                onChange={onPickAll}
+              />
+            </Th>
+            <Th>Visitor</Th>
+            <Th>Pages</Th>
+            <Th className="text-right">Active</Th>
+            <Th>Source</Th>
+            <Th className="text-right">When</Th>
+            <Th className="w-12">
+              <span className="sr-only">Actions</span>
+            </Th>
+          </tr>
+        </thead>
+        <tbody>
+          {visits.map((v) => (
+            <tr
+              key={rowKey(v)}
+              onClick={() => onOpen(v.id)}
+              className={`cursor-pointer hover:[&>td]:bg-paper ${firstKeys.has(rowKey(v)) ? "" : "visitors-arrive visitors-flash"}`}
+            >
+              <PickCell
+                on={picked.has(v.id)}
+                label={`Pick ${nameOf(v)}`}
+                onChange={() => onPick(v.id)}
+              />
+              <Td className="py-2 whitespace-normal">
+                <span className="flex min-w-[200px] items-center gap-2.5">
+                  <VisitorMark v={v} size={24} />
+                  <span className="flex min-w-0 flex-col">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span
+                        className={`font-medium break-words ${v.company ? "text-ink" : "text-muted"}`}
+                      >
+                        {nameOf(v)}
+                      </span>
+                      {v.contact ? (
+                        <Badge tone="green" dot>
+                          Filled a form
+                        </Badge>
+                      ) : null}
+                    </span>
+                    <span className="text-[12px] text-muted">
+                      {v.contact
+                        ? `${v.contact.title}, ${v.company!.name}`
+                        : `${v.city}, ${v.country}`}
+                    </span>
+                  </span>
+                </span>
+              </Td>
+              <Td className="max-w-[360px] whitespace-normal">
+                <PagePath paths={v.pages.map((p) => p.path)} />
+              </Td>
+              <Td className="text-right text-muted tabular-nums">
+                {activeTime(v.active)}
+              </Td>
+              <Td className="text-muted">
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <SourceIcon v={v} />
+                  {v.referrer || v.source}
+                </span>
+              </Td>
+              <Td className="text-right whitespace-nowrap text-muted">
+                {timeAgo(new Date(v.at).toISOString())}
+              </Td>
+              <MenuCell
+                label={`${nameOf(v)} options`}
+                items={[
+                  { label: "Open", run: () => onOpen(v.id) },
+                  v.company
+                    ? {
+                        label: "Open account",
+                        run: () => onAccount(v.company!.domain),
+                      }
+                    : null,
+                  { label: "Add to workflow", run: onWorkflow },
+                ]}
+              />
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
+  );
+}
+
+/** Pages as names with arrows between; the ones that show buying get a target and full ink. */
+function PagePath({ paths, size = 12.5 }: { paths: string[]; size?: number }) {
+  return (
+    <span
+      className="flex flex-wrap items-center gap-x-1 gap-y-0.5"
+      style={{ fontSize: size }}
+      title={paths.map(pageName).join(", ")}
+    >
+      {paths.map((p, i) => (
+        <span key={`${p}${i}`} className="inline-flex items-center gap-1">
+          {i ? <ChevronRight size={12} className="text-faint" /> : null}
+          {isIntent(p) ? (
+            <span className="inline-flex items-center gap-1 font-medium text-ink">
+              <Target size={12} />
+              {pageName(p)}
+            </span>
+          ) : (
+            <span className="text-muted">{pageName(p)}</span>
+          )}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -748,58 +974,111 @@ function Listening({ site }: { site: string }) {
   );
 }
 
+/** A panel's head, the way Audiences opens a person: the mark, the name, a state. */
+function SheetHead({
+  mark,
+  name,
+  badge,
+  sub,
+}: {
+  mark: React.ReactNode;
+  name: string;
+  badge?: React.ReactNode;
+  sub?: string;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      {mark}
+      <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="min-w-0 text-[14px] font-semibold break-words text-ink">
+            {name}
+          </h2>
+          {badge}
+        </div>
+        {sub ? (
+          <span className="text-[12.5px] break-words text-muted">{sub}</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+type VisitTab = "details" | "pages";
+
 function VisitSheet({
   v,
   account,
   onAccount,
   onClose,
-  navigate,
+  onWorkflow,
+  onAudiences,
 }: {
   v: DemoVisit;
   account?: Account;
   onAccount: (domain: string) => void;
   onClose: () => void;
-  navigate: ViewProps["navigate"];
+  onWorkflow: () => void;
+  onAudiences: () => void;
 }) {
+  const [tab, setTab] = useState<VisitTab>("details");
   return (
     <Sheet
       title={nameOf(v)}
+      width={580}
       onClose={onClose}
-      footer={
-        <div className="flex flex-wrap justify-end gap-2">
+      head={
+        <SheetHead
+          mark={<VisitorMark v={v} size={28} />}
+          name={nameOf(v)}
+          badge={
+            v.contact ? (
+              <Badge tone="green" dot>
+                Filled a form
+              </Badge>
+            ) : null
+          }
+          sub={
+            v.contact
+              ? `${v.contact.title}, ${v.company!.name}`
+              : `${v.city}, ${v.country}`
+          }
+        />
+      }
+      actions={
+        <>
           {v.contact ? (
             <Button
+              size="sm"
               variant="ghost"
-              icon={<User size={14} />}
-              onClick={() => navigate("emails", "audiences")}
+              icon={<User size={13} />}
+              onClick={onAudiences}
             >
               Open contact
             </Button>
           ) : null}
-          <Button onClick={() => navigate("emails", "automations")}>
+          <Button size="sm" onClick={onWorkflow}>
             Add to workflow
           </Button>
-        </div>
-      }
-      head={
-        <span className="flex min-w-0 items-center gap-3">
-          <VisitorMark v={v} size={36} />
-          <span className="flex min-w-0 flex-col">
-            <span className="text-[14px] font-medium text-ink">
-              {v.contact?.name ?? v.company?.name ?? "Unknown"}
-            </span>
-            <span className="flex flex-wrap gap-x-3 text-[12.5px] text-muted">
-              {v.contact ? (
-                <span>{`${v.contact.title}, ${v.company!.name}`}</span>
-              ) : null}
-              <span>{`${v.city}, ${v.country}`}</span>
-            </span>
-          </span>
-        </span>
+        </>
       }
     >
-      <div className="flex flex-col gap-6 px-5 py-5">
-        <dl className="flex flex-col">
+      <Tabs<VisitTab>
+        dense
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "details", label: "Details", icon: <ListIcon size={13} /> },
+          {
+            value: "pages",
+            label: "Pages",
+            icon: <FileText size={13} />,
+            count: v.pages.length,
+          },
+        ]}
+      />
+      {tab === "details" ? (
+        <dl className="flex flex-col p-4">
           {v.contact ? (
             <>
               <Prop icon={<Building size={15} />} label="Company">
@@ -813,7 +1092,6 @@ function VisitSheet({
               </Prop>
               <Prop icon={<FormIcon size={15} />} label="Form">
                 <span className="flex flex-wrap items-center gap-2">
-                  <Badge tone="green">Filled a form</Badge>
                   {v.contact.form}
                   <span className="text-muted">{clock(v.contact.at)}</span>
                 </span>
@@ -829,23 +1107,22 @@ function VisitSheet({
               <button
                 type="button"
                 onClick={() => onAccount(account.domain)}
-                className="inline-flex flex-wrap items-center gap-2 rounded-sm text-left hover:underline focus-visible:shadow-focus focus-visible:outline-none"
+                className="inline-flex flex-wrap items-center gap-2 rounded-sm text-left focus-visible:shadow-focus"
               >
                 <span className="font-medium tabular-nums">
                   {account.score}
                 </span>
                 <StageBadge stage={account.stage} />
-                <span className="inline-flex items-center gap-1 text-muted">
+                <span className="inline-flex items-center gap-0.5 text-muted hover:text-ink">
                   Open account
                   <ChevronRight size={13} />
                 </span>
               </button>
             </Prop>
           ) : null}
-          <Prop
-            icon={<MapPin size={15} />}
-            label="Location"
-          >{`${v.city}, ${v.country}`}</Prop>
+          <Prop icon={<MapPin size={15} />} label="Location">
+            {`${v.city}, ${v.country}`}
+          </Prop>
           <Prop icon={<SourceIcon v={v} size={15} />} label="Source">
             {v.referrer && v.referrer !== v.source
               ? `${v.source}, ${v.referrer}`
@@ -857,39 +1134,28 @@ function VisitSheet({
           <Prop icon={<Hourglass size={15} />} label="Active time">
             {activeTime(v.active)}
           </Prop>
-          <Prop icon={<FileText size={15} />} label="Pages">
-            {v.pages.length}
-          </Prop>
         </dl>
-        <section className="flex flex-col gap-1">
-          <h3 className="flex items-center gap-2 text-[13px] font-medium text-ink">
-            <FileText size={14} className="text-muted" />
-            Pages visited
-          </h3>
-          <ol className="relative ml-[7px] flex flex-col border-l border-line pl-5">
-            {v.pages.map((p, i) => (
-              <li
-                key={`${p.path}${i}`}
-                className="relative flex items-center gap-3 py-2"
-              >
-                <span
-                  className={`absolute -left-[25px] size-[9px] rounded-full ring-2 ring-card ${isIntent(p.path) ? "bg-ink" : "bg-line-strong"}`}
-                  aria-hidden="true"
-                />
-                <span
-                  className={`flex min-w-0 flex-1 items-center gap-1.5 text-[13px] ${isIntent(p.path) ? "font-medium text-ink" : "text-text"}`}
-                >
-                  {isIntent(p.path) ? <Target size={13} /> : null}
-                  {pageName(p.path)}
-                </span>
-                <span className="shrink-0 text-[12px] text-muted tabular-nums">
-                  {clock(p.at)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      </div>
+      ) : (
+        <FlushTable
+          head={
+            <>
+              <Th>Page</Th>
+              <Th className="text-right">Time</Th>
+            </>
+          }
+        >
+          {v.pages.map((p, i) => (
+            <tr key={`${p.path}${i}`}>
+              <Td className="whitespace-normal">
+                <PagePath paths={[p.path]} size={13} />
+              </Td>
+              <Td className="text-right whitespace-nowrap text-muted tabular-nums">
+                {clock(p.at)}
+              </Td>
+            </tr>
+          ))}
+        </FlushTable>
+      )}
     </Sheet>
   );
 }
@@ -1036,22 +1302,44 @@ function People({ a }: { a: Account }) {
 
 function AccountsTable({
   accounts,
+  picked,
+  allPicked,
+  onPick,
+  onPickAll,
   onOpen,
+  onWorkflow,
+  onAudiences,
 }: {
   accounts: Account[];
+  picked: Set<string>;
+  allPicked: boolean;
+  onPick: (domain: string) => void;
+  onPickAll: () => void;
   onOpen: (domain: string) => void;
+  onWorkflow: () => void;
+  onAudiences: () => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
-      <table className="w-full border-collapse">
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[980px] border-collapse">
         <thead>
           <tr>
+            <Th className="w-10">
+              <Checkbox
+                on={allPicked}
+                label="Pick every row shown"
+                onChange={onPickAll}
+              />
+            </Th>
             <Th>Account</Th>
             <Th>Score</Th>
             <Th>Stage</Th>
             <Th>People</Th>
             <Th>Journey</Th>
             <Th className="text-right">Last seen</Th>
+            <Th className="w-12">
+              <span className="sr-only">Actions</span>
+            </Th>
           </tr>
         </thead>
         <tbody>
@@ -1059,13 +1347,20 @@ function AccountsTable({
             <tr
               key={a.domain}
               onClick={() => onOpen(a.domain)}
-              className="cursor-pointer transition-colors duration-[var(--duration-quick)] hover:bg-paper"
+              className="cursor-pointer hover:[&>td]:bg-paper"
             >
-              <Td>
-                <span className="flex items-center gap-2.5">
-                  <AccountMark size={26} />
+              <PickCell
+                on={picked.has(a.domain)}
+                label={`Pick ${a.name}`}
+                onChange={() => onPick(a.domain)}
+              />
+              <Td className="py-2 whitespace-normal">
+                <span className="flex min-w-[180px] items-center gap-2.5">
+                  <AccountMark size={24} />
                   <span className="flex min-w-0 flex-col">
-                    <span className="font-medium text-ink">{a.name}</span>
+                    <span className="font-medium break-words text-ink">
+                      {a.name}
+                    </span>
                     <span className="text-[12px] text-muted">{a.domain}</span>
                   </span>
                 </span>
@@ -1082,33 +1377,43 @@ function AccountsTable({
               <Td>
                 <StageBadge stage={a.stage} />
               </Td>
-              <Td>
+              <Td className="whitespace-normal">
                 <People a={a} />
               </Td>
               <Td>
                 <span
-                  className="flex flex-wrap items-center gap-1.5"
+                  className="flex flex-wrap items-center gap-1"
                   title={`${a.touches.length} touches`}
                 >
                   {a.touches.slice(-8).map((t) => (
                     <span
                       key={t.id}
-                      className="flex size-6 items-center justify-center rounded-full bg-paper"
+                      className="flex size-[22px] items-center justify-center rounded-full bg-paper-deep text-body"
                       title={touchText(t)}
                     >
-                      <TouchIcon t={t} size={13} />
+                      <TouchIcon t={t} size={12} />
                     </span>
                   ))}
                   {a.touches.length > 8 ? (
-                    <span className="text-[12px] text-muted tabular-nums">
+                    <span className="pl-0.5 text-[12px] text-faint tabular-nums">
                       +{a.touches.length - 8}
                     </span>
                   ) : null}
                 </span>
               </Td>
-              <Td className="text-right text-[12.5px] whitespace-nowrap text-muted">
+              <Td className="text-right whitespace-nowrap text-muted">
                 {timeAgo(new Date(a.lastSeen).toISOString())}
               </Td>
+              <MenuCell
+                label={`${a.name} options`}
+                items={[
+                  { label: "Open", run: () => onOpen(a.domain) },
+                  { label: "Add to workflow", run: onWorkflow },
+                  a.people.length
+                    ? { label: "Open in Audiences", run: onAudiences }
+                    : null,
+                ]}
+              />
             </tr>
           ))}
         </tbody>
@@ -1143,11 +1448,13 @@ function TouchSource({ t, now }: { t: Touch | null; now: number }) {
 function AccountSheet({
   a,
   onClose,
-  navigate,
+  onWorkflow,
+  onAudiences,
 }: {
   a: Account;
   onClose: () => void;
-  navigate: ViewProps["navigate"];
+  onWorkflow: () => void;
+  onAudiences: () => void;
 }) {
   const now = a.lastSeen;
   const [tab, setTab] = useState<AccountTab>("overview");
@@ -1161,140 +1468,130 @@ function AccountSheet({
   return (
     <Sheet
       title={a.name}
-      wide
+      width={680}
       onClose={onClose}
       head={
-        <span className="flex min-w-0 items-center gap-3">
-          <AccountMark size={36} />
-          <span className="flex min-w-0 flex-col">
-            <span className="text-[14px] font-medium text-ink">{a.name}</span>
-            <span className="flex flex-wrap gap-x-3 text-[12.5px] text-muted">
-              <span>{a.domain}</span>
-              <span>{`${a.city}, ${a.country}`}</span>
-            </span>
-          </span>
-        </span>
+        <SheetHead
+          mark={<AccountMark size={28} />}
+          name={a.name}
+          badge={<StageBadge stage={a.stage} />}
+          sub={`${a.domain} · ${a.city}, ${a.country}`}
+        />
       }
-      footer={
-        <div className="flex flex-wrap justify-end gap-2">
+      actions={
+        <>
           {a.people.length ? (
             <Button
+              size="sm"
               variant="ghost"
-              icon={<Users size={14} />}
-              onClick={() => navigate("emails", "audiences")}
+              icon={<Users size={13} />}
+              onClick={onAudiences}
             >
               Open in Audiences
             </Button>
           ) : null}
-          <Button onClick={() => navigate("emails", "automations")}>
+          <Button size="sm" onClick={onWorkflow}>
             Add to workflow
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="sticky top-0 z-10 bg-card">
-        <Tabs<AccountTab>
-          dense
-          value={tab}
-          onChange={setTab}
-          tabs={[
-            {
-              value: "overview",
-              label: "Overview",
-              icon: <Building size={13} />,
-            },
-            { value: "score", label: "Score", icon: <Gauge size={13} /> },
-            {
-              value: "journey",
-              label: "Journey",
-              icon: <Signpost size={13} />,
-              count: a.touches.length,
-            },
-            {
-              value: "people",
-              label: "People",
-              icon: <Users size={13} />,
-              count: a.people.length,
-            },
-          ]}
-        />
-      </div>
-      <div className="px-5 py-5">
-        {tab === "overview" ? (
-          <dl className="flex flex-col">
-            <Prop icon={<Gauge size={15} />} label="Score">
-              <span className="flex flex-wrap items-center gap-2.5">
-                <span className="font-medium tabular-nums">{a.score}</span>
-                <Meter score={a.score} width={96} />
-                <Trend a={a} />
-              </span>
-            </Prop>
-            <Prop icon={<Flag size={15} />} label="Stage">
-              <StageBadge stage={a.stage} />
-            </Prop>
-            <Prop icon={<Users size={15} />} label="People">
-              {a.people.length ? (
-                <span className="flex flex-col gap-1.5 py-1.5">
-                  {a.people.map((p) => (
-                    <span key={p.name} className="flex items-center gap-2">
-                      <Avatar label={p.name} size={20} />
-                      <span>{p.name}</span>
-                      {p.title ? (
-                        <span className="text-muted">{p.title}</span>
-                      ) : null}
-                    </span>
-                  ))}
-                </span>
-              ) : (
-                <span className="text-muted">No names yet</span>
-              )}
-            </Prop>
-            <Prop icon={<FileText size={15} />} label="Visits">
-              {a.visits}
-              {a.unnamed ? (
-                <span className="text-muted">
-                  {a.unnamed === a.visits
-                    ? ", all unnamed"
-                    : `, ${a.unnamed} unnamed`}
-                </span>
-              ) : null}
-            </Prop>
-            <Prop icon={<Signpost size={15} />} label="First touch">
-              <TouchSource t={a.firstTouch} now={now} />
-            </Prop>
-            <Prop icon={<FormIcon size={15} />} label="Lead from">
-              <TouchSource t={a.leadFrom} now={now} />
-            </Prop>
-            <Prop icon={<ArrowUpRight size={15} />} label="Channels">
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                {channels.map((t) => (
-                  <span key={t.id} className="inline-flex items-center gap-1.5">
-                    <TouchIcon t={t} size={13} />
-                    {sourceLabel(t)}
+      <Tabs<AccountTab>
+        dense
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          {
+            value: "overview",
+            label: "Overview",
+            icon: <ListIcon size={13} />,
+          },
+          { value: "score", label: "Score", icon: <Gauge size={13} /> },
+          {
+            value: "journey",
+            label: "Journey",
+            icon: <Signpost size={13} />,
+            count: a.touches.length,
+          },
+          {
+            value: "people",
+            label: "People",
+            icon: <Users size={13} />,
+            count: a.people.length,
+          },
+        ]}
+      />
+      {tab === "overview" ? (
+        <dl className="flex flex-col p-4">
+          <Prop icon={<Gauge size={15} />} label="Score">
+            <span className="flex flex-wrap items-center gap-2.5">
+              <span className="font-medium tabular-nums">{a.score}</span>
+              <Meter score={a.score} width={96} />
+              <Trend a={a} />
+            </span>
+          </Prop>
+          <Prop icon={<Flag size={15} />} label="Stage">
+            <StageBadge stage={a.stage} />
+          </Prop>
+          <Prop icon={<Users size={15} />} label="People">
+            {a.people.length ? (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-1">
+                {a.people.map((p) => (
+                  <span key={p.name} className="inline-flex items-center gap-2">
+                    <Avatar label={p.name} size={20} />
+                    {p.name}
                   </span>
                 ))}
               </span>
-            </Prop>
-            <Prop icon={<Clock size={15} />} label="Last seen">
-              {timeAgo(new Date(a.lastSeen).toISOString())}
-            </Prop>
-          </dl>
-        ) : tab === "score" ? (
-          <Why a={a} />
-        ) : tab === "journey" ? (
-          <Journey a={a} />
-        ) : (
-          <PeopleTable a={a} />
-        )}
-      </div>
+            ) : (
+              <span className="text-faint">No names yet</span>
+            )}
+          </Prop>
+          <Prop icon={<Eye size={15} />} label="Visits">
+            {a.visits}
+            {a.unnamed ? (
+              <span className="text-muted">
+                {a.unnamed === a.visits
+                  ? ", all unnamed"
+                  : `, ${a.unnamed} unnamed`}
+              </span>
+            ) : null}
+          </Prop>
+          <Prop icon={<Signpost size={15} />} label="First touch">
+            <TouchSource t={a.firstTouch} now={now} />
+          </Prop>
+          <Prop icon={<FormIcon size={15} />} label="Lead from">
+            <TouchSource t={a.leadFrom} now={now} />
+          </Prop>
+          <Prop icon={<ArrowUpRight size={15} />} label="Channels">
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {channels.map((t) => (
+                <span key={t.id} className="inline-flex items-center gap-1.5">
+                  <TouchIcon t={t} size={13} />
+                  {sourceLabel(t)}
+                </span>
+              ))}
+            </span>
+          </Prop>
+          <Prop icon={<Clock size={15} />} label="Last seen">
+            {timeAgo(new Date(a.lastSeen).toISOString())}
+          </Prop>
+        </dl>
+      ) : tab === "score" ? (
+        <Why a={a} />
+      ) : tab === "journey" ? (
+        <Journey a={a} />
+      ) : (
+        <PeopleTable a={a} />
+      )}
     </Sheet>
   );
 }
 
 type AccountTab = "overview" | "score" | "journey" | "people";
 
-/** A table inside a sheet: the app's Th and Td on a raised card. */
-function SheetTable({
+/** A table flush with the panel's edges, the way the app's lists sit on their page. */
+function FlushTable({
   head,
   children,
 }: {
@@ -1302,7 +1599,7 @@ function SheetTable({
   children: React.ReactNode;
 }) {
   return (
-    <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
+    <div className="overflow-x-auto">
       <table className="w-full border-collapse">
         <thead>
           <tr>{head}</tr>
@@ -1317,9 +1614,9 @@ function SheetTable({
 function Why({ a }: { a: Account }) {
   const top = a.reasons[0]?.points ?? 1;
   if (!a.reasons.length)
-    return <p className="text-[13px] text-muted">Nothing counts yet</p>;
+    return <p className="p-4 text-[13px] text-faint">Nothing counts yet</p>;
   return (
-    <SheetTable
+    <FlushTable
       head={
         <>
           <Th>Reason</Th>
@@ -1351,7 +1648,7 @@ function Why({ a }: { a: Account }) {
           {a.score}
         </Td>
       </tr>
-    </SheetTable>
+    </FlushTable>
   );
 }
 
@@ -1372,7 +1669,7 @@ function Journey({ a }: { a: Account }) {
     return ax - ay || (x.kind === "milestone" ? 1 : -1);
   });
   return (
-    <SheetTable
+    <FlushTable
       head={
         <>
           <Th>When</Th>
@@ -1437,16 +1734,16 @@ function Journey({ a }: { a: Account }) {
           </tr>
         ),
       )}
-    </SheetTable>
+    </FlushTable>
   );
 }
 
 /** The people at the account who gave their name, and what each did. */
 function PeopleTable({ a }: { a: Account }) {
   if (!a.people.length)
-    return <p className="text-[13px] text-muted">No names yet</p>;
+    return <p className="p-4 text-[13px] text-faint">No names yet</p>;
   return (
-    <SheetTable
+    <FlushTable
       head={
         <>
           <Th>Name</Th>
@@ -1483,6 +1780,6 @@ function PeopleTable({ a }: { a: Account }) {
           </tr>
         );
       })}
-    </SheetTable>
+    </FlushTable>
   );
 }
