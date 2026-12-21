@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Visit } from "../src/lib/visitors/feed.ts";
-import { NAME_COUNT, funnyName } from "../src/lib/visitors/names.ts";
+import { NAME_COUNT, funnyFace, funnyName } from "../src/lib/visitors/names.ts";
 import {
   cameFrom,
   countryName,
@@ -86,6 +86,13 @@ test("a visitor nobody knows gets two silly words, the same ones every time", ()
   );
   assert.ok(names.size > 440, `${names.size} different names in 500`);
   assert.equal(NAME_COUNT, 64 * 64);
+  // The face is the thing the name names, and it's the same every time too.
+  assert.equal(funnyFace("v1"), funnyFace("v1"));
+  assert.ok(/\p{Extended_Pictographic}/u.test(funnyFace("v1")));
+  const faces = new Set(
+    Array.from({ length: 500 }, (_, i) => funnyFace(`visit-${i}`)),
+  );
+  assert.ok(faces.size > 50, `${faces.size} faces`);
 });
 
 test("other visits are the same company or the same person, newest first, never itself", () => {

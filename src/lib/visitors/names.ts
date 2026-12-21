@@ -1,5 +1,6 @@
-// A name for a visitor nobody knows yet (the Visitors page): two random words, like "Electric Potato", picked from the
-// visit's id so the same visit keeps its name on every screen and every load. Words are kind and silly, never about
+// A name and a face for a visitor nobody knows yet (the Visitors page): two random words, like "Electric Potato", and
+// the second word's emoji as their picture, picked from the visit's id so the same visit keeps both on every screen and
+// every load. Words are kind and silly, never about
 // how someone looks, where they're from or who they are. Pure, so the tests cover it.
 
 const FIRST = [
@@ -69,71 +70,72 @@ const FIRST = [
   "Golden",
 ] as const;
 
+/** The second word and its face: each name's picture is the thing it names. */
 const SECOND = [
-  "Potato",
-  "Banana",
-  "Bagel",
-  "Pickle",
-  "Waffle",
-  "Noodle",
-  "Muffin",
-  "Taco",
-  "Pretzel",
-  "Dumpling",
-  "Avocado",
-  "Biscuit",
-  "Burrito",
-  "Cupcake",
-  "Donut",
-  "Falafel",
-  "Mango",
-  "Nacho",
-  "Pancake",
-  "Pumpkin",
-  "Radish",
-  "Sprout",
-  "Turnip",
-  "Walrus",
-  "Penguin",
-  "Otter",
-  "Llama",
-  "Panda",
-  "Koala",
-  "Badger",
-  "Narwhal",
-  "Hedgehog",
-  "Platypus",
-  "Raccoon",
-  "Squid",
-  "Toucan",
-  "Yak",
-  "Moose",
-  "Puffin",
-  "Gecko",
-  "Lobster",
-  "Pelican",
-  "Wombat",
-  "Ferret",
-  "Teapot",
-  "Kettle",
-  "Rocket",
-  "Comet",
-  "Cactus",
-  "Acorn",
-  "Meatball",
-  "Croissant",
-  "Dino",
-  "Goose",
-  "Jellybean",
-  "Marshmallow",
-  "Nugget",
-  "Pebble",
-  "Pigeon",
-  "Popcorn",
-  "Sock",
-  "Teacup",
-  "Tortilla",
-  "Zucchini",
+  ["Potato", "🥔"],
+  ["Banana", "🍌"],
+  ["Bagel", "🥯"],
+  ["Pickle", "🥒"],
+  ["Waffle", "🧇"],
+  ["Noodle", "🍜"],
+  ["Cookie", "🍪"],
+  ["Taco", "🌮"],
+  ["Pretzel", "🥨"],
+  ["Dumpling", "🥟"],
+  ["Avocado", "🥑"],
+  ["Burrito", "🌯"],
+  ["Cupcake", "🧁"],
+  ["Donut", "🍩"],
+  ["Falafel", "🧆"],
+  ["Mango", "🥭"],
+  ["Pancake", "🥞"],
+  ["Pumpkin", "🎃"],
+  ["Carrot", "🥕"],
+  ["Broccoli", "🥦"],
+  ["Seal", "🦭"],
+  ["Penguin", "🐧"],
+  ["Otter", "🦦"],
+  ["Llama", "🦙"],
+  ["Panda", "🐼"],
+  ["Koala", "🐨"],
+  ["Badger", "🦡"],
+  ["Hedgehog", "🦔"],
+  ["Raccoon", "🦝"],
+  ["Squid", "🦑"],
+  ["Parrot", "🦜"],
+  ["Bison", "🦬"],
+  ["Flamingo", "🦩"],
+  ["Gecko", "🦎"],
+  ["Lobster", "🦞"],
+  ["Swan", "🦢"],
+  ["Sloth", "🦥"],
+  ["Teapot", "🫖"],
+  ["Rocket", "🚀"],
+  ["Comet", "☄️"],
+  ["Cactus", "🌵"],
+  ["Acorn", "🌰"],
+  ["Croissant", "🥐"],
+  ["Dino", "🦕"],
+  ["Duck", "🦆"],
+  ["Popcorn", "🍿"],
+  ["Sock", "🧦"],
+  ["Teacup", "🍵"],
+  ["Pizza", "🍕"],
+  ["Cheese", "🧀"],
+  ["Pineapple", "🍍"],
+  ["Coconut", "🥥"],
+  ["Kiwi", "🥝"],
+  ["Cherry", "🍒"],
+  ["Lemon", "🍋"],
+  ["Melon", "🍉"],
+  ["Mushroom", "🍄"],
+  ["Octopus", "🐙"],
+  ["Turtle", "🐢"],
+  ["Frog", "🐸"],
+  ["Snail", "🐌"],
+  ["Owl", "🦉"],
+  ["Fox", "🦊"],
+  ["Hamster", "🐹"],
 ] as const;
 
 /** FNV-1a, so the same id always gives the same words. */
@@ -151,8 +153,13 @@ export function funnyName(id: string): string {
   const h = hash(id);
   // The two words come from different bits, so names don't move together.
   const a = FIRST[h % FIRST.length]!;
-  const b = SECOND[Math.floor(h / FIRST.length) % SECOND.length]!;
+  const b = SECOND[Math.floor(h / FIRST.length) % SECOND.length]![0];
   return `${a} ${b}`;
+}
+
+/** The picture for a visit's name: the second word's emoji (a Spicy Sock is a sock). */
+export function funnyFace(id: string): string {
+  return SECOND[Math.floor(hash(id) / FIRST.length) % SECOND.length]![1];
 }
 
 /** How many names there are: 64 × 64. */

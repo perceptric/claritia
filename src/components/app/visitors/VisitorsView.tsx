@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Visit } from "@/lib/visitors/feed";
-import { funnyName } from "@/lib/visitors/names";
+import { funnyFace, funnyName } from "@/lib/visitors/names";
 import {
   cameFrom,
   countryName,
@@ -146,10 +146,19 @@ const sourceWords = (v: Visit) => {
 const firstPage = (v: Visit) =>
   [...v.pages].sort((a, b) => a.at - b.at)[0]?.path ?? "/";
 
-/** A person's initials, a company's building, and an unknown visitor's silly name as initials. */
+/** A person's initials, a company's building, and an unknown visitor's face: the emoji of their silly name. */
 function VisitorMark({ v, size }: { v: Visit; size: number }) {
   if (v.contact) return <Avatar label={v.contact.name} size={size} />;
-  if (!v.company) return <Avatar label={funnyName(v.id)} size={size} />;
+  if (!v.company)
+    return (
+      <span
+        aria-hidden="true"
+        className="flex shrink-0 items-center justify-center rounded-full bg-paper-deep leading-none select-none"
+        style={{ width: size, height: size, fontSize: Math.round(size * 0.58) }}
+      >
+        {funnyFace(v.id)}
+      </span>
+    );
   return (
     <span
       aria-hidden="true"
