@@ -1467,7 +1467,7 @@ function PublishSheet({
                   <IconButton
                     label={`Disconnect ${CMS_NAME[s.kind]}`}
                     onClick={() => void disconnect(s.kind)}
-                    className="absolute top-1/2 right-10 hidden -translate-y-1/2 group-hover/site:flex"
+                    className="absolute top-1/2 right-3 hidden -translate-y-1/2 group-hover/site:flex"
                   >
                     <Trash size={13} />
                   </IconButton>
