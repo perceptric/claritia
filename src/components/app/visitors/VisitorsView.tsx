@@ -7,6 +7,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Visit } from "@/lib/visitors/feed";
 import {
+  cameFrom,
+  relatedVisits,
+  signalsOf,
+  storyOf,
+  type Signal,
+} from "@/lib/visitors/story";
+import {
   PLATFORMS,
   ROUTES,
   doneText,
@@ -1661,6 +1668,8 @@ function Feed({
         <VisitSheet
           key={rowKey(open)}
           v={open}
+          visits={visits}
+          onOpen={setOpenId}
           account={accounts.find((a) => a.domain === open.company?.domain)}
           onAccount={(d) => {
             setOpenId(null);
@@ -1934,23 +1943,31 @@ function SheetHead({
 
 function VisitSheet({
   v,
+  visits,
   account,
+  onOpen,
   onAccount,
   onClose,
   onWorkflow,
   onAudiences,
 }: {
   v: Visit;
+  visits: Visit[];
   account?: Account;
+  onOpen: (id: string) => void;
   onAccount: (domain: string) => void;
   onClose: () => void;
   onWorkflow: () => void;
   onAudiences: () => void;
 }) {
+  const related = relatedVisits(v, visits);
+  const signals = signalsOf(v, related);
+  const now = visits.reduce((m, x) => Math.max(m, x.last), v.last);
+  const people = account?.people.filter((p) => p.email !== v.contact?.email) ?? [];
   return (
     <Sheet
       title={nameOf(v)}
-      width={640}
+      width={680}
       onClose={onClose}
       head={
         <SheetHead
@@ -1983,14 +2000,69 @@ function VisitSheet({
         </>
       }
     >
-      <div className="flex flex-col gap-10 px-7 pt-6 pb-12">
-        <section aria-label="About">
+      <div className="flex flex-col gap-11 px-8 pt-7 pb-14">
+        <section aria-label="Summary" className="rounded-xl bg-paper px-6 py-6">
+          <div className="flex min-w-0 items-center gap-3.5">
+            {v.company ? (
+              <CompanyLogo domain={v.company.domain} name={v.company.name} size={40} />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-card text-faint shadow-chip"
+              >
+                <MapPin size={18} />
+              </span>
+            )}
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-[16px] font-semibold tracking-[-0.01em] break-words text-ink">
+                {v.company?.name ?? "Company not known"}
+              </span>
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
+                {v.company ? (
+                  <a
+                    href={`https://${v.company.domain}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 rounded-sm [overflow-wrap:anywhere] hover:text-ink focus-visible:shadow-focus"
+                  >
+                    {v.company.domain}
+                    <ArrowUpRight size={12} />
+                  </a>
+                ) : null}
+                {placeOf(v) ? (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin size={12} />
+                    {placeOf(v)}
+                  </span>
+                ) : null}
+              </span>
+            </div>
+          </div>
+          <p className="mt-5 text-[14.5px] leading-6 break-words text-ink">
+            {storyOf(v)}
+          </p>
+          {signals.length ? (
+            <ul className="mt-5 flex flex-wrap gap-2">
+              {signals.map((x) => (
+                <li
+                  key={x.label}
+                  className={`inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[12.5px] ${
+                    x.kind === "form"
+                      ? "bg-brand text-on-brand"
+                      : "bg-card text-ink shadow-chip"
+                  }`}
+                >
+                  <SignalIcon kind={x.kind} />
+                  {x.label}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+
+        <section aria-labelledby="visit-about">
+          <SectionTitle id="visit-about">About</SectionTitle>
           <dl className="flex flex-col gap-0.5">
-            {v.company || !v.contact ? (
-              <Prop icon={<Building size={15} />} label="Company">
-                {v.company?.name ?? <span className="text-muted">Unknown</span>}
-              </Prop>
-            ) : null}
             {v.contact?.title ? (
               <Prop icon={<User size={15} />} label="Title">
                 {v.contact.title}
@@ -2001,52 +2073,173 @@ function VisitSheet({
                 <span className="[overflow-wrap:anywhere]">{v.contact.email}</span>
               </Prop>
             ) : null}
-            {account ? (
-              <Prop icon={<Gauge size={15} />} label="Account score">
-                <button
-                  type="button"
-                  onClick={() => onAccount(account.domain)}
-                  className="inline-flex flex-wrap items-center gap-2 rounded-sm text-left focus-visible:shadow-focus"
-                >
-                  <span className="font-medium tabular-nums">
-                    {account.score}
-                  </span>
-                  <StageBadge stage={account.stage} />
-                  <span className="inline-flex items-center gap-0.5 text-muted hover:text-ink">
-                    Open account
-                    <ChevronRight size={13} />
-                  </span>
-                </button>
-              </Prop>
-            ) : null}
-            <Prop icon={<MapPin size={15} />} label="Location">
-              {placeOf(v) || <span className="text-muted">Unknown</span>}
-            </Prop>
             <Prop icon={<SourceIcon v={v} size={15} />} label="Source">
               {v.referrer && v.referrer !== v.source
                 ? `${v.source}, ${v.referrer}`
                 : v.source}
             </Prop>
+            <Prop icon={<Globe size={15} />} label="Site">
+              {v.site}
+            </Prop>
             <Prop icon={<Clock size={15} />} label="Visited">
-              {clock(v.at)}
+              {`${dayLabel(v.at, now)}, ${clock(v.at)}`}
             </Prop>
             <Prop icon={<Hourglass size={15} />} label="Active time">
               {activeTime(v.active)}
             </Prop>
           </dl>
         </section>
+
         <section aria-labelledby="visit-pages">
-          <h3
-            id="visit-pages"
-            className="mb-4 flex items-center gap-2 text-[12.5px] font-medium text-muted"
-          >
+          <SectionTitle id="visit-pages" count={v.pages.length}>
             Pages
-            <span className="text-faint tabular-nums">{v.pages.length}</span>
-          </h3>
+          </SectionTitle>
           <PageTrail v={v} />
         </section>
+
+        {account ? (
+          <section aria-labelledby="visit-account">
+            <SectionTitle id="visit-account">{account.name} on your site</SectionTitle>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="text-[26px] leading-none font-semibold tracking-[-0.02em] text-ink tabular-nums">
+                {account.score}
+              </span>
+              <Meter score={account.score} width={120} />
+              <StageBadge stage={account.stage} />
+              <Trend a={account} />
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<ChevronRight size={13} />}
+                onClick={() => onAccount(account.domain)}
+              >
+                Open account
+              </Button>
+            </div>
+            {account.reasons.length ? (
+              <ul className="mt-5 flex flex-col">
+                {account.reasons.slice(0, 4).map((r) => (
+                  <li
+                    key={r.rule}
+                    className="flex min-h-10 items-center justify-between gap-4 border-b border-line-light text-[13px] last:border-0"
+                  >
+                    <span className="min-w-0 break-words text-ink">
+                      {r.label}
+                      {r.count > 1 ? (
+                        <span className="ml-2 text-faint tabular-nums">{`${r.count} times`}</span>
+                      ) : null}
+                    </span>
+                    <span className="font-medium text-ink tabular-nums">+{r.points}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {people.length ? (
+              <div className="mt-7">
+                <h4 className="mb-3 text-[12.5px] text-muted">Others from {account.name}</h4>
+                <ul className="flex flex-col gap-3">
+                  {people.map((p) => (
+                    <li key={p.email || p.name} className="flex min-w-0 items-center gap-3">
+                      <Avatar label={p.name} size={28} />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="text-[13px] font-medium break-words text-ink">{p.name}</span>
+                        <span className="text-[12.5px] [overflow-wrap:anywhere] text-muted">
+                          {[p.title, p.email].filter(Boolean).join(", ")}
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+          </section>
+        ) : null}
+
+        {related.length ? (
+          <section aria-labelledby="visit-earlier">
+            <SectionTitle id="visit-earlier" count={related.length}>
+              {v.company ? `Other visits from ${v.company.name}` : "Other visits"}
+            </SectionTitle>
+            <ul className="flex flex-col">
+              {related.map((x) => (
+                <li key={x.id} className="border-b border-line-light last:border-0">
+                  <button
+                    type="button"
+                    onClick={() => onOpen(x.id)}
+                    className="grid w-full grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-4 rounded-sm py-3 text-left hover:bg-paper focus-visible:shadow-focus"
+                  >
+                    <SourceIcon v={x} size={15} />
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="text-[13px] break-words text-ink">
+                        {x.contact?.name ?? "Someone"}
+                        <span className="ml-1.5 text-muted">{cameFrom(x) && x.source !== "Direct" ? `from ${cameFrom(x)}` : "came directly"}</span>
+                      </span>
+                      <PagePath paths={x.pages.slice(0, 4).map((p) => p.path)} />
+                    </span>
+                    <span className="flex flex-col items-end gap-1 text-[12.5px] text-muted tabular-nums">
+                      <span>{dayLabel(x.at, now)}</span>
+                      <span className="text-faint">{activeTime(x.active)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </Sheet>
+  );
+}
+
+function SectionTitle({
+  id,
+  count,
+  children,
+}: {
+  id: string;
+  count?: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <h3
+      id={id}
+      className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px] font-medium text-muted"
+    >
+      {children}
+      {count !== undefined ? (
+        <span className="text-faint tabular-nums">{count}</span>
+      ) : null}
+    </h3>
+  );
+}
+
+function SignalIcon({ kind }: { kind: Signal["kind"] }) {
+  if (kind === "form") return <FormIcon size={12} />;
+  if (kind === "intent") return <Target size={12} />;
+  if (kind === "back") return <Refresh size={12} />;
+  if (kind === "ai") return <Sparkle size={12} className="text-violet" />;
+  return <Hourglass size={12} />;
+}
+
+/** A company's own icon, from its domain; its first letter when there's none. */
+function CompanyLogo({ domain, name, size }: { domain: string; name: string; size: number }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <AccountMark size={size} name={name} />;
+  return (
+    <span
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-card shadow-chip"
+      style={{ width: size, height: size }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`}
+        alt=""
+        width={Math.round(size * 0.6)}
+        height={Math.round(size * 0.6)}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+      />
+    </span>
   );
 }
 
