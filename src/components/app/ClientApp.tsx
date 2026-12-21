@@ -5,7 +5,18 @@ import type { Session } from "@supabase/supabase-js";
 import dynamic from "next/dynamic";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabase, type SupaConfig } from "@/lib/supa";
-import { activeItem, emailsPage, hueOf, NAV, campaignsPage, socialPage, pagesPage, resolveRoute, START, START_PATH } from "@/lib/nav";
+import {
+  activeItem,
+  emailsPage,
+  hueOf,
+  NAV,
+  campaignsPage,
+  socialPage,
+  pagesPage,
+  resolveRoute,
+  START,
+  START_PATH,
+} from "@/lib/nav";
 import { LogOut, Moon, Sun } from "../Icons";
 import { Logo } from "../Logo";
 import { AuthScreen, isAuthPath, takeNext } from "./AuthScreen";
@@ -14,12 +25,30 @@ import { ClaimForm } from "./ClaimForm";
 import { AiMark } from "./Ai";
 import { CommandBar, type Command } from "./CommandBar";
 import { DialogHost } from "./Dialogs";
-import { cache, ErrorBoundary, ErrorNote, errorText, Loading, mayLeave, must, type Role, type Route, type ViewProps, type Workspace } from "./ui";
+import {
+  cache,
+  ErrorBoundary,
+  ErrorNote,
+  errorText,
+  Loading,
+  mayLeave,
+  must,
+  type Role,
+  type Route,
+  type ViewProps,
+  type Workspace,
+} from "./ui";
 import { ToastHost } from "./Toaster";
-import { NAV_ICONS, Sidebar, type CreateItem, type WorkspaceChoice } from "./Sidebar";
+import {
+  NAV_ICONS,
+  Sidebar,
+  type CreateItem,
+  type WorkspaceChoice,
+} from "./Sidebar";
 import { AlertBell } from "./AlertBell";
 import { GetStarted } from "./GetStarted";
 import { PageLookProvider } from "./Hue";
+import { dockHere } from "@/lib/agent/chats";
 import { AgentBar, ASK_TIA_EVENT } from "./AgentBar";
 import { readSetup, Welcome } from "./Welcome";
 import { setupStep, type SetupStep } from "@/lib/setup";
@@ -30,18 +59,22 @@ import { isUuid } from "@/lib/uuid";
 // Each section loads its own code when first opened (or when its sidebar item is hovered), so the app starts small.
 const LOADERS = {
   chat: () => import("./ChatView").then((m) => m.ChatView),
-  campaigns: () => import("./campaigns/CampaignsView").then((m) => m.CampaignsView),
+  campaigns: () =>
+    import("./campaigns/CampaignsView").then((m) => m.CampaignsView),
   social: () => import("./social/SocialView").then((m) => m.SocialView),
   pages: () => import("./pages/PagesView").then((m) => m.PagesView),
   blog: () => import("./blog/BlogView").then((m) => m.BlogView),
   ads: () => import("./ads/AdsView").then((m) => m.AdsView),
   visitors: () => import("./visitors/VisitorsView").then((m) => m.VisitorsView),
   apps: () => import("./views/AppsView").then((m) => m.AppsView),
-  workflows: () => import("./workflows/WorkflowsView").then((m) => m.WorkflowsView),
+  workflows: () =>
+    import("./workflows/WorkflowsView").then((m) => m.WorkflowsView),
   emails: () => import("./emails/EmailsView").then((m) => m.EmailsView),
   forms: () => import("./forms/FormsView").then((m) => m.FormsView),
   settings: () => import("./views/SettingsView").then((m) => m.SettingsView),
-} satisfies Partial<Record<Route, () => Promise<React.ComponentType<ViewProps>>>>;
+} satisfies Partial<
+  Record<Route, () => Promise<React.ComponentType<ViewProps>>>
+>;
 type ViewRoute = keyof typeof LOADERS;
 
 const loading = () => <Loading />;
@@ -59,11 +92,16 @@ const VIEWS: Record<ViewRoute, React.ComponentType<ViewProps>> = {
   settings: dynamic(LOADERS.settings, { ssr: false, loading }),
   apps: dynamic(LOADERS.apps, { ssr: false, loading }),
 };
-const viewOf = (r: Route): ViewRoute => (r in LOADERS ? (r as ViewRoute) : "settings");
-const preloadView = (r: Route) => void LOADERS[viewOf(r)]().catch(() => undefined);
+const viewOf = (r: Route): ViewRoute =>
+  r in LOADERS ? (r as ViewRoute) : "settings";
+const preloadView = (r: Route) =>
+  void LOADERS[viewOf(r)]().catch(() => undefined);
 
 /** The open section. Memoized, so the command bar and the sidebar counts don't redraw it. */
-const OpenView = memo(function OpenView({ route, ...props }: ViewProps & { route: Route }) {
+const OpenView = memo(function OpenView({
+  route,
+  ...props
+}: ViewProps & { route: Route }) {
   const View = VIEWS[viewOf(route)];
   return <View {...props} />;
 });
@@ -71,25 +109,31 @@ const OpenView = memo(function OpenView({ route, ...props }: ViewProps & { route
 const GROUP_LABEL = { top: "Go to", main: "Go to", settings: "App" } as const;
 
 type Loc = { route: Route; id: string };
-const WITH_ID = new Set<Route>(["forms", "workflows", "pages", "blog"]);
+const WITH_ID = new Set<Route>(["forms", "workflows", "pages", "blog", "chat"]);
 
 const readLoc = (): Loc => {
   const [, first = "", ...parts] = window.location.pathname.split("/");
   const r = resolveRoute(first, parts.join("/"));
   const [a = ""] = r.id.split("/");
   // Settings pages: /settings/<page>.
-  if (r.route === "settings") return { route: r.route, id: /^[a-z_]{2,30}$/.test(a) ? a : "" };
-  if ((r.route === "forms" || r.route === "workflows") && a === "new") return { route: r.route, id: a };
+  if (r.route === "settings")
+    return { route: r.route, id: /^[a-z_]{2,30}$/.test(a) ? a : "" };
+  if ((r.route === "forms" || r.route === "workflows") && a === "new")
+    return { route: r.route, id: a };
   if (r.route === "forms" && a === "overview") return { route: r.route, id: a };
   // The template gallery: /forms/templates and /forms/templates/<template> (the website links there).
   if (r.route === "forms" && a === "templates") {
     const t = r.id.split("/")[1] ?? "";
-    return { route: r.route, id: /^[a-z0-9-]{3,80}$/.test(t) ? `templates/${t}` : "templates" };
+    return {
+      route: r.route,
+      id: /^[a-z0-9-]{3,80}$/.test(t) ? `templates/${t}` : "templates",
+    };
   }
   // Pages inside a route (src/lib/nav.ts).
   if (r.route === "emails") return { route: r.route, id: emailsPage(r.id).id };
   if (r.route === "pages") return { route: r.route, id: pagesPage(r.id).id };
-  if (r.route === "campaigns") return { route: r.route, id: campaignsPage(r.id).id };
+  if (r.route === "campaigns")
+    return { route: r.route, id: campaignsPage(r.id).id };
   if (r.route === "social") return { route: r.route, id: socialPage(r.id).id };
   return { route: r.route, id: WITH_ID.has(r.route) && isUuid(a) ? a : "" };
 };
@@ -125,7 +169,12 @@ type Theme = "light" | "dark";
 /** Light or dark, saved on this computer; the page sets it before the first paint. */
 function useTheme() {
   // The app shows a splash before anything themed, so reading the page here can't differ from the server's render.
-  const [theme, setTheme] = useState<Theme>(() => (typeof document !== "undefined" && document.documentElement.dataset.theme === "dark" ? "dark" : "light"));
+  const [theme, setTheme] = useState<Theme>(() =>
+    typeof document !== "undefined" &&
+    document.documentElement.dataset.theme === "dark"
+      ? "dark"
+      : "light",
+  );
   const flip = useCallback(() => {
     setTheme((t) => {
       const next: Theme = t === "dark" ? "light" : "dark";
@@ -139,7 +188,13 @@ function useTheme() {
   return { theme, flip };
 }
 
-export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaConfig; turnstileSiteKey?: string | null }) {
+export function ClientApp({
+  config,
+  turnstileSiteKey = null,
+}: {
+  config: SupaConfig;
+  turnstileSiteKey?: string | null;
+}) {
   const sb = useMemo(() => getSupabase(config), [config]);
   setCollabUrl(config.collab ?? null);
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -175,12 +230,19 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
   useEffect(() => {
     const sync = () => {
       // An app's sign-in keeps its own address (the approve screen reads it); so do the sign-in screens.
-      if (/^\/(oauth|claim)\//.test(window.location.pathname) || isAuthPath(window.location.pathname)) return;
+      if (
+        /^\/(oauth|claim)\//.test(window.location.pathname) ||
+        isAuthPath(window.location.pathname)
+      )
+        return;
       const l = readLoc();
       setLoc(l);
       // Old and unknown addresses show where they landed.
       const want = `/${l.route}${l.id ? `/${l.id}` : ""}`;
-      if (window.location.pathname !== want && !(l.route === "settings" && !l.id))
+      if (
+        window.location.pathname !== want &&
+        !(l.route === "settings" && !l.id)
+      )
         window.history.replaceState(null, "", want + window.location.search);
     };
     sync();
@@ -207,25 +269,48 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
       let res = await sb.rpc("app_start", { p_ws: picked });
       // The database before 133: the old call, one workspace.
       if (isMissingFn(res.error)) res = await sb.rpc("app_start");
-      const r = must(res) as { workspace: Workspace & { named?: boolean }; role: Role; workspaces?: WorkspaceChoice[] };
+      const r = must(res) as {
+        workspace: Workspace & { named?: boolean };
+        role: Role;
+        workspaces?: WorkspaceChoice[];
+      };
       setWs(r.workspace);
       setRole(r.role);
-      setWorkspaces(r.workspaces ?? [{ id: r.workspace.id, name: r.workspace.name, role: r.role }]);
+      setWorkspaces(
+        r.workspaces ?? [
+          { id: r.workspace.id, name: r.workspace.name, role: r.role },
+        ],
+      );
       savePicked(r.workspace.id);
     })().catch((e) => setError(errorText(e)));
   }, [sb, userId, wsPick]);
   // A new workspace is named after the email: its owner gets the guided setup (Welcome.tsx, src/lib/setup.ts) once,
   // which names it. A step in progress comes back after the calendar's sign-in page.
   // Worked out while drawing, so the app never shows for a moment first; a step picked on the screen wins.
-  const [picked, setPicked] = useState<{ ws: string; step: SetupStep | null } | null>(null);
-  const setup = !ws ? null : picked?.ws === ws.id ? picked.step : setupStep({ named: ws.named, role, stored: readSetup(ws.id) });
-  const setSetup = useCallback((step: SetupStep | null) => {
-    if (ws) setPicked({ ws: ws.id, step });
-  }, [ws]);
-  const onNamed = useCallback((name: string) => {
-    setWs((w) => (w ? { ...w, name, named: true } : w));
-    setWorkspaces((list) => list.map((x) => (x.id === ws?.id ? { ...x, name } : x)));
-  }, [ws?.id]);
+  const [picked, setPicked] = useState<{
+    ws: string;
+    step: SetupStep | null;
+  } | null>(null);
+  const setup = !ws
+    ? null
+    : picked?.ws === ws.id
+      ? picked.step
+      : setupStep({ named: ws.named, role, stored: readSetup(ws.id) });
+  const setSetup = useCallback(
+    (step: SetupStep | null) => {
+      if (ws) setPicked({ ws: ws.id, step });
+    },
+    [ws],
+  );
+  const onNamed = useCallback(
+    (name: string) => {
+      setWs((w) => (w ? { ...w, name, named: true } : w));
+      setWorkspaces((list) =>
+        list.map((x) => (x.id === ws?.id ? { ...x, name } : x)),
+      );
+    },
+    [ws?.id],
+  );
 
   // Signing out empties the cache, so the next person starts clean.
   useEffect(() => {
@@ -243,14 +328,24 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
     const { route: r, id } = resolveRoute(to, toId);
     mayLeave().then((ok) => {
       if (!ok) return;
-      window.history.pushState(null, "", `/${r}${id ? `/${id}` : ""}${query ? `?${query}` : ""}`);
+      window.history.pushState(
+        null,
+        "",
+        `/${r}${id ? `/${id}` : ""}${query ? `?${query}` : ""}`,
+      );
       setLoc({ route: r, id });
     });
   }, []);
-  const onWorkspace = useCallback((patch: Partial<Workspace>) => {
-    setWs((w) => (w ? { ...w, ...patch } : w));
-    if (patch.name) setWorkspaces((list) => list.map((x) => (x.id === ws?.id ? { ...x, name: patch.name! } : x)));
-  }, [ws?.id]);
+  const onWorkspace = useCallback(
+    (patch: Partial<Workspace>) => {
+      setWs((w) => (w ? { ...w, ...patch } : w));
+      if (patch.name)
+        setWorkspaces((list) =>
+          list.map((x) => (x.id === ws?.id ? { ...x, name: patch.name! } : x)),
+        );
+    },
+    [ws?.id],
+  );
   // Another workspace: forget this one's screens and open Email › Campaigns there.
   const pickWorkspace = useCallback((id: string) => {
     mayLeave().then((ok) => {
@@ -265,7 +360,10 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
   }, []);
 
   if (session === undefined) return <Splash />;
-  if (!session) return <AuthScreen sb={sb} config={config} turnstileSiteKey={turnstileSiteKey} />;
+  if (!session)
+    return (
+      <AuthScreen sb={sb} config={config} turnstileSiteKey={turnstileSiteKey} />
+    );
   if (error && !ws)
     return (
       <main className="flex min-h-screen items-center justify-center px-4">
@@ -276,33 +374,98 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
       </main>
     );
   if (!ws) return <Splash />;
-  if (typeof window !== "undefined" && window.location.pathname === "/oauth/authorize") return <OAuthApprove session={session} ws={ws} />;
-  if (typeof window !== "undefined" && window.location.pathname.startsWith("/claim/")) return <ClaimForm session={session} pick={savePicked} />;
+  if (
+    typeof window !== "undefined" &&
+    window.location.pathname === "/oauth/authorize"
+  )
+    return <OAuthApprove session={session} ws={ws} />;
+  if (
+    typeof window !== "undefined" &&
+    window.location.pathname.startsWith("/claim/")
+  )
+    return <ClaimForm session={session} pick={savePicked} />;
 
-  const props: ViewProps = { sb, session, ws, role, navigate, id: loc.id, onWorkspace };
-  if (setup) return <Welcome sb={sb} session={session} ws={ws} navigate={navigate} step={setup} onStep={setSetup} onNamed={onNamed} />;
+  const props: ViewProps = {
+    sb,
+    session,
+    ws,
+    role,
+    navigate,
+    id: loc.id,
+    onWorkspace,
+  };
+  if (setup)
+    return (
+      <Welcome
+        sb={sb}
+        session={session}
+        ws={ws}
+        navigate={navigate}
+        step={setup}
+        onStep={setSetup}
+        onNamed={onNamed}
+      />
+    );
   const email = session.user.email ?? "";
 
   const create: CreateItem[] = [
     { group: "Forms", label: "Form", run: () => navigate("forms", "new") },
-    { group: "Emails", label: "Workflow", run: () => navigate("workflows", "new") },
+    {
+      group: "Emails",
+      label: "Workflow",
+      run: () => navigate("workflows", "new"),
+    },
   ];
 
   const commands: Command[] = [
-    ...NAV.map((n) => ({ id: n.key, label: n.label, group: GROUP_LABEL[n.group], icon: NAV_ICONS[n.key] ?? NAV_ICONS[n.route], run: () => navigate(n.route, n.page) })),
-    ...create.map((c) => ({ id: `create-${c.label}`, label: `New ${c.label.toLowerCase()}`, group: "Create", icon: NAV_ICONS.objects, run: c.run })),
-    { id: "ask-tia", label: "Ask Tia", group: "Tia", icon: <AiMark size={15} />, run: () => window.dispatchEvent(new Event(ASK_TIA_EVENT)) },
-    { id: "theme", label: theme === "dark" ? "Light mode" : "Dark mode", group: "Look", icon: theme === "dark" ? <Sun size={15} /> : <Moon size={15} />, run: flip },
-    { id: "out", label: "Sign out", group: "Account", icon: <LogOut size={15} />, run: () => void sb.auth.signOut() },
+    ...NAV.map((n) => ({
+      id: n.key,
+      label: n.label,
+      group: GROUP_LABEL[n.group],
+      icon: NAV_ICONS[n.key] ?? NAV_ICONS[n.route],
+      run: () => navigate(n.route, n.page),
+    })),
+    ...create.map((c) => ({
+      id: `create-${c.label}`,
+      label: `New ${c.label.toLowerCase()}`,
+      group: "Create",
+      icon: NAV_ICONS.objects,
+      run: c.run,
+    })),
+    {
+      id: "ask-tia",
+      label: "Ask Tia",
+      group: "Tia",
+      icon: <AiMark size={15} />,
+      run: () => window.dispatchEvent(new Event(ASK_TIA_EVENT)),
+    },
+    {
+      id: "theme",
+      label: theme === "dark" ? "Light mode" : "Dark mode",
+      group: "Look",
+      icon: theme === "dark" ? <Sun size={15} /> : <Moon size={15} />,
+      run: flip,
+    },
+    {
+      id: "out",
+      label: "Sign out",
+      group: "Account",
+      icon: <LogOut size={15} />,
+      run: () => void sb.auth.signOut(),
+    },
   ];
 
   // The open page's hue and icon (docs/brand.md, Color by section), shown beside its title.
   const lit = activeItem(route, loc.id ?? "");
-  const look = lit ? { hue: hueOf(lit), icon: NAV_ICONS[lit.key] ?? NAV_ICONS[lit.route] } : null;
+  const look = lit
+    ? { hue: hueOf(lit), icon: NAV_ICONS[lit.key] ?? NAV_ICONS[lit.route] }
+    : null;
   return (
     <div className="flex h-screen min-h-0 flex-col bg-shell md:flex-row">
       <DialogHost />
-      {searching ? <CommandBar onClose={() => setSearching(false)} commands={commands} /> : null}
+      {searching ? (
+        <CommandBar onClose={() => setSearching(false)} commands={commands} />
+      ) : null}
       {/* Side rail on wide screens, a top bar on phones */}
       <Sidebar
         route={route}
@@ -324,7 +487,10 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
         onPreload={preloadView}
         create={create}
       />
-      <main className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-card md:my-2 md:mr-2 md:rounded-xl md:shadow-rest">
+      <main
+        data-dock={dockHere(route, loc.id ?? "") ? "" : undefined}
+        className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-card md:my-2 md:mr-2 md:rounded-xl md:shadow-rest"
+      >
         {error ? (
           <div className="border-b border-line p-3">
             <ErrorNote message={error} />
@@ -336,7 +502,20 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
             <OpenView route={route} {...props} />
           </PageLookProvider>
         </ErrorBoundary>
-        <AgentBar session={session} ws={ws} route={route} id={loc.id ?? ""} title={NAV.find((n) => n.route === route && (n.page || "") === (loc.id ?? "").split("/")[0])?.label ?? ""} />
+        <AgentBar
+          session={session}
+          ws={ws}
+          navigate={navigate}
+          route={route}
+          id={loc.id ?? ""}
+          title={
+            NAV.find(
+              (n) =>
+                n.route === route &&
+                (n.page || "") === (loc.id ?? "").split("/")[0],
+            )?.label ?? ""
+          }
+        />
       </main>
       <ToastHost />
     </div>
@@ -345,5 +524,3 @@ export function ClientApp({ config, turnstileSiteKey = null }: { config: SupaCon
 
 const NO_COUNTS: Partial<Record<string, number>> = {};
 const NO_DOTS: Partial<Record<string, boolean>> = {};
-
-

@@ -3,7 +3,18 @@
 import { actionGlyph, plainText } from "./actionIcons";
 import { Drawing, type DrawingKind } from "./Drawing";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
-import { Component, createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Component,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { cache, type Snap } from "@/lib/queryCache";
 import { Throbber } from "./Throbber";
 import { HueTile, usePageLook } from "./Hue";
@@ -13,9 +24,25 @@ import type { Route } from "@/lib/nav";
 import { dbError, GENERIC, newRef, splitRef, UserError } from "@/lib/errors";
 export type { Route };
 export type Workspace = { id: string; name: string; features: string[] };
-export type Project = { id: string; name: string; workspace_id: string; created_at: string };
-export type Environment = { id: string; project_id: string; name: string; base_url: string; created_at: string };
-export type Secret = { id: string; environment_id: string; name: string; updated_at: string };
+export type Project = {
+  id: string;
+  name: string;
+  workspace_id: string;
+  created_at: string;
+};
+export type Environment = {
+  id: string;
+  project_id: string;
+  name: string;
+  base_url: string;
+  created_at: string;
+};
+export type Secret = {
+  id: string;
+  environment_id: string;
+  name: string;
+  updated_at: string;
+};
 export type Role = "owner" | "member";
 
 export type ViewProps = {
@@ -36,11 +63,13 @@ let leaveGuard: (() => Promise<boolean>) | null = null;
 export const setLeaveGuard = (fn: (() => Promise<boolean>) | null) => {
   leaveGuard = fn;
 };
-export const mayLeave = () => (leaveGuard ? leaveGuard() : Promise.resolve(true));
+export const mayLeave = () =>
+  leaveGuard ? leaveGuard() : Promise.resolve(true);
 
 /** The app's shared cache (src/lib/queryCache.ts): screens paint from it at once and fetch again in the background. */
 export { cache };
-export const invalidate = (name: string | ((key: string) => boolean)) => void cache.invalidate(name);
+export const invalidate = (name: string | ((key: string) => boolean)) =>
+  void cache.invalidate(name);
 
 export type Query<T> = {
   data: T | null;
@@ -54,11 +83,20 @@ export type Query<T> = {
   /** Change the data in place (a row that came back from a write). */
   set: (next: T | ((prev: T) => T)) => void;
   /** Change the data at once, send the write, and put it back (and throw) when the write fails. */
-  mutate: <R>(change: (prev: T) => T, write: () => Promise<R>, opts?: { refetch?: boolean }) => Promise<R>;
+  mutate: <R>(
+    change: (prev: T) => T,
+    write: () => Promise<R>,
+    opts?: { refetch?: boolean },
+  ) => Promise<R>;
 };
 
 const noop = () => {};
-const EMPTY_SNAP: Snap<never> = { data: undefined, error: "", at: 0, fetching: false };
+const EMPTY_SNAP: Snap<never> = {
+  data: undefined,
+  error: "",
+  at: 0,
+  fetching: false,
+};
 
 /**
  * Read a key from the shared cache. Keys name what they hold, like `forms:<workspace>`, so every screen that
@@ -66,14 +104,24 @@ const EMPTY_SNAP: Snap<never> = { data: undefined, error: "", at: 0, fetching: f
  * answer paints at once (a tab switch or the back button shows the page with no wait) and is fetched again when older
  * than `staleMs`. While a new key loads, the previous key's data stays on screen. A `null` key loads nothing.
  */
-export function useQuery<T>(key: string | null, fn: () => Promise<T>, opts: { staleMs?: number } = {}): Query<T> {
+export function useQuery<T>(
+  key: string | null,
+  fn: () => Promise<T>,
+  opts: { staleMs?: number } = {},
+): Query<T> {
   const staleMs = opts.staleMs ?? 15_000;
   const latest = useRef(fn);
   useEffect(() => {
     latest.current = fn;
   });
-  const subscribe = useCallback((cb: () => void) => (key ? cache.subscribe(key, cb) : noop), [key]);
-  const read = useCallback((): Snap<T> => (key ? cache.get<T>(key) : EMPTY_SNAP), [key]);
+  const subscribe = useCallback(
+    (cb: () => void) => (key ? cache.subscribe(key, cb) : noop),
+    [key],
+  );
+  const read = useCallback(
+    (): Snap<T> => (key ? cache.get<T>(key) : EMPTY_SNAP),
+    [key],
+  );
   const snap = useSyncExternalStore(subscribe, read, read);
   useEffect(() => {
     if (!key) return;
@@ -83,8 +131,14 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>, opts: { st
   }, [key, staleMs]);
   // While a new key loads, keep showing the last data (search, paging, the next record).
   const [last, setLast] = useState<{ data: T } | null>(null);
-  if (snap.data !== undefined && last?.data !== snap.data) setLast({ data: snap.data });
-  const data = snap.data !== undefined ? snap.data : snap.at || !key ? null : (last?.data ?? null);
+  if (snap.data !== undefined && last?.data !== snap.data)
+    setLast({ data: snap.data });
+  const data =
+    snap.data !== undefined
+      ? snap.data
+      : snap.at || !key
+        ? null
+        : (last?.data ?? null);
   const reload = useCallback(() => {
     if (key) cache.fetch(key, () => latest.current(), true).catch(noop);
   }, [key]);
@@ -95,15 +149,33 @@ export function useQuery<T>(key: string | null, fn: () => Promise<T>, opts: { st
     [key],
   );
   const mutate = useCallback(
-    <R,>(change: (prev: T) => T, write: () => Promise<R>, o?: { refetch?: boolean }) => (key ? cache.mutate<T, R>(key, (p) => change(p as T), write, o) : write()),
+    <R,>(
+      change: (prev: T) => T,
+      write: () => Promise<R>,
+      o?: { refetch?: boolean },
+    ) =>
+      key ? cache.mutate<T, R>(key, (p) => change(p as T), write, o) : write(),
     [key],
   );
-  return { data, error: snap.error, fetching: snap.fetching, loaded: snap.at > 0, reload, set, mutate };
+  return {
+    data,
+    error: snap.error,
+    fetching: snap.fetching,
+    loaded: snap.at > 0,
+    reload,
+    set,
+    mutate,
+  };
 }
 
 /** A key's data from the cache when fresh, else one shared fetch: for loaders that build on shared data. */
-export function cached<T>(key: string, fn: () => Promise<T>, staleMs = 30_000): Promise<T> {
-  if (!cache.isStale(key, staleMs)) return Promise.resolve(cache.get<T>(key).data as T);
+export function cached<T>(
+  key: string,
+  fn: () => Promise<T>,
+  staleMs = 30_000,
+): Promise<T> {
+  if (!cache.isStale(key, staleMs))
+    return Promise.resolve(cache.get<T>(key).data as T);
   return cache.fetch(key, fn);
 }
 
@@ -118,11 +190,18 @@ const kept = new Map<string, unknown>();
 
 /** `useState` that outlives the screen: list → record → back finds the same search, page and selection. */
 export function useKept<T>(key: string, initial: T | (() => T)) {
-  const [v, setV] = useState<T>(() => (kept.has(key) ? (kept.get(key) as T) : typeof initial === "function" ? (initial as () => T)() : initial));
+  const [v, setV] = useState<T>(() =>
+    kept.has(key)
+      ? (kept.get(key) as T)
+      : typeof initial === "function"
+        ? (initial as () => T)()
+        : initial,
+  );
   const set = useCallback(
     (next: T | ((prev: T) => T)) =>
       setV((prev) => {
-        const n = typeof next === "function" ? (next as (p: T) => T)(prev) : next;
+        const n =
+          typeof next === "function" ? (next as (p: T) => T)(prev) : next;
         kept.set(key, n);
         return n;
       }),
@@ -138,7 +217,11 @@ export function useKeptScroll(key: string) {
       if (!el) return;
       const top = kept.get(`scroll:${key}`) as number | undefined;
       if (top) requestAnimationFrame(() => (el.scrollTop = top));
-      el.addEventListener("scroll", () => kept.set(`scroll:${key}`, el.scrollTop), { passive: true });
+      el.addEventListener(
+        "scroll",
+        () => kept.set(`scroll:${key}`, el.scrollTop),
+        { passive: true },
+      );
     },
     [key],
   );
@@ -148,7 +231,21 @@ export function useKeptScroll(key: string) {
  * Call `fn` every `every` ms while `active` and the tab is visible; each call waits `backoff` times longer (up to
  * `max`), and polling stops after `stopAfter` ms. A tab coming back into view calls it once at once.
  */
-export function usePoll(fn: () => void, active: boolean, { every = 10_000, backoff = 1, max = 60_000, stopAfter = Infinity }: { every?: number; backoff?: number; max?: number; stopAfter?: number } = {}) {
+export function usePoll(
+  fn: () => void,
+  active: boolean,
+  {
+    every = 10_000,
+    backoff = 1,
+    max = 60_000,
+    stopAfter = Infinity,
+  }: {
+    every?: number;
+    backoff?: number;
+    max?: number;
+    stopAfter?: number;
+  } = {},
+) {
   const latest = useRef(fn);
   useEffect(() => {
     latest.current = fn;
@@ -168,7 +265,11 @@ export function usePoll(fn: () => void, active: boolean, { every = 10_000, backo
     };
     next();
     const vis = () => {
-      if (document.visibilityState === "visible" && Date.now() - started <= stopAfter) latest.current();
+      if (
+        document.visibilityState === "visible" &&
+        Date.now() - started <= stopAfter
+      )
+        latest.current();
     };
     document.addEventListener("visibilitychange", vis);
     return () => {
@@ -191,7 +292,8 @@ export function useDebounced<T>(value: T, ms = 250) {
 function scrollParent(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) {
     const o = getComputedStyle(p).overflowY;
-    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;
+    if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight)
+      return p;
   }
   return null;
 }
@@ -200,7 +302,14 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
  * Draw only the rows in view of a long list (over `min` rows). Put `box` (a ref callback) on the list's box, `data-row` on each row,
  * render rows `start` to `end`, and a spacer of `before` px above and `after` px below. Rows are measured as they draw.
  */
-export function useWindowed(count: number, { estimate = 44, overscan = 12, min = 200 }: { estimate?: number; overscan?: number; min?: number } = {}) {
+export function useWindowed(
+  count: number,
+  {
+    estimate = 44,
+    overscan = 12,
+    min = 200,
+  }: { estimate?: number; overscan?: number; min?: number } = {},
+) {
   const [el, box] = useState<HTMLElement | null>(null);
   const on = count > min;
   const [range, setRange] = useState({ start: 0, end: 60, h: estimate });
@@ -208,13 +317,17 @@ export function useWindowed(count: number, { estimate = 44, overscan = 12, min =
     if (!on || !el) return;
     const scroller = scrollParent(el);
     const update = () => {
-      const h = el.querySelector<HTMLElement>("[data-row]")?.getBoundingClientRect().height || estimate;
+      const h =
+        el.querySelector<HTMLElement>("[data-row]")?.getBoundingClientRect()
+          .height || estimate;
       const viewTop = scroller ? scroller.getBoundingClientRect().top : 0;
       const viewH = scroller ? scroller.clientHeight : window.innerHeight;
       const startPx = Math.max(0, viewTop - el.getBoundingClientRect().top);
       const start = Math.max(0, Math.floor(startPx / h) - overscan);
       const end = Math.min(count, Math.ceil((startPx + viewH) / h) + overscan);
-      setRange((r) => (r.start === start && r.end === end && r.h === h ? r : { start, end, h }));
+      setRange((r) =>
+        r.start === start && r.end === end && r.h === h ? r : { start, end, h },
+      );
     };
     update();
     const target: HTMLElement | Window = scroller ?? window;
@@ -228,28 +341,57 @@ export function useWindowed(count: number, { estimate = 44, overscan = 12, min =
   if (!on) return { box, start: 0, end: count, before: 0, after: 0 };
   const start = Math.min(range.start, count);
   const end = Math.min(Math.max(range.end, start), count);
-  return { box, start, end, before: start * range.h, after: (count - end) * range.h };
+  return {
+    box,
+    start,
+    end,
+    before: start * range.h,
+    after: (count - end) * range.h,
+  };
 }
 
 /** Patch one row (by id) in every cached list under `name`, like a contact's status wherever it's listed. */
-export function patchRows<R extends { id: string }>(name: string, id: string, patch: Partial<R> | ((r: R) => R)) {
+export function patchRows<R extends { id: string }>(
+  name: string,
+  id: string,
+  patch: Partial<R> | ((r: R) => R),
+) {
   for (const k of cache.keys(name)) {
     const rows = cache.get<unknown>(k).data;
     if (Array.isArray(rows) && rows.some((r: R) => r?.id === id))
       cache.set(
         k,
-        rows.map((r: R) => (r?.id === id ? (typeof patch === "function" ? patch(r) : { ...r, ...patch }) : r)),
+        rows.map((r: R) =>
+          r?.id === id
+            ? typeof patch === "function"
+              ? patch(r)
+              : { ...r, ...patch }
+            : r,
+        ),
       );
   }
 }
 
 /** Call one of our API routes as the signed-in user, and throw the route's error when it answers one. */
-async function callApi<T>(session: Session, method: "GET" | "POST", path: string, body?: object): Promise<T> {
-  const headers: Record<string, string> = { Authorization: `Bearer ${session.access_token}`, ...(body ? { "Content-Type": "application/json" } : {}) };
-  const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+async function callApi<T>(
+  session: Session,
+  method: "GET" | "POST",
+  path: string,
+  body?: object,
+): Promise<T> {
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${session.access_token}`,
+    ...(body ? { "Content-Type": "application/json" } : {}),
+  };
+  const res = await fetch(path, {
+    method,
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (typeof data.error === "string" && data.error.trim()) throw new UserError(data.error);
+    if (typeof data.error === "string" && data.error.trim())
+      throw new UserError(data.error);
     // No answer we wrote (a proxy's page, a dropped connection): the plain line, with a ref to find it in the console.
     const ref = newRef();
     console.error(`[error ${ref}]`, method, path, res.status);
@@ -258,11 +400,21 @@ async function callApi<T>(session: Session, method: "GET" | "POST", path: string
   return data as T;
 }
 
-export const getJson = <T = Record<string, unknown>,>(session: Session, path: string) => callApi<T>(session, "GET", path);
-export const postJson = <T = Record<string, unknown>,>(session: Session, path: string, body: object) => callApi<T>(session, "POST", path, body);
+export const getJson = <T = Record<string, unknown>,>(
+  session: Session,
+  path: string,
+) => callApi<T>(session, "GET", path);
+export const postJson = <T = Record<string, unknown>,>(
+  session: Session,
+  path: string,
+  body: object,
+) => callApi<T>(session, "POST", path, body);
 
 /** Throw a Supabase error so callers can show it. */
-export function must<T>(res: { data: T | null; error: { message: string; code?: string } | null }): T {
+export function must<T>(res: {
+  data: T | null;
+  error: { message: string; code?: string } | null;
+}): T {
   if (res.error) throw dbError(res.error);
   return res.data as T;
 }
@@ -277,15 +429,38 @@ export function timeAgo(iso: string | null) {
   if (s < 3600) return `${Math.round(s / 60)}m ago`;
   if (s < 86400) return `${Math.round(s / 3600)}h ago`;
   if (s < 86400 * 30) return `${Math.round(s / 86400)}d ago`;
-  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return new Date(iso).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 }
 
 /** A page in the app: a crumb and a title, then the content. `onRename` makes the title an input you can type in. */
 /** A section with tabs (Routing, Visitors...): every page inside it shows the section's title and tabs. */
 /** `banner` is one slim line across the top of the work area, under the tabs (a Reconnect line). */
-export type SectionNav = { title: string; tabs: { value: string; label: string; icon?: React.ReactNode; count?: number; dot?: string; badge?: number }[]; current: string; onPick: (v: string) => void; banner?: React.ReactNode };
+export type SectionNav = {
+  title: string;
+  tabs: {
+    value: string;
+    label: string;
+    icon?: React.ReactNode;
+    count?: number;
+    dot?: string;
+    badge?: number;
+  }[];
+  current: string;
+  onPick: (v: string) => void;
+  banner?: React.ReactNode;
+};
 const SectionCtx = createContext<SectionNav | null>(null);
-export function Section({ nav, children }: { nav: SectionNav; children: React.ReactNode }) {
+export function Section({
+  nav,
+  children,
+}: {
+  nav: SectionNav;
+  children: React.ReactNode;
+}) {
   return <SectionCtx.Provider value={nav}>{children}</SectionCtx.Provider>;
 }
 
@@ -340,50 +515,106 @@ export function Page({
       <div className="flex h-full min-h-0 flex-col">
         {actions ? (
           <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4 md:px-6">
-            <h2 className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{title}</h2>
+            <h2 className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+              {title}
+            </h2>
             {actions}
           </div>
         ) : null}
-        <div className={`min-h-0 flex-1 overflow-auto ${flush ? "" : "p-4 md:p-6"}`}>{children}</div>
+        <div
+          data-page-body
+          className={`min-h-0 flex-1 overflow-auto ${flush ? "" : "p-4 md:p-6"}`}
+        >
+          {children}
+        </div>
       </div>
     );
   return (
-    <div className={`flex h-full min-h-0 flex-col ${well ? "bg-paper" : "bg-card"}`}>
+    <div
+      className={`flex h-full min-h-0 flex-col ${well ? "bg-paper" : "bg-card"}`}
+    >
       <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-1.5 border-b border-line bg-card px-3 py-2">
-        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1">
-          {look ? <HueTile hue={look.hue} size={22} className="anim-pop mr-1">{icon ?? look.icon}</HueTile> : null}
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-w-0 flex-wrap items-center gap-1"
+        >
+          {look ? (
+            <HueTile hue={look.hue} size={22} className="anim-pop mr-1">
+              {icon ?? look.icon}
+            </HueTile>
+          ) : null}
           {path.map((p, i) => (
             <span key={`${i}:${p.label}`} className="contents">
-              <button type="button" onClick={p.onClick} className="min-w-0 rounded-sm px-1 py-0.5 text-[13px] break-words text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink">
+              <button
+                type="button"
+                onClick={p.onClick}
+                className="min-w-0 rounded-sm px-1 py-0.5 text-[13px] break-words text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink"
+              >
                 {p.label}
               </button>
               <span className="text-faint">/</span>
             </span>
           ))}
           <span className="flex min-w-0 items-center gap-1.5 px-1">
-            {icon && !look ? <span className="flex shrink-0 items-center text-muted [&_svg]:size-4">{icon}</span> : null}
+            {icon && !look ? (
+              <span className="flex shrink-0 items-center text-muted [&_svg]:size-4">
+                {icon}
+              </span>
+            ) : null}
             {onRename ? (
               <TitleInput value={heading} onChange={onRename} />
             ) : (
-              <h1 aria-current="page" className="text-[15px] leading-normal font-semibold tracking-[-0.01em] break-words text-ink">
+              <h1
+                aria-current="page"
+                className="text-[15px] leading-normal font-semibold tracking-[-0.01em] break-words text-ink"
+              >
                 {heading}
               </h1>
             )}
-            {count != null ? <span className="text-[13px] text-faint tabular-nums">{count}</span> : null}
-            {badge ? <span className="ml-1 flex shrink-0 items-center">{badge}</span> : null}
+            {count != null ? (
+              <span className="text-[13px] text-faint tabular-nums">
+                {count}
+              </span>
+            ) : null}
+            {badge ? (
+              <span className="ml-1 flex shrink-0 items-center">{badge}</span>
+            ) : null}
           </span>
         </nav>
-        {tabs && tabs.tabs.length ? <Tabs value={tabs.current} tabs={tabs.tabs} onChange={tabs.onPick} bare inline /> : null}
-        {actions ? <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-2">{actions}</div> : null}
+        {tabs && tabs.tabs.length ? (
+          <Tabs
+            value={tabs.current}
+            tabs={tabs.tabs}
+            onChange={tabs.onPick}
+            bare
+            inline
+          />
+        ) : null}
+        {actions ? (
+          <div className="ml-auto flex max-w-full min-w-0 flex-wrap items-center justify-end gap-2">
+            {actions}
+          </div>
+        ) : null}
       </header>
       {tabs?.banner ?? null}
-      <div className={`anim-fade min-h-0 flex-1 overflow-auto ${flush ? "" : "p-4 md:p-6"}`}>{children}</div>
+      <div
+        data-page-body
+        className={`anim-fade min-h-0 flex-1 overflow-auto ${flush ? "" : "p-4 md:p-6"}`}
+      >
+        {children}
+      </div>
     </div>
   );
 }
 
 /** A page title you can click and type in. Enter or clicking away saves; Escape puts the old name back. */
-function TitleInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+function TitleInput({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
   const [text, setText] = useState(value);
   const [was, setWas] = useState(value);
   if (value !== was) {
@@ -416,17 +647,48 @@ function TitleInput({ value, onChange }: { value: string; onChange: (v: string) 
 }
 
 /** A card on a soft ring shadow. `frame` gives the one frame a screen is about a deeper shadow. */
-export function Panel({ children, className = "", frame = false, id }: { children: React.ReactNode; className?: string; frame?: boolean; id?: string }) {
-  return <div id={id} className={`rounded-xl bg-card ${frame ? "shadow-hover" : "shadow-rest"} ${className}`}>{children}</div>;
+export function Panel({
+  children,
+  className = "",
+  frame = false,
+  id,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  frame?: boolean;
+  id?: string;
+}) {
+  return (
+    <div
+      id={id}
+      className={`rounded-xl bg-card ${frame ? "shadow-hover" : "shadow-rest"} ${className}`}
+    >
+      {children}
+    </div>
+  );
 }
 
 /** A card's header bar: a label, with room for actions on the right. */
-export function CardHead({ label, count, children }: { label: string; count?: number | string; children?: React.ReactNode }) {
+export function CardHead({
+  label,
+  count,
+  children,
+}: {
+  label: string;
+  count?: number | string;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="flex h-12 items-center gap-2 border-b border-line px-5">
-      <h2 className="truncate text-[14px] font-semibold tracking-[-0.01em] text-ink">{label}</h2>
-      {count != null ? <span className="text-[12px] text-muted tabular-nums">{count}</span> : null}
-      {children ? <div className="ml-auto flex items-center gap-1.5">{children}</div> : null}
+      <h2 className="truncate text-[14px] font-semibold tracking-[-0.01em] text-ink">
+        {label}
+      </h2>
+      {count != null ? (
+        <span className="text-[12px] text-muted tabular-nums">{count}</span>
+      ) : null}
+      {children ? (
+        <div className="ml-auto flex items-center gap-1.5">{children}</div>
+      ) : null}
     </div>
   );
 }
@@ -435,7 +697,23 @@ export function CardHead({ label, count, children }: { label: string; count?: nu
  * An empty list: the small tile drawing (`drawing`, as Omniscient's compact Empty) or an older sketch or icon, a
  * title, one line, and what to do (`action`). "No matches" under a filter uses `drawing="nomatch"`.
  */
-export function Empty({ icon, sketch, drawing, mini, title, children, action }: { icon?: React.ReactNode; sketch?: React.ReactNode; drawing?: DrawingKind; mini?: DrawingKind; title: string; children?: React.ReactNode; action?: React.ReactNode }) {
+export function Empty({
+  icon,
+  sketch,
+  drawing,
+  mini,
+  title,
+  children,
+  action,
+}: {
+  icon?: React.ReactNode;
+  sketch?: React.ReactNode;
+  drawing?: DrawingKind;
+  mini?: DrawingKind;
+  title: string;
+  children?: React.ReactNode;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="anim-rise-sm flex flex-col items-center gap-1 px-6 py-12 text-center">
       {drawing ? (
@@ -443,11 +721,27 @@ export function Empty({ icon, sketch, drawing, mini, title, children, action }: 
           <Drawing kind={drawing} mini={mini} size={160} />
         </div>
       ) : sketch || icon ? (
-        <div className="mb-4">{sketch ?? <span className="flex size-12 items-center justify-center rounded-xl bg-paper-deep text-ink shadow-chip">{icon}</span>}</div>
+        <div className="mb-4">
+          {sketch ?? (
+            <span className="flex size-12 items-center justify-center rounded-xl bg-paper-deep text-ink shadow-chip">
+              {icon}
+            </span>
+          )}
+        </div>
       ) : null}
-      <p className="text-[16px] font-medium tracking-[-0.01em] break-words text-ink">{title}</p>
-      {children ? <div className="max-w-sm text-[13px] break-words text-muted">{children}</div> : null}
-      {action ? <div className="mt-4 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
+      <p className="text-[16px] font-medium tracking-[-0.01em] break-words text-ink">
+        {title}
+      </p>
+      {children ? (
+        <div className="max-w-sm text-[13px] break-words text-muted">
+          {children}
+        </div>
+      ) : null}
+      {action ? (
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          {action}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -457,14 +751,38 @@ export function Empty({ icon, sketch, drawing, mini, title, children, action }: 
  * its own line when there is one (a click copies it for support). `onRetry` adds Try again when the work can run
  * again; `onClose` adds Close. Red stays for warnings before deleting something.
  */
-export function ErrorNote({ message, onRetry, onClose, className = "" }: { message: string; onRetry?: () => void; onClose?: () => void; className?: string }) {
+export function ErrorNote({
+  message,
+  onRetry,
+  onClose,
+  className = "",
+}: {
+  message: string;
+  onRetry?: () => void;
+  onClose?: () => void;
+  className?: string;
+}) {
   const [copied, setCopied] = useState(false);
   if (!message) return null;
   const { words, ref } = splitRef(message);
   return (
-    <div role="alert" className={`anim-rise-sm flex min-w-0 items-start gap-2.5 rounded-[10px] bg-card px-3 py-2.5 text-[13px] leading-5 text-body shadow-rest ${className}`}>
-      <span aria-hidden="true" className="mt-px grid size-[18px] shrink-0 place-items-center rounded-full bg-warning-soft text-warning">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+    <div
+      role="alert"
+      className={`anim-rise-sm flex min-w-0 items-start gap-2.5 rounded-[10px] bg-card px-3 py-2.5 text-[13px] leading-5 text-body shadow-rest ${className}`}
+    >
+      <span
+        aria-hidden="true"
+        className="mt-px grid size-[18px] shrink-0 place-items-center rounded-full bg-warning-soft text-warning"
+      >
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.6"
+          strokeLinecap="round"
+        >
           <path d="M12 7v6M12 17h.01" />
         </svg>
       </span>
@@ -503,7 +821,10 @@ export function ErrorNote({ message, onRetry, onClose, className = "" }: { messa
 }
 
 /** A crash inside one panel shows the error box in its place, so the rest of the page keeps working. */
-export class ErrorBoundary extends Component<{ children: React.ReactNode; className?: string }, { error: string }> {
+export class ErrorBoundary extends Component<
+  { children: React.ReactNode; className?: string },
+  { error: string }
+> {
   state = { error: "" };
   static getDerivedStateFromError(e: unknown) {
     return { error: errorText(e) };
@@ -512,15 +833,30 @@ export class ErrorBoundary extends Component<{ children: React.ReactNode; classN
     if (!this.state.error) return this.props.children;
     return (
       <div className={this.props.className ?? "p-4"}>
-        <ErrorNote message={this.state.error} onRetry={() => this.setState({ error: "" })} />
+        <ErrorNote
+          message={this.state.error}
+          onRetry={() => this.setState({ error: "" })}
+        />
       </div>
     );
   }
 }
 
 /** A small spinner that takes the text color, for a button or a row that's working. Still under reduced motion. */
-export function Spinner({ size = 14, className = "" }: { size?: number; className?: string }) {
-  return <span aria-hidden="true" className={`anim-spin inline-block shrink-0 rounded-full border-2 border-current border-r-transparent opacity-70 ${className}`} style={{ width: size, height: size }} />;
+export function Spinner({
+  size = 14,
+  className = "",
+}: {
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`anim-spin inline-block shrink-0 rounded-full border-2 border-current border-r-transparent opacity-70 ${className}`}
+      style={{ width: size, height: size }}
+    />
+  );
 }
 
 /** Loading: the throbber (the mark's slots, booked in turn) over soft rows that shimmer. */
@@ -529,7 +865,11 @@ export function Loading() {
     <div className="space-y-2.5 p-5">
       <Throbber className="mb-1.5 ml-1" />
       {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="anim-shimmer h-10 rounded-md bg-paper-deep" style={{ opacity: 1 - i * 0.16, animationDelay: `${i * 0.1}s` }} />
+        <div
+          key={i}
+          className="anim-shimmer h-10 rounded-md bg-paper-deep"
+          style={{ opacity: 1 - i * 0.16, animationDelay: `${i * 0.1}s` }}
+        />
       ))}
     </div>
   );
@@ -552,7 +892,10 @@ export function Button({
   icon?: React.ReactNode | false;
 }) {
   const iconSize = size === "sm" ? 13 : 14;
-  const lead = icon === undefined ? actionGlyph(plainText(children), iconSize) : icon || null;
+  const lead =
+    icon === undefined
+      ? actionGlyph(plainText(children), iconSize)
+      : icon || null;
   const look =
     variant === "primary"
       ? "bg-brand text-on-brand shadow-primary hover:bg-brand-hover"
@@ -575,11 +918,26 @@ export function Button({
 }
 
 /** A round icon button with a tooltip. */
-export function IconButton({ label, className = "", ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return <button type="button" aria-label={label} title={label} {...props} className={`press inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink disabled:opacity-45 ${className}`} />;
+export function IconButton({
+  label,
+  className = "",
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      {...props}
+      className={`press inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink disabled:opacity-45 ${className}`}
+    />
+  );
 }
 
-export function Input({ className = "", ...props }: React.InputHTMLAttributes<HTMLInputElement>) {
+export function Input({
+  className = "",
+  ...props
+}: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
     <input
       {...props}
@@ -588,7 +946,13 @@ export function Input({ className = "", ...props }: React.InputHTMLAttributes<HT
   );
 }
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-[12.5px] font-medium text-body">{label}</span>
@@ -598,7 +962,17 @@ export function Field({ label, children }: { label: string; children: React.Reac
 }
 
 /** An on/off switch: a pill with a thumb that springs across. */
-export function Toggle({ on, onChange, label, disabled = false }: { on: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+export function Toggle({
+  on,
+  onChange,
+  label,
+  disabled = false,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -609,7 +983,9 @@ export function Toggle({ on, onChange, label, disabled = false }: { on: boolean;
       onClick={() => onChange(!on)}
       className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors duration-[320ms] disabled:opacity-45 ${on ? "bg-brand" : "bg-line-strong"}`}
     >
-      <span className={`absolute left-0.5 size-4 rounded-full bg-white shadow-xs transition-transform duration-[320ms] ease-spring ${on ? "translate-x-4" : ""}`} />
+      <span
+        className={`absolute left-0.5 size-4 rounded-full bg-white shadow-xs transition-transform duration-[320ms] ease-spring ${on ? "translate-x-4" : ""}`}
+      />
     </button>
   );
 }
@@ -618,7 +994,21 @@ export function Toggle({ on, onChange, label, disabled = false }: { on: boolean;
  * A checkbox in the app's own look (a rounded square, black when on), never the browser's. With `children` it's a row
  * that wraps its label; alone it needs `label` for screen readers.
  */
-export function Checkbox({ on, onChange, label, children, disabled = false, className = "" }: { on: boolean; onChange: (v: boolean) => void; label?: string; children?: React.ReactNode; disabled?: boolean; className?: string }) {
+export function Checkbox({
+  on,
+  onChange,
+  label,
+  children,
+  disabled = false,
+  className = "",
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  label?: string;
+  children?: React.ReactNode;
+  disabled?: boolean;
+  className?: string;
+}) {
   return (
     <button
       type="button"
@@ -629,21 +1019,52 @@ export function Checkbox({ on, onChange, label, children, disabled = false, clas
       onClick={() => onChange(!on)}
       className={`group inline-flex min-w-0 items-start gap-2.5 text-left text-[13px] text-ink disabled:opacity-45 ${className}`}
     >
-      <span aria-hidden="true" className={`mt-px flex size-[18px] shrink-0 items-center justify-center rounded-[5px] transition-[background-color,box-shadow] duration-[140ms] ${on ? "bg-brand text-on-brand" : "bg-card shadow-input group-hover:shadow-input-hover"}`}>
+      <span
+        aria-hidden="true"
+        className={`mt-px flex size-[18px] shrink-0 items-center justify-center rounded-[5px] transition-[background-color,box-shadow] duration-[140ms] ${on ? "bg-brand text-on-brand" : "bg-card shadow-input group-hover:shadow-input-hover"}`}
+      >
         {on ? <Check size={12} /> : null}
       </span>
-      {children ? <span className="min-w-0 break-words">{children}</span> : null}
+      {children ? (
+        <span className="min-w-0 break-words">{children}</span>
+      ) : null}
     </button>
   );
 }
 
 /** A whole number with − and + buttons (no browser spinners); typing works too, kept between min and max. */
-export function NumberField({ value, onChange, min = 0, max = 9999, label, disabled = false, className = "" }: { value: number; onChange: (v: number) => void; min?: number; max?: number; label: string; disabled?: boolean; className?: string }) {
+export function NumberField({
+  value,
+  onChange,
+  min = 0,
+  max = 9999,
+  label,
+  disabled = false,
+  className = "",
+}: {
+  value: number;
+  onChange: (v: number) => void;
+  min?: number;
+  max?: number;
+  label: string;
+  disabled?: boolean;
+  className?: string;
+}) {
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n)));
   const [text, setText] = useState<string | null>(null);
   return (
-    <div role="group" aria-label={label} className={`flex h-9 items-center overflow-hidden rounded-md bg-card shadow-input ${disabled ? "opacity-60" : ""} ${className}`}>
-      <button type="button" aria-label={`Less ${label.toLowerCase()}`} disabled={disabled || value <= min} onClick={() => onChange(clamp(value - 1))} className="flex h-full w-8 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink disabled:opacity-40">
+    <div
+      role="group"
+      aria-label={label}
+      className={`flex h-9 items-center overflow-hidden rounded-md bg-card shadow-input ${disabled ? "opacity-60" : ""} ${className}`}
+    >
+      <button
+        type="button"
+        aria-label={`Less ${label.toLowerCase()}`}
+        disabled={disabled || value <= min}
+        onClick={() => onChange(clamp(value - 1))}
+        className="flex h-full w-8 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink disabled:opacity-40"
+      >
         <Minus size={13} />
       </button>
       <input
@@ -660,7 +1081,13 @@ export function NumberField({ value, onChange, min = 0, max = 9999, label, disab
         onBlur={() => setText(null)}
         className="h-full min-w-0 flex-1 bg-transparent text-center text-[13.5px] font-medium text-ink tabular-nums outline-none focus:shadow-none focus-visible:shadow-none focus-visible:outline-none"
       />
-      <button type="button" aria-label={`More ${label.toLowerCase()}`} disabled={disabled || value >= max} onClick={() => onChange(clamp(value + 1))} className="flex h-full w-8 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink disabled:opacity-40">
+      <button
+        type="button"
+        aria-label={`More ${label.toLowerCase()}`}
+        disabled={disabled || value >= max}
+        onClick={() => onChange(clamp(value + 1))}
+        className="flex h-full w-8 shrink-0 items-center justify-center text-muted hover:bg-hover hover:text-ink disabled:opacity-40"
+      >
         <Plus size={13} />
       </button>
     </div>
@@ -668,16 +1095,31 @@ export function NumberField({ value, onChange, min = 0, max = 9999, label, disab
 }
 
 /** A big number with a label under it. */
-export function Stat({ value, label }: { value: React.ReactNode; label: string }) {
+export function Stat({
+  value,
+  label,
+}: {
+  value: React.ReactNode;
+  label: string;
+}) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-medium text-[30px] leading-none tracking-[-0.04em] text-ink tabular-nums">{value}</span>
+      <span className="font-medium text-[30px] leading-none tracking-[-0.04em] text-ink tabular-nums">
+        {value}
+      </span>
       <span className="label-mono">{label}</span>
     </div>
   );
 }
 
-export type Tone = "gray" | "brand" | "violet" | "green" | "amber" | "red" | "sky";
+export type Tone =
+  | "gray"
+  | "brand"
+  | "violet"
+  | "green"
+  | "amber"
+  | "red"
+  | "sky";
 const TONES: Record<Tone, { tag: string; dot: string }> = {
   gray: { tag: "bg-chip text-text", dot: "bg-muted" },
   brand: { tag: "bg-clay-wash text-clay", dot: "bg-clay" },
@@ -689,10 +1131,22 @@ const TONES: Record<Tone, { tag: string; dot: string }> = {
 };
 
 /** A record's state: a 6px tag, soft fill and deep text, with an optional dot. */
-export function Badge({ children, tone = "gray", dot = false }: { children: React.ReactNode; tone?: Tone; dot?: boolean }) {
+export function Badge({
+  children,
+  tone = "gray",
+  dot = false,
+}: {
+  children: React.ReactNode;
+  tone?: Tone;
+  dot?: boolean;
+}) {
   return (
-    <span className={`inline-flex h-5 w-fit items-center gap-1.5 rounded-sm px-2 text-[12px] whitespace-nowrap ${TONES[tone].tag}`}>
-      {dot ? <span className={`size-1.5 rounded-full ${TONES[tone].dot}`} /> : null}
+    <span
+      className={`inline-flex h-5 w-fit items-center gap-1.5 rounded-sm px-2 text-[12px] whitespace-nowrap ${TONES[tone].tag}`}
+    >
+      {dot ? (
+        <span className={`size-1.5 rounded-full ${TONES[tone].dot}`} />
+      ) : null}
       {children}
     </span>
   );
@@ -714,18 +1168,45 @@ export function Avatar({ label, size = 24 }: { label: string; size?: number }) {
   let h = 0;
   for (const c of label) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-2 ring-card ${AVATAR[h % AVATAR.length]}`} style={{ width: size, height: size, fontSize: Math.max(9, size * 0.38) }}>
+    <span
+      className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ring-2 ring-card ${AVATAR[h % AVATAR.length]}`}
+      style={{ width: size, height: size, fontSize: Math.max(9, size * 0.38) }}
+    >
       {initials}
     </span>
   );
 }
 
-export function Th({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <th className={`sticky top-0 z-[1] h-9 border-b border-line-strong bg-card px-3 text-left text-[12px] font-medium whitespace-nowrap text-muted first:pl-4 ${className}`}>{children}</th>;
+export function Th({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <th
+      className={`sticky top-0 z-[1] h-9 border-b border-line-strong bg-card px-3 text-left text-[12px] font-medium whitespace-nowrap text-muted first:pl-4 ${className}`}
+    >
+      {children}
+    </th>
+  );
 }
 
-export function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <td className={`h-11 border-b border-line-light px-3 text-[13px] whitespace-nowrap text-text first:pl-4 ${className}`}>{children}</td>;
+export function Td({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <td
+      className={`h-11 border-b border-line-light px-3 text-[13px] whitespace-nowrap text-text first:pl-4 ${className}`}
+    >
+      {children}
+    </td>
+  );
 }
 
 /** The host of a URL, for showing it short. */
@@ -755,7 +1236,8 @@ function useSlide(index: number, deps: unknown[]) {
   const box = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState<{ left: number; width: number } | null>(null);
   useLayoutEffect(() => {
-    const el = box.current?.querySelectorAll<HTMLElement>("[data-slide]")[index];
+    const el =
+      box.current?.querySelectorAll<HTMLElement>("[data-slide]")[index];
     setAt(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index, ...deps]);
@@ -763,15 +1245,42 @@ function useSlide(index: number, deps: unknown[]) {
 }
 
 /** A row of choices where one is picked: a pill track with a sliding pill thumb. */
-export function Segmented<T extends string>({ value, options, onChange, label, size = "md" }: { value: T; options: { value: T; label: string; disabled?: boolean }[]; onChange: (v: T) => void; label?: string; size?: "sm" | "md" }) {
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  size = "md",
+}: {
+  value: T;
+  options: { value: T; label: string; disabled?: boolean }[];
+  onChange: (v: T) => void;
+  label?: string;
+  size?: "sm" | "md";
+}) {
   const { box, at } = useSlide(
     options.findIndex((o) => o.value === value),
     [options.map((o) => o.label).join(), size],
   );
   const sm = size === "sm";
   return (
-    <div ref={box} role="radiogroup" aria-label={label} className={`relative inline-flex max-w-full shrink-0 items-center gap-0.5 rounded-sm bg-paper-deep shadow-[inset_0_0_0_1px_var(--color-line)] ${sm ? "h-8 p-[3px]" : "h-9 p-1"}`}>
-      {at ? <span aria-hidden="true" className={`absolute rounded-sm bg-brand transition-[transform,width] duration-[320ms] ease-out ${sm ? "top-[3px] bottom-[3px]" : "top-1 bottom-1"}`} style={{ left: 0, width: at.width, transform: `translateX(${at.left}px)` }} /> : null}
+    <div
+      ref={box}
+      role="radiogroup"
+      aria-label={label}
+      className={`relative inline-flex max-w-full shrink-0 items-center gap-0.5 rounded-sm bg-paper-deep shadow-[inset_0_0_0_1px_var(--color-line)] ${sm ? "h-8 p-[3px]" : "h-9 p-1"}`}
+    >
+      {at ? (
+        <span
+          aria-hidden="true"
+          className={`absolute rounded-sm bg-brand transition-[transform,width] duration-[320ms] ease-out ${sm ? "top-[3px] bottom-[3px]" : "top-1 bottom-1"}`}
+          style={{
+            left: 0,
+            width: at.width,
+            transform: `translateX(${at.left}px)`,
+          }}
+        />
+      ) : null}
       {options.map((o) => (
         <button
           key={o.value}
@@ -804,7 +1313,14 @@ export function Tabs<T extends string>({
   inline = false,
 }: {
   value: T;
-  tabs: { value: T; label: string; count?: number; icon?: React.ReactNode; dot?: string; badge?: number }[];
+  tabs: {
+    value: T;
+    label: string;
+    count?: number;
+    icon?: React.ReactNode;
+    dot?: string;
+    badge?: number;
+  }[];
   onChange: (v: T) => void;
   bare?: boolean;
   dense?: boolean;
@@ -826,11 +1342,33 @@ export function Tabs<T extends string>({
             onClick={() => onChange(t.value)}
             className={`flex h-7 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] whitespace-nowrap transition-[background-color,box-shadow,color] duration-[150ms] ${on ? "bg-brand font-medium text-on-brand" : "font-medium text-muted hover:bg-hover hover:text-ink"}`}
           >
-            {t.icon ? <span className={`flex shrink-0 items-center [&_svg]:size-3.5 ${on ? "text-on-brand" : "text-muted"}`}>{t.icon}</span> : null}
+            {t.icon ? (
+              <span
+                className={`flex shrink-0 items-center [&_svg]:size-3.5 ${on ? "text-on-brand" : "text-muted"}`}
+              >
+                {t.icon}
+              </span>
+            ) : null}
             {t.label}
-            {t.count != null ? <span className={`text-[12px] tabular-nums ${on ? "text-on-brand/70" : "text-faint"}`}>{t.count}</span> : null}
-            {t.dot ? <span title={t.dot} aria-label={t.dot} className="size-1.5 rounded-full bg-butter" /> : null}
-            {t.badge ? <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-butter-wash px-1.5 text-[11px] font-medium text-butter tabular-nums">{t.badge}</span> : null}
+            {t.count != null ? (
+              <span
+                className={`text-[12px] tabular-nums ${on ? "text-on-brand/70" : "text-faint"}`}
+              >
+                {t.count}
+              </span>
+            ) : null}
+            {t.dot ? (
+              <span
+                title={t.dot}
+                aria-label={t.dot}
+                className="size-1.5 rounded-full bg-butter"
+              />
+            ) : null}
+            {t.badge ? (
+              <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-butter-wash px-1.5 text-[11px] font-medium text-butter tabular-nums">
+                {t.badge}
+              </span>
+            ) : null}
           </button>
         );
       })}
@@ -845,7 +1383,11 @@ export function PriorityBars({ value }: { value: "low" | "medium" | "high" }) {
     <span className="inline-flex items-center gap-1.5 text-[12px] text-muted">
       <span aria-hidden="true" className="inline-flex h-2.5 items-end gap-px">
         {[4, 7, 10].map((h, i) => (
-          <span key={h} className={`w-[3px] rounded-full ${i < level ? "bg-ink" : "bg-line-strong"}`} style={{ height: h }} />
+          <span
+            key={h}
+            className={`w-[3px] rounded-full ${i < level ? "bg-ink" : "bg-line-strong"}`}
+            style={{ height: h }}
+          />
         ))}
       </span>
       {value[0]!.toUpperCase() + value.slice(1)}
@@ -853,14 +1395,47 @@ export function PriorityBars({ value }: { value: "low" | "medium" | "high" }) {
   );
 }
 
-export type RunStatus = "queued" | "running" | "passed" | "failed" | "error" | "canceled";
-export type StepStatus = "pending" | "running" | "passed" | "failed" | "skipped";
-const RUN_TONE: Record<RunStatus | StepStatus, Tone> = { queued: "gray", pending: "gray", running: "brand", passed: "green", failed: "red", error: "amber", canceled: "gray", skipped: "gray" };
-const RUN_LABEL: Record<RunStatus | StepStatus, string> = { queued: "Waiting", pending: "Waiting", running: "Running", passed: "Passed", failed: "Failed", error: "Error", canceled: "Canceled", skipped: "Skipped" };
+export type RunStatus =
+  | "queued"
+  | "running"
+  | "passed"
+  | "failed"
+  | "error"
+  | "canceled";
+export type StepStatus =
+  | "pending"
+  | "running"
+  | "passed"
+  | "failed"
+  | "skipped";
+const RUN_TONE: Record<RunStatus | StepStatus, Tone> = {
+  queued: "gray",
+  pending: "gray",
+  running: "brand",
+  passed: "green",
+  failed: "red",
+  error: "amber",
+  canceled: "gray",
+  skipped: "gray",
+};
+const RUN_LABEL: Record<RunStatus | StepStatus, string> = {
+  queued: "Waiting",
+  pending: "Waiting",
+  running: "Running",
+  passed: "Passed",
+  failed: "Failed",
+  error: "Error",
+  canceled: "Canceled",
+  skipped: "Skipped",
+};
 
 /** A run's or a step's state as a tag. */
 export function StatusTag({ status }: { status: RunStatus | StepStatus }) {
-  return <Badge tone={RUN_TONE[status] ?? "gray"}>{RUN_LABEL[status] ?? status}</Badge>;
+  return (
+    <Badge tone={RUN_TONE[status] ?? "gray"}>
+      {RUN_LABEL[status] ?? status}
+    </Badge>
+  );
 }
 
 /** 1.2s, 45s, 2m 05s */
@@ -880,7 +1455,11 @@ const VERDICT: Record<Verdict, { label: string; tone: Tone }> = {
 };
 
 /** The Judge's call on a failed run. */
-export function VerdictTag({ verdict }: { verdict: Verdict | null | undefined }) {
+export function VerdictTag({
+  verdict,
+}: {
+  verdict: Verdict | null | undefined;
+}) {
   if (!verdict || !VERDICT[verdict]) return null;
   return <Badge tone={VERDICT[verdict].tone}>{VERDICT[verdict].label}</Badge>;
 }
