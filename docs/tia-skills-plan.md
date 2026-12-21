@@ -6,7 +6,8 @@ The full plan for skills in Claritia, built the way Omniscient builds them for O
 - **Picking:** the catalog of usable skills in Tia's prompt; a picked skill goes last in the prompt and keys the step cache; a Deep skill moves Haiku up to Sonnet, and Tia loading a Deep skill herself on Haiku moves up for the rest of the turn. The reply shows "Used <skill>".
 - **Screens:** `/` in every Tia box (swaps a picked skill too), the skill chip, cards on a new chat, Skills in the sidebar under Chat with a page of its own (`/skills`: a table with a tab per group and a search; `/skills/<slug>`: what it does, its facts, its files read as a preview, Use in chat), and New chat at the top of the sidebar (⌘⇧O, and in ⌘K).
 - **API:** `GET /api/skills` (the list, no file text) and `GET /api/skills?key=` (one skill with its files).
-- **Tests:** `tests/tiaSkills.test.ts`.
+- **Figures:** every skill has its own line drawing that answers the pointer, built on Hairline's engine (github.com/lucasmarkes/hairline, MIT, ported into `src/lib/hairline` with its notice; none of Hairline's own figures is used). Each is drawn for its skill in `src/components/app/skills/figures/<slug>.ts` (a clipboard whose fields lift and get typed into for Build a lead form, a rocket that lifts off as the countdown runs for Launch an event) and loads only when shown, on the skill's page beside the title and at the top of each card on a new chat. They rest still and move only under the pointer, follow light and dark through `.skill-figure`'s tokens, and rest under reduced motion. Each figure keeps Hairline's rules: one bright line at rest, no fills or colors, no words in the drawing, every motion on one shared frame loop.
+- **Tests:** `tests/tiaSkills.test.ts`, `tests/skillFigures.test.ts`.
 
 Steps 3 to 5 (the new tools, a team's own skills with 230, Library) are next. Running cost is in Part 11; what's built so far is all of it but the new tools, which add nothing.
 
@@ -293,7 +294,7 @@ Like the top of Claude's sidebar (New, Search, Projects, Library, Plugins). Clar
 
 ### 5.3 Cards on a new chat
 
-As described in 3.2. Cards sit on `shadow-rest` with 12px corners and hover to `shadow-hover`. There are no drawings on cards: the HueTile is the picture.
+As described in 3.2. Cards sit on `shadow-rest` with 12px corners and hover to `shadow-hover`. Each card opens on its skill's figure (Part 5.4), above the HueTile and the title. The table on `/skills` keeps the HueTile alone.
 
 ### 5.4 The Skills page (`/skills`)
 
@@ -826,6 +827,7 @@ There are no new servers or paid services. Every cost is Claude tokens, at the p
 - **A skill in use:** its `SKILL.md` is 1,500 to 3,000 tokens, not cached, and about 2,000 more when a step reads a file. That's about $0.006 a use on Sonnet.
 - **Deep moving Haiku up:** a Sonnet turn in place of Haiku is about $0.05 more (20,000 in, 1,000 out).
 - **The new tools:** database reads only, so no cost beyond the server already paid for.
+- **The figures:** drawn in the browser from code shipped with the app, loaded per skill (a few KB each). They add nothing to the bill: $0 at Beta and at Growth.
 
 **A month**, at 300 questions a team, 200 of them with a skill, and 1 in 10 skill uses a Deep skill moving Haiku up:
 

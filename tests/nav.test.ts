@@ -10,6 +10,8 @@ import {
   NAV,
   pagesPage,
   resolveRoute,
+  START,
+  START_PATH,
 } from "../src/lib/nav.ts";
 
 test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (Audiences, Email, Workflows, Forms, Blog, Visitors; Ads hidden), with Apps and Settings at the bottom", () => {
@@ -41,12 +43,14 @@ test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (
   assert.deepEqual(resolveRoute("blog", "11111111-1111-4111-8111-111111111111"), { route: "blog", id: "11111111-1111-4111-8111-111111111111" });
   assert.deepEqual(resolveRoute("ads", ""), { route: "ads", id: "" });
   assert.deepEqual(resolveRoute("chat", ""), { route: "chat", id: "" });
-  // The CRM, Enrichment, Scoring and Segments are gone: their addresses open Email › Campaigns.
+  // The CRM, Enrichment, Scoring and Segments are gone: their addresses open where the app starts, Chat.
   for (const gone of ["companies", "opportunities", "objects", "enrichment", "scoring", "segments", "signals", "leads", "people", "accounts"])
-    assert.deepEqual(resolveRoute(gone, "11111111-1111-4111-8111-111111111111"), { route: "emails", id: "automations" }, gone);
+    assert.deepEqual(resolveRoute(gone, "11111111-1111-4111-8111-111111111111"), { route: "chat", id: "" }, gone);
   // Visitors is back as a demo (docs/visitors-plan.md): its old addresses, with a visit's id, open the demo.
   assert.deepEqual(resolveRoute("visitors", "11111111-1111-4111-8111-111111111111"), { route: "visitors", id: "" });
-  assert.equal(defaultRoute, "emails");
+  assert.equal(defaultRoute, "chat");
+  assert.deepEqual(START, { route: "chat", id: "" }, "the app always opens on Chat");
+  assert.equal(START_PATH, "/chat");
   assert.equal(new Set(NAV.map((n) => `${n.route}/${n.page}`)).size, NAV.length, "one item per page");
   assert.equal(new Set(NAV.map((n) => n.key)).size, NAV.length, "keys are unique");
   assert.ok(NAV.every((n) => hueOf(n) !== "gray" || n.group === "settings"), "every main item has its hue");
@@ -102,8 +106,8 @@ test("Scheduling was removed: its addresses open Workflows, its old Webhooks pag
   assert.ok(!NAV.some((n) => ["Meetings", "Meeting types", "Availability", "Scheduling"].includes(n.label)), "no Scheduling item");
 });
 
-test("the testing screens, Home and unknown addresses open Email › Campaigns, where the app starts", () => {
-  for (const old of ["tests", "blocks", "map", "runs", "environments", "schedules", "approvals", "insights", "home", "nope", ""]) assert.deepEqual(resolveRoute(old, "x"), { route: "emails", id: "automations" });
+test("the testing screens, Home, / and unknown addresses open Chat, where the app always starts", () => {
+  for (const old of ["tests", "blocks", "map", "runs", "environments", "schedules", "approvals", "insights", "home", "nope", ""]) assert.deepEqual(resolveRoute(old, "x"), { route: "chat", id: "" });
 });
 
 test("current addresses keep their record", () => {

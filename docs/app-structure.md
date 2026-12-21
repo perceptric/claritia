@@ -70,7 +70,7 @@ Settings
 [Get started  ▰▰▰▱]                     checklist, until done
 ```
 
-- **The app opens on Forms.** `defaultRoute` is `forms`, and `/` sends people there with a temporary redirect, so a
+- **The app opens on Chat.** `defaultRoute` is `chat`, and `/` sends people to `/chat` with a temporary redirect, so a
   browser never keeps the start page.
 - **Groups fold.** Each group title is a button that folds the group; the fold is remembered per person in
   `localStorage` (a convenience, safe to lose). The group of the open page never folds.

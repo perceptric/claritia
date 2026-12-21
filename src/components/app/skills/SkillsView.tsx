@@ -42,6 +42,8 @@ import {
   type ViewProps,
 } from "../ui";
 import { SkillTile, useSkills, whyNot, type SkillItem } from "./parts";
+import { SkillFigure } from "./Figure";
+import { hasFigure } from "./figures";
 
 type Tab = "all" | SkillGroup;
 
@@ -231,17 +233,24 @@ function SkillPage({
     >
       <div className="mx-auto flex w-full max-w-[1080px] min-w-0 flex-col gap-8 lg:flex-row lg:items-start">
         <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <header className="flex min-w-0 flex-col gap-3">
-            <SkillTile group={s.group} size={44} />
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h1 className="min-w-0 text-[24px] leading-[30px] font-semibold tracking-[-0.02em] break-words text-ink">
-                {s.title}
-              </h1>
-              {why ? <Badge>{why}</Badge> : null}
+          <header className="flex min-w-0 flex-col-reverse gap-6 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
+              <SkillTile group={s.group} size={44} />
+              <div className="flex min-w-0 flex-wrap items-center gap-2">
+                <h1 className="min-w-0 text-[24px] leading-[30px] font-semibold tracking-[-0.02em] break-words text-ink">
+                  {s.title}
+                </h1>
+                {why ? <Badge>{why}</Badge> : null}
+              </div>
+              <p className="max-w-[640px] text-[14px] leading-relaxed break-words text-body">
+                {s.description}
+              </p>
             </div>
-            <p className="max-w-[640px] text-[14px] leading-relaxed break-words text-body">
-              {s.description}
-            </p>
+            {hasFigure(s.slug) ? (
+              <div className="w-full max-w-[320px] shrink-0 self-center rounded-xl bg-card px-2 shadow-rest">
+                <SkillFigure slug={s.slug} />
+              </div>
+            ) : null}
           </header>
 
           <section

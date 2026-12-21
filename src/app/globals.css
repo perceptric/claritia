@@ -2178,3 +2178,13 @@ main[data-dock] [data-page-body] {
     transition: none;
   }
 }
+
+/* Skills' figures (Hairline's engine, src/lib/hairline): one stroke in four weights, in the brand's own grays. */
+.skill-figure {
+  --hairline-plate: var(--color-card);
+  --hairline-hi: var(--color-ink);
+  --hairline-edge: var(--color-faint);
+  --hairline-mid: var(--color-line-strong);
+  --hairline-lo: var(--color-line);
+  --hairline-stroke: 1;
+}

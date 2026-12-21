@@ -69,10 +69,12 @@ export const NAV: NavItem[] = [
 
 const ROUTES = new Set<string>([...NAV.map((n) => n.route), "ads", "pages"]);
 
-export const defaultRoute: Route = "emails";
-/** Where the app opens: Emails › Workflows. */
-export const START = { route: "emails" as Route, id: "automations" };
-export const START_PATH = "/emails/automations";
+export const defaultRoute: Route = "chat";
+/** Where the app opens, always: Chat, a new chat with Tia. Unknown addresses open there too. */
+export const START = { route: "chat" as Route, id: "" };
+export const START_PATH = "/chat";
+/** Workflows (Emails › Automations): the new home of removed Scheduling and Newsletters addresses. */
+const WORKFLOWS = { route: "emails" as Route, id: "automations" };
 
 /**
  * The sidebar item an address belongs to: the route and its page. A workflow and its emails light Workflows, a
@@ -255,8 +257,8 @@ const REPORTS: Record<string, { route: Route; id: string }> = {
 
 /** Settings pages that moved. Calendar sign-ins went with Scheduling. */
 const SETTINGS_MOVED: Record<string, { route: Route; id: string }> = {
-  calendar: START,
-  calendars: START,
+  calendar: WORKFLOWS,
+  calendars: WORKFLOWS,
   payments: { route: "apps", id: "" },
   sources: { route: "apps", id: "" },
   integrations: { route: "apps", id: "" },
@@ -280,7 +282,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   // Scheduling was removed (meetings, meeting types, availability, routing to people, the old Reps page): its
   // addresses open Workflows. Its old Webhooks page is Settings › Webhooks.
   if (first === "scheduling" && (a === "webhooks" || (a === "settings" && rest[0] === "webhooks"))) return { route: "settings", id: "webhooks" };
-  if (REMOVED.has(first)) return { ...START };
+  if (REMOVED.has(first)) return { ...WORKFLOWS };
   if (first === "visitors") return { route: "visitors", id: "" };
   if (first === "settings" && SETTINGS_MOVED[a]) return { ...SETTINGS_MOVED[a] };
   if (first === "reports") return REPORTS[a] ?? REPORTS[""]!;
@@ -290,7 +292,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   if (first === "workflows") return { route: "emails", id: emailsPage(["automations", a, ...rest].join("/")).id };
   // Newsletters and Transactional were removed: their old addresses open Email › Campaigns. Email › Brand went too: its
   // addresses (Brand, Brand › Snippets) open Settings › Brand.
-  if (first === "emails" && (a === "newsletters" || a === "transactional")) return { ...START };
+  if (first === "emails" && (a === "newsletters" || a === "transactional")) return { ...WORKFLOWS };
   if (first === "emails" && a === "brand") return { route: "settings", id: "brand" };
   if (first === "emails") return { route: "emails", id: emailsPage(id).id };
   if (ROUTES.has(first)) return { route: first as Route, id };

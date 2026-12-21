@@ -272,7 +272,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
       <div className="flex h-full min-h-0">
         {list}
         {empty ? (
-          <div className="flex min-h-full min-w-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto px-4 pt-12 pb-24 text-center md:px-6">
+          <div className="flex min-h-full min-w-0 flex-1 flex-col items-center justify-center-safe gap-6 overflow-y-auto px-4 pt-12 pb-24 text-center md:px-6">
             {t.loaded || id ? (
               <>
                 <TiaAvatar size={112} />

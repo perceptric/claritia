@@ -23,6 +23,8 @@ import {
 } from "../../Icons";
 import { HUE_TEXT, HueTile } from "../Hue";
 import { getJson, useQuery, type ViewProps } from "../ui";
+import { SkillFigure } from "./Figure";
+import { hasFigure } from "./figures";
 
 export type SkillItem = SkillMeta & { usable: boolean };
 
@@ -337,6 +339,13 @@ export function SkillCard({
       onClick={onClick}
       className={`press flex h-full w-full min-w-0 flex-col gap-2 rounded-xl bg-card p-3.5 text-left shadow-rest transition-shadow duration-[150ms] hover:shadow-hover focus-visible:shadow-focus ${compact ? "" : "min-h-[132px]"}`}
     >
+      {!compact && hasFigure(s.slug) ? (
+        <span className="-mx-1.5 -mt-1.5 mb-1 flex justify-center rounded-lg bg-paper">
+          <span className="block w-[150px]">
+            <SkillFigure slug={s.slug} />
+          </span>
+        </span>
+      ) : null}
       <span className="flex min-w-0 items-center gap-2.5">
         <SkillTile group={s.group} size={28} />
         <span className="min-w-0 flex-1 text-[13.5px] font-semibold break-words text-ink">
