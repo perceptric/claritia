@@ -283,6 +283,7 @@ Like the top of Claude's sidebar (New, Search, Projects, Library, Plugins). Clar
 - **On phones:** they join the top row after Create.
 - **Lighting:** Skills lights like any page (`activeItem("skills")`); New chat lights nothing.
 - **Changes:** `nav.ts` gets a "tools" group drawn before "top" in `GROUPS`. Skills is a real route, `/skills` and `/skills/<key>`. New chat is a button, not a route.
+- **Built:** the top of the open sidebar is plain rows like Claude's: New chat (⌘⇧O), Search (⌘K), Chat and Skills, each an icon and a name with no tile or box, the keys on the right (`Utility` in `Sidebar.tsx`). Chat and Skills light black when open, like any page. Folded, each is its icon with the name and key on hover. On phones Chat and Skills stay in the top row.
 
 ### 5.2 The `/` menu
 

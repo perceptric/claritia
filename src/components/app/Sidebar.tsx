@@ -216,6 +216,10 @@ export type SidebarProps = {
   onSearch: () => void;
   /** A fresh chat with Tia, on the Chat page. */
   onNewChat?: () => void;
+  /** Recents: the newest chats, under the main items on the open sidebar (ChatRecents.tsx). */
+  recents?: React.ReactNode;
+  /** True while the Chat page shows a saved chat: its row in Recents is lit, not Chat. */
+  chatOpen?: boolean;
   /** Load a section's code ahead, when its item is hovered. */
   onPreload?: (r: Route) => void;
   create: CreateItem[];
@@ -266,39 +270,39 @@ export function Sidebar(p: SidebarProps) {
           ) : null}
         </div>
         <CreateButton items={p.create} rail={rail} />
-        {p.onNewChat ? (
-          <button
-            type="button"
-            onClick={p.onNewChat}
-            aria-label="New chat"
-            title={rail ? "New chat" : undefined}
-            className={`hidden h-8 items-center gap-2 rounded-md bg-card px-2.5 text-[13px] text-muted shadow-chip transition-[color,box-shadow] duration-[150ms] hover:text-ink hover:shadow-pill md:flex ${md("md:justify-center")}`}
-          >
-            <Pencil size={14} />
-            <span
-              className={`flex-1 whitespace-nowrap text-left ${md("md:hidden")}`}
-            >
-              New chat
-            </span>
-            <kbd className={`text-[12px] text-faint ${md("md:hidden")}`}>
-              ⌘⇧O
-            </kbd>
-          </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={p.onSearch}
-          aria-label="Search"
-          className={`hidden h-8 items-center gap-2 rounded-md bg-card px-2.5 text-[13px] text-muted shadow-chip transition-[color,box-shadow] duration-[150ms] hover:text-ink hover:shadow-pill md:flex ${md("md:justify-center")}`}
-        >
-          <Search size={14} />
-          <span
-            className={`flex-1 whitespace-nowrap text-left ${md("md:hidden")}`}
-          >
-            Search
-          </span>
-          <kbd className={`text-[12px] text-faint ${md("md:hidden")}`}>⌘K</kbd>
-        </button>
+        {/* Utilities, like the top of Claude's sidebar: plain rows, no tiles (docs/tia-skills-plan.md 5.1). */}
+        <div className="hidden flex-col gap-0.5 md:flex">
+          {p.onNewChat ? (
+            <Utility
+              icon={<Pencil size={15} />}
+              label="New chat"
+              keys="⌘⇧O"
+              onClick={p.onNewChat}
+              rail={rail}
+            />
+          ) : null}
+          <Utility
+            icon={<Search size={15} />}
+            label="Search"
+            keys="⌘K"
+            onClick={p.onSearch}
+            rail={rail}
+          />
+          {NAV.filter((n) => n.group === "top").map((n) => (
+            <Utility
+              key={n.key}
+              icon={UTILITY_ICONS[n.key] ?? NAV_ICONS[n.key]}
+              label={n.label}
+              href={`/${n.route}`}
+              on={active?.key === n.key && !(n.key === "chat" && p.chatOpen)}
+              onClick={() => p.navigate(n.route as Route, n.page)}
+              onPreload={
+                p.onPreload ? () => p.onPreload?.(n.route as Route) : undefined
+              }
+              rail={rail}
+            />
+          ))}
+        </div>
         <nav
           aria-label="Main"
           className="-mx-1 flex gap-1 overflow-x-auto px-1 md:mt-3 md:min-h-0 md:flex-1 md:flex-col md:gap-0.5 md:overflow-y-auto md:overflow-x-hidden"
@@ -342,7 +346,9 @@ export function Sidebar(p: SidebarProps) {
                 <span
                   key={n.key}
                   className={
-                    n.group === "settings" ? "contents md:hidden" : "contents"
+                    n.group === "settings" || n.group === "top"
+                      ? "contents md:hidden"
+                      : "contents"
                   }
                 >
                   {label}
@@ -391,6 +397,7 @@ export function Sidebar(p: SidebarProps) {
               </span>
             );
           })}
+          {wide ? p.recents : null}
         </nav>
         {wide ? p.start : null}
         <div className="hidden flex-col gap-0.5 md:flex">
@@ -468,6 +475,85 @@ export function Sidebar(p: SidebarProps) {
         </div>
       </aside>
     </div>
+  );
+}
+
+/** The utilities' own icons, a size up from the list's and drawn plain. */
+const UTILITY_ICONS: Record<string, React.ReactNode> = {
+  chat: <Chat size={15} />,
+  skills: <Wand size={15} />,
+};
+
+/** One utility row: an icon and a name, with its keys on the right; a page lights like any open page. */
+function Utility({
+  icon,
+  label,
+  keys,
+  href,
+  on = false,
+  onClick,
+  onPreload,
+  rail,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  keys?: string;
+  href?: string;
+  on?: boolean;
+  onClick: () => void;
+  onPreload?: () => void;
+  rail: boolean;
+}) {
+  const md = (c: string) => (rail ? c : "");
+  const look = `flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-brand font-medium text-on-brand" : "text-body hover:bg-hover hover:text-ink"}`;
+  const inner = (
+    <>
+      <span
+        aria-hidden="true"
+        className={`flex size-5 shrink-0 items-center justify-center ${on ? "" : "text-ink"}`}
+      >
+        {icon}
+      </span>
+      <span className={`flex-1 whitespace-nowrap text-left ${md("md:hidden")}`}>
+        {label}
+      </span>
+      {keys ? (
+        <kbd
+          className={`font-sans text-[12px] ${on ? "text-on-brand/70" : "text-faint"} ${md("md:hidden")}`}
+        >
+          {keys}
+        </kbd>
+      ) : null}
+    </>
+  );
+  const tip = keys ? `${label} (${keys})` : label;
+  if (href)
+    return (
+      <a
+        href={href}
+        onClick={(e) => {
+          e.preventDefault();
+          onClick();
+        }}
+        onPointerEnter={onPreload}
+        onFocus={onPreload}
+        aria-current={on ? "page" : undefined}
+        title={rail ? tip : undefined}
+        className={look}
+      >
+        {inner}
+      </a>
+    );
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={rail ? tip : undefined}
+      className={look}
+    >
+      {inner}
+    </button>
   );
 }
 

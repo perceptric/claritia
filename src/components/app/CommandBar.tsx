@@ -3,7 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "../Icons";
 
-export type Command = { id: string; label: string; group: string; icon?: React.ReactNode; run: () => void };
+export type Command = {
+  id: string;
+  label: string;
+  group: string;
+  icon?: React.ReactNode;
+  run: () => void;
+  /** Shown only once something is typed (chats: there can be hundreds). */
+  searchOnly?: boolean;
+};
 
 /** ⌘K: a floating search, mounted while open; results slide in, arrows and Enter pick one. */
 export function CommandBar({ onClose, commands }: { onClose: () => void; commands: Command[] }) {
@@ -13,7 +21,9 @@ export function CommandBar({ onClose, commands }: { onClose: () => void; command
 
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return t ? commands.filter((c) => c.label.toLowerCase().includes(t) || c.group.toLowerCase().includes(t)) : commands;
+    return t
+      ? commands.filter((c) => c.label.toLowerCase().includes(t) || (!c.searchOnly && c.group.toLowerCase().includes(t)))
+      : commands.filter((c) => !c.searchOnly);
   }, [q, commands]);
 
   useEffect(() => {
@@ -38,7 +48,7 @@ export function CommandBar({ onClose, commands }: { onClose: () => void; command
               setQ(e.target.value);
               setActive(0);
             }}
-            placeholder="Go to…"
+            placeholder="Go to a page or find a chat"
             aria-label="Search"
             className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
             onKeyDown={(e) => {

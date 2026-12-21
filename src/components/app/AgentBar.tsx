@@ -117,6 +117,12 @@ const subscribe = (f: () => void) => {
 };
 const readShared = () => shared.state;
 
+/** The open shared chat's id in this workspace, or "" while it's a new chat (the sidebar's Recents lights it). */
+export function useOpenChatId(ws: string): string {
+  const s = useSyncExternalStore(subscribe, readShared, readShared);
+  return s.ws === ws ? (s.chat?.id ?? "") : "";
+}
+
 /** The starter words a skill hands to the next shared box that opens (the Skills page's Use in chat). */
 let draft = "";
 /** Starts a new shared chat, with a skill picked and its words in the box when one is given. */

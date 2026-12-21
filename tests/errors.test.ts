@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { errorText } from "../src/lib/attempt.ts";
-import { dbError, GENERIC, splitRef, UserError, userMessage } from "../src/lib/errors.ts";
+import { dbError, GENERIC, NOT_SET_UP, splitRef, UserError, userMessage } from "../src/lib/errors.ts";
 import { fail, publicMessage } from "../src/lib/http.ts";
 import { call } from "../src/lib/jobs.ts";
 
@@ -56,4 +56,9 @@ test("call() passes a database function's own message through, and keeps the cod
   await assert.rejects(said, (e) => e instanceof UserError && e.message === "Five runs are already waiting.");
   const raw = call(async () => ({ data: null, error: { code: "23505", message: "duplicate key" } }), "x", {});
   await assert.rejects(raw, (e) => userMessage(e) === "That already exists." && (e as Error).message === "x: duplicate key");
+});
+
+test("a table or column a migration hasn't added yet says the server isn't set up", () => {
+  for (const code of ["42P01", "42703", "PGRST204", "PGRST205"])
+    assert.equal(userMessage(dbError({ message: 'relation "public.blog_posts" does not exist', code })), NOT_SET_UP);
 });

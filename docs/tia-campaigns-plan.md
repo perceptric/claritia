@@ -53,10 +53,13 @@ campaign. People see and delete notes on Campaigns › Tia's notes.
 ## Part 4: the screens (`src/components/app/campaigns`)
 
 - Campaigns: a first screen ("Plan a campaign with Tia") until there's one, then a table with tabs All, Planning,
-  Running and Done (name, status, dates, pieces, next, sign-ups of the goal). Tia's chat is docked on the right.
+  Running and Done (name, status, dates, pieces, next, sign-ups of the goal). Since December 21, 2026 Tia is the
+  Ask Tia box at the foot, as on every page, and her chat opens in a column on the right only once asked (a request
+  the page sends, like Write it or Schedule, opens it too). With no campaigns, the page is Tia's face, "What are we
+  launching?" and the box in the middle.
 - A campaign: Notion-style properties (status, dates, goal, audience, channels, link tag), the brief, the plan as a
-  table or a calendar, tasks, and results (sign-ups of the goal and where they came from). Tia's chat on the right
-  is the campaign's own.
+  table or a calendar, tasks, and results (sign-ups of the goal and where they came from). Tia's chat (the foot box,
+  then the column once asked) is the campaign's own.
 - A piece: social posts open in a post editor (text with each channel's limit, a thread, a day and time) and blog
   posts in a draft editor (title, meta, Markdown, word count, Score). Save writes back to Capybaroar or Arrowsterr
   (`/api/campaigns/piece`). Emails, forms, pages and workflows open in their own Claritia editors.
