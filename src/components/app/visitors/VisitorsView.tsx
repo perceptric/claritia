@@ -65,6 +65,7 @@ import {
   Target,
   User,
   Users,
+  X,
 } from "../../Icons";
 import { AiAvatar, AiMark } from "../Ai";
 import { Mark } from "../../Logo";
@@ -93,6 +94,9 @@ import {
   timeAgo,
   type ViewProps,
 } from "../ui";
+
+/** How long the tech stack check shows, at least, before the builder appears. */
+const CHECK_MS = 1200;
 
 type Saved = { site: string; key: string; tagged: boolean };
 type Show = "all" | "forms" | "companies" | "ai" | "unknown";
@@ -431,6 +435,29 @@ function Setup({
       clearTimeout(t);
     };
   }, [peeking, typed, session, wsId]);
+  // Picking the site: its logo and name go into the field, then the tech stack check, then the builder.
+  const [chosen, setChosen] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const checkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (checkTimer.current) clearTimeout(checkTimer.current);
+    },
+    [],
+  );
+  const pick = () => {
+    if (!okDomain(typed)) return;
+    setChosen(true);
+    setChecked(false);
+    if (checkTimer.current) clearTimeout(checkTimer.current);
+    checkTimer.current = setTimeout(() => setChecked(true), CHECK_MS);
+  };
+  const unpick = () => {
+    if (checkTimer.current) clearTimeout(checkTimer.current);
+    setChosen(false);
+    setChecked(false);
+  };
+  const checking = chosen && (!checked || !shown);
   const [platform, setPlatform] = useState<Platform | null>(null);
   const built = platform ?? look?.platform ?? "html";
   const gtm = look?.gtm ?? null;
@@ -583,7 +610,7 @@ function Setup({
               form="visitors-site"
               icon={<ArrowRight size={14} />}
               busy={busy}
-              disabled={!okDomain(typed)}
+              disabled={!chosen || checking}
             >
               Continue
             </Button>
@@ -594,7 +621,11 @@ function Setup({
           id="visitors-site"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!okDomain(typed) || busy) return;
+            if (!chosen) {
+              pick();
+              return;
+            }
+            if (checking || busy) return;
             const k = await attempt(() =>
               installApi.siteKey(session, wsId, typed),
             );
@@ -602,51 +633,104 @@ function Setup({
             save({ site: typed, key: k, tagged: false });
             setPlatform(null);
             setMethod(null);
-            let l = shown?.look ?? null;
-            if (shown) {
-              setLook(shown.look);
-            } else l = await readSite(typed);
+            const l = shown?.look ?? null;
+            setLook(l);
             if (l?.found) onLive();
             else setScreen("built");
           }}
-          className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
+          className="flex h-12 items-center gap-3 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
         >
-          <Globe size={16} className="shrink-0 text-faint" />
-          <input
-            autoFocus
-            value={domain}
-            onChange={(e) => setDomain(e.target.value)}
-            placeholder="acme.com"
-            aria-label="Site address"
-            className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
-          />
+          {chosen ? (
+            <>
+              <SiteIcon
+                key={shown?.look?.icon ?? ""}
+                src={shown?.look?.icon ?? ""}
+                size={28}
+              />
+              <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                <span className="text-[14px] font-medium break-words text-ink">
+                  {shown?.look?.name || typed}
+                </span>
+                {shown?.look?.name ? (
+                  <span className="text-[13px] [overflow-wrap:anywhere] text-muted">
+                    {typed}
+                  </span>
+                ) : null}
+              </span>
+              <IconButton label="Change site" onClick={unpick}>
+                <X size={14} />
+              </IconButton>
+            </>
+          ) : (
+            <>
+              <Globe size={16} className="shrink-0 text-faint" />
+              <input
+                autoFocus
+                value={domain}
+                onChange={(e) => setDomain(e.target.value)}
+                placeholder="acme.com"
+                aria-label="Site address"
+                className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
+              />
+            </>
+          )}
         </form>
-        {okDomain(typed) ? (
-          <div
-            aria-live="polite"
-            className="anim-rise-sm mt-3 flex items-center gap-3 rounded-xl bg-card px-3.5 py-3 shadow-rest"
+        {!chosen && okDomain(typed) ? (
+          <button
+            type="button"
+            onClick={pick}
+            className="anim-rise-sm mt-3 flex w-full items-center gap-3 rounded-xl bg-card px-3.5 py-3 text-left shadow-rest hover:bg-paper focus-visible:shadow-focus"
           >
             <SiteIcon
               key={shown?.look?.icon ?? ""}
               src={shown?.look?.icon ?? ""}
               size={36}
             />
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[13.5px] font-medium text-ink">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[13.5px] font-medium break-words text-ink">
                 {shown?.look?.name || typed}
               </span>
-              <span className="text-[12.5px] [overflow-wrap:anywhere] text-muted">
-                {shown?.note || (shown?.look?.name ? typed : "")}
-              </span>
-            </div>
+              {shown?.look?.name ? (
+                <span className="text-[12.5px] [overflow-wrap:anywhere] text-muted">
+                  {typed}
+                </span>
+              ) : null}
+            </span>
             {peeking ? (
               <Spinner size={16} className="text-faint" />
+            ) : (
+              <ArrowRight size={15} className="shrink-0 text-faint" />
+            )}
+          </button>
+        ) : null}
+        {chosen ? (
+          <div
+            aria-live="polite"
+            className="anim-rise-sm mt-3 flex min-h-12 items-center gap-3 rounded-xl bg-paper px-4 py-3 text-[13.5px]"
+          >
+            {checking ? (
+              <>
+                <Spinner size={16} className="text-faint" />
+                <span className="text-muted">Checking tech stack…</span>
+              </>
             ) : shown?.look ? (
-              <span className="flex shrink-0 items-center gap-1.5 rounded-sm bg-paper px-2 py-1 text-[12px] font-medium text-body shadow-chip">
-                <BuilderLogo p={shown.look.platform} size={14} />
-                {PLATFORMS[shown.look.platform].label}
+              <>
+                <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-card shadow-chip">
+                  <BuilderLogo p={shown.look.platform} size={14} />
+                </span>
+                <span className="text-ink">
+                  Built with{" "}
+                  <span className="font-semibold">
+                    {PLATFORMS[shown.look.platform].label}
+                  </span>
+                </span>
+                <Check size={15} className="ml-auto shrink-0 text-ink" />
+              </>
+            ) : (
+              <span className="text-muted">
+                {shown?.note || "We'll ask what it's built with next."}
               </span>
-            ) : null}
+            )}
           </div>
         ) : null}
       </WizardScreen>
