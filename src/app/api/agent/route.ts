@@ -1,5 +1,12 @@
 import { isMember } from "@/lib/contacts/server";
-import { agentConfirm, agentTurn, type AgentDeps, type AgentMsg, type PageCtx, type Pending } from "@/lib/agent/agent";
+import {
+  agentConfirm,
+  agentTurn,
+  type AgentDeps,
+  type AgentMsg,
+  type PageCtx,
+  type Pending,
+} from "@/lib/agent/agent";
 import { agentTools } from "@/lib/agent/tools";
 import { memoryLines } from "@/lib/agent/campaignTools";
 import { skillIndex } from "@/lib/agent/skills";
@@ -13,7 +20,12 @@ import { isUuid } from "@/lib/uuid";
 import { madePlanOf } from "@/lib/campaigns/shape";
 
 // Ask Tia, the agent bar (docs/audienceful-gaps-plan.md G10). Chats are kept for each person (agent_chats, 190).
+// Every chat is listed on the Chat page with where it started (place, 229; docs/tia-everywhere.md).
 //   GET ?workspaceId= → { chat }: the person's latest chat.
+//   GET ?workspaceId=&chatId= → { chat }: that chat, to carry on wherever it's opened.
+//   GET ?workspaceId=&list=1 → { chats: [{ id, title, place, updatedAt }] }: all of the person's chats, newest first.
+//   PATCH { workspaceId, chatId, title } → { ok }: renames it.
+//   DELETE ?workspaceId=&chatId= → { ok }: deletes it.
 //   POST { workspaceId, chatId?, message, page? } → { chat }: one turn; a send, schedule or publish comes back as
 //     chat.pending (a Confirm card) and doesn't run.
 //   POST { workspaceId, chatId, confirm: token } → { chat }: runs the waiting action when the token matches.
@@ -26,8 +38,39 @@ export const maxDuration = 300;
 const KEEP = 40;
 const TITLE = 80;
 
-type Chat = { id: string; title: string; messages: AgentMsg[]; pending: Pending | null };
-const shown = (c: Chat | null) => (c ? { id: c.id, title: c.title, messages: c.messages, pending: c.pending ? { token: c.pending.token, summary: c.pending.summary } : null } : null);
+type Chat = {
+  id: string;
+  title: string;
+  messages: AgentMsg[];
+  pending: Pending | null;
+  plan_id?: string | null;
+};
+const COLS = "id, title, messages, pending, plan_id";
+const shown = (c: Chat | null) =>
+  c
+    ? {
+        id: c.id,
+        title: c.title,
+        messages: c.messages,
+        pending: c.pending
+          ? { token: c.pending.token, summary: c.pending.summary }
+          : null,
+        planId: c.plan_id ?? null,
+      }
+    : null;
+/** How many chats the Chat page lists. */
+const LIST = 300;
+type Place = { route: string; id: string; title: string };
+/** The database doesn't have agent_chats.place yet (229 not run). */
+const noPlace = (e: { code?: string; message?: string }) =>
+  e.code === "42703" || /place/.test(e.message ?? "");
+type ListRow = {
+  id: string;
+  title: string;
+  place: Place | null;
+  plan_id: string | null;
+  updated_at: string;
+};
 
 /** The most of an attached file's text Tia reads. */
 const FILE_TEXT = 40_000;
@@ -37,33 +80,56 @@ const FILE_NAME = 120;
 function fileOf(v: unknown): { name: string; text: string } | null {
   if (!v || typeof v !== "object") return null;
   const f = v as { name?: unknown; text?: unknown };
-  if (typeof f.name !== "string" || typeof f.text !== "string" || !f.text.trim()) return null;
+  if (
+    typeof f.name !== "string" ||
+    typeof f.text !== "string" ||
+    !f.text.trim()
+  )
+    return null;
   return { name: f.name.slice(0, FILE_NAME), text: f.text.slice(0, FILE_TEXT) };
 }
 
 function pageOf(v: unknown): PageCtx | undefined {
   if (!v || typeof v !== "object") return undefined;
   const p = v as Record<string, unknown>;
-  const s = (x: unknown) => (typeof x === "string" ? x.slice(0, 120) : undefined);
-  return s(p.route) ? { route: s(p.route)!, id: s(p.id), title: s(p.title) } : undefined;
+  const s = (x: unknown) =>
+    typeof x === "string" ? x.slice(0, 120) : undefined;
+  return s(p.route)
+    ? { route: s(p.route)!, id: s(p.id), title: s(p.title) }
+    : undefined;
 }
 
 const planOf = (v: unknown) => (typeof v === "string" && isUuid(v) ? v : null);
 
 /** What this team's chat adds to Tia's instructions: today, her skills, her notes, the apps on and the campaign. */
-async function extraFor(ctx: AgentDeps["ctx"], connected: SuiteApp[], planId: string | null): Promise<string> {
+async function extraFor(
+  ctx: AgentDeps["ctx"],
+  connected: SuiteApp[],
+  planId: string | null,
+): Promise<string> {
   const notes = await memoryLines(ctx);
-  const { data: plan } = planId ? await ctx.sb.from("campaign_plans").select("id, name").eq("id", planId).eq("workspace_id", ctx.workspaceId).maybeSingle() : { data: null };
+  const { data: plan } = planId
+    ? await ctx.sb
+        .from("campaign_plans")
+        .select("id, name")
+        .eq("id", planId)
+        .eq("workspace_id", ctx.workspaceId)
+        .maybeSingle()
+    : { data: null };
   const p = plan as { id: string; name: string } | null;
   return [
     `Today is ${new Date().toISOString().slice(0, 10)} (UTC).`,
     `Your skills (read one with read_skill before that kind of work):\n${skillIndex()}`,
-    notes ? `What you remember about this team:\n${notes}` : "You have no notes about this team yet.",
+    notes
+      ? `What you remember about this team:\n${notes}`
+      : "You have no notes about this team yet.",
     connected.includes("capybaroar")
       ? "Social accounts are connected. Every post you write is a draft on the Social calendar (Social in the sidebar) until the person approves it there."
       : "Social accounts aren't connected: for social pieces, add them to the plan and say social accounts are connected in Social › Accounts. Never name the tool behind social accounts.",
     "Campaigns have no blog posts or SEO: never plan, write or offer them",
-    p ? `This chat is about the campaign ${p.name} (${p.id}). Work on it unless the person says otherwise.` : "",
+    p
+      ? `This chat is about the campaign ${p.name} (${p.id}). Work on it unless the person says otherwise.`
+      : "",
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -75,17 +141,145 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const ws = params.get("workspaceId") ?? "";
   if (!(await isMember(auth, ws))) return bad("Workspace not found.", 404);
+  const noStore = { headers: { "cache-control": "no-store" } };
+  if (params.get("list") === "1") {
+    const read = (cols: string) =>
+      auth.sb
+        .from("agent_chats")
+        .select(cols)
+        .eq("workspace_id", ws)
+        .eq("user_id", auth.user.id)
+        .order("updated_at", { ascending: false })
+        .limit(LIST);
+    let { data, error } = await read("id, title, place, plan_id, updated_at");
+    // Before 229 there's no place: the list still shows, without where each chat started.
+    if (error && noPlace(error))
+      ({ data, error } = await read("id, title, plan_id, updated_at"));
+    if (error) return bad(publicMessage(error), 500);
+    const rows = ((data ?? []) as unknown as ListRow[]).map((r) => ({
+      ...r,
+      place: r.place ?? null,
+    }));
+    // A campaign's chat says which campaign, by its name now.
+    const plans = [
+      ...new Set(rows.map((r) => r.plan_id).filter((x): x is string => !!x)),
+    ];
+    const { data: named } = plans.length
+      ? await auth.sb.from("campaign_plans").select("id, name").in("id", plans)
+      : { data: [] };
+    const nameOf = new Map(
+      ((named ?? []) as { id: string; name: string }[]).map((p) => [
+        p.id,
+        p.name,
+      ]),
+    );
+    const chats = rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      place:
+        r.plan_id && nameOf.has(r.plan_id)
+          ? { route: "campaigns", id: r.plan_id, title: nameOf.get(r.plan_id)! }
+          : r.place,
+      updatedAt: r.updated_at,
+    }));
+    return Response.json({ chats }, noStore);
+  }
+  const chatId = params.get("chatId");
+  if (chatId) {
+    if (!isUuid(chatId)) return bad("Chat not found.", 404);
+    const { data } = await auth.sb
+      .from("agent_chats")
+      .select(COLS)
+      .eq("workspace_id", ws)
+      .eq("user_id", auth.user.id)
+      .eq("id", chatId)
+      .maybeSingle();
+    if (!data) return bad("Chat not found.", 404);
+    return Response.json({ chat: shown(data as Chat) }, noStore);
+  }
   const plan = planOf(params.get("planId"));
-  const q = auth.sb.from("agent_chats").select("id, title, messages, pending").eq("workspace_id", ws).eq("user_id", auth.user.id);
-  const { data } = await (plan ? q.eq("plan_id", plan) : q.is("plan_id", null)).order("updated_at", { ascending: false }).limit(1).maybeSingle();
-  return Response.json({ chat: shown(data as Chat | null) }, { headers: { "cache-control": "no-store" } });
+  const q = auth.sb
+    .from("agent_chats")
+    .select(COLS)
+    .eq("workspace_id", ws)
+    .eq("user_id", auth.user.id);
+  const { data } = await (plan ? q.eq("plan_id", plan) : q.is("plan_id", null))
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return Response.json({ chat: shown(data as Chat | null) }, noStore);
+}
+
+/** The person's own chat in a workspace they belong to, for a rename or delete: the server's client and its id. */
+async function ownChat(request: Request, ws: unknown, chatId: unknown) {
+  const auth = await requireUser(request);
+  if ("denied" in auth) return { denied: auth.denied };
+  if (typeof ws !== "string" || !isUuid(ws) || !(await isMember(auth, ws)))
+    return { denied: bad("Workspace not found.", 404) };
+  if (typeof chatId !== "string" || !isUuid(chatId))
+    return { denied: bad("Chat not found.", 404) };
+  const db = serviceClient();
+  if (!db) return { denied: bad("The server is not set up for this.", 500) };
+  const { data } = await db
+    .from("agent_chats")
+    .select("id")
+    .eq("id", chatId)
+    .eq("workspace_id", ws)
+    .eq("user_id", auth.user.id)
+    .maybeSingle();
+  if (!data) return { denied: bad("Chat not found.", 404) };
+  return { db, id: chatId };
+}
+
+export async function PATCH(request: Request) {
+  const b = (await request.json().catch(() => ({}))) as {
+    workspaceId?: unknown;
+    chatId?: unknown;
+    title?: unknown;
+  };
+  const c = await ownChat(request, b.workspaceId, b.chatId);
+  if ("denied" in c) return c.denied;
+  const title =
+    typeof b.title === "string"
+      ? b.title.replace(/\s+/g, " ").trim().slice(0, TITLE)
+      : "";
+  if (!title) return bad("Give the chat a name.");
+  const { error } = await c.db
+    .from("agent_chats")
+    .update({ title })
+    .eq("id", c.id);
+  if (error) return bad(publicMessage(error), 500);
+  return Response.json({ ok: true });
+}
+
+export async function DELETE(request: Request) {
+  const q = new URL(request.url).searchParams;
+  const c = await ownChat(request, q.get("workspaceId"), q.get("chatId"));
+  if ("denied" in c) return c.denied;
+  const { error } = await c.db.from("agent_chats").delete().eq("id", c.id);
+  if (error) return bad(publicMessage(error), 500);
+  return Response.json({ ok: true });
 }
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; chatId?: unknown; planId?: unknown; message?: unknown; page?: unknown; confirm?: unknown; cancel?: unknown; fresh?: unknown; model?: unknown; file?: unknown };
-  const ws = typeof b.workspaceId === "string" && isUuid(b.workspaceId) ? b.workspaceId : "";
+  const b = (await request.json().catch(() => ({}))) as {
+    workspaceId?: unknown;
+    chatId?: unknown;
+    planId?: unknown;
+    message?: unknown;
+    page?: unknown;
+    confirm?: unknown;
+    cancel?: unknown;
+    fresh?: unknown;
+    model?: unknown;
+    file?: unknown;
+  };
+  const ws =
+    typeof b.workspaceId === "string" && isUuid(b.workspaceId)
+      ? b.workspaceId
+      : "";
   const role = ws ? await isMember(auth, ws) : null;
   if (!role) return bad("Workspace not found.", 404);
   if (b.fresh === true) return Response.json({ chat: null });
@@ -94,11 +288,19 @@ export async function POST(request: Request) {
 
   let chat: Chat | null = null;
   if (typeof b.chatId === "string" && isUuid(b.chatId)) {
-    const { data } = await db.from("agent_chats").select("id, title, messages, pending").eq("id", b.chatId).eq("workspace_id", ws).eq("user_id", auth.user.id).maybeSingle();
+    const { data } = await db
+      .from("agent_chats")
+      .select(COLS)
+      .eq("id", b.chatId)
+      .eq("workspace_id", ws)
+      .eq("user_id", auth.user.id)
+      .maybeSingle();
     chat = data as Chat | null;
     if (!chat) return bad("Chat not found.", 404);
   }
-  const plan = planOf(b.planId);
+  // A campaign's chat opened elsewhere (the Chat page) is still about that campaign.
+  const plan = planOf(b.planId) ?? chat?.plan_id ?? null;
+  const place = pageOf(b.page);
   const ctx = { sb: db, keyId: "", workspaceId: ws, userId: auth.user.id };
   const connected = await suiteConnected(db, ws).catch(() => [] as SuiteApp[]);
   const modelId = tiaModelOf(b.model);
@@ -110,14 +312,42 @@ export async function POST(request: Request) {
     role,
     tools: agentTools(connected),
   };
-  const save = async (c: { title: string; messages: AgentMsg[]; pending: Pending | null }, madePlan: string | null = null) => {
-    const row = { title: c.title, messages: c.messages.slice(-KEEP), pending: c.pending, updated_at: new Date().toISOString(), ...(madePlan ? { plan_id: madePlan } : {}) };
+  const save = async (
+    c: { title: string; messages: AgentMsg[]; pending: Pending | null },
+    madePlan: string | null = null,
+  ) => {
+    const row = {
+      title: c.title,
+      messages: c.messages.slice(-KEEP),
+      pending: c.pending,
+      updated_at: new Date().toISOString(),
+      ...(madePlan ? { plan_id: madePlan } : {}),
+    };
     if (chat) {
-      const { error } = await db.from("agent_chats").update(row).eq("id", chat.id);
+      const { error } = await db
+        .from("agent_chats")
+        .update(row)
+        .eq("id", chat.id);
       if (error) throw error;
       return { ...chat, ...row };
     }
-    const { data, error } = await db.from("agent_chats").insert({ plan_id: plan, ...row, workspace_id: ws, user_id: auth.user.id }).select("id, title, messages, pending").single();
+    const where = place
+      ? { route: place.route, id: place.id ?? "", title: place.title ?? "" }
+      : null;
+    const insert = (more: object) =>
+      db
+        .from("agent_chats")
+        .insert({
+          plan_id: plan,
+          ...more,
+          ...row,
+          workspace_id: ws,
+          user_id: auth.user.id,
+        })
+        .select(COLS)
+        .single();
+    let { data, error } = await insert({ place: where });
+    if (error && noPlace(error)) ({ data, error } = await insert({}));
     if (error) throw error;
     return data as Chat;
   };
@@ -126,11 +356,32 @@ export async function POST(request: Request) {
     if (typeof b.confirm === "string" || typeof b.cancel === "string") {
       if (!chat) return bad("Chat not found.", 404);
       if (typeof b.cancel === "string") {
-        if (chat.pending?.token !== b.cancel) return Response.json({ chat: shown(chat) });
-        return Response.json({ chat: shown(await save({ title: chat.title, messages: [...chat.messages, { role: "assistant", text: "Canceled. Nothing was sent." }], pending: null })) });
+        if (chat.pending?.token !== b.cancel)
+          return Response.json({ chat: shown(chat) });
+        return Response.json({
+          chat: shown(
+            await save({
+              title: chat.title,
+              messages: [
+                ...chat.messages,
+                { role: "assistant", text: "Canceled. Nothing was sent." },
+              ],
+              pending: null,
+            }),
+          ),
+        });
       }
       const r = await agentConfirm(deps, chat.pending, b.confirm as string);
-      return Response.json({ chat: shown(await save({ title: chat.title, messages: [...chat.messages, { role: "assistant", text: r.reply }], pending: r.ok || chat.pending?.token !== b.confirm ? null : chat.pending })) });
+      return Response.json({
+        chat: shown(
+          await save({
+            title: chat.title,
+            messages: [...chat.messages, { role: "assistant", text: r.reply }],
+            pending:
+              r.ok || chat.pending?.token !== b.confirm ? null : chat.pending,
+          }),
+        ),
+      });
     }
     const message = typeof b.message === "string" ? b.message.trim() : "";
     if (!message) return bad("Ask something.");
@@ -138,14 +389,37 @@ export async function POST(request: Request) {
     deps.extra = await extraFor(ctx, connected, plan);
     const file = fileOf(b.file);
     // The file's words go to Tia with this question only; the chat keeps its name.
-    const asked = file ? `${message}\n\nAttached file "${file.name}":\n${file.text}` : message;
-    const out = await agentTurn(deps, { message: asked, history, page: pageOf(b.page) });
+    const asked = file
+      ? `${message}\n\nAttached file "${file.name}":\n${file.text}`
+      : message;
+    const out = await agentTurn(deps, { message: asked, history, page: place });
     const reply = out.reply || (out.pending ? "This needs your OK." : "Done.");
     const title = chat?.title || message.slice(0, TITLE);
     // A chat outside any campaign that makes one becomes that campaign's chat, and the page opens it.
     const madePlan = plan ? null : madePlanOf(out.made);
-    const saved = await save({ title, messages: [...history, { role: "user", text: file ? `${message}\n\nAttached: ${file.name}` : message }, { role: "assistant", text: reply, ...(out.made.length ? { made: out.made } : {}) }], pending: out.pending }, madePlan);
-    return Response.json({ chat: shown(saved), ...(madePlan ? { planId: madePlan } : {}) });
+    const saved = await save(
+      {
+        title,
+        messages: [
+          ...history,
+          {
+            role: "user",
+            text: file ? `${message}\n\nAttached: ${file.name}` : message,
+          },
+          {
+            role: "assistant",
+            text: reply,
+            ...(out.made.length ? { made: out.made } : {}),
+          },
+        ],
+        pending: out.pending,
+      },
+      madePlan,
+    );
+    return Response.json({
+      chat: shown(saved),
+      ...(madePlan ? { planId: madePlan } : {}),
+    });
   } catch (e) {
     return bad(publicMessage(e), 502);
   }

@@ -7,20 +7,48 @@
 // useTiaChat holds it, TiaThread draws the messages and the Confirm card, TiaInput the box.
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { CHAT_MODEL, TIA_MODELS, tiaModelOf, type TiaModel } from "@/lib/ai/chatModel";
-import { ArrowUp, Mic, Paperclip, X } from "../Icons";
+import { dockHere } from "@/lib/agent/chats";
+import {
+  CHAT_MODEL,
+  TIA_MODELS,
+  tiaModelOf,
+  type TiaModel,
+} from "@/lib/ai/chatModel";
+import { ArrowUp, ArrowUpRight, Mic, Paperclip, Pencil, X } from "../Icons";
 import { AiAvatar, ClaudeLogo } from "./Ai";
 import { Select } from "./Select";
-import { Button, ErrorNote, errorText, getJson, IconButton, postJson, type ViewProps } from "./ui";
+import {
+  Button,
+  ErrorNote,
+  errorText,
+  getJson,
+  IconButton,
+  postJson,
+  type ViewProps,
+} from "./ui";
 
 /** What Tia made or changed in a reply, as a link (docs/tia-campaigns-plan.md). */
-export type MadeLink = { verb: string; kind: string; name: string; href: string };
+export type MadeLink = {
+  verb: string;
+  kind: string;
+  name: string;
+  href: string;
+};
 type Msg = { role: "user" | "assistant"; text: string; made?: MadeLink[] };
-type Chat = { id: string; title: string; messages: Msg[]; pending: { token: string; summary: string } | null };
+type Chat = {
+  id: string;
+  title: string;
+  messages: Msg[];
+  pending: { token: string; summary: string } | null;
+  planId?: string | null;
+};
 
 export const ASK_TIA_EVENT = "claritia:ask-tia";
-const IDEAS = ["How did my last email do?", "Which forms got the most fills this month?", "Draft a welcome email for new customers"];
-
+const IDEAS = [
+  "How did my last email do?",
+  "Which forms got the most fills this month?",
+  "Draft a welcome email for new customers",
+];
 
 export type TiaChat = ReturnType<typeof useTiaChat>;
 
@@ -33,8 +61,69 @@ const noSubscribe = () => () => {};
 /** A file sent to Tia: its name and words. */
 export type TiaFile = { name: string; text: string };
 
-export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "session" | "ws"> & { on: boolean; page: { route: string; id: string; title: string }; planId?: string }) {
-  const [chat, setChat] = useState<Chat | null>(null);
+type Busy = "" | "ask" | "confirm";
+type State = {
+  ws: string;
+  chat: Chat | null;
+  loaded: boolean;
+  busy: Busy;
+  error: string;
+};
+const EMPTY: State = { ws: "", chat: null, loaded: false, busy: "", error: "" };
+
+/**
+ * The open chat, shared by every Tia box that isn't a campaign's own (docs/tia-everywhere.md): the Chat page, the box
+ * at the foot of each page with its panel, and Social's panel all show the same chat, the way Arrowsterr does. A reply
+ * asked for in one shows in all, and keeps coming in while you move between pages.
+ */
+const shared = { state: EMPTY, subs: new Set<() => void>(), loading: "" };
+const setShared = (patch: Partial<State>) => {
+  shared.state = { ...shared.state, ...patch };
+  shared.subs.forEach((f) => f());
+};
+const subscribe = (f: () => void) => {
+  shared.subs.add(f);
+  return () => void shared.subs.delete(f);
+};
+const readShared = () => shared.state;
+
+/** Said when a chat is made, answered, renamed or deleted, so the Chat page's list reads them again. */
+export const CHATS_EVENT = "claritia:chats";
+const chatsChanged = () => window.dispatchEvent(new Event(CHATS_EVENT));
+
+export function useTiaChat({
+  session,
+  ws,
+  on,
+  page,
+  planId,
+  alone = false,
+}: Pick<ViewProps, "session" | "ws"> & {
+  on: boolean;
+  page: { route: string; id: string; title: string };
+  planId?: string;
+  /** A chat of this box's own, apart from the shared one (Campaigns' first prompt starts afresh each visit). */
+  alone?: boolean;
+}) {
+  const all = useSyncExternalStore(subscribe, readShared, readShared);
+  const [own, setOwn] = useState<State>(EMPTY);
+  const local = !!planId || alone;
+  const s: State = local ? own : all.ws === ws.id ? all : EMPTY;
+  // A campaign's panel keeps its own chat; every other box changes the shared one.
+  const set = (patch: Partial<State> | ((prev: State) => Partial<State>)) => {
+    if (local)
+      return setOwn((prev) => ({
+        ...prev,
+        ...(typeof patch === "function" ? patch(prev) : patch),
+      }));
+    const prev =
+      shared.state.ws === ws.id ? shared.state : { ...EMPTY, ws: ws.id };
+    setShared({
+      ...prev,
+      ...(typeof patch === "function" ? patch(prev) : patch),
+    });
+  };
+  const { chat, loaded, busy, error } = s;
   // The model picked on this computer: read from storage, with the default on the server and before it's read.
   const [picked, setPicked] = useState<TiaModel | null>(null);
   const stored = useSyncExternalStore(
@@ -42,7 +131,8 @@ export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "s
     () => localStorage.getItem(MODEL_KEY),
     () => null,
   );
-  const model: TiaModel = picked ?? (stored === null ? CHAT_MODEL : tiaModelOf(stored));
+  const model: TiaModel =
+    picked ?? (stored === null ? CHAT_MODEL : tiaModelOf(stored));
   const [file, setFile] = useState<TiaFile | null>(null);
   // The page goes with each question unless its chip is taken off the box.
   const [withPage, setWithPage] = useState(true);
@@ -50,34 +140,48 @@ export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "s
     setPicked(m);
     localStorage.setItem(MODEL_KEY, m);
   };
-  const [loaded, setLoaded] = useState(false);
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState<"" | "ask" | "confirm">("");
-  const [error, setError] = useState("");
   // The campaign a reply just made (216), for a page that opens it.
   const [madePlan, setMadePlan] = useState<string | null>(null);
 
   useEffect(() => {
     if (!on || loaded) return;
-    getJson<{ chat: Chat | null }>(session, `/api/agent?workspaceId=${ws.id}${planId ? `&planId=${planId}` : ""}`)
-      .then((r) => setChat(r.chat))
-      .catch((e) => setError(errorText(e)))
-      .finally(() => setLoaded(true));
-  }, [on, loaded, session, ws.id, planId]);
+    // The shared chat loads once for every box that shows it.
+    const key = local ? "" : ws.id;
+    if (key && shared.loading === key) return;
+    if (key) shared.loading = key;
+    getJson<{ chat: Chat | null }>(
+      session,
+      `/api/agent?workspaceId=${ws.id}${planId ? `&planId=${planId}` : ""}`,
+    )
+      .then((r) => set({ chat: r.chat, loaded: true }))
+      .catch((e) => set({ error: errorText(e), loaded: true }))
+      .finally(() => {
+        if (key && shared.loading === key) shared.loading = "";
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, loaded, session, ws.id, planId, local]);
 
   const post = async (body: object, kind: "ask" | "confirm") => {
-    setBusy(kind);
-    setError("");
+    set({ busy: kind, error: "" });
     try {
-      const r = await postJson<{ chat: Chat | null; planId?: string }>(session, "/api/agent", { workspaceId: ws.id, chatId: chat?.id, ...(planId ? { planId } : {}), ...body });
-      setChat(r.chat);
+      const r = await postJson<{ chat: Chat | null; planId?: string }>(
+        session,
+        "/api/agent",
+        {
+          workspaceId: ws.id,
+          chatId: chat?.id || undefined,
+          ...(planId ? { planId } : {}),
+          ...body,
+        },
+      );
+      set({ chat: r.chat, busy: "" });
       if (r.planId) setMadePlan(r.planId);
+      chatsChanged();
       return true;
     } catch (e) {
-      setError(errorText(e));
+      set({ error: errorText(e), busy: "" });
       return false;
-    } finally {
-      setBusy("");
     }
   };
   const ask = async (words: string) => {
@@ -85,24 +189,86 @@ export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "s
     if (!message || busy) return;
     setText("");
     // Shown at once; the saved chat replaces it.
-    setChat((c) => ({ id: c?.id ?? "", title: c?.title ?? "", pending: null, messages: [...(c?.messages ?? []), { role: "user", text: message }] }));
-    const ok = await post({ message, model, ...(withPage ? { page } : {}), ...(file ? { file } : {}) }, "ask");
+    set((p) => ({
+      chat: {
+        id: p.chat?.id ?? "",
+        title: p.chat?.title ?? "",
+        pending: null,
+        planId: p.chat?.planId ?? null,
+        messages: [
+          ...(p.chat?.messages ?? []),
+          { role: "user", text: message },
+        ],
+      },
+    }));
+    const ok = await post(
+      {
+        message,
+        model,
+        ...(withPage ? { page } : {}),
+        ...(file ? { file } : {}),
+      },
+      "ask",
+    );
     if (!ok) setText(message);
     else setFile(null);
   };
-  const fresh = () => {
-    setChat(null);
-    setError("");
+  const fresh = () => set({ chat: null, error: "", loaded: true });
+  /** Open one of the person's chats (from the Chat page's list or its address) to carry on with it. */
+  const open = async (id: string) => {
+    if (chat?.id === id) return true;
+    try {
+      const r = await getJson<{ chat: Chat | null }>(
+        session,
+        `/api/agent?workspaceId=${ws.id}&chatId=${id}`,
+      );
+      set({ chat: r.chat, loaded: true, error: "" });
+      return true;
+    } catch (e) {
+      set({ error: errorText(e), loaded: true });
+      return false;
+    }
   };
-  return { chat, loaded, text, setText, busy, error, setError, post, ask, fresh, madePlan, messages: chat?.messages ?? [], model, setModel, file, setFile, withPage, setWithPage, page };
+  const setError = (e: string) => set({ error: e });
+  return {
+    chat,
+    loaded,
+    text,
+    setText,
+    busy,
+    error,
+    setError,
+    post,
+    ask,
+    fresh,
+    open,
+    madePlan,
+    messages: chat?.messages ?? [],
+    model,
+    setModel,
+    file,
+    setFile,
+    withPage,
+    setWithPage,
+    page,
+  };
 }
 
 /** The links under a reply: what Tia made or changed, each opening where it lives. */
-function MadeLinks({ made, onOpen }: { made: MadeLink[]; onOpen?: (href: string) => void }) {
+function MadeLinks({
+  made,
+  onOpen,
+}: {
+  made: MadeLink[];
+  onOpen?: (href: string) => void;
+}) {
   return (
     <ul className="mt-2 flex min-w-0 flex-col gap-1">
       {made.map((m, i) => (
-        <li key={`${i}:${m.href}`} className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px]">
+        <li
+          key={`${i}:${m.href}`}
+          className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px]"
+        >
           <span className="text-muted">{m.verb}</span>
           <a
             href={m.href}
@@ -123,7 +289,17 @@ function MadeLinks({ made, onOpen }: { made: MadeLink[]; onOpen?: (href: string)
 }
 
 /** The messages, Tia working, the ideas before the first question, the Confirm card and any error. */
-export function TiaThread({ t, ideas = IDEAS, size = "sm", onOpen }: { t: TiaChat; ideas?: string[]; size?: "sm" | "lg"; onOpen?: (href: string) => void }) {
+export function TiaThread({
+  t,
+  ideas = IDEAS,
+  size = "sm",
+  onOpen,
+}: {
+  t: TiaChat;
+  ideas?: string[];
+  size?: "sm" | "lg";
+  onOpen?: (href: string) => void;
+}) {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -134,63 +310,127 @@ export function TiaThread({ t, ideas = IDEAS, size = "sm", onOpen }: { t: TiaCha
       {t.messages.length ? (
         <ul className={`flex min-w-0 flex-col ${big ? "gap-6" : "gap-4"}`}>
           {t.messages.map((m, i) => (
-            <li key={i} className={`flex min-w-0 ${big ? "gap-3" : "gap-2.5"} ${m.role === "user" ? "justify-end" : ""}`}>
-              {m.role === "assistant" ? <AiAvatar size={big ? 24 : 22} /> : null}
+            <li
+              key={i}
+              className={`flex min-w-0 ${big ? "gap-3" : "gap-2.5"} ${m.role === "user" ? "justify-end" : ""}`}
+            >
+              {m.role === "assistant" ? (
+                <AiAvatar size={big ? 24 : 22} />
+              ) : null}
               {m.role === "assistant" && m.made?.length ? (
                 <div className={`min-w-0 flex-1 ${big ? "pt-0.5" : ""}`}>
-                  <p className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap text-body ${big ? "text-[14px]" : "text-[13.5px]"}`}>{m.text}</p>
+                  <p
+                    className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap text-body ${big ? "text-[14px]" : "text-[13.5px]"}`}
+                  >
+                    {m.text}
+                  </p>
                   <MadeLinks made={m.made} onOpen={onOpen} />
                 </div>
               ) : (
-                <p className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap ${big ? "text-[14px]" : "text-[13.5px]"} ${m.role === "user" ? (big ? "max-w-[min(85%,520px)] rounded-xl bg-paper-deep px-3.5 py-2.5 text-ink" : "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 text-ink shadow-chip") : `flex-1 text-body ${big ? "pt-0.5" : ""}`}`}>{m.text}</p>
+                <p
+                  className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap ${big ? "text-[14px]" : "text-[13.5px]"} ${m.role === "user" ? (big ? "max-w-[min(85%,520px)] rounded-xl bg-paper-deep px-3.5 py-2.5 text-ink" : "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 text-ink shadow-chip") : `flex-1 text-body ${big ? "pt-0.5" : ""}`}`}
+                >
+                  {m.text}
+                </p>
               )}
             </li>
           ))}
           {t.busy === "ask" ? (
             <li className={`flex items-center ${big ? "gap-3" : "gap-2.5"}`}>
               <AiAvatar size={big ? 24 : 22} working />
-              {big ? <span className="text-[14px] text-muted">Working</span> : <span className="anim-shimmer h-3 w-24 rounded-full bg-paper-deep" />}
+              {big ? (
+                <span className="text-[14px] text-muted">Working</span>
+              ) : (
+                <span className="anim-shimmer h-3 w-24 rounded-full bg-paper-deep" />
+              )}
             </li>
           ) : null}
         </ul>
       ) : (
-        <div className={`flex min-w-0 flex-wrap gap-2 ${big ? "justify-center" : "flex-col"}`}>
+        <div
+          className={`flex min-w-0 flex-wrap gap-2 ${big ? "justify-center" : "flex-col"}`}
+        >
           {ideas.map((q) => (
-            <button key={q} type="button" onClick={() => void t.ask(q)} className={`press w-fit max-w-full rounded-sm bg-paper px-3.5 py-1.5 text-left text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus ${big ? "text-[13.5px]" : "text-[13px]"}`}>
+            <button
+              key={q}
+              type="button"
+              onClick={() => void t.ask(q)}
+              className={`press w-fit max-w-full rounded-sm bg-paper px-3.5 py-1.5 text-left text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus ${big ? "text-[13.5px]" : "text-[13px]"}`}
+            >
               {q}
             </button>
           ))}
         </div>
       )}
       {t.chat?.pending && big ? (
-        <section aria-label="Confirm" className="mt-4 ml-9 flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
+        <section
+          aria-label="Confirm"
+          className="mt-4 ml-9 flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest"
+        >
           <div className="flex min-w-0 flex-col gap-1 px-4 py-3.5">
             <span className="text-[12px] font-medium text-muted">Confirm</span>
-            <p className="min-w-0 text-[14px] break-words text-ink">{t.chat.pending.summary}</p>
+            <p className="min-w-0 text-[14px] break-words text-ink">
+              {t.chat.pending.summary}
+            </p>
           </div>
           <div className="flex min-w-0 flex-wrap gap-2 border-t border-line bg-paper px-4 py-2.5">
-            <Button onClick={() => void t.post({ confirm: t.chat!.pending!.token }, "confirm")} busy={t.busy === "confirm"} disabled={!!t.busy}>
+            <Button
+              onClick={() =>
+                void t.post({ confirm: t.chat!.pending!.token }, "confirm")
+              }
+              busy={t.busy === "confirm"}
+              disabled={!!t.busy}
+            >
               Confirm
             </Button>
-            <Button variant="plain" onClick={() => void t.post({ cancel: t.chat!.pending!.token }, "confirm")} disabled={!!t.busy}>
+            <Button
+              variant="plain"
+              onClick={() =>
+                void t.post({ cancel: t.chat!.pending!.token }, "confirm")
+              }
+              disabled={!!t.busy}
+            >
               Cancel
             </Button>
           </div>
         </section>
       ) : t.chat?.pending ? (
-        <section aria-label="Confirm" className="mt-4 flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4 shadow-rest">
-          <p className="min-w-0 text-[13px] break-words text-ink">{t.chat.pending.summary}</p>
+        <section
+          aria-label="Confirm"
+          className="mt-4 flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4 shadow-rest"
+        >
+          <p className="min-w-0 text-[13px] break-words text-ink">
+            {t.chat.pending.summary}
+          </p>
           <div className="flex min-w-0 flex-wrap gap-2">
-            <Button size="sm" onClick={() => void t.post({ confirm: t.chat!.pending!.token }, "confirm")} busy={t.busy === "confirm"} disabled={!!t.busy}>
+            <Button
+              size="sm"
+              onClick={() =>
+                void t.post({ confirm: t.chat!.pending!.token }, "confirm")
+              }
+              busy={t.busy === "confirm"}
+              disabled={!!t.busy}
+            >
               Confirm
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => void t.post({ cancel: t.chat!.pending!.token }, "confirm")} disabled={!!t.busy}>
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                void t.post({ cancel: t.chat!.pending!.token }, "confirm")
+              }
+              disabled={!!t.busy}
+            >
               Cancel
             </Button>
           </div>
         </section>
       ) : null}
-      <ErrorNote message={t.error} onClose={() => t.setError("")} className="mt-3" />
+      <ErrorNote
+        message={t.error}
+        onClose={() => t.setError("")}
+        className="mt-3"
+      />
       <div ref={end} />
     </>
   );
@@ -202,9 +442,27 @@ const FILE_CHARS = 40_000;
 /** The text kinds Attach takes. */
 const FILE_TYPES = ".txt,.csv,.tsv,.md,.json,.html,.xml,.yaml,.yml,text/*";
 
-type Speech = { continuous: boolean; interimResults: boolean; lang: string; start(): void; stop(): void; onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onend: (() => void) | null };
+type Speech = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  start(): void;
+  stop(): void;
+  onresult:
+    | ((e: {
+        resultIndex: number;
+        results: ArrayLike<
+          ArrayLike<{ transcript: string }> & { isFinal: boolean }
+        >;
+      }) => void)
+    | null;
+  onend: (() => void) | null;
+};
 const speechMaker = (): (new () => Speech) | null => {
-  const w = window as unknown as { SpeechRecognition?: new () => Speech; webkitSpeechRecognition?: new () => Speech };
+  const w = window as unknown as {
+    SpeechRecognition?: new () => Speech;
+    webkitSpeechRecognition?: new () => Speech;
+  };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 
@@ -247,36 +505,76 @@ function useDictation(onWords: (words: string) => void) {
 }
 
 /** A chip on top of the box: what goes with the question, with an x to leave it out. */
-function BoxChip({ label, icon, onRemove }: { label: string; icon?: React.ReactNode; onRemove: () => void }) {
+function BoxChip({
+  label,
+  icon,
+  onRemove,
+}: {
+  label: string;
+  icon?: React.ReactNode;
+  onRemove: () => void;
+}) {
   return (
     <span className="inline-flex h-6 max-w-full min-w-0 items-center gap-1.5 rounded-sm bg-paper-deep pr-1 pl-2 text-[12px] font-medium text-body">
       {icon}
       <span className="min-w-0 break-words">{label}</span>
-      <button type="button" aria-label={`Leave out ${label}`} title="Leave out" onClick={onRemove} className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-faint hover:text-ink focus-visible:shadow-focus">
+      <button
+        type="button"
+        aria-label={`Leave out ${label}`}
+        title="Leave out"
+        onClick={onRemove}
+        className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-faint hover:text-ink focus-visible:shadow-focus"
+      >
         <X size={11} />
       </button>
     </span>
   );
 }
 
-const MODEL_OPTIONS = TIA_MODELS.map((m) => ({ value: m.id as TiaModel, label: m.name, hint: m.hint, icon: <ClaudeLogo size={16} /> }));
+const MODEL_OPTIONS = TIA_MODELS.map((m) => ({
+  value: m.id as TiaModel,
+  label: m.name,
+  hint: m.hint,
+  icon: <ClaudeLogo size={16} />,
+}));
 
 /**
  * The box: Enter asks, Shift+Enter adds a line. Under the words: Attach (a text file goes with the next question),
  * the model picker with Claude's logo, the mic where the browser can turn speech into text, and a round Send.
  * The page Tia is asked from shows as a chip on top; its x leaves the page out. `lg` is the Chat page's bigger text.
  */
-export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm", placeholder = "Type a message..." }: { t: TiaChat; inputRef?: React.RefObject<HTMLTextAreaElement | null>; rows?: number; className?: string; size?: "sm" | "lg"; placeholder?: string }) {
+export function TiaInput({
+  t,
+  inputRef,
+  rows = 2,
+  className = "",
+  size = "sm",
+  placeholder = "Type a message...",
+  compact = false,
+}: {
+  t: TiaChat;
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>;
+  rows?: number;
+  className?: string;
+  size?: "sm" | "lg";
+  placeholder?: string;
+  /** One row (Attach, the words, the mic, Send) for the box at the foot of each page; the model is the one picked. */
+  compact?: boolean;
+}) {
   const picker = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState("");
   const { setText } = t;
-  const mic = useDictation((words) => setText((v) => (v.trim() ? `${v.trimEnd()} ${words}` : words)));
+  const mic = useDictation((words) =>
+    setText((v) => (v.trim() ? `${v.trimEnd()} ${words}` : words)),
+  );
   const ready = !!t.text.trim() && !t.busy;
   // Only a page about one thing (a campaign, a form) shows as a chip.
   const showPage = !!t.page.id && !!t.page.title && t.withPage;
   const picked = TIA_MODELS.find((m) => m.id === t.model) ?? TIA_MODELS[1];
   const textSize = size === "lg" ? "text-[14px]" : "text-[13.5px]";
-  const sendLook = ready ? "bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand" : "bg-faint text-on-brand hover:bg-faint hover:text-on-brand";
+  const sendLook = ready
+    ? "bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand"
+    : "bg-faint text-on-brand hover:bg-faint hover:text-on-brand";
 
   const keys = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -302,7 +600,7 @@ export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm", p
 
   return (
     <form
-      className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-card pt-3 pr-2.5 pb-2.5 pl-4 ${className.includes("shadow-") ? "" : "shadow-hover"} ${className}`}
+      className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-card ${compact ? "p-2 pl-3.5" : "pt-3 pr-2.5 pb-2.5 pl-4"} ${className.includes("shadow-") ? "" : "shadow-hover"} ${className}`}
       onSubmit={(e) => {
         e.preventDefault();
         void t.ask(t.text);
@@ -310,59 +608,172 @@ export function TiaInput({ t, inputRef, rows = 2, className = "", size = "sm", p
     >
       {showPage || t.file ? (
         <div className="flex min-w-0 flex-wrap gap-1.5">
-          {showPage ? <BoxChip label={t.page.title} onRemove={() => t.setWithPage(false)} /> : null}
-          {t.file ? <BoxChip label={t.file.name} icon={<Paperclip size={12} className="text-muted" />} onRemove={() => t.setFile(null)} /> : null}
+          {showPage ? (
+            <BoxChip
+              label={t.page.title}
+              onRemove={() => t.setWithPage(false)}
+            />
+          ) : null}
+          {t.file ? (
+            <BoxChip
+              label={t.file.name}
+              icon={<Paperclip size={12} className="text-muted" />}
+              onRemove={() => t.setFile(null)}
+            />
+          ) : null}
         </div>
       ) : null}
-      <textarea ref={inputRef} value={t.text} onChange={(e) => t.setText(e.target.value)} onKeyDown={keys} rows={rows} placeholder={placeholder} aria-label="Ask Tia" className={`min-h-10 min-w-0 resize-none bg-transparent leading-relaxed text-ink outline-none placeholder:text-faint ${textSize}`} />
-      {fileError ? <p className="text-[12px] text-rose">{fileError}</p> : null}
-      <div className="flex min-w-0 flex-wrap items-center gap-1">
-        <IconButton label="Attach a file" onClick={() => picker.current?.click()} className="-ml-1.5">
-          <Paperclip size={16} />
-        </IconButton>
-        <input
-          ref={picker}
-          type="file"
-          accept={FILE_TYPES}
-          className="hidden"
-          onChange={(e) => {
-            void attach(e.target.files?.[0]);
-            e.target.value = "";
-          }}
-        />
-        <Select
-          value={t.model}
-          options={MODEL_OPTIONS}
-          onChange={t.setModel}
-          ariaLabel="Model"
-          down
-          menuWidth={260}
-          shown={
-            <span className="inline-flex items-center gap-1.5">
-              <ClaudeLogo size={15} />
-              {picked.name}
-            </span>
-          }
-          className="h-8 rounded-sm px-2 text-[13px] font-medium text-body hover:bg-hover focus-visible:shadow-focus"
-        />
-        <span className="flex-1" />
-        {mic.supported ? (
-          <IconButton label={mic.on ? "Stop talking" : "Talk"} onClick={mic.toggle} className={mic.on ? "bg-hover text-ink" : ""}>
-            <Mic size={16} />
+      {compact ? (
+        <div className="flex min-w-0 items-end gap-1">
+          <IconButton
+            label="Attach a file"
+            onClick={() => picker.current?.click()}
+            className="-ml-1.5"
+          >
+            <Paperclip size={16} />
           </IconButton>
-        ) : null}
-        <IconButton label="Send" type="submit" disabled={!ready} className={`disabled:opacity-100 ${sendLook}`}>
-          <ArrowUp size={15} />
-        </IconButton>
-      </div>
+          <input
+            ref={picker}
+            type="file"
+            accept={FILE_TYPES}
+            className="hidden"
+            onChange={(e) => {
+              void attach(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <textarea
+            ref={inputRef}
+            value={t.text}
+            onChange={(e) => t.setText(e.target.value)}
+            onKeyDown={keys}
+            rows={1}
+            placeholder={placeholder}
+            aria-label="Ask Tia"
+            className={`max-h-40 min-h-8 min-w-0 flex-1 resize-none self-center bg-transparent py-1 leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint ${textSize}`}
+          />
+          {mic.supported ? (
+            <IconButton
+              label={mic.on ? "Stop talking" : "Talk"}
+              onClick={mic.toggle}
+              className={mic.on ? "bg-hover text-ink" : ""}
+            >
+              <Mic size={16} />
+            </IconButton>
+          ) : null}
+          <IconButton
+            label="Send"
+            type="submit"
+            disabled={!ready}
+            className={`disabled:opacity-100 ${sendLook}`}
+          >
+            <ArrowUp size={15} />
+          </IconButton>
+        </div>
+      ) : (
+        <>
+          <textarea
+            ref={inputRef}
+            value={t.text}
+            onChange={(e) => t.setText(e.target.value)}
+            onKeyDown={keys}
+            rows={rows}
+            placeholder={placeholder}
+            aria-label="Ask Tia"
+            className={`min-h-10 min-w-0 resize-none bg-transparent leading-relaxed text-ink outline-none placeholder:text-faint ${textSize}`}
+          />
+          {fileError ? (
+            <p className="text-[12px] text-rose">{fileError}</p>
+          ) : null}
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
+            <IconButton
+              label="Attach a file"
+              onClick={() => picker.current?.click()}
+              className="-ml-1.5"
+            >
+              <Paperclip size={16} />
+            </IconButton>
+            <input
+              ref={picker}
+              type="file"
+              accept={FILE_TYPES}
+              className="hidden"
+              onChange={(e) => {
+                void attach(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+            <Select
+              value={t.model}
+              options={MODEL_OPTIONS}
+              onChange={t.setModel}
+              ariaLabel="Model"
+              down
+              menuWidth={260}
+              shown={
+                <span className="inline-flex items-center gap-1.5">
+                  <ClaudeLogo size={15} />
+                  {picked.name}
+                </span>
+              }
+              className="h-8 rounded-sm px-2 text-[13px] font-medium text-body hover:bg-hover focus-visible:shadow-focus"
+            />
+            <span className="flex-1" />
+            {mic.supported ? (
+              <IconButton
+                label={mic.on ? "Stop talking" : "Talk"}
+                onClick={mic.toggle}
+                className={mic.on ? "bg-hover text-ink" : ""}
+              >
+                <Mic size={16} />
+              </IconButton>
+            ) : null}
+            <IconButton
+              label="Send"
+              type="submit"
+              disabled={!ready}
+              className={`disabled:opacity-100 ${sendLook}`}
+            >
+              <ArrowUp size={15} />
+            </IconButton>
+          </div>
+        </>
+      )}
     </form>
   );
 }
 
-export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "session" | "ws"> & { route: string; id: string; title: string }) {
+/**
+ * Where the box at the foot of the page shows: every page but Chat (the chat is the page) and those with Tia on the
+ * right already (Campaigns, Social, a blog post, Form Studio, an email's Design).
+ */
+
+/**
+ * Ask Tia everywhere (docs/tia-everywhere.md, like Omniscient's): a box floats at the foot of every page, and asking
+ * opens the panel on the right with the shared chat, which also fills the Chat page. Open in Chat carries on there.
+ * ⌘K's Ask Tia, or a page's own Ask Tia button, opens the panel too.
+ */
+export function AgentBar({
+  session,
+  ws,
+  route,
+  id,
+  title,
+  navigate,
+}: Pick<ViewProps, "session" | "ws" | "navigate"> & {
+  route: string;
+  id: string;
+  title: string;
+}) {
   const [open, setOpen] = useState(false);
-  const t = useTiaChat({ session, ws, on: open, page: { route, id, title } });
+  const t = useTiaChat({
+    session,
+    ws,
+    on: open || dockHere(route, id),
+    page: { route, id, title },
+  });
   const input = useRef<HTMLTextAreaElement>(null);
+  const dock = useRef<HTMLTextAreaElement>(null);
 
   const { setText } = t;
   useEffect(() => {
@@ -378,9 +789,38 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
   useEffect(() => {
     if (open) input.current?.focus();
   }, [open]);
+  // The Chat page is the chat: the panel gives way to it.
+  const [lastRoute, setLastRoute] = useState(route);
+  if (route !== lastRoute) {
+    setLastRoute(route);
+    if (route === "chat") setOpen(false);
+  }
 
-  // No box at the foot of the page: the panel opens only from ⌘K's Ask Tia or a page's own Ask Tia button.
-  if (!open) return null;
+  if (!open) {
+    if (!dockHere(route, id)) return null;
+    // Asking from the box opens the panel, where the answer comes in.
+    const docked: TiaChat = {
+      ...t,
+      ask: async (words: string) => {
+        if (!words.trim() || t.busy) return;
+        setOpen(true);
+        await t.ask(words);
+      },
+    };
+    return (
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 md:px-4 md:pb-4">
+        <div className="anim-rise-sm pointer-events-auto w-full max-w-[600px]">
+          <TiaInput
+            t={docked}
+            inputRef={dock}
+            compact
+            placeholder={title ? `Ask Tia about ${title}` : "Ask Tia"}
+            className="shadow-hover dark:bg-chip"
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <aside
@@ -388,21 +828,33 @@ export function AgentBar({ session, ws, route, id, title }: Pick<ViewProps, "ses
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
       className="anim-rise-sm absolute inset-y-0 right-0 z-40 flex w-full min-w-0 flex-col bg-card shadow-hover sm:w-[400px] md:rounded-r-xl"
     >
-      <header className="flex min-w-0 items-center gap-2.5 border-b border-line px-4 py-3">
+      <header className="flex min-w-0 items-center gap-1 border-b border-line py-2.5 pr-2.5 pl-4">
         <AiAvatar size={26} working={t.busy === "ask"} />
-        <span className="min-w-0 flex-1 text-[14px] font-medium text-ink">Tia</span>
+        <span className="ml-1.5 min-w-0 flex-1 text-[14px] font-medium break-words text-ink">
+          {t.chat?.title || "Tia"}
+        </span>
+        {t.chat?.id ? (
+          <IconButton
+            label="Open in Chat"
+            onClick={() => {
+              setOpen(false);
+              navigate("chat", t.chat!.id);
+            }}
+          >
+            <ArrowUpRight size={15} />
+          </IconButton>
+        ) : null}
         {t.messages.length ? (
-          <Button
-            variant="ghost"
-            size="sm"
+          <IconButton
+            label="New chat"
             onClick={() => {
               t.fresh();
               input.current?.focus();
             }}
             disabled={!!t.busy}
           >
-            New chat
-          </Button>
+            <Pencil size={15} />
+          </IconButton>
         ) : null}
         <IconButton label="Close" onClick={() => setOpen(false)}>
           <X size={15} />
