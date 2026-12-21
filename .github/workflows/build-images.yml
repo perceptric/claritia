@@ -103,3 +103,21 @@ jobs:
           done
           echo "$APP_URL didn't switch to $WANT in time. On the server: docker logs of the autodeploy container, or run deploy.sh." >&2
           exit 1
+      # The new code must not run on an old database: deploy.sh runs new migrations before the apps restart, so by now
+      # the newest one the database recorded (230_deploy_ledger.sql) is the newest file the code ships with. The
+      # autodeploy container restarts the apps without running any, so without DEPLOY_HOST this fails whenever a
+      # deploy brings a migration (README, Deploy).
+      - name: Check the database has every migration
+        env:
+          APP_URL: ${{ vars.APP_URL || 'https://app.tryclaritia.com' }}
+        run: |
+          for i in $(seq 1 6); do
+            v=$(curl -fsS "$APP_URL/api/version" || true)
+            shipped=$(printf '%s' "$v" | jq -r '.migrations.shipped // empty' 2>/dev/null || true)
+            applied=$(printf '%s' "$v" | jq -r '.migrations.applied // empty' 2>/dev/null || true)
+            if [ -n "$shipped" ] && [ "$shipped" = "$applied" ]; then echo "Database is on $applied"; exit 0; fi
+            echo "Code ships ${shipped:-unknown}, database has ${applied:-unknown}"
+            sleep 5
+          done
+          echo "The database is missing migrations: the code ships ${shipped:-unknown} and the database has ${applied:-unknown}. Run the missing files in supabase/migrations (README, Deploy), or set DEPLOY_HOST so deploy.sh runs them on every deploy." >&2
+          exit 1
