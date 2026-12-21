@@ -470,3 +470,20 @@ export function developerMail(o: {
   const body = `<div style="font-family:Inter,Arial,sans-serif;font-size:14px;line-height:22px;color:#171717">${lines.map((l) => `<p style="margin:0 0 12px">${html(l)}</p>`).join("")}<pre style="margin:0 0 12px;padding:12px;background:#f5f5f5;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-family:Inter,Arial,sans-serif;font-size:13px">${html(tag)}</pre><p style="margin:0 0 12px">On ${html(PLATFORMS[o.platform].label)}: ${html(where)}.</p><p style="margin:0;color:#737373">It loads after the page, sets no cookies, and skips visitors who opt out with Global Privacy Control.</p></div>`;
   return { subject, text, html: body };
 }
+
+const DID: Record<string, string> = {
+  Add: "Added",
+  Open: "Opened",
+  Publish: "Published",
+  Install: "Installed",
+  Turn: "Turned",
+  Leave: "Left",
+  Find: "Found",
+};
+
+/** A step Tia plans ("Open a pull request for you to merge") as she reports it once done ("Opened a pull request"). */
+export function doneText(step: string): string {
+  const [first, ...rest] = step.split(" ");
+  const said = DID[first] ? [DID[first], ...rest].join(" ") : step;
+  return said.replace(/ for you to merge$/, "");
+}

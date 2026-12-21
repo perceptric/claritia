@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  doneText,
   addToHead,
   demoGuess,
   detect,
@@ -82,4 +83,13 @@ test("the demo guess is steady for a domain and always a known builder", () => {
     assert.ok(ALL.includes(g.platform));
     assert.ok(g.gtm === null || /^GTM-[A-Z0-9]{4,10}$/.test(g.gtm));
   }
+});
+
+test("Tia reports each planned step in the past tense once it's done", () => {
+  assert.equal(doneText("Open a pull request for you to merge"), "Opened a pull request");
+  assert.equal(doneText("Add the tag to app/layout.tsx"), "Added the tag to app/layout.tsx");
+  assert.equal(doneText("Publish Acme"), "Published Acme");
+  assert.equal(doneText("Leave checkout untouched"), "Left checkout untouched");
+  assert.equal(doneText("Turn it on with your site key"), "Turned it on with your site key");
+  assert.equal(doneText("Connected to GitHub"), "Connected to GitHub");
 });

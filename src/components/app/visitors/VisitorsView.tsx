@@ -10,6 +10,7 @@ import {
   demoGuess,
   PLATFORMS,
   ROUTES,
+  doneText,
   routesFor,
   tagFor,
   type Platform,
@@ -346,7 +347,7 @@ function Setup({
   const label = route ? ROUTES[route].label : "";
   const planSteps =
     real && plan?.kind === "change"
-      ? [`Connected to ${label}`, ...plan.steps]
+      ? [`Connected to ${label}`, ...plan.steps.map(doneText)]
       : route
         ? ROUTES[route].steps
         : [];
