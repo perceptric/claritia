@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { appBase } from "../billing.ts";
 import { fetchText } from "../brand/fetchSite.ts";
-import { UserError } from "../errors.ts";
+import { dbError, UserError } from "../errors.ts";
 import { hostIsPrivate } from "../privateNet.ts";
 import { siteKeys } from "../pages/siteServer.ts";
 import {
@@ -15,6 +15,7 @@ import {
 import { authConfigFor } from "../sources/composioConnect.ts";
 import {
   detect,
+  siteFace,
   hasTag,
   routesFor,
   tagFor,
@@ -34,8 +35,8 @@ import {
 
 // The server side of Visitors' setup wizard (docs/visitors-plan.md, Part 3b): reading the site, the sign-ins Composio
 // holds (GitHub, Webflow, Tag Manager), and Tia's plan and change for each route. A plan is worked out again on the
-// server before each change, so the browser never says what to write. Until Settings › Sites gives site keys, the
-// site's domain is its key.
+// server before each change, so the browser never says what to write. Each site has its own random key
+// (visitor_sites, 227): the tag carries it, and only pages on the site's domain count.
 
 type Db = SupabaseClient;
 
@@ -160,6 +161,10 @@ export function cleanDomain(raw: unknown): string {
 
 /** The home page, refusing private addresses at every redirect. */
 export async function readSite(domain: string): Promise<string> {
+  return (await readPage(domain)).text;
+}
+
+async function readPage(domain: string): Promise<{ url: string; text: string }> {
   if (await hostIsPrivate(domain))
     throw new UserError("That address isn't on the public internet.");
   const page = await fetchText(
@@ -169,7 +174,7 @@ export async function readSite(domain: string): Promise<string> {
     10_000,
   );
   if (!page) throw new UserError(`${domain} didn't answer.`);
-  return page.text;
+  return page;
 }
 
 export type Look = {
@@ -177,15 +182,45 @@ export type Look = {
   gtm: string | null;
   routes: Route[];
   found: boolean;
+  name: string;
+  icon: string;
 };
 
-export async function lookAt(domain: string): Promise<Look> {
-  const html = await readSite(domain);
+/** The site's key, made the first time it's asked for (visitor_site_key, 227). */
+export async function siteKey(db: Db, ws: string, domain: string): Promise<string> {
+  const { data, error } = await db.rpc("visitor_site_key", { p_ws: ws, p_domain: domain });
+  if (error) throw dbError(error);
+  if (typeof data !== "string" || !/^[0-9a-f]{32}$/.test(data))
+    throw new UserError("Couldn't make the site's key. Try again.");
+  return data;
+}
+
+/** The site's key and whether a visit has come in, without making one. */
+export async function knownSite(
+  db: Db,
+  ws: string,
+  domain: string,
+): Promise<{ key: string; seen: boolean } | null> {
+  const { data, error } = await db
+    .from("visitor_sites")
+    .select("key, seen_at")
+    .eq("workspace_id", ws)
+    .eq("domain", domain)
+    .maybeSingle();
+  if (error) throw dbError(error);
+  const r = data as { key: string; seen_at: string | null } | null;
+  return r ? { key: r.key, seen: !!r.seen_at } : null;
+}
+
+export async function lookAt(domain: string, key: string | null): Promise<Look> {
+  const page = await readPage(domain);
+  const html = page.text;
   const d = detect(html);
   return {
     ...d,
+    ...siteFace(html, page.url),
     routes: routesFor(d.platform, d.gtm),
-    found: hasTag(html, domain),
+    found: !!key && hasTag(html, key),
   };
 }
 
@@ -213,12 +248,13 @@ export async function plan(
   ws: string,
   r: Route,
   domain: string,
+  key: string,
   repo?: string | null,
 ): Promise<Plan> {
   if (r === "github") {
     const p = await githubPlan(await toolFetch("github", ws), {
       domain,
-      key: domain,
+      key,
       repo,
     });
     if (p.kind === "pick") return { route: r, kind: "pick", repos: p.repos };
@@ -238,7 +274,7 @@ export async function plan(
         `Add the tag to ${p.path}`,
         "Open a pull request for you to merge",
       ],
-      file: { path: p.path, added: tagFor(domain) },
+      file: { path: p.path, added: tagFor(key) },
     };
   }
   if (r === "webflow") {
@@ -307,12 +343,13 @@ export async function run(
   ws: string,
   r: Route,
   domain: string,
+  key: string,
   repo?: string | null,
 ): Promise<Done> {
   if (r === "github") {
     const p = await githubPlan(await toolFetch("github", ws), {
       domain,
-      key: domain,
+      key,
       repo,
     });
     if (p.kind === "already")
@@ -320,6 +357,7 @@ export async function run(
     if (p.kind !== "change") throw new UserError("Pick the repository first.");
     const pr = await githubRun(await toolFetch("github", ws), p, {
       site: domain,
+      key,
     });
     return {
       route: r,
@@ -333,7 +371,7 @@ export async function run(
     const p = await webflowPlan(f, { domain });
     if (p.kind === "missing")
       throw new UserError(`None of your Webflow sites is ${domain}.`);
-    await webflowRun(f, p, { key: domain });
+    await webflowRun(f, p, { key });
     return { route: r, live: true };
   }
   if (r === "gtm") {
@@ -341,7 +379,7 @@ export async function run(
     const p = await gtmPlan(f, { container: await containerOf(domain) });
     if (p.kind === "missing")
       throw new UserError("This Google account can't see that container.");
-    await gtmRun(f, p, { key: domain });
+    await gtmRun(f, p, { key });
     // The tag loads through gtm.js, so it isn't in the page's HTML: the first visit shows it's working.
     return { route: r, live: false, label: p.name };
   }
@@ -354,7 +392,7 @@ export async function run(
     await shopifyRun(
       fetch,
       { shop: keys.site, token: keys.secret },
-      { key: domain },
+      { key },
     );
   else {
     if (await hostIsPrivate(keys.site.split("/")[0]!))
@@ -362,7 +400,7 @@ export async function run(
     await wordpressRun(
       fetch,
       { site: keys.site, username: keys.username ?? "", password: keys.secret },
-      { key: domain },
+      { key },
     );
   }
   return { route: r, live: true };

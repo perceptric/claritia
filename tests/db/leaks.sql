@@ -1225,5 +1225,45 @@ select pg_temp.fails_with($$select start_run('a5000000-0000-0000-0000-0000000000
 reset role;
 select pg_temp.check((select minutes_used from workspace_usage('11111111-0000-0000-0000-000000000000')) >= 2000, 'The server can''t read a workspace''s usage');
 
+-- Visitors (227): keys are random, a view from another host doesn't count, a fill links only the site's own
+-- workspace's fresh fill, members read only their own visits and write nothing.
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select pg_temp.check(visitor_site_key('11111111-0000-0000-0000-000000000000', 'acme.com') ~ '^[0-9a-f]{32}$', 'A site key isn''t 32 hex');
+select pg_temp.check(visitor_site_key('11111111-0000-0000-0000-000000000000', 'acme.com') = visitor_site_key('11111111-0000-0000-0000-000000000000', 'ACME.com'), 'A site gets a second key');
+select pg_temp.check(visitor_site_key('22222222-0000-0000-0000-000000000000', 'acme.com') <> visitor_site_key('11111111-0000-0000-0000-000000000000', 'acme.com'), 'Two workspaces share a key');
+select pg_temp.check(visitor_site_of(visitor_site_key('11111111-0000-0000-0000-000000000000', 'acme.com'))->>'domain' = 'acme.com', 'A key doesn''t find its site');
+select pg_temp.check(visitor_site_of('0123456789abcdef0123456789abcdef') is null, 'A made-up key finds a site');
+select pg_temp.check(site_visit_add((select id from visitor_sites where workspace_id = '11111111-0000-0000-0000-000000000000'), 'www.acme.com', repeat('a', 32), '/pricing', 'Search', 'google.com', 'US', null, 'northwind.io', 'Northwind'), 'A view from www doesn''t count');
+select pg_temp.check(site_visit_add((select id from visitor_sites where workspace_id = '11111111-0000-0000-0000-000000000000'), 'acme.com', repeat('a', 32), '/', 'Direct', null, 'US', null, null, null), 'A second view doesn''t count');
+select pg_temp.check(not site_visit_add((select id from visitor_sites where workspace_id = '11111111-0000-0000-0000-000000000000'), 'evilacme.com', repeat('b', 32), '/', 'Direct', null, null, null, null, null), 'A view from another host counts');
+select pg_temp.check((select views from site_visits where visitor = repeat('a', 32)) = 2 and (select jsonb_array_length(pages) from site_visits where visitor = repeat('a', 32)) = 2, 'Two views aren''t one row');
+select pg_temp.check((select company_name from site_visits where visitor = repeat('a', 32)) = 'Northwind', 'A later view without a company clears it');
+select site_visit_time((select id from visitor_sites where workspace_id = '11111111-0000-0000-0000-000000000000'), repeat('a', 32), 99999999);
+select pg_temp.check((select active_ms from site_visits where visitor = repeat('a', 32)) = 1800000, 'Active time isn''t capped');
+insert into contacts (id, workspace_id, email, email_clean, first_name) values ('69d00000-0000-0000-0000-0000000000a7', '11111111-0000-0000-0000-000000000000', 'jane@northwind.io', 'jane@northwind.io', 'Jane');
+insert into submissions (id, workspace_id, form_id, form_version, idem_key, contact_id) values
+  ('5b000000-0000-0000-0000-0000000000a7', '11111111-0000-0000-0000-000000000000', 'f0a00000-0000-0000-0000-0000000000a1', 1, 'acmevisitorsfill0001', '69d00000-0000-0000-0000-0000000000a7');
+select pg_temp.check(not site_visit_link((select id from visitor_sites where workspace_id = '11111111-0000-0000-0000-000000000000'), repeat('a', 32), '5b000000-0000-0000-0000-0000000000c1'), 'Another workspace''s fill names a visitor');
+select pg_temp.check(site_visit_link((select id from visitor_sites where workspace_id = '11111111-0000-0000-0000-000000000000'), repeat('a', 32), '5b000000-0000-0000-0000-0000000000a7'), 'A fill doesn''t name its visitor');
+select pg_temp.check((site_visits_feed('11111111-0000-0000-0000-000000000000', 30)->0->'contact'->>'name') = 'Jane', 'The feed doesn''t name the person');
+select pg_temp.check(jsonb_array_length(site_visits_feed('22222222-0000-0000-0000-000000000000', 30)) = 0, 'The feed shows another workspace''s visits');
+select pg_temp.check(site_lookup_take('11111111-0000-0000-0000-000000000000', 2) and site_lookup_take('11111111-0000-0000-0000-000000000000', 2) and not site_lookup_take('11111111-0000-0000-0000-000000000000', 2), 'The lookup cap doesn''t hold');
+select pg_temp.as_user('c0000000-0000-0000-0000-000000000000');
+set role authenticated;
+select pg_temp.check((select count(*) from site_visits) = 0, 'Cat reads Acme''s visits');
+select pg_temp.check((select count(*) from visitor_sites) = 1, 'Cat reads Acme''s site keys');
+select pg_temp.fails($$select visitor_site_key('22222222-0000-0000-0000-000000000000', 'cat.com')$$, 'Cat makes a site key directly');
+select pg_temp.fails($$select site_visits_feed('11111111-0000-0000-0000-000000000000', 30)$$, 'Cat reads the feed directly');
+select pg_temp.fails($$select site_visit_add(gen_random_uuid(), 'x.com', repeat('a', 32), '/', 'Direct', null, null, null, null, null)$$, 'Cat adds a visit directly');
+select pg_temp.fails($$update site_visits set views = 0$$, 'Cat changes visits');
+select pg_temp.as_user('b0000000-0000-0000-0000-000000000000');
+select pg_temp.check((select count(*) from site_visits) = 1, 'Ben doesn''t see Acme''s visits');
+select pg_temp.fails($$select count(*) from site_ip_cache$$, 'Ben reads the address cache');
+reset role;
+set role anon;
+select pg_temp.fails($$select count(*) from site_visits$$, 'Anyone reads visits');
+reset role;
+
 \o
 select 'All leak tests passed' as result;

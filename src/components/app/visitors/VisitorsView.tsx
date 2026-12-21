@@ -1,13 +1,13 @@
 "use client";
 
-// Visitors, as a demo (docs/visitors-plan.md): the setup steps, then a live feed of sample visits made in the browser
-// (src/lib/visitors/demo.ts). Nothing is tracked, saved or sent yet; the page says Demo. It opens at /visitors and
-// stays out of the sidebar, like Ads, until the tracking in the plan is built.
+// Visitors (docs/visitors-plan.md): the setup steps, then the visits the tag on the team's site sends (227,
+// /api/visits/<key>), as Accounts and Visits. The page reads the workspace's visits when it opens and on Refresh;
+// nothing moves until a click.
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { demoStart, demoTick, type DemoVisit } from "@/lib/visitors/demo";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Visit } from "@/lib/visitors/feed";
+import { cameFrom, relatedVisits, storyOf } from "@/lib/visitors/story";
 import {
-  demoGuess,
   PLATFORMS,
   ROUTES,
   doneText,
@@ -18,7 +18,9 @@ import {
 } from "@/lib/visitors/install";
 import {
   buildAccounts,
+  criteriaOf,
   type Account,
+  type Rule,
   type Milestone,
   type Stage,
   type Touch,
@@ -30,11 +32,13 @@ import {
   ArrowUp,
   ArrowUpRight,
   Building,
+  CalendarIcon,
   Check,
   ChevronRight,
   Clock,
   Code,
   Cursor,
+  Dollar,
   ExternalLink,
   Eye,
   FileText,
@@ -42,18 +46,22 @@ import {
   FormIcon,
   Globe,
   Gauge,
-  Hourglass,
+  History,
   ListIcon,
   Mail,
   MailOpen,
   MapPin,
   Megaphone,
-  Pause,
   Play,
+  Plus,
+  Refresh,
   Radar,
   Search,
+  Share,
+  Link as LinkIcon,
   Sparkle,
   Signpost,
+  Swap,
   Target,
   User,
   Users,
@@ -75,7 +83,9 @@ import {
   Button,
   Checkbox,
   Empty,
+  IconButton,
   Page,
+  Spinner,
   Tabs,
   Td,
   Th,
@@ -84,14 +94,12 @@ import {
   type ViewProps,
 } from "../ui";
 
-type Saved = { site: string; tagged: boolean; live: boolean };
+type Saved = { site: string; key: string; tagged: boolean };
 type Show = "all" | "forms" | "companies" | "ai" | "unknown";
 type View = "accounts" | "visits";
 type StageShow = "all" | Stage;
 
-const STREAM_MS = 3500;
-const FIRST_VISIT_MS = 2600;
-const keyOf = (ws: string) => `claritia:visitors-demo:${ws}`;
+const keyOf = (ws: string) => `claritia:visitors-setup:${ws}`;
 const cleanDomain = (raw: string) =>
   raw
     .trim()
@@ -99,6 +107,9 @@ const cleanDomain = (raw: string) =>
     .replace(/^https?:\/\//, "")
     .replace(/^www\./, "")
     .split(/[/?#]/)[0] ?? "";
+/** Where a visitor is: "Austin, US", or just "US" when the city isn't known. */
+const placeOf = (x: { city: string; country: string }) =>
+  [x.city, x.country].filter(Boolean).join(", ");
 const okDomain = (d: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d);
 const activeTime = (s: number) =>
   s < 60
@@ -109,11 +120,10 @@ const clock = (ms: number) =>
     hour: "numeric",
     minute: "2-digit",
   });
-const nameOf = (v: DemoVisit) =>
-  v.contact?.name ?? v.company?.name ?? "Unknown";
+const nameOf = (v: Visit) => v.contact?.name ?? v.company?.name ?? "Unknown";
 
 /** A named visitor's initials; an unnamed one is a plain person, never made-up initials. */
-function VisitorMark({ v, size }: { v: DemoVisit; size: number }) {
+function VisitorMark({ v, size }: { v: Visit; size: number }) {
   if (v.contact) return <Avatar label={v.contact.name} size={size} />;
   const Icon = v.company ? Building : MapPin;
   return (
@@ -146,7 +156,7 @@ function SourceIcon({
   v,
   size = 14,
 }: {
-  v: Pick<DemoVisit, "source" | "referrer">;
+  v: Pick<Visit, "source" | "referrer">;
   size?: number;
 }) {
   if (v.source === "LinkedIn") return <NetworkLogo id="linkedin" size={size} />;
@@ -159,6 +169,8 @@ function SourceIcon({
     Ads: Megaphone,
     Direct: ArrowUpRight,
     LinkedIn: ArrowUpRight,
+    Social: Share,
+    Referral: LinkIcon,
   }[v.source];
   return (
     <Icon
@@ -168,19 +180,23 @@ function SourceIcon({
   );
 }
 
+const EMPTY: Saved = { site: "", key: "", tagged: false };
+const KEY = /^[0-9a-f]{32}$/;
+
+/** Where the setup got to, kept on this computer so a sign-in elsewhere comes back to the same step. */
 function useSaved(wsId: string) {
   const [saved, setSaved] = useState<Saved>(() => {
     try {
-      return {
-        site: "",
-        tagged: false,
-        live: false,
-        ...(JSON.parse(
-          localStorage.getItem(keyOf(wsId)) ?? "{}",
-        ) as Partial<Saved>),
-      };
+      const v = JSON.parse(
+        localStorage.getItem(keyOf(wsId)) ?? "{}",
+      ) as Partial<Saved>;
+      return typeof v.site === "string" &&
+        typeof v.key === "string" &&
+        KEY.test(v.key)
+        ? { site: v.site, key: v.key, tagged: v.tagged === true }
+        : EMPTY;
     } catch {
-      return { site: "", tagged: false, live: false };
+      return EMPTY;
     }
   });
   const save = (next: Saved) => {
@@ -188,7 +204,7 @@ function useSaved(wsId: string) {
     try {
       localStorage.setItem(keyOf(wsId), JSON.stringify(next));
     } catch {
-      // Private windows can refuse storage; the demo still runs for this visit.
+      // Private windows can refuse storage; the setup still works for this visit.
     }
   };
   return [saved, save] as const;
@@ -197,30 +213,95 @@ function useSaved(wsId: string) {
 /** Visitors isn't in the sidebar, so it sets its own hue and icon beside the title. */
 const LOOK = { hue: "rose" as const, icon: <Radar size={14} /> };
 
-
 /** A platform name inside a sentence: "your own code", not "Your own code". */
-const inText = (p: Platform) => (p === "html" ? "your own code" : PLATFORMS[p].label);
+const inText = (p: Platform) =>
+  p === "html" ? "your own code" : PLATFORMS[p].label;
 
 export function VisitorsView({ ws, session, navigate }: ViewProps) {
   const [saved, save] = useSaved(ws.id);
-  const reset = () => save({ site: "", tagged: false, live: false });
+  const [data, setData] = useState<{
+    sites: installApi.Site[];
+    visits: Visit[];
+  } | null>(null);
+  const [loadErr, setLoadErr] = useState("");
+  const [adding, setAdding] = useState(false);
+  // The tag was found: the visits page opens, even before the first visit lands.
+  const [watching, setWatching] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    setBusy(true);
+    try {
+      setData(await installApi.feed(session, ws.id));
+      setLoadErr("");
+    } catch (e) {
+      setLoadErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [session, ws.id]);
+  useEffect(() => {
+    let gone = false;
+    installApi.feed(session, ws.id).then(
+      (d) => !gone && setData(d),
+      (e) => !gone && setLoadErr(errorText(e)),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [session, ws.id]);
+  const live =
+    watching || !!data?.sites.some((x) => x.seen) || !!data?.visits.length;
+
+  if (!data)
+    return (
+      <PageLookProvider look={LOOK}>
+        <Page title="Visitors">
+          {loadErr ? (
+            <div className="flex flex-col items-center gap-3 py-24">
+              <p role="alert" className="text-[13px] text-danger">
+                {loadErr}
+              </p>
+              <Button
+                icon={<Refresh size={14} />}
+                busy={busy}
+                onClick={() => void load()}
+              >
+                Retry
+              </Button>
+            </div>
+          ) : (
+            <div className="flex justify-center py-24">
+              <Spinner />
+            </div>
+          )}
+        </Page>
+      </PageLookProvider>
+    );
   return (
     <PageLookProvider look={LOOK}>
-      {saved.live ? (
+      {live && !adding ? (
         <Feed
-          key={saved.site}
-          site={saved.site || "acme.com"}
+          visits={data.visits}
+          sites={data.sites}
+          busy={busy}
           navigate={navigate}
-          onReset={reset}
+          onRefresh={() => void load()}
+          onAddSite={() => {
+            save(EMPTY);
+            setAdding(true);
+          }}
         />
       ) : (
         <Page
           title="Visitors"
-          badge={<Badge tone="amber">Demo</Badge>}
           actions={
-            saved.site ? (
-              <Button variant="ghost" onClick={reset}>
-                Reset demo
+            adding ? (
+              <Button
+                variant="ghost"
+                icon={<ArrowLeft size={14} />}
+                onClick={() => setAdding(false)}
+              >
+                Back to visits
               </Button>
             ) : null
           }
@@ -231,6 +312,11 @@ export function VisitorsView({ ws, session, navigate }: ViewProps) {
             session={session}
             wsId={ws.id}
             navigate={navigate}
+            onLive={() => {
+              setWatching(true);
+              setAdding(false);
+              void load();
+            }}
           />
         </Page>
       )}
@@ -241,8 +327,8 @@ export function VisitorsView({ ws, session, navigate }: ViewProps) {
 // The first screen ------------------------------------------------------------------------------------------------
 
 // The first screen: a wizard, one step per screen (docs/visitors-plan.md Part 3b). Your site, then how the tag goes
-// in (Tia adds it, Send to developer, or Copy), then Go live. In the demo the builder is guessed from the domain and
-// every sign-in and change is pretended; nothing moves until a click.
+// in (Tia adds it, Send to developer, or Copy), then Go live, which opens the visits once the tag is found. Nothing
+// moves until a click.
 
 type Screen =
   | "site"
@@ -288,12 +374,14 @@ function Setup({
   session,
   wsId,
   navigate,
+  onLive,
 }: {
   saved: Saved;
   save: (s: Saved) => void;
   session: ViewProps["session"];
   wsId: string;
   navigate: ViewProps["navigate"];
+  onLive: () => void;
 }) {
   // Back from a sign-in on Composio (/api/visitors/install/back): straight to Tia's change.
   const [back] = useState(() => {
@@ -319,15 +407,33 @@ function Setup({
   const [domain, setDomain] = useState(saved.site);
   const typed = cleanDomain(domain);
   const site = saved.site || typed;
-  const guess = useMemo(() => demoGuess(site || "acme.com"), [site]);
   const [look, setLook] = useState<installApi.Look | null>(null);
-  const [lookNote, setLookNote] = useState("");
-  // Pretend: the sign-ins and changes are shown, not made (the server couldn't read the site, or has no sign-ins yet).
-  const [pretend, setPretend] = useState(false);
-  const real = !!look && !pretend;
+  // The site read as it's typed: its icon, name and builder show before Continue.
+  const [peek, setPeek] = useState<{
+    domain: string;
+    look: installApi.Look | null;
+    note: string;
+  } | null>(null);
+  const shown = peek && peek.domain === typed ? peek : null;
+  const peeking = screen === "site" && okDomain(typed) && !shown;
+  useEffect(() => {
+    if (!peeking) return;
+    let gone = false;
+    const t = setTimeout(() => {
+      installApi.look(session, wsId, typed).then(
+        (l) => !gone && setPeek({ domain: typed, look: l, note: "" }),
+        (e) =>
+          !gone && setPeek({ domain: typed, look: null, note: errorText(e) }),
+      );
+    }, 450);
+    return () => {
+      gone = true;
+      clearTimeout(t);
+    };
+  }, [peeking, typed, session, wsId]);
   const [platform, setPlatform] = useState<Platform | null>(null);
-  const built = platform ?? look?.platform ?? guess.platform;
-  const gtm = look ? look.gtm : guess.gtm;
+  const built = platform ?? look?.platform ?? "html";
+  const gtm = look?.gtm ?? null;
   const routes = routesFor(built, gtm);
   const [method, setMethod] = useState<Method | null>(null);
   const picked: Method = method ?? (routes.length ? "tia" : "developer");
@@ -343,10 +449,9 @@ function Setup({
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState("");
   const [checkNote, setCheckNote] = useState("");
-  const demoRepo = `${site.split(".")[0]}/website`;
   const label = route ? ROUTES[route].label : "";
   const planSteps =
-    real && plan?.kind === "change"
+    plan?.kind === "change"
       ? [`Connected to ${label}`, ...plan.steps.map(doneText)]
       : route
         ? ROUTES[route].steps
@@ -381,11 +486,9 @@ function Setup({
     try {
       const l = await installApi.look(session, wsId, d);
       setLook(l);
-      setLookNote("");
       return l;
-    } catch (e) {
+    } catch {
       setLook(null);
-      setLookNote(errorText(e));
       return null;
     } finally {
       setBusy(false);
@@ -402,7 +505,7 @@ function Setup({
   const openReview = (pick: string | null = repo) => {
     setErr("");
     setScreen("review");
-    if (real && route) loadPlan(route, pick);
+    if (route) loadPlan(route, pick);
   };
 
   // After a sign-in the page has reloaded: read the site again, then Tia's plan.
@@ -420,20 +523,10 @@ function Setup({
   // Tia's steps tick off one by one after Add it; the last waits for the server when the change is real.
   useEffect(() => {
     if (screen !== "working" || done >= steps.length) return;
-    if (real && !result && done >= steps.length - 1) return;
+    if (!result && done >= steps.length - 1) return;
     const t = setTimeout(() => setDone((d) => d + 1), WORK_STEP_MS);
     return () => clearTimeout(t);
-  }, [screen, done, steps.length, real, result]);
-
-  // Go live, in the demo: the first visit lands a moment after the tag is in.
-  useEffect(() => {
-    if (screen !== "live" || real) return;
-    const t = setTimeout(
-      () => save({ ...saved, tagged: true, live: true }),
-      FIRST_VISIT_MS,
-    );
-    return () => clearTimeout(t);
-  }, [screen, saved, save, real]);
+  }, [screen, done, steps.length, result]);
 
   const goLive = () => {
     save({ ...saved, tagged: true });
@@ -446,7 +539,7 @@ function Setup({
     setResult(null);
     setErr("");
     setScreen("working");
-    if (!real || !route) return;
+    if (!route) return;
     void installApi
       .run(session, wsId, route, site, repo)
       .then(setResult)
@@ -458,7 +551,7 @@ function Setup({
 
   const connectNow = async () => {
     if (!route) return;
-    if (!real || connected) {
+    if (connected) {
       openReview();
       return;
     }
@@ -494,15 +587,6 @@ function Setup({
             >
               Continue
             </Button>
-            <Button
-              variant="plain"
-              icon={<Play size={14} />}
-              onClick={() =>
-                save({ site: "acme.com", tagged: true, live: true })
-              }
-            >
-              Watch the demo
-            </Button>
           </>
         }
       >
@@ -511,12 +595,19 @@ function Setup({
           onSubmit={async (e) => {
             e.preventDefault();
             if (!okDomain(typed) || busy) return;
-            save({ ...saved, site: typed });
+            const k = await attempt(() =>
+              installApi.siteKey(session, wsId, typed),
+            );
+            if (!k) return;
+            save({ site: typed, key: k, tagged: false });
             setPlatform(null);
             setMethod(null);
-            setPretend(false);
-            const l = await readSite(typed);
-            setScreen(l?.found ? "live" : "built");
+            let l = shown?.look ?? null;
+            if (shown) {
+              setLook(shown.look);
+            } else l = await readSite(typed);
+            if (l?.found) onLive();
+            else setScreen("built");
           }}
           className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
         >
@@ -530,17 +621,41 @@ function Setup({
             className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
           />
         </form>
+        {okDomain(typed) ? (
+          <div
+            aria-live="polite"
+            className="anim-rise-sm mt-3 flex items-center gap-3 rounded-xl bg-card px-3.5 py-3 shadow-rest"
+          >
+            <SiteIcon
+              key={shown?.look?.icon ?? ""}
+              src={shown?.look?.icon ?? ""}
+              size={36}
+            />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[13.5px] font-medium text-ink">
+                {shown?.look?.name || typed}
+              </span>
+              <span className="text-[12.5px] [overflow-wrap:anywhere] text-muted">
+                {shown?.note || (shown?.look?.name ? typed : "")}
+              </span>
+            </div>
+            {peeking ? (
+              <Spinner size={16} className="text-faint" />
+            ) : shown?.look ? (
+              <span className="flex shrink-0 items-center gap-1.5 rounded-sm bg-paper px-2 py-1 text-[12px] font-medium text-body shadow-chip">
+                <BuilderLogo p={shown.look.platform} size={14} />
+                {PLATFORMS[shown.look.platform].label}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
       </WizardScreen>
     );
   else if (screen === "built")
     body = (
       <WizardScreen
         title={`What's ${site} built with?`}
-        sub={
-          lookNote
-            ? "We couldn't read the site, so this is a guess."
-            : "Tia had a look. Change it if she got it wrong."
-        }
+        sub={look ? "Inferred from your tech stack." : undefined}
         foot={
           <Button
             icon={<ArrowRight size={14} />}
@@ -566,9 +681,7 @@ function Setup({
               }}
               icon={<BuilderLogo p={p} size={22} />}
               title={PLATFORMS[p].label}
-              tag={
-                p === (look?.platform ?? guess.platform) ? "Tia's guess" : undefined
-              }
+              tag={look && p === look.platform ? "Detected" : undefined}
             />
           ))}
         </div>
@@ -646,7 +759,7 @@ function Setup({
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}
-                  className={`size-1 rounded-full ${connected && real ? "bg-ink" : "bg-line-strong"}`}
+                  className={`size-1 rounded-full ${connected ? "bg-ink" : "bg-line-strong"}`}
                 />
               ))}
             </span>
@@ -655,9 +768,9 @@ function Setup({
             </span>
           </span>
         }
-        title={real && connected ? `${label} is connected` : `Connect ${label}`}
+        title={connected ? `${label} is connected` : `Connect ${label}`}
         sub={
-          real && viaApps && !connected
+          viaApps && !connected
             ? `Connect ${label} in Apps, then come back.`
             : ROUTES[route].promise
         }
@@ -665,9 +778,9 @@ function Setup({
           <Button
             busy={busy}
             icon={
-              real && viaApps && !connected ? (
+              viaApps && !connected ? (
                 <ArrowUpRight size={14} />
-              ) : real && connected ? (
+              ) : connected ? (
                 <ArrowRight size={14} />
               ) : (
                 <NetworkLogo id={ROUTES[route].logo} size={16} />
@@ -675,9 +788,9 @@ function Setup({
             }
             onClick={() => void connectNow()}
           >
-            {real && viaApps && !connected
+            {viaApps && !connected
               ? "Open Apps"
-              : real && connected
+              : connected
                 ? "Continue"
                 : `Connect ${label}`}
           </Button>
@@ -700,28 +813,12 @@ function Setup({
               ))}
           </div>
         ) : null}
-        {err ? (
-          <div className="flex flex-col items-center gap-2">
-            {errLine}
-            <Button
-              size="sm"
-              variant="plain"
-              icon={<Play size={13} />}
-              onClick={() => {
-                setPretend(true);
-                setErr("");
-                setScreen("review");
-              }}
-            >
-              Try it as a demo
-            </Button>
-          </div>
-        ) : null}
+        {errLine}
       </WizardScreen>
     );
   else if (screen === "review" && route) {
-    const waiting = real && !plan;
-    const shown = real ? plan : null;
+    const waiting = !plan;
+    const shown = plan;
     body = (
       <WizardScreen
         art={<AiAvatar size={48} working={waiting && !err} />}
@@ -745,9 +842,7 @@ function Setup({
                 ? shown.message
                 : shown?.kind === "pick"
                   ? "Tia adds the tag in a pull request there."
-                  : route === "github"
-                    ? demoRepo
-                    : site
+                  : site
         }
         foot={
           shown?.kind === "already" ? (
@@ -826,7 +921,7 @@ function Setup({
                 <pre className="px-4 pt-2 pb-3 font-sans text-[12.5px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
                   <span className="text-faint">{"<head>\n"}</span>
                   <span className="block rounded-sm bg-chip px-1.5 text-ink">
-                    {`+ ${tagFor(site)}`}
+                    {`+ ${tagFor(saved.key)}`}
                   </span>
                   <span className="text-faint">{"</head>"}</span>
                 </pre>
@@ -862,7 +957,7 @@ function Setup({
           !finished
             ? "This takes a few seconds."
             : route === "github"
-              ? `${result?.label || `${demoRepo}#42`}. Merge it and your site goes live.`
+              ? `${result?.label ?? site}. Merge it and your site goes live.`
               : route === "gtm"
                 ? "Your first visit shows it's working."
                 : `Found on ${site}.`
@@ -961,10 +1056,6 @@ function Setup({
               e.preventDefault();
               if (!okEmail(email) || busy) return;
               const to = email.trim();
-              if (!real) {
-                setSentTo(to);
-                return;
-              }
               const r = await attempt(() =>
                 installApi.toDeveloper(session, wsId, site, to, built),
               );
@@ -1008,11 +1099,11 @@ function Setup({
             <Code size={13} className="text-faint" />
             <span className="text-[12px] text-muted">Tag</span>
             <span className="ml-auto">
-              <CopyButton text={tagFor(site)} label="Copy" />
+              <CopyButton text={tagFor(saved.key)} label="Copy" />
             </span>
           </div>
           <pre className="px-4 py-3 font-sans text-[13px] leading-6 whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
-            {tagFor(site)}
+            {tagFor(saved.key)}
           </pre>
         </div>
       </WizardScreen>
@@ -1035,7 +1126,7 @@ function Setup({
                 : `Open ${site} and you'll be the first visit.`)}
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-2">
-            {real && !look?.found ? (
+            {!look?.found ? (
               <Button
                 busy={busy}
                 icon={<Search size={14} />}
@@ -1043,7 +1134,7 @@ function Setup({
                   const found = await attempt(() =>
                     installApi.check(session, wsId, site),
                   );
-                  if (found) save({ ...saved, tagged: true, live: true });
+                  if (found) onLive();
                   else if (found === false)
                     setCheckNote(`The tag isn't on ${site} yet.`);
                 }}
@@ -1081,7 +1172,12 @@ function Setup({
                 Set up Visitors
               </span>
               {site && screen !== "site" ? (
-                <span className="text-[12.5px] text-faint">{site}</span>
+                <span className="flex items-center gap-2 text-[12.5px] text-muted">
+                  {look?.icon ? (
+                    <SiteIcon key={look.icon} src={look.icon} size={20} />
+                  ) : null}
+                  {look?.name || site}
+                </span>
               ) : null}
             </div>
             <Progress value={PROGRESS[screen]} />
@@ -1105,7 +1201,9 @@ function Setup({
         <div
           key={screen}
           className={
-            wide ? "mt-2 w-full" : "anim-rise-sm mx-auto mt-2 w-full max-w-[520px]"
+            wide
+              ? "mt-2 w-full"
+              : "anim-rise-sm mx-auto mt-2 w-full max-w-[520px]"
           }
         >
           {body}
@@ -1233,6 +1331,32 @@ function Choice({
   );
 }
 
+/** The site's own icon, from its home page; a globe when it has none or it won't load. */
+function SiteIcon({ src, size }: { src: string; size: number }) {
+  const [broken, setBroken] = useState(false);
+  return (
+    <span
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-card text-faint shadow-chip"
+      style={{ width: size, height: size }}
+    >
+      {src && !broken ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={src}
+          alt=""
+          width={Math.round(size * 0.66)}
+          height={Math.round(size * 0.66)}
+          referrerPolicy="no-referrer"
+          onError={() => setBroken(true)}
+          className="object-contain"
+        />
+      ) : (
+        <Globe size={Math.round(size * 0.45)} />
+      )}
+    </span>
+  );
+}
+
 /** A builder in the grid: its logo, its name, a check when picked. */
 function Tile({
   on,
@@ -1292,15 +1416,20 @@ function Beacon({ live = true }: { live?: boolean }) {
 // The feed --------------------------------------------------------------------------------------------------------
 
 function Feed({
-  site,
+  visits,
+  sites,
+  busy,
   navigate,
-  onReset,
+  onRefresh,
+  onAddSite,
 }: {
-  site: string;
+  visits: Visit[];
+  sites: installApi.Site[];
+  busy: boolean;
   navigate: ViewProps["navigate"];
-  onReset: () => void;
+  onRefresh: () => void;
+  onAddSite: () => void;
 }) {
-  const [visits, setVisits] = useState<DemoVisit[]>([]);
   const [view, setView] = useState<View>("accounts");
   const [show, setShow] = useState<Show>("all");
   const [stage, setStage] = useState<StageShow>("all");
@@ -1308,30 +1437,10 @@ function Feed({
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [openId, setOpenId] = useState<string | null>(null);
   const [openDomain, setOpenDomain] = useState<string | null>(null);
-  // Visits on screen at the start don't slide in; every later one, and every new name, does.
-  const [firstKeys, setFirstKeys] = useState<Set<string> | null>(null);
-  // New visits arrive only after Play live is clicked, and stop on Pause.
-  const [live, setLive] = useState(false);
-  const tick = useRef(0);
-
-  useEffect(() => {
-    const first = setTimeout(() => {
-      const start = demoStart(Date.now());
-      setVisits(start);
-      setFirstKeys(new Set(start.map(rowKey)));
-    }, 900);
-    return () => clearTimeout(first);
-  }, []);
-
-  useEffect(() => {
-    if (!live) return;
-    const t = setInterval(() => {
-      tick.current += 1;
-      const at = tick.current;
-      setVisits((v) => (v.length ? demoTick(v, at, Date.now()) : v));
-    }, STREAM_MS);
-    return () => clearInterval(t);
-  }, [live]);
+  // Visits on screen when the page opened don't slide in; ones a Refresh brings do.
+  const [firstKeys] = useState<Set<string>>(() => new Set(visits.map(rowKey)));
+  const live = sites.some((x) => x.seen);
+  const site = sites.map((x) => x.domain).join(", ");
 
   // Scores are worked out at the newest moment on screen, so they move only when a visit or a form fill lands.
   const accounts = useMemo(() => {
@@ -1395,23 +1504,18 @@ function Feed({
 
   const head = {
     title: "Visitors",
-    badge: <Badge tone="amber">Demo</Badge>,
     actions: (
       <>
-        <Button variant="ghost" onClick={onReset}>
-          Reset demo
-        </Button>
-        <Button
-          variant={live ? "ghost" : "primary"}
-          icon={live ? <Pause size={13} /> : <Play size={13} />}
-          onClick={() => setLive((l) => !l)}
-        >
-          {live ? "Pause" : "Play live"}
-        </Button>
+        <IconButton label="Add a site" onClick={onAddSite}>
+          <Plus size={14} />
+        </IconButton>
+        <IconButton label="Refresh" onClick={onRefresh} disabled={busy}>
+          <Refresh size={14} />
+        </IconButton>
       </>
     ),
   };
-  if (!firstKeys)
+  if (!visits.length)
     return (
       <Page {...head}>
         <Listening site={site} />
@@ -1579,6 +1683,8 @@ function Feed({
         <VisitSheet
           key={rowKey(open)}
           v={open}
+          visits={visits}
+          onOpen={setOpenId}
           account={accounts.find((a) => a.domain === open.company?.domain)}
           onAccount={(d) => {
             setOpenId(null);
@@ -1609,7 +1715,7 @@ const SHOWS: [Show, string][] = [
   ["ai", "From AI"],
   ["unknown", "Unknown"],
 ];
-const inShow = (s: Show, v: DemoVisit) =>
+const inShow = (s: Show, v: Visit) =>
   s === "forms"
     ? !!v.contact
     : s === "companies"
@@ -1666,7 +1772,7 @@ function VisitsTable({
   onAccount,
   onWorkflow,
 }: {
-  visits: DemoVisit[];
+  visits: Visit[];
   firstKeys: Set<string>;
   picked: Set<string>;
   allPicked: boolean;
@@ -1721,8 +1827,10 @@ function VisitsTable({
                     </span>
                     <span className="text-[12.5px] text-faint">
                       {v.contact
-                        ? `${v.contact.title}, ${v.company!.name}`
-                        : `${v.city}, ${v.country}`}
+                        ? [v.contact.title, v.company?.name]
+                            .filter(Boolean)
+                            .join(", ") || placeOf(v)
+                        : placeOf(v)}
                     </span>
                     {v.contact ? <FormTag /> : null}
                   </span>
@@ -1793,7 +1901,7 @@ function PagePath({ paths, size = 12.5 }: { paths: string[]; size?: number }) {
 const INTENT = /^\/(pricing|demo|compare)(\/|$)/;
 const isIntent = (path: string) => INTENT.test(path);
 
-const rowKey = (v: DemoVisit) => `${v.id}-${v.contact ? "named" : "anon"}`;
+const rowKey = (v: Visit) => `${v.id}-${v.contact ? "named" : "anon"}`;
 
 /** Before the first visit lands: a scanner over an empty feed, so it's clear the page is live. */
 function Listening({ site }: { site: string }) {
@@ -1850,38 +1958,41 @@ function SheetHead({
   );
 }
 
-type VisitTab = "details" | "pages";
-
 function VisitSheet({
   v,
+  visits,
   account,
+  onOpen,
   onAccount,
   onClose,
   onWorkflow,
   onAudiences,
 }: {
-  v: DemoVisit;
+  v: Visit;
+  visits: Visit[];
   account?: Account;
+  onOpen: (id: string) => void;
   onAccount: (domain: string) => void;
   onClose: () => void;
   onWorkflow: () => void;
   onAudiences: () => void;
 }) {
-  const [tab, setTab] = useState<VisitTab>("details");
+  const related = relatedVisits(v, visits);
+  const now = visits.reduce((m, x) => Math.max(m, x.last), v.last);
   return (
     <Sheet
       title={nameOf(v)}
-      width={580}
+      width={680}
       onClose={onClose}
       head={
         <SheetHead
-          mark={<VisitorMark v={v} size={28} />}
+          mark={<VisitorMark v={v} size={32} />}
           name={nameOf(v)}
-          badge={v.contact ? <FormTag /> : null}
           sub={
             v.contact
-              ? `${v.contact.title}, ${v.company!.name}`
-              : `${v.city}, ${v.country}`
+              ? v.contact.title || undefined
+              : [v.company?.domain, placeOf(v)].filter(Boolean).join(", ") ||
+                undefined
           }
         />
       }
@@ -1903,100 +2014,273 @@ function VisitSheet({
         </>
       }
     >
-      <Tabs<VisitTab>
-        dense
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { value: "details", label: "Details", icon: <ListIcon size={13} /> },
-          {
-            value: "pages",
-            label: "Pages",
-            icon: <FileText size={13} />,
-            count: v.pages.length,
-          },
-        ]}
-      />
-      {tab === "details" ? (
-        <dl className="flex flex-col p-4">
-          {v.contact ? (
-            <>
-              <Prop icon={<Building size={15} />} label="Company">
-                {v.company!.name}
-              </Prop>
-              <Prop icon={<User size={15} />} label="Title">
-                {v.contact.title}
-              </Prop>
-              <Prop icon={<Mail size={15} />} label="Email">
-                {v.contact.email}
-              </Prop>
-              <Prop icon={<FormIcon size={15} />} label="Form">
-                <span className="flex flex-wrap items-center gap-2">
-                  {v.contact.form}
-                  <span className="text-muted">{clock(v.contact.at)}</span>
+      <div className="flex flex-col gap-11 px-8 pt-7 pb-14">
+        {account ? (
+          <LeadScore
+            a={account}
+            place={placeOf(v) || undefined}
+            onOpen={() => onAccount(account.domain)}
+          />
+        ) : null}
+
+        <section aria-label="Summary" className="rounded-xl bg-paper px-6 py-6">
+          {v.contact && !account ? (
+            <div className="mb-5 flex min-w-0 items-center gap-3.5">
+              {v.company ? (
+                <CompanyLogo
+                  domain={v.company.domain}
+                  name={v.company.name}
+                  size={40}
+                />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-card text-faint shadow-chip"
+                >
+                  <MapPin size={18} />
                 </span>
-              </Prop>
-            </>
-          ) : (
-            <Prop icon={<Building size={15} />} label="Company">
-              {v.company?.name ?? <span className="text-muted">Unknown</span>}
-            </Prop>
-          )}
-          {account ? (
-            <Prop icon={<Gauge size={15} />} label="Account score">
-              <button
-                type="button"
-                onClick={() => onAccount(account.domain)}
-                className="inline-flex flex-wrap items-center gap-2 rounded-sm text-left focus-visible:shadow-focus"
-              >
-                <span className="font-medium tabular-nums">
-                  {account.score}
+              )}
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="text-[16px] font-semibold tracking-[-0.01em] break-words text-ink">
+                  {v.company?.name ?? "Company not known"}
                 </span>
-                <StageBadge stage={account.stage} />
-                <span className="inline-flex items-center gap-0.5 text-muted hover:text-ink">
-                  Open account
-                  <ChevronRight size={13} />
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
+                  {v.company ? (
+                    <a
+                      href={`https://${v.company.domain}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-sm [overflow-wrap:anywhere] hover:text-ink focus-visible:shadow-focus"
+                    >
+                      {v.company.domain}
+                      <ArrowUpRight size={12} />
+                    </a>
+                  ) : null}
+                  {placeOf(v) ? (
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin size={12} />
+                      {placeOf(v)}
+                    </span>
+                  ) : null}
                 </span>
-              </button>
-            </Prop>
+              </div>
+            </div>
           ) : null}
-          <Prop icon={<MapPin size={15} />} label="Location">
-            {`${v.city}, ${v.country}`}
-          </Prop>
-          <Prop icon={<SourceIcon v={v} size={15} />} label="Source">
-            {v.referrer && v.referrer !== v.source
-              ? `${v.source}, ${v.referrer}`
-              : v.source}
-          </Prop>
-          <Prop icon={<Clock size={15} />} label="Visited">
-            {clock(v.at)}
-          </Prop>
-          <Prop icon={<Hourglass size={15} />} label="Active time">
-            {activeTime(v.active)}
-          </Prop>
-        </dl>
-      ) : (
-        <FlushTable
-          head={
-            <>
-              <Th>Page</Th>
-              <Th className="text-right">Time</Th>
-            </>
-          }
-        >
-          {v.pages.map((p, i) => (
-            <tr key={`${p.path}${i}`}>
-              <Td className="whitespace-normal">
-                <PagePath paths={[p.path]} size={13} />
-              </Td>
-              <Td className="text-right whitespace-nowrap text-muted tabular-nums">
-                {clock(p.at)}
-              </Td>
-            </tr>
-          ))}
-        </FlushTable>
-      )}
+          <p className="text-[14.5px] leading-6 break-words text-ink">
+            {storyOf(v)}
+          </p>
+        </section>
+
+        <section aria-labelledby="visit-about">
+          <SectionTitle id="visit-about">About</SectionTitle>
+          <dl className="flex flex-col gap-0.5">
+            {v.contact ? (
+              <Prop icon={<Mail size={15} />} label="Email">
+                <span className="[overflow-wrap:anywhere]">
+                  {v.contact.email}
+                </span>
+              </Prop>
+            ) : null}
+            <Prop icon={<Globe size={15} />} label="Site">
+              {v.site}
+            </Prop>
+            <Prop icon={<Clock size={15} />} label="Visited">
+              {`${dayLabel(v.at, now)}, ${clock(v.at)}`}
+            </Prop>
+          </dl>
+        </section>
+
+        <section aria-labelledby="visit-pages">
+          <SectionTitle id="visit-pages" count={v.pages.length}>
+            Pages
+          </SectionTitle>
+          <PageTrail v={v} />
+        </section>
+
+        {related.length ? (
+          <section aria-labelledby="visit-earlier">
+            <SectionTitle id="visit-earlier" count={related.length}>
+              {v.company
+                ? `Other visits from ${v.company.name}`
+                : "Other visits"}
+            </SectionTitle>
+            <ul className="flex flex-col">
+              {related.map((x) => (
+                <li
+                  key={x.id}
+                  className="border-b border-line-light last:border-0"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onOpen(x.id)}
+                    className="grid w-full grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-4 rounded-sm py-3 text-left hover:bg-paper focus-visible:shadow-focus"
+                  >
+                    <SourceIcon v={x} size={15} />
+                    <span className="flex min-w-0 flex-col gap-1">
+                      <span className="text-[13px] break-words text-ink">
+                        {x.contact?.name ?? "Someone"}
+                        <span className="ml-1.5 text-muted">
+                          {cameFrom(x) && x.source !== "Direct"
+                            ? `from ${cameFrom(x)}`
+                            : "came directly"}
+                        </span>
+                      </span>
+                      <PagePath
+                        paths={x.pages.slice(0, 4).map((p) => p.path)}
+                      />
+                    </span>
+                    <span className="flex flex-col items-end gap-1 text-[12.5px] text-muted tabular-nums">
+                      <span>{dayLabel(x.at, now)}</span>
+                      <span className="text-faint">{activeTime(x.active)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+      </div>
     </Sheet>
+  );
+}
+
+function SectionTitle({
+  id,
+  count,
+  children,
+}: {
+  id: string;
+  count?: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <h3
+      id={id}
+      className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px] font-medium text-muted"
+    >
+      {children}
+      {count !== undefined ? (
+        <span className="text-faint tabular-nums">{count}</span>
+      ) : null}
+    </h3>
+  );
+}
+
+/** A company's own icon, from its domain; its first letter when there's none. */
+function CompanyLogo({
+  domain,
+  name,
+  size,
+}: {
+  domain: string;
+  name: string;
+  size: number;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <AccountMark size={size} name={name} />;
+  return (
+    <span
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-card shadow-chip"
+      style={{ width: size, height: size }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`}
+        alt=""
+        width={Math.round(size * 0.6)}
+        height={Math.round(size * 0.6)}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+      />
+    </span>
+  );
+}
+
+type Step =
+  | { kind: "page"; path: string; at: number; stay: number | null }
+  | { kind: "form"; name: string; at: number };
+
+/** The visit in order: each page with the time spent on it, and the form fill where it happened. */
+function PageTrail({ v }: { v: Visit }) {
+  const steps: Step[] = v.pages.map((p, i) => {
+    const next = v.pages[i + 1];
+    return {
+      kind: "page" as const,
+      path: p.path,
+      at: p.at,
+      stay: next ? Math.max(0, Math.round((next.at - p.at) / 1000)) : null,
+    };
+  });
+  if (v.contact) {
+    const form: Step = { kind: "form", name: v.contact.form, at: v.contact.at };
+    const at = steps.findIndex((x) => x.at > form.at);
+    steps.splice(at < 0 ? steps.length : at, 0, form);
+  }
+  return (
+    <ol className="relative flex flex-col">
+      {steps.map((x, i) => {
+        const last = i === steps.length - 1;
+        return (
+          <li
+            key={`${x.kind}${x.at}${i}`}
+            className="relative grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-x-4 pb-6 last:pb-0"
+          >
+            {last ? null : (
+              <span
+                aria-hidden="true"
+                className="absolute top-6 bottom-0 left-[11.5px] w-px bg-line"
+              />
+            )}
+            <span
+              aria-hidden="true"
+              className={`relative z-[1] flex size-6 items-center justify-center rounded-full ${
+                x.kind === "form"
+                  ? "bg-brand text-on-brand"
+                  : x.kind === "page" && isIntent(x.path)
+                    ? "bg-card text-ink shadow-chip"
+                    : "bg-card text-faint shadow-chip"
+              }`}
+            >
+              {x.kind === "form" ? (
+                <FormIcon size={12} />
+              ) : isIntent(x.path) ? (
+                <Target size={12} />
+              ) : (
+                <FileText size={12} />
+              )}
+            </span>
+            <div className="flex min-w-0 flex-col gap-1 pt-0.5">
+              {x.kind === "form" ? (
+                <>
+                  <span className="text-[13.5px] font-medium break-words text-ink">
+                    {x.name}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span
+                    className={`text-[13.5px] break-words ${isIntent(x.path) ? "font-medium text-ink" : "text-ink"}`}
+                  >
+                    {pageName(x.path)}
+                  </span>
+                  {x.path === "/" ? null : (
+                    <span className="text-[12.5px] [overflow-wrap:anywhere] text-faint">
+                      {x.path}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="flex flex-col items-end gap-1 pt-0.5 text-[12.5px] tabular-nums">
+              <span className="text-muted">{clock(x.at)}</span>
+              {x.kind === "page" && x.stay !== null ? (
+                <span className="text-faint">{activeTime(x.stay)}</span>
+              ) : null}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -2011,7 +2295,7 @@ function Prop({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid min-h-9 grid-cols-[132px_minmax(0,1fr)] items-center gap-3 rounded-sm px-2 -mx-2 hover:bg-paper">
+    <div className="grid min-h-10 grid-cols-[148px_minmax(0,1fr)] items-center gap-4 rounded-sm px-2.5 -mx-2.5 py-1 hover:bg-paper">
       <dt className="flex items-center gap-2 text-[13px] text-muted">
         <span className="flex size-4 shrink-0 items-center justify-center">
           {icon}
@@ -2058,6 +2342,179 @@ function Meter({ score, width = 56 }: { score: number; width?: number }) {
         style={{ width: `${score}%` }}
       />
     </span>
+  );
+}
+
+const RULE_ICON: Record<Rule, (p: { size?: number }) => React.ReactNode> = {
+  demoForm: CalendarIcon,
+  form: FormIcon,
+  demo: Play,
+  pricing: Dollar,
+  people: Users,
+  compare: Swap,
+  return: History,
+  click: Cursor,
+  ai: Sparkle,
+  read: FileText,
+};
+
+/** A score out of 100 as a ring, with the number inside when there's room. */
+function ScoreDonut({
+  score,
+  size = 112,
+  stroke = 9,
+}: {
+  score: number;
+  size?: number;
+  stroke?: number;
+}) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const big = size >= 64;
+  return (
+    <span
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+      role={big ? "img" : undefined}
+      aria-label={big ? `Score ${score} out of 100` : undefined}
+      aria-hidden={big ? undefined : true}
+    >
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          className="stroke-chip"
+        />
+        {score > 0 ? (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${(Math.min(100, score) / 100) * c} ${c}`}
+            className="stroke-ink"
+          />
+        ) : null}
+      </svg>
+      {big ? (
+        <span className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-[30px] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums">
+            {score}
+          </span>
+          <span className="mt-1 text-[11.5px] text-faint tabular-nums">
+            /100
+          </span>
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** Lead scoring: the score as a ring on top, then every rule with what it gave, so the number explains itself. */
+function LeadScore({
+  a,
+  onOpen,
+  place,
+  named = true,
+}: {
+  a: Account;
+  onOpen?: () => void;
+  place?: string;
+  named?: boolean;
+}) {
+  const rows = criteriaOf(a.reasons);
+  return (
+    <section aria-labelledby={`score-${a.domain}`}>
+      <SectionTitle id={`score-${a.domain}`}>Lead scoring</SectionTitle>
+      <div className="rounded-xl shadow-rest">
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-4 px-6 py-6">
+          <ScoreDonut score={a.score} />
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5">
+            {named ? (
+              <span className="flex min-w-0 items-center gap-3">
+                <CompanyLogo domain={a.domain} name={a.name} size={32} />
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-[15px] font-semibold tracking-[-0.01em] break-words text-ink">
+                    {a.name}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
+                    <a
+                      href={`https://${a.domain}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-sm [overflow-wrap:anywhere] hover:text-ink focus-visible:shadow-focus"
+                    >
+                      {a.domain}
+                      <ArrowUpRight size={12} />
+                    </a>
+                    {place ? (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin size={12} />
+                        {place}
+                      </span>
+                    ) : null}
+                  </span>
+                </span>
+              </span>
+            ) : null}
+            <span className="flex flex-wrap items-center gap-2.5">
+              <StageBadge stage={a.stage} />
+              {a.scoreWeekAgo ? <Trend a={a} /> : null}
+            </span>
+            {onOpen ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<ChevronRight size={13} />}
+                onClick={onOpen}
+              >
+                Open account
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        <ul className="flex flex-col border-t border-line-light px-6 py-2">
+          {rows.map((r) => {
+            const Icon = RULE_ICON[r.rule];
+            const on = r.points > 0;
+            return (
+              <li
+                key={r.rule}
+                className="grid min-h-11 grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3.5 border-b border-line-light last:border-0"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex size-7 items-center justify-center rounded-md ${on ? "bg-chip text-ink" : "text-faint"}`}
+                >
+                  <Icon size={14} />
+                </span>
+                <span
+                  className={`min-w-0 text-[13px] break-words ${on ? "text-ink" : "text-faint"}`}
+                >
+                  {r.label}
+                  {r.count > 1 ? (
+                    <span className="ml-2 text-muted tabular-nums">{`${r.count} times`}</span>
+                  ) : null}
+                </span>
+                <span
+                  className={`text-[13px] tabular-nums ${on ? "font-semibold text-ink" : "text-faint"}`}
+                >
+                  {on ? `+${r.points}` : "0"}
+                </span>
+              </li>
+            );
+          })}
+          {a.capped ? (
+            <li className="py-2.5 text-[12.5px] text-muted">Capped at 100</li>
+          ) : null}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -2330,7 +2787,7 @@ function AccountSheet({
           mark={<AccountMark size={28} name={a.name} />}
           name={a.name}
           badge={<StageBadge stage={a.stage} />}
-          sub={`${a.domain} · ${a.city}, ${a.country}`}
+          sub={[a.domain, placeOf(a)].filter(Boolean).join(", ")}
         />
       }
       actions={
@@ -2380,13 +2837,10 @@ function AccountSheet({
         <dl className="flex flex-col p-4">
           <Prop icon={<Gauge size={15} />} label="Score">
             <span className="flex flex-wrap items-center gap-2.5">
+              <ScoreDonut score={a.score} size={20} stroke={3} />
               <span className="font-medium tabular-nums">{a.score}</span>
-              <Meter score={a.score} width={96} />
               <Trend a={a} />
             </span>
-          </Prop>
-          <Prop icon={<Flag size={15} />} label="Stage">
-            <StageBadge stage={a.stage} />
           </Prop>
           <Prop icon={<Users size={15} />} label="People">
             {a.people.length ? (
@@ -2433,7 +2887,9 @@ function AccountSheet({
           </Prop>
         </dl>
       ) : tab === "score" ? (
-        <Why a={a} />
+        <div className="p-6">
+          <LeadScore a={a} named={false} />
+        </div>
       ) : tab === "journey" ? (
         <Journey a={a} />
       ) : (
@@ -2462,48 +2918,6 @@ function FlushTable({
         <tbody>{children}</tbody>
       </table>
     </div>
-  );
-}
-
-/** The score, taken apart: each rule's points, so nobody has to trust a number they can't check. */
-function Why({ a }: { a: Account }) {
-  const top = a.reasons[0]?.points ?? 1;
-  if (!a.reasons.length)
-    return <p className="p-4 text-[13px] text-faint">Nothing counts yet</p>;
-  return (
-    <FlushTable
-      head={
-        <>
-          <Th>Reason</Th>
-          <Th className="text-right">Times</Th>
-          <Th>Share</Th>
-          <Th className="text-right">Points</Th>
-        </>
-      }
-    >
-      {a.reasons.map((r) => (
-        <tr key={r.rule}>
-          <Td className="text-ink">{r.label}</Td>
-          <Td className="text-right text-muted tabular-nums">{r.count}</Td>
-          <Td>
-            <Meter score={(r.points / top) * 100} width={96} />
-          </Td>
-          <Td className="text-right font-medium text-ink tabular-nums">
-            +{r.points}
-          </Td>
-        </tr>
-      ))}
-      <tr>
-        <Td className="font-medium text-ink">
-          {a.capped ? "Score, capped at 100" : "Score"}
-        </Td>
-        <Td> </Td>
-        <Td> </Td>
-        <Td className="text-right font-medium text-ink tabular-nums">
-          {a.score}
-        </Td>
-      </tr>
-    </FlushTable>
   );
 }
 

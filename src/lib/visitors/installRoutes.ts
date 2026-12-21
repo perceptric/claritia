@@ -159,7 +159,7 @@ export async function githubPlan(
 export async function githubRun(
   f: Fetch,
   plan: Extract<GithubPlan, { kind: "change" }>,
-  o: { site: string; now?: number },
+  o: { site: string; key: string; now?: number },
 ): Promise<{ number: number; url: string }> {
   const gh = (path: string, init: RequestInit = {}) =>
     call(f, `${GH}${path}`, { ...init, headers: ghHeaders }, "GitHub");
@@ -192,7 +192,7 @@ export async function githubRun(
       title: "Add Claritia's Visitors tag",
       head: branch,
       base: plan.branch,
-      body: `Adds one line to the <head> in \`${plan.path}\` so Claritia can show visits to ${o.site}.\n\n\`\`\`html\n${tagFor(o.site)}\n\`\`\`\n\nOpened by Tia, from Claritia's Visitors setup.`,
+      body: `Adds one line to the <head> in \`${plan.path}\` so Claritia can show visits to ${o.site}.\n\n\`\`\`html\n${tagFor(o.key)}\n\`\`\`\n\nOpened by Tia, from Claritia's Visitors setup.`,
     }),
   });
   if (!ok(pr.status)) throw refused("GitHub", pr);

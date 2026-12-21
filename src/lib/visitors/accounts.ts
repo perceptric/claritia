@@ -1,9 +1,9 @@
-// Accounts, journeys and scores for the Visitors demo (docs/visitors-plan.md, "Accounts, score and journey"): every
+// Accounts, journeys and scores on the Visitors page (docs/visitors-plan.md, "Accounts, score and journey"): every
 // company's touches put in one line, the way Dreamdata reads a B2B buyer as an account rather than one person. All
-// of it is worked out in the browser from the demo's visits plus a seeded history, so it's pure and tested
+// of it is worked out in the browser from the workspace's visits (src/lib/visitors/feed.ts), so it's pure and tested
 // (tests/visitorsAccounts.test.ts). Nothing here guesses a name: people come only from their own form fills.
 
-import { DEMO_COMPANIES, seeded, type DemoVisit } from "./demo.ts";
+import type { Visit } from "./feed.ts";
 
 const DAY = 86_400_000;
 
@@ -15,7 +15,7 @@ export type Touch = {
   /** The person, when they gave their name; null for an unnamed visitor. */
   who: string | null;
   /** For a visit: where it came from. */
-  source?: DemoVisit["source"];
+  source?: Visit["source"];
   referrer?: string;
   pages?: string[];
   /** For a form: its name. For an email: its subject. */
@@ -63,7 +63,7 @@ export type Account = {
 
 // The score ----------------------------------------------------------------------------------------------------------
 
-type Rule =
+export type Rule =
   | "demo"
   | "pricing"
   | "compare"
@@ -154,6 +154,26 @@ export function scoreOf(touches: Touch[], now: number) {
   return { score: Math.min(100, total), reasons, capped: total > 100 };
 }
 
+/** Every rule, the ones that scored first (most points first), then the rest in the order of what they're worth. */
+export function criteriaOf(reasons: Reason[]): (Reason & { worth: number })[] {
+  const met = new Map(reasons.map((r) => [r.rule, r]));
+  const rules = Object.keys(POINTS) as Rule[];
+  const scored = reasons
+    .filter((r) => r.points > 0)
+    .map((r) => ({ ...r, worth: POINTS[r.rule].points }));
+  const rest = rules
+    .filter((rule) => !(met.get(rule)?.points ?? 0))
+    .map((rule) => ({
+      rule,
+      label: POINTS[rule].label,
+      count: 0,
+      points: 0,
+      worth: POINTS[rule].points,
+    }))
+    .sort((a, b) => b.worth - a.worth);
+  return [...scored.sort((a, b) => b.points - a.points), ...rest];
+}
+
 export const stageOf = (score: number): Stage =>
   score >= READY ? "Ready to buy" : score >= ENGAGED ? "Engaged" : "Aware";
 
@@ -180,96 +200,8 @@ export function milestonesOf(touches: Touch[]): Milestone[] {
   return out.sort((a, b) => a.at - b.at);
 }
 
-// The history --------------------------------------------------------------------------------------------------------
-
-const PAST_PATHS = [
-  ["/", "/features"],
-  ["/blog/ai-search"],
-  ["/pricing"],
-  ["/customers", "/pricing"],
-  ["/integrations"],
-  ["/compare/hubspot"],
-  ["/", "/pricing", "/demo"],
-];
-const PAST_SOURCES: { source: DemoVisit["source"]; referrer: string }[] = [
-  { source: "LinkedIn", referrer: "linkedin.com" },
-  { source: "Search", referrer: "google.com" },
-  { source: "AI", referrer: "chatgpt.com" },
-  { source: "Ads", referrer: "Google Ads" },
-  { source: "Direct", referrer: "" },
-];
-const SUBJECTS = [
-  "Welcome, here's where to start",
-  "How Northwind doubled sign-ups",
-  "Your pricing questions, answered",
-];
-
-const pick = <T>(r: () => number, list: T[]): T =>
-  list[Math.floor(r() * list.length)]!;
-const first = (name: string) => name.split(" ")[0]!.toLowerCase();
-
-/**
- * What an account did before today, seeded by the company so it's the same every run: a few visits over the last
- * month and, for some, an earlier form fill and the follow-up emails that went to that person.
- */
-export function demoHistory(domain: string, now: number): Touch[] {
-  const index = DEMO_COMPANIES.findIndex((c) => c.domain === domain);
-  const company = DEMO_COMPANIES[index];
-  if (!company) return [];
-  const r = seeded(index * 6151 + 29);
-  const today = Math.floor(now / DAY) * DAY;
-  const count = 2 + Math.floor(r() * 4);
-  const days = Array.from(
-    { length: count },
-    () => 1 + Math.floor(r() * 28),
-  ).sort((a, b) => b - a);
-  const out: Touch[] = days.map((d, i) => {
-    const from = pick(r, PAST_SOURCES);
-    return {
-      id: `${domain}-h${i}`,
-      at: today - d * DAY + Math.floor((9 + r() * 8) * 3_600_000),
-      kind: "visit",
-      who: null,
-      source: from.source,
-      referrer: from.referrer,
-      pages: pick(r, PAST_PATHS),
-    };
-  });
-  // About half the accounts already gave a name on an earlier visit, then got the welcome emails.
-  if (r() < 0.5 && out.length > 1) {
-    const at = out[1]!.at + 60_000;
-    const person = company.people[0]!;
-    out.push({
-      id: `${domain}-f`,
-      at,
-      kind: "form",
-      who: person.name,
-      title: "Newsletter",
-    });
-    const after = (out.length - 1) % SUBJECTS.length;
-    out.push({
-      id: `${domain}-e1`,
-      at: at + 3_600_000,
-      kind: "email",
-      who: person.name,
-      title: SUBJECTS[0],
-      action: "opened",
-    });
-    if (r() < 0.7)
-      out.push({
-        id: `${domain}-e2`,
-        at: at + 3 * DAY,
-        kind: "email",
-        who: person.name,
-        title: SUBJECTS[1 + (after % 2)],
-        action: "clicked",
-      });
-  }
-  return out.filter((t) => t.at < today).sort((a, b) => a.at - b.at);
-}
-
 /** One live visit as touches: the visit, then the form fill if the visitor filled one. */
-export function touchesOf(v: DemoVisit): Touch[] {
+export function touchesOf(v: Visit): Touch[] {
   const visit: Touch = {
     id: v.id,
     at: v.at,
@@ -296,52 +228,51 @@ export function touchesOf(v: DemoVisit): Touch[] {
 
 // Accounts ---------------------------------------------------------------------------------------------------------
 
-/** Every demo company as an account, its history and today's visits in one line, highest score first. */
-export function buildAccounts(visits: DemoVisit[], now: number): Account[] {
-  return DEMO_COMPANIES.map((c) => {
-    const today = visits.filter((v) => v.company?.domain === c.domain);
-    const touches = [
-      ...demoHistory(c.domain, now),
-      ...today.flatMap(touchesOf),
-    ].sort((a, b) => a.at - b.at);
-    const { score, reasons, capped } = scoreOf(touches, now);
-    const people = new Map<
-      string,
-      { name: string; title: string; email: string }
-    >();
-    for (const t of touches) {
-      if (!t.who || people.has(t.who)) continue;
-      const p = c.people.find((x) => x.name === t.who);
-      people.set(t.who, {
-        name: t.who,
-        title: p?.title ?? "",
-        email: `${first(t.who)}@${c.domain}`,
-      });
-    }
-    const firstForm = touches.find((t) => t.kind === "form");
-    const before = firstForm
-      ? touches.filter((t) => t.kind === "visit" && t.at <= firstForm.at)
-      : [];
-    return {
-      name: c.name,
-      domain: c.domain,
-      city: c.city,
-      country: c.country,
-      touches,
-      people: [...people.values()],
-      unnamed: touches.filter((t) => t.kind === "visit" && !t.who).length,
-      visits: touches.filter((t) => t.kind === "visit").length,
-      score,
-      scoreWeekAgo: scoreOf(touches, now - 7 * DAY).score,
-      reasons,
-      capped,
-      stage: stageOf(score),
-      milestones: milestonesOf(touches),
-      firstTouch: touches.find((t) => t.kind === "visit") ?? null,
-      leadFrom: before.at(-1) ?? null,
-      lastSeen: touches.at(-1)?.at ?? 0,
-    };
-  })
-    .filter((a) => a.touches.length)
+/** Every company that visited as an account, its visits and form fills in one line, highest score first. */
+export function buildAccounts(visits: Visit[], now: number): Account[] {
+  const by = new Map<string, Visit[]>();
+  for (const v of visits) {
+    if (!v.company) continue;
+    const list = by.get(v.company.domain) ?? [];
+    list.push(v);
+    by.set(v.company.domain, list);
+  }
+  return [...by.entries()]
+    .map(([domain, list]) => {
+      const latest = list.reduce((x, y) => (y.last > x.last ? y : x));
+      const touches = list.flatMap(touchesOf).sort((a, b) => a.at - b.at);
+      const { score, reasons, capped } = scoreOf(touches, now);
+      const people = new Map<string, { name: string; title: string; email: string }>();
+      for (const v of list)
+        if (v.contact && !people.has(v.contact.email || v.contact.name))
+          people.set(v.contact.email || v.contact.name, {
+            name: v.contact.name,
+            title: v.contact.title,
+            email: v.contact.email,
+          });
+      const firstForm = touches.find((t) => t.kind === "form");
+      const before = firstForm
+        ? touches.filter((t) => t.kind === "visit" && t.at <= firstForm.at)
+        : [];
+      return {
+        name: latest.company?.name ?? domain,
+        domain,
+        city: latest.city,
+        country: latest.country,
+        touches,
+        people: [...people.values()],
+        unnamed: touches.filter((t) => t.kind === "visit" && !t.who).length,
+        visits: touches.filter((t) => t.kind === "visit").length,
+        score,
+        scoreWeekAgo: scoreOf(touches, now - 7 * DAY).score,
+        reasons,
+        capped,
+        stage: stageOf(score),
+        milestones: milestonesOf(touches),
+        firstTouch: touches.find((t) => t.kind === "visit") ?? null,
+        leadFrom: before.at(-1) ?? null,
+        lastSeen: Math.max(...list.map((v) => v.last)),
+      };
+    })
     .sort((a, b) => b.score - a.score || b.lastSeen - a.lastSeen);
 }
