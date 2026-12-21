@@ -13,7 +13,7 @@ import { activeItem, hueOf, type Route } from "@/lib/nav";
 import { Pencil, Plus, Search, Trash } from "../Icons";
 import { CHATS_EVENT, TiaInput, TiaThread, useTiaChat } from "./AgentBar";
 import { askConfirm, askText } from "./Dialogs";
-import { Drawing } from "./Drawing";
+import { TiaAvatar } from "./Tia";
 import { HUE_TEXT } from "./Hue";
 import { NAV_ICONS } from "./Sidebar";
 import { toast } from "./Toaster";
@@ -268,7 +268,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
           <div className="flex min-h-full min-w-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto px-4 pt-12 pb-24 text-center md:px-6">
             {t.loaded || id ? (
               <>
-                <Drawing kind="chat" mini="people" size={200} />
+                <TiaAvatar size={112} />
                 <h2 className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] break-words text-ink">
                   What should Tia do?
                 </h2>

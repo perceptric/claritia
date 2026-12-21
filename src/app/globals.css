@@ -2119,3 +2119,62 @@ input[type="radio"] {
 main[data-dock] [data-page-body] {
   padding-bottom: 88px;
 }
+
+/* Tia (src/components/app/Tia.tsx): a blink now and then, her pupils easing after the pointer; while she works she
+   bobs and her spark turns. Nothing moves under reduced motion. */
+.tia__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tia-blink 5.2s infinite;
+}
+.tia__pupils {
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+.tia__spark {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tia--thinking .tia__body {
+  animation: tia-bob 1.6s ease-in-out infinite;
+}
+.tia--thinking .tia__spark {
+  animation: tia-turn 1.6s linear infinite;
+}
+.tia--small .tia__eyes {
+  animation: none;
+}
+@keyframes tia-blink {
+  0%,
+  94%,
+  98%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes tia-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes tia-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tia__eyes,
+  .tia--thinking .tia__body,
+  .tia--thinking .tia__spark {
+    animation: none;
+  }
+  .tia__pupils {
+    transition: none;
+  }
+}
