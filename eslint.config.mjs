@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     ".forms/**",
     // The Zapier, Make and Activepieces apps build with their own tools.
     "integrations/**",
+    // Design skills for Claude Code: their own scripts, not the app.
+    ".claude/**",
   ]),
 ]);
 
