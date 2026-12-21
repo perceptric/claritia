@@ -76,7 +76,7 @@ shadows in place of borders, 6px buttons and tags, tables with `Th` and `Td`, li
 - **First screen, before the first event:** `ToolIntro` with the drawing, one title ("See who visits your site") and
   one line, then three steps that tick off as they're done:
   1. Add your site (an input and Add, right there).
-  2. Turn on visits, or paste the tag (Copy, plus platform tabs: Webflow, WordPress, Framer, Shopify, Next.js, HTML).
+  2. Add the tag: Tia adds it through the site's own tool, or Send to developer, or Copy (Part 3b).
   3. See your first visitor: a green live dot that checks every 4 seconds, and "Open acme.com". The page moves on to
      the feed by itself when the first visit lands.
 
@@ -93,6 +93,57 @@ shadows in place of borders, 6px buttons and tags, tables with `Th` and `Td`, li
   The live dot and scanner use opacity and transform only. All of it stops under reduced motion, and every state
   reads the same without it.
 - **Copy:** labels, buttons and real errors only. The first screen is the one place that explains.
+
+## Part 3b. Tia adds the tag (setup wizard)
+
+Step 2 of the first screen ("Add the tag to your site") is a wizard with one question per screen under a progress bar,
+with the back arrow at the top: Your site, Built with (a grid of builders, Tia's guess picked), How, Connect, Review,
+Working and Done, then a full-width screen when the tag is in. Tia does the install for real through the site's own tool. The tag only starts counting
+once the beacon in `/f/embed.js` is built (V1); until then it loads and does nothing.
+
+Files:
+- `src/lib/visitors/install.ts`: pure parts (`detect`, `routesFor`, `tagFor`, `hasTag`, `patchLayout`, `pickRepo`,
+  `pickWebflowSite`, `loaderJs`, `developerMail`). Tested in `tests/visitorsInstall.test.ts`.
+- `src/lib/visitors/installRoutes.ts`: one plan and one run per route, with the fetch passed in. Tested with a fake
+  fetch in `tests/visitorsInstallRoutes.test.ts` (never writes the default branch, adds the tag once, keeps the site's
+  other scripts, gives a clear error for a missing scope or a non-admin).
+- `src/lib/visitors/installServer.ts`: sign-ins (Composio, or `site_connections` for Shopify and WordPress), reading
+  the site through `fetchText` (refuses private addresses at every redirect), and `plan`/`run`. The plan is worked
+  out again on the server before every change.
+- `POST /api/visitors/install` (look, connect, plan, run, check, developer), rate limited per person (20 looks,
+  4 runs, 3 emails a minute) with every install and email in `audit_log`. `/api/visitors/install/back` is where
+  Composio returns.
+- `integrations/wordpress/claritia-visitors`: the WordPress plugin.
+
+How it goes:
+1. **Read the site** and name the builder and any Google Tag Manager container. If the site can't be read, the wizard
+   guesses and says so.
+2. **How:** *Tia adds it* (the builder's own way first, Tag Manager as the spare), *Send to your developer* (an email
+   with the tag and where it goes), or *Add it yourself* (copy the tag).
+3. **Connect** through Composio's sign-in, or Apps for Shopify and WordPress. If it fails, *Try it as a demo*.
+4. **Review:** what Tia will change (the file and the diff for GitHub). Nothing changes before **Add it**.
+5. **Done,** then **Check now** reads the live page with `hasTag()`.
+
+| Route | Sign-in | What Tia does |
+|---|---|---|
+| GitHub | Composio (managed) | Finds the repo for the domain (or asks), finds the root layout from a fixed list (`app/layout`, `pages/_document`, Astro layouts, `index.html`), puts the tag in `<head>`, and opens a pull request from a new branch. It never touches the default branch and never guesses: no layout found means the developer email |
+| Webflow | Composio (managed, `custom_code:write`, check) | Registers an inline script once, adds it to the site's head scripts while keeping the others (the API replaces the whole list), and publishes |
+| Google Tag Manager | Composio (`googletagmanager`, our own Google app, check) | Finds the container from the page, adds one Custom HTML tag on All Pages, and publishes a new version |
+| Shopify | Apps (213) | One `scriptTag` on the online store. Needs `write_script_tags` added to the scopes Claritia asks for |
+| WordPress | Apps (213, an admin's Application Password) | Installs and turns on the `claritia-visitors` plugin and sets its site key. The plugin must be on wordpress.org first (review takes days to weeks, check) |
+
+The site key is the site's domain until Settings › Sites exists (V1). Every tag carries the mark
+`claritia-visitors:<key>`, so a second install finds it and does nothing. Framer, Wix and Squarespace have no API for
+site code: Tag Manager when the page loads it, otherwise the developer email or Copy. Teams that already have a
+Claritia form on their site skip all of this (Part 2.1).
+
+Still to do before it's on for everyone: the founder's yes on V1 (the beacon), the plugin on wordpress.org, the
+Shopify scope, and the Google app for Tag Manager.
+
+Running cost: no AI in the install. The GitHub change is worked out by code, not by Claude, so it costs no tokens.
+Each install is a few calls through Composio (Pro is already paid, $29 a month plus calls, check), and the Webflow,
+Shopify, WordPress, GitHub and Tag Manager APIs are free. **Added each month: about $0 at Beta (50 teams) and about $0
+at Growth (500 teams) (check Composio's per-call price).**
 
 ## Part 4. Acting on a visit
 
@@ -141,6 +192,30 @@ If Claritia shares the suite's MoltSets account with Omniscient instead (its Tea
 week at Beta), Beta adds $0, and Growth likely moves that account from Team to Max, about $600 (check). IPinfo is the
 other choice: about $249 at Beta and $1,000 at Growth from the old M1 plan (check).
 
+## Part 6b. Accounts, score and journey (in the demo)
+
+Learned from Dreamdata: a B2B buyer is a company, not one person, so Visitors opens on **Accounts** (Visits is the
+switch beside it). Built in the demo only, in `src/lib/visitors/accounts.ts`, tested in
+`tests/visitorsAccounts.test.ts`.
+
+- **Account**: every visit and form fill from one company, plus the follow-up emails its people opened or clicked, in
+  one line. People are only those who filled a form; everyone else counts as an unnamed visit.
+- **Score (0 to 100)** with its reasons on show ("Why 84"): Asked for a demo 30, Filled a form 20, Saw the demo page
+  15, Saw pricing 12, Another person from the team 10, Compared you with another tool 8, Came back on another day 6,
+  Clicked an email 4, Found you through AI 3, Read other pages 1 each (at most 10). A touch counts in full on its day
+  and half as much every 14 days after, so a cold account falls. The reasons always add up to the score (capped at
+  100), and the arrow shows the change over 7 days.
+- **Stage**: Ready to buy at 60, Engaged at 30, Aware below. The journey marks where the account first visited, became
+  known, became engaged and became ready to buy.
+- **Journey**: every touch a day at a time, oldest first, with its source (network logos), who (or "Someone
+  unnamed"), the pages with buying pages marked, and the stage marks between touches.
+- **First touch** and **Lead from** (the last visit before the first form fill), and the channels used.
+
+For real, this needs the beacon in Part 2 plus email opens and clicks per contact (already in the send pipeline). The
+score runs in the web app when an account is read (no job, no AI). An alert or a workflow start on "Ready to buy" is
+the next step (Part 4). Added cost: $0 at Beta and $0 at Growth beyond Part 6; CLAUDE.md still says Scoring was removed
+(116), so bringing a score back is a decision for the founder (Part 7, item 5).
+
 ## Part 7. Decisions for the founder
 
 1. Bring back a smaller Visitors at all, after 135 (this plan's whole premise).
@@ -148,3 +223,4 @@ other choice: about $249 at Beta and $1,000 at Growth from the old M1 plan (chec
 3. Which plans get it, and the lookup caps above.
 4. Whether the tab id in `sessionStorage` needs consent in the EU and UK (check with counsel). Without it, matching
    falls back to same day only.
+5. Bring back an account score and stages (removed in 116), as built in the demo (Part 6b).

@@ -4,42 +4,181 @@
 // (src/lib/visitors/demo.ts). Nothing is tracked, saved or sent yet; the page says Demo. It opens at /visitors and
 // stays out of the sidebar, like Ads, until the tracking in the plan is built.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { demoStart, demoTick, type DemoVisit } from "@/lib/visitors/demo";
-import { Check, ExternalLink, Radar, User } from "../../Icons";
+import {
+  demoGuess,
+  PLATFORMS,
+  ROUTES,
+  doneText,
+  routesFor,
+  tagFor,
+  type Platform,
+  type Route,
+} from "@/lib/visitors/install";
+import {
+  buildAccounts,
+  type Account,
+  type Milestone,
+  type Stage,
+  type Touch,
+} from "@/lib/visitors/accounts";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpRight,
+  Building,
+  Check,
+  ChevronRight,
+  Clock,
+  Code,
+  Cursor,
+  ExternalLink,
+  Eye,
+  FileText,
+  Flag,
+  FormIcon,
+  Globe,
+  Gauge,
+  Hourglass,
+  ListIcon,
+  Mail,
+  MailOpen,
+  MapPin,
+  Megaphone,
+  Pause,
+  Play,
+  Radar,
+  Search,
+  Sparkle,
+  Signpost,
+  Target,
+  User,
+  Users,
+} from "../../Icons";
+import { AiAvatar, AiMark } from "../Ai";
+import { Mark } from "../../Logo";
+import { NetworkLogo } from "../NetworkLogo";
+import * as installApi from "./installApi";
 import { CopyButton } from "../CopyButton";
 import { Drawing } from "../Drawing";
 import { Sheet } from "../Sheet";
-import { StatCards } from "../StatCards";
-import { Avatar, Badge, Button, Empty, Input, Page, Segmented, Td, Th, timeAgo, type ViewProps } from "../ui";
+import { ListBar, PickedBar, SearchBox } from "../emails/ListBar";
+import { PageLookProvider } from "../Hue";
+import { Select } from "../Select";
+import { MoreMenu } from "../StatCards";
+import {
+  Avatar,
+  Badge,
+  Button,
+  Checkbox,
+  Empty,
+  Page,
+  Tabs,
+  Td,
+  Th,
+  errorText,
+  timeAgo,
+  type ViewProps,
+} from "../ui";
 
 type Saved = { site: string; tagged: boolean; live: boolean };
-type Show = "all" | "forms" | "companies" | "unknown";
+type Show = "all" | "forms" | "companies" | "ai" | "unknown";
+type View = "accounts" | "visits";
+type StageShow = "all" | Stage;
 
 const STREAM_MS = 3500;
 const FIRST_VISIT_MS = 2600;
 const keyOf = (ws: string) => `claritia:visitors-demo:${ws}`;
-const cleanDomain = (raw: string) => raw.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[/?#]/)[0] ?? "";
+const cleanDomain = (raw: string) =>
+  raw
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .split(/[/?#]/)[0] ?? "";
 const okDomain = (d: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d);
-const tagFor = (site: string) => `<script defer src="https://app.tryclaritia.com/f/embed.js" data-site="${site}"></script>`;
-const activeTime = (s: number) => (s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`);
-const clock = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
-const nameOf = (v: DemoVisit) => v.contact?.name ?? v.company?.name ?? "Unknown";
+const activeTime = (s: number) =>
+  s < 60
+    ? `${s}s`
+    : `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
+const clock = (ms: number) =>
+  new Date(ms).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+const nameOf = (v: DemoVisit) =>
+  v.contact?.name ?? v.company?.name ?? "Unknown";
 
 /** A named visitor's initials; an unnamed one is a plain person, never made-up initials. */
 function VisitorMark({ v, size }: { v: DemoVisit; size: number }) {
   if (v.contact) return <Avatar label={v.contact.name} size={size} />;
+  const Icon = v.company ? Building : MapPin;
   return (
-    <span aria-hidden="true" className="flex shrink-0 items-center justify-center rounded-full bg-chip text-muted" style={{ width: size, height: size }}>
-      <User size={Math.round(size * 0.5)} />
+    <span
+      aria-hidden="true"
+      className="flex shrink-0 items-center justify-center rounded-full bg-chip text-muted"
+      style={{ width: size, height: size }}
+    >
+      <Icon size={Math.round(size * 0.5)} />
     </span>
+  );
+}
+
+/** A page's address as words: "/" is Home, "/docs/getting-started" is "Docs / Getting started". */
+function pageName(path: string) {
+  const parts = path.split("/").filter(Boolean);
+  if (!parts.length) return "Home";
+  return parts
+    .map((x) =>
+      (x.charAt(0).toUpperCase() + x.slice(1).replace(/-/g, " ")).replace(
+        /\bAi\b/g,
+        "AI",
+      ),
+    )
+    .join(" / ");
+}
+
+/** Where a visit came from, as an icon: a network's own logo where there is one. */
+function SourceIcon({
+  v,
+  size = 14,
+}: {
+  v: Pick<DemoVisit, "source" | "referrer">;
+  size?: number;
+}) {
+  if (v.source === "LinkedIn") return <NetworkLogo id="linkedin" size={size} />;
+  if (v.source === "Ads" && /google/i.test(v.referrer))
+    return <NetworkLogo id="googleads" size={size} />;
+  const Icon = {
+    Search,
+    AI: Sparkle,
+    Email: Mail,
+    Ads: Megaphone,
+    Direct: ArrowUpRight,
+    LinkedIn: ArrowUpRight,
+  }[v.source];
+  return (
+    <Icon
+      size={size}
+      className={v.source === "AI" ? "text-violet" : "text-muted"}
+    />
   );
 }
 
 function useSaved(wsId: string) {
   const [saved, setSaved] = useState<Saved>(() => {
     try {
-      return { site: "", tagged: false, live: false, ...(JSON.parse(localStorage.getItem(keyOf(wsId)) ?? "{}") as Partial<Saved>) };
+      return {
+        site: "",
+        tagged: false,
+        live: false,
+        ...(JSON.parse(
+          localStorage.getItem(keyOf(wsId)) ?? "{}",
+        ) as Partial<Saved>),
+      };
     } catch {
       return { site: "", tagged: false, live: false };
     }
@@ -55,168 +194,1125 @@ function useSaved(wsId: string) {
   return [saved, save] as const;
 }
 
-export function VisitorsView({ ws }: ViewProps) {
+/** Visitors isn't in the sidebar, so it sets its own hue and icon beside the title. */
+const LOOK = { hue: "rose" as const, icon: <Radar size={14} /> };
+
+
+/** A platform name inside a sentence: "your own code", not "Your own code". */
+const inText = (p: Platform) => (p === "html" ? "your own code" : PLATFORMS[p].label);
+
+export function VisitorsView({ ws, session, navigate }: ViewProps) {
   const [saved, save] = useSaved(ws.id);
   const reset = () => save({ site: "", tagged: false, live: false });
   return (
-    <Page
-      title="Visitors"
-      badge={<Badge tone="amber">Demo</Badge>}
-      actions={saved.site ? (
-        <Button variant="ghost" size="sm" onClick={reset}>
-          Reset demo
-        </Button>
-      ) : null}
-    >
-      {saved.live ? <Feed site={saved.site || "acme.com"} /> : <Setup saved={saved} save={save} />}
-    </Page>
+    <PageLookProvider look={LOOK}>
+      {saved.live ? (
+        <Feed
+          key={saved.site}
+          site={saved.site || "acme.com"}
+          navigate={navigate}
+          onReset={reset}
+        />
+      ) : (
+        <Page
+          title="Visitors"
+          badge={<Badge tone="amber">Demo</Badge>}
+          actions={
+            saved.site ? (
+              <Button variant="ghost" onClick={reset}>
+                Reset demo
+              </Button>
+            ) : null
+          }
+        >
+          <Setup
+            saved={saved}
+            save={save}
+            session={session}
+            wsId={ws.id}
+            navigate={navigate}
+          />
+        </Page>
+      )}
+    </PageLookProvider>
   );
 }
 
 // The first screen ------------------------------------------------------------------------------------------------
 
-function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
-  const [domain, setDomain] = useState("");
+// The first screen: a wizard, one step per screen (docs/visitors-plan.md Part 3b). Your site, then how the tag goes
+// in (Tia adds it, Send to developer, or Copy), then Go live. In the demo the builder is guessed from the domain and
+// every sign-in and change is pretended; nothing moves until a click.
+
+type Screen =
+  | "site"
+  | "built"
+  | "how"
+  | "connect"
+  | "review"
+  | "working"
+  | "developer"
+  | "copy"
+  | "live";
+type Method = "tia" | "developer" | "copy";
+
+const WORK_STEP_MS = 700;
+const okEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
+// How far along the bar is on each screen, and where the back arrow goes.
+const PROGRESS: Record<Screen, number> = {
+  site: 1 / 6,
+  built: 2 / 6,
+  how: 3 / 6,
+  connect: 4 / 6,
+  developer: 4 / 6,
+  copy: 4 / 6,
+  review: 5 / 6,
+  working: 1,
+  live: 1,
+};
+const BACK: Record<Screen, Screen | null> = {
+  site: null,
+  built: "site",
+  how: "built",
+  connect: "how",
+  developer: "how",
+  copy: "how",
+  review: "connect",
+  working: null,
+  live: null,
+};
+
+function Setup({
+  saved,
+  save,
+  session,
+  wsId,
+  navigate,
+}: {
+  saved: Saved;
+  save: (s: Saved) => void;
+  session: ViewProps["session"];
+  wsId: string;
+  navigate: ViewProps["navigate"];
+}) {
+  // Back from a sign-in on Composio (/api/visitors/install/back): straight to Tia's change.
+  const [back] = useState(() => {
+    if (typeof window === "undefined") return { route: null, error: "" };
+    const q = new URLSearchParams(window.location.search);
+    const r =
+      (Object.keys(ROUTES) as Route[]).find((k) => k === q.get("connected")) ??
+      null;
+    const error = q.get("error") ?? "";
+    if (r || error)
+      window.history.replaceState(null, "", window.location.pathname);
+    return { route: r, error };
+  });
+  const [screen, setScreen] = useState<Screen>(
+    saved.tagged
+      ? "live"
+      : back.route && saved.site
+        ? "review"
+        : saved.site
+          ? "built"
+          : "site",
+  );
+  const [domain, setDomain] = useState(saved.site);
   const typed = cleanDomain(domain);
-  const step = !saved.site ? 1 : !saved.tagged ? 2 : 3;
+  const site = saved.site || typed;
+  const guess = useMemo(() => demoGuess(site || "acme.com"), [site]);
+  const [look, setLook] = useState<installApi.Look | null>(null);
+  const [lookNote, setLookNote] = useState("");
+  // Pretend: the sign-ins and changes are shown, not made (the server couldn't read the site, or has no sign-ins yet).
+  const [pretend, setPretend] = useState(false);
+  const real = !!look && !pretend;
+  const [platform, setPlatform] = useState<Platform | null>(null);
+  const built = platform ?? look?.platform ?? guess.platform;
+  const gtm = look ? look.gtm : guess.gtm;
+  const routes = routesFor(built, gtm);
+  const [method, setMethod] = useState<Method | null>(null);
+  const picked: Method = method ?? (routes.length ? "tia" : "developer");
+  const [routePick, setRoutePick] = useState<Route | null>(back.route);
+  const route: Route | null =
+    routePick && routes.includes(routePick) ? routePick : (routes[0] ?? null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(back.error);
+  const [plan, setPlan] = useState<installApi.Plan | null>(null);
+  const [repo, setRepo] = useState<string | null>(null);
+  const [result, setResult] = useState<installApi.Done | null>(null);
+  const [done, setDone] = useState(0);
+  const [email, setEmail] = useState("");
+  const [sentTo, setSentTo] = useState("");
+  const [checkNote, setCheckNote] = useState("");
+  const demoRepo = `${site.split(".")[0]}/website`;
+  const label = route ? ROUTES[route].label : "";
+  const planSteps =
+    real && plan?.kind === "change"
+      ? [`Connected to ${label}`, ...plan.steps.map(doneText)]
+      : route
+        ? ROUTES[route].steps
+        : [];
+  const steps = route
+    ? [
+        ...planSteps,
+        ...(route === "github" || route === "gtm"
+          ? []
+          : [`Found the tag on ${site}`]),
+      ]
+    : [];
+  const finished = screen === "working" && done >= steps.length;
+  const connected = !!route && !!look?.connected[route];
+  const viaApps = route === "shopify" || route === "wordpress";
 
-  // Step 3: in the demo, the first visit lands a moment after the tag is in.
+  const attempt = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
+    setBusy(true);
+    setErr("");
+    try {
+      return await fn();
+    } catch (e) {
+      setErr(errorText(e));
+      return undefined;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const readSite = async (d: string) => {
+    setBusy(true);
+    try {
+      const l = await installApi.look(session, wsId, d);
+      setLook(l);
+      setLookNote("");
+      return l;
+    } catch (e) {
+      setLook(null);
+      setLookNote(errorText(e));
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Tia looks before she changes anything: the plan, each time the review opens or the repository changes.
+  const loadPlan = (r: Route, pick: string | null) => {
+    setPlan(null);
+    void attempt(() => installApi.plan(session, wsId, r, site, pick)).then(
+      (p) => p && setPlan(p),
+    );
+  };
+  const openReview = (pick: string | null = repo) => {
+    setErr("");
+    setScreen("review");
+    if (real && route) loadPlan(route, pick);
+  };
+
+  // After a sign-in the page has reloaded: read the site again, then Tia's plan.
+  const readBack = useRef(false);
   useEffect(() => {
-    if (step !== 3) return;
-    const t = setTimeout(() => save({ ...saved, live: true }), FIRST_VISIT_MS);
-    return () => clearTimeout(t);
-  }, [step, saved, save]);
+    if (readBack.current || !back.route || !saved.site) return;
+    readBack.current = true;
+    const r = back.route;
+    void readSite(saved.site).then((l) => {
+      if (l) loadPlan(r, null);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  return (
-    <section className="anim-rise mx-auto flex max-w-5xl flex-col items-center gap-8 px-6 py-10">
-      <div className="flex flex-col items-center text-center">
-        <Drawing kind="target" mini="people" size={180} />
-        <h2 className="mt-5 text-[16px] leading-6 font-medium tracking-[-0.01em] text-ink">See who visits your site</h2>
-        <p className="mt-1 max-w-md text-[13px] leading-5 text-muted">Each visit as it happens, with the company behind it. When someone fills in one of your forms, you&apos;ll see their name.</p>
-      </div>
-      <div className="grid w-full items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <ol className="flex flex-col overflow-hidden rounded-xl bg-card shadow-rest">
-          <Step n={1} title="Add your site" state={step > 1 ? "done" : "now"} done={saved.site}>
-            <form
-              className="flex flex-wrap gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (okDomain(typed)) save({ ...saved, site: typed });
+  // Tia's steps tick off one by one after Add it; the last waits for the server when the change is real.
+  useEffect(() => {
+    if (screen !== "working" || done >= steps.length) return;
+    if (real && !result && done >= steps.length - 1) return;
+    const t = setTimeout(() => setDone((d) => d + 1), WORK_STEP_MS);
+    return () => clearTimeout(t);
+  }, [screen, done, steps.length, real, result]);
+
+  // Go live, in the demo: the first visit lands a moment after the tag is in.
+  useEffect(() => {
+    if (screen !== "live" || real) return;
+    const t = setTimeout(
+      () => save({ ...saved, tagged: true, live: true }),
+      FIRST_VISIT_MS,
+    );
+    return () => clearTimeout(t);
+  }, [screen, saved, save, real]);
+
+  const goLive = () => {
+    save({ ...saved, tagged: true });
+    setCheckNote("");
+    setScreen("live");
+  };
+
+  const startRun = () => {
+    setDone(0);
+    setResult(null);
+    setErr("");
+    setScreen("working");
+    if (!real || !route) return;
+    void installApi
+      .run(session, wsId, route, site, repo)
+      .then(setResult)
+      .catch((e) => {
+        setErr(errorText(e));
+        setScreen("review");
+      });
+  };
+
+  const connectNow = async () => {
+    if (!route) return;
+    if (!real || connected) {
+      openReview();
+      return;
+    }
+    if (viaApps) {
+      navigate("apps");
+      return;
+    }
+    const url = await attempt(() => installApi.connect(session, wsId, route));
+    if (url) window.location.assign(url);
+  };
+
+  const errLine = err ? (
+    <p role="alert" className="mt-4 text-center text-[13px] text-danger">
+      {err}
+    </p>
+  ) : null;
+
+  let body: React.ReactNode;
+  if (screen === "site")
+    body = (
+      <WizardScreen
+        art={<Drawing kind="target" mini="people" size={150} />}
+        title="Which site should we watch?"
+        sub="See each visit as it happens, with the company behind it."
+        foot={
+          <>
+            <Button
+              type="submit"
+              form="visitors-site"
+              icon={<ArrowRight size={14} />}
+              busy={busy}
+              disabled={!okDomain(typed)}
+            >
+              Continue
+            </Button>
+            <Button
+              variant="plain"
+              icon={<Play size={14} />}
+              onClick={() =>
+                save({ site: "acme.com", tagged: true, live: true })
+              }
+            >
+              Watch the demo
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="visitors-site"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!okDomain(typed) || busy) return;
+            save({ ...saved, site: typed });
+            setPlatform(null);
+            setMethod(null);
+            setPretend(false);
+            const l = await readSite(typed);
+            setScreen(l?.found ? "live" : "built");
+          }}
+          className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
+        >
+          <Globe size={16} className="shrink-0 text-faint" />
+          <input
+            autoFocus
+            value={domain}
+            onChange={(e) => setDomain(e.target.value)}
+            placeholder="acme.com"
+            aria-label="Site address"
+            className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
+          />
+        </form>
+      </WizardScreen>
+    );
+  else if (screen === "built")
+    body = (
+      <WizardScreen
+        title={`What's ${site} built with?`}
+        sub={
+          lookNote
+            ? "We couldn't read the site, so this is a guess."
+            : "Tia had a look. Change it if she got it wrong."
+        }
+        foot={
+          <Button
+            icon={<ArrowRight size={14} />}
+            onClick={() => setScreen("how")}
+          >
+            Continue
+          </Button>
+        }
+      >
+        <div
+          role="radiogroup"
+          aria-label="Built with"
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+        >
+          {(Object.keys(PLATFORMS) as Platform[]).map((p) => (
+            <Tile
+              key={p}
+              on={built === p}
+              onPick={() => {
+                setPlatform(p);
+                setMethod(null);
+                setRoutePick(null);
+              }}
+              icon={<BuilderLogo p={p} size={22} />}
+              title={PLATFORMS[p].label}
+              tag={
+                p === (look?.platform ?? guess.platform) ? "Tia's guess" : undefined
+              }
+            />
+          ))}
+        </div>
+      </WizardScreen>
+    );
+  else if (screen === "how")
+    body = (
+      <WizardScreen
+        title="How should the tag go in?"
+        foot={
+          <Button
+            icon={<ArrowRight size={14} />}
+            onClick={() => {
+              setErr("");
+              setScreen(
+                picked === "tia"
+                  ? "connect"
+                  : picked === "developer"
+                    ? "developer"
+                    : "copy",
+              );
+            }}
+          >
+            Continue
+          </Button>
+        }
+      >
+        <div
+          role="radiogroup"
+          aria-label="How"
+          className="flex flex-col gap-2.5"
+        >
+          <Choice
+            on={picked === "tia"}
+            disabled={!route}
+            onPick={() => setMethod("tia")}
+            icon={<AiMark size={18} />}
+            title="Tia adds it"
+            tag={route ? "Fastest" : undefined}
+            sub={
+              route
+                ? `Through ${ROUTES[route].label}. You see the change first.`
+                : `Not for ${built === "html" ? "these" : PLATFORMS[built].label} sites yet.`
+            }
+            end={
+              route ? <NetworkLogo id={ROUTES[route].logo} size={22} /> : null
+            }
+          />
+          <Choice
+            on={picked === "developer"}
+            onPick={() => setMethod("developer")}
+            icon={<Mail size={18} />}
+            title="Send it to your developer"
+            sub="An email with the tag and where it goes."
+          />
+          <Choice
+            on={picked === "copy"}
+            onPick={() => setMethod("copy")}
+            icon={<Code size={18} />}
+            title="Add it yourself"
+            sub="Copy one line into your site's head."
+          />
+        </div>
+      </WizardScreen>
+    );
+  else if (screen === "connect" && route)
+    body = (
+      <WizardScreen
+        art={
+          <span className="flex items-center gap-3">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-card shadow-rest">
+              <Mark size={30} />
+            </span>
+            <span className="flex items-center gap-1" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className={`size-1 rounded-full ${connected && real ? "bg-ink" : "bg-line-strong"}`}
+                />
+              ))}
+            </span>
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-card shadow-rest">
+              <NetworkLogo id={ROUTES[route].logo} size={30} />
+            </span>
+          </span>
+        }
+        title={real && connected ? `${label} is connected` : `Connect ${label}`}
+        sub={
+          real && viaApps && !connected
+            ? `Connect ${label} in Apps, then come back.`
+            : ROUTES[route].promise
+        }
+        foot={
+          <Button
+            busy={busy}
+            icon={
+              real && viaApps && !connected ? (
+                <ArrowUpRight size={14} />
+              ) : real && connected ? (
+                <ArrowRight size={14} />
+              ) : (
+                <NetworkLogo id={ROUTES[route].logo} size={16} />
+              )
+            }
+            onClick={() => void connectNow()}
+          >
+            {real && viaApps && !connected
+              ? "Open Apps"
+              : real && connected
+                ? "Continue"
+                : `Connect ${label}`}
+          </Button>
+        }
+      >
+        {routes.length > 1 ? (
+          <div className="flex justify-center">
+            {routes
+              .filter((r) => r !== route)
+              .map((r) => (
+                <Button
+                  key={r}
+                  size="sm"
+                  variant="plain"
+                  icon={<NetworkLogo id={ROUTES[r].logo} size={14} />}
+                  onClick={() => setRoutePick(r)}
+                >
+                  Use {ROUTES[r].label} instead
+                </Button>
+              ))}
+          </div>
+        ) : null}
+        {err ? (
+          <div className="flex flex-col items-center gap-2">
+            {errLine}
+            <Button
+              size="sm"
+              variant="plain"
+              icon={<Play size={13} />}
+              onClick={() => {
+                setPretend(true);
+                setErr("");
+                setScreen("review");
               }}
             >
-              <Input autoFocus value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="acme.com" aria-label="Site address" className="max-w-xs min-w-0 flex-1" />
-              <Button type="submit" icon={false} disabled={!okDomain(typed)}>
-                Add site
-              </Button>
-              <Button type="button" variant="ghost" icon={false} onClick={() => save({ site: "acme.com", tagged: true, live: true })}>
-                Watch the demo
-              </Button>
-            </form>
-          </Step>
-          <Step n={2} title="Paste the tag in your site's head" state={step > 2 ? "done" : step === 2 ? "now" : "next"}>
-            <div className="flex flex-col gap-3">
-              <div className="flex min-w-0 items-start gap-2">
-                <pre className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-paper px-3 py-2 font-mono text-[12px] leading-5 text-text shadow-input">{tagFor(saved.site)}</pre>
-                <CopyButton text={tagFor(saved.site)} label="Copy tag" />
+              Try it as a demo
+            </Button>
+          </div>
+        ) : null}
+      </WizardScreen>
+    );
+  else if (screen === "review" && route) {
+    const waiting = real && !plan;
+    const shown = real ? plan : null;
+    body = (
+      <WizardScreen
+        art={<AiAvatar size={48} working={waiting && !err} />}
+        title={
+          waiting
+            ? "Tia is looking"
+            : shown?.kind === "pick"
+              ? "Which repository is the site?"
+              : shown?.kind === "already"
+                ? "It's already there"
+                : shown?.kind === "missing"
+                  ? "Tia couldn't add it here"
+                  : "Here's what Tia will change"
+        }
+        sub={
+          waiting
+            ? `In ${label}.`
+            : shown?.kind === "change" || shown?.kind === "already"
+              ? shown.target
+              : shown?.kind === "missing"
+                ? shown.message
+                : shown?.kind === "pick"
+                  ? "Tia adds the tag in a pull request there."
+                  : route === "github"
+                    ? demoRepo
+                    : site
+        }
+        foot={
+          shown?.kind === "already" ? (
+            <Button icon={<ArrowRight size={14} />} onClick={goLive}>
+              Continue
+            </Button>
+          ) : shown?.kind === "missing" ? (
+            <Button
+              icon={<Mail size={14} />}
+              onClick={() => setScreen("developer")}
+            >
+              Send to developer
+            </Button>
+          ) : waiting || shown?.kind === "pick" ? null : (
+            <Button icon={<AiMark size={14} />} onClick={startRun}>
+              Add it
+            </Button>
+          )
+        }
+      >
+        {shown?.kind === "pick" ? (
+          <div
+            role="radiogroup"
+            aria-label="Repository"
+            className="flex flex-col gap-2"
+          >
+            {shown.repos.length === 0 ? (
+              <p className="text-center text-[13px] text-muted">
+                This GitHub account has no repositories Tia can change.
+              </p>
+            ) : (
+              shown.repos.slice(0, 8).map((r) => (
+                <Choice
+                  key={r}
+                  on={repo === r}
+                  onPick={() => {
+                    setRepo(r);
+                    loadPlan(route, r);
+                  }}
+                  icon={<NetworkLogo id="github" size={18} />}
+                  title={r}
+                  sub="GitHub"
+                />
+              ))
+            )}
+          </div>
+        ) : shown?.kind === "already" ||
+          shown?.kind === "missing" ||
+          waiting ? null : (
+          <div className="overflow-hidden rounded-xl bg-card shadow-rest">
+            <ol className="flex flex-col">
+              {(shown?.kind === "change"
+                ? shown.steps
+                : ROUTES[route].plan
+              ).map((p, n) => (
+                <li
+                  key={p}
+                  className="flex items-center gap-3 border-b border-line-light px-4 py-3 last:border-b-0"
+                >
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-chip text-[11.5px] font-medium text-body">
+                    {n + 1}
+                  </span>
+                  <span className="text-[13.5px] text-text">{p}</span>
+                </li>
+              ))}
+            </ol>
+            {route === "github" ? (
+              <div className="border-t border-line-light bg-paper">
+                <div className="flex items-center gap-2 px-4 pt-3 text-[12px] text-muted">
+                  <FileText size={13} />
+                  {shown?.kind === "change" && shown.file
+                    ? shown.file.path
+                    : "app/layout.tsx"}
+                  <span className="ml-auto text-[12px] text-faint">+1</span>
+                </div>
+                <pre className="px-4 pt-2 pb-3 font-sans text-[12.5px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <span className="text-faint">{"<head>\n"}</span>
+                  <span className="block rounded-sm bg-chip px-1.5 text-ink">
+                    {`+ ${tagFor(site)}`}
+                  </span>
+                  <span className="text-faint">{"</head>"}</span>
+                </pre>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button icon={<Check size={14} />} onClick={() => save({ ...saved, tagged: true })}>
-                  I&apos;ve added it
-                </Button>
-              </div>
-            </div>
-          </Step>
-          <Step n={3} title="See your first visitor" state={step === 3 ? "now" : "next"}>
-            <div className="flex flex-wrap items-center gap-3" role="status">
-              <Beacon />
-              <span className="text-[13px] text-text">Waiting for the first visit to {saved.site}</span>
-              <a href={`https://${saved.site}`} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-card px-2.5 text-[12.5px] font-medium text-ink shadow-outline hover:bg-paper">
-                <ExternalLink size={13} />
-                Open {saved.site}
-              </a>
-            </div>
-          </Step>
+            ) : null}
+          </div>
+        )}
+        {errLine}
+      </WizardScreen>
+    );
+  } else if (screen === "working" && route)
+    body = (
+      <WizardScreen
+        art={
+          finished ? (
+            <span className="anim-pop flex size-12 items-center justify-center rounded-full bg-ink text-on-brand">
+              <Check size={22} />
+            </span>
+          ) : (
+            <AiAvatar size={48} working />
+          )
+        }
+        title={
+          !finished
+            ? "Tia is adding the tag"
+            : route === "github"
+              ? "Your pull request is ready"
+              : route === "gtm"
+                ? "Published in Tag Manager"
+                : "The tag is on your site"
+        }
+        sub={
+          !finished
+            ? "This takes a few seconds."
+            : route === "github"
+              ? `${result?.label || `${demoRepo}#42`}. Merge it and your site goes live.`
+              : route === "gtm"
+                ? "Your first visit shows it's working."
+                : `Found on ${site}.`
+        }
+        foot={
+          finished ? (
+            <>
+              <Button
+                icon={
+                  route === "github" ? (
+                    <Check size={14} />
+                  ) : (
+                    <ArrowRight size={14} />
+                  )
+                }
+                onClick={goLive}
+              >
+                {route === "github" ? "I've merged it" : "Continue"}
+              </Button>
+              {result?.link ? (
+                <a
+                  href={result.link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-paper"
+                >
+                  <ExternalLink size={14} />
+                  Open pull request
+                </a>
+              ) : null}
+            </>
+          ) : null
+        }
+      >
+        <ol
+          className="overflow-hidden rounded-xl bg-card shadow-rest"
+          aria-live="polite"
+        >
+          {steps.map((s, n) => (
+            <li
+              key={s}
+              className={`flex items-center gap-3 border-b border-line-light px-4 py-3 text-[13.5px] last:border-b-0 ${n < done ? "text-text" : n === done ? "text-ink" : "text-faint"}`}
+            >
+              <span className="flex size-5 shrink-0 items-center justify-center">
+                {n < done ? (
+                  <span className="anim-pop flex size-5 items-center justify-center rounded-full bg-ink text-on-brand">
+                    <Check size={12} />
+                  </span>
+                ) : n === done ? (
+                  <AiMark size={16} working />
+                ) : (
+                  <span className="size-4 rounded-full shadow-outline" />
+                )}
+              </span>
+              {s}
+            </li>
+          ))}
         </ol>
-        <Preview />
+      </WizardScreen>
+    );
+  else if (screen === "developer")
+    body = (
+      <WizardScreen
+        art={
+          <WizardIcon>
+            <Mail size={22} />
+          </WizardIcon>
+        }
+        title={sentTo ? "Sent" : "Send it to your developer"}
+        sub={
+          sentTo
+            ? `${sentTo} has the tag and the steps for ${inText(built)}.`
+            : `They get the tag and where it goes on ${inText(built)}.`
+        }
+        foot={
+          sentTo ? (
+            <Button icon={<ArrowRight size={14} />} onClick={goLive}>
+              Continue
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              form="visitors-dev"
+              busy={busy}
+              disabled={!okEmail(email)}
+            >
+              Send
+            </Button>
+          )
+        }
+      >
+        {sentTo ? null : (
+          <form
+            id="visitors-dev"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!okEmail(email) || busy) return;
+              const to = email.trim();
+              if (!real) {
+                setSentTo(to);
+                return;
+              }
+              const r = await attempt(() =>
+                installApi.toDeveloper(session, wsId, site, to, built),
+              );
+              if (r) setSentTo(to);
+            }}
+            className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
+          >
+            <User size={16} className="shrink-0 text-faint" />
+            <input
+              autoFocus
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="dev@acme.com"
+              aria-label="Developer's email"
+              className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
+            />
+          </form>
+        )}
+        {errLine}
+      </WizardScreen>
+    );
+  else if (screen === "copy")
+    body = (
+      <WizardScreen
+        art={
+          <WizardIcon>
+            <BuilderLogo p={built} size={26} />
+          </WizardIcon>
+        }
+        title="Add the tag to your site"
+        sub={PLATFORMS[built].where}
+        foot={
+          <Button icon={<Check size={14} />} onClick={goLive}>
+            I&apos;ve added it
+          </Button>
+        }
+      >
+        <div className="overflow-hidden rounded-xl bg-card shadow-rest">
+          <div className="flex items-center gap-2 border-b border-line-light px-4 py-2">
+            <Code size={13} className="text-faint" />
+            <span className="text-[12px] text-muted">Tag</span>
+            <span className="ml-auto">
+              <CopyButton text={tagFor(site)} label="Copy" />
+            </span>
+          </div>
+          <pre className="px-4 py-3 font-sans text-[13px] leading-6 whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
+            {tagFor(site)}
+          </pre>
+        </div>
+      </WizardScreen>
+    );
+  else
+    body = (
+      <div className="anim-rise-sm grid items-center gap-8 overflow-hidden rounded-2xl bg-paper px-8 py-10 shadow-rest sm:grid-cols-[1fr_auto] sm:px-12 sm:py-14">
+        <div className="flex min-w-0 flex-col items-start">
+          <span className="flex items-center gap-2 rounded-sm bg-card px-2.5 py-1 text-[12.5px] font-medium text-ink shadow-chip">
+            <Beacon live={!!look?.found} />
+            {site}
+          </span>
+          <h2 className="mt-5 text-[30px] leading-9 font-semibold tracking-[-0.025em] text-ink">
+            {look?.found ? "You're live" : "You're on your way"}
+          </h2>
+          <p className="mt-2 max-w-sm text-[14px] leading-6 text-muted">
+            {checkNote ||
+              (look?.found
+                ? "The tag is on your site. Visits show here as they happen."
+                : `Open ${site} and you'll be the first visit.`)}
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-2">
+            {real && !look?.found ? (
+              <Button
+                busy={busy}
+                icon={<Search size={14} />}
+                onClick={async () => {
+                  const found = await attempt(() =>
+                    installApi.check(session, wsId, site),
+                  );
+                  if (found) save({ ...saved, tagged: true, live: true });
+                  else if (found === false)
+                    setCheckNote(`The tag isn't on ${site} yet.`);
+                }}
+              >
+                Check now
+              </Button>
+            ) : null}
+            <a
+              href={`https://${site}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-hover"
+            >
+              <ExternalLink size={14} />
+              Open {site}
+            </a>
+          </div>
+          {errLine}
+        </div>
+        <div className="hidden justify-center sm:flex">
+          <Drawing kind="target" mini="people" size={220} />
+        </div>
+      </div>
+    );
+
+  const backTo = BACK[screen];
+  const wide = screen === "live";
+  return (
+    <section className="flex flex-col items-center px-6 pt-6 pb-16">
+      <div className="w-full max-w-[760px]">
+        {wide ? null : (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[13px] font-medium text-ink">
+                Set up Visitors
+              </span>
+              {site && screen !== "site" ? (
+                <span className="text-[12.5px] text-faint">{site}</span>
+              ) : null}
+            </div>
+            <Progress value={PROGRESS[screen]} />
+            <div className="mt-4 h-8">
+              {backTo ? (
+                <button
+                  type="button"
+                  aria-label="Back"
+                  onClick={() => {
+                    setErr("");
+                    setScreen(backTo);
+                  }}
+                  className="flex size-8 items-center justify-center rounded-full text-body transition-colors duration-[var(--duration-quick)] hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none"
+                >
+                  <ArrowLeft size={16} />
+                </button>
+              ) : null}
+            </div>
+          </>
+        )}
+        <div
+          key={screen}
+          className={
+            wide ? "mt-2 w-full" : "anim-rise-sm mx-auto mt-2 w-full max-w-[520px]"
+          }
+        >
+          {body}
+        </div>
       </div>
     </section>
   );
 }
 
-function Step({ n, title, state, done, children }: { n: number; title: string; state: "done" | "now" | "next"; done?: string; children: React.ReactNode }) {
+/** The bar across the top: how far through set-up. */
+function Progress({ value }: { value: number }) {
   return (
-    <li className="flex gap-3.5 border-b border-line-light px-5 py-4 last:border-b-0" aria-current={state === "now" ? "step" : undefined}>
-      <span
-        className={`mt-px flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-medium transition-colors duration-[var(--duration-calm)] ${
-          state === "done" ? "anim-pop bg-brand text-on-brand" : state === "now" ? "bg-card text-ink shadow-outline" : "bg-chip text-muted"
-        }`}
-      >
-        {state === "done" ? <Check size={13} /> : n}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex min-h-6 flex-wrap items-center gap-2">
-          <h3 className={`text-[13.5px] font-medium ${state === "next" ? "text-muted" : "text-ink"}`}>{title}</h3>
-          {state === "done" && done ? <Badge>{done}</Badge> : null}
-        </div>
-        {state === "now" ? <div className="anim-rise-sm">{children}</div> : null}
-      </div>
-    </li>
+    <div
+      role="progressbar"
+      aria-label="Set-up progress"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value * 100)}
+      className="mt-3 h-1 w-full overflow-hidden rounded-full bg-chip"
+    >
+      <div
+        className="h-full rounded-full bg-ink transition-[width] duration-[var(--duration-calm)] ease-out motion-reduce:transition-none"
+        style={{ width: `${Math.round(value * 100)}%` }}
+      />
+    </div>
   );
 }
 
-/** A green live dot with a ring that grows and fades. */
-function Beacon() {
+/** One step: one question in large type, one line under it, what to answer, then the next step bottom left. */
+function WizardScreen({
+  art,
+  title,
+  sub,
+  foot,
+  children,
+}: {
+  art?: React.ReactNode;
+  title: string;
+  sub?: React.ReactNode;
+  foot?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
   return (
-    <span className="relative flex size-3 items-center justify-center" aria-hidden="true">
-      <span className="visitors-ping absolute inset-0 rounded-full bg-signal" />
-      <span className="relative size-2 rounded-full bg-signal" />
+    <div className="flex flex-col">
+      {art ? <div className="mb-5">{art}</div> : null}
+      <h2 className="text-[26px] leading-8 font-semibold tracking-[-0.025em] text-ink">
+        {title}
+      </h2>
+      {sub ? (
+        <div className="mt-2 text-[14px] leading-6 text-muted">{sub}</div>
+      ) : null}
+      {children ? <div className="mt-7">{children}</div> : null}
+      {foot ? (
+        <div className="mt-8 flex flex-wrap items-center gap-2">{foot}</div>
+      ) : null}
+    </div>
+  );
+}
+
+function WizardIcon({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="flex size-14 items-center justify-center rounded-2xl bg-card text-ink shadow-rest">
+      {children}
     </span>
   );
 }
 
-/** Beside the steps: sample visits arriving one by one, the way the feed shows them. */
-function Preview() {
-  const [visits, setVisits] = useState(() => demoStart(Date.now(), 5));
-  useEffect(() => {
-    let tick = 0;
-    const t = setInterval(() => {
-      tick += 1;
-      const at = tick;
-      setVisits((v) => demoTick(v, at, Date.now()).slice(0, 5));
-    }, 2400);
-    return () => clearInterval(t);
-  }, []);
+function BuilderLogo({ p, size }: { p: Platform; size: number }) {
+  return PLATFORMS[p].logo ? (
+    <NetworkLogo id={PLATFORMS[p].logo} size={size} />
+  ) : (
+    <Code size={Math.round(size * 0.8)} />
+  );
+}
+
+/** A choice card: picked has the black ring, like a picked tab. */
+function Choice({
+  on,
+  disabled = false,
+  onPick,
+  icon,
+  title,
+  tag,
+  sub,
+  end,
+}: {
+  on: boolean;
+  disabled?: boolean;
+  onPick: () => void;
+  icon: React.ReactNode;
+  title: string;
+  tag?: string;
+  sub: string;
+  end?: React.ReactNode;
+}) {
   return (
-    <div className="overflow-hidden rounded-xl bg-card shadow-rest" aria-hidden="true">
-      <div className="flex items-center gap-2 border-b border-line-light px-4 py-2.5">
-        <Beacon />
-        <span className="text-[12.5px] font-medium text-ink">Live</span>
-        <span className="ml-auto text-[12px] text-muted">Preview</span>
-      </div>
-      <ul className="flex flex-col">
-        {visits.map((v) => (
-          <li key={`${v.id}-${v.contact ? 1 : 0}`} className="visitors-arrive flex items-center gap-3 border-b border-line-light px-4 py-2.5 last:border-b-0">
-            <VisitorMark v={v} size={26} />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className={`text-[13px] font-medium ${v.company ? "text-ink" : "text-muted"}`}>{nameOf(v)}</span>
-              <span className="truncate text-[12px] text-muted">{v.contact ? `${v.contact.title}, ${v.company!.name}` : `${v.city}, ${v.country}`}</span>
-            </span>
-            {v.contact ? <Badge tone="green">Filled a form</Badge> : <span className="font-mono text-[11.5px] text-muted">{v.pages.at(-1)!.path}</span>}
-          </li>
-        ))}
-      </ul>
-    </div>
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={onPick}
+      className={`flex min-h-16 w-full items-center gap-3.5 rounded-xl px-4 py-3.5 text-left transition-[box-shadow,background-color] duration-[var(--duration-quick)] disabled:cursor-not-allowed disabled:opacity-55 ${on ? "bg-paper shadow-focus" : "bg-card shadow-rest hover:shadow-hover"}`}
+    >
+      <span
+        className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-card text-ink shadow-chip" : "bg-chip text-body"}`}
+      >
+        {icon}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-[13.5px] font-medium text-ink">{title}</span>
+          {tag ? <Badge>{tag}</Badge> : null}
+        </span>
+        <span className="text-[12.5px] text-muted">{sub}</span>
+      </span>
+      {end}
+      <span
+        className={`flex size-[18px] shrink-0 items-center justify-center rounded-full ${on ? "bg-ink" : "shadow-outline"}`}
+        aria-hidden="true"
+      >
+        {on ? <span className="size-1.5 rounded-full bg-card" /> : null}
+      </span>
+    </button>
+  );
+}
+
+/** A builder in the grid: its logo, its name, a check when picked. */
+function Tile({
+  on,
+  onPick,
+  icon,
+  title,
+  tag,
+}: {
+  on: boolean;
+  onPick: () => void;
+  icon: React.ReactNode;
+  title: string;
+  tag?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      onClick={onPick}
+      className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-[box-shadow,background-color] duration-[var(--duration-quick)] ${on ? "bg-paper shadow-focus" : "bg-card shadow-rest hover:shadow-hover"}`}
+    >
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-card text-ink shadow-chip">
+        {icon}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-[13.5px] font-medium text-ink">{title}</span>
+        {tag ? <Badge>{tag}</Badge> : null}
+      </span>
+      <span
+        className={`flex size-[18px] shrink-0 items-center justify-center rounded-full ${on ? "bg-ink text-on-brand" : "shadow-outline"}`}
+        aria-hidden="true"
+      >
+        {on ? <Check size={11} /> : null}
+      </span>
+    </button>
+  );
+}
+
+/** A green dot. Its ring grows and fades only while something is live. */
+function Beacon({ live = true }: { live?: boolean }) {
+  return (
+    <span
+      className="relative flex size-3 items-center justify-center"
+      aria-hidden="true"
+    >
+      {live ? (
+        <span className="visitors-ping absolute inset-0 rounded-full bg-signal" />
+      ) : null}
+      <span
+        className={`relative size-2 rounded-full ${live ? "bg-signal" : "bg-faint"}`}
+      />
+    </span>
   );
 }
 
 // The feed --------------------------------------------------------------------------------------------------------
 
-function Feed({ site }: { site: string }) {
+function Feed({
+  site,
+  navigate,
+  onReset,
+}: {
+  site: string;
+  navigate: ViewProps["navigate"];
+  onReset: () => void;
+}) {
   const [visits, setVisits] = useState<DemoVisit[]>([]);
+  const [view, setView] = useState<View>("accounts");
   const [show, setShow] = useState<Show>("all");
+  const [stage, setStage] = useState<StageShow>("all");
+  const [q, setQ] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [openId, setOpenId] = useState<string | null>(null);
+  const [openDomain, setOpenDomain] = useState<string | null>(null);
   // Visits on screen at the start don't slide in; every later one, and every new name, does.
   const [firstKeys, setFirstKeys] = useState<Set<string> | null>(null);
+  // New visits arrive only after Play live is clicked, and stop on Pause.
+  const [live, setLive] = useState(false);
+  const tick = useRef(0);
 
   useEffect(() => {
     const first = setTimeout(() => {
@@ -224,112 +1320,492 @@ function Feed({ site }: { site: string }) {
       setVisits(start);
       setFirstKeys(new Set(start.map(rowKey)));
     }, 900);
-    let tick = 0;
-    const t = setInterval(() => {
-      tick += 1;
-      const at = tick;
-      setVisits((v) => (v.length ? demoTick(v, at, Date.now()) : v));
-    }, STREAM_MS);
-    return () => {
-      clearTimeout(first);
-      clearInterval(t);
-    };
+    return () => clearTimeout(first);
   }, []);
 
-  const rows = useMemo(
-    () => visits.filter((v) => (show === "forms" ? !!v.contact : show === "companies" ? !!v.company : show === "unknown" ? !v.company : true)),
-    [visits, show],
+  useEffect(() => {
+    if (!live) return;
+    const t = setInterval(() => {
+      tick.current += 1;
+      const at = tick.current;
+      setVisits((v) => (v.length ? demoTick(v, at, Date.now()) : v));
+    }, STREAM_MS);
+    return () => clearInterval(t);
+  }, [live]);
+
+  // Scores are worked out at the newest moment on screen, so they move only when a visit or a form fill lands.
+  const accounts = useMemo(() => {
+    const now = visits.reduce(
+      (m, v) => Math.max(m, v.at, v.contact?.at ?? 0),
+      0,
+    );
+    return now ? buildAccounts(visits, now) : [];
+  }, [visits]);
+
+  const term = q.trim().toLowerCase();
+  const fits = (...parts: (string | null | undefined)[]) =>
+    !term || parts.filter(Boolean).join(" ").toLowerCase().includes(term);
+  const visitRows = visits.filter(
+    (v) =>
+      inShow(show, v) &&
+      fits(
+        nameOf(v),
+        v.company?.domain,
+        v.contact?.email,
+        v.city,
+        v.referrer,
+        v.source,
+        ...v.pages.map((p) => pageName(p.path)),
+      ),
+  );
+  const accountRows = accounts.filter(
+    (a) =>
+      (stage === "all" || a.stage === stage) &&
+      fits(a.name, a.domain, a.city, ...a.people.map((p) => p.name)),
   );
   const open = visits.find((v) => v.id === openId) ?? null;
+  const openAccount = accounts.find((a) => a.domain === openDomain) ?? null;
+  const countStage = (s: Stage) => accounts.filter((a) => a.stage === s).length;
 
-  if (!firstKeys) return <Listening site={site} />;
+  const keys =
+    view === "accounts"
+      ? accountRows.map((a) => a.domain)
+      : visitRows.map((v) => v.id);
+  const allPicked = keys.length > 0 && keys.every((k) => picked.has(k));
+  const toggle = (k: string) =>
+    setPicked((s) => {
+      const x = new Set(s);
+      if (x.has(k)) x.delete(k);
+      else x.add(k);
+      return x;
+    });
+  const pickAll = () => setPicked(allPicked ? new Set() : new Set(keys));
+  const switchView = (v: View) => {
+    setView(v);
+    setPicked(new Set());
+    setQ("");
+  };
+  const clear = () => {
+    setQ("");
+    setShow("all");
+    setStage("all");
+  };
+  const toWorkflow = () => navigate("emails", "automations");
+  const toAudiences = () => navigate("emails", "audiences");
+
+  const head = {
+    title: "Visitors",
+    badge: <Badge tone="amber">Demo</Badge>,
+    actions: (
+      <>
+        <Button variant="ghost" onClick={onReset}>
+          Reset demo
+        </Button>
+        <Button
+          variant={live ? "ghost" : "primary"}
+          icon={live ? <Pause size={13} /> : <Play size={13} />}
+          onClick={() => setLive((l) => !l)}
+        >
+          {live ? "Pause" : "Play live"}
+        </Button>
+      </>
+    ),
+  };
+  if (!firstKeys)
+    return (
+      <Page {...head}>
+        <Listening site={site} />
+      </Page>
+    );
+
+  const railButton = (
+    key: View,
+    name: string,
+    count: number,
+    icon: React.ReactNode,
+  ) => {
+    const on = view === key;
+    return (
+      <button
+        key={key}
+        type="button"
+        aria-current={on ? "page" : undefined}
+        onClick={() => switchView(key)}
+        className={`flex min-h-8 items-center gap-2 rounded-sm py-1.5 pr-3 pl-2.5 text-left text-[13px] focus-visible:shadow-focus ${on ? "bg-hover font-medium text-ink" : "text-muted hover:bg-hover hover:text-ink"}`}
+      >
+        {icon}
+        <span className="min-w-0 flex-1 break-words">{name}</span>
+        <span className="text-[12px] text-faint tabular-nums">{count}</span>
+      </button>
+    );
+  };
+  const shown = view === "accounts" ? accountRows.length : visitRows.length;
+
   return (
-    <div className="flex flex-col gap-4 px-6 py-5">
-      <StatCards
-        cards={[
-          { label: "Visits today", value: visits.length },
-          { label: "Companies", value: new Set(visits.map((v) => v.company?.domain).filter(Boolean)).size },
-          { label: "Filled a form", value: visits.filter((v) => v.contact).length, tone: "sage" },
-          { label: "From AI", value: visits.filter((v) => v.source === "AI").length },
-        ]}
-      />
-      <div className="flex flex-wrap items-center gap-3">
-        <Segmented
-          label="Show"
-          value={show}
-          onChange={setShow}
-          options={[
-            { value: "all", label: "All visits" },
-            { value: "forms", label: "Filled a form" },
-            { value: "companies", label: "With a company" },
-            { value: "unknown", label: "Unknown" },
-          ]}
-        />
-        <span className="ml-auto flex items-center gap-2 text-[12.5px] text-muted">
-          <Beacon />
-          {site}
-        </span>
-      </div>
-      {!rows.length ? (
-        <Empty drawing="nomatch" title="No matches" action={<Button variant="ghost" icon={false} onClick={() => setShow("all")}>Show all visits</Button>} />
-      ) : (
-        <div className="overflow-x-auto rounded-xl bg-card shadow-rest">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr>
-                <Th>Visitor</Th>
-                <Th>Company</Th>
-                <Th>Pages</Th>
-                <Th className="text-right">Active</Th>
-                <Th>Source</Th>
-                <Th>When</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((v) => (
-                <tr
-                  key={rowKey(v)}
-                  onClick={() => setOpenId(v.id)}
-                  className={`cursor-pointer transition-colors duration-[var(--duration-quick)] hover:bg-paper ${firstKeys.has(rowKey(v)) ? "" : "visitors-arrive visitors-flash"}`}
-                >
-                  <Td>
-                    <span className="flex items-center gap-2.5">
-                      <VisitorMark v={v} size={26} />
-                      <span className="flex min-w-0 flex-col">
-                        <span className={`font-medium ${v.contact ? "text-ink" : "text-muted"}`}>{v.contact?.name ?? "Anonymous"}</span>
-                        {v.contact ? <span className="text-[12px] text-muted">{v.contact.title}</span> : null}
-                      </span>
-                      {v.contact ? <Badge tone="green">Filled a form</Badge> : null}
-                    </span>
-                  </Td>
-                  <Td>{v.company ? <span className="text-ink">{v.company.name}</span> : <span className="text-muted">{`${v.city}, ${v.country}`}</span>}</Td>
-                  <Td className="max-w-[280px] truncate font-mono text-[12px]">{v.pages.map((p) => p.path).join("  ")}</Td>
-                  <Td className="text-right font-mono text-[12px] tabular-nums">{activeTime(v.active)}</Td>
-                  <Td>
-                    <span className="flex items-center gap-2">
-                      <Badge tone={v.source === "AI" ? "violet" : "gray"}>{v.source}</Badge>
-                      {v.referrer ? <span className="text-[12px] text-muted">{v.referrer}</span> : null}
-                    </span>
-                  </Td>
-                  <Td className="text-[12.5px] text-muted">{timeAgo(new Date(v.at).toISOString())}</Td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <Page
+      {...head}
+      count={view === "accounts" ? accounts.length : visits.length}
+      flush
+    >
+      <div className="flex min-h-full flex-col md:flex-row">
+        <nav
+          aria-label="Views"
+          className="hidden w-56 shrink-0 flex-col gap-0.5 border-r border-line px-2 py-3 md:flex"
+        >
+          {railButton(
+            "accounts",
+            "Accounts",
+            accounts.length,
+            <Building size={14} className="shrink-0 text-faint" />,
+          )}
+          {railButton(
+            "visits",
+            "Visits",
+            visits.length,
+            <Eye size={14} className="shrink-0 text-faint" />,
+          )}
+          <span className="mt-auto flex items-center gap-2 px-2.5 pt-3 text-[12.5px] text-muted">
+            <Beacon live={live} />
+            <span className="min-w-0 break-words">{site}</span>
+          </span>
+        </nav>
+        <div className="min-w-0 flex-1">
+          {picked.size ? (
+            <PickedBar count={picked.size} onClear={() => setPicked(new Set())}>
+              <Button size="sm" variant="ghost" onClick={toWorkflow}>
+                Add to workflow
+              </Button>
+            </PickedBar>
+          ) : (
+            <ListBar>
+              <span className="md:hidden">
+                <Select<View>
+                  ariaLabel="View"
+                  value={view}
+                  onChange={switchView}
+                  options={[
+                    { value: "accounts", label: "Accounts" },
+                    { value: "visits", label: "Visits" },
+                  ]}
+                  menuWidth={200}
+                  className="h-7 rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+                />
+              </span>
+              {view === "accounts" ? (
+                <Tabs<StageShow>
+                  inline
+                  value={stage}
+                  onChange={(s) => (setStage(s), setPicked(new Set()))}
+                  tabs={[
+                    { value: "all", label: "All", count: accounts.length },
+                    {
+                      value: "Ready to buy",
+                      label: "Ready to buy",
+                      count: countStage("Ready to buy"),
+                    },
+                    {
+                      value: "Engaged",
+                      label: "Engaged",
+                      count: countStage("Engaged"),
+                    },
+                    {
+                      value: "Aware",
+                      label: "Aware",
+                      count: countStage("Aware"),
+                    },
+                  ]}
+                />
+              ) : (
+                <Tabs<Show>
+                  inline
+                  value={show}
+                  onChange={(s) => (setShow(s), setPicked(new Set()))}
+                  tabs={SHOWS.map(([value, label]) => ({
+                    value,
+                    label,
+                    count: visits.filter((v) => inShow(value, v)).length,
+                  }))}
+                />
+              )}
+              <span className="flex-1" />
+              <SearchBox
+                value={q}
+                onChange={setQ}
+                placeholder={
+                  view === "accounts" ? "Search accounts" : "Search visits"
+                }
+              />
+            </ListBar>
+          )}
+          {!shown ? (
+            <Empty
+              drawing="nomatch"
+              title="No matches"
+              action={
+                <Button variant="ghost" onClick={clear}>
+                  Clear filters
+                </Button>
+              }
+            >
+              {term ? `Nothing fits “${q.trim()}”.` : "None here yet."}
+            </Empty>
+          ) : view === "accounts" ? (
+            <AccountsTable
+              accounts={accountRows}
+              picked={picked}
+              allPicked={allPicked}
+              onPick={toggle}
+              onPickAll={pickAll}
+              onOpen={setOpenDomain}
+              onWorkflow={toWorkflow}
+              onAudiences={toAudiences}
+            />
+          ) : (
+            <VisitsTable
+              visits={visitRows}
+              firstKeys={firstKeys}
+              picked={picked}
+              allPicked={allPicked}
+              onPick={toggle}
+              onPickAll={pickAll}
+              onOpen={setOpenId}
+              onAccount={setOpenDomain}
+              onWorkflow={toWorkflow}
+            />
+          )}
         </div>
-      )}
-      {open ? <VisitSheet v={open} onClose={() => setOpenId(null)} /> : null}
+      </div>
+      {open ? (
+        <VisitSheet
+          key={rowKey(open)}
+          v={open}
+          account={accounts.find((a) => a.domain === open.company?.domain)}
+          onAccount={(d) => {
+            setOpenId(null);
+            setOpenDomain(d);
+          }}
+          onClose={() => setOpenId(null)}
+          onWorkflow={toWorkflow}
+          onAudiences={toAudiences}
+        />
+      ) : null}
+      {openAccount ? (
+        <AccountSheet
+          key={openAccount.domain}
+          a={openAccount}
+          onClose={() => setOpenDomain(null)}
+          onWorkflow={toWorkflow}
+          onAudiences={toAudiences}
+        />
+      ) : null}
+    </Page>
+  );
+}
+
+const SHOWS: [Show, string][] = [
+  ["all", "All"],
+  ["forms", "Filled a form"],
+  ["companies", "With a company"],
+  ["ai", "From AI"],
+  ["unknown", "Unknown"],
+];
+const inShow = (s: Show, v: DemoVisit) =>
+  s === "forms"
+    ? !!v.contact
+    : s === "companies"
+      ? !!v.company
+      : s === "ai"
+        ? v.source === "AI"
+        : s === "unknown"
+          ? !v.company
+          : true;
+
+/** A row's pick box: a click on it doesn't open the row. */
+function PickCell({
+  on,
+  label,
+  onChange,
+}: {
+  on: boolean;
+  label: string;
+  onChange: () => void;
+}) {
+  return (
+    <Td>
+      <span onClick={(e) => e.stopPropagation()} className="flex">
+        <Checkbox on={on} label={label} onChange={onChange} />
+      </span>
+    </Td>
+  );
+}
+
+function MenuCell({
+  label,
+  items,
+}: {
+  label: string;
+  items: ({ label: string; run: () => void } | null)[];
+}) {
+  return (
+    <Td className="pr-3 text-right">
+      <span onClick={(e) => e.stopPropagation()} className="inline-flex">
+        <MoreMenu small label={label} items={items} />
+      </span>
+    </Td>
+  );
+}
+
+function VisitsTable({
+  visits,
+  firstKeys,
+  picked,
+  allPicked,
+  onPick,
+  onPickAll,
+  onOpen,
+  onAccount,
+  onWorkflow,
+}: {
+  visits: DemoVisit[];
+  firstKeys: Set<string>;
+  picked: Set<string>;
+  allPicked: boolean;
+  onPick: (id: string) => void;
+  onPickAll: () => void;
+  onOpen: (id: string) => void;
+  onAccount: (domain: string) => void;
+  onWorkflow: () => void;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[960px] border-collapse">
+        <thead>
+          <tr>
+            <Th className="w-10">
+              <Checkbox
+                on={allPicked}
+                label="Pick every row shown"
+                onChange={onPickAll}
+              />
+            </Th>
+            <Th>Visitor</Th>
+            <Th>Pages</Th>
+            <Th className="text-right">Active</Th>
+            <Th>Source</Th>
+            <Th className="text-right">When</Th>
+            <Th className="w-12">
+              <span className="sr-only">Actions</span>
+            </Th>
+          </tr>
+        </thead>
+        <tbody>
+          {visits.map((v) => (
+            <tr
+              key={rowKey(v)}
+              onClick={() => onOpen(v.id)}
+              className={`cursor-pointer hover:[&>td]:bg-paper ${firstKeys.has(rowKey(v)) ? "" : "visitors-arrive visitors-flash"}`}
+            >
+              <PickCell
+                on={picked.has(v.id)}
+                label={`Pick ${nameOf(v)}`}
+                onChange={() => onPick(v.id)}
+              />
+              <Td className="py-2 whitespace-normal">
+                <span className="flex min-w-[200px] items-center gap-2.5">
+                  <VisitorMark v={v} size={20} />
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span
+                      className={`font-medium break-words ${v.company ? "text-ink" : "text-muted"}`}
+                    >
+                      {nameOf(v)}
+                    </span>
+                    <span className="text-[12.5px] text-faint">
+                      {v.contact
+                        ? `${v.contact.title}, ${v.company!.name}`
+                        : `${v.city}, ${v.country}`}
+                    </span>
+                    {v.contact ? <FormTag /> : null}
+                  </span>
+                </span>
+              </Td>
+              <Td className="max-w-[360px] whitespace-normal">
+                <PagePath paths={v.pages.map((p) => p.path)} />
+              </Td>
+              <Td className="text-right text-muted tabular-nums">
+                {activeTime(v.active)}
+              </Td>
+              <Td className="text-muted">
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <SourceIcon v={v} />
+                  {v.referrer || v.source}
+                </span>
+              </Td>
+              <Td className="text-right whitespace-nowrap text-muted">
+                {timeAgo(new Date(v.at).toISOString())}
+              </Td>
+              <MenuCell
+                label={`${nameOf(v)} options`}
+                items={[
+                  { label: "Open", run: () => onOpen(v.id) },
+                  v.company
+                    ? {
+                        label: "Open account",
+                        run: () => onAccount(v.company!.domain),
+                      }
+                    : null,
+                  { label: "Add to workflow", run: onWorkflow },
+                ]}
+              />
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
+
+/** Pages as names with arrows between; the ones that show buying get a target and full ink. */
+function PagePath({ paths, size = 12.5 }: { paths: string[]; size?: number }) {
+  return (
+    <span
+      className="flex flex-wrap items-center gap-x-1 gap-y-0.5"
+      style={{ fontSize: size }}
+      title={paths.map(pageName).join(", ")}
+    >
+      {paths.map((p, i) => (
+        <span key={`${p}${i}`} className="inline-flex items-center gap-1">
+          {i ? <ChevronRight size={12} className="text-faint" /> : null}
+          {isIntent(p) ? (
+            <span className="inline-flex items-center gap-1 font-medium text-ink">
+              <Target size={12} />
+              {pageName(p)}
+            </span>
+          ) : (
+            <span className="text-muted">{pageName(p)}</span>
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Pages that say a visitor is weighing a purchase: the ones a follow-up should start from. */
+const INTENT = /^\/(pricing|demo|compare)(\/|$)/;
+const isIntent = (path: string) => INTENT.test(path);
 
 const rowKey = (v: DemoVisit) => `${v.id}-${v.contact ? "named" : "anon"}`;
 
 /** Before the first visit lands: a scanner over an empty feed, so it's clear the page is live. */
 function Listening({ site }: { site: string }) {
   return (
-    <div className="anim-rise flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center gap-3 px-6 text-center" role="status">
-      <span className="relative flex size-16 flex-col justify-center gap-2 overflow-hidden rounded-xl bg-card px-3 shadow-rest" aria-hidden="true">
+    <div
+      className="anim-rise flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center gap-3 px-6 text-center"
+      role="status"
+    >
+      <span
+        className="relative flex size-16 flex-col justify-center gap-2 overflow-hidden rounded-xl bg-card px-3 shadow-rest"
+        aria-hidden="true"
+      >
         <span className="h-1 w-full rounded-full bg-chip" />
         <span className="h-1 w-3/4 rounded-full bg-chip" />
         <span className="h-1 w-5/6 rounded-full bg-chip" />
@@ -344,56 +1820,821 @@ function Listening({ site }: { site: string }) {
   );
 }
 
-function VisitSheet({ v, onClose }: { v: DemoVisit; onClose: () => void }) {
+/** A panel's head, the way Audiences opens a person: the mark, the name, a state. */
+function SheetHead({
+  mark,
+  name,
+  badge,
+  sub,
+}: {
+  mark: React.ReactNode;
+  name: string;
+  badge?: React.ReactNode;
+  sub?: string;
+}) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5">
+      {mark}
+      <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <h2 className="min-w-0 text-[14px] font-semibold tracking-[-0.01em] break-words text-ink">
+            {name}
+          </h2>
+          {badge}
+        </div>
+        {sub ? (
+          <span className="text-[12.5px] break-words text-muted">{sub}</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+type VisitTab = "details" | "pages";
+
+function VisitSheet({
+  v,
+  account,
+  onAccount,
+  onClose,
+  onWorkflow,
+  onAudiences,
+}: {
+  v: DemoVisit;
+  account?: Account;
+  onAccount: (domain: string) => void;
+  onClose: () => void;
+  onWorkflow: () => void;
+  onAudiences: () => void;
+}) {
+  const [tab, setTab] = useState<VisitTab>("details");
   return (
     <Sheet
       title={nameOf(v)}
+      width={580}
       onClose={onClose}
       head={
-        <span className="flex min-w-0 items-center gap-3">
-          <VisitorMark v={v} size={36} />
-          <span className="flex min-w-0 flex-col">
-            <span className="text-[14px] font-medium text-ink">{v.contact?.name ?? v.company?.name ?? "Unknown"}</span>
-            <span className="flex flex-wrap gap-x-3 text-[12.5px] text-muted">
-              {v.contact ? <span>{`${v.contact.title}, ${v.company!.name}`}</span> : null}
-              <span>{`${v.city}, ${v.country}`}</span>
-            </span>
-          </span>
-        </span>
+        <SheetHead
+          mark={<VisitorMark v={v} size={28} />}
+          name={nameOf(v)}
+          badge={v.contact ? <FormTag /> : null}
+          sub={
+            v.contact
+              ? `${v.contact.title}, ${v.company!.name}`
+              : `${v.city}, ${v.country}`
+          }
+        />
+      }
+      actions={
+        <>
+          {v.contact ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<User size={13} />}
+              onClick={onAudiences}
+            >
+              Open contact
+            </Button>
+          ) : null}
+          <Button size="sm" onClick={onWorkflow}>
+            Add to workflow
+          </Button>
+        </>
       }
     >
-      <div className="flex flex-col gap-5 px-5 py-5">
-        {v.contact ? (
-          <section className="flex flex-col gap-1.5 rounded-xl bg-card p-4 shadow-rest">
-            <span className="flex flex-wrap items-center gap-2">
-              <Badge tone="green">Filled a form</Badge>
-              <span className="text-[13px] text-ink">{v.contact.form}</span>
-              <span className="text-[12.5px] text-muted">{clock(v.contact.at)}</span>
-            </span>
-            <span className="font-mono text-[12px] text-muted">{v.contact.email}</span>
-          </section>
-        ) : null}
-        <section className="grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-line shadow-rest">
-          {[
-            ["Pages", String(v.pages.length)],
-            ["Active", activeTime(v.active)],
-            ["Source", v.referrer || v.source],
-          ].map(([label, value]) => (
-            <span key={label} className="flex flex-col gap-1 bg-card px-4 py-3">
-              <span className="text-[12px] text-muted">{label}</span>
-              <span className="text-[14px] font-medium text-ink">{value}</span>
-            </span>
-          ))}
-        </section>
-        <ol className="flex flex-col">
+      <Tabs<VisitTab>
+        dense
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { value: "details", label: "Details", icon: <ListIcon size={13} /> },
+          {
+            value: "pages",
+            label: "Pages",
+            icon: <FileText size={13} />,
+            count: v.pages.length,
+          },
+        ]}
+      />
+      {tab === "details" ? (
+        <dl className="flex flex-col p-4">
+          {v.contact ? (
+            <>
+              <Prop icon={<Building size={15} />} label="Company">
+                {v.company!.name}
+              </Prop>
+              <Prop icon={<User size={15} />} label="Title">
+                {v.contact.title}
+              </Prop>
+              <Prop icon={<Mail size={15} />} label="Email">
+                {v.contact.email}
+              </Prop>
+              <Prop icon={<FormIcon size={15} />} label="Form">
+                <span className="flex flex-wrap items-center gap-2">
+                  {v.contact.form}
+                  <span className="text-muted">{clock(v.contact.at)}</span>
+                </span>
+              </Prop>
+            </>
+          ) : (
+            <Prop icon={<Building size={15} />} label="Company">
+              {v.company?.name ?? <span className="text-muted">Unknown</span>}
+            </Prop>
+          )}
+          {account ? (
+            <Prop icon={<Gauge size={15} />} label="Account score">
+              <button
+                type="button"
+                onClick={() => onAccount(account.domain)}
+                className="inline-flex flex-wrap items-center gap-2 rounded-sm text-left focus-visible:shadow-focus"
+              >
+                <span className="font-medium tabular-nums">
+                  {account.score}
+                </span>
+                <StageBadge stage={account.stage} />
+                <span className="inline-flex items-center gap-0.5 text-muted hover:text-ink">
+                  Open account
+                  <ChevronRight size={13} />
+                </span>
+              </button>
+            </Prop>
+          ) : null}
+          <Prop icon={<MapPin size={15} />} label="Location">
+            {`${v.city}, ${v.country}`}
+          </Prop>
+          <Prop icon={<SourceIcon v={v} size={15} />} label="Source">
+            {v.referrer && v.referrer !== v.source
+              ? `${v.source}, ${v.referrer}`
+              : v.source}
+          </Prop>
+          <Prop icon={<Clock size={15} />} label="Visited">
+            {clock(v.at)}
+          </Prop>
+          <Prop icon={<Hourglass size={15} />} label="Active time">
+            {activeTime(v.active)}
+          </Prop>
+        </dl>
+      ) : (
+        <FlushTable
+          head={
+            <>
+              <Th>Page</Th>
+              <Th className="text-right">Time</Th>
+            </>
+          }
+        >
           {v.pages.map((p, i) => (
-            <li key={`${p.path}${i}`} className="flex items-center gap-3 border-b border-line-light py-2.5 last:border-b-0">
-              <span className="w-16 shrink-0 text-[12px] text-muted tabular-nums">{clock(p.at)}</span>
-              <span className="font-mono text-[12.5px] text-ink">{p.path}</span>
-            </li>
+            <tr key={`${p.path}${i}`}>
+              <Td className="whitespace-normal">
+                <PagePath paths={[p.path]} size={13} />
+              </Td>
+              <Td className="text-right whitespace-nowrap text-muted tabular-nums">
+                {clock(p.at)}
+              </Td>
+            </tr>
           ))}
-        </ol>
-      </div>
+        </FlushTable>
+      )}
     </Sheet>
+  );
+}
+
+/** One property of a lead, laid out like a Notion page: an icon and a grey label, then the value. */
+function Prop({
+  icon,
+  label,
+  children,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid min-h-9 grid-cols-[132px_minmax(0,1fr)] items-center gap-3 rounded-sm px-2 -mx-2 hover:bg-paper">
+      <dt className="flex items-center gap-2 text-[13px] text-muted">
+        <span className="flex size-4 shrink-0 items-center justify-center">
+          {icon}
+        </span>
+        {label}
+      </dt>
+      <dd className="m-0 min-w-0 text-[13px] break-words text-ink">
+        {children}
+      </dd>
+    </div>
+  );
+}
+
+// Accounts ---------------------------------------------------------------------------------------------------------
+
+const STAGE_DOT: Record<Stage, string> = {
+  "Ready to buy": "bg-ink",
+  Engaged: "bg-muted",
+  Aware: "bg-line-strong",
+};
+
+/** A stage in one color, the brand's: the dot gets darker as the account gets closer to buying. */
+function StageBadge({ stage }: { stage: Stage }) {
+  return (
+    <span
+      className={`inline-flex h-5 w-fit items-center gap-1.5 rounded-sm bg-chip px-2 text-[12px] whitespace-nowrap ${stage === "Ready to buy" ? "font-medium text-ink" : "text-muted"}`}
+    >
+      <span className={`size-1.5 rounded-full ${STAGE_DOT[stage]}`} />
+      {stage}
+    </span>
+  );
+}
+
+/** A score as a number over a thin bar: the bar is there to compare rows, the number to read. */
+function Meter({ score, width = 56 }: { score: number; width?: number }) {
+  return (
+    <span
+      className="inline-block h-1 shrink-0 overflow-hidden rounded-full bg-chip align-middle"
+      style={{ width }}
+      aria-hidden="true"
+    >
+      <span
+        className="block h-full rounded-full bg-ink"
+        style={{ width: `${score}%` }}
+      />
+    </span>
+  );
+}
+
+/** Which way the score went over the last seven days. */
+function Trend({ a }: { a: Account }) {
+  const d = a.score - a.scoreWeekAgo;
+  if (!d) return null;
+  const Icon = d > 0 ? ArrowUp : ArrowDown;
+  return (
+    <span
+      className="inline-flex items-center gap-0.5 text-[12px] text-faint tabular-nums"
+      title={`${a.scoreWeekAgo} a week ago`}
+    >
+      <Icon size={11} />
+      {Math.abs(d)}
+    </span>
+  );
+}
+
+/** One touch as an icon: where a visit came from, a form, or an email opened or clicked. */
+function TouchIcon({ t, size = 14 }: { t: Touch; size?: number }) {
+  if (t.kind === "form") return <FormIcon size={size} className="text-ink" />;
+  if (t.kind === "email")
+    return t.action === "clicked" ? (
+      <Cursor size={size} className="text-muted" />
+    ) : (
+      <MailOpen size={size} className="text-muted" />
+    );
+  return (
+    <SourceIcon
+      v={{ source: t.source ?? "Direct", referrer: t.referrer ?? "" }}
+      size={size}
+    />
+  );
+}
+
+const sourceLabel = (t: Touch) =>
+  t.referrer && t.referrer !== t.source
+    ? t.referrer
+    : t.source === "Direct"
+      ? "Direct"
+      : (t.source ?? "Direct");
+
+function touchText(t: Touch) {
+  if (t.kind === "form") return `Filled the ${t.title} form`;
+  if (t.kind === "email")
+    return `${t.action === "clicked" ? "Clicked" : "Opened"} ${t.title}`;
+  return t.source === "Direct" && !t.referrer
+    ? "Visited directly"
+    : `Visited from ${sourceLabel(t)}`;
+}
+
+/** A visitor who gave their name through a form: a quiet tag, since green is kept for live. */
+function FormTag() {
+  return (
+    <span className="inline-flex h-5 w-fit items-center gap-1 rounded-sm bg-chip px-1.5 text-[12px] whitespace-nowrap text-body">
+      <FormIcon size={12} />
+      Filled a form
+    </span>
+  );
+}
+
+/** A company's first letter on a quiet square: each row tells apart at a glance, with no colors added. */
+function AccountMark({ size, name }: { size: number; name: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex shrink-0 items-center justify-center rounded-[5px] bg-chip font-semibold text-body"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.48) }}
+    >
+      {name.charAt(0)}
+    </span>
+  );
+}
+
+function People({ a }: { a: Account }) {
+  if (!a.people.length)
+    return <span className="text-[12.5px] text-muted">No names yet</span>;
+  return (
+    <span
+      className="flex items-center"
+      title={a.people.map((p) => p.name).join(", ")}
+    >
+      <span className="flex -space-x-1.5">
+        {a.people.map((p) => (
+          <Avatar key={p.name} label={p.name} size={22} />
+        ))}
+      </span>
+      <span className="ml-2 text-[12.5px] text-text">
+        {a.people.length === 1
+          ? a.people[0]!.name
+          : `${a.people.length} people`}
+      </span>
+    </span>
+  );
+}
+
+function AccountsTable({
+  accounts,
+  picked,
+  allPicked,
+  onPick,
+  onPickAll,
+  onOpen,
+  onWorkflow,
+  onAudiences,
+}: {
+  accounts: Account[];
+  picked: Set<string>;
+  allPicked: boolean;
+  onPick: (domain: string) => void;
+  onPickAll: () => void;
+  onOpen: (domain: string) => void;
+  onWorkflow: () => void;
+  onAudiences: () => void;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[980px] border-collapse">
+        <thead>
+          <tr>
+            <Th className="w-10">
+              <Checkbox
+                on={allPicked}
+                label="Pick every row shown"
+                onChange={onPickAll}
+              />
+            </Th>
+            <Th>Account</Th>
+            <Th>Score</Th>
+            <Th>Stage</Th>
+            <Th>People</Th>
+            <Th>Journey</Th>
+            <Th className="text-right">Last seen</Th>
+            <Th className="w-12">
+              <span className="sr-only">Actions</span>
+            </Th>
+          </tr>
+        </thead>
+        <tbody>
+          {accounts.map((a) => (
+            <tr
+              key={a.domain}
+              onClick={() => onOpen(a.domain)}
+              className="cursor-pointer hover:[&>td]:bg-paper"
+            >
+              <PickCell
+                on={picked.has(a.domain)}
+                label={`Pick ${a.name}`}
+                onChange={() => onPick(a.domain)}
+              />
+              <Td className="py-2 whitespace-normal">
+                <span className="flex min-w-[200px] items-center gap-2.5">
+                  <AccountMark size={20} name={a.name} />
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                    <span className="font-medium break-words text-ink">
+                      {a.name}
+                    </span>
+                    <span className="text-[12.5px] text-faint">{a.domain}</span>
+                  </span>
+                </span>
+              </Td>
+              <Td>
+                <span className="flex items-center gap-2.5">
+                  <span className="w-6 text-right font-medium text-ink tabular-nums">
+                    {a.score}
+                  </span>
+                  <Meter score={a.score} />
+                  <Trend a={a} />
+                </span>
+              </Td>
+              <Td>
+                <StageBadge stage={a.stage} />
+              </Td>
+              <Td className="whitespace-normal">
+                <People a={a} />
+              </Td>
+              <Td>
+                <span
+                  className="flex flex-wrap items-center gap-1"
+                  title={`${a.touches.length} touches`}
+                >
+                  {a.touches.slice(-8).map((t) => (
+                    <span
+                      key={t.id}
+                      className={`flex size-5 items-center justify-center ${t.kind === "form" ? "text-ink" : "text-faint opacity-70 grayscale"}`}
+                      title={touchText(t)}
+                    >
+                      <TouchIcon t={t} size={13} />
+                    </span>
+                  ))}
+                  {a.touches.length > 8 ? (
+                    <span className="pl-0.5 text-[12px] text-faint tabular-nums">
+                      +{a.touches.length - 8}
+                    </span>
+                  ) : null}
+                </span>
+              </Td>
+              <Td className="text-right whitespace-nowrap text-muted">
+                {timeAgo(new Date(a.lastSeen).toISOString())}
+              </Td>
+              <MenuCell
+                label={`${a.name} options`}
+                items={[
+                  { label: "Open", run: () => onOpen(a.domain) },
+                  { label: "Add to workflow", run: onWorkflow },
+                  a.people.length
+                    ? { label: "Open in Audiences", run: onAudiences }
+                    : null,
+                ]}
+              />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const DAY_MS = 86_400_000;
+function dayLabel(ms: number, now: number) {
+  const days = Math.floor(now / DAY_MS) - Math.floor(ms / DAY_MS);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  return new Date(ms).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function TouchSource({ t, now }: { t: Touch | null; now: number }) {
+  if (!t) return <span className="text-muted">Not a lead yet</span>;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <TouchIcon t={t} size={14} />
+      {sourceLabel(t)}
+      <span className="text-muted">{dayLabel(t.at, now)}</span>
+    </span>
+  );
+}
+
+function AccountSheet({
+  a,
+  onClose,
+  onWorkflow,
+  onAudiences,
+}: {
+  a: Account;
+  onClose: () => void;
+  onWorkflow: () => void;
+  onAudiences: () => void;
+}) {
+  const now = a.lastSeen;
+  const [tab, setTab] = useState<AccountTab>("overview");
+  const channels = [
+    ...new Map(
+      a.touches
+        .filter((t) => t.kind === "visit")
+        .map((t) => [sourceLabel(t), t] as const),
+    ).values(),
+  ];
+  return (
+    <Sheet
+      title={a.name}
+      width={680}
+      onClose={onClose}
+      head={
+        <SheetHead
+          mark={<AccountMark size={28} name={a.name} />}
+          name={a.name}
+          badge={<StageBadge stage={a.stage} />}
+          sub={`${a.domain} · ${a.city}, ${a.country}`}
+        />
+      }
+      actions={
+        <>
+          {a.people.length ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Users size={13} />}
+              onClick={onAudiences}
+            >
+              Open in Audiences
+            </Button>
+          ) : null}
+          <Button size="sm" onClick={onWorkflow}>
+            Add to workflow
+          </Button>
+        </>
+      }
+    >
+      <Tabs<AccountTab>
+        dense
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          {
+            value: "overview",
+            label: "Overview",
+            icon: <ListIcon size={13} />,
+          },
+          { value: "score", label: "Score", icon: <Gauge size={13} /> },
+          {
+            value: "journey",
+            label: "Journey",
+            icon: <Signpost size={13} />,
+            count: a.touches.length,
+          },
+          {
+            value: "people",
+            label: "People",
+            icon: <Users size={13} />,
+            count: a.people.length,
+          },
+        ]}
+      />
+      {tab === "overview" ? (
+        <dl className="flex flex-col p-4">
+          <Prop icon={<Gauge size={15} />} label="Score">
+            <span className="flex flex-wrap items-center gap-2.5">
+              <span className="font-medium tabular-nums">{a.score}</span>
+              <Meter score={a.score} width={96} />
+              <Trend a={a} />
+            </span>
+          </Prop>
+          <Prop icon={<Flag size={15} />} label="Stage">
+            <StageBadge stage={a.stage} />
+          </Prop>
+          <Prop icon={<Users size={15} />} label="People">
+            {a.people.length ? (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-1">
+                {a.people.map((p) => (
+                  <span key={p.name} className="inline-flex items-center gap-2">
+                    <Avatar label={p.name} size={20} />
+                    {p.name}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span className="text-faint">No names yet</span>
+            )}
+          </Prop>
+          <Prop icon={<Eye size={15} />} label="Visits">
+            {a.visits}
+            {a.unnamed ? (
+              <span className="text-muted">
+                {a.unnamed === a.visits
+                  ? ", all unnamed"
+                  : `, ${a.unnamed} unnamed`}
+              </span>
+            ) : null}
+          </Prop>
+          <Prop icon={<Signpost size={15} />} label="First touch">
+            <TouchSource t={a.firstTouch} now={now} />
+          </Prop>
+          <Prop icon={<FormIcon size={15} />} label="Lead from">
+            <TouchSource t={a.leadFrom} now={now} />
+          </Prop>
+          <Prop icon={<ArrowUpRight size={15} />} label="Channels">
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {channels.map((t) => (
+                <span key={t.id} className="inline-flex items-center gap-1.5">
+                  <TouchIcon t={t} size={13} />
+                  {sourceLabel(t)}
+                </span>
+              ))}
+            </span>
+          </Prop>
+          <Prop icon={<Clock size={15} />} label="Last seen">
+            {timeAgo(new Date(a.lastSeen).toISOString())}
+          </Prop>
+        </dl>
+      ) : tab === "score" ? (
+        <Why a={a} />
+      ) : tab === "journey" ? (
+        <Journey a={a} />
+      ) : (
+        <PeopleTable a={a} />
+      )}
+    </Sheet>
+  );
+}
+
+type AccountTab = "overview" | "score" | "journey" | "people";
+
+/** A table flush with the panel's edges, the way the app's lists sit on their page. */
+function FlushTable({
+  head,
+  children,
+}: {
+  head: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse">
+        <thead>
+          <tr>{head}</tr>
+        </thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+/** The score, taken apart: each rule's points, so nobody has to trust a number they can't check. */
+function Why({ a }: { a: Account }) {
+  const top = a.reasons[0]?.points ?? 1;
+  if (!a.reasons.length)
+    return <p className="p-4 text-[13px] text-faint">Nothing counts yet</p>;
+  return (
+    <FlushTable
+      head={
+        <>
+          <Th>Reason</Th>
+          <Th className="text-right">Times</Th>
+          <Th>Share</Th>
+          <Th className="text-right">Points</Th>
+        </>
+      }
+    >
+      {a.reasons.map((r) => (
+        <tr key={r.rule}>
+          <Td className="text-ink">{r.label}</Td>
+          <Td className="text-right text-muted tabular-nums">{r.count}</Td>
+          <Td>
+            <Meter score={(r.points / top) * 100} width={96} />
+          </Td>
+          <Td className="text-right font-medium text-ink tabular-nums">
+            +{r.points}
+          </Td>
+        </tr>
+      ))}
+      <tr>
+        <Td className="font-medium text-ink">
+          {a.capped ? "Score, capped at 100" : "Score"}
+        </Td>
+        <Td> </Td>
+        <Td> </Td>
+        <Td className="text-right font-medium text-ink tabular-nums">
+          {a.score}
+        </Td>
+      </tr>
+    </FlushTable>
+  );
+}
+
+type Row = { kind: "touch"; t: Touch } | { kind: "milestone"; m: Milestone };
+
+/** Every touch in order, one row each, with a row where the account crossed a line. */
+function Journey({ a }: { a: Account }) {
+  const now = a.lastSeen;
+  const rows: Row[] = [
+    ...a.touches.map((t) => ({ kind: "touch" as const, t })),
+    ...a.milestones
+      .filter((m) => m.label !== "First visit")
+      .map((m) => ({ kind: "milestone" as const, m })),
+  ].sort((x, y) => {
+    const ax = x.kind === "touch" ? x.t.at : x.m.at;
+    const ay = y.kind === "touch" ? y.t.at : y.m.at;
+    // A milestone comes right after the touch that made it.
+    return ax - ay || (x.kind === "milestone" ? 1 : -1);
+  });
+  return (
+    <FlushTable
+      head={
+        <>
+          <Th>When</Th>
+          <Th>Touch</Th>
+          <Th>Who</Th>
+          <Th>Pages</Th>
+        </>
+      }
+    >
+      {rows.map((r) =>
+        r.kind === "milestone" ? (
+          <tr key={`m-${r.m.label}`} className="bg-paper">
+            <Td className="text-[12.5px] whitespace-nowrap text-muted">
+              {dayLabel(r.m.at, now)}
+            </Td>
+            <Td className="text-ink">
+              <span className="inline-flex items-center gap-2 font-medium">
+                <Flag size={13} />
+                {r.m.label}
+              </span>
+            </Td>
+            <Td> </Td>
+            <Td> </Td>
+          </tr>
+        ) : (
+          <tr key={r.t.id}>
+            <Td className="text-[12.5px] whitespace-nowrap text-muted tabular-nums">
+              <span className="flex flex-col">
+                <span>{dayLabel(r.t.at, now)}</span>
+                <span>{clock(r.t.at)}</span>
+              </span>
+            </Td>
+            <Td>
+              <span className="inline-flex items-center gap-2 text-ink">
+                <TouchIcon t={r.t} size={13} />
+                {touchText(r.t)}
+              </span>
+            </Td>
+            <Td
+              className={`text-[12.5px] ${r.t.who ? "text-text" : "text-muted"}`}
+            >
+              {r.t.who ?? "Unnamed"}
+            </Td>
+            <Td className="text-[12.5px]">
+              {r.t.pages?.length ? (
+                <span className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
+                  {r.t.pages.map((p, i) => (
+                    <span
+                      key={`${p}${i}`}
+                      className={`inline-flex items-center gap-1 ${isIntent(p) ? "font-medium text-ink" : "text-muted"}`}
+                    >
+                      {i ? (
+                        <ChevronRight size={11} className="text-faint" />
+                      ) : null}
+                      {isIntent(p) ? <Target size={11} /> : null}
+                      {pageName(p)}
+                    </span>
+                  ))}
+                </span>
+              ) : null}
+            </Td>
+          </tr>
+        ),
+      )}
+    </FlushTable>
+  );
+}
+
+/** The people at the account who gave their name, and what each did. */
+function PeopleTable({ a }: { a: Account }) {
+  if (!a.people.length)
+    return <p className="p-4 text-[13px] text-faint">No names yet</p>;
+  return (
+    <FlushTable
+      head={
+        <>
+          <Th>Name</Th>
+          <Th>Email</Th>
+          <Th className="text-right">Touches</Th>
+          <Th className="text-right">Last seen</Th>
+        </>
+      }
+    >
+      {a.people.map((p) => {
+        const theirs = a.touches.filter((t) => t.who === p.name);
+        return (
+          <tr key={p.name}>
+            <Td>
+              <span className="flex items-center gap-2.5">
+                <Avatar label={p.name} size={24} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-medium text-ink">{p.name}</span>
+                  {p.title ? (
+                    <span className="text-[12px] text-muted">{p.title}</span>
+                  ) : null}
+                </span>
+              </span>
+            </Td>
+            <Td className="text-[12.5px] text-text">{p.email}</Td>
+            <Td className="text-right text-text tabular-nums">
+              {theirs.length}
+            </Td>
+            <Td className="text-right text-[12.5px] whitespace-nowrap text-muted">
+              {theirs.length
+                ? timeAgo(new Date(theirs.at(-1)!.at).toISOString())
+                : ""}
+            </Td>
+          </tr>
+        );
+      })}
+    </FlushTable>
   );
 }

@@ -15,19 +15,76 @@ export type DemoVisit = {
   /** Seconds the tab was in front. */
   active: number;
   /** Set once the visitor fills in one of the team's forms. */
-  contact: { name: string; title: string; email: string; form: string; at: number } | null;
+  contact: {
+    name: string;
+    title: string;
+    email: string;
+    form: string;
+    at: number;
+  } | null;
 };
 
-type Company = { name: string; domain: string; country: string; city: string; people: { name: string; title: string }[] };
+type Company = {
+  name: string;
+  domain: string;
+  country: string;
+  city: string;
+  people: { name: string; title: string }[];
+};
 
 export const DEMO_COMPANIES: Company[] = [
-  { name: "Northwind", domain: "northwind.io", country: "US", city: "Austin", people: [{ name: "Jane Cooper", title: "VP Marketing" }, { name: "Leo Park", title: "Growth Lead" }] },
-  { name: "Brightline", domain: "brightline.co", country: "GB", city: "London", people: [{ name: "Priya Shah", title: "Head of Demand Gen" }] },
-  { name: "Halcyon Labs", domain: "halcyonlabs.com", country: "US", city: "Denver", people: [{ name: "Marcus Webb", title: "Founder" }] },
-  { name: "Fernway", domain: "fernway.de", country: "DE", city: "Berlin", people: [{ name: "Anna Keller", title: "Marketing Manager" }] },
-  { name: "Lumen Health", domain: "lumenhealth.com", country: "US", city: "Boston", people: [{ name: "Sofia Ruiz", title: "Director of Ops" }] },
-  { name: "Cobalt Freight", domain: "cobaltfreight.com", country: "CA", city: "Toronto", people: [{ name: "Daniel Okafor", title: "COO" }] },
-  { name: "Atlas Studio", domain: "atlasstudio.fr", country: "FR", city: "Paris", people: [{ name: "Camille Durand", title: "Brand Lead" }] },
+  {
+    name: "Northwind",
+    domain: "northwind.io",
+    country: "US",
+    city: "Austin",
+    people: [
+      { name: "Jane Cooper", title: "VP Marketing" },
+      { name: "Leo Park", title: "Growth Lead" },
+    ],
+  },
+  {
+    name: "Brightline",
+    domain: "brightline.co",
+    country: "GB",
+    city: "London",
+    people: [{ name: "Priya Shah", title: "Head of Demand Gen" }],
+  },
+  {
+    name: "Halcyon Labs",
+    domain: "halcyonlabs.com",
+    country: "US",
+    city: "Denver",
+    people: [{ name: "Marcus Webb", title: "Founder" }],
+  },
+  {
+    name: "Fernway",
+    domain: "fernway.de",
+    country: "DE",
+    city: "Berlin",
+    people: [{ name: "Anna Keller", title: "Marketing Manager" }],
+  },
+  {
+    name: "Lumen Health",
+    domain: "lumenhealth.com",
+    country: "US",
+    city: "Boston",
+    people: [{ name: "Sofia Ruiz", title: "Director of Ops" }],
+  },
+  {
+    name: "Cobalt Freight",
+    domain: "cobaltfreight.com",
+    country: "CA",
+    city: "Toronto",
+    people: [{ name: "Daniel Okafor", title: "COO" }],
+  },
+  {
+    name: "Atlas Studio",
+    domain: "atlasstudio.fr",
+    country: "FR",
+    city: "Paris",
+    people: [{ name: "Camille Durand", title: "Brand Lead" }],
+  },
 ];
 
 /** Visitors with no company: a home network, a phone or a café. */
@@ -38,7 +95,15 @@ const NOWHERE = [
   { country: "ES", city: "Madrid" },
 ];
 
-const PATHS = [["/", "/pricing", "/demo"], ["/blog/ai-search", "/features"], ["/pricing", "/security", "/customers"], ["/", "/integrations"], ["/customers/northwind", "/pricing"], ["/docs/getting-started"], ["/compare/hubspot", "/pricing", "/demo"]];
+const PATHS = [
+  ["/", "/pricing", "/demo"],
+  ["/blog/ai-search", "/features"],
+  ["/pricing", "/security", "/customers"],
+  ["/", "/integrations"],
+  ["/customers/northwind", "/pricing"],
+  ["/docs/getting-started"],
+  ["/compare/hubspot", "/pricing", "/demo"],
+];
 const SOURCES: { source: DemoVisit["source"]; referrer: string }[] = [
   { source: "Search", referrer: "google.com" },
   { source: "AI", referrer: "chatgpt.com" },
@@ -62,8 +127,13 @@ export function seeded(seed: number) {
   };
 }
 
-const pick = <T>(r: () => number, list: T[]): T => list[Math.floor(r() * list.length)]!;
-const slug = (name: string) => name.toLowerCase().replace(/[^a-z]+/g, ".").replace(/^\.|\.$/g, "");
+const pick = <T>(r: () => number, list: T[]): T =>
+  list[Math.floor(r() * list.length)]!;
+const slug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z]+/g, ".")
+    .replace(/^\.|\.$/g, "");
 
 /** Visit number `n`, started at `at`. About one in four has no company; a few already filled a form. */
 export function demoVisit(n: number, at: number): DemoVisit {
@@ -76,7 +146,18 @@ export function demoVisit(n: number, at: number): DemoVisit {
   const step = 25_000 + Math.floor(r() * 50_000);
   const pages = paths.map((path, i) => ({ path, at: at + i * step }));
   const active = Math.round((paths.length * step) / 1000 + r() * 40);
-  const visit: DemoVisit = { id: `demo-${n}`, at, company: company ? { name: company.name, domain: company.domain } : null, country: place.country, city: place.city, source: from.source, referrer: from.referrer, pages, active, contact: null };
+  const visit: DemoVisit = {
+    id: `demo-${n}`,
+    at,
+    company: company ? { name: company.name, domain: company.domain } : null,
+    country: place.country,
+    city: place.city,
+    source: from.source,
+    referrer: from.referrer,
+    pages,
+    active,
+    contact: null,
+  };
   if (company && r() < 0.3) return withForm(visit, n);
   return visit;
 }
@@ -85,7 +166,11 @@ export function demoVisit(n: number, at: number): DemoVisit {
  * The visitor fills in a form: the visit gets their name, as the plan's same-tab match would give it. A visit with no
  * company stays anonymous, the way the plan never guesses a name it wasn't given.
  */
-export function withForm(v: DemoVisit, n: number, at = v.pages.at(-1)!.at + 20_000): DemoVisit {
+export function withForm(
+  v: DemoVisit,
+  n: number,
+  at = v.pages.at(-1)!.at + 20_000,
+): DemoVisit {
   if (!v.company || v.contact) return v;
   const company = DEMO_COMPANIES.find((c) => c.domain === v.company!.domain)!;
   const r = seeded(n * 104729 + 3);
@@ -96,14 +181,20 @@ export function withForm(v: DemoVisit, n: number, at = v.pages.at(-1)!.at + 20_0
 
 /** The first screenful: `count` visits spread over the last two hours, newest first. */
 export function demoStart(now: number, count = 9): DemoVisit[] {
-  return Array.from({ length: count }, (_, i) => demoVisit(i + 1, now - (i + 1) * 11 * 60_000));
+  return Array.from({ length: count }, (_, i) =>
+    demoVisit(i + 1, now - (i + 1) * 11 * 60_000),
+  );
 }
 
 /**
  * One tick of the live stream. Usually a new visit arrives at the top; every fourth tick, the newest visitor that has
  * a company and no name fills in a form instead.
  */
-export function demoTick(visits: DemoVisit[], tick: number, now: number): DemoVisit[] {
+export function demoTick(
+  visits: DemoVisit[],
+  tick: number,
+  now: number,
+): DemoVisit[] {
   if (tick % 4 === 3) {
     const i = visits.findIndex((v) => v.company && !v.contact);
     if (i >= 0) {
