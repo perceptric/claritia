@@ -9,7 +9,8 @@ import {
 } from "@/lib/agent/agent";
 import { agentTools } from "@/lib/agent/tools";
 import { memoryLines } from "@/lib/agent/campaignTools";
-import { skillIndex } from "@/lib/agent/skills";
+import { catalogText, usable } from "@/lib/agent/skills/format";
+import { SYSTEM_SKILLS, systemSkill } from "@/lib/agent/skills/system";
 import { suiteConnected, SUITE_LABEL, type SuiteApp } from "@/lib/agent/suite";
 import { tiaModelOf } from "@/lib/ai/chatModel";
 import { claudeChat } from "@/lib/forms/claude";
@@ -119,7 +120,7 @@ async function extraFor(
   const p = plan as { id: string; name: string } | null;
   return [
     `Today is ${new Date().toISOString().slice(0, 10)} (UTC).`,
-    `Your skills (read one with read_skill before that kind of work):\n${skillIndex()}`,
+    catalogText(SYSTEM_SKILLS, connected),
     notes
       ? `What you remember about this team:\n${notes}`
       : "You have no notes about this team yet.",
@@ -275,6 +276,7 @@ export async function POST(request: Request) {
     fresh?: unknown;
     model?: unknown;
     file?: unknown;
+    skill?: unknown;
   };
   const ws =
     typeof b.workspaceId === "string" && isUuid(b.workspaceId)
@@ -311,7 +313,11 @@ export async function POST(request: Request) {
     ctx,
     role,
     tools: agentTools(connected),
+    modelOf: (id) => claudeChat(tiaModelOf(id)),
   };
+  // A skill picked in the box (docs/tia-skills-plan.md Part 3.1): found here by its key, never taken from the client.
+  const picked = systemSkill(b.skill);
+  if (picked && usable(picked, connected)) deps.skill = picked;
   const save = async (
     c: { title: string; messages: AgentMsg[]; pending: Pending | null },
     madePlan: string | null = null,
@@ -410,6 +416,7 @@ export async function POST(request: Request) {
             role: "assistant",
             text: reply,
             ...(out.made.length ? { made: out.made } : {}),
+            ...(out.skill ? { skill: out.skill } : {}),
           },
         ],
         pending: out.pending,

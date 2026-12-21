@@ -14,9 +14,24 @@ import {
   tiaModelOf,
   type TiaModel,
 } from "@/lib/ai/chatModel";
-import { ArrowUp, ArrowUpRight, Mic, Paperclip, Pencil, X } from "../Icons";
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Box,
+  Mic,
+  Paperclip,
+  Pencil,
+  X,
+} from "../Icons";
 import { AiAvatar, ClaudeLogo } from "./Ai";
 import { Select } from "./Select";
+import {
+  SkillGlyph,
+  SlashMenu,
+  useSkills,
+  useSlashMenu,
+  type SkillItem,
+} from "./skills/parts";
 import {
   Button,
   ErrorNote,
@@ -24,6 +39,7 @@ import {
   getJson,
   IconButton,
   postJson,
+  type Route,
   type ViewProps,
 } from "./ui";
 
@@ -34,7 +50,12 @@ export type MadeLink = {
   name: string;
   href: string;
 };
-type Msg = { role: "user" | "assistant"; text: string; made?: MadeLink[] };
+type Msg = {
+  role: "user" | "assistant";
+  text: string;
+  made?: MadeLink[];
+  skill?: { key: string; title: string };
+};
 type Chat = {
   id: string;
   title: string;
@@ -68,8 +89,17 @@ type State = {
   loaded: boolean;
   busy: Busy;
   error: string;
+  /** The skill picked in the box (docs/tia-skills-plan.md Part 3.1): it goes with each question until it's taken off. */
+  skill: SkillItem | null;
 };
-const EMPTY: State = { ws: "", chat: null, loaded: false, busy: "", error: "" };
+const EMPTY: State = {
+  ws: "",
+  chat: null,
+  loaded: false,
+  busy: "",
+  error: "",
+  skill: null,
+};
 
 /**
  * The open chat, shared by every Tia box that isn't a campaign's own (docs/tia-everywhere.md): the Chat page, the box
@@ -86,6 +116,21 @@ const subscribe = (f: () => void) => {
   return () => void shared.subs.delete(f);
 };
 const readShared = () => shared.state;
+
+/** The starter words a skill hands to the next shared box that opens (the Skills page's Use in chat). */
+let draft = "";
+/** Starts a new shared chat, with a skill picked and its words in the box when one is given. */
+export function startChat(ws: string, skill: SkillItem | null = null) {
+  if (shared.state.busy) return;
+  draft = skill?.starter ?? "";
+  setShared({ ...EMPTY, ws, loaded: true, skill });
+}
+
+/** A link in a reply ("/campaigns/<id>/piece/<id>") opened in the app: navigate("campaigns", "<id>/piece/<id>"). */
+export const openHref = (navigate: ViewProps["navigate"]) => (href: string) => {
+  const [first = "", ...rest] = href.split("?")[0]!.split("/").filter(Boolean);
+  navigate(first as Route, rest.join("/"));
+};
 
 /** Said when a chat is made, answered, renamed or deleted, so the Chat page's list reads them again. */
 export const CHATS_EVENT = "claritia:chats";
@@ -123,7 +168,8 @@ export function useTiaChat({
       ...(typeof patch === "function" ? patch(prev) : patch),
     });
   };
-  const { chat, loaded, busy, error } = s;
+  const { chat, loaded, busy, error, skill } = s;
+  const skills = useSkills(session, ws.id, on);
   // The model picked on this computer: read from storage, with the default on the server and before it's read.
   const [picked, setPicked] = useState<TiaModel | null>(null);
   const stored = useSyncExternalStore(
@@ -140,7 +186,11 @@ export function useTiaChat({
     setPicked(m);
     localStorage.setItem(MODEL_KEY, m);
   };
-  const [text, setText] = useState("");
+  const [text, setText] = useState(() => (local ? "" : draft));
+  // The hand-off is read once, by the box that opened with it.
+  useEffect(() => {
+    if (!local) draft = "";
+  }, [local]);
   // The campaign a reply just made (216), for a page that opens it.
   const [madePlan, setMadePlan] = useState<string | null>(null);
 
@@ -205,6 +255,7 @@ export function useTiaChat({
       {
         message,
         model,
+        ...(skill ? { skill: skill.key } : {}),
         ...(withPage ? { page } : {}),
         ...(file ? { file } : {}),
       },
@@ -213,7 +264,7 @@ export function useTiaChat({
     if (!ok) setText(message);
     else setFile(null);
   };
-  const fresh = () => set({ chat: null, error: "", loaded: true });
+  const fresh = () => set({ chat: null, error: "", loaded: true, skill: null });
   /** Open one of the person's chats (from the Chat page's list or its address) to carry on with it. */
   const open = async (id: string) => {
     if (chat?.id === id) return true;
@@ -230,7 +281,20 @@ export function useTiaChat({
     }
   };
   const setError = (e: string) => set({ error: e });
+  /** Pick a skill for the next questions; a card's starter words go in the box when it's empty. */
+  const pickSkill = (next: SkillItem | null, starter = "") => {
+    set({ skill: next });
+    if (next)
+      setText((v) =>
+        v.replace(/^\/\S*\s?/, "").trim()
+          ? v.replace(/^\/\S*\s?/, "")
+          : starter,
+      );
+  };
   return {
+    skill,
+    skills: skills.data ?? [],
+    pickSkill,
     chat,
     loaded,
     text,
@@ -252,6 +316,31 @@ export function useTiaChat({
     setWithPage,
     page,
   };
+}
+
+/** The skill a reply used, above it (docs/tia-skills-plan.md Part 3.3); it opens the skill's page. */
+function UsedSkill({
+  skill,
+  onOpen,
+}: {
+  skill: { key: string; title: string };
+  onOpen?: (href: string) => void;
+}) {
+  const href = `/skills/${skill.key.replace(/^system:/, "")}`;
+  return (
+    <a
+      href={href}
+      onClick={(e) => {
+        if (!onOpen || e.metaKey || e.ctrlKey) return;
+        e.preventDefault();
+        onOpen(href);
+      }}
+      className="mb-1 inline-flex max-w-full items-center gap-1.5 rounded-sm text-[12px] text-faint hover:text-ink focus-visible:shadow-focus"
+    >
+      <Box size={12} />
+      <span className="min-w-0 break-words">Used {skill.title}</span>
+    </a>
+  );
 }
 
 /** The links under a reply: what Tia made or changed, each opening where it lives. */
@@ -317,14 +406,19 @@ export function TiaThread({
               {m.role === "assistant" ? (
                 <AiAvatar size={big ? 24 : 22} />
               ) : null}
-              {m.role === "assistant" && m.made?.length ? (
+              {m.role === "assistant" && (m.made?.length || m.skill) ? (
                 <div className={`min-w-0 flex-1 ${big ? "pt-0.5" : ""}`}>
+                  {m.skill ? (
+                    <UsedSkill skill={m.skill} onOpen={onOpen} />
+                  ) : null}
                   <p
                     className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap text-body ${big ? "text-[14px]" : "text-[13.5px]"}`}
                   >
                     {m.text}
                   </p>
-                  <MadeLinks made={m.made} onOpen={onOpen} />
+                  {m.made?.length ? (
+                    <MadeLinks made={m.made} onOpen={onOpen} />
+                  ) : null}
                 </div>
               ) : (
                 <p
@@ -576,7 +670,20 @@ export function TiaInput({
     ? "bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand"
     : "bg-faint text-on-brand hover:bg-faint hover:text-on-brand";
 
+  // "/" at the very start opens the skill menu (docs/tia-skills-plan.md Part 3.1), and swaps a picked skill; later
+  // it's just a slash.
+  const query =
+    t.text.startsWith("/") && !t.text.includes("\n") ? t.text.slice(1) : null;
+  const menu = useSlashMenu(t.skills, query, (s) => t.pickSkill(s, s.starter));
+  const hint = t.skill ? `Ask with ${t.skill.title}` : placeholder;
   const keys = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (menu.onKey(e)) return;
+    // Backspace in an empty box takes the skill off.
+    if (e.key === "Backspace" && t.skill && !t.text) {
+      e.preventDefault();
+      t.pickSkill(null);
+      return;
+    }
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       void t.ask(t.text);
@@ -600,14 +707,22 @@ export function TiaInput({
 
   return (
     <form
-      className={`flex min-w-0 flex-col gap-2 rounded-2xl bg-card ${compact ? "p-2 pl-3.5" : "pt-3 pr-2.5 pb-2.5 pl-4"} ${className.includes("shadow-") ? "" : "shadow-hover"} ${className}`}
+      className={`relative flex min-w-0 flex-col gap-2 rounded-2xl bg-card ${compact ? "p-2 pl-3.5" : "pt-3 pr-2.5 pb-2.5 pl-4"} ${className.includes("shadow-") ? "" : "shadow-hover"} ${className}`}
       onSubmit={(e) => {
         e.preventDefault();
         void t.ask(t.text);
       }}
     >
-      {showPage || t.file ? (
+      <SlashMenu menu={menu} onPick={(s) => t.pickSkill(s, s.starter)} />
+      {showPage || t.file || t.skill ? (
         <div className="flex min-w-0 flex-wrap gap-1.5">
+          {t.skill ? (
+            <BoxChip
+              label={t.skill.title}
+              icon={<SkillGlyph group={t.skill.group} size={12} />}
+              onRemove={() => t.pickSkill(null)}
+            />
+          ) : null}
           {showPage ? (
             <BoxChip
               label={t.page.title}
@@ -648,7 +763,7 @@ export function TiaInput({
             onChange={(e) => t.setText(e.target.value)}
             onKeyDown={keys}
             rows={1}
-            placeholder={placeholder}
+            placeholder={hint}
             aria-label="Ask Tia"
             className={`max-h-40 min-h-8 min-w-0 flex-1 resize-none self-center bg-transparent py-1 leading-relaxed text-ink outline-none [field-sizing:content] placeholder:text-faint ${textSize}`}
           />
@@ -678,7 +793,7 @@ export function TiaInput({
             onChange={(e) => t.setText(e.target.value)}
             onKeyDown={keys}
             rows={rows}
-            placeholder={placeholder}
+            placeholder={hint}
             aria-label="Ask Tia"
             className={`min-h-10 min-w-0 resize-none bg-transparent leading-relaxed text-ink outline-none placeholder:text-faint ${textSize}`}
           />
@@ -861,7 +976,7 @@ export function AgentBar({
         </IconButton>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        <TiaThread t={t} />
+        <TiaThread t={t} onOpen={openHref(navigate)} />
       </div>
       <div className="border-t border-line p-3">
         <TiaInput t={t} inputRef={input} />

@@ -11,8 +11,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { groupChats } from "@/lib/agent/chats";
 import { activeItem, hueOf, type Route } from "@/lib/nav";
 import { Pencil, Plus, Search, Trash } from "../Icons";
-import { CHATS_EVENT, TiaInput, TiaThread, useTiaChat } from "./AgentBar";
+import {
+  CHATS_EVENT,
+  openHref,
+  TiaInput,
+  TiaThread,
+  useTiaChat,
+} from "./AgentBar";
 import { askConfirm, askText } from "./Dialogs";
+import { SkillCards } from "./skills/parts";
 import { TiaAvatar } from "./Tia";
 import { HUE_TEXT } from "./Hue";
 import { NAV_ICONS } from "./Sidebar";
@@ -265,7 +272,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
       <div className="flex h-full min-h-0">
         {list}
         {empty ? (
-          <div className="flex min-h-full min-w-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto px-4 pt-12 pb-24 text-center md:px-6">
+          <div className="flex min-h-full min-w-0 flex-1 flex-col items-center justify-center-safe gap-6 overflow-y-auto px-4 pt-12 pb-24 text-center md:px-6">
             {t.loaded || id ? (
               <>
                 <TiaAvatar size={112} />
@@ -279,8 +286,23 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
                   size="lg"
                   className="w-full max-w-[640px] text-left"
                 />
+                {t.skills.length ? (
+                  <SkillCards
+                    skills={t.skills}
+                    onPick={(s) => {
+                      t.pickSkill(s, s.starter);
+                      input.current?.focus();
+                    }}
+                    className="max-w-[760px]"
+                  />
+                ) : null}
                 <div className="w-full max-w-[640px]">
-                  <TiaThread t={t} ideas={IDEAS} size="lg" />
+                  <TiaThread
+                    t={t}
+                    ideas={t.skills.length ? [] : IDEAS}
+                    size="lg"
+                    onOpen={openHref(navigate)}
+                  />
                 </div>
               </>
             ) : null}
@@ -289,7 +311,12 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-y-auto">
               <div className="mx-auto flex w-full max-w-[720px] min-w-0 flex-col px-4 py-8 md:px-6">
-                <TiaThread t={t} ideas={IDEAS} size="lg" />
+                <TiaThread
+                  t={t}
+                  ideas={IDEAS}
+                  size="lg"
+                  onOpen={openHref(navigate)}
+                />
               </div>
             </div>
             <div className="mx-auto w-full max-w-[720px] min-w-0 px-4 pb-6 md:px-6">

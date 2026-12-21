@@ -11,6 +11,7 @@ import { CHAT_MODEL, type Model } from "../ai/chatModel.ts";
 import type { Rpc } from "../jobs.ts";
 import { publicMessage } from "../http.ts";
 import type { Tool } from "../mcpProtocol.ts";
+import { DEEP_FLOOR, modelFor, skillHash, skillPrompt, type Skill } from "./skills/format.ts";
 
 export const AGENT_MODEL = CHAT_MODEL;
 /** Tools that send, schedule or make something live: a Confirm card first, and only for owners. */
@@ -25,18 +26,33 @@ const TOKEN_BYTES = 12;
 
 /** Something a tool made or changed, shown as a link under Tia's reply (docs/tia-campaigns-plan.md). */
 export type Made = { verb: string; kind: string; name: string; href: string };
-export type AgentMsg = { role: "user" | "assistant"; text: string; made?: Made[] };
+export type AgentMsg = { role: "user" | "assistant"; text: string; made?: Made[]; skill?: { key: string; title: string } };
 export type Pending = { token: string; tool: string; args: Record<string, unknown>; summary: string };
 export type PageCtx = { route: string; id?: string; title?: string };
 /** `extra`: what this team's chat adds to the instructions (today, skills, Tia's notes, the campaign it's about). */
-export type AgentDeps = { model: Model | null; rpc: Rpc; ctx: ApiCaller & { userId: string }; role: string | null; tools: Tool<ApiCaller>[]; extra?: string; /** The model picked in the chat box; Sonnet when left out. */ modelId?: string };
-export type TurnOut = { reply: string; pending: Pending | null; ran: string[]; usage: Usage; made: Made[] };
+export type AgentDeps = {
+  model: Model | null;
+  rpc: Rpc;
+  ctx: ApiCaller & { userId: string };
+  role: string | null;
+  tools: Tool<ApiCaller>[];
+  extra?: string;
+  /** The model picked in the chat box; Sonnet when left out. */
+  modelId?: string;
+  /** The skill the person picked in the box (docs/tia-skills-plan.md Part 4): its text goes last in the prompt. */
+  skill?: Skill | null;
+  /** Makes the model a Deep skill moves Haiku up to, when Tia loads one herself mid-turn. */
+  modelOf?: (id: string) => Model | null;
+};
+/** The skill a turn used: the one picked, or the one Tia loaded with use_skill. */
+export type UsedSkill = { key: string; title: string };
+export type TurnOut = { reply: string; pending: Pending | null; ran: string[]; usage: Usage; made: Made[]; skill?: UsedSkill | null };
 
 const SYSTEM = [
   "You are Tia, the assistant inside Claritia: emails, workflows and forms: forms that turn visitors into leads, and workflows, campaigns and emails that follow up.",
   "Answer questions about the account by calling the tools, then reply in two or three short sentences with the numbers that matter. Never guess a number a tool can tell you.",
   "Do work when asked: plan campaigns, write emails, social posts and blog posts, make and edit forms, explain routing. Drafts are safe to change.",
-  "Before a kind of work you have a skill for, read the skill with read_skill. Keep lasting facts about the team with remember.",
+  "Before a kind of work one of your skills is for, load it with use_skill and follow it. Keep lasting facts about the team with remember.",
   "A piece a person changed by hand is theirs: change it only when they ask.",
   "Sending, scheduling and publishing show the person a Confirm card: call the tool with the right arguments and say in one sentence what will happen. Don't ask in words first.",
   "Plain words, no markdown headings, no emoji.",
@@ -71,13 +87,19 @@ const pageLine = (p?: PageCtx) => (p ? `The person is on ${p.title || p.route}${
 
 /** One turn: the person's words, tool calls in order, and Tia's reply or a Confirm card. */
 export async function agentTurn(d: AgentDeps, input: { message: string; history: AgentMsg[]; page?: PageCtx }): Promise<TurnOut> {
-  if (!d.model) return { reply: "The AI isn't set up on this server.", pending: null, ran: [], usage: zero(), made: [] };
+  if (!d.model) return { reply: "The AI isn't set up on this server.", pending: null, ran: [], usage: zero(), made: [], skill: null };
   const byName = new Map(d.tools.map((t) => [t.name, t]));
   const defs = toolDefs(d.tools);
+  // The picked skill goes last, so everything before it stays cached.
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
     { type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } },
     ...(d.extra ? [{ type: "text" as const, text: d.extra }] : []),
+    ...(d.skill ? [{ type: "text" as const, text: skillPrompt(d.skill) }] : []),
   ];
+  const picked = d.skill ? `${d.skill.key}:${skillHash(d.skill.files)}` : "";
+  let used: UsedSkill | null = d.skill ? { key: d.skill.key, title: d.skill.title } : null;
+  let modelId = modelFor(d.modelId ?? AGENT_MODEL, d.skill?.speed ?? null);
+  let model = modelId === (d.modelId ?? AGENT_MODEL) ? d.model : (d.modelOf?.(modelId) ?? d.model);
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     ...input.history.slice(-MAX_HISTORY).map((h) => ({ role: h.role, content: h.text.slice(0, MAX_TEXT) }) as Anthropic.Beta.BetaMessageParam),
     { role: "user", content: `${pageLine(input.page)}\n\n${input.message.slice(0, MAX_ASK)}`.trim() },
@@ -89,19 +111,20 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
   const made: Made[] = [];
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const modelId = d.modelId ?? AGENT_MODEL;
-    const key = hashKey(modelId, "agent-2", SYSTEM, d.extra ?? "", defs, messages, d.ctx.userId);
+    const key = hashKey(modelId, "agent-2", SYSTEM, d.extra ?? "", picked, defs, messages, d.ctx.userId);
+    const call = model!;
+    const id = modelId;
     const step = await cachedStep(d.rpc, d.ctx.workspaceId, "agent_chat", key, async () => {
-      const res = await d.model!({ system, tools: defs, messages });
-      return { result: { content: res.content, stop: res.stop_reason }, model: modelId, usage: usageOf(res.usage), keep: res.stop_reason !== "refusal" };
+      const res = await call({ system, tools: defs, messages });
+      return { result: { content: res.content, stop: res.stop_reason }, model: id, usage: usageOf(res.usage), keep: res.stop_reason !== "refusal" };
     });
     usage = addUsage(usage, step.usage);
     const { content, stop } = step.result as { content: Anthropic.Beta.BetaContentBlock[]; stop: string | null };
-    if (stop === "refusal") return { reply: "I can't help with that one.", pending: null, ran, usage, made };
+    if (stop === "refusal") return { reply: "I can't help with that one.", pending: null, ran, usage, made, skill: used };
     const text = content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("").trim();
     if (text) said.push(text);
     const calls = content.filter((b): b is Anthropic.Beta.BetaToolUseBlock => b.type === "tool_use");
-    if (!calls.length || stop !== "tool_use") return { reply: said.join("\n\n") || "Done.", pending: null, ran, usage, made: made.slice(0, MAX_MADE) };
+    if (!calls.length || stop !== "tool_use") return { reply: said.join("\n\n") || "Done.", pending: null, ran, usage, made: made.slice(0, MAX_MADE), skill: used };
 
     messages.push({ role: "assistant", content: content as Anthropic.Beta.BetaContentBlockParam[] });
     const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
@@ -119,12 +142,25 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
           continue;
         }
         const pending: Pending = { token: randomBytes(TOKEN_BYTES).toString("base64url"), tool: tool.name, args, summary: summaryOf(tool, args) };
-        return { reply: said.join("\n\n"), pending, ran, usage, made: made.slice(0, MAX_MADE) };
+        return { reply: said.join("\n\n"), pending, ran, usage, made: made.slice(0, MAX_MADE), skill: used };
       }
       try {
         const r = await tool.run(d.ctx, args);
         ran.push(tool.name);
         made.push(...madeOf(r.data));
+        // Tia loaded a skill herself: it's the turn's skill, and a Deep one moves Haiku up to Sonnet from here on.
+        const loaded = tool.name === "use_skill" ? (r.data as { skill?: UsedSkill & { speed?: string } } | undefined)?.skill : undefined;
+        if (loaded && !d.skill) {
+          used = { key: loaded.key, title: loaded.title };
+          const up = modelFor(modelId, loaded.speed === "deep" ? "deep" : null);
+          if (up !== modelId && up === DEEP_FLOOR && d.modelOf) {
+            const next = d.modelOf(up);
+            if (next) {
+              model = next;
+              modelId = up;
+            }
+          }
+        }
         results.push({ type: "tool_result", tool_use_id: c.id, content: r.text.slice(0, MAX_RESULT), ...(r.isError ? { is_error: true } : {}) });
       } catch (e) {
         results.push({ type: "tool_result", tool_use_id: c.id, content: publicMessage(e).slice(0, MAX_RESULT), is_error: true });
@@ -132,7 +168,7 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
     }
     messages.push({ role: "user", content: results });
   }
-  return { reply: said.join("\n\n") || "That took too many steps. Try asking in smaller parts.", pending: null, ran, usage, made: made.slice(0, MAX_MADE) };
+  return { reply: said.join("\n\n") || "That took too many steps. Try asking in smaller parts.", pending: null, ran, usage, made: made.slice(0, MAX_MADE), skill: used };
 }
 
 /** The person pressed Confirm: run the action the card holds, if the token is the one Tia gave. */

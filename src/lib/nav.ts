@@ -6,7 +6,7 @@ import { isUuid } from "./uuid.ts";
 // The app opens on Emails › Workflows. Old addresses keep working: they forward to their new page, and the removed
 // CRM, Enrichment, Scoring and Scheduling open Workflows. Visitors is back as a demo at /visitors (docs/visitors-plan.md).
 
-export type Route = "chat" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "blog" | "ads" | "visitors" | "apps" | "settings";
+export type Route = "chat" | "skills" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "blog" | "ads" | "visitors" | "apps" | "settings";
 
 /** "top": Chat, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
 export type GroupKey = "top" | "main" | "settings";
@@ -41,6 +41,8 @@ const pageItem = (section: NavSection, route: Route, page: string, label: string
  */
 export const NAV: NavItem[] = [
   item("top", "chat", "Chat"),
+  // Tia's skills (docs/tia-skills-plan.md Part 5): each a page at /skills/<slug>.
+  item("top", "skills", "Skills"),
   // Campaigns that Tia plans with everything on one calendar (docs/tia-campaigns-plan.md); one-off emails are Email › Emails.
   item("main", "campaigns", "Campaigns"),
   // Social (docs/social-plan.md): posts in Capybaroar through its partner API, run from here.
@@ -67,10 +69,12 @@ export const NAV: NavItem[] = [
 
 const ROUTES = new Set<string>([...NAV.map((n) => n.route), "ads", "pages"]);
 
-export const defaultRoute: Route = "emails";
-/** Where the app opens: Emails › Workflows. */
-export const START = { route: "emails" as Route, id: "automations" };
-export const START_PATH = "/emails/automations";
+export const defaultRoute: Route = "chat";
+/** Where the app opens, always: Chat, a new chat with Tia. Unknown addresses open there too. */
+export const START = { route: "chat" as Route, id: "" };
+export const START_PATH = "/chat";
+/** Workflows (Emails › Automations): the new home of removed Scheduling and Newsletters addresses. */
+const WORKFLOWS = { route: "emails" as Route, id: "automations" };
 
 /**
  * The sidebar item an address belongs to: the route and its page. A workflow and its emails light Workflows, a
@@ -253,8 +257,8 @@ const REPORTS: Record<string, { route: Route; id: string }> = {
 
 /** Settings pages that moved. Calendar sign-ins went with Scheduling. */
 const SETTINGS_MOVED: Record<string, { route: Route; id: string }> = {
-  calendar: START,
-  calendars: START,
+  calendar: WORKFLOWS,
+  calendars: WORKFLOWS,
   payments: { route: "apps", id: "" },
   sources: { route: "apps", id: "" },
   integrations: { route: "apps", id: "" },
@@ -278,7 +282,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   // Scheduling was removed (meetings, meeting types, availability, routing to people, the old Reps page): its
   // addresses open Workflows. Its old Webhooks page is Settings › Webhooks.
   if (first === "scheduling" && (a === "webhooks" || (a === "settings" && rest[0] === "webhooks"))) return { route: "settings", id: "webhooks" };
-  if (REMOVED.has(first)) return { ...START };
+  if (REMOVED.has(first)) return { ...WORKFLOWS };
   if (first === "visitors") return { route: "visitors", id: "" };
   if (first === "settings" && SETTINGS_MOVED[a]) return { ...SETTINGS_MOVED[a] };
   if (first === "reports") return REPORTS[a] ?? REPORTS[""]!;
@@ -288,7 +292,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   if (first === "workflows") return { route: "emails", id: emailsPage(["automations", a, ...rest].join("/")).id };
   // Newsletters and Transactional were removed: their old addresses open Email › Campaigns. Email › Brand went too: its
   // addresses (Brand, Brand › Snippets) open Settings › Brand.
-  if (first === "emails" && (a === "newsletters" || a === "transactional")) return { ...START };
+  if (first === "emails" && (a === "newsletters" || a === "transactional")) return { ...WORKFLOWS };
   if (first === "emails" && a === "brand") return { route: "settings", id: "brand" };
   if (first === "emails") return { route: "emails", id: emailsPage(id).id };
   if (ROUTES.has(first)) return { route: first as Route, id };
@@ -304,7 +308,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
 export type Hue = "lilac" | "pink" | "sky" | "teal" | "amber" | "indigo" | "sage" | "rose" | "orange" | "cyan" | "gray";
 
 /** Each part of the app's hue: Chat is Tia's lilac, each Marketing item its own, Apps and Settings gray. */
-const HUES: Record<string, Hue> = { chat: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", pages: "orange", blog: "orange", ads: "cyan", visitors: "rose" };
+const HUES: Record<string, Hue> = { chat: "lilac", skills: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", pages: "orange", blog: "orange", ads: "cyan", visitors: "rose" };
 
 /** A sidebar item's hue: its section's, else its own key's, else its route's. */
 export const hueOf = (n: Pick<NavItem, "key" | "route" | "section">): Hue => HUES[n.section ?? ""] ?? HUES[n.key] ?? HUES[n.route] ?? "gray";

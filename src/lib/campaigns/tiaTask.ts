@@ -8,7 +8,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { agentTurn, type AgentDeps, type Made } from "../agent/agent.ts";
 import { memoryLines } from "../agent/campaignTools.ts";
-import { skillIndex } from "../agent/skills.ts";
+import { catalogText } from "../agent/skills/format.ts";
+import { SYSTEM_SKILLS } from "../agent/skills/system.ts";
 import { suiteConnected, type SuiteApp } from "../agent/suite.ts";
 import { agentTools } from "../agent/tools.ts";
 import { OutOfCredits } from "../ai/cache.ts";
@@ -104,7 +105,7 @@ export async function runTiaTask(db: SupabaseClient, ws: string, taskId: string,
   const connected = await suiteConnected(db, ws).catch(() => [] as SuiteApp[]);
   const notes = await memoryLines(ctx);
   const extra = [
-    `Your skills (read one with read_skill before that kind of work):\n${skillIndex()}`,
+    catalogText(SYSTEM_SKILLS, connected),
     notes ? `What you remember about this team:\n${notes}` : "",
     "Campaigns have no blog posts or SEO: never plan, write or offer them.",
     `This run is a task on the campaign ${plan.name} (${plan.id}). No one is chatting: don't ask questions, do the work or say you're blocked.`,

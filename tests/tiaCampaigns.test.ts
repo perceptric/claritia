@@ -7,7 +7,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { cleanItem, cleanPlan, cleanTask, dayOf, madePlanOf, tagOf, taggedLink } from "../src/lib/campaigns/shape.ts";
 import { readRpc, suiteCall } from "../src/lib/agent/suite.ts";
 import { draftIdOf, postIdOf } from "../src/lib/agent/campaignTools.ts";
-import { skillIndex, skillOf, SKILLS } from "../src/lib/agent/skills.ts";
+import { SYSTEM_SKILLS, systemSkill } from "../src/lib/agent/skills/system.ts";
 import { agentTurn, CONFIRM_TOOLS, type AgentDeps } from "../src/lib/agent/agent.ts";
 import type { ApiCaller } from "../src/lib/apiAuth.ts";
 import type { Model } from "../src/lib/ai/chatModel.ts";
@@ -17,7 +17,6 @@ const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_UNAUTHORIZED = 401;
 const GOAL = 300;
-const SKILL_COUNT = 8;
 const A_FRACTION = 0.4;
 const NOT_A_NAME = 3;
 
@@ -103,11 +102,11 @@ test("the post and draft ids are found however the apps list them", () => {
   assert.equal(draftIdOf({ id: "d2" }), "d2");
 });
 
-test("Tia has her eight skills, each listed in one line", () => {
-  assert.equal(SKILLS.length, SKILL_COUNT);
-  assert.equal(skillIndex().split("\n").length, SKILL_COUNT);
-  assert.ok((skillOf("write_social")?.body ?? "").includes("social_channels"));
-  assert.equal(skillOf("nope"), null);
+test("Campaigns' old skill names still find their skills (docs/tia-skills-plan.md)", () => {
+  assert.ok(SYSTEM_SKILLS.length >= 20);
+  assert.ok((systemSkill("write_social")?.files["SKILL.md"] ?? "").includes("social_channels"));
+  assert.equal(systemSkill("plan_campaign")?.slug, "plan-a-campaign");
+  assert.equal(systemSkill("nope"), null);
 });
 
 test("scheduling a post and publishing a blog post wait for a person's OK", () => {
