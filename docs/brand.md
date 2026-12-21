@@ -141,7 +141,7 @@ line.
   filter with no results (`Empty drawing="nomatch"`). A part that's empty on a screen with other content gets one short
   line and its button, never a drawing. The older 3D drawings in `src/components/sketches` stay only where a screen
   has not moved to `Drawing` yet.
-- **AI:** the sparkle (`src/components/app/Ai.tsx`).
+- **AI:** the sparkle beside AI controls, and Tia herself where AI speaks (`src/components/app/Ai.tsx`, `Tia.tsx`).
 
 ## 5. Outside the app
 
@@ -157,7 +157,7 @@ pages and emails a customer builds use the customer's design system instead.
 - Raised things use ring shadows; dividers inside them stay hairlines.
 - Black is the one accent: one black primary button per view. Green marks the logo and live states only. No gradients. No emoji.
 - Each section's hue colors only its icons (sidebar tile, page tile, start-screen icons, drawings). Real logos for networks and tools.
-- The sparkle marks AI. Anything AI made gets the "AI" tag.
+- The sparkle marks AI. Tia (a green chat bubble with a face) is who speaks. Anything AI made gets the "AI" tag.
 - Nothing spills out of its box at any width: rows of buttons wrap, long words truncate (`tests/overflow.test.ts`).
 - Kept: no `<select>` or browser pop-ups, minimal copy, the `ToolIntro` pattern, running cost on every build.
 
