@@ -424,7 +424,7 @@ function Preview() {
               </span>
             </span>
             {v.contact ? (
-              <Badge tone="green">Filled a form</Badge>
+              <FormTag />
             ) : (
               <span className="text-[12px] text-muted">
                 {pageName(v.pages.at(-1)!.path)}
@@ -860,25 +860,19 @@ function VisitsTable({
               />
               <Td className="py-2 whitespace-normal">
                 <span className="flex min-w-[200px] items-center gap-2.5">
-                  <VisitorMark v={v} size={24} />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span
-                        className={`font-medium break-words ${v.company ? "text-ink" : "text-muted"}`}
-                      >
-                        {nameOf(v)}
-                      </span>
-                      {v.contact ? (
-                        <Badge tone="green" dot>
-                          Filled a form
-                        </Badge>
-                      ) : null}
+                  <VisitorMark v={v} size={20} />
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                    <span
+                      className={`font-medium break-words ${v.company ? "text-ink" : "text-muted"}`}
+                    >
+                      {nameOf(v)}
                     </span>
-                    <span className="text-[12px] text-muted">
+                    <span className="text-[12.5px] text-faint">
                       {v.contact
                         ? `${v.contact.title}, ${v.company!.name}`
                         : `${v.city}, ${v.country}`}
                     </span>
+                    {v.contact ? <FormTag /> : null}
                   </span>
                 </span>
               </Td>
@@ -991,7 +985,7 @@ function SheetHead({
       {mark}
       <div className="flex min-w-0 flex-col">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 className="min-w-0 text-[14px] font-semibold break-words text-ink">
+          <h2 className="min-w-0 text-[14px] font-semibold tracking-[-0.01em] break-words text-ink">
             {name}
           </h2>
           {badge}
@@ -1031,13 +1025,7 @@ function VisitSheet({
         <SheetHead
           mark={<VisitorMark v={v} size={28} />}
           name={nameOf(v)}
-          badge={
-            v.contact ? (
-              <Badge tone="green" dot>
-                Filled a form
-              </Badge>
-            ) : null
-          }
+          badge={v.contact ? <FormTag /> : null}
           sub={
             v.contact
               ? `${v.contact.title}, ${v.company!.name}`
@@ -1187,17 +1175,21 @@ function Prop({
 
 // Accounts ---------------------------------------------------------------------------------------------------------
 
-const STAGE_TONE = {
-  "Ready to buy": "red",
-  Engaged: "amber",
-  Aware: "gray",
-} as const;
+const STAGE_DOT: Record<Stage, string> = {
+  "Ready to buy": "bg-ink",
+  Engaged: "bg-muted",
+  Aware: "bg-line-strong",
+};
 
+/** A stage in one color, the brand's: the dot gets darker as the account gets closer to buying. */
 function StageBadge({ stage }: { stage: Stage }) {
   return (
-    <Badge tone={STAGE_TONE[stage]} dot>
+    <span
+      className={`inline-flex h-5 w-fit items-center gap-1.5 rounded-sm bg-chip px-2 text-[12px] whitespace-nowrap ${stage === "Ready to buy" ? "font-medium text-ink" : "text-muted"}`}
+    >
+      <span className={`size-1.5 rounded-full ${STAGE_DOT[stage]}`} />
       {stage}
-    </Badge>
+    </span>
   );
 }
 
@@ -1224,7 +1216,7 @@ function Trend({ a }: { a: Account }) {
   const Icon = d > 0 ? ArrowUp : ArrowDown;
   return (
     <span
-      className="inline-flex items-center gap-0.5 text-[12px] text-muted tabular-nums"
+      className="inline-flex items-center gap-0.5 text-[12px] text-faint tabular-nums"
       title={`${a.scoreWeekAgo} a week ago`}
     >
       <Icon size={11} />
@@ -1266,14 +1258,25 @@ function touchText(t: Touch) {
     : `Visited from ${sourceLabel(t)}`;
 }
 
-function AccountMark({ size }: { size: number }) {
+/** A visitor who gave their name through a form: a quiet tag, since green is kept for live. */
+function FormTag() {
+  return (
+    <span className="inline-flex h-5 w-fit items-center gap-1 rounded-sm bg-chip px-1.5 text-[12px] whitespace-nowrap text-body">
+      <FormIcon size={12} />
+      Filled a form
+    </span>
+  );
+}
+
+/** A company's first letter on a quiet square: each row tells apart at a glance, with no colors added. */
+function AccountMark({ size, name }: { size: number; name: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex shrink-0 items-center justify-center rounded-md bg-chip text-muted"
-      style={{ width: size, height: size }}
+      className="flex shrink-0 items-center justify-center rounded-[5px] bg-chip font-semibold text-body"
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.48) }}
     >
-      <Building size={Math.round(size * 0.5)} />
+      {name.charAt(0)}
     </span>
   );
 }
@@ -1355,13 +1358,13 @@ function AccountsTable({
                 onChange={() => onPick(a.domain)}
               />
               <Td className="py-2 whitespace-normal">
-                <span className="flex min-w-[180px] items-center gap-2.5">
-                  <AccountMark size={24} />
-                  <span className="flex min-w-0 flex-col">
+                <span className="flex min-w-[200px] items-center gap-2.5">
+                  <AccountMark size={20} name={a.name} />
+                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                     <span className="font-medium break-words text-ink">
                       {a.name}
                     </span>
-                    <span className="text-[12px] text-muted">{a.domain}</span>
+                    <span className="text-[12.5px] text-faint">{a.domain}</span>
                   </span>
                 </span>
               </Td>
@@ -1388,10 +1391,10 @@ function AccountsTable({
                   {a.touches.slice(-8).map((t) => (
                     <span
                       key={t.id}
-                      className="flex size-[22px] items-center justify-center rounded-full bg-paper-deep text-body"
+                      className={`flex size-5 items-center justify-center ${t.kind === "form" ? "text-ink" : "text-faint opacity-70 grayscale"}`}
                       title={touchText(t)}
                     >
-                      <TouchIcon t={t} size={12} />
+                      <TouchIcon t={t} size={13} />
                     </span>
                   ))}
                   {a.touches.length > 8 ? (
@@ -1472,7 +1475,7 @@ function AccountSheet({
       onClose={onClose}
       head={
         <SheetHead
-          mark={<AccountMark size={28} />}
+          mark={<AccountMark size={28} name={a.name} />}
           name={a.name}
           badge={<StageBadge stage={a.stage} />}
           sub={`${a.domain} · ${a.city}, ${a.country}`}
