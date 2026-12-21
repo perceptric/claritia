@@ -96,8 +96,9 @@ shadows in place of borders, 6px buttons and tags, tables with `Th` and `Td`, li
 
 ## Part 3b. Tia adds the tag (setup wizard)
 
-Step 2 of the first screen ("Add the tag to your site") is a wizard with one step per screen: Your site, How, Connect,
-Review, Working, Done, Live. Tia does the install for real through the site's own tool. The tag only starts counting
+Step 2 of the first screen ("Add the tag to your site") is a wizard with one question per screen under a progress bar,
+with the back arrow at the top: Your site, Built with (a grid of builders, Tia's guess picked), How, Connect, Review,
+Working and Done, then a full-width screen when the tag is in. Tia does the install for real through the site's own tool. The tag only starts counting
 once the beacon in `/f/embed.js` is built (V1); until then it loads and does nothing.
 
 Files:

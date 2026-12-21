@@ -245,6 +245,7 @@ export function VisitorsView({ ws, session, navigate }: ViewProps) {
 
 type Screen =
   | "site"
+  | "built"
   | "how"
   | "connect"
   | "review"
@@ -256,15 +257,28 @@ type Method = "tia" | "developer" | "copy";
 
 const WORK_STEP_MS = 700;
 const okEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
-const PHASE: Record<Screen, 0 | 1 | 2> = {
-  site: 0,
-  how: 1,
-  connect: 1,
-  review: 1,
+// How far along the bar is on each screen, and where the back arrow goes.
+const PROGRESS: Record<Screen, number> = {
+  site: 1 / 6,
+  built: 2 / 6,
+  how: 3 / 6,
+  connect: 4 / 6,
+  developer: 4 / 6,
+  copy: 4 / 6,
+  review: 5 / 6,
   working: 1,
-  developer: 1,
-  copy: 1,
-  live: 2,
+  live: 1,
+};
+const BACK: Record<Screen, Screen | null> = {
+  site: null,
+  built: "site",
+  how: "built",
+  connect: "how",
+  developer: "how",
+  copy: "how",
+  review: "connect",
+  working: null,
+  live: null,
 };
 
 function Setup({
@@ -298,7 +312,7 @@ function Setup({
       : back.route && saved.site
         ? "review"
         : saved.site
-          ? "how"
+          ? "built"
           : "site",
   );
   const [domain, setDomain] = useState(saved.site);
@@ -471,15 +485,6 @@ function Setup({
         foot={
           <>
             <Button
-              variant="ghost"
-              icon={<Play size={14} />}
-              onClick={() =>
-                save({ site: "acme.com", tagged: true, live: true })
-              }
-            >
-              Watch the demo
-            </Button>
-            <Button
               type="submit"
               form="visitors-site"
               icon={<ArrowRight size={14} />}
@@ -487,6 +492,15 @@ function Setup({
               disabled={!okDomain(typed)}
             >
               Continue
+            </Button>
+            <Button
+              variant="plain"
+              icon={<Play size={14} />}
+              onClick={() =>
+                save({ site: "acme.com", tagged: true, live: true })
+              }
+            >
+              Watch the demo
             </Button>
           </>
         }
@@ -501,7 +515,7 @@ function Setup({
             setMethod(null);
             setPretend(false);
             const l = await readSite(typed);
-            setScreen(l?.found ? "live" : "how");
+            setScreen(l?.found ? "live" : "built");
           }}
           className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
         >
@@ -517,39 +531,52 @@ function Setup({
         </form>
       </WizardScreen>
     );
+  else if (screen === "built")
+    body = (
+      <WizardScreen
+        title={`What's ${site} built with?`}
+        sub={
+          lookNote
+            ? "We couldn't read the site, so this is a guess."
+            : "Tia had a look. Change it if she got it wrong."
+        }
+        foot={
+          <Button
+            icon={<ArrowRight size={14} />}
+            onClick={() => setScreen("how")}
+          >
+            Continue
+          </Button>
+        }
+      >
+        <div
+          role="radiogroup"
+          aria-label="Built with"
+          className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+        >
+          {(Object.keys(PLATFORMS) as Platform[]).map((p) => (
+            <Tile
+              key={p}
+              on={built === p}
+              onPick={() => {
+                setPlatform(p);
+                setMethod(null);
+                setRoutePick(null);
+              }}
+              icon={<BuilderLogo p={p} size={22} />}
+              title={PLATFORMS[p].label}
+              tag={
+                p === (look?.platform ?? guess.platform) ? "Tia's guess" : undefined
+              }
+            />
+          ))}
+        </div>
+      </WizardScreen>
+    );
   else if (screen === "how")
     body = (
       <WizardScreen
         title="How should the tag go in?"
-        sub={
-          <span className="flex flex-col items-center gap-1.5">
-            <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5">
-              <span>{site} is built with</span>
-              <Select<Platform>
-                ariaLabel="Built with"
-                value={built}
-                onChange={(p) => {
-                  setPlatform(p);
-                  setMethod(null);
-                  setRoutePick(null);
-                }}
-                options={(Object.keys(PLATFORMS) as Platform[]).map((p) => ({
-                  value: p,
-                  label: PLATFORMS[p].label,
-                  icon: <BuilderLogo p={p} size={16} />,
-                }))}
-                menuWidth={220}
-                className="h-7 rounded-sm bg-card px-2.5 text-[13px] font-medium text-ink shadow-chip"
-              />
-            </span>
-            {lookNote ? (
-              <span className="text-[12.5px] text-faint">
-                {lookNote} This is a guess.
-              </span>
-            ) : null}
-          </span>
-        }
-        back={() => setScreen("site")}
         foot={
           <Button
             icon={<ArrowRight size={14} />}
@@ -633,7 +660,6 @@ function Setup({
             ? `Connect ${label} in Apps, then come back.`
             : ROUTES[route].promise
         }
-        back={() => setScreen("how")}
         foot={
           <Button
             busy={busy}
@@ -722,10 +748,6 @@ function Setup({
                     ? demoRepo
                     : site
         }
-        back={() => {
-          setErr("");
-          setScreen("connect");
-        }}
         foot={
           shown?.kind === "already" ? (
             <Button icon={<ArrowRight size={14} />} onClick={goLive}>
@@ -847,17 +869,6 @@ function Setup({
         foot={
           finished ? (
             <>
-              {result?.link ? (
-                <a
-                  href={result.link}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-paper"
-                >
-                  <ExternalLink size={14} />
-                  Open pull request
-                </a>
-              ) : null}
               <Button
                 icon={
                   route === "github" ? (
@@ -870,6 +881,17 @@ function Setup({
               >
                 {route === "github" ? "I've merged it" : "Continue"}
               </Button>
+              {result?.link ? (
+                <a
+                  href={result.link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-paper"
+                >
+                  <ExternalLink size={14} />
+                  Open pull request
+                </a>
+              ) : null}
             </>
           ) : null
         }
@@ -914,7 +936,6 @@ function Setup({
             ? `${sentTo} has the tag and the steps for ${inText(built)}.`
             : `They get the tag and where it goes on ${inText(built)}.`
         }
-        back={() => setScreen("how")}
         foot={
           sentTo ? (
             <Button icon={<ArrowRight size={14} />} onClick={goLive}>
@@ -975,7 +996,6 @@ function Setup({
         }
         title="Add the tag to your site"
         sub={PLATFORMS[built].where}
-        back={() => setScreen("how")}
         foot={
           <Button icon={<Check size={14} />} onClick={goLive}>
             I&apos;ve added it
@@ -998,30 +1018,23 @@ function Setup({
     );
   else
     body = (
-      <WizardScreen
-        art={
-          <span className="flex size-14 items-center justify-center rounded-full bg-card shadow-rest">
-            <span className="scale-150">
-              <Beacon />
-            </span>
+      <div className="anim-rise-sm grid items-center gap-8 overflow-hidden rounded-2xl bg-paper px-8 py-10 shadow-rest sm:grid-cols-[1fr_auto] sm:px-12 sm:py-14">
+        <div className="flex min-w-0 flex-col items-start">
+          <span className="flex items-center gap-2 rounded-sm bg-card px-2.5 py-1 text-[12.5px] font-medium text-ink shadow-chip">
+            <Beacon live={!!look?.found} />
+            {site}
           </span>
-        }
-        title={
-          look?.found ? `The tag is on ${site}` : "Waiting for your first visit"
-        }
-        sub={checkNote || `Open ${site} and you'll be the first.`}
-        foot={
-          <>
-            <a
-              href={`https://${site}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-paper"
-            >
-              <ExternalLink size={14} />
-              Open {site}
-            </a>
-            {real ? (
+          <h2 className="mt-5 text-[30px] leading-9 font-semibold tracking-[-0.025em] text-ink">
+            {look?.found ? "You're live" : "You're on your way"}
+          </h2>
+          <p className="mt-2 max-w-sm text-[14px] leading-6 text-muted">
+            {checkNote ||
+              (look?.found
+                ? "The tag is on your site. Visits show here as they happen."
+                : `Open ${site} and you'll be the first visit.`)}
+          </p>
+          <div className="mt-7 flex flex-wrap items-center gap-2">
+            {real && !look?.found ? (
               <Button
                 busy={busy}
                 icon={<Search size={14} />}
@@ -1037,112 +1050,115 @@ function Setup({
                 Check now
               </Button>
             ) : null}
-          </>
-        }
-      >
-        {errLine}
-      </WizardScreen>
+            <a
+              href={`https://${site}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-hover"
+            >
+              <ExternalLink size={14} />
+              Open {site}
+            </a>
+          </div>
+          {errLine}
+        </div>
+        <div className="hidden justify-center sm:flex">
+          <Drawing kind="target" mini="people" size={220} />
+        </div>
+      </div>
     );
 
+  const backTo = BACK[screen];
+  const wide = screen === "live";
   return (
-    <section className="flex flex-col items-center px-6 pt-8 pb-16">
-      <Stepper at={PHASE[screen]} />
-      <div key={screen} className="anim-rise-sm mt-12 w-full max-w-[480px]">
-        {body}
+    <section className="flex flex-col items-center px-6 pt-6 pb-16">
+      <div className="w-full max-w-[760px]">
+        {wide ? null : (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[13px] font-medium text-ink">
+                Set up Visitors
+              </span>
+              {site && screen !== "site" ? (
+                <span className="text-[12.5px] text-faint">{site}</span>
+              ) : null}
+            </div>
+            <Progress value={PROGRESS[screen]} />
+            <div className="mt-4 h-8">
+              {backTo ? (
+                <button
+                  type="button"
+                  aria-label="Back"
+                  onClick={() => {
+                    setErr("");
+                    setScreen(backTo);
+                  }}
+                  className="flex size-8 items-center justify-center rounded-full text-body transition-colors duration-[var(--duration-quick)] hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none"
+                >
+                  <ArrowLeft size={16} />
+                </button>
+              ) : null}
+            </div>
+          </>
+        )}
+        <div
+          key={screen}
+          className={
+            wide ? "mt-2 w-full" : "anim-rise-sm mx-auto mt-2 w-full max-w-[520px]"
+          }
+        >
+          {body}
+        </div>
       </div>
     </section>
   );
 }
 
-const PHASES = ["Your site", "Install", "Go live"];
-
-function Stepper({ at }: { at: 0 | 1 | 2 }) {
+/** The bar across the top: how far through set-up. */
+function Progress({ value }: { value: number }) {
   return (
-    <ol
-      className="flex flex-wrap items-center justify-center gap-2"
-      aria-label="Steps"
+    <div
+      role="progressbar"
+      aria-label="Set-up progress"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value * 100)}
+      className="mt-3 h-1 w-full overflow-hidden rounded-full bg-chip"
     >
-      {PHASES.map((label, i) => (
-        <li
-          key={label}
-          className="flex items-center gap-2"
-          aria-current={i === at ? "step" : undefined}
-        >
-          {i > 0 ? (
-            <span
-              className={`h-px w-8 transition-colors duration-[var(--duration-calm)] ${i <= at ? "bg-ink" : "bg-line-strong"}`}
-              aria-hidden="true"
-            />
-          ) : null}
-          <span
-            className={`flex size-5 items-center justify-center rounded-full text-[11px] font-medium transition-colors duration-[var(--duration-calm)] ${
-              i < at
-                ? "bg-ink text-on-brand"
-                : i === at
-                  ? "bg-card text-ink shadow-[0_0_0_1.5px_var(--color-ink)]"
-                  : "bg-chip text-faint"
-            }`}
-          >
-            {i < at ? <Check size={11} /> : i + 1}
-          </span>
-          <span
-            className={`text-[12.5px] ${i === at ? "font-medium text-ink" : i < at ? "text-body" : "text-faint"}`}
-          >
-            {label}
-          </span>
-        </li>
-      ))}
-    </ol>
+      <div
+        className="h-full rounded-full bg-ink transition-[width] duration-[var(--duration-calm)] ease-out motion-reduce:transition-none"
+        style={{ width: `${Math.round(value * 100)}%` }}
+      />
+    </div>
   );
 }
 
-/** One step: art, a title and one line, what to do, then Back and the next step. */
+/** One step: one question in large type, one line under it, what to answer, then the next step bottom left. */
 function WizardScreen({
   art,
   title,
   sub,
-  back,
   foot,
   children,
 }: {
   art?: React.ReactNode;
   title: string;
   sub?: React.ReactNode;
-  back?: () => void;
   foot?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col">
-      <div className="flex flex-col items-center text-center">
-        {art ? <div className="mb-5">{art}</div> : null}
-        <h2 className="text-[20px] leading-7 font-semibold tracking-[-0.02em] text-ink">
-          {title}
-        </h2>
-        {sub ? (
-          <div className="mt-1.5 max-w-sm text-[13.5px] leading-5 text-muted">
-            {sub}
-          </div>
-        ) : null}
-      </div>
+      {art ? <div className="mb-5">{art}</div> : null}
+      <h2 className="text-[26px] leading-8 font-semibold tracking-[-0.025em] text-ink">
+        {title}
+      </h2>
+      {sub ? (
+        <div className="mt-2 text-[14px] leading-6 text-muted">{sub}</div>
+      ) : null}
       {children ? <div className="mt-7">{children}</div> : null}
-      {back || foot ? (
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
-          {back ? (
-            <Button
-              variant="plain"
-              icon={<ArrowLeft size={14} />}
-              onClick={back}
-            >
-              Back
-            </Button>
-          ) : (
-            <span />
-          )}
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            {foot}
-          </div>
-        </div>
+      {foot ? (
+        <div className="mt-8 flex flex-wrap items-center gap-2">{foot}</div>
       ) : null}
     </div>
   );
@@ -1191,10 +1207,10 @@ function Choice({
       aria-checked={on}
       disabled={disabled}
       onClick={onPick}
-      className={`flex w-full items-center gap-3.5 rounded-xl bg-card px-4 py-3.5 text-left transition-shadow duration-[var(--duration-quick)] disabled:cursor-not-allowed disabled:opacity-55 ${on ? "shadow-focus" : "shadow-rest hover:shadow-hover"}`}
+      className={`flex min-h-16 w-full items-center gap-3.5 rounded-xl px-4 py-3.5 text-left transition-[box-shadow,background-color] duration-[var(--duration-quick)] disabled:cursor-not-allowed disabled:opacity-55 ${on ? "bg-paper shadow-focus" : "bg-card shadow-rest hover:shadow-hover"}`}
     >
       <span
-        className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-ink text-on-brand" : "bg-chip text-body"}`}
+        className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-card text-ink shadow-chip" : "bg-chip text-body"}`}
       >
         {icon}
       </span>
@@ -1211,6 +1227,45 @@ function Choice({
         aria-hidden="true"
       >
         {on ? <span className="size-1.5 rounded-full bg-card" /> : null}
+      </span>
+    </button>
+  );
+}
+
+/** A builder in the grid: its logo, its name, a check when picked. */
+function Tile({
+  on,
+  onPick,
+  icon,
+  title,
+  tag,
+}: {
+  on: boolean;
+  onPick: () => void;
+  icon: React.ReactNode;
+  title: string;
+  tag?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      onClick={onPick}
+      className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-[box-shadow,background-color] duration-[var(--duration-quick)] ${on ? "bg-paper shadow-focus" : "bg-card shadow-rest hover:shadow-hover"}`}
+    >
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-card text-ink shadow-chip">
+        {icon}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="text-[13.5px] font-medium text-ink">{title}</span>
+        {tag ? <Badge>{tag}</Badge> : null}
+      </span>
+      <span
+        className={`flex size-[18px] shrink-0 items-center justify-center rounded-full ${on ? "bg-ink text-on-brand" : "shadow-outline"}`}
+        aria-hidden="true"
+      >
+        {on ? <Check size={11} /> : null}
       </span>
     </button>
   );
