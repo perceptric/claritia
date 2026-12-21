@@ -7,6 +7,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { demoStart, demoTick, type DemoVisit } from "@/lib/visitors/demo";
 import {
+  demoGuess,
+  PLATFORMS,
+  ROUTES,
+  routesFor,
+  tagFor,
+  type Platform,
+  type Route,
+} from "@/lib/visitors/install";
+import {
   buildAccounts,
   type Account,
   type Milestone,
@@ -21,6 +30,8 @@ import {
   Check,
   ChevronRight,
   Clock,
+  Code,
+  Copy,
   Cursor,
   ExternalLink,
   Eye,
@@ -44,6 +55,7 @@ import {
   User,
   Users,
 } from "../../Icons";
+import { AiMark } from "../Ai";
 import { NetworkLogo } from "../NetworkLogo";
 import { CopyButton } from "../CopyButton";
 import { Drawing } from "../Drawing";
@@ -83,8 +95,6 @@ const cleanDomain = (raw: string) =>
     .replace(/^www\./, "")
     .split(/[/?#]/)[0] ?? "";
 const okDomain = (d: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d);
-const tagFor = (site: string) =>
-  `<script defer src="https://app.tryclaritia.com/f/embed.js" data-site="${site}"></script>`;
 const activeTime = (s: number) =>
   s < 60
     ? `${s}s`
@@ -279,25 +289,14 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
           </Step>
           <Step
             n={2}
-            title="Paste the tag in your site's head"
+            title="Add the tag to your site"
             state={step > 2 ? "done" : step === 2 ? "now" : "next"}
           >
-            <div className="flex flex-col gap-3">
-              <div className="flex min-w-0 items-start gap-2">
-                <pre className="min-w-0 flex-1 overflow-x-auto rounded-lg bg-paper px-3 py-2 text-[12.5px] leading-5 text-text shadow-input">
-                  {tagFor(saved.site)}
-                </pre>
-                <CopyButton text={tagFor(saved.site)} label="Copy tag" />
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  icon={<Check size={14} />}
-                  onClick={() => save({ ...saved, tagged: true })}
-                >
-                  I&apos;ve added it
-                </Button>
-              </div>
-            </div>
+            <AddTag
+              key={saved.site}
+              site={saved.site}
+              onTagged={() => save({ ...saved, tagged: true })}
+            />
           </Step>
           <Step
             n={3}
@@ -324,6 +323,319 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
         <Preview />
       </div>
     </section>
+  );
+}
+
+// Step 2: Tia adds the tag through the site's own tool, or the team sends it to their developer or copies it.
+// In the demo the builder is guessed from the domain and every sign-in is skipped; nothing moves until a click.
+
+type Method = "tia" | "developer" | "copy";
+type Run = { route: Route; phase: "review" | "working" | "done"; done: number };
+
+const WORK_STEP_MS = 650;
+const okEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
+
+function AddTag({ site, onTagged }: { site: string; onTagged: () => void }) {
+  const guess = useMemo(() => demoGuess(site), [site]);
+  const [platform, setPlatform] = useState<Platform>(guess.platform);
+  const routes = routesFor(platform, guess.gtm);
+  const [method, setMethod] = useState<Method>("tia");
+  const [run, setRun] = useState<Run | null>(null);
+  const [email, setEmail] = useState("");
+  const [sentTo, setSentTo] = useState("");
+  const repo = `${site.split(".")[0]}/website`;
+  const steps = run
+    ? [
+        ...ROUTES[run.route].steps,
+        ...(run.route === "github" ? [] : [`Found the tag on ${site}`]),
+      ]
+    : [];
+
+  // Tia's steps tick off one by one, only after Add it is clicked.
+  useEffect(() => {
+    if (run?.phase !== "working") return;
+    const t = setTimeout(
+      () =>
+        setRun((r) =>
+          !r
+            ? r
+            : r.done + 1 >= steps.length
+              ? { ...r, done: steps.length, phase: "done" }
+              : { ...r, done: r.done + 1 },
+        ),
+      WORK_STEP_MS,
+    );
+    return () => clearTimeout(t);
+  }, [run, steps.length]);
+
+  const platformPick = (
+    <div className="flex flex-wrap items-center gap-2">
+      <span className="text-[12.5px] text-muted">Built with</span>
+      <Select<Platform>
+        ariaLabel="Built with"
+        value={platform}
+        onChange={(p) => {
+          setPlatform(p);
+          setRun(null);
+        }}
+        options={(Object.keys(PLATFORMS) as Platform[]).map((p) => ({
+          value: p,
+          label: PLATFORMS[p].label,
+          icon: PLATFORMS[p].logo ? (
+            <NetworkLogo id={PLATFORMS[p].logo} size={16} />
+          ) : (
+            <Code size={14} />
+          ),
+        }))}
+        menuWidth={220}
+        className="h-7 rounded-sm bg-card px-2.5 text-[12.5px] font-medium text-ink shadow-chip"
+      />
+      {guess.gtm ? (
+        <span className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-chip px-2 text-[12.5px] text-body">
+          <NetworkLogo id="googletagmanager" size={14} />
+          {guess.gtm}
+        </span>
+      ) : null}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      {platformPick}
+      <Tabs<Method>
+        inline
+        value={method}
+        onChange={setMethod}
+        tabs={[
+          { value: "tia", label: "Tia adds it", icon: <AiMark size={14} /> },
+          {
+            value: "developer",
+            label: "Send to developer",
+            icon: <Mail size={14} />,
+          },
+          { value: "copy", label: "Copy the tag", icon: <Copy size={14} /> },
+        ]}
+      />
+      {method === "tia" ? (
+        routes.length === 0 ? (
+          <div className="flex flex-wrap items-center gap-2 text-[13px] text-body">
+            <span>
+              Tia can&apos;t reach {PLATFORMS[platform].label} sites yet.
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setMethod("developer")}
+            >
+              Send to developer
+            </Button>
+          </div>
+        ) : (
+          <ul className="flex flex-col divide-y divide-line-light overflow-hidden rounded-lg shadow-outline">
+            {routes.map((r, i) => {
+              const mine = run?.route === r ? run : null;
+              return (
+                <li key={r} className="flex flex-col gap-3 px-3.5 py-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <NetworkLogo id={ROUTES[r].logo} size={24} />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="text-[13px] font-medium text-ink">
+                        {ROUTES[r].label}
+                      </span>
+                      <span className="text-[12px] text-muted">
+                        {ROUTES[r].short}
+                      </span>
+                    </span>
+                    {mine ? (
+                      mine.phase === "done" ? (
+                        <Badge tone="green">Done</Badge>
+                      ) : (
+                        <Badge>Connected</Badge>
+                      )
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant={i === 0 && !run ? "primary" : "ghost"}
+                        disabled={run?.phase === "working"}
+                        onClick={() =>
+                          setRun({ route: r, phase: "review", done: 0 })
+                        }
+                      >
+                        Connect
+                      </Button>
+                    )}
+                  </div>
+                  {mine?.phase === "review" ? (
+                    <TiaPlan
+                      route={r}
+                      site={site}
+                      repo={repo}
+                      onGo={() => setRun({ ...mine, phase: "working" })}
+                      onCancel={() => setRun(null)}
+                    />
+                  ) : null}
+                  {mine && mine.phase !== "review" ? (
+                    <ol
+                      className="flex flex-col gap-1.5 pl-9"
+                      aria-live="polite"
+                    >
+                      {steps.map((label, n) => (
+                        <li
+                          key={label}
+                          className={`flex items-center gap-2 text-[12.5px] ${n < mine.done ? "text-text" : n === mine.done ? "text-muted" : "text-faint"}`}
+                        >
+                          {n < mine.done ? (
+                            <Check size={13} className="anim-pop text-ink" />
+                          ) : n === mine.done && mine.phase === "working" ? (
+                            <AiMark size={13} working />
+                          ) : (
+                            <span className="size-[13px] rounded-full shadow-outline" />
+                          )}
+                          {label}
+                        </li>
+                      ))}
+                    </ol>
+                  ) : null}
+                  {mine?.phase === "done" ? (
+                    <div className="flex flex-wrap items-center gap-2 pl-9">
+                      {r === "github" ? (
+                        <>
+                          <Badge>{repo}#42</Badge>
+                          <Button
+                            size="sm"
+                            icon={<Check size={13} />}
+                            onClick={onTagged}
+                          >
+                            I&apos;ve merged it
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          size="sm"
+                          icon={<ArrowUpRight size={13} />}
+                          onClick={onTagged}
+                        >
+                          Next
+                        </Button>
+                      )}
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )
+      ) : method === "developer" ? (
+        <div className="flex flex-col gap-3">
+          <form
+            className="flex flex-wrap gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (okEmail(email)) setSentTo(email.trim());
+            }}
+          >
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="dev@acme.com"
+              aria-label="Developer's email"
+              className="max-w-xs min-w-0 flex-1"
+            />
+            <Button type="submit" disabled={!okEmail(email)}>
+              Send
+            </Button>
+          </form>
+          {sentTo ? (
+            <div className="anim-rise-sm flex flex-wrap items-center gap-2 text-[13px] text-text">
+              <Check size={14} className="text-ink" />
+              Sent to {sentTo}
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Check size={13} />}
+                onClick={onTagged}
+              >
+                It&apos;s added
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <span className="text-[12.5px] text-muted">
+            {PLATFORMS[platform].where}
+          </span>
+          <div className="flex min-w-0 items-start gap-2">
+            <pre className="min-w-0 flex-1 rounded-lg bg-paper px-3 py-2 font-sans whitespace-pre-wrap break-all text-[12.5px] leading-5 text-text shadow-input">
+              {tagFor(site)}
+            </pre>
+            <CopyButton text={tagFor(site)} label="Copy tag" />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button icon={<Check size={14} />} onClick={onTagged}>
+              I&apos;ve added it
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** What Tia will change, shown before she changes it (the Confirm card's rule: nothing goes live unseen). */
+function TiaPlan({
+  route,
+  site,
+  repo,
+  onGo,
+  onCancel,
+}: {
+  route: Route;
+  site: string;
+  repo: string;
+  onGo: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="anim-rise-sm flex flex-col gap-3 pl-9">
+      <div className="flex items-center gap-2 text-[12.5px] font-medium text-ink">
+        <AiMark size={14} />
+        Tia will
+      </div>
+      <ol className="flex flex-col gap-1.5">
+        {ROUTES[route].plan.map((p, n) => (
+          <li
+            key={p}
+            className="flex items-baseline gap-2 text-[13px] text-text"
+          >
+            <span className="w-3 shrink-0 text-[12px] text-faint">{n + 1}</span>
+            {p}
+          </li>
+        ))}
+      </ol>
+      {route === "github" ? (
+        <div className="overflow-hidden rounded-lg shadow-outline">
+          <div className="flex items-center gap-2 border-b border-line-light bg-paper px-3 py-1.5 text-[12px] text-muted">
+            <FileText size={13} />
+            {repo} · app/layout.tsx
+          </div>
+          <pre className="px-3 py-2 font-sans whitespace-pre-wrap break-all text-[12.5px] leading-5 text-text">
+            <span className="text-faint">{"  <head>\n"}</span>
+            <span className="text-ink">{`+   ${tagFor(site)}\n`}</span>
+            <span className="text-faint">{"  </head>"}</span>
+          </pre>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" icon={<AiMark size={13} />} onClick={onGo}>
+          Add it
+        </Button>
+        <Button size="sm" variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+      </div>
+    </div>
   );
 }
 

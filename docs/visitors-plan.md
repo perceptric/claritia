@@ -76,7 +76,7 @@ shadows in place of borders, 6px buttons and tags, tables with `Th` and `Td`, li
 - **First screen, before the first event:** `ToolIntro` with the drawing, one title ("See who visits your site") and
   one line, then three steps that tick off as they're done:
   1. Add your site (an input and Add, right there).
-  2. Turn on visits, or paste the tag (Copy, plus platform tabs: Webflow, WordPress, Framer, Shopify, Next.js, HTML).
+  2. Add the tag: Tia adds it through the site's own tool, or Send to developer, or Copy (Part 3b).
   3. See your first visitor: a green live dot that checks every 4 seconds, and "Open acme.com". The page moves on to
      the feed by itself when the first visit lands.
 
@@ -93,6 +93,49 @@ shadows in place of borders, 6px buttons and tags, tables with `Th` and `Td`, li
   The live dot and scanner use opacity and transform only. All of it stops under reduced motion, and every state
   reads the same without it.
 - **Copy:** labels, buttons and real errors only. The first screen is the one place that explains.
+
+## Part 3b. Tia adds the tag (setup wizard)
+
+Step 2 of the first screen ("Add the tag to your site") is a wizard. It is built in the demo
+(`src/lib/visitors/install.ts`, `tests/visitorsInstall.test.ts`), with the sign-ins and edits pretended.
+
+1. **Read the site.** The server fetches the home page (with `hostIsPrivate` guarding it, as Check now does) and
+   `detect()` names the builder and any Google Tag Manager container from the signs in the HTML. "Built with" lets the
+   team correct it.
+2. **Three tabs.** *Tia adds it* (`routesFor()`: the builder's own way first, Tag Manager as the spare), *Send to
+   developer* (the email `src/lib/pages/developerEmail.ts` already sends for landing pages), *Copy the tag* (with
+   where it goes for that builder).
+3. **Connect, then Tia shows what she'll change** (the plan, and the diff for GitHub). Nothing changes before
+   **Add it**, as with Tia's Confirm card.
+4. **She does it, then checks** with `hasTag()` on the live page. The first beacon moves the page to the feed.
+
+| Route | Who holds the sign-in | What Tia does | Covers |
+|---|---|---|---|
+| GitHub | Composio (managed OAuth) | Reads the repo, adds the tag to the root layout or every `<head>` (`addToHead()`), opens a pull request. The team merges it, and their host redeploys | Next.js, Astro, plain HTML: any site in code |
+| Webflow | Composio (`webflow`) | Data API v2: registers the hosted script, applies it to the site's head code, publishes | Webflow |
+| Google Tag Manager | Composio (`googletagmanager`, check) | A Custom HTML tag on All Pages in the container found on the page, then a new published version | Any site that already loads GTM, including Framer, Wix and Squarespace |
+| Shopify | Apps (the Shopify connection from 213) | `ScriptTag` on the storefront (not checkout). Needs `write_script_tags` added to the scopes asked for | Shopify |
+| WordPress | Apps (the Application Password from 213) | `POST /wp-json/wp/v2/plugins` installs and turns on a small Claritia plugin that prints the tag. The plugin must be on wordpress.org first (review takes days to weeks, check) | WordPress |
+
+Easiest order to build: **GitHub first** (Composio's managed app needs nothing registered, a pull request can't break
+a live site, and it's the clearest case of Tia doing the work), **Webflow and Tag Manager next** (each is two or three
+API calls), **Shopify** (a scope added to a connection we already have), and **WordPress last** (it waits on plugin
+review). Framer, Wix and Squarespace have no API for site code: Tag Manager when the page loads it, otherwise the
+developer email or Copy.
+
+Teams that already have a Claritia form on their site skip all of this: turning on Visits for the site is enough
+(Part 2.1).
+
+To check before building: the scopes on Composio's managed Webflow app (it needs `custom_code:write`; if it's missing,
+our own Webflow app goes in `COMPOSIO_AUTH_CONFIG_WEBFLOW`), and whether Composio has a Tag Manager toolkit with the
+`tagmanager.edit.containers` and `tagmanager.publish` scopes. Otherwise it needs our own Google app, and those scopes
+need Google's verification.
+
+Running cost: calls through Composio are a few per install and run once (Composio Pro is already paid, $29 a month
+plus calls). The GitHub route has Tia read a few files and write one change, about 30,000 tokens in and 2,000 out on
+Sonnet, about $0.12 an install (check). That's about $0 to $6 a month at Beta (50 teams, a few new installs a month)
+and about $5 to $15 a month at Growth (500 teams, about 100 new installs a month), plus Shopify and Webflow at $0 (free
+APIs). **Added each month: about $6 at Beta and $15 at Growth (check).**
 
 ## Part 4. Acting on a visit
 
