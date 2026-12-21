@@ -11,7 +11,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { activeItem, hueOf, MAIN_LABEL, NAV, SECTION_LABEL, type NavItem, type NavSection, type Route as NavRoute } from "@/lib/nav";
-import {
+import { BookOpen,
   BarChart,
   Box,
   Branch,
@@ -48,6 +48,7 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   campaigns: <Megaphone size={14} />,
   audiences: <Users size={14} />,
   pages: <FileText size={14} />,
+  blog: <BookOpen size={14} />,
   ads: <Radar size={14} />,
   visitors: <Radar size={14} />,
   "emails-campaigns": <Send size={14} />,
