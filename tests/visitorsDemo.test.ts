@@ -55,7 +55,7 @@ test("the stream adds a visit on top, and every fourth tick names a visitor inst
   }
 });
 
-test("/visitors opens the demo, and it stays out of the sidebar", () => {
+test("/visitors opens the demo, from its one sidebar item", () => {
   assert.deepEqual(resolveRoute("visitors", ""), { route: "visitors", id: "" });
-  assert.ok(!NAV.some((n) => n.route === "visitors"));
+  assert.equal(NAV.filter((n) => n.route === "visitors").length, 1);
 });
