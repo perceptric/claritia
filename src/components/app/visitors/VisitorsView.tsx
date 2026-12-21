@@ -1932,8 +1932,6 @@ function SheetHead({
   );
 }
 
-type VisitTab = "details" | "pages";
-
 function VisitSheet({
   v,
   account,
@@ -1949,20 +1947,20 @@ function VisitSheet({
   onWorkflow: () => void;
   onAudiences: () => void;
 }) {
-  const [tab, setTab] = useState<VisitTab>("details");
   return (
     <Sheet
       title={nameOf(v)}
-      width={580}
+      width={640}
       onClose={onClose}
       head={
         <SheetHead
-          mark={<VisitorMark v={v} size={28} />}
+          mark={<VisitorMark v={v} size={32} />}
           name={nameOf(v)}
           badge={v.contact ? <FormTag /> : null}
           sub={
             v.contact
-              ? [v.contact.title, v.company?.name].filter(Boolean).join(", ") || placeOf(v)
+              ? [v.contact.title, v.company?.name].filter(Boolean).join(", ") ||
+                placeOf(v)
               : placeOf(v)
           }
         />
@@ -1985,104 +1983,161 @@ function VisitSheet({
         </>
       }
     >
-      <Tabs<VisitTab>
-        dense
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { value: "details", label: "Details", icon: <ListIcon size={13} /> },
-          {
-            value: "pages",
-            label: "Pages",
-            icon: <FileText size={13} />,
-            count: v.pages.length,
-          },
-        ]}
-      />
-      {tab === "details" ? (
-        <dl className="flex flex-col p-4">
-          {v.contact ? (
-            <>
-              {v.company ? (
-                <Prop icon={<Building size={15} />} label="Company">
-                  {v.company.name}
-                </Prop>
-              ) : null}
-              {v.contact.title ? (
-                <Prop icon={<User size={15} />} label="Title">
-                  {v.contact.title}
-                </Prop>
-              ) : null}
+      <div className="flex flex-col gap-10 px-7 pt-6 pb-12">
+        <section aria-label="About">
+          <dl className="flex flex-col gap-0.5">
+            {v.company || !v.contact ? (
+              <Prop icon={<Building size={15} />} label="Company">
+                {v.company?.name ?? <span className="text-muted">Unknown</span>}
+              </Prop>
+            ) : null}
+            {v.contact?.title ? (
+              <Prop icon={<User size={15} />} label="Title">
+                {v.contact.title}
+              </Prop>
+            ) : null}
+            {v.contact ? (
               <Prop icon={<Mail size={15} />} label="Email">
-                {v.contact.email}
+                <span className="[overflow-wrap:anywhere]">{v.contact.email}</span>
               </Prop>
-              <Prop icon={<FormIcon size={15} />} label="Form">
-                <span className="flex flex-wrap items-center gap-2">
-                  {v.contact.form}
-                  <span className="text-muted">{clock(v.contact.at)}</span>
-                </span>
+            ) : null}
+            {account ? (
+              <Prop icon={<Gauge size={15} />} label="Account score">
+                <button
+                  type="button"
+                  onClick={() => onAccount(account.domain)}
+                  className="inline-flex flex-wrap items-center gap-2 rounded-sm text-left focus-visible:shadow-focus"
+                >
+                  <span className="font-medium tabular-nums">
+                    {account.score}
+                  </span>
+                  <StageBadge stage={account.stage} />
+                  <span className="inline-flex items-center gap-0.5 text-muted hover:text-ink">
+                    Open account
+                    <ChevronRight size={13} />
+                  </span>
+                </button>
               </Prop>
-            </>
-          ) : (
-            <Prop icon={<Building size={15} />} label="Company">
-              {v.company?.name ?? <span className="text-muted">Unknown</span>}
+            ) : null}
+            <Prop icon={<MapPin size={15} />} label="Location">
+              {placeOf(v) || <span className="text-muted">Unknown</span>}
             </Prop>
-          )}
-          {account ? (
-            <Prop icon={<Gauge size={15} />} label="Account score">
-              <button
-                type="button"
-                onClick={() => onAccount(account.domain)}
-                className="inline-flex flex-wrap items-center gap-2 rounded-sm text-left focus-visible:shadow-focus"
-              >
-                <span className="font-medium tabular-nums">
-                  {account.score}
-                </span>
-                <StageBadge stage={account.stage} />
-                <span className="inline-flex items-center gap-0.5 text-muted hover:text-ink">
-                  Open account
-                  <ChevronRight size={13} />
-                </span>
-              </button>
+            <Prop icon={<SourceIcon v={v} size={15} />} label="Source">
+              {v.referrer && v.referrer !== v.source
+                ? `${v.source}, ${v.referrer}`
+                : v.source}
             </Prop>
-          ) : null}
-          <Prop icon={<MapPin size={15} />} label="Location">
-            {placeOf(v) || <span className="text-muted">Unknown</span>}
-          </Prop>
-          <Prop icon={<SourceIcon v={v} size={15} />} label="Source">
-            {v.referrer && v.referrer !== v.source
-              ? `${v.source}, ${v.referrer}`
-              : v.source}
-          </Prop>
-          <Prop icon={<Clock size={15} />} label="Visited">
-            {clock(v.at)}
-          </Prop>
-          <Prop icon={<Hourglass size={15} />} label="Active time">
-            {activeTime(v.active)}
-          </Prop>
-        </dl>
-      ) : (
-        <FlushTable
-          head={
-            <>
-              <Th>Page</Th>
-              <Th className="text-right">Time</Th>
-            </>
-          }
-        >
-          {v.pages.map((p, i) => (
-            <tr key={`${p.path}${i}`}>
-              <Td className="whitespace-normal">
-                <PagePath paths={[p.path]} size={13} />
-              </Td>
-              <Td className="text-right whitespace-nowrap text-muted tabular-nums">
-                {clock(p.at)}
-              </Td>
-            </tr>
-          ))}
-        </FlushTable>
-      )}
+            <Prop icon={<Clock size={15} />} label="Visited">
+              {clock(v.at)}
+            </Prop>
+            <Prop icon={<Hourglass size={15} />} label="Active time">
+              {activeTime(v.active)}
+            </Prop>
+          </dl>
+        </section>
+        <section aria-labelledby="visit-pages">
+          <h3
+            id="visit-pages"
+            className="mb-4 flex items-center gap-2 text-[12.5px] font-medium text-muted"
+          >
+            Pages
+            <span className="text-faint tabular-nums">{v.pages.length}</span>
+          </h3>
+          <PageTrail v={v} />
+        </section>
+      </div>
     </Sheet>
+  );
+}
+
+type Step =
+  | { kind: "page"; path: string; at: number; stay: number | null }
+  | { kind: "form"; name: string; at: number };
+
+/** The visit in order: each page with the time spent on it, and the form fill where it happened. */
+function PageTrail({ v }: { v: Visit }) {
+  const steps: Step[] = v.pages.map((p, i) => {
+    const next = v.pages[i + 1];
+    return {
+      kind: "page" as const,
+      path: p.path,
+      at: p.at,
+      stay: next ? Math.max(0, Math.round((next.at - p.at) / 1000)) : null,
+    };
+  });
+  if (v.contact) {
+    const form: Step = { kind: "form", name: v.contact.form, at: v.contact.at };
+    const at = steps.findIndex((x) => x.at > form.at);
+    steps.splice(at < 0 ? steps.length : at, 0, form);
+  }
+  return (
+    <ol className="relative flex flex-col">
+      {steps.map((x, i) => {
+        const last = i === steps.length - 1;
+        return (
+          <li
+            key={`${x.kind}${x.at}${i}`}
+            className="relative grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-x-4 pb-6 last:pb-0"
+          >
+            {last ? null : (
+              <span
+                aria-hidden="true"
+                className="absolute top-6 bottom-0 left-[11.5px] w-px bg-line"
+              />
+            )}
+            <span
+              aria-hidden="true"
+              className={`relative z-[1] flex size-6 items-center justify-center rounded-full ${
+                x.kind === "form"
+                  ? "bg-brand text-on-brand"
+                  : x.kind === "page" && isIntent(x.path)
+                    ? "bg-card text-ink shadow-chip"
+                    : "bg-card text-faint shadow-chip"
+              }`}
+            >
+              {x.kind === "form" ? (
+                <FormIcon size={12} />
+              ) : isIntent(x.path) ? (
+                <Target size={12} />
+              ) : (
+                <FileText size={12} />
+              )}
+            </span>
+            <div className="flex min-w-0 flex-col gap-1 pt-0.5">
+              {x.kind === "form" ? (
+                <>
+                  <span className="text-[13.5px] font-medium break-words text-ink">
+                    {x.name}
+                  </span>
+                  <span className="text-[12.5px] text-muted">
+                    {v.contact?.email}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span
+                    className={`text-[13.5px] break-words ${isIntent(x.path) ? "font-medium text-ink" : "text-ink"}`}
+                  >
+                    {pageName(x.path)}
+                  </span>
+                  {x.path === "/" ? null : (
+                    <span className="text-[12.5px] [overflow-wrap:anywhere] text-faint">
+                      {x.path}
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="flex flex-col items-end gap-1 pt-0.5 text-[12.5px] tabular-nums">
+              <span className="text-muted">{clock(x.at)}</span>
+              {x.kind === "page" && x.stay !== null ? (
+                <span className="text-faint">{activeTime(x.stay)}</span>
+              ) : null}
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -2097,7 +2152,7 @@ function Prop({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid min-h-9 grid-cols-[132px_minmax(0,1fr)] items-center gap-3 rounded-sm px-2 -mx-2 hover:bg-paper">
+    <div className="grid min-h-10 grid-cols-[148px_minmax(0,1fr)] items-center gap-4 rounded-sm px-2.5 -mx-2.5 py-1 hover:bg-paper">
       <dt className="flex items-center gap-2 text-[13px] text-muted">
         <span className="flex size-4 shrink-0 items-center justify-center">
           {icon}
