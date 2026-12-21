@@ -18,7 +18,9 @@ import {
 } from "@/lib/visitors/install";
 import {
   buildAccounts,
+  criteriaOf,
   type Account,
+  type Rule,
   type Milestone,
   type Stage,
   type Touch,
@@ -30,11 +32,13 @@ import {
   ArrowUp,
   ArrowUpRight,
   Building,
+  CalendarIcon,
   Check,
   ChevronRight,
   Clock,
   Code,
   Cursor,
+  Dollar,
   ExternalLink,
   Eye,
   FileText,
@@ -42,11 +46,13 @@ import {
   FormIcon,
   Globe,
   Gauge,
+  History,
   ListIcon,
   Mail,
   MailOpen,
   MapPin,
   Megaphone,
+  Play,
   Plus,
   Refresh,
   Radar,
@@ -55,6 +61,7 @@ import {
   Link as LinkIcon,
   Sparkle,
   Signpost,
+  Swap,
   Target,
   User,
   Users,
@@ -2008,8 +2015,16 @@ function VisitSheet({
       }
     >
       <div className="flex flex-col gap-11 px-8 pt-7 pb-14">
+        {account ? (
+          <LeadScore
+            a={account}
+            place={placeOf(v) || undefined}
+            onOpen={() => onAccount(account.domain)}
+          />
+        ) : null}
+
         <section aria-label="Summary" className="rounded-xl bg-paper px-6 py-6">
-          {v.contact ? (
+          {v.contact && !account ? (
             <div className="mb-5 flex min-w-0 items-center gap-3.5">
               {v.company ? (
                 <CompanyLogo
@@ -2081,50 +2096,6 @@ function VisitSheet({
           </SectionTitle>
           <PageTrail v={v} />
         </section>
-
-        {account ? (
-          <section aria-labelledby="visit-account">
-            <SectionTitle id="visit-account">
-              {account.name} on your site
-            </SectionTitle>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <span className="text-[26px] leading-none font-semibold tracking-[-0.02em] text-ink tabular-nums">
-                {account.score}
-              </span>
-              <Meter score={account.score} width={120} />
-              <StageBadge stage={account.stage} />
-              {account.scoreWeekAgo ? <Trend a={account} /> : null}
-              <Button
-                size="sm"
-                variant="ghost"
-                icon={<ChevronRight size={13} />}
-                onClick={() => onAccount(account.domain)}
-              >
-                Open account
-              </Button>
-            </div>
-            {account.reasons.length ? (
-              <ul className="mt-5 flex flex-col">
-                {account.reasons.slice(0, 4).map((r) => (
-                  <li
-                    key={r.rule}
-                    className="flex min-h-10 items-center justify-between gap-4 border-b border-line-light text-[13px] last:border-0"
-                  >
-                    <span className="min-w-0 break-words text-ink">
-                      {r.label}
-                      {r.count > 1 ? (
-                        <span className="ml-2 text-faint tabular-nums">{`${r.count} times`}</span>
-                      ) : null}
-                    </span>
-                    <span className="font-medium text-ink tabular-nums">
-                      +{r.points}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </section>
-        ) : null}
 
         {related.length ? (
           <section aria-labelledby="visit-earlier">
@@ -2371,6 +2342,179 @@ function Meter({ score, width = 56 }: { score: number; width?: number }) {
         style={{ width: `${score}%` }}
       />
     </span>
+  );
+}
+
+const RULE_ICON: Record<Rule, (p: { size?: number }) => React.ReactNode> = {
+  demoForm: CalendarIcon,
+  form: FormIcon,
+  demo: Play,
+  pricing: Dollar,
+  people: Users,
+  compare: Swap,
+  return: History,
+  click: Cursor,
+  ai: Sparkle,
+  read: FileText,
+};
+
+/** A score out of 100 as a ring, with the number inside when there's room. */
+function ScoreDonut({
+  score,
+  size = 112,
+  stroke = 9,
+}: {
+  score: number;
+  size?: number;
+  stroke?: number;
+}) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const big = size >= 64;
+  return (
+    <span
+      className="relative inline-flex shrink-0 items-center justify-center"
+      style={{ width: size, height: size }}
+      role={big ? "img" : undefined}
+      aria-label={big ? `Score ${score} out of 100` : undefined}
+      aria-hidden={big ? undefined : true}
+    >
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          fill="none"
+          strokeWidth={stroke}
+          className="stroke-chip"
+        />
+        {score > 0 ? (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${(Math.min(100, score) / 100) * c} ${c}`}
+            className="stroke-ink"
+          />
+        ) : null}
+      </svg>
+      {big ? (
+        <span className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-[30px] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums">
+            {score}
+          </span>
+          <span className="mt-1 text-[11.5px] text-faint tabular-nums">
+            /100
+          </span>
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+/** Lead scoring: the score as a ring on top, then every rule with what it gave, so the number explains itself. */
+function LeadScore({
+  a,
+  onOpen,
+  place,
+  named = true,
+}: {
+  a: Account;
+  onOpen?: () => void;
+  place?: string;
+  named?: boolean;
+}) {
+  const rows = criteriaOf(a.reasons);
+  return (
+    <section aria-labelledby={`score-${a.domain}`}>
+      <SectionTitle id={`score-${a.domain}`}>Lead scoring</SectionTitle>
+      <div className="rounded-xl shadow-rest">
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-4 px-6 py-6">
+          <ScoreDonut score={a.score} />
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5">
+            {named ? (
+              <span className="flex min-w-0 items-center gap-3">
+                <CompanyLogo domain={a.domain} name={a.name} size={32} />
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-[15px] font-semibold tracking-[-0.01em] break-words text-ink">
+                    {a.name}
+                  </span>
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
+                    <a
+                      href={`https://${a.domain}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-sm [overflow-wrap:anywhere] hover:text-ink focus-visible:shadow-focus"
+                    >
+                      {a.domain}
+                      <ArrowUpRight size={12} />
+                    </a>
+                    {place ? (
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin size={12} />
+                        {place}
+                      </span>
+                    ) : null}
+                  </span>
+                </span>
+              </span>
+            ) : null}
+            <span className="flex flex-wrap items-center gap-2.5">
+              <StageBadge stage={a.stage} />
+              {a.scoreWeekAgo ? <Trend a={a} /> : null}
+            </span>
+            {onOpen ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                icon={<ChevronRight size={13} />}
+                onClick={onOpen}
+              >
+                Open account
+              </Button>
+            ) : null}
+          </div>
+        </div>
+        <ul className="flex flex-col border-t border-line-light px-6 py-2">
+          {rows.map((r) => {
+            const Icon = RULE_ICON[r.rule];
+            const on = r.points > 0;
+            return (
+              <li
+                key={r.rule}
+                className="grid min-h-11 grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-x-3.5 border-b border-line-light last:border-0"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`flex size-7 items-center justify-center rounded-md ${on ? "bg-chip text-ink" : "text-faint"}`}
+                >
+                  <Icon size={14} />
+                </span>
+                <span
+                  className={`min-w-0 text-[13px] break-words ${on ? "text-ink" : "text-faint"}`}
+                >
+                  {r.label}
+                  {r.count > 1 ? (
+                    <span className="ml-2 text-muted tabular-nums">{`${r.count} times`}</span>
+                  ) : null}
+                </span>
+                <span
+                  className={`text-[13px] tabular-nums ${on ? "font-semibold text-ink" : "text-faint"}`}
+                >
+                  {on ? `+${r.points}` : "0"}
+                </span>
+              </li>
+            );
+          })}
+          {a.capped ? (
+            <li className="py-2.5 text-[12.5px] text-muted">Capped at 100</li>
+          ) : null}
+        </ul>
+      </div>
+    </section>
   );
 }
 
@@ -2693,8 +2837,8 @@ function AccountSheet({
         <dl className="flex flex-col p-4">
           <Prop icon={<Gauge size={15} />} label="Score">
             <span className="flex flex-wrap items-center gap-2.5">
+              <ScoreDonut score={a.score} size={20} stroke={3} />
               <span className="font-medium tabular-nums">{a.score}</span>
-              <Meter score={a.score} width={96} />
               <Trend a={a} />
             </span>
           </Prop>
@@ -2743,7 +2887,9 @@ function AccountSheet({
           </Prop>
         </dl>
       ) : tab === "score" ? (
-        <Why a={a} />
+        <div className="p-6">
+          <LeadScore a={a} named={false} />
+        </div>
       ) : tab === "journey" ? (
         <Journey a={a} />
       ) : (
@@ -2772,48 +2918,6 @@ function FlushTable({
         <tbody>{children}</tbody>
       </table>
     </div>
-  );
-}
-
-/** The score, taken apart: each rule's points, so nobody has to trust a number they can't check. */
-function Why({ a }: { a: Account }) {
-  const top = a.reasons[0]?.points ?? 1;
-  if (!a.reasons.length)
-    return <p className="p-4 text-[13px] text-faint">Nothing counts yet</p>;
-  return (
-    <FlushTable
-      head={
-        <>
-          <Th>Reason</Th>
-          <Th className="text-right">Times</Th>
-          <Th>Share</Th>
-          <Th className="text-right">Points</Th>
-        </>
-      }
-    >
-      {a.reasons.map((r) => (
-        <tr key={r.rule}>
-          <Td className="text-ink">{r.label}</Td>
-          <Td className="text-right text-muted tabular-nums">{r.count}</Td>
-          <Td>
-            <Meter score={(r.points / top) * 100} width={96} />
-          </Td>
-          <Td className="text-right font-medium text-ink tabular-nums">
-            +{r.points}
-          </Td>
-        </tr>
-      ))}
-      <tr>
-        <Td className="font-medium text-ink">
-          {a.capped ? "Score, capped at 100" : "Score"}
-        </Td>
-        <Td> </Td>
-        <Td> </Td>
-        <Td className="text-right font-medium text-ink tabular-nums">
-          {a.score}
-        </Td>
-      </tr>
-    </FlushTable>
   );
 }
 

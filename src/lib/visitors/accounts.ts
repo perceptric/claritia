@@ -63,7 +63,7 @@ export type Account = {
 
 // The score ----------------------------------------------------------------------------------------------------------
 
-type Rule =
+export type Rule =
   | "demo"
   | "pricing"
   | "compare"
@@ -152,6 +152,26 @@ export function scoreOf(touches: Touch[], now: number) {
     .sort((a, b) => b.points - a.points);
   const total = reasons.reduce((s, r) => s + r.points, 0);
   return { score: Math.min(100, total), reasons, capped: total > 100 };
+}
+
+/** Every rule, the ones that scored first (most points first), then the rest in the order of what they're worth. */
+export function criteriaOf(reasons: Reason[]): (Reason & { worth: number })[] {
+  const met = new Map(reasons.map((r) => [r.rule, r]));
+  const rules = Object.keys(POINTS) as Rule[];
+  const scored = reasons
+    .filter((r) => r.points > 0)
+    .map((r) => ({ ...r, worth: POINTS[r.rule].points }));
+  const rest = rules
+    .filter((rule) => !(met.get(rule)?.points ?? 0))
+    .map((rule) => ({
+      rule,
+      label: POINTS[rule].label,
+      count: 0,
+      points: 0,
+      worth: POINTS[rule].points,
+    }))
+    .sort((a, b) => b.worth - a.worth);
+  return [...scored.sort((a, b) => b.points - a.points), ...rest];
 }
 
 export const stageOf = (score: number): Stage =>

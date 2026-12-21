@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   buildAccounts,
+  criteriaOf,
   milestonesOf,
   POINTS,
   READY,
@@ -158,4 +159,19 @@ test("accounts are sorted by score, and the lead came from a visit before the fi
       );
     assert.equal(a.firstTouch?.kind, "visit");
   }
+});
+
+test("every rule shows once, the scored ones first", () => {
+  const rows = criteriaOf([
+    { rule: "ai", label: POINTS.ai.label, count: 1, points: 3 },
+    { rule: "pricing", label: POINTS.pricing.label, count: 2, points: 23 },
+  ]);
+  assert.equal(rows.length, Object.keys(POINTS).length);
+  assert.equal(new Set(rows.map((r) => r.rule)).size, rows.length);
+  assert.deepEqual(
+    rows.slice(0, 3).map((r) => [r.rule, r.points]),
+    [["pricing", 23], ["ai", 3], ["demoForm", 0]],
+  );
+  assert.ok(rows.slice(2).every((r) => r.points === 0 && r.count === 0));
+  assert.equal(rows.find((r) => r.rule === "pricing")?.worth, 12);
 });
