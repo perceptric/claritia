@@ -11,6 +11,7 @@ import {
   markFor,
   patchLayout,
   pickRepo,
+  rankRepos,
   pickWebflowSite,
   tagFor,
   tagSrcFor,
@@ -87,7 +88,7 @@ const unb64 = (s: string) =>
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 export type GithubPlan =
-  | { kind: "pick"; repos: string[] }
+  | { kind: "pick"; repos: string[]; matched: string[] }
   | { kind: "already"; repo: string; path: string }
   | { kind: "none"; repo: string }
   | {
@@ -100,6 +101,8 @@ export type GithubPlan =
       after: string;
     };
 
+const REPO_PAGES = 5;
+
 /** The repository (the one picked, else the best match), the layout file, and the file with the tag added. */
 export async function githubPlan(
   f: Fetch,
@@ -109,11 +112,21 @@ export async function githubPlan(
     call(f, `${GH}${path}`, { headers: ghHeaders }, "GitHub");
   let repo = o.repo && REPO.test(o.repo) ? o.repo : null;
   if (!repo) {
-    const r = await gh(
-      "/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member",
-    );
-    if (!ok(r.status)) throw refused("GitHub", r);
-    const repos = arr(r.body)
+    // Up to 500, most recently pushed first: a team with many repositories still finds its site.
+    const all: unknown[] = [];
+    for (let page = 1; page <= REPO_PAGES; page++) {
+      const r = await gh(
+        `/user/repos?per_page=100&page=${page}&sort=pushed&affiliation=owner,collaborator,organization_member`,
+      );
+      if (!ok(r.status)) {
+        if (page === 1) throw refused("GitHub", r);
+        break;
+      }
+      const got = arr(r.body);
+      all.push(...got);
+      if (got.length < 100) break;
+    }
+    const repos = all
       .map(obj)
       .filter((x) => obj(x.permissions).push !== false && !x.archived)
       .map((x) => ({
@@ -122,11 +135,7 @@ export async function githubPlan(
         homepage: text(x.homepage) || null,
       }));
     repo = pickRepo(repos, o.domain);
-    if (!repo)
-      return {
-        kind: "pick",
-        repos: repos.map((x) => x.full_name).slice(0, 50),
-      };
+    if (!repo) return { kind: "pick", ...rankRepos(repos, o.domain) };
   }
   const info = await gh(`/repos/${repo}`);
   if (!ok(info.status)) throw refused("GitHub", info);

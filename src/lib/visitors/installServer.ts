@@ -164,7 +164,9 @@ export async function readSite(domain: string): Promise<string> {
   return (await readPage(domain)).text;
 }
 
-async function readPage(domain: string): Promise<{ url: string; text: string }> {
+async function readPage(
+  domain: string,
+): Promise<{ url: string; text: string }> {
   if (await hostIsPrivate(domain))
     throw new UserError("That address isn't on the public internet.");
   const page = await fetchText(
@@ -187,8 +189,15 @@ export type Look = {
 };
 
 /** The site's key, made the first time it's asked for (visitor_site_key, 227). */
-export async function siteKey(db: Db, ws: string, domain: string): Promise<string> {
-  const { data, error } = await db.rpc("visitor_site_key", { p_ws: ws, p_domain: domain });
+export async function siteKey(
+  db: Db,
+  ws: string,
+  domain: string,
+): Promise<string> {
+  const { data, error } = await db.rpc("visitor_site_key", {
+    p_ws: ws,
+    p_domain: domain,
+  });
   if (error) throw dbError(error);
   if (typeof data !== "string" || !/^[0-9a-f]{32}$/.test(data))
     throw new UserError("Couldn't make the site's key. Try again.");
@@ -212,7 +221,10 @@ export async function knownSite(
   return r ? { key: r.key, seen: !!r.seen_at } : null;
 }
 
-export async function lookAt(domain: string, key: string | null): Promise<Look> {
+export async function lookAt(
+  domain: string,
+  key: string | null,
+): Promise<Look> {
   const page = await readPage(domain);
   const html = page.text;
   const d = detect(html);
@@ -233,7 +245,7 @@ export type Plan =
       steps: string[];
       file?: { path: string; added: string };
     }
-  | { route: "github"; kind: "pick"; repos: string[] }
+  | { route: "github"; kind: "pick"; repos: string[]; matched: string[] }
   | { route: Route; kind: "already"; target: string }
   | { route: Route; kind: "missing"; message: string };
 
@@ -257,7 +269,8 @@ export async function plan(
       key,
       repo,
     });
-    if (p.kind === "pick") return { route: r, kind: "pick", repos: p.repos };
+    if (p.kind === "pick")
+      return { route: r, kind: "pick", repos: p.repos, matched: p.matched };
     if (p.kind === "already")
       return { route: r, kind: "already", target: `${p.repo} · ${p.path}` };
     if (p.kind === "none")
@@ -389,11 +402,7 @@ export async function run(
       `Connect ${r === "shopify" ? "Shopify" : "WordPress"} in Apps first.`,
     );
   if (r === "shopify")
-    await shopifyRun(
-      fetch,
-      { shop: keys.site, token: keys.secret },
-      { key },
-    );
+    await shopifyRun(fetch, { shop: keys.site, token: keys.secret }, { key });
   else {
     if (await hostIsPrivate(keys.site.split("/")[0]!))
       throw new UserError("That address isn't on the public internet.");

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 import { test } from "node:test";
-import { hasTag, loaderJs, markFor, patchLayout, pickRepo, pickWebflowSite, tagFor, tagSrcFor } from "../src/lib/visitors/install.ts";
+import { hasTag, loaderJs, markFor, patchLayout, pickRepo, pickWebflowSite, rankRepos, tagFor, tagSrcFor } from "../src/lib/visitors/install.ts";
 import { ALL_PAGES, githubPlan, githubRun, gtmPlan, gtmRun, shopifyRun, TAG_NAME, webflowPlan, webflowRun, wordpressRun } from "../src/lib/visitors/installRoutes.ts";
 const KEY = "0123456789abcdef0123456789abcdef";
 
@@ -85,7 +85,7 @@ test("GitHub: a repo that has the tag is left alone, and no match asks the team 
   );
   assert.equal((await githubPlan(done.f, { domain: "acme.com", key: KEY, repo: "acme/site" })).kind, "already");
   const none = fake(on(is("GET", "/user/repos"), [{ full_name: "acme/api", name: "api", permissions: { push: true } }]));
-  assert.deepEqual(await githubPlan(none.f, { domain: "acme.com", key: KEY }), { kind: "pick", repos: ["acme/api"] });
+  assert.deepEqual(await githubPlan(none.f, { domain: "acme.com", key: KEY }), { kind: "pick", repos: ["acme/api"], matched: [] });
 });
 
 test("Webflow: the loader joins the scripts already in the head, then the site publishes; a second run adds nothing", async () => {
@@ -202,4 +202,35 @@ test("the WordPress plugin prints the same tag as the wizard, and nothing for a 
     return; // No PHP on this machine: siteApps.test.ts's PHP checks say the same.
   }
   assert.deepEqual(out, [`${tagFor(KEY)}\n`, "", ""]);
+});
+
+test("repositories that look like the site come first and are marked; the rest keep their order", () => {
+  const repos = [
+    { full_name: "team/magpiereply", name: "magpiereply" },
+    { full_name: "team/momos-landing", name: "momos-landing" },
+    { full_name: "team/api", name: "api", homepage: "https://momos.com/docs" },
+    { full_name: "team/momosapp", name: "momosapp" },
+    { full_name: "team/momos", name: "momos" },
+    { full_name: "team/whitlock-ai", name: "whitlock-ai" },
+  ];
+  const r = rankRepos(repos, "www.momos.com");
+  assert.deepEqual(r.matched, ["team/api", "team/momos", "team/momos-landing", "team/momosapp"]);
+  assert.deepEqual(r.repos, [...r.matched, "team/magpiereply", "team/whitlock-ai"]);
+  // A short word ("ab.io") matches too much to mean anything: nothing is marked by name.
+  assert.deepEqual(rankRepos([{ full_name: "t/tab", name: "tab" }], "ab.io").matched, []);
+  // Ranking never picks: only pickRepo does, and only on a homepage or an exact site name.
+  assert.equal(pickRepo(repos.slice(0, 2), "momos.com"), null);
+});
+
+test("GitHub: every page of repositories is read, so a site past the first 100 is still found", async () => {
+  const page1 = Array.from({ length: 100 }, (_, i) => ({ full_name: `team/r${i}`, name: `r${i}`, permissions: { push: true } }));
+  const { f, calls } = fake(
+    on(is("GET", "page=1&"), page1),
+    on(is("GET", "page=2&"), [{ full_name: "team/momos-site", name: "momos-site", permissions: { push: true } }]),
+  );
+  // This fake doesn't answer for the repository itself, so the plan stops there; what matters is how it got there.
+  await githubPlan(f, { domain: "momos.com", key: KEY }).catch(() => null);
+  assert.equal(calls.filter((c) => c.url.includes("/user/repos")).length, 2);
+  // momos-site is the site by name, so Tia goes on with it rather than asking.
+  assert.ok(calls.some((c) => c.url.endsWith("/repos/team/momos-site")));
 });
