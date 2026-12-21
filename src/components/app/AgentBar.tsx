@@ -923,7 +923,10 @@ export function AgentBar({
       },
     };
     return (
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 md:px-4 md:pb-4">
+      <div
+        data-tia-dock=""
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 md:px-4 md:pb-4"
+      >
         <div className="anim-rise-sm pointer-events-auto w-full max-w-[600px]">
           <TiaInput
             t={docked}
@@ -940,6 +943,7 @@ export function AgentBar({
   return (
     <aside
       aria-label="Ask Tia"
+      data-tia-dock=""
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
       className="anim-rise-sm absolute inset-y-0 right-0 z-40 flex w-full min-w-0 flex-col bg-card shadow-hover sm:w-[400px] md:rounded-r-xl"
     >

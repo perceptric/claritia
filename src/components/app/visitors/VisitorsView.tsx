@@ -6,7 +6,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Visit } from "@/lib/visitors/feed";
-import { cameFrom, relatedVisits, storyOf } from "@/lib/visitors/story";
+import { funnyFace, funnyName } from "@/lib/visitors/names";
+import {
+  cameFrom,
+  countryName,
+  gap,
+  relatedVisits,
+  sittingsOf,
+} from "@/lib/visitors/story";
 import {
   PLATFORMS,
   ROUTES,
@@ -128,19 +135,37 @@ const clock = (ms: number) =>
     hour: "numeric",
     minute: "2-digit",
   });
-const nameOf = (v: Visit) => v.contact?.name ?? v.company?.name ?? "Unknown";
+/** Their name once they fill a form, else their company, else two silly words that stay with the visit. */
+const nameOf = (v: Visit) =>
+  v.contact?.name ?? v.company?.name ?? funnyName(v.id);
+/** Where a visit came from, as a label: "Google search", "ChatGPT", "Direct". */
+const sourceWords = (v: Visit) => {
+  const w = v.source === "Direct" ? "" : cameFrom(v).replace(/^an? /, "");
+  return w ? w.charAt(0).toUpperCase() + w.slice(1) : "Direct";
+};
+const firstPage = (v: Visit) =>
+  [...v.pages].sort((a, b) => a.at - b.at)[0]?.path ?? "/";
 
-/** A named visitor's initials; an unnamed one is a plain person, never made-up initials. */
+/** A person's initials, a company's building, and an unknown visitor's face: the emoji of their silly name. */
 function VisitorMark({ v, size }: { v: Visit; size: number }) {
   if (v.contact) return <Avatar label={v.contact.name} size={size} />;
-  const Icon = v.company ? Building : MapPin;
+  if (!v.company)
+    return (
+      <span
+        aria-hidden="true"
+        className="flex shrink-0 items-center justify-center rounded-full bg-paper-deep leading-none select-none"
+        style={{ width: size, height: size, fontSize: Math.round(size * 0.58) }}
+      >
+        {funnyFace(v.id)}
+      </span>
+    );
   return (
     <span
       aria-hidden="true"
       className="flex shrink-0 items-center justify-center rounded-full bg-chip text-muted"
       style={{ width: size, height: size }}
     >
-      <Icon size={Math.round(size * 0.5)} />
+      <Building size={Math.round(size * 0.5)} />
     </span>
   );
 }
@@ -2121,6 +2146,7 @@ function VisitSheet({
 }) {
   const related = relatedVisits(v, visits);
   const now = visits.reduce((m, x) => Math.max(m, x.last), v.last);
+  const sittings = sittingsOf(v.pages);
   return (
     <Sheet
       title={nameOf(v)}
@@ -2156,7 +2182,7 @@ function VisitSheet({
         </>
       }
     >
-      <div className="flex flex-col gap-11 px-8 pt-7 pb-14">
+      <div className="flex flex-col gap-10 px-8 pt-7 pb-14">
         {account ? (
           <LeadScore
             a={account}
@@ -2165,57 +2191,18 @@ function VisitSheet({
           />
         ) : null}
 
-        <section aria-label="Summary" className="rounded-xl bg-paper px-6 py-6">
-          {v.contact && !account ? (
-            <div className="mb-5 flex min-w-0 items-center gap-3.5">
-              {v.company ? (
-                <CompanyLogo
-                  domain={v.company.domain}
-                  name={v.company.name}
-                  size={40}
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-card text-faint shadow-chip"
-                >
-                  <MapPin size={18} />
-                </span>
-              )}
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[16px] font-semibold tracking-[-0.01em] break-words text-ink">
-                  {v.company?.name ?? "Company not known"}
-                </span>
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
-                  {v.company ? (
-                    <a
-                      href={`https://${v.company.domain}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 rounded-sm [overflow-wrap:anywhere] hover:text-ink focus-visible:shadow-focus"
-                    >
-                      {v.company.domain}
-                      <ArrowUpRight size={12} />
-                    </a>
-                  ) : null}
-                  {placeOf(v) ? (
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin size={12} />
-                      {placeOf(v)}
-                    </span>
-                  ) : null}
-                </span>
-              </div>
-            </div>
-          ) : null}
-          <p className="text-[14.5px] leading-6 break-words text-ink">
-            {storyOf(v)}
-          </p>
-        </section>
-
         <section aria-labelledby="visit-about">
           <SectionTitle id="visit-about">About</SectionTitle>
           <dl className="flex flex-col gap-0.5">
+            <Prop icon={<User size={15} />} label="Status">
+              {v.contact ? (
+                <Badge tone="green" dot>
+                  Filled {v.contact.form}
+                </Badge>
+              ) : (
+                <Badge>Anonymous</Badge>
+              )}
+            </Prop>
             {v.contact ? (
               <Prop icon={<Mail size={15} />} label="Email">
                 <span className="[overflow-wrap:anywhere]">
@@ -2223,12 +2210,77 @@ function VisitSheet({
                 </span>
               </Prop>
             ) : null}
+            <Prop icon={<Building size={15} />} label="Company">
+              {v.company ? (
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                  <CompanyLogo
+                    domain={v.company.domain}
+                    name={v.company.name}
+                    size={18}
+                  />
+                  <span>{v.company.name}</span>
+                  <a
+                    href={`https://${v.company.domain}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-0.5 rounded-sm text-muted [overflow-wrap:anywhere] hover:text-ink focus-visible:shadow-focus"
+                  >
+                    {v.company.domain}
+                    <ArrowUpRight size={12} />
+                  </a>
+                </span>
+              ) : (
+                <span className="text-faint">Not known</span>
+              )}
+            </Prop>
+            <Prop icon={<MapPin size={15} />} label="Location">
+              {v.country ? (
+                [v.city, countryName(v.country)].filter(Boolean).join(", ")
+              ) : (
+                <span className="text-faint">Not known</span>
+              )}
+            </Prop>
+            <Prop icon={<Signpost size={15} />} label="Came from">
+              <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                <SourceIcon v={v} size={14} />
+                <span>{sourceWords(v)}</span>
+                {v.referrer &&
+                sourceWords(v) !== v.referrer.replace(/^www\./, "") ? (
+                  <span className="text-muted [overflow-wrap:anywhere]">
+                    {v.referrer}
+                  </span>
+                ) : null}
+              </span>
+            </Prop>
+            <Prop icon={<Flag size={15} />} label="Landed on">
+              {pageName(firstPage(v))}
+            </Prop>
             <Prop icon={<Globe size={15} />} label="Site">
               {v.site}
             </Prop>
-            <Prop icon={<Clock size={15} />} label="Visited">
+            <Prop icon={<Clock size={15} />} label="First seen">
               {`${dayLabel(v.at, now)}, ${clock(v.at)}`}
             </Prop>
+            <Prop icon={<History size={15} />} label="Last seen">
+              {`${dayLabel(v.last, now)}, ${clock(v.last)}`}
+            </Prop>
+            <Prop icon={<Gauge size={15} />} label="Time on site">
+              {v.active ? (
+                activeTime(v.active)
+              ) : (
+                <span className="text-faint">Under a second</span>
+              )}
+            </Prop>
+            <Prop icon={<Eye size={15} />} label="Pages viewed">
+              {v.pages.length}
+            </Prop>
+            {sittings.length > 1 ? (
+              <Prop icon={<Refresh size={15} />} label="Came back">
+                {sittings.length - 1 === 1
+                  ? "Once"
+                  : `${sittings.length - 1} times`}
+              </Prop>
+            ) : null}
           </dl>
         </section>
 
@@ -2260,7 +2312,7 @@ function VisitSheet({
                     <SourceIcon v={x} size={15} />
                     <span className="flex min-w-0 flex-col gap-1">
                       <span className="text-[13px] break-words text-ink">
-                        {x.contact?.name ?? "Someone"}
+                        {nameOf(x)}
                         <span className="ml-1.5 text-muted">
                           {cameFrom(x) && x.source !== "Direct"
                             ? `from ${cameFrom(x)}`
@@ -2342,17 +2394,17 @@ type Step =
   | { kind: "page"; path: string; at: number; stay: number | null }
   | { kind: "form"; name: string; at: number };
 
-/** The visit in order: each page with the time spent on it, and the form fill where it happened. */
+/**
+ * The visit in order: each page with the time until the next one, and the form fill where it happened. A gap of more
+ * than 30 minutes is a new sitting, marked "Came back 1h 41m later", so a tab left open never reads as reading.
+ */
 function PageTrail({ v }: { v: Visit }) {
-  const steps: Step[] = v.pages.map((p, i) => {
-    const next = v.pages[i + 1];
-    return {
-      kind: "page" as const,
-      path: p.path,
-      at: p.at,
-      stay: next ? Math.max(0, Math.round((next.at - p.at) / 1000)) : null,
-    };
-  });
+  const steps: (Step | { kind: "back"; after: number; at: number })[] = [];
+  for (const sit of sittingsOf(v.pages)) {
+    if (sit.after !== null)
+      steps.push({ kind: "back", after: sit.after, at: sit.pages[0]!.at });
+    for (const p of sit.pages) steps.push({ kind: "page", ...p });
+  }
   if (v.contact) {
     const form: Step = { kind: "form", name: v.contact.form, at: v.contact.at };
     const at = steps.findIndex((x) => x.at > form.at);
@@ -2362,6 +2414,27 @@ function PageTrail({ v }: { v: Visit }) {
     <ol className="relative flex flex-col">
       {steps.map((x, i) => {
         const last = i === steps.length - 1;
+        if (x.kind === "back")
+          return (
+            <li
+              key={`back${x.at}`}
+              className="relative grid grid-cols-[24px_minmax(0,1fr)] items-center gap-x-4 pb-6"
+            >
+              <span
+                aria-hidden="true"
+                className="absolute top-6 bottom-0 left-[11.5px] w-px bg-line"
+              />
+              <span
+                aria-hidden="true"
+                className="relative z-[1] flex size-6 items-center justify-center rounded-full bg-paper-deep text-muted"
+              >
+                <Refresh size={12} />
+              </span>
+              <span className="text-[12.5px] text-muted">
+                Came back {gap(x.after)} later
+              </span>
+            </li>
+          );
         return (
           <li
             key={`${x.kind}${x.at}${i}`}
