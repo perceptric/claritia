@@ -387,6 +387,36 @@ export function pickRepo(
   return byName?.full_name ?? null;
 }
 
+/**
+ * Every repository, the ones that look like the site first: homepage on the domain, then the domain's word as the
+ * whole name or part of it, then the rest in the order given (most recently pushed). `matched` are the ones that look
+ * like it, best first.
+ */
+export function rankRepos(
+  repos: { full_name: string; name: string; homepage?: string | null }[],
+  domain: string,
+): { repos: string[]; matched: string[] } {
+  const d = hostOfUrl(domain);
+  const word = label(d).toLowerCase();
+  const score = (r: (typeof repos)[number]) => {
+    const name = r.name.toLowerCase();
+    const home = r.homepage ? hostOfUrl(r.homepage) : "";
+    if (home && home === d) return 4;
+    if (word.length < 3) return 0;
+    if (name === word || name === d || name === d.replace(/\./g, "-")) return 3;
+    if (name.split(/[^a-z0-9]+/).includes(word)) return 2;
+    if (name.includes(word) || (home && home.includes(word))) return 1;
+    return 0;
+  };
+  const ranked = repos
+    .map((r, i) => ({ r, i, s: score(r) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i);
+  return {
+    repos: ranked.map((x) => x.r.full_name),
+    matched: ranked.filter((x) => x.s > 0).map((x) => x.r.full_name),
+  };
+}
+
 /** The Webflow site served at the domain, from GET /v2/sites (customDomains, or its webflow.io name). */
 export function pickWebflowSite(
   sites: {

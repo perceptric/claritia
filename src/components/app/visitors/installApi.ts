@@ -35,7 +35,7 @@ export type Plan =
       steps: string[];
       file?: { path: string; added: string };
     }
-  | { kind: "pick"; repos: string[] }
+  | { kind: "pick"; repos: string[]; matched: string[] }
   | { kind: "already"; target: string }
   | { kind: "missing"; message: string };
 export type Done = { link: string; label: string; live: boolean };
@@ -97,6 +97,9 @@ export async function plan(
     return {
       kind: "pick",
       repos: (Array.isArray(p.repos) ? p.repos : []).map(text).filter(Boolean),
+      matched: (Array.isArray(p.matched) ? p.matched : [])
+        .map(text)
+        .filter(Boolean),
     };
   if (p.kind === "already") return { kind: "already", target: text(p.target) };
   if (p.kind === "change") {
@@ -162,7 +165,11 @@ export async function feed(
   const r = await send(session, ws, { action: "feed" });
   const sites = (Array.isArray(r.sites) ? r.sites : [])
     .map(rec)
-    .map((s) => ({ domain: text(s.domain), key: text(s.key), seen: s.seen === true }))
+    .map((s) => ({
+      domain: text(s.domain),
+      key: text(s.key),
+      seen: s.seen === true,
+    }))
     .filter((s) => s.domain && /^[0-9a-f]{32}$/.test(s.key));
   return { sites, visits: visitsFrom(r.visits) };
 }
@@ -170,6 +177,7 @@ export async function feed(
 /** The site's key, made the first time it's asked for. */
 export async function siteKey(session: Session, ws: string, site: string) {
   const k = text((await send(session, ws, { action: "site", site })).key);
-  if (!/^[0-9a-f]{32}$/.test(k)) throw new Error("Couldn't make the site's key. Try again.");
+  if (!/^[0-9a-f]{32}$/.test(k))
+    throw new Error("Couldn't make the site's key. Try again.");
   return k;
 }

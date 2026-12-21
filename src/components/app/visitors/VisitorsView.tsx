@@ -96,6 +96,9 @@ import {
   type ViewProps,
 } from "../ui";
 
+/** Repositories listed before a search. */
+const REPOS_SHOWN = 8;
+
 /** How long the tech stack check shows, at least, before the builder appears. */
 const CHECK_MS = 1200;
 
@@ -396,10 +399,13 @@ function Setup({
       (Object.keys(ROUTES) as Route[]).find((k) => k === q.get("connected")) ??
       null;
     const error = q.get("error") ?? "";
-    if (r || error)
-      window.history.replaceState(null, "", window.location.pathname);
     return { route: r, error };
   });
+  // The sign-in's ?connected= leaves the address once read, after the first render (never while rendering).
+  useEffect(() => {
+    if (back.route || back.error)
+      window.history.replaceState(null, "", window.location.pathname);
+  }, [back]);
   const [screen, setScreen] = useState<Screen>(
     saved.tagged
       ? "live"
@@ -472,6 +478,7 @@ function Setup({
   const [err, setErr] = useState(back.error);
   const [plan, setPlan] = useState<installApi.Plan | null>(null);
   const [repo, setRepo] = useState<string | null>(null);
+  const [repoQuery, setRepoQuery] = useState("");
   const [result, setResult] = useState<installApi.Done | null>(null);
   const [done, setDone] = useState(0);
   const [email, setEmail] = useState("");
@@ -959,19 +966,50 @@ function Setup({
                 This GitHub account has no repositories Tia can change.
               </p>
             ) : (
-              shown.repos.slice(0, 8).map((r) => (
-                <Choice
-                  key={r}
-                  on={repo === r}
-                  onPick={() => {
-                    setRepo(r);
-                    loadPlan(route, r);
-                  }}
-                  icon={<NetworkLogo id="github" size={18} />}
-                  title={r}
-                  sub="GitHub"
-                />
-              ))
+              <>
+                {shown.repos.length > REPOS_SHOWN ? (
+                  <label className="mb-1 flex h-10 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input">
+                    <Search size={15} className="shrink-0 text-faint" />
+                    <input
+                      value={repoQuery}
+                      onChange={(e) => setRepoQuery(e.target.value)}
+                      placeholder={`Search ${shown.repos.length} repositories`}
+                      aria-label="Search repositories"
+                      className="min-w-0 flex-1 bg-transparent text-[13.5px] text-ink outline-none placeholder:text-faint"
+                    />
+                  </label>
+                ) : null}
+                {(() => {
+                  const q = repoQuery.trim().toLowerCase();
+                  const list = q
+                    ? shown.repos.filter((r) => r.toLowerCase().includes(q))
+                    : shown.repos.slice(0, REPOS_SHOWN);
+                  if (!list.length)
+                    return (
+                      <p className="py-3 text-center text-[13px] text-muted">
+                        No repository called {repoQuery.trim()}
+                      </p>
+                    );
+                  return list.slice(0, 50).map((r) => (
+                    <Choice
+                      key={r}
+                      on={repo === r}
+                      onPick={() => {
+                        setRepo(r);
+                        loadPlan(route, r);
+                      }}
+                      icon={<NetworkLogo id="github" size={18} />}
+                      title={r}
+                      tag={
+                        shown.matched.includes(r)
+                          ? `Matches ${site}`
+                          : undefined
+                      }
+                      sub="GitHub"
+                    />
+                  ));
+                })()}
+              </>
             )}
           </div>
         ) : shown?.kind === "already" ||
