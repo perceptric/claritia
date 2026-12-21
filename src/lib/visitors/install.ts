@@ -69,12 +69,15 @@ export const ROUTES: Record<
     logo: string;
     via: "Composio" | "Apps";
     short: string;
+    promise: string;
     plan: string[];
     steps: string[];
   }
 > = {
   github: {
     short: "Opens a pull request",
+    promise:
+      "Tia adds the tag in a pull request. Nothing changes until you merge it.",
     label: "GitHub",
     logo: "github",
     via: "Composio",
@@ -92,6 +95,7 @@ export const ROUTES: Record<
   },
   webflow: {
     short: "Adds it and publishes",
+    promise: "Tia adds the tag to your site's head code and publishes it.",
     label: "Webflow",
     logo: "webflow",
     via: "Composio",
@@ -104,6 +108,8 @@ export const ROUTES: Record<
   },
   shopify: {
     short: "Adds it to every store page",
+    promise:
+      "Tia adds the tag to your store's pages. Checkout stays untouched.",
     label: "Shopify",
     logo: "shopify",
     via: "Apps",
@@ -116,6 +122,7 @@ export const ROUTES: Record<
   },
   wordpress: {
     short: "Adds it with a small plugin",
+    promise: "Tia installs a small Claritia plugin that adds the tag.",
     label: "WordPress",
     logo: "wordpress",
     via: "Apps",
@@ -128,6 +135,8 @@ export const ROUTES: Record<
   },
   gtm: {
     short: "Adds it on all pages",
+    promise:
+      "Tia adds the tag on all pages in your container and publishes it.",
     label: "Google Tag Manager",
     logo: "googletagmanager",
     via: "Composio",

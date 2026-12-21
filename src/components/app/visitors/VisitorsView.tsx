@@ -24,6 +24,8 @@ import {
 } from "@/lib/visitors/accounts";
 import {
   ArrowDown,
+  ArrowLeft,
+  ArrowRight,
   ArrowUp,
   ArrowUpRight,
   Building,
@@ -31,13 +33,13 @@ import {
   ChevronRight,
   Clock,
   Code,
-  Copy,
   Cursor,
   ExternalLink,
   Eye,
   FileText,
   Flag,
   FormIcon,
+  Globe,
   Gauge,
   Hourglass,
   ListIcon,
@@ -55,7 +57,8 @@ import {
   User,
   Users,
 } from "../../Icons";
-import { AiMark } from "../Ai";
+import { AiAvatar, AiMark } from "../Ai";
+import { Mark } from "../../Logo";
 import { NetworkLogo } from "../NetworkLogo";
 import { CopyButton } from "../CopyButton";
 import { Drawing } from "../Drawing";
@@ -70,7 +73,6 @@ import {
   Button,
   Checkbox,
   Empty,
-  Input,
   Page,
   Tabs,
   Td,
@@ -225,463 +227,668 @@ export function VisitorsView({ ws, navigate }: ViewProps) {
 
 // The first screen ------------------------------------------------------------------------------------------------
 
-function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
-  const [domain, setDomain] = useState("");
-  const typed = cleanDomain(domain);
-  const step = !saved.site ? 1 : !saved.tagged ? 2 : 3;
+// The first screen: a wizard, one step per screen (docs/visitors-plan.md Part 3b). Your site, then how the tag goes
+// in (Tia adds it, Send to developer, or Copy), then Go live. In the demo the builder is guessed from the domain and
+// every sign-in and change is pretended; nothing moves until a click.
 
-  // Step 3: in the demo, the first visit lands a moment after the tag is in.
-  useEffect(() => {
-    if (step !== 3) return;
-    const t = setTimeout(() => save({ ...saved, live: true }), FIRST_VISIT_MS);
-    return () => clearTimeout(t);
-  }, [step, saved, save]);
-
-  return (
-    <section className="anim-rise mx-auto flex max-w-5xl flex-col items-center gap-8 px-6 py-10">
-      <div className="flex flex-col items-center text-center">
-        <Drawing kind="target" mini="people" size={180} />
-        <h2 className="mt-5 text-[16px] leading-6 font-medium tracking-[-0.01em] text-ink">
-          See who visits your site
-        </h2>
-        <p className="mt-1 max-w-md text-[13px] leading-5 text-muted">
-          Each visit as it happens, with the company behind it. When someone
-          fills in one of your forms, you&apos;ll see their name.
-        </p>
-      </div>
-      <div className="grid w-full items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <ol className="flex flex-col overflow-hidden rounded-xl bg-card shadow-rest">
-          <Step
-            n={1}
-            title="Add your site"
-            state={step > 1 ? "done" : "now"}
-            done={saved.site}
-          >
-            <form
-              className="flex flex-wrap gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (okDomain(typed)) save({ ...saved, site: typed });
-              }}
-            >
-              <Input
-                autoFocus
-                value={domain}
-                onChange={(e) => setDomain(e.target.value)}
-                placeholder="acme.com"
-                aria-label="Site address"
-                className="max-w-xs min-w-0 flex-1"
-              />
-              <Button type="submit" icon={false} disabled={!okDomain(typed)}>
-                Add site
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                icon={false}
-                onClick={() =>
-                  save({ site: "acme.com", tagged: true, live: true })
-                }
-              >
-                Watch the demo
-              </Button>
-            </form>
-          </Step>
-          <Step
-            n={2}
-            title="Add the tag to your site"
-            state={step > 2 ? "done" : step === 2 ? "now" : "next"}
-          >
-            <AddTag
-              key={saved.site}
-              site={saved.site}
-              onTagged={() => save({ ...saved, tagged: true })}
-            />
-          </Step>
-          <Step
-            n={3}
-            title="See your first visitor"
-            state={step === 3 ? "now" : "next"}
-          >
-            <div className="flex flex-wrap items-center gap-3" role="status">
-              <Beacon />
-              <span className="text-[13px] text-text">
-                Waiting for the first visit to {saved.site}
-              </span>
-              <a
-                href={`https://${saved.site}`}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-card px-2.5 text-[12.5px] font-medium text-ink shadow-outline hover:bg-paper"
-              >
-                <ExternalLink size={13} />
-                Open {saved.site}
-              </a>
-            </div>
-          </Step>
-        </ol>
-        <Preview />
-      </div>
-    </section>
-  );
-}
-
-// Step 2: Tia adds the tag through the site's own tool, or the team sends it to their developer or copies it.
-// In the demo the builder is guessed from the domain and every sign-in is skipped; nothing moves until a click.
-
+type Screen =
+  | "site"
+  | "how"
+  | "connect"
+  | "review"
+  | "working"
+  | "developer"
+  | "copy"
+  | "live";
 type Method = "tia" | "developer" | "copy";
-type Run = { route: Route; phase: "review" | "working" | "done"; done: number };
 
-const WORK_STEP_MS = 650;
+const WORK_STEP_MS = 700;
 const okEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
+const PHASE: Record<Screen, 0 | 1 | 2> = {
+  site: 0,
+  how: 1,
+  connect: 1,
+  review: 1,
+  working: 1,
+  developer: 1,
+  copy: 1,
+  live: 2,
+};
 
-function AddTag({ site, onTagged }: { site: string; onTagged: () => void }) {
-  const guess = useMemo(() => demoGuess(site), [site]);
-  const [platform, setPlatform] = useState<Platform>(guess.platform);
-  const routes = routesFor(platform, guess.gtm);
-  const [method, setMethod] = useState<Method>("tia");
-  const [run, setRun] = useState<Run | null>(null);
+function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
+  const [screen, setScreen] = useState<Screen>(
+    saved.tagged ? "live" : saved.site ? "how" : "site",
+  );
+  const [domain, setDomain] = useState(saved.site);
+  const typed = cleanDomain(domain);
+  const site = saved.site || typed;
+  const guess = useMemo(() => demoGuess(site || "acme.com"), [site]);
+  const [platform, setPlatform] = useState<Platform | null>(null);
+  const built = platform ?? guess.platform;
+  const routes = routesFor(built, guess.gtm);
+  const [method, setMethod] = useState<Method | null>(null);
+  const picked: Method = method ?? (routes.length ? "tia" : "developer");
+  const [routePick, setRoutePick] = useState<Route | null>(null);
+  const route: Route | null =
+    routePick && routes.includes(routePick) ? routePick : (routes[0] ?? null);
+  const [done, setDone] = useState(0);
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState("");
   const repo = `${site.split(".")[0]}/website`;
-  const steps = run
+  const steps = route
     ? [
-        ...ROUTES[run.route].steps,
-        ...(run.route === "github" ? [] : [`Found the tag on ${site}`]),
+        ...ROUTES[route].steps,
+        ...(route === "github" ? [] : [`Found the tag on ${site}`]),
       ]
     : [];
+  const finished = screen === "working" && done >= steps.length;
 
   // Tia's steps tick off one by one, only after Add it is clicked.
   useEffect(() => {
-    if (run?.phase !== "working") return;
+    if (screen !== "working" || done >= steps.length) return;
+    const t = setTimeout(() => setDone((d) => d + 1), WORK_STEP_MS);
+    return () => clearTimeout(t);
+  }, [screen, done, steps.length]);
+
+  // Go live: in the demo, the first visit lands a moment after the tag is in.
+  useEffect(() => {
+    if (screen !== "live") return;
     const t = setTimeout(
-      () =>
-        setRun((r) =>
-          !r
-            ? r
-            : r.done + 1 >= steps.length
-              ? { ...r, done: steps.length, phase: "done" }
-              : { ...r, done: r.done + 1 },
-        ),
-      WORK_STEP_MS,
+      () => save({ ...saved, tagged: true, live: true }),
+      FIRST_VISIT_MS,
     );
     return () => clearTimeout(t);
-  }, [run, steps.length]);
+  }, [screen, saved, save]);
 
-  const platformPick = (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-[12.5px] text-muted">Built with</span>
-      <Select<Platform>
-        ariaLabel="Built with"
-        value={platform}
-        onChange={(p) => {
-          setPlatform(p);
-          setRun(null);
-        }}
-        options={(Object.keys(PLATFORMS) as Platform[]).map((p) => ({
-          value: p,
-          label: PLATFORMS[p].label,
-          icon: PLATFORMS[p].logo ? (
-            <NetworkLogo id={PLATFORMS[p].logo} size={16} />
-          ) : (
-            <Code size={14} />
-          ),
-        }))}
-        menuWidth={220}
-        className="h-7 rounded-sm bg-card px-2.5 text-[12.5px] font-medium text-ink shadow-chip"
-      />
-      {guess.gtm ? (
-        <span className="inline-flex h-7 items-center gap-1.5 rounded-sm bg-chip px-2 text-[12.5px] text-body">
-          <NetworkLogo id="googletagmanager" size={14} />
-          {guess.gtm}
-        </span>
-      ) : null}
-    </div>
-  );
+  const goLive = () => {
+    save({ ...saved, tagged: true });
+    setScreen("live");
+  };
 
-  return (
-    <div className="flex flex-col gap-3">
-      {platformPick}
-      <Tabs<Method>
-        inline
-        value={method}
-        onChange={setMethod}
-        tabs={[
-          { value: "tia", label: "Tia adds it", icon: <AiMark size={14} /> },
-          {
-            value: "developer",
-            label: "Send to developer",
-            icon: <Mail size={14} />,
-          },
-          { value: "copy", label: "Copy the tag", icon: <Copy size={14} /> },
-        ]}
-      />
-      {method === "tia" ? (
-        routes.length === 0 ? (
-          <div className="flex flex-wrap items-center gap-2 text-[13px] text-body">
-            <span>
-              Tia can&apos;t reach {PLATFORMS[platform].label} sites yet.
-            </span>
+  let body: React.ReactNode;
+  if (screen === "site")
+    body = (
+      <WizardScreen
+        art={<Drawing kind="target" mini="people" size={150} />}
+        title="Which site should we watch?"
+        sub="See each visit as it happens, with the company behind it."
+        foot={
+          <>
             <Button
               variant="ghost"
-              size="sm"
-              onClick={() => setMethod("developer")}
+              icon={<Play size={14} />}
+              onClick={() =>
+                save({ site: "acme.com", tagged: true, live: true })
+              }
             >
-              Send to developer
+              Watch the demo
             </Button>
+            <Button
+              type="submit"
+              form="visitors-site"
+              icon={<ArrowRight size={14} />}
+              disabled={!okDomain(typed)}
+            >
+              Continue
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="visitors-site"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!okDomain(typed)) return;
+            save({ ...saved, site: typed });
+            setPlatform(null);
+            setMethod(null);
+            setScreen("how");
+          }}
+          className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
+        >
+          <Globe size={16} className="shrink-0 text-faint" />
+          <input
+            autoFocus
+            value={domain}
+            onChange={(e) => setDomain(e.target.value)}
+            placeholder="acme.com"
+            aria-label="Site address"
+            className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
+          />
+        </form>
+      </WizardScreen>
+    );
+  else if (screen === "how")
+    body = (
+      <WizardScreen
+        title="How should the tag go in?"
+        sub={
+          <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5">
+            <span>{site} is built with</span>
+            <Select<Platform>
+              ariaLabel="Built with"
+              value={built}
+              onChange={(p) => {
+                setPlatform(p);
+                setMethod(null);
+                setRoutePick(null);
+              }}
+              options={(Object.keys(PLATFORMS) as Platform[]).map((p) => ({
+                value: p,
+                label: PLATFORMS[p].label,
+                icon: <BuilderLogo p={p} size={16} />,
+              }))}
+              menuWidth={220}
+              className="h-7 rounded-sm bg-card px-2.5 text-[13px] font-medium text-ink shadow-chip"
+            />
+          </span>
+        }
+        back={() => setScreen("site")}
+        foot={
+          <Button
+            icon={<ArrowRight size={14} />}
+            onClick={() =>
+              setScreen(
+                picked === "tia"
+                  ? "connect"
+                  : picked === "developer"
+                    ? "developer"
+                    : "copy",
+              )
+            }
+          >
+            Continue
+          </Button>
+        }
+      >
+        <div
+          role="radiogroup"
+          aria-label="How"
+          className="flex flex-col gap-2.5"
+        >
+          <Choice
+            on={picked === "tia"}
+            disabled={!route}
+            onPick={() => setMethod("tia")}
+            icon={<AiMark size={18} />}
+            title="Tia adds it"
+            tag={route ? "Fastest" : undefined}
+            sub={
+              route
+                ? `Through ${ROUTES[route].label}. You see the change first.`
+                : `Not for ${PLATFORMS[built].label} sites yet.`
+            }
+            end={
+              route ? <NetworkLogo id={ROUTES[route].logo} size={22} /> : null
+            }
+          />
+          <Choice
+            on={picked === "developer"}
+            onPick={() => setMethod("developer")}
+            icon={<Mail size={18} />}
+            title="Send it to your developer"
+            sub="An email with the tag and where it goes."
+          />
+          <Choice
+            on={picked === "copy"}
+            onPick={() => setMethod("copy")}
+            icon={<Code size={18} />}
+            title="Add it yourself"
+            sub="Copy one line into your site's head."
+          />
+        </div>
+      </WizardScreen>
+    );
+  else if (screen === "connect" && route)
+    body = (
+      <WizardScreen
+        art={
+          <span className="flex items-center gap-3">
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-card shadow-rest">
+              <Mark size={30} />
+            </span>
+            <span className="flex items-center gap-1" aria-hidden="true">
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="size-1 rounded-full bg-line-strong" />
+              ))}
+            </span>
+            <span className="flex size-14 items-center justify-center rounded-2xl bg-card shadow-rest">
+              <NetworkLogo id={ROUTES[route].logo} size={30} />
+            </span>
+          </span>
+        }
+        title={`Connect ${ROUTES[route].label}`}
+        sub={ROUTES[route].promise}
+        back={() => setScreen("how")}
+        foot={
+          <Button
+            icon={<NetworkLogo id={ROUTES[route].logo} size={16} />}
+            onClick={() => setScreen("review")}
+          >
+            Connect {ROUTES[route].label}
+          </Button>
+        }
+      >
+        {routes.length > 1 ? (
+          <div className="flex justify-center">
+            {routes
+              .filter((r) => r !== route)
+              .map((r) => (
+                <Button
+                  key={r}
+                  size="sm"
+                  variant="plain"
+                  icon={<NetworkLogo id={ROUTES[r].logo} size={14} />}
+                  onClick={() => setRoutePick(r)}
+                >
+                  Use {ROUTES[r].label} instead
+                </Button>
+              ))}
           </div>
-        ) : (
-          <ul className="flex flex-col divide-y divide-line-light overflow-hidden rounded-lg shadow-outline">
-            {routes.map((r, i) => {
-              const mine = run?.route === r ? run : null;
-              return (
-                <li key={r} className="flex flex-col gap-3 px-3.5 py-3">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <NetworkLogo id={ROUTES[r].logo} size={24} />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-[13px] font-medium text-ink">
-                        {ROUTES[r].label}
-                      </span>
-                      <span className="text-[12px] text-muted">
-                        {ROUTES[r].short}
-                      </span>
-                    </span>
-                    {mine ? (
-                      mine.phase === "done" ? (
-                        <Badge tone="green">Done</Badge>
-                      ) : (
-                        <Badge>Connected</Badge>
-                      )
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant={i === 0 && !run ? "primary" : "ghost"}
-                        disabled={run?.phase === "working"}
-                        onClick={() =>
-                          setRun({ route: r, phase: "review", done: 0 })
-                        }
-                      >
-                        Connect
-                      </Button>
-                    )}
-                  </div>
-                  {mine?.phase === "review" ? (
-                    <TiaPlan
-                      route={r}
-                      site={site}
-                      repo={repo}
-                      onGo={() => setRun({ ...mine, phase: "working" })}
-                      onCancel={() => setRun(null)}
-                    />
-                  ) : null}
-                  {mine && mine.phase !== "review" ? (
-                    <ol
-                      className="flex flex-col gap-1.5 pl-9"
-                      aria-live="polite"
-                    >
-                      {steps.map((label, n) => (
-                        <li
-                          key={label}
-                          className={`flex items-center gap-2 text-[12.5px] ${n < mine.done ? "text-text" : n === mine.done ? "text-muted" : "text-faint"}`}
-                        >
-                          {n < mine.done ? (
-                            <Check size={13} className="anim-pop text-ink" />
-                          ) : n === mine.done && mine.phase === "working" ? (
-                            <AiMark size={13} working />
-                          ) : (
-                            <span className="size-[13px] rounded-full shadow-outline" />
-                          )}
-                          {label}
-                        </li>
-                      ))}
-                    </ol>
-                  ) : null}
-                  {mine?.phase === "done" ? (
-                    <div className="flex flex-wrap items-center gap-2 pl-9">
-                      {r === "github" ? (
-                        <>
-                          <Badge>{repo}#42</Badge>
-                          <Button
-                            size="sm"
-                            icon={<Check size={13} />}
-                            onClick={onTagged}
-                          >
-                            I&apos;ve merged it
-                          </Button>
-                        </>
-                      ) : (
-                        <Button
-                          size="sm"
-                          icon={<ArrowUpRight size={13} />}
-                          onClick={onTagged}
-                        >
-                          Next
-                        </Button>
-                      )}
-                    </div>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        )
-      ) : method === "developer" ? (
-        <div className="flex flex-col gap-3">
+        ) : null}
+      </WizardScreen>
+    );
+  else if (screen === "review" && route)
+    body = (
+      <WizardScreen
+        art={<AiAvatar size={48} />}
+        title="Here's what Tia will change"
+        sub={route === "github" ? repo : site}
+        back={() => setScreen("connect")}
+        foot={
+          <Button
+            icon={<AiMark size={14} />}
+            onClick={() => {
+              setDone(0);
+              setScreen("working");
+            }}
+          >
+            Add it
+          </Button>
+        }
+      >
+        <div className="overflow-hidden rounded-xl bg-card shadow-rest">
+          <ol className="flex flex-col">
+            {ROUTES[route].plan.map((p, n) => (
+              <li
+                key={p}
+                className="flex items-center gap-3 border-b border-line-light px-4 py-3 last:border-b-0"
+              >
+                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-chip text-[11.5px] font-medium text-body">
+                  {n + 1}
+                </span>
+                <span className="text-[13.5px] text-text">{p}</span>
+              </li>
+            ))}
+          </ol>
+          {route === "github" ? (
+            <div className="border-t border-line-light bg-paper">
+              <div className="flex items-center gap-2 px-4 pt-3 text-[12px] text-muted">
+                <FileText size={13} />
+                app/layout.tsx
+                <span className="ml-auto text-[12px] text-faint">+1</span>
+              </div>
+              <pre className="px-4 pt-2 pb-3 font-sans text-[12.5px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <span className="text-faint">{"<head>\n"}</span>
+                <span className="block rounded-sm bg-chip px-1.5 text-ink">
+                  {`+ ${tagFor(site)}`}
+                </span>
+                <span className="text-faint">{"</head>"}</span>
+              </pre>
+            </div>
+          ) : null}
+        </div>
+      </WizardScreen>
+    );
+  else if (screen === "working" && route)
+    body = (
+      <WizardScreen
+        art={
+          finished ? (
+            <span className="anim-pop flex size-12 items-center justify-center rounded-full bg-ink text-on-brand">
+              <Check size={22} />
+            </span>
+          ) : (
+            <AiAvatar size={48} working />
+          )
+        }
+        title={
+          finished
+            ? route === "github"
+              ? "Your pull request is ready"
+              : "The tag is on your site"
+            : "Tia is adding the tag"
+        }
+        sub={
+          finished && route === "github"
+            ? `${repo}#42. Merge it and your site goes live.`
+            : finished
+              ? `Found on ${site}.`
+              : "This takes a few seconds."
+        }
+        foot={
+          finished ? (
+            <Button
+              icon={
+                route === "github" ? (
+                  <Check size={14} />
+                ) : (
+                  <ArrowRight size={14} />
+                )
+              }
+              onClick={goLive}
+            >
+              {route === "github" ? "I've merged it" : "Continue"}
+            </Button>
+          ) : null
+        }
+      >
+        <ol
+          className="overflow-hidden rounded-xl bg-card shadow-rest"
+          aria-live="polite"
+        >
+          {steps.map((label, n) => (
+            <li
+              key={label}
+              className={`flex items-center gap-3 border-b border-line-light px-4 py-3 text-[13.5px] last:border-b-0 ${n < done ? "text-text" : n === done ? "text-ink" : "text-faint"}`}
+            >
+              <span className="flex size-5 shrink-0 items-center justify-center">
+                {n < done ? (
+                  <span className="anim-pop flex size-5 items-center justify-center rounded-full bg-ink text-on-brand">
+                    <Check size={12} />
+                  </span>
+                ) : n === done ? (
+                  <AiMark size={16} working />
+                ) : (
+                  <span className="size-4 rounded-full shadow-outline" />
+                )}
+              </span>
+              {label}
+            </li>
+          ))}
+        </ol>
+      </WizardScreen>
+    );
+  else if (screen === "developer")
+    body = (
+      <WizardScreen
+        art={
+          <WizardIcon>
+            <Mail size={22} />
+          </WizardIcon>
+        }
+        title={sentTo ? "Sent" : "Send it to your developer"}
+        sub={
+          sentTo
+            ? `${sentTo} has the tag and where it goes on ${PLATFORMS[built].label}.`
+            : `They get the tag and where it goes on ${PLATFORMS[built].label}.`
+        }
+        back={() => setScreen("how")}
+        foot={
+          sentTo ? (
+            <Button icon={<ArrowRight size={14} />} onClick={goLive}>
+              Continue
+            </Button>
+          ) : (
+            <Button
+              type="submit"
+              form="visitors-dev"
+              disabled={!okEmail(email)}
+            >
+              Send
+            </Button>
+          )
+        }
+      >
+        {sentTo ? null : (
           <form
-            className="flex flex-wrap gap-2"
+            id="visitors-dev"
             onSubmit={(e) => {
               e.preventDefault();
               if (okEmail(email)) setSentTo(email.trim());
             }}
+            className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
           >
-            <Input
+            <User size={16} className="shrink-0 text-faint" />
+            <input
+              autoFocus
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="dev@acme.com"
               aria-label="Developer's email"
-              className="max-w-xs min-w-0 flex-1"
+              className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
             />
-            <Button type="submit" disabled={!okEmail(email)}>
-              Send
-            </Button>
           </form>
-          {sentTo ? (
-            <div className="anim-rise-sm flex flex-wrap items-center gap-2 text-[13px] text-text">
-              <Check size={14} className="text-ink" />
-              Sent to {sentTo}
-              <Button
-                variant="ghost"
-                size="sm"
-                icon={<Check size={13} />}
-                onClick={onTagged}
-              >
-                It&apos;s added
-              </Button>
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <div className="flex flex-col gap-3">
-          <span className="text-[12.5px] text-muted">
-            {PLATFORMS[platform].where}
-          </span>
-          <div className="flex min-w-0 items-start gap-2">
-            <pre className="min-w-0 flex-1 rounded-lg bg-paper px-3 py-2 font-sans whitespace-pre-wrap break-all text-[12.5px] leading-5 text-text shadow-input">
-              {tagFor(site)}
-            </pre>
-            <CopyButton text={tagFor(site)} label="Copy tag" />
+        )}
+      </WizardScreen>
+    );
+  else if (screen === "copy")
+    body = (
+      <WizardScreen
+        art={
+          <WizardIcon>
+            <BuilderLogo p={built} size={26} />
+          </WizardIcon>
+        }
+        title="Add the tag to your site"
+        sub={PLATFORMS[built].where}
+        back={() => setScreen("how")}
+        foot={
+          <Button icon={<Check size={14} />} onClick={goLive}>
+            I&apos;ve added it
+          </Button>
+        }
+      >
+        <div className="overflow-hidden rounded-xl bg-card shadow-rest">
+          <div className="flex items-center gap-2 border-b border-line-light px-4 py-2">
+            <Code size={13} className="text-faint" />
+            <span className="text-[12px] text-muted">Tag</span>
+            <span className="ml-auto">
+              <CopyButton text={tagFor(site)} label="Copy" />
+            </span>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Button icon={<Check size={14} />} onClick={onTagged}>
-              I&apos;ve added it
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** What Tia will change, shown before she changes it (the Confirm card's rule: nothing goes live unseen). */
-function TiaPlan({
-  route,
-  site,
-  repo,
-  onGo,
-  onCancel,
-}: {
-  route: Route;
-  site: string;
-  repo: string;
-  onGo: () => void;
-  onCancel: () => void;
-}) {
-  return (
-    <div className="anim-rise-sm flex flex-col gap-3 pl-9">
-      <div className="flex items-center gap-2 text-[12.5px] font-medium text-ink">
-        <AiMark size={14} />
-        Tia will
-      </div>
-      <ol className="flex flex-col gap-1.5">
-        {ROUTES[route].plan.map((p, n) => (
-          <li
-            key={p}
-            className="flex items-baseline gap-2 text-[13px] text-text"
-          >
-            <span className="w-3 shrink-0 text-[12px] text-faint">{n + 1}</span>
-            {p}
-          </li>
-        ))}
-      </ol>
-      {route === "github" ? (
-        <div className="overflow-hidden rounded-lg shadow-outline">
-          <div className="flex items-center gap-2 border-b border-line-light bg-paper px-3 py-1.5 text-[12px] text-muted">
-            <FileText size={13} />
-            {repo} · app/layout.tsx
-          </div>
-          <pre className="px-3 py-2 font-sans whitespace-pre-wrap break-all text-[12.5px] leading-5 text-text">
-            <span className="text-faint">{"  <head>\n"}</span>
-            <span className="text-ink">{`+   ${tagFor(site)}\n`}</span>
-            <span className="text-faint">{"  </head>"}</span>
+          <pre className="px-4 py-3 font-sans text-[13px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere] text-ink">
+            {tagFor(site)}
           </pre>
         </div>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" icon={<AiMark size={13} />} onClick={onGo}>
-          Add it
-        </Button>
-        <Button size="sm" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
+      </WizardScreen>
+    );
+  else
+    body = (
+      <WizardScreen
+        art={
+          <span className="flex size-14 items-center justify-center rounded-full bg-card shadow-rest">
+            <span className="scale-150">
+              <Beacon />
+            </span>
+          </span>
+        }
+        title="Waiting for your first visit"
+        sub={`Open ${site} and you'll be the first.`}
+        foot={
+          <a
+            href={`https://${site}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-paper"
+          >
+            <ExternalLink size={14} />
+            Open {site}
+          </a>
+        }
+      />
+    );
+
+  return (
+    <section className="flex flex-col items-center px-6 pt-8 pb-16">
+      <Stepper at={PHASE[screen]} />
+      <div key={screen} className="anim-rise-sm mt-12 w-full max-w-[480px]">
+        {body}
       </div>
+    </section>
+  );
+}
+
+const PHASES = ["Your site", "Install", "Go live"];
+
+function Stepper({ at }: { at: 0 | 1 | 2 }) {
+  return (
+    <ol
+      className="flex flex-wrap items-center justify-center gap-2"
+      aria-label="Steps"
+    >
+      {PHASES.map((label, i) => (
+        <li
+          key={label}
+          className="flex items-center gap-2"
+          aria-current={i === at ? "step" : undefined}
+        >
+          {i > 0 ? (
+            <span
+              className={`h-px w-8 transition-colors duration-[var(--duration-calm)] ${i <= at ? "bg-ink" : "bg-line-strong"}`}
+              aria-hidden="true"
+            />
+          ) : null}
+          <span
+            className={`flex size-5 items-center justify-center rounded-full text-[11px] font-medium transition-colors duration-[var(--duration-calm)] ${
+              i < at
+                ? "bg-ink text-on-brand"
+                : i === at
+                  ? "bg-card text-ink shadow-[0_0_0_1.5px_var(--color-ink)]"
+                  : "bg-chip text-faint"
+            }`}
+          >
+            {i < at ? <Check size={11} /> : i + 1}
+          </span>
+          <span
+            className={`text-[12.5px] ${i === at ? "font-medium text-ink" : i < at ? "text-body" : "text-faint"}`}
+          >
+            {label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** One step: art, a title and one line, what to do, then Back and the next step. */
+function WizardScreen({
+  art,
+  title,
+  sub,
+  back,
+  foot,
+  children,
+}: {
+  art?: React.ReactNode;
+  title: string;
+  sub?: React.ReactNode;
+  back?: () => void;
+  foot?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col">
+      <div className="flex flex-col items-center text-center">
+        {art ? <div className="mb-5">{art}</div> : null}
+        <h2 className="text-[20px] leading-7 font-semibold tracking-[-0.02em] text-ink">
+          {title}
+        </h2>
+        {sub ? (
+          <div className="mt-1.5 max-w-sm text-[13.5px] leading-5 text-muted">
+            {sub}
+          </div>
+        ) : null}
+      </div>
+      {children ? <div className="mt-7">{children}</div> : null}
+      {back || foot ? (
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
+          {back ? (
+            <Button
+              variant="plain"
+              icon={<ArrowLeft size={14} />}
+              onClick={back}
+            >
+              Back
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {foot}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function Step({
-  n,
+function WizardIcon({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="flex size-14 items-center justify-center rounded-2xl bg-card text-ink shadow-rest">
+      {children}
+    </span>
+  );
+}
+
+function BuilderLogo({ p, size }: { p: Platform; size: number }) {
+  return PLATFORMS[p].logo ? (
+    <NetworkLogo id={PLATFORMS[p].logo} size={size} />
+  ) : (
+    <Code size={Math.round(size * 0.8)} />
+  );
+}
+
+/** A choice card: picked has the black ring, like a picked tab. */
+function Choice({
+  on,
+  disabled = false,
+  onPick,
+  icon,
   title,
-  state,
-  done,
-  children,
+  tag,
+  sub,
+  end,
 }: {
-  n: number;
+  on: boolean;
+  disabled?: boolean;
+  onPick: () => void;
+  icon: React.ReactNode;
   title: string;
-  state: "done" | "now" | "next";
-  done?: string;
-  children: React.ReactNode;
+  tag?: string;
+  sub: string;
+  end?: React.ReactNode;
 }) {
   return (
-    <li
-      className="flex gap-3.5 border-b border-line-light px-5 py-4 last:border-b-0"
-      aria-current={state === "now" ? "step" : undefined}
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      disabled={disabled}
+      onClick={onPick}
+      className={`flex w-full items-center gap-3.5 rounded-xl bg-card px-4 py-3.5 text-left transition-shadow duration-[var(--duration-quick)] disabled:cursor-not-allowed disabled:opacity-55 ${on ? "shadow-focus" : "shadow-rest hover:shadow-hover"}`}
     >
       <span
-        className={`mt-px flex size-6 shrink-0 items-center justify-center rounded-full text-[12px] font-medium transition-colors duration-[var(--duration-calm)] ${
-          state === "done"
-            ? "anim-pop bg-brand text-on-brand"
-            : state === "now"
-              ? "bg-card text-ink shadow-outline"
-              : "bg-chip text-muted"
-        }`}
+        className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-ink text-on-brand" : "bg-chip text-body"}`}
       >
-        {state === "done" ? <Check size={13} /> : n}
+        {icon}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="flex min-h-6 flex-wrap items-center gap-2">
-          <h3
-            className={`text-[13.5px] font-medium ${state === "next" ? "text-muted" : "text-ink"}`}
-          >
-            {title}
-          </h3>
-          {state === "done" && done ? <Badge>{done}</Badge> : null}
-        </div>
-        {state === "now" ? (
-          <div className="anim-rise-sm">{children}</div>
-        ) : null}
-      </div>
-    </li>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-[13.5px] font-medium text-ink">{title}</span>
+          {tag ? <Badge>{tag}</Badge> : null}
+        </span>
+        <span className="text-[12.5px] text-muted">{sub}</span>
+      </span>
+      {end}
+      <span
+        className={`flex size-[18px] shrink-0 items-center justify-center rounded-full ${on ? "bg-ink" : "shadow-outline"}`}
+        aria-hidden="true"
+      >
+        {on ? <span className="size-1.5 rounded-full bg-card" /> : null}
+      </span>
+    </button>
   );
 }
 
@@ -699,53 +906,6 @@ function Beacon({ live = true }: { live?: boolean }) {
         className={`relative size-2 rounded-full ${live ? "bg-signal" : "bg-faint"}`}
       />
     </span>
-  );
-}
-
-/** Beside the steps: a still sample of the feed. Nothing moves until someone clicks. */
-function Preview() {
-  const [visits] = useState(() => demoStart(Date.now(), 5));
-  return (
-    <div
-      className="overflow-hidden rounded-xl bg-card shadow-rest"
-      aria-hidden="true"
-    >
-      <div className="flex items-center gap-2 border-b border-line-light px-4 py-2.5">
-        <span className="text-[12.5px] font-medium text-ink">
-          Sample visits
-        </span>
-        <span className="ml-auto text-[12px] text-muted">Preview</span>
-      </div>
-      <ul className="flex flex-col">
-        {visits.map((v) => (
-          <li
-            key={`${v.id}-${v.contact ? 1 : 0}`}
-            className="flex items-center gap-3 border-b border-line-light px-4 py-2.5 last:border-b-0"
-          >
-            <VisitorMark v={v} size={26} />
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span
-                className={`text-[13px] font-medium ${v.company ? "text-ink" : "text-muted"}`}
-              >
-                {nameOf(v)}
-              </span>
-              <span className="truncate text-[12px] text-muted">
-                {v.contact
-                  ? `${v.contact.title}, ${v.company!.name}`
-                  : `${v.city}, ${v.country}`}
-              </span>
-            </span>
-            {v.contact ? (
-              <FormTag />
-            ) : (
-              <span className="text-[12px] text-muted">
-                {pageName(v.pages.at(-1)!.path)}
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 
