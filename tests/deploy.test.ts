@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { appliedMigration, newestMigration } from "../src/lib/deployInfo.ts";
 
 // The deploy (.github/workflows/build-images.yml, deploy/deploy.sh, Dockerfile, /api/version) must ship every image
 // it builds and prove the new commit is live.
@@ -13,32 +14,46 @@ const dockerfile = read("../Dockerfile");
 const script = new URL("../deploy/deploy.sh", import.meta.url).pathname;
 const scriptText = read("../deploy/deploy.sh");
 
-test("/api/version answers the commit the image was built from", async () => {
+test("/api/version answers the commit the image was built from, and which migration the code and the database are on", async () => {
   const { GET } = await import("../src/app/api/version/route.ts");
-  const keep = { id: process.env.AWS_ACCESS_KEY_ID, secret: process.env.AWS_SECRET_ACCESS_KEY, domains: process.env.EMAIL_SES_DOMAINS };
-  delete process.env.AWS_ACCESS_KEY_ID;
-  delete process.env.AWS_SECRET_ACCESS_KEY;
-  delete process.env.EMAIL_SES_DOMAINS;
+  const names = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "EMAIL_SES_DOMAINS", "SUPABASE_URL", "SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY"] as const;
+  const keep = Object.fromEntries(names.map((k) => [k, process.env[k]]));
+  for (const k of names) delete process.env[k];
+  // The newest file in supabase/migrations, which the image carries beside the app; no database key here, so applied is unknown.
+  const migrations = { shipped: newestMigration(readdirSync(new URL("../supabase/migrations", import.meta.url))), applied: null };
+  assert.match(migrations.shipped ?? "", /^\d+_[a-z0-9_]+\.sql$/);
   try {
     process.env.GIT_COMMIT = "a".repeat(40);
-    const res = GET();
-    assert.deepEqual(await res.json(), { commit: "a".repeat(40), ses: { keys: false, own: false } });
+    const res = await GET();
+    assert.deepEqual(await res.json(), { commit: "a".repeat(40), ses: { keys: false, own: false }, migrations });
     assert.equal(res.headers.get("Cache-Control"), "no-store");
     delete process.env.GIT_COMMIT;
-    assert.deepEqual(await GET().json(), { commit: null, ses: { keys: false, own: false } });
+    assert.deepEqual(await (await GET()).json(), { commit: null, ses: { keys: false, own: false }, migrations });
     // SES as yes or no only: never a key.
     process.env.AWS_ACCESS_KEY_ID = "AKIDSECRETLOOKING";
     process.env.AWS_SECRET_ACCESS_KEY = "s3cr3t";
-    const on = await GET().text();
-    assert.equal(on, JSON.stringify({ commit: null, ses: { keys: true, own: true } }));
+    const on = await (await GET()).text();
+    assert.equal(on, JSON.stringify({ commit: null, ses: { keys: true, own: true }, migrations }));
     process.env.EMAIL_SES_DOMAINS = "off";
-    assert.deepEqual((await GET().json()).ses, { keys: true, own: false });
+    assert.deepEqual((await (await GET()).json()).ses, { keys: true, own: false });
   } finally {
-    for (const [k, v] of [["AWS_ACCESS_KEY_ID", keep.id], ["AWS_SECRET_ACCESS_KEY", keep.secret], ["EMAIL_SES_DOMAINS", keep.domains]] as const) {
-      if (v === undefined) delete process.env[k];
-      else process.env[k] = v;
+    for (const k of names) {
+      if (keep[k] === undefined) delete process.env[k];
+      else process.env[k] = keep[k];
     }
   }
+});
+
+test("the newest migration goes by its number, and the database's answer counts only when it's a migration name", async () => {
+  assert.equal(newestMigration(["9_a.sql", "230_b.sql", "100_c.sql", "README.md", "231_bad name.sql"]), "230_b.sql");
+  assert.equal(newestMigration([]), null);
+  const answer = (data: unknown, error: unknown = null) => async () => ({ data, error });
+  assert.equal(await appliedMigration(answer("229_tia_chats.sql")), "229_tia_chats.sql");
+  assert.equal(await appliedMigration(answer(null, { code: "PGRST202" })), null, "before 230 runs");
+  assert.equal(await appliedMigration(answer("<script>")), null);
+  assert.equal(await appliedMigration(async () => Promise.reject(new Error("down"))), null);
+  assert.equal(await appliedMigration(() => new Promise(() => {}), 20), null, "a database that doesn't answer");
+  assert.equal(await appliedMigration(null), null);
 });
 
 test("every image is built with its commit, and the deploy waits for /api/version to show it", () => {
@@ -48,6 +63,15 @@ test("every image is built with its commit, and the deploy waits for /api/versio
   assert.match(workflow, /\/api\/version/);
   assert.match(workflow, /deploy\.sh "\$GITHUB_SHA"/);
   assert.doesNotMatch(workflow, /hostinger/i);
+});
+
+test("the deploy fails when the database is behind the code: /api/version's two migrations must match", () => {
+  const check = workflow.slice(workflow.indexOf("- name: Check the database has every migration"));
+  assert.ok(workflow.indexOf("- name: Wait for the new version to answer") < workflow.indexOf("- name: Check the database has every migration"));
+  assert.match(check, /\.migrations\.shipped/);
+  assert.match(check, /\.migrations\.applied/);
+  assert.match(check, /\[ "\$shipped" = "\$applied" \]/);
+  assert.match(check, /exit 1/);
 });
 
 test("deploy.sh deploys every image the workflow builds", () => {
@@ -153,9 +177,12 @@ test("the app's image carries the migrations deploy.sh runs", () => {
 test("deploy.sh runs new migrations in order, each with its ledger row in one transaction, before the apps restart", () => {
   const { status, stdout, stderr, calls } = runDeploy(RUNNING, undefined, { dbs: [CLARITIA_DB, OTHER_DB], files: FILES });
   assert.equal(status, 0, stderr);
-  // Only Claritia's database, as postgres, in one transaction per file.
+  // Only Claritia's database, in one transaction per file: as supabase_admin with the container's own password (it
+  // owns the tables made in Studio), else as postgres.
   assert.doesNotMatch(calls, /dbid2/);
-  assert.match(calls, /exec -i -u postgres -e PGOPTIONS=--client-min-messages=warning dbid1 psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres -1/);
+  assert.match(calls, /exec -i -u postgres -e PGOPTIONS=--client-min-messages=warning dbid1 sh -c .* sh -1/s);
+  assert.match(scriptText, /PGPASSWORD=\$POSTGRES_PASSWORD exec psql -X -q -v ON_ERROR_STOP=1 -h 127\.0\.0\.1 -U supabase_admin -d postgres "\$@"/);
+  assert.match(scriptText, /exec psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres "\$@"' sh "\$@"/);
   // Files run by hand before this are recorded, never run.
   assert.match(calls, /insert into claritia_ops\.migrations \(name\) values \('226_old\.sql'\) on conflict do nothing;/);
   assert.doesNotMatch(calls, /select 226;/);
