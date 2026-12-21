@@ -6,7 +6,7 @@ import { isUuid } from "./uuid.ts";
 // The app opens on Emails › Workflows. Old addresses keep working: they forward to their new page, and the removed
 // CRM, Enrichment, Scoring and Scheduling open Workflows. Visitors is back as a demo at /visitors (docs/visitors-plan.md).
 
-export type Route = "chat" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "blog" | "ads" | "visitors" | "apps" | "settings";
+export type Route = "chat" | "skills" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "blog" | "ads" | "visitors" | "apps" | "settings";
 
 /** "top": Chat, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
 export type GroupKey = "top" | "main" | "settings";
@@ -41,6 +41,8 @@ const pageItem = (section: NavSection, route: Route, page: string, label: string
  */
 export const NAV: NavItem[] = [
   item("top", "chat", "Chat"),
+  // Tia's skills (docs/tia-skills-plan.md Part 5): each a page at /skills/<slug>.
+  item("top", "skills", "Skills"),
   // Campaigns that Tia plans with everything on one calendar (docs/tia-campaigns-plan.md); one-off emails are Email › Emails.
   item("main", "campaigns", "Campaigns"),
   // Social (docs/social-plan.md): posts in Capybaroar through its partner API, run from here.
@@ -304,7 +306,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
 export type Hue = "lilac" | "pink" | "sky" | "teal" | "amber" | "indigo" | "sage" | "rose" | "orange" | "cyan" | "gray";
 
 /** Each part of the app's hue: Chat is Tia's lilac, each Marketing item its own, Apps and Settings gray. */
-const HUES: Record<string, Hue> = { chat: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", pages: "orange", blog: "orange", ads: "cyan", visitors: "rose" };
+const HUES: Record<string, Hue> = { chat: "lilac", skills: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", pages: "orange", blog: "orange", ads: "cyan", visitors: "rose" };
 
 /** A sidebar item's hue: its section's, else its own key's, else its route's. */
 export const hueOf = (n: Pick<NavItem, "key" | "route" | "section">): Hue => HUES[n.section ?? ""] ?? HUES[n.key] ?? HUES[n.route] ?? "gray";

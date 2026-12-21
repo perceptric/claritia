@@ -49,7 +49,7 @@ import { AlertBell } from "./AlertBell";
 import { GetStarted } from "./GetStarted";
 import { PageLookProvider } from "./Hue";
 import { dockHere } from "@/lib/agent/chats";
-import { AgentBar, ASK_TIA_EVENT } from "./AgentBar";
+import { AgentBar, ASK_TIA_EVENT, startChat } from "./AgentBar";
 import { readSetup, Welcome } from "./Welcome";
 import { setupStep, type SetupStep } from "@/lib/setup";
 import { isMissingFn } from "@/lib/forms/newer";
@@ -59,6 +59,7 @@ import { isUuid } from "@/lib/uuid";
 // Each section loads its own code when first opened (or when its sidebar item is hovered), so the app starts small.
 const LOADERS = {
   chat: () => import("./ChatView").then((m) => m.ChatView),
+  skills: () => import("./skills/SkillsView").then((m) => m.SkillsView),
   campaigns: () =>
     import("./campaigns/CampaignsView").then((m) => m.CampaignsView),
   social: () => import("./social/SocialView").then((m) => m.SocialView),
@@ -80,6 +81,7 @@ type ViewRoute = keyof typeof LOADERS;
 const loading = () => <Loading />;
 const VIEWS: Record<ViewRoute, React.ComponentType<ViewProps>> = {
   chat: dynamic(LOADERS.chat, { ssr: false, loading }),
+  skills: dynamic(LOADERS.skills, { ssr: false, loading }),
   campaigns: dynamic(LOADERS.campaigns, { ssr: false, loading }),
   social: dynamic(LOADERS.social, { ssr: false, loading }),
   pages: dynamic(LOADERS.pages, { ssr: false, loading }),
@@ -135,6 +137,9 @@ const readLoc = (): Loc => {
   if (r.route === "campaigns")
     return { route: r.route, id: campaignsPage(r.id).id };
   if (r.route === "social") return { route: r.route, id: socialPage(r.id).id };
+  // A skill's page: /skills/<slug>.
+  if (r.route === "skills")
+    return { route: r.route, id: /^[a-z0-9-]{2,64}$/.test(a) ? a : "" };
   return { route: r.route, id: WITH_ID.has(r.route) && isUuid(a) ? a : "" };
 };
 
@@ -347,6 +352,27 @@ export function ClientApp({
     [ws?.id],
   );
   // Another workspace: forget this one's screens and open Email › Campaigns there.
+  // New chat (⌘⇧O or Ctrl+Shift+O): a fresh shared chat on the Chat page.
+  const newChat = useCallback(() => {
+    if (!ws) return;
+    startChat(ws.id);
+    navigate("chat");
+  }, [ws, navigate]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "o"
+      ) {
+        e.preventDefault();
+        newChat();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [newChat]);
+
   const pickWorkspace = useCallback((id: string) => {
     mayLeave().then((ok) => {
       if (!ok) return;
@@ -433,6 +459,13 @@ export function ClientApp({
       run: c.run,
     })),
     {
+      id: "new-chat",
+      label: "New chat",
+      group: "Tia",
+      icon: NAV_ICONS.chat,
+      run: newChat,
+    },
+    {
       id: "ask-tia",
       label: "Ask Tia",
       group: "Tia",
@@ -484,6 +517,7 @@ export function ClientApp({
         onTheme={flip}
         onSignOut={() => void sb.auth.signOut()}
         onSearch={() => setSearching(true)}
+        onNewChat={newChat}
         onPreload={preloadView}
         create={create}
       />

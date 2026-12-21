@@ -12,14 +12,14 @@ import {
   resolveRoute,
 } from "../src/lib/nav.ts";
 
-test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, Email, Workflows, Forms, Blog, Visitors; Ads hidden), with Apps and Settings at the bottom", () => {
+test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (Audiences, Email, Workflows, Forms, Blog, Visitors; Ads hidden), with Apps and Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Forms", "Blog", "Visitors", "Apps", "Settings"]);
-  assert.deepEqual(by("top"), ["Chat"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Skills", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Forms", "Blog", "Visitors", "Apps", "Settings"]);
+  assert.deepEqual(by("top"), ["Chat", "Skills"]);
   // Every page of the emails route but Campaigns is an item: one-time sends live in Workflows (docs/email-workflows-plan.md).
   assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).filter((v) => v !== "campaigns").sort());
   assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.label), ["Workflows", "Performance"]);
