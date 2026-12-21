@@ -33,6 +33,7 @@ const LOADERS = {
   campaigns: () => import("./campaigns/CampaignsView").then((m) => m.CampaignsView),
   social: () => import("./social/SocialView").then((m) => m.SocialView),
   pages: () => import("./pages/PagesView").then((m) => m.PagesView),
+  blog: () => import("./blog/BlogView").then((m) => m.BlogView),
   ads: () => import("./ads/AdsView").then((m) => m.AdsView),
   visitors: () => import("./visitors/VisitorsView").then((m) => m.VisitorsView),
   apps: () => import("./views/AppsView").then((m) => m.AppsView),
@@ -49,6 +50,7 @@ const VIEWS: Record<ViewRoute, React.ComponentType<ViewProps>> = {
   campaigns: dynamic(LOADERS.campaigns, { ssr: false, loading }),
   social: dynamic(LOADERS.social, { ssr: false, loading }),
   pages: dynamic(LOADERS.pages, { ssr: false, loading }),
+  blog: dynamic(LOADERS.blog, { ssr: false, loading }),
   ads: dynamic(LOADERS.ads, { ssr: false, loading }),
   visitors: dynamic(LOADERS.visitors, { ssr: false, loading }),
   workflows: dynamic(LOADERS.workflows, { ssr: false, loading }),
@@ -69,7 +71,7 @@ const OpenView = memo(function OpenView({ route, ...props }: ViewProps & { route
 const GROUP_LABEL = { top: "Go to", main: "Go to", settings: "App" } as const;
 
 type Loc = { route: Route; id: string };
-const WITH_ID = new Set<Route>(["forms", "workflows", "pages"]);
+const WITH_ID = new Set<Route>(["forms", "workflows", "pages", "blog"]);
 
 const readLoc = (): Loc => {
   const [, first = "", ...parts] = window.location.pathname.split("/");

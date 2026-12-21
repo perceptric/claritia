@@ -5,22 +5,24 @@
 import type { DocJson } from "@/lib/campaigns/shape";
 
 export type PostStatus = "draft" | "scheduled" | "published";
-export type CmsKind =
-  | "wordpress"
-  | "webflow"
-  | "shopify"
-  | "hubspot"
-  | "ghost"
-  | "framer";
-
-/** Where posts go when published: a team's own CMS, connected once. */
-export type CmsSite = {
-  id: string;
-  kind: CmsKind;
-  name: string;
-  site: string;
-  connected: boolean;
+export type CmsKind = "wordpress" | "shopify" | "webflow" | "hubspot" | "ghost";
+export const CMS_KINDS: CmsKind[] = [
+  "wordpress",
+  "webflow",
+  "shopify",
+  "hubspot",
+  "ghost",
+];
+export const CMS_NAME: Record<CmsKind, string> = {
+  wordpress: "WordPress",
+  shopify: "Shopify",
+  webflow: "Webflow",
+  hubspot: "HubSpot",
+  ghost: "Ghost",
 };
+
+/** A CMS the team connected once: its kind and its site's address (no keys ever reach the browser). */
+export type CmsSite = { kind: CmsKind; site: string; username: string | null };
 
 export type Post = {
   id: string;
@@ -29,14 +31,17 @@ export type Post = {
   description: string;
   slug: string;
   tags: string[];
-  /** Member ids. */
+  /** Teammates' user ids. */
   authors: string[];
   /** The publish date, yyyy-mm-dd, or null for none picked. */
   date: string | null;
-  status: PostStatus;
-  body: DocJson;
-  /** Set once the post is in a CMS: which one and its address there. */
-  published: { cms: string; url: string } | null;
+  /** The editor's JSON; null in the list, which loads without bodies. */
+  body: DocJson | null;
+  words: number;
+  /** Bumped by every save: a save names the rev it started from, so two people never overwrite each other. */
+  rev: number;
+  /** Set once the post is in a CMS: which one, its address there, and whether it's live or a draft there. */
+  published: { cms: CmsKind; url: string; live: boolean } | null;
   updated: string;
 };
 
@@ -101,13 +106,13 @@ export function metaFit(description: string): "ok" | "short" | "long" {
   return "ok";
 }
 
-/** The state a post shows: Published once it's in a CMS, Scheduled with a future date, else Draft. */
+/** The state a post shows: Scheduled with a future date, Published once live in a CMS, else Draft. */
 export function statusOf(
   p: Pick<Post, "published" | "date">,
   today: string,
 ): PostStatus {
-  if (p.published) return "published";
   if (p.date && p.date > today) return "scheduled";
+  if (p.published?.live) return "published";
   return "draft";
 }
 

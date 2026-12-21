@@ -168,6 +168,8 @@ const CREDIT_COST: Record<string, number> = {
   agent_chat: 1,
   page_write: 2,
   page_change: 1,
+  blog_write: 2,
+  blog_edit: 1,
 };
 export const creditCost = (kind: string): number => CREDIT_COST[kind] ?? 0;
 

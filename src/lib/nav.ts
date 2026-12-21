@@ -1,12 +1,12 @@
 import { isReady } from "./emails/audienceWords.ts";
 import { isUuid } from "./uuid.ts";
 // The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): Chat at the top, then Marketing:
-// Audiences, Emails (Workflows, Performance; docs/email-workflows-plan.md), Forms, Landing pages and Ads, with Apps
+// Audiences, Emails (Workflows, Performance; docs/email-workflows-plan.md), Forms, Blog, Visitors and Ads, with Apps
 // and Settings at the very bottom. Each item is a route and a page, with its own address; the pages have no tab rows.
 // The app opens on Emails › Workflows. Old addresses keep working: they forward to their new page, and the removed
 // CRM, Enrichment, Scoring and Scheduling open Workflows. Visitors is back as a demo at /visitors (docs/visitors-plan.md).
 
-export type Route = "chat" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "ads" | "visitors" | "apps" | "settings";
+export type Route = "chat" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "blog" | "ads" | "visitors" | "apps" | "settings";
 
 /** "top": Chat, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
 export type GroupKey = "top" | "main" | "settings";
@@ -55,7 +55,9 @@ export const NAV: NavItem[] = [
   pageItem("emails", "emails", "automations", "Workflows"),
   pageItem("emails", "emails", "analytics", "Performance"),
   item("main", "forms", "Forms"),
-  item("main", "pages", "Landing pages"),
+  // Blog (docs/blog-plan.md): posts Tia writes in the brand's voice, published to the team's own CMS. It took Landing
+  // pages' place; /pages still opens them until they're removed.
+  item("main", "blog", "Blog"),
   // Visitors (docs/visitors-plan.md): a demo, marked Demo on its page, until its tracking is built.
   item("main", "visitors", "Visitors"),
   // Ads is hidden from the sidebar for now; /ads still opens it.
@@ -63,7 +65,7 @@ export const NAV: NavItem[] = [
   item("settings", "settings", "Settings"),
 ];
 
-const ROUTES = new Set<string>([...NAV.map((n) => n.route), "ads"]);
+const ROUTES = new Set<string>([...NAV.map((n) => n.route), "ads", "pages"]);
 
 export const defaultRoute: Route = "emails";
 /** Where the app opens: Emails › Workflows. */
@@ -77,6 +79,8 @@ export const START_PATH = "/emails/automations";
 export function activeItem(route: Route, id = ""): NavItem | null {
   const find = (r: Route, page: string) => NAV.find((n) => n.route === r && n.page === page) ?? null;
   if (route === "workflows") return find("emails", "automations");
+  // Landing pages still open at /pages until they're removed; Blog took their place in the sidebar.
+  if (route === "pages" || route === "blog") return find("blog", "");
   if (route === "social") {
     const p = socialPage(id).page;
     return find("social", p === "calendar" || p === "post" ? "" : p);
@@ -300,7 +304,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
 export type Hue = "lilac" | "pink" | "sky" | "teal" | "amber" | "indigo" | "sage" | "rose" | "orange" | "cyan" | "gray";
 
 /** Each part of the app's hue: Chat is Tia's lilac, each Marketing item its own, Apps and Settings gray. */
-const HUES: Record<string, Hue> = { chat: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", pages: "orange", ads: "cyan", visitors: "rose" };
+const HUES: Record<string, Hue> = { chat: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", pages: "orange", blog: "orange", ads: "cyan", visitors: "rose" };
 
 /** A sidebar item's hue: its section's, else its own key's, else its route's. */
 export const hueOf = (n: Pick<NavItem, "key" | "route" | "section">): Hue => HUES[n.section ?? ""] ?? HUES[n.key] ?? HUES[n.route] ?? "gray";
