@@ -41,8 +41,8 @@ export async function proxy(request: NextRequest) {
   }
   if (host === `www.${SITE}`) return go(SITE, pathname);
   if (host === SITE && !MARKETING.has(pathname)) return go(APP, pathname);
-  // The app opens on Forms. Temporary (307), so a browser never keeps the start page.
-  if (host === APP && (pathname === "/" || pathname === "/start")) return NextResponse.redirect(`https://${APP}/emails/campaigns${search}`, 307);
+  // The app opens on Chat. Temporary (307), so a browser never keeps the start page.
+  if (host === APP && (pathname === "/" || pathname === "/start")) return NextResponse.redirect(`https://${APP}/chat${search}`, 307);
   // A form's own page (/forms/<id>) would be caught by the form script's route: show the app there instead.
   const shell = appShellPath(pathname);
   if (shell) return NextResponse.rewrite(new URL(`${shell}${search}`, request.url));

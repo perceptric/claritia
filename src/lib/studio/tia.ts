@@ -1,12 +1,16 @@
-// Tia, Claritia's mascot (docs/brand.md): a small dark face with the mark's corner bracket in emerald. Tia is who
-// people chat with in Form Studio. The drawing is one SVG for plain DOM (the studio) and React (Tia.tsx); its colors
-// come from the app's tokens, so it follows light and dark. `working` blinks the eyes and pulses the bracket.
+// Tia in Form Studio (docs/brand.md): Bubble, the same green chat bubble with a face as in the rest of the app
+// (src/components/app/Tia.tsx), as one SVG string for the studio's plain DOM. At studio sizes she's an icon: no
+// cheeks, no spark. `working` makes her blink and look up. Like the logo, her colors are the brand's own.
 
-export const TIA_STYLE = `.tia{flex:none;overflow:visible}.tia .tb{fill:var(--tia-ink,var(--color-ink))}.tia .te{fill:var(--tia-face,var(--color-card))}.tia .tp{fill:var(--tia-ink,var(--color-ink))}.tia .ts{fill:none;stroke:var(--tia-face,var(--color-card));stroke-width:1.6;stroke-linecap:round}.tia .tc{fill:none;stroke:var(--tia-signal,var(--color-signal));stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.tia.working .te,.tia.working .tp{transform-box:fill-box;transform-origin:center;animation:tia-blink 2.4s var(--ease-out,ease) infinite}.tia.working .tc{animation:tia-pulse 1.6s ease-in-out infinite}
-@keyframes tia-blink{0%,42%,50%,100%{transform:scaleY(1)}46%{transform:scaleY(.1)}}@keyframes tia-pulse{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){.tia.working .te,.tia.working .tp,.tia.working .tc{animation:none}}`;
+const GREEN = "#0C8C5E";
+const INK = "#0B2A1E";
+
+export const TIA_STYLE = `.tia{flex:none;overflow:visible}
+.tia.working .tia-s-eyes{transform-box:fill-box;transform-origin:center;animation:tia-s-blink 2.4s ease infinite}
+.tia.working .tia-s-pupils{transform:translate(2.5px,-3px)}
+@keyframes tia-s-blink{0%,42%,50%,100%{transform:scaleY(1)}46%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.tia.working .tia-s-eyes{animation:none}}`;
 
 export function tiaSvg(size = 20, working = false): string {
-  return `<svg class="tia${working ? " working" : ""}" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><rect class="tb" x="4" y="5" width="24" height="22" rx="8"/><ellipse class="te" cx="12.5" cy="15" rx="2.7" ry="3.3"/><ellipse class="te" cx="19.5" cy="15" rx="2.7" ry="3.3"/><circle class="tp" cx="13.1" cy="15.7" r="1.4"/><circle class="tp" cx="20.1" cy="15.7" r="1.4"/><path class="ts" d="M13.2 21.2q2.8 2.1 5.6 0"/><path class="tc" d="M2.5 10V3.5H9"/><path class="tc" d="M29.5 22v6.5H23"/></svg>`;
+  return `<svg class="tia${working ? " working" : ""}" width="${size}" height="${size}" viewBox="8 12 104 104" aria-hidden="true"><path d="M34 28H86Q104 28 104 46V82Q104 100 86 100H52L36 114 38 100H34Q16 100 16 82V46Q16 28 34 28Z" fill="${GREEN}"/><g class="tia-s-eyes"><ellipse cx="49" cy="62" rx="8.5" ry="9.5" fill="#fff"/><ellipse cx="71" cy="62" rx="8.5" ry="9.5" fill="#fff"/><g class="tia-s-pupils"><circle cx="49" cy="63" r="4.6" fill="${INK}"/><circle cx="71" cy="63" r="4.6" fill="${INK}"/></g></g><path d="M54.5 74Q60 79 65.5 74" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/></svg>`;
 }

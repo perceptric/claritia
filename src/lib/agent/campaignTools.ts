@@ -56,7 +56,8 @@ import {
 import { appendToDoc, docToText, textToDoc } from "../campaigns/project.ts";
 import { dbError } from "../errors.ts";
 import { UserError } from "../errors.ts";
-import { skillOf, SKILLS } from "./skills.ts";
+import { SKILL_FILE } from "./skills/format.ts";
+import { systemSkill } from "./skills/system.ts";
 import { suiteCall, suiteKey, SUITE_CONNECT, SUITE_LABEL, type SuiteApp, type SuiteResult } from "./suite.ts";
 
 export type Made = { verb: "Made" | "Changed" | "Saved"; kind: string; name: string; href: string };
@@ -536,17 +537,29 @@ const memoryTools: Tool<ApiCaller>[] = [
       }),
   },
   {
-    name: "read_skill",
-    title: "Read a skill",
-    description: `Read one of your skills before doing that kind of work: ${SKILLS.map((s) => s.name).join(", ")}.`,
-    inputSchema: { type: "object", properties: { name: { type: "string", enum: SKILLS.map((s) => s.name) } }, required: ["name"] },
+    name: "use_skill",
+    title: "Use a skill",
+    description:
+      "Load one of your skills (the catalog in your instructions lists them) before that kind of work, or read one of a skill's files that its steps name. At most one skill a question.",
+    inputSchema: { type: "object", properties: { key: { type: "string" }, file: { type: "string" } }, required: ["key"] },
     readOnly: true,
     async run(_ctx, a) {
-      const s = skillOf(a.name);
-      if (!s) throw new ToolError(`No skill called ${String(a.name)}.`);
-      return { text: s.body };
+      const s = systemSkill(a.key);
+      if (!s) throw new ToolError(`No skill with the key ${String(a.key)}. Go on without one.`);
+      if (!s.ready) throw new ToolError(`${s.title} isn't ready yet. Go on without it.`);
+      const file = typeof a.file === "string" && a.file.trim() ? a.file.trim() : SKILL_FILE;
+      const text = s.files[file];
+      if (text === undefined) throw new ToolError(`${s.title} has no file ${file}. Its files: ${Object.keys(s.files).join(", ")}.`);
+      const others = Object.keys(s.files).filter((n) => n !== SKILL_FILE);
+      return {
+        text: file === SKILL_FILE && others.length ? `${text}
+
+Files you can read with use_skill and file: ${others.join(", ")}.` : text,
+        data: { skill: { key: s.key, title: s.title, speed: s.speed } },
+      };
     },
   },
+
 ];
 
 /** One call on a sister app with the team's key, or a plain line when it isn't connected. */

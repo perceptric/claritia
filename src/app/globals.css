@@ -2123,3 +2123,72 @@ main[data-dock] [data-page-body] {
 body:has([aria-modal="true"]) [data-tia-dock] {
   display: none;
 }
+
+/* Tia (src/components/app/Tia.tsx): a blink now and then, her pupils easing after the pointer; while she works she
+   bobs and her spark turns. Nothing moves under reduced motion. */
+.tiab__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tiab-blink 5.2s infinite;
+}
+.tiab__pupils {
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+.tiab__spark {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.tiab--thinking .tiab__body {
+  animation: tiab-bob 1.6s ease-in-out infinite;
+}
+.tiab--thinking .tiab__spark {
+  animation: tiab-turn 1.6s linear infinite;
+}
+.tiab--small .tiab__eyes {
+  animation: none;
+}
+@keyframes tiab-blink {
+  0%,
+  94%,
+  98%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes tiab-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes tiab-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tiab__eyes,
+  .tiab--thinking .tiab__body,
+  .tiab--thinking .tiab__spark {
+    animation: none;
+  }
+  .tiab__pupils {
+    transition: none;
+  }
+}
+
+/* Skills' figures (Hairline's engine, src/lib/hairline): one stroke in four weights, in the brand's own grays. */
+.skill-figure {
+  --hairline-plate: var(--color-card);
+  --hairline-hi: var(--color-ink);
+  --hairline-edge: var(--color-faint);
+  --hairline-mid: var(--color-line-strong);
+  --hairline-lo: var(--color-line);
+  --hairline-stroke: 1;
+}
