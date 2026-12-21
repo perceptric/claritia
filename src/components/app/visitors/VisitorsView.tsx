@@ -60,6 +60,7 @@ import {
 import { AiAvatar, AiMark } from "../Ai";
 import { Mark } from "../../Logo";
 import { NetworkLogo } from "../NetworkLogo";
+import * as installApi from "./installApi";
 import { CopyButton } from "../CopyButton";
 import { Drawing } from "../Drawing";
 import { Sheet } from "../Sheet";
@@ -77,6 +78,7 @@ import {
   Tabs,
   Td,
   Th,
+  errorText,
   timeAgo,
   type ViewProps,
 } from "../ui";
@@ -194,7 +196,11 @@ function useSaved(wsId: string) {
 /** Visitors isn't in the sidebar, so it sets its own hue and icon beside the title. */
 const LOOK = { hue: "rose" as const, icon: <Radar size={14} /> };
 
-export function VisitorsView({ ws, navigate }: ViewProps) {
+
+/** A platform name inside a sentence: "your own code", not "Your own code". */
+const inText = (p: Platform) => (p === "html" ? "your own code" : PLATFORMS[p].label);
+
+export function VisitorsView({ ws, session, navigate }: ViewProps) {
   const [saved, save] = useSaved(ws.id);
   const reset = () => save({ site: "", tagged: false, live: false });
   return (
@@ -218,7 +224,13 @@ export function VisitorsView({ ws, navigate }: ViewProps) {
             ) : null
           }
         >
-          <Setup saved={saved} save={save} />
+          <Setup
+            saved={saved}
+            save={save}
+            session={session}
+            wsId={ws.id}
+            navigate={navigate}
+          />
         </Page>
       )}
     </PageLookProvider>
@@ -255,55 +267,199 @@ const PHASE: Record<Screen, 0 | 1 | 2> = {
   live: 2,
 };
 
-function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
+function Setup({
+  saved,
+  save,
+  session,
+  wsId,
+  navigate,
+}: {
+  saved: Saved;
+  save: (s: Saved) => void;
+  session: ViewProps["session"];
+  wsId: string;
+  navigate: ViewProps["navigate"];
+}) {
+  // Back from a sign-in on Composio (/api/visitors/install/back): straight to Tia's change.
+  const [back] = useState(() => {
+    if (typeof window === "undefined") return { route: null, error: "" };
+    const q = new URLSearchParams(window.location.search);
+    const r =
+      (Object.keys(ROUTES) as Route[]).find((k) => k === q.get("connected")) ??
+      null;
+    const error = q.get("error") ?? "";
+    if (r || error)
+      window.history.replaceState(null, "", window.location.pathname);
+    return { route: r, error };
+  });
   const [screen, setScreen] = useState<Screen>(
-    saved.tagged ? "live" : saved.site ? "how" : "site",
+    saved.tagged
+      ? "live"
+      : back.route && saved.site
+        ? "review"
+        : saved.site
+          ? "how"
+          : "site",
   );
   const [domain, setDomain] = useState(saved.site);
   const typed = cleanDomain(domain);
   const site = saved.site || typed;
   const guess = useMemo(() => demoGuess(site || "acme.com"), [site]);
+  const [look, setLook] = useState<installApi.Look | null>(null);
+  const [lookNote, setLookNote] = useState("");
+  // Pretend: the sign-ins and changes are shown, not made (the server couldn't read the site, or has no sign-ins yet).
+  const [pretend, setPretend] = useState(false);
+  const real = !!look && !pretend;
   const [platform, setPlatform] = useState<Platform | null>(null);
-  const built = platform ?? guess.platform;
-  const routes = routesFor(built, guess.gtm);
+  const built = platform ?? look?.platform ?? guess.platform;
+  const gtm = look ? look.gtm : guess.gtm;
+  const routes = routesFor(built, gtm);
   const [method, setMethod] = useState<Method | null>(null);
   const picked: Method = method ?? (routes.length ? "tia" : "developer");
-  const [routePick, setRoutePick] = useState<Route | null>(null);
+  const [routePick, setRoutePick] = useState<Route | null>(back.route);
   const route: Route | null =
     routePick && routes.includes(routePick) ? routePick : (routes[0] ?? null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(back.error);
+  const [plan, setPlan] = useState<installApi.Plan | null>(null);
+  const [repo, setRepo] = useState<string | null>(null);
+  const [result, setResult] = useState<installApi.Done | null>(null);
   const [done, setDone] = useState(0);
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState("");
-  const repo = `${site.split(".")[0]}/website`;
+  const [checkNote, setCheckNote] = useState("");
+  const demoRepo = `${site.split(".")[0]}/website`;
+  const label = route ? ROUTES[route].label : "";
+  const planSteps =
+    real && plan?.kind === "change"
+      ? [`Connected to ${label}`, ...plan.steps]
+      : route
+        ? ROUTES[route].steps
+        : [];
   const steps = route
     ? [
-        ...ROUTES[route].steps,
-        ...(route === "github" ? [] : [`Found the tag on ${site}`]),
+        ...planSteps,
+        ...(route === "github" || route === "gtm"
+          ? []
+          : [`Found the tag on ${site}`]),
       ]
     : [];
   const finished = screen === "working" && done >= steps.length;
+  const connected = !!route && !!look?.connected[route];
+  const viaApps = route === "shopify" || route === "wordpress";
 
-  // Tia's steps tick off one by one, only after Add it is clicked.
+  const attempt = async <T,>(fn: () => Promise<T>): Promise<T | undefined> => {
+    setBusy(true);
+    setErr("");
+    try {
+      return await fn();
+    } catch (e) {
+      setErr(errorText(e));
+      return undefined;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const readSite = async (d: string) => {
+    setBusy(true);
+    try {
+      const l = await installApi.look(session, wsId, d);
+      setLook(l);
+      setLookNote("");
+      return l;
+    } catch (e) {
+      setLook(null);
+      setLookNote(errorText(e));
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Tia looks before she changes anything: the plan, each time the review opens or the repository changes.
+  const loadPlan = (r: Route, pick: string | null) => {
+    setPlan(null);
+    void attempt(() => installApi.plan(session, wsId, r, site, pick)).then(
+      (p) => p && setPlan(p),
+    );
+  };
+  const openReview = (pick: string | null = repo) => {
+    setErr("");
+    setScreen("review");
+    if (real && route) loadPlan(route, pick);
+  };
+
+  // After a sign-in the page has reloaded: read the site again, then Tia's plan.
+  const readBack = useRef(false);
+  useEffect(() => {
+    if (readBack.current || !back.route || !saved.site) return;
+    readBack.current = true;
+    const r = back.route;
+    void readSite(saved.site).then((l) => {
+      if (l) loadPlan(r, null);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Tia's steps tick off one by one after Add it; the last waits for the server when the change is real.
   useEffect(() => {
     if (screen !== "working" || done >= steps.length) return;
+    if (real && !result && done >= steps.length - 1) return;
     const t = setTimeout(() => setDone((d) => d + 1), WORK_STEP_MS);
     return () => clearTimeout(t);
-  }, [screen, done, steps.length]);
+  }, [screen, done, steps.length, real, result]);
 
-  // Go live: in the demo, the first visit lands a moment after the tag is in.
+  // Go live, in the demo: the first visit lands a moment after the tag is in.
   useEffect(() => {
-    if (screen !== "live") return;
+    if (screen !== "live" || real) return;
     const t = setTimeout(
       () => save({ ...saved, tagged: true, live: true }),
       FIRST_VISIT_MS,
     );
     return () => clearTimeout(t);
-  }, [screen, saved, save]);
+  }, [screen, saved, save, real]);
 
   const goLive = () => {
     save({ ...saved, tagged: true });
+    setCheckNote("");
     setScreen("live");
   };
+
+  const startRun = () => {
+    setDone(0);
+    setResult(null);
+    setErr("");
+    setScreen("working");
+    if (!real || !route) return;
+    void installApi
+      .run(session, wsId, route, site, repo)
+      .then(setResult)
+      .catch((e) => {
+        setErr(errorText(e));
+        setScreen("review");
+      });
+  };
+
+  const connectNow = async () => {
+    if (!route) return;
+    if (!real || connected) {
+      openReview();
+      return;
+    }
+    if (viaApps) {
+      navigate("apps");
+      return;
+    }
+    const url = await attempt(() => installApi.connect(session, wsId, route));
+    if (url) window.location.assign(url);
+  };
+
+  const errLine = err ? (
+    <p role="alert" className="mt-4 text-center text-[13px] text-danger">
+      {err}
+    </p>
+  ) : null;
 
   let body: React.ReactNode;
   if (screen === "site")
@@ -327,6 +483,7 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
               type="submit"
               form="visitors-site"
               icon={<ArrowRight size={14} />}
+              busy={busy}
               disabled={!okDomain(typed)}
             >
               Continue
@@ -336,13 +493,15 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
       >
         <form
           id="visitors-site"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            if (!okDomain(typed)) return;
+            if (!okDomain(typed) || busy) return;
             save({ ...saved, site: typed });
             setPlatform(null);
             setMethod(null);
-            setScreen("how");
+            setPretend(false);
+            const l = await readSite(typed);
+            setScreen(l?.found ? "live" : "how");
           }}
           className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
         >
@@ -363,39 +522,47 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
       <WizardScreen
         title="How should the tag go in?"
         sub={
-          <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5">
-            <span>{site} is built with</span>
-            <Select<Platform>
-              ariaLabel="Built with"
-              value={built}
-              onChange={(p) => {
-                setPlatform(p);
-                setMethod(null);
-                setRoutePick(null);
-              }}
-              options={(Object.keys(PLATFORMS) as Platform[]).map((p) => ({
-                value: p,
-                label: PLATFORMS[p].label,
-                icon: <BuilderLogo p={p} size={16} />,
-              }))}
-              menuWidth={220}
-              className="h-7 rounded-sm bg-card px-2.5 text-[13px] font-medium text-ink shadow-chip"
-            />
+          <span className="flex flex-col items-center gap-1.5">
+            <span className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5">
+              <span>{site} is built with</span>
+              <Select<Platform>
+                ariaLabel="Built with"
+                value={built}
+                onChange={(p) => {
+                  setPlatform(p);
+                  setMethod(null);
+                  setRoutePick(null);
+                }}
+                options={(Object.keys(PLATFORMS) as Platform[]).map((p) => ({
+                  value: p,
+                  label: PLATFORMS[p].label,
+                  icon: <BuilderLogo p={p} size={16} />,
+                }))}
+                menuWidth={220}
+                className="h-7 rounded-sm bg-card px-2.5 text-[13px] font-medium text-ink shadow-chip"
+              />
+            </span>
+            {lookNote ? (
+              <span className="text-[12.5px] text-faint">
+                {lookNote} This is a guess.
+              </span>
+            ) : null}
           </span>
         }
         back={() => setScreen("site")}
         foot={
           <Button
             icon={<ArrowRight size={14} />}
-            onClick={() =>
+            onClick={() => {
+              setErr("");
               setScreen(
                 picked === "tia"
                   ? "connect"
                   : picked === "developer"
                     ? "developer"
                     : "copy",
-              )
-            }
+              );
+            }}
           >
             Continue
           </Button>
@@ -416,7 +583,7 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
             sub={
               route
                 ? `Through ${ROUTES[route].label}. You see the change first.`
-                : `Not for ${PLATFORMS[built].label} sites yet.`
+                : `Not for ${built === "html" ? "these" : PLATFORMS[built].label} sites yet.`
             }
             end={
               route ? <NetworkLogo id={ROUTES[route].logo} size={22} /> : null
@@ -449,7 +616,10 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
             </span>
             <span className="flex items-center gap-1" aria-hidden="true">
               {[0, 1, 2].map((i) => (
-                <span key={i} className="size-1 rounded-full bg-line-strong" />
+                <span
+                  key={i}
+                  className={`size-1 rounded-full ${connected && real ? "bg-ink" : "bg-line-strong"}`}
+                />
               ))}
             </span>
             <span className="flex size-14 items-center justify-center rounded-2xl bg-card shadow-rest">
@@ -457,15 +627,32 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
             </span>
           </span>
         }
-        title={`Connect ${ROUTES[route].label}`}
-        sub={ROUTES[route].promise}
+        title={real && connected ? `${label} is connected` : `Connect ${label}`}
+        sub={
+          real && viaApps && !connected
+            ? `Connect ${label} in Apps, then come back.`
+            : ROUTES[route].promise
+        }
         back={() => setScreen("how")}
         foot={
           <Button
-            icon={<NetworkLogo id={ROUTES[route].logo} size={16} />}
-            onClick={() => setScreen("review")}
+            busy={busy}
+            icon={
+              real && viaApps && !connected ? (
+                <ArrowUpRight size={14} />
+              ) : real && connected ? (
+                <ArrowRight size={14} />
+              ) : (
+                <NetworkLogo id={ROUTES[route].logo} size={16} />
+              )
+            }
+            onClick={() => void connectNow()}
           >
-            Connect {ROUTES[route].label}
+            {real && viaApps && !connected
+              ? "Open Apps"
+              : real && connected
+                ? "Continue"
+                : `Connect ${label}`}
           </Button>
         }
       >
@@ -486,61 +673,148 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
               ))}
           </div>
         ) : null}
+        {err ? (
+          <div className="flex flex-col items-center gap-2">
+            {errLine}
+            <Button
+              size="sm"
+              variant="plain"
+              icon={<Play size={13} />}
+              onClick={() => {
+                setPretend(true);
+                setErr("");
+                setScreen("review");
+              }}
+            >
+              Try it as a demo
+            </Button>
+          </div>
+        ) : null}
       </WizardScreen>
     );
-  else if (screen === "review" && route)
+  else if (screen === "review" && route) {
+    const waiting = real && !plan;
+    const shown = real ? plan : null;
     body = (
       <WizardScreen
-        art={<AiAvatar size={48} />}
-        title="Here's what Tia will change"
-        sub={route === "github" ? repo : site}
-        back={() => setScreen("connect")}
+        art={<AiAvatar size={48} working={waiting && !err} />}
+        title={
+          waiting
+            ? "Tia is looking"
+            : shown?.kind === "pick"
+              ? "Which repository is the site?"
+              : shown?.kind === "already"
+                ? "It's already there"
+                : shown?.kind === "missing"
+                  ? "Tia couldn't add it here"
+                  : "Here's what Tia will change"
+        }
+        sub={
+          waiting
+            ? `In ${label}.`
+            : shown?.kind === "change" || shown?.kind === "already"
+              ? shown.target
+              : shown?.kind === "missing"
+                ? shown.message
+                : shown?.kind === "pick"
+                  ? "Tia adds the tag in a pull request there."
+                  : route === "github"
+                    ? demoRepo
+                    : site
+        }
+        back={() => {
+          setErr("");
+          setScreen("connect");
+        }}
         foot={
-          <Button
-            icon={<AiMark size={14} />}
-            onClick={() => {
-              setDone(0);
-              setScreen("working");
-            }}
-          >
-            Add it
-          </Button>
+          shown?.kind === "already" ? (
+            <Button icon={<ArrowRight size={14} />} onClick={goLive}>
+              Continue
+            </Button>
+          ) : shown?.kind === "missing" ? (
+            <Button
+              icon={<Mail size={14} />}
+              onClick={() => setScreen("developer")}
+            >
+              Send to developer
+            </Button>
+          ) : waiting || shown?.kind === "pick" ? null : (
+            <Button icon={<AiMark size={14} />} onClick={startRun}>
+              Add it
+            </Button>
+          )
         }
       >
-        <div className="overflow-hidden rounded-xl bg-card shadow-rest">
-          <ol className="flex flex-col">
-            {ROUTES[route].plan.map((p, n) => (
-              <li
-                key={p}
-                className="flex items-center gap-3 border-b border-line-light px-4 py-3 last:border-b-0"
-              >
-                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-chip text-[11.5px] font-medium text-body">
-                  {n + 1}
-                </span>
-                <span className="text-[13.5px] text-text">{p}</span>
-              </li>
-            ))}
-          </ol>
-          {route === "github" ? (
-            <div className="border-t border-line-light bg-paper">
-              <div className="flex items-center gap-2 px-4 pt-3 text-[12px] text-muted">
-                <FileText size={13} />
-                app/layout.tsx
-                <span className="ml-auto text-[12px] text-faint">+1</span>
+        {shown?.kind === "pick" ? (
+          <div
+            role="radiogroup"
+            aria-label="Repository"
+            className="flex flex-col gap-2"
+          >
+            {shown.repos.length === 0 ? (
+              <p className="text-center text-[13px] text-muted">
+                This GitHub account has no repositories Tia can change.
+              </p>
+            ) : (
+              shown.repos.slice(0, 8).map((r) => (
+                <Choice
+                  key={r}
+                  on={repo === r}
+                  onPick={() => {
+                    setRepo(r);
+                    loadPlan(route, r);
+                  }}
+                  icon={<NetworkLogo id="github" size={18} />}
+                  title={r}
+                  sub="GitHub"
+                />
+              ))
+            )}
+          </div>
+        ) : shown?.kind === "already" ||
+          shown?.kind === "missing" ||
+          waiting ? null : (
+          <div className="overflow-hidden rounded-xl bg-card shadow-rest">
+            <ol className="flex flex-col">
+              {(shown?.kind === "change"
+                ? shown.steps
+                : ROUTES[route].plan
+              ).map((p, n) => (
+                <li
+                  key={p}
+                  className="flex items-center gap-3 border-b border-line-light px-4 py-3 last:border-b-0"
+                >
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-chip text-[11.5px] font-medium text-body">
+                    {n + 1}
+                  </span>
+                  <span className="text-[13.5px] text-text">{p}</span>
+                </li>
+              ))}
+            </ol>
+            {route === "github" ? (
+              <div className="border-t border-line-light bg-paper">
+                <div className="flex items-center gap-2 px-4 pt-3 text-[12px] text-muted">
+                  <FileText size={13} />
+                  {shown?.kind === "change" && shown.file
+                    ? shown.file.path
+                    : "app/layout.tsx"}
+                  <span className="ml-auto text-[12px] text-faint">+1</span>
+                </div>
+                <pre className="px-4 pt-2 pb-3 font-sans text-[12.5px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                  <span className="text-faint">{"<head>\n"}</span>
+                  <span className="block rounded-sm bg-chip px-1.5 text-ink">
+                    {`+ ${tagFor(site)}`}
+                  </span>
+                  <span className="text-faint">{"</head>"}</span>
+                </pre>
               </div>
-              <pre className="px-4 pt-2 pb-3 font-sans text-[12.5px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
-                <span className="text-faint">{"<head>\n"}</span>
-                <span className="block rounded-sm bg-chip px-1.5 text-ink">
-                  {`+ ${tagFor(site)}`}
-                </span>
-                <span className="text-faint">{"</head>"}</span>
-              </pre>
-            </div>
-          ) : null}
-        </div>
+            ) : null}
+          </div>
+        )}
+        {errLine}
       </WizardScreen>
     );
-  else if (screen === "working" && route)
+  } else if (screen === "working" && route)
     body = (
       <WizardScreen
         art={
@@ -553,33 +827,50 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
           )
         }
         title={
-          finished
-            ? route === "github"
+          !finished
+            ? "Tia is adding the tag"
+            : route === "github"
               ? "Your pull request is ready"
-              : "The tag is on your site"
-            : "Tia is adding the tag"
+              : route === "gtm"
+                ? "Published in Tag Manager"
+                : "The tag is on your site"
         }
         sub={
-          finished && route === "github"
-            ? `${repo}#42. Merge it and your site goes live.`
-            : finished
-              ? `Found on ${site}.`
-              : "This takes a few seconds."
+          !finished
+            ? "This takes a few seconds."
+            : route === "github"
+              ? `${result?.label || `${demoRepo}#42`}. Merge it and your site goes live.`
+              : route === "gtm"
+                ? "Your first visit shows it's working."
+                : `Found on ${site}.`
         }
         foot={
           finished ? (
-            <Button
-              icon={
-                route === "github" ? (
-                  <Check size={14} />
-                ) : (
-                  <ArrowRight size={14} />
-                )
-              }
-              onClick={goLive}
-            >
-              {route === "github" ? "I've merged it" : "Continue"}
-            </Button>
+            <>
+              {result?.link ? (
+                <a
+                  href={result.link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-paper"
+                >
+                  <ExternalLink size={14} />
+                  Open pull request
+                </a>
+              ) : null}
+              <Button
+                icon={
+                  route === "github" ? (
+                    <Check size={14} />
+                  ) : (
+                    <ArrowRight size={14} />
+                  )
+                }
+                onClick={goLive}
+              >
+                {route === "github" ? "I've merged it" : "Continue"}
+              </Button>
+            </>
           ) : null
         }
       >
@@ -587,9 +878,9 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
           className="overflow-hidden rounded-xl bg-card shadow-rest"
           aria-live="polite"
         >
-          {steps.map((label, n) => (
+          {steps.map((s, n) => (
             <li
-              key={label}
+              key={s}
               className={`flex items-center gap-3 border-b border-line-light px-4 py-3 text-[13.5px] last:border-b-0 ${n < done ? "text-text" : n === done ? "text-ink" : "text-faint"}`}
             >
               <span className="flex size-5 shrink-0 items-center justify-center">
@@ -603,7 +894,7 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
                   <span className="size-4 rounded-full shadow-outline" />
                 )}
               </span>
-              {label}
+              {s}
             </li>
           ))}
         </ol>
@@ -620,8 +911,8 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
         title={sentTo ? "Sent" : "Send it to your developer"}
         sub={
           sentTo
-            ? `${sentTo} has the tag and where it goes on ${PLATFORMS[built].label}.`
-            : `They get the tag and where it goes on ${PLATFORMS[built].label}.`
+            ? `${sentTo} has the tag and the steps for ${inText(built)}.`
+            : `They get the tag and where it goes on ${inText(built)}.`
         }
         back={() => setScreen("how")}
         foot={
@@ -633,6 +924,7 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
             <Button
               type="submit"
               form="visitors-dev"
+              busy={busy}
               disabled={!okEmail(email)}
             >
               Send
@@ -643,9 +935,18 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
         {sentTo ? null : (
           <form
             id="visitors-dev"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              if (okEmail(email)) setSentTo(email.trim());
+              if (!okEmail(email) || busy) return;
+              const to = email.trim();
+              if (!real) {
+                setSentTo(to);
+                return;
+              }
+              const r = await attempt(() =>
+                installApi.toDeveloper(session, wsId, site, to, built),
+              );
+              if (r) setSentTo(to);
             }}
             className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
           >
@@ -661,6 +962,7 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
             />
           </form>
         )}
+        {errLine}
       </WizardScreen>
     );
   else if (screen === "copy")
@@ -688,7 +990,7 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
               <CopyButton text={tagFor(site)} label="Copy" />
             </span>
           </div>
-          <pre className="px-4 py-3 font-sans text-[13px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere] text-ink">
+          <pre className="px-4 py-3 font-sans text-[13px] leading-6 whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
             {tagFor(site)}
           </pre>
         </div>
@@ -704,20 +1006,42 @@ function Setup({ saved, save }: { saved: Saved; save: (s: Saved) => void }) {
             </span>
           </span>
         }
-        title="Waiting for your first visit"
-        sub={`Open ${site} and you'll be the first.`}
-        foot={
-          <a
-            href={`https://${site}`}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-paper"
-          >
-            <ExternalLink size={14} />
-            Open {site}
-          </a>
+        title={
+          look?.found ? `The tag is on ${site}` : "Waiting for your first visit"
         }
-      />
+        sub={checkNote || `Open ${site} and you'll be the first.`}
+        foot={
+          <>
+            <a
+              href={`https://${site}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-paper"
+            >
+              <ExternalLink size={14} />
+              Open {site}
+            </a>
+            {real ? (
+              <Button
+                busy={busy}
+                icon={<Search size={14} />}
+                onClick={async () => {
+                  const found = await attempt(() =>
+                    installApi.check(session, wsId, site),
+                  );
+                  if (found) save({ ...saved, tagged: true, live: true });
+                  else if (found === false)
+                    setCheckNote(`The tag isn't on ${site} yet.`);
+                }}
+              >
+                Check now
+              </Button>
+            ) : null}
+          </>
+        }
+      >
+        {errLine}
+      </WizardScreen>
     );
 
   return (
