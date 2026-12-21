@@ -12,13 +12,13 @@ import {
   resolveRoute,
 } from "../src/lib/nav.ts";
 
-test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, Email, Workflows, Forms, Landing pages; Ads hidden), with Apps and Settings at the bottom", () => {
+test("the sidebar is laid out like Conversion: Chat, then Marketing (Audiences, Email, Workflows, Forms, Landing pages, Visitors; Ads hidden), with Apps and Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Forms", "Landing pages", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Forms", "Landing pages", "Visitors", "Apps", "Settings"]);
   assert.deepEqual(by("top"), ["Chat"]);
   // Every page of the emails route but Campaigns is an item: one-time sends live in Workflows (docs/email-workflows-plan.md).
   assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).filter((v) => v !== "campaigns").sort());
@@ -126,6 +126,7 @@ test("every page lights its one sidebar item", () => {
   assert.deepEqual(resolveRoute("workflows", "folder/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "automations/folder/11111111-1111-4111-8111-111111111111" }, "a folder's address");
   assert.equal(activeItem("settings", "team")?.label, "Settings");
   assert.equal(activeItem("forms")?.label, "Forms");
+  assert.equal(activeItem("visitors")?.label, "Visitors");
 });
 
 test("Apps holds Integrations, and its old addresses open it (docs/audienceful-gaps-plan.md G2)", () => {

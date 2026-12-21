@@ -49,6 +49,7 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   audiences: <Users size={14} />,
   pages: <FileText size={14} />,
   ads: <Radar size={14} />,
+  visitors: <Radar size={14} />,
   "emails-campaigns": <Send size={14} />,
   "social-home": <CalendarIcon size={14} />,
   "social-posts": <ListIcon size={14} />,

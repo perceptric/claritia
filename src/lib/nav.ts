@@ -56,13 +56,14 @@ export const NAV: NavItem[] = [
   pageItem("emails", "emails", "analytics", "Performance"),
   item("main", "forms", "Forms"),
   item("main", "pages", "Landing pages"),
-  // Ads is hidden from the sidebar for now; /ads still opens it. So is the Visitors demo (docs/visitors-plan.md), at
-  // /visitors, until its tracking is built.
+  // Visitors (docs/visitors-plan.md): a demo, marked Demo on its page, until its tracking is built.
+  item("main", "visitors", "Visitors"),
+  // Ads is hidden from the sidebar for now; /ads still opens it.
   item("settings", "apps", "Apps"),
   item("settings", "settings", "Settings"),
 ];
 
-const ROUTES = new Set<string>([...NAV.map((n) => n.route), "ads", "visitors"]);
+const ROUTES = new Set<string>([...NAV.map((n) => n.route), "ads"]);
 
 export const defaultRoute: Route = "emails";
 /** Where the app opens: Emails › Workflows. */
