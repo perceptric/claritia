@@ -49,7 +49,13 @@ import { AlertBell } from "./AlertBell";
 import { GetStarted } from "./GetStarted";
 import { PageLookProvider } from "./Hue";
 import { dockHere } from "@/lib/agent/chats";
-import { AgentBar, ASK_TIA_EVENT, startChat } from "./AgentBar";
+import {
+  AgentBar,
+  ASK_TIA_EVENT,
+  startChat,
+  useOpenChatId,
+} from "./AgentBar";
+import { Recents, useChatList } from "./ChatRecents";
 import { readSetup, Welcome } from "./Welcome";
 import { setupStep, type SetupStep } from "@/lib/setup";
 import { isMissingFn } from "@/lib/forms/newer";
@@ -326,6 +332,9 @@ export function ClientApp({
   const appCounts = useAppCounts(sb, ws?.id ?? null).data;
   const counts = appCounts?.sidebar ?? NO_COUNTS;
   const dots = appCounts?.dots ?? NO_DOTS;
+  // Chats with Tia: Recents in the sidebar and every one in Search (ChatRecents.tsx).
+  const chatList = useChatList(session ?? null, ws?.id ?? null);
+  const openChat = useOpenChatId(ws?.id ?? "");
 
   // Pages with unsaved changes get to ask first.
   const navigate = useCallback((to: Route, toId = "", query = "") => {
@@ -465,6 +474,14 @@ export function ClientApp({
       icon: NAV_ICONS.chat,
       run: newChat,
     },
+    ...chatList.chats.map((c) => ({
+      id: `chat-${c.id}`,
+      label: c.title || "New chat",
+      group: "Chats",
+      icon: NAV_ICONS.chat,
+      run: () => navigate("chat", c.id),
+      searchOnly: true,
+    })),
     {
       id: "ask-tia",
       label: "Ask Tia",
@@ -518,6 +535,14 @@ export function ClientApp({
         onSignOut={() => void sb.auth.signOut()}
         onSearch={() => setSearching(true)}
         onNewChat={newChat}
+        chatOpen={route === "chat" && !!openChat}
+        recents={
+          <Recents
+            chats={chatList.chats}
+            current={route === "chat" ? openChat : ""}
+            onOpen={(id) => navigate("chat", id)}
+          />
+        }
         onPreload={preloadView}
         create={create}
       />

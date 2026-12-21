@@ -216,6 +216,10 @@ export type SidebarProps = {
   onSearch: () => void;
   /** A fresh chat with Tia, on the Chat page. */
   onNewChat?: () => void;
+  /** Recents: the newest chats, under the main items on the open sidebar (ChatRecents.tsx). */
+  recents?: React.ReactNode;
+  /** True while the Chat page shows a saved chat: its row in Recents is lit, not Chat. */
+  chatOpen?: boolean;
   /** Load a section's code ahead, when its item is hovered. */
   onPreload?: (r: Route) => void;
   create: CreateItem[];
@@ -290,7 +294,7 @@ export function Sidebar(p: SidebarProps) {
               icon={UTILITY_ICONS[n.key] ?? NAV_ICONS[n.key]}
               label={n.label}
               href={`/${n.route}`}
-              on={active?.key === n.key}
+              on={active?.key === n.key && !(n.key === "chat" && p.chatOpen)}
               onClick={() => p.navigate(n.route as Route, n.page)}
               onPreload={
                 p.onPreload ? () => p.onPreload?.(n.route as Route) : undefined
@@ -393,6 +397,7 @@ export function Sidebar(p: SidebarProps) {
               </span>
             );
           })}
+          {wide ? p.recents : null}
         </nav>
         {wide ? p.start : null}
         <div className="hidden flex-col gap-0.5 md:flex">

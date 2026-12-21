@@ -4,10 +4,10 @@ Two changes, learned from Arrowsterr (one chat list) and Omniscient (a box on ev
 
 ## 1. One list of chats (Chat page)
 
-- Chat opens on two panes: the list on the left, the open chat on the right. `/chat/<id>` opens one chat.
-- The list holds every chat the person had with Tia in the workspace: from the Chat page, from the box on any page, from Social, and from each campaign. Each row shows its title, where it started (the section's icon in its hue and the page's name, a campaign by its name) and when it last changed.
-- Groups: Today, Yesterday, Previous 7 days, Older. Search matches every word in the title or the place.
-- Each row has Rename and Delete on hover. New chat starts a clean one.
+- Laid out like Claude's since December 21, 2026 (`src/components/app/ChatRecents.tsx`): the Chat page is the open chat alone, `/chat/<id>` opens one, and the chats sit in the sidebar.
+- The list holds every chat the person had with Tia in the workspace: from the Chat page, from the box on any page, from Social, and from each campaign.
+- Recents, under the main items of the open sidebar, shows the 12 newest by title, the open one lit (the Chat item is lit only on a new chat). Older chats are found with Search (⌘K), which lists chats by title once something is typed.
+- The open chat's header has Rename and Delete; New chat (⌘⇧O) sits at the top of the sidebar, and in the Chat header on phones, which have no sidebar utilities.
 - The Chat page, the box's panel and Social share one open chat (`useTiaChat`'s shared store, like Arrowsterr's one provider). A reply keeps coming in while you move between pages. Campaign plan chats stay with their campaign and open in Chat with the campaign's context, which the server takes from the chat's `plan_id`.
 - Not in the list yet: Form Studio's chats (`form_chats`), Email Design's chat and the Blog's Tia. They move in next.
 
