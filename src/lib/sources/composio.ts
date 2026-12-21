@@ -26,11 +26,9 @@ const keyed = (toolkit: string, scheme: Scheme = "API_KEY"): ComposioTool => ({ 
  * Kit's v3 API with the secret in the query; Composio signs v4), Discord (alerts post to a channel webhook the person
  * pastes), Twilio (Claritia checks Twilio's webhook signatures with the auth token, which Composio keeps), and the
  * tools kept as they are (Stripe, PayPal, Square, analytics, ads, warehouses, Google Forms, Omniscient, Keap,
- * SmartSuite, S3, Whereby, Postgres, Redshift, MySQL).
+ * SmartSuite, S3, Whereby, Postgres, Redshift, MySQL), and HubSpot and Salesforce (OWN_APP below).
  */
 export const COMPOSIO_TOOLS: Record<string, ComposioTool> = {
-  hubspot: oauth("hubspot"),
-  salesforce: oauth("salesforce"),
   // Pipedrive's OAuth has no managed app on Composio; its API token does the same work.
   pipedrive: keyed("pipedrive"),
   attio: oauth("attio"),
@@ -68,6 +66,15 @@ export const COMPOSIO_TOOLS: Record<string, ComposioTool> = {
   dropbox: oauth("dropbox"),
   box: oauth("box"),
 };
+
+/**
+ * Tools that sign in with Claritia's own app (src/lib/sources/oauth.ts, <PREFIX>_CLIENT_ID and _CLIENT_SECRET) and
+ * call the tool directly, never through Composio. On their own apps the calls cost nothing; through Composio,
+ * HubSpot costs $0.002 a call and Salesforce $0.01 on Composio's apps (docs/integrations-plan.md, step 14). A row
+ * connected on Composio before keeps working there until its owner clicks Reconnect, which moves it to our app and
+ * removes its Composio account.
+ */
+export const OWN_APP: readonly string[] = ["hubspot", "salesforce"];
 
 const env = (name: string, e: NodeJS.ProcessEnv = process.env) => e[name]?.trim() ?? "";
 

@@ -1,6 +1,6 @@
 # Sources setup: what to set before turning on imports, sync and warehouses
 
-Everything here is done once by us, never by customers. Customers click "Connect HubSpot" and sign in. Most tools sign in on Composio once the server has its key (section 0); the sign-in apps in section 5 are the old path, kept as the fallback for rows connected before. Without either, a tool falls back to a pasted key.
+Everything here is done once by us, never by customers. Customers click "Connect HubSpot" and sign in. Most tools sign in on Composio once the server has its key (section 0); the sign-in apps in section 5 are the old path, kept as the fallback for rows connected before. HubSpot and Salesforce never go through Composio: they sign in with our own apps (section 5) and Claritia calls them directly, which costs nothing per call. Without either, a tool falls back to a pasted key.
 
 The app is assumed to live at `https://app.tryclaritia.com`. If it doesn't, set `APP_URL` on Render to the real address and use that address everywhere below.
 
@@ -14,7 +14,6 @@ Composio keeps each connection's tokens or key and refreshes them, so there are 
 | Variable | What it's for | Without it |
 |---|---|---|
 | `COMPOSIO_API_KEY` | The project key: the connect page, connection checks, and every proxied call | Composio is off: Connect uses the old sign-in apps or a pasted key, and rows already on Composio retry later until it's back |
-| `COMPOSIO_AUTH_CONFIG_HUBSPOT`, `COMPOSIO_AUTH_CONFIG_SALESFORCE` (optional) | Our own HubSpot or Salesforce app, added in Composio → Auth configs (the app takes the return address that page shows), so their consent screens say "Claritia". Calls on our own apps cost the base rate instead of the managed one (step 14) | Composio's own app, with its name on the consent screen |
 | `COMPOSIO_AUTH_CONFIG_DOCUSIGN` | Our DocuSign app in Composio. DocuSign has no Composio-managed app | DocuSign uses the old sign-in app |
 | `COMPOSIO_AUTH_CONFIG_<TOOLKIT>` (optional, any tool) | An auth config set up by hand for that toolkit (`dynamics365`, `googlesheets`, `one_drive`, …) | The project's auth config for the toolkit, or one Composio-managed config made on the first connect (a key tool's config holds nothing: the person types the key on Composio's page) |
 | `COMPOSIO_ORG_ID`, `COMPOSIO_PROJECT_ID` (optional) | Only with an org-wide key instead of a project key | — |
@@ -85,7 +84,9 @@ Render → `claritia` → Environment. The Blueprint (`render.yaml`) now lists t
 
 ## 5. One sign-in app per tool (the old path)
 
-Only for rows connected before Composio, and for a server without `COMPOSIO_API_KEY`. New connections of these tools go through Composio (section 0).
+HubSpot and Salesforce always sign in here, with or without `COMPOSIO_API_KEY` (`OWN_APP` in `src/lib/sources/composio.ts`): set `HUBSPOT_CLIENT_ID`, `HUBSPOT_CLIENT_SECRET`, `SALESFORCE_CLIENT_ID` and `SALESFORCE_CLIENT_SECRET` on the web app and the worker. A HubSpot or Salesforce card still signed in on Composio shows Reconnect once these are set; reconnecting moves it to our app and removes its Composio account. Until it's reconnected it keeps working through Composio. Find them with `select kind, count(*) from sources where kind in ('hubspot', 'salesforce') and composio_account is not null and status <> 'disconnected' group by kind`.
+
+For the other tools this is only for rows connected before Composio, and for a server without `COMPOSIO_API_KEY`. New connections of those tools go through Composio (section 0).
 
 Every tool uses the same return address:
 
@@ -238,7 +239,7 @@ After 5 failed runs in a row, a source stops. Fix the cause, then press Resume o
 
 ## Running cost
 
-Composio (section 0): Pro at $29 a month plus calls, about $115 a month at Beta and $1,300 at Growth with our own HubSpot and Salesforce apps on Composio, or about $860 and $8,700 on Composio's apps for everything (`docs/integrations-plan.md`, step 14). Otherwise none of this adds a paid service. The 1 GB worker is about $3 a month (check). The developer accounts for HubSpot, Salesforce, Pipedrive, Attio and Mailchimp are free.
+Composio (section 0): Pro at $29 a month plus calls for the tools still on it; HubSpot and Salesforce are off it and cost nothing per call (`docs/integrations-plan.md`, step 14, plan C). Otherwise none of this adds a paid service. The 1 GB worker is about $3 a month (check). The developer accounts for HubSpot, Salesforce, Pipedrive, Attio and Mailchimp are free.
 
 ## Zapier, Make and Activepieces
 
