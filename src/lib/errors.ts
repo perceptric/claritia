@@ -28,6 +28,10 @@ export function splitRef(text: string): { words: string; ref: string | null } {
   return m ? { words: text.replace(REF, ""), ref: m[1]! } : { words: text, ref: null };
 }
 
+/** Said when the database hasn't had the migration a screen needs yet. */
+export const NOT_SET_UP =
+  "This isn't set up on the server yet: its database update hasn't run.";
+
 // Postgres and PostgREST codes that have a plain meaning a person can act on.
 const PLAIN: Record<string, string> = {
   "23505": "That already exists.",
@@ -40,6 +44,12 @@ const PLAIN: Record<string, string> = {
   "57014": "That took too long. Try again.",
   PGRST116: "That wasn't found. It may have been deleted.",
   PGRST301: "Please sign in again.",
+  // A table or column a newer migration adds, before the server's database has had it (deploy.sh runs migrations;
+  // the autodeploy container doesn't).
+  "42P01": NOT_SET_UP,
+  "42703": NOT_SET_UP,
+  PGRST204: NOT_SET_UP,
+  PGRST205: NOT_SET_UP,
 };
 
 /** The message a person may see for this error, or null when it isn't safe to show and GENERIC should be used. */
