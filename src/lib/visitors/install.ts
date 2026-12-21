@@ -1,8 +1,8 @@
 // Putting the Visitors tag on a team's site (docs/visitors-plan.md, Part 3b). The wizard reads the site's home page,
 // names what it's built with, and offers the ways Tia can add the tag for the team: through a sign-in held on Composio
 // (GitHub, Webflow, Google Tag Manager) or a site connection Claritia already keeps (Shopify, WordPress, 213). A team
-// Tia can't reach sends the tag to their developer or copies it. Pure functions here: the demo runs them on sample
-// pages, and the real install will run the same ones on the server.
+// Tia can't reach sends the tag to their developer or copies it. The tag carries the site's random key (227). Pure
+// functions here, run by the server (installServer.ts) and the tests.
 
 export type Platform =
   | "webflow"
@@ -259,7 +259,7 @@ export function addToHead(
   };
 }
 
-/** A sample home page per builder, for the demo (the real wizard fetches the site's own page on the server). */
+/** A sample home page per builder, for the tests of `detect` (the wizard reads the site's own page on the server). */
 export function samplePage(platform: Platform, gtm: string | null): string {
   const head: Record<Platform, string> = {
     webflow: `<html data-wf-page="64f" data-wf-site="64e"><head><link href="https://assets.website-files.com/64e/site.css" rel="stylesheet">`,
@@ -275,23 +275,6 @@ export function samplePage(platform: Platform, gtm: string | null): string {
     ? `<script>(function(w,d,s,l,i){})(window,document,'script','dataLayer','${gtm}');</script><script src="https://www.googletagmanager.com/gtm.js?id=${gtm}"></script>`
     : "";
   return `${head[platform]}${tm}\n</head><body></body></html>`;
-}
-
-/** The demo's guess for a domain: steady for the same domain, so a reload shows the same builder. */
-export function demoGuess(domain: string): {
-  platform: Platform;
-  gtm: string | null;
-} {
-  // Only builders Tia can reach, so the demo shows her at work; the picker still offers every builder.
-  const order: Platform[] = ["webflow", "nextjs", "wordpress", "shopify"];
-  let h = 0;
-  for (const c of domain) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  const platform = order[h % order.length];
-  const gtm =
-    h % 2 === 0
-      ? `GTM-${(h % 0xfffff).toString(36).toUpperCase().padStart(5, "K")}`
-      : null;
-  return detect(samplePage(platform, gtm));
 }
 
 // What the real install uses -----------------------------------------------------------------------------------------

@@ -1,9 +1,9 @@
 # Visitors: see who's on your site, and who filled your form (plan)
 
-Status: proposal, December 20, 2026. A demo is built: `/visitors` (in the sidebar after Landing pages, marked Demo) shows the setup steps
-and a live feed of sample visits made in the browser (`src/components/app/visitors`, `src/lib/visitors/demo.ts`),
-marked Demo, with nothing tracked, saved or sent. The tracking below isn't built. It brings back a smaller Visitors on
-purpose, after 116 and 135 removed the old one, so it needs the founder's yes before that part lands.
+Status: built, December 21, 2026 (227). The tag sends each page view to `/api/visits/<key>`, the server keeps one row
+per visitor per site per day in `site_visits` with the company from MoltSets, a form fill on the site names that day's
+visit, and `/visitors` shows Accounts and Visits from those rows. The sample demo is gone. What differs from the plan
+below is listed in Part 8.
 
 ## Part 1. What this is
 
@@ -120,7 +120,7 @@ How it goes:
    guesses and says so.
 2. **How:** *Tia adds it* (the builder's own way first, Tag Manager as the spare), *Send to your developer* (an email
    with the tag and where it goes), or *Add it yourself* (copy the tag).
-3. **Connect** through Composio's sign-in, or Apps for Shopify and WordPress. If it fails, *Try it as a demo*.
+3. **Connect** through Composio's sign-in, or Apps for Shopify and WordPress. If it fails, the error shows under Connect, which can be tried again.
 4. **Review:** what Tia will change (the file and the diff for GitHub). Nothing changes before **Add it**.
 5. **Done,** then **Check now** reads the live page with `hasTag()`.
 
@@ -192,10 +192,10 @@ If Claritia shares the suite's MoltSets account with Omniscient instead (its Tea
 week at Beta), Beta adds $0, and Growth likely moves that account from Team to Max, about $600 (check). IPinfo is the
 other choice: about $249 at Beta and $1,000 at Growth from the old M1 plan (check).
 
-## Part 6b. Accounts, score and journey (in the demo)
+## Part 6b. Accounts, score and journey
 
 Learned from Dreamdata: a B2B buyer is a company, not one person, so Visitors opens on **Accounts** (Visits is the
-switch beside it). Built in the demo only, in `src/lib/visitors/accounts.ts`, tested in
+switch beside it). Built in `src/lib/visitors/accounts.ts`, tested in
 `tests/visitorsAccounts.test.ts`.
 
 - **Account**: every visit and form fill from one company, plus the follow-up emails its people opened or clicked, in
@@ -223,4 +223,31 @@ the next step (Part 4). Added cost: $0 at Beta and $0 at Growth beyond Part 6; C
 3. Which plans get it, and the lookup caps above.
 4. Whether the tab id in `sessionStorage` needs consent in the EU and UK (check with counsel). Without it, matching
    falls back to same day only.
-5. Bring back an account score and stages (removed in 116), as built in the demo (Part 6b).
+5. Bring back an account score and stages (removed in 116), as built (Part 6b).
+
+## Part 8. What was built (227)
+
+- **Keys:** `visitor_sites` gives each site 32 random hex characters, made the first time the wizard reaches Continue
+  (`visitor_site_key`). The tag carries it in `data-site` (or `?site=` on Shopify). There's no Settings › Sites page
+  yet; the wizard is where a site is added, and the visits page has Add a site.
+- **The tag:** `/f/embed.js` (src/lib/forms/render.ts). It sends `{ k: "view" }` on each page and single-page move,
+  `{ k: "time" }` when the page is hidden or left, and `{ k: "fill", s: <submission id> }` after a fill (a form in the
+  page, or in a frame through its `claritia-form-done` message). Text/plain through `sendBeacon`, so no preflight; no
+  cookies, no tab id. Nothing under Global Privacy Control, Do Not Track or after `Claritia.consent(false)`.
+- **The server:** `src/app/api/visits/[key]/route.ts` and `src/lib/visitors/trackServer.ts`. Bots, prefetches, DNT
+  and GPC are dropped; 600 a minute per key and 60 per address. A page counts only when its Origin is the site's
+  domain or a subdomain (checked again in `site_visit_add`). The answer is always an empty 204, and the work runs after.
+- **Company:** MoltSets' `ip_to_company` on Omniscient's account (`MOLTSETS_API_KEY`), cached 30 days in
+  `site_ip_cache` under a salted hash, 3,000 lookups a workspace a month (`site_lookup_take`), kept only when one company
+  holds half the network and it isn't a cloud, internet provider or the site itself. Without the key, past the cap or
+  when the lookup fails, the visit is kept with no company.
+- **Names:** only a fill's submission id names a visit (`site_visit_link`: the site's own workspace, made in the last
+  30 minutes, not spam or a test). The "same day, one contact" match in 2.3 wasn't built, so a name never comes from a
+  shared address.
+- **Kept:** 90 days of visits; the cache is cleared after 30.
+- **Tests:** `tests/visitorsTrack.test.ts` (filters, sources, MoltSets with a fake fetch, the server with a fake
+  database, the tag), `tests/visitorsAccounts.test.ts`, and the database checks in `tests/db/leaks.sql`.
+- **Before it's live:** run `227_site_visits.sql` on the server's database and set `MOLTSETS_API_KEY` on
+  `claritia-web` (the same key as Omniscient's). Without the key, visits come in as Unknown.
+- **Cost:** sharing Omniscient's MoltSets account, $0 a month at Beta and about $600 at Growth, when that account moves
+  from Team to Max (check). The beacons, the rows and the page add $0 on the OVH server. No Claude tokens.

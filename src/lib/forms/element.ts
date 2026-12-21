@@ -1320,7 +1320,7 @@ export class ClaritiaForm extends Base {
     if (embedFrame()) {
       const redirect = end.kind === "redirect" && safeUrl(end.url) ? end.url : null;
       try {
-        window.parent.postMessage({ type: "claritia-form-done", id: d.id, email, redirect }, "*");
+        window.parent.postMessage({ type: "claritia-form-done", id: d.id, sid: this.sid || null, email, redirect }, "*");
       } catch {}
       return;
     }

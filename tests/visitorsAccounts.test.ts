@@ -1,10 +1,9 @@
-// Accounts, journeys and scores in the Visitors demo (src/lib/visitors/accounts.ts). A wrong score or a made-up name
+// Accounts, journeys and scores on the Visitors page (src/lib/visitors/accounts.ts). A wrong score or a made-up name
 // costs more than none, so these check that the score always explains itself and that names only come from forms.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   buildAccounts,
-  demoHistory,
   milestonesOf,
   POINTS,
   READY,
@@ -12,14 +11,41 @@ import {
   stageOf,
   type Touch,
 } from "../src/lib/visitors/accounts.ts";
-import {
-  DEMO_COMPANIES,
-  demoStart,
-  demoTick,
-} from "../src/lib/visitors/demo.ts";
+import type { Visit } from "../src/lib/visitors/feed.ts";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 const DAY = 86_400_000;
+
+const COMPANIES = [
+  { domain: "northwind.io", name: "Northwind" },
+  { domain: "brightline.co", name: "Brightline" },
+  { domain: "halcyonlabs.com", name: "Halcyon Labs" },
+];
+const PATHS = [["/"], ["/pricing"], ["/blog/a", "/docs"], ["/compare/hubspot", "/demo"], ["/customers", "/pricing"]];
+/** A day of visits: some named by a form, some with no company. Seeded by n, so it's the same every run. */
+function visitsFor(n: number): Visit[] {
+  return Array.from({ length: n }, (_, i) => {
+    const c = i % 4 === 3 ? null : COMPANIES[i % COMPANIES.length]!;
+    const at = NOW - (n - i) * 3_600_000;
+    const named = c && i % 5 === 2;
+    return {
+      id: `v${i}`,
+      at,
+      last: at + 60_000,
+      site: "acme.com",
+      company: c,
+      country: "US",
+      city: "",
+      source: "Search",
+      referrer: "google.com",
+      pages: PATHS[i % PATHS.length]!.map((path, j) => ({ path, at: at + j * 10_000 })),
+      active: 40,
+      contact: named
+        ? { name: `Person ${i}`, title: "", email: `p${i}@${c.domain}`, form: i % 2 ? "Book a demo" : "Newsletter", at: at + 30_000 }
+        : null,
+    };
+  });
+}
 const visit = (
   at: number,
   pages: string[],
@@ -35,11 +61,9 @@ const visit = (
   ...extra,
 });
 
-test("the reasons add up to the score, for every account on every tick", () => {
-  let visits = demoStart(NOW);
-  for (let tick = 1; tick < 40; tick++) {
-    visits = demoTick(visits, tick, NOW + tick * 3500);
-    for (const a of buildAccounts(visits, NOW + tick * 3500)) {
+test("the reasons add up to the score, for every account at every size", () => {
+  for (let n = 1; n < 40; n++) {
+    for (const a of buildAccounts(visitsFor(n), NOW)) {
       const sum = a.reasons.reduce((s, r) => s + r.points, 0);
       if (a.capped) assert.equal(a.score, 100);
       else assert.equal(a.score, sum, `${a.name}: ${a.score} vs ${sum}`);
@@ -101,37 +125,28 @@ test("asking for a demo after pricing and a return visit is ready to buy", () =>
 });
 
 test("people come only from their own form fills, never from a visit alone", () => {
-  const visits = demoStart(NOW, 30);
-  for (const a of buildAccounts(visits, NOW)) {
+  for (const a of buildAccounts(visitsFor(30), NOW)) {
     const named = new Set(
       a.touches.filter((t) => t.kind === "form").map((t) => t.who),
     );
+    assert.ok(a.people.length > 0 || named.size === 0);
     for (const p of a.people)
-      assert.ok(
-        named.has(p.name),
-        `${p.name} at ${a.name} never filled a form`,
-      );
-    for (const t of a.touches)
-      if (t.kind === "email")
-        assert.ok(
-          named.has(t.who),
-          "emails only go to someone who gave their address",
-        );
+      assert.ok(named.has(p.name), `${p.name} at ${a.name} never filled a form`);
   }
 });
 
-test("history is seeded, in the past, and in order", () => {
-  for (const c of DEMO_COMPANIES) {
-    const h = demoHistory(c.domain, NOW);
-    assert.deepEqual(h, demoHistory(c.domain, NOW));
-    for (let i = 1; i < h.length; i++) assert.ok(h[i]!.at >= h[i - 1]!.at);
-    assert.ok(h.every((t) => t.at < NOW && t.at > NOW - 31 * DAY));
-  }
+test("a visit with no company is never an account", () => {
+  const accounts = buildAccounts(visitsFor(12), NOW);
+  assert.deepEqual(
+    accounts.map((a) => a.domain).sort(),
+    COMPANIES.map((c) => c.domain).sort(),
+  );
+  assert.equal(accounts.find((a) => a.domain === "northwind.io")?.name, "Northwind");
 });
 
 test("accounts are sorted by score, and the lead came from a visit before the first form", () => {
-  const accounts = buildAccounts(demoStart(NOW, 20), NOW);
-  assert.equal(accounts.length, DEMO_COMPANIES.length);
+  const accounts = buildAccounts(visitsFor(20), NOW);
+  assert.equal(accounts.length, COMPANIES.length);
   for (let i = 1; i < accounts.length; i++)
     assert.ok(accounts[i - 1]!.score >= accounts[i]!.score);
   for (const a of accounts) {

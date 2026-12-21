@@ -9,6 +9,7 @@ import {
   type Platform,
   type Route,
 } from "@/lib/visitors/install";
+import { visitsFrom, type Visit } from "@/lib/visitors/feed";
 
 type Rec = Record<string, unknown>;
 const rec = (v: unknown): Rec =>
@@ -150,3 +151,25 @@ export const toDeveloper = (
   email: string,
   platform: Platform,
 ) => send(session, ws, { action: "developer", site, email, platform });
+
+export type Site = { domain: string; key: string; seen: boolean };
+
+/** The workspace's sites and their visits (the rows are read by visitsFrom). */
+export async function feed(
+  session: Session,
+  ws: string,
+): Promise<{ sites: Site[]; visits: Visit[] }> {
+  const r = await send(session, ws, { action: "feed" });
+  const sites = (Array.isArray(r.sites) ? r.sites : [])
+    .map(rec)
+    .map((s) => ({ domain: text(s.domain), key: text(s.key), seen: s.seen === true }))
+    .filter((s) => s.domain && /^[0-9a-f]{32}$/.test(s.key));
+  return { sites, visits: visitsFrom(r.visits) };
+}
+
+/** The site's key, made the first time it's asked for. */
+export async function siteKey(session: Session, ws: string, site: string) {
+  const k = text((await send(session, ws, { action: "site", site })).key);
+  if (!/^[0-9a-f]{32}$/.test(k)) throw new Error("Couldn't make the site's key. Try again.");
+  return k;
+}

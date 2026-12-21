@@ -6,7 +6,6 @@ import {
   doneText,
   siteFace,
   addToHead,
-  demoGuess,
   detect,
   hasTag,
   PLATFORMS,
@@ -75,15 +74,6 @@ test("the check only passes for this site's key", () => {
     ),
     false,
   );
-});
-
-test("the demo guess is steady for a domain and always a known builder", () => {
-  for (const d of ["acme.com", "northwind.io", "a.co", "brightline.co"]) {
-    const g = demoGuess(d);
-    assert.deepEqual(demoGuess(d), g);
-    assert.ok(ALL.includes(g.platform));
-    assert.ok(g.gtm === null || /^GTM-[A-Z0-9]{4,10}$/.test(g.gtm));
-  }
 });
 
 test("Tia reports each planned step in the past tense once it's done", () => {

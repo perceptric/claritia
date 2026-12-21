@@ -1,13 +1,12 @@
 "use client";
 
-// Visitors, as a demo (docs/visitors-plan.md): the setup steps, then a live feed of sample visits made in the browser
-// (src/lib/visitors/demo.ts). Nothing is tracked, saved or sent yet; the page says Demo. It opens at /visitors and
-// stays out of the sidebar, like Ads, until the tracking in the plan is built.
+// Visitors (docs/visitors-plan.md): the setup steps, then the visits the tag on the team's site sends (227,
+// /api/visits/<key>), as Accounts and Visits. The page reads the workspace's visits when it opens and on Refresh;
+// nothing moves until a click.
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { demoStart, demoTick, type DemoVisit } from "@/lib/visitors/demo";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { Visit } from "@/lib/visitors/feed";
 import {
-  demoGuess,
   PLATFORMS,
   ROUTES,
   doneText,
@@ -48,10 +47,12 @@ import {
   MailOpen,
   MapPin,
   Megaphone,
-  Pause,
-  Play,
+  Plus,
+  Refresh,
   Radar,
   Search,
+  Share,
+  Link as LinkIcon,
   Sparkle,
   Signpost,
   Target,
@@ -75,6 +76,7 @@ import {
   Button,
   Checkbox,
   Empty,
+  IconButton,
   Page,
   Spinner,
   Tabs,
@@ -85,14 +87,12 @@ import {
   type ViewProps,
 } from "../ui";
 
-type Saved = { site: string; tagged: boolean; live: boolean };
+type Saved = { site: string; key: string; tagged: boolean };
 type Show = "all" | "forms" | "companies" | "ai" | "unknown";
 type View = "accounts" | "visits";
 type StageShow = "all" | Stage;
 
-const STREAM_MS = 3500;
-const FIRST_VISIT_MS = 2600;
-const keyOf = (ws: string) => `claritia:visitors-demo:${ws}`;
+const keyOf = (ws: string) => `claritia:visitors-setup:${ws}`;
 const cleanDomain = (raw: string) =>
   raw
     .trim()
@@ -100,6 +100,9 @@ const cleanDomain = (raw: string) =>
     .replace(/^https?:\/\//, "")
     .replace(/^www\./, "")
     .split(/[/?#]/)[0] ?? "";
+/** Where a visitor is: "Austin, US", or just "US" when the city isn't known. */
+const placeOf = (x: { city: string; country: string }) =>
+  [x.city, x.country].filter(Boolean).join(", ");
 const okDomain = (d: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d);
 const activeTime = (s: number) =>
   s < 60
@@ -110,11 +113,11 @@ const clock = (ms: number) =>
     hour: "numeric",
     minute: "2-digit",
   });
-const nameOf = (v: DemoVisit) =>
+const nameOf = (v: Visit) =>
   v.contact?.name ?? v.company?.name ?? "Unknown";
 
 /** A named visitor's initials; an unnamed one is a plain person, never made-up initials. */
-function VisitorMark({ v, size }: { v: DemoVisit; size: number }) {
+function VisitorMark({ v, size }: { v: Visit; size: number }) {
   if (v.contact) return <Avatar label={v.contact.name} size={size} />;
   const Icon = v.company ? Building : MapPin;
   return (
@@ -147,7 +150,7 @@ function SourceIcon({
   v,
   size = 14,
 }: {
-  v: Pick<DemoVisit, "source" | "referrer">;
+  v: Pick<Visit, "source" | "referrer">;
   size?: number;
 }) {
   if (v.source === "LinkedIn") return <NetworkLogo id="linkedin" size={size} />;
@@ -160,6 +163,8 @@ function SourceIcon({
     Ads: Megaphone,
     Direct: ArrowUpRight,
     LinkedIn: ArrowUpRight,
+    Social: Share,
+    Referral: LinkIcon,
   }[v.source];
   return (
     <Icon
@@ -169,19 +174,21 @@ function SourceIcon({
   );
 }
 
+const EMPTY: Saved = { site: "", key: "", tagged: false };
+const KEY = /^[0-9a-f]{32}$/;
+
+/** Where the setup got to, kept on this computer so a sign-in elsewhere comes back to the same step. */
 function useSaved(wsId: string) {
   const [saved, setSaved] = useState<Saved>(() => {
     try {
-      return {
-        site: "",
-        tagged: false,
-        live: false,
-        ...(JSON.parse(
-          localStorage.getItem(keyOf(wsId)) ?? "{}",
-        ) as Partial<Saved>),
-      };
+      const v = JSON.parse(
+        localStorage.getItem(keyOf(wsId)) ?? "{}",
+      ) as Partial<Saved>;
+      return typeof v.site === "string" && typeof v.key === "string" && KEY.test(v.key)
+        ? { site: v.site, key: v.key, tagged: v.tagged === true }
+        : EMPTY;
     } catch {
-      return { site: "", tagged: false, live: false };
+      return EMPTY;
     }
   });
   const save = (next: Saved) => {
@@ -189,7 +196,7 @@ function useSaved(wsId: string) {
     try {
       localStorage.setItem(keyOf(wsId), JSON.stringify(next));
     } catch {
-      // Private windows can refuse storage; the demo still runs for this visit.
+      // Private windows can refuse storage; the setup still works for this visit.
     }
   };
   return [saved, save] as const;
@@ -204,24 +211,81 @@ const inText = (p: Platform) => (p === "html" ? "your own code" : PLATFORMS[p].l
 
 export function VisitorsView({ ws, session, navigate }: ViewProps) {
   const [saved, save] = useSaved(ws.id);
-  const reset = () => save({ site: "", tagged: false, live: false });
+  const [data, setData] = useState<{
+    sites: installApi.Site[];
+    visits: Visit[];
+  } | null>(null);
+  const [loadErr, setLoadErr] = useState("");
+  const [adding, setAdding] = useState(false);
+  // The tag was found: the visits page opens, even before the first visit lands.
+  const [watching, setWatching] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    setBusy(true);
+    try {
+      setData(await installApi.feed(session, ws.id));
+      setLoadErr("");
+    } catch (e) {
+      setLoadErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [session, ws.id]);
+  useEffect(() => {
+    let gone = false;
+    installApi.feed(session, ws.id).then(
+      (d) => !gone && setData(d),
+      (e) => !gone && setLoadErr(errorText(e)),
+    );
+    return () => {
+      gone = true;
+    };
+  }, [session, ws.id]);
+  const live =
+    watching || !!data?.sites.some((x) => x.seen) || !!data?.visits.length;
+
+  if (!data)
+    return (
+      <PageLookProvider look={LOOK}>
+        <Page title="Visitors">
+          {loadErr ? (
+            <div className="flex flex-col items-center gap-3 py-24">
+              <p role="alert" className="text-[13px] text-danger">
+                {loadErr}
+              </p>
+              <Button icon={<Refresh size={14} />} busy={busy} onClick={() => void load()}>
+                Retry
+              </Button>
+            </div>
+          ) : (
+            <div className="flex justify-center py-24">
+              <Spinner />
+            </div>
+          )}
+        </Page>
+      </PageLookProvider>
+    );
   return (
     <PageLookProvider look={LOOK}>
-      {saved.live ? (
+      {live && !adding ? (
         <Feed
-          key={saved.site}
-          site={saved.site || "acme.com"}
+          visits={data.visits}
+          sites={data.sites}
+          busy={busy}
           navigate={navigate}
-          onReset={reset}
+          onRefresh={() => void load()}
+          onAddSite={() => {
+            save(EMPTY);
+            setAdding(true);
+          }}
         />
       ) : (
         <Page
           title="Visitors"
-          badge={<Badge tone="amber">Demo</Badge>}
           actions={
-            saved.site ? (
-              <Button variant="ghost" onClick={reset}>
-                Reset demo
+            adding ? (
+              <Button variant="ghost" icon={<ArrowLeft size={14} />} onClick={() => setAdding(false)}>
+                Back to visits
               </Button>
             ) : null
           }
@@ -232,6 +296,11 @@ export function VisitorsView({ ws, session, navigate }: ViewProps) {
             session={session}
             wsId={ws.id}
             navigate={navigate}
+            onLive={() => {
+              setWatching(true);
+              setAdding(false);
+              void load();
+            }}
           />
         </Page>
       )}
@@ -242,8 +311,8 @@ export function VisitorsView({ ws, session, navigate }: ViewProps) {
 // The first screen ------------------------------------------------------------------------------------------------
 
 // The first screen: a wizard, one step per screen (docs/visitors-plan.md Part 3b). Your site, then how the tag goes
-// in (Tia adds it, Send to developer, or Copy), then Go live. In the demo the builder is guessed from the domain and
-// every sign-in and change is pretended; nothing moves until a click.
+// in (Tia adds it, Send to developer, or Copy), then Go live, which opens the visits once the tag is found. Nothing
+// moves until a click.
 
 type Screen =
   | "site"
@@ -289,12 +358,14 @@ function Setup({
   session,
   wsId,
   navigate,
+  onLive,
 }: {
   saved: Saved;
   save: (s: Saved) => void;
   session: ViewProps["session"];
   wsId: string;
   navigate: ViewProps["navigate"];
+  onLive: () => void;
 }) {
   // Back from a sign-in on Composio (/api/visitors/install/back): straight to Tia's change.
   const [back] = useState(() => {
@@ -320,7 +391,6 @@ function Setup({
   const [domain, setDomain] = useState(saved.site);
   const typed = cleanDomain(domain);
   const site = saved.site || typed;
-  const guess = useMemo(() => demoGuess(site || "acme.com"), [site]);
   const [look, setLook] = useState<installApi.Look | null>(null);
   // The site read as it's typed: its icon, name and builder show before Continue.
   const [peek, setPeek] = useState<{
@@ -345,12 +415,9 @@ function Setup({
       clearTimeout(t);
     };
   }, [peeking, typed, session, wsId]);
-  // Pretend: the sign-ins and changes are shown, not made (the server couldn't read the site, or has no sign-ins yet).
-  const [pretend, setPretend] = useState(false);
-  const real = !!look && !pretend;
   const [platform, setPlatform] = useState<Platform | null>(null);
-  const built = platform ?? look?.platform ?? (pretend ? guess.platform : "html");
-  const gtm = look ? look.gtm : guess.gtm;
+  const built = platform ?? look?.platform ?? "html";
+  const gtm = look?.gtm ?? null;
   const routes = routesFor(built, gtm);
   const [method, setMethod] = useState<Method | null>(null);
   const picked: Method = method ?? (routes.length ? "tia" : "developer");
@@ -366,10 +433,9 @@ function Setup({
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState("");
   const [checkNote, setCheckNote] = useState("");
-  const demoRepo = `${site.split(".")[0]}/website`;
   const label = route ? ROUTES[route].label : "";
   const planSteps =
-    real && plan?.kind === "change"
+    plan?.kind === "change"
       ? [`Connected to ${label}`, ...plan.steps.map(doneText)]
       : route
         ? ROUTES[route].steps
@@ -423,7 +489,7 @@ function Setup({
   const openReview = (pick: string | null = repo) => {
     setErr("");
     setScreen("review");
-    if (real && route) loadPlan(route, pick);
+    if (route) loadPlan(route, pick);
   };
 
   // After a sign-in the page has reloaded: read the site again, then Tia's plan.
@@ -441,20 +507,10 @@ function Setup({
   // Tia's steps tick off one by one after Add it; the last waits for the server when the change is real.
   useEffect(() => {
     if (screen !== "working" || done >= steps.length) return;
-    if (real && !result && done >= steps.length - 1) return;
+    if (!result && done >= steps.length - 1) return;
     const t = setTimeout(() => setDone((d) => d + 1), WORK_STEP_MS);
     return () => clearTimeout(t);
-  }, [screen, done, steps.length, real, result]);
-
-  // Go live, in the demo: the first visit lands a moment after the tag is in.
-  useEffect(() => {
-    if (screen !== "live" || real) return;
-    const t = setTimeout(
-      () => save({ ...saved, tagged: true, live: true }),
-      FIRST_VISIT_MS,
-    );
-    return () => clearTimeout(t);
-  }, [screen, saved, save, real]);
+  }, [screen, done, steps.length, result]);
 
   const goLive = () => {
     save({ ...saved, tagged: true });
@@ -467,7 +523,7 @@ function Setup({
     setResult(null);
     setErr("");
     setScreen("working");
-    if (!real || !route) return;
+    if (!route) return;
     void installApi
       .run(session, wsId, route, site, repo)
       .then(setResult)
@@ -479,7 +535,7 @@ function Setup({
 
   const connectNow = async () => {
     if (!route) return;
-    if (!real || connected) {
+    if (connected) {
       openReview();
       return;
     }
@@ -515,15 +571,6 @@ function Setup({
             >
               Continue
             </Button>
-            <Button
-              variant="plain"
-              icon={<Play size={14} />}
-              onClick={() =>
-                save({ site: "acme.com", tagged: true, live: true })
-              }
-            >
-              Watch the demo
-            </Button>
           </>
         }
       >
@@ -532,15 +579,19 @@ function Setup({
           onSubmit={async (e) => {
             e.preventDefault();
             if (!okDomain(typed) || busy) return;
-            save({ ...saved, site: typed });
+            const k = await attempt(() =>
+              installApi.siteKey(session, wsId, typed),
+            );
+            if (!k) return;
+            save({ site: typed, key: k, tagged: false });
             setPlatform(null);
             setMethod(null);
-            setPretend(false);
             let l = shown?.look ?? null;
             if (shown) {
               setLook(shown.look);
             } else l = await readSite(typed);
-            setScreen(l?.found ? "live" : "built");
+            if (l?.found) onLive();
+            else setScreen("built");
           }}
           className="flex h-11 items-center gap-2.5 rounded-lg bg-card px-3.5 shadow-input focus-within:shadow-input-hover"
         >
@@ -688,7 +739,7 @@ function Setup({
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}
-                  className={`size-1 rounded-full ${connected && real ? "bg-ink" : "bg-line-strong"}`}
+                  className={`size-1 rounded-full ${connected ? "bg-ink" : "bg-line-strong"}`}
                 />
               ))}
             </span>
@@ -697,9 +748,9 @@ function Setup({
             </span>
           </span>
         }
-        title={real && connected ? `${label} is connected` : `Connect ${label}`}
+        title={connected ? `${label} is connected` : `Connect ${label}`}
         sub={
-          real && viaApps && !connected
+          viaApps && !connected
             ? `Connect ${label} in Apps, then come back.`
             : ROUTES[route].promise
         }
@@ -707,9 +758,9 @@ function Setup({
           <Button
             busy={busy}
             icon={
-              real && viaApps && !connected ? (
+              viaApps && !connected ? (
                 <ArrowUpRight size={14} />
-              ) : real && connected ? (
+              ) : connected ? (
                 <ArrowRight size={14} />
               ) : (
                 <NetworkLogo id={ROUTES[route].logo} size={16} />
@@ -717,9 +768,9 @@ function Setup({
             }
             onClick={() => void connectNow()}
           >
-            {real && viaApps && !connected
+            {viaApps && !connected
               ? "Open Apps"
-              : real && connected
+              : connected
                 ? "Continue"
                 : `Connect ${label}`}
           </Button>
@@ -742,28 +793,12 @@ function Setup({
               ))}
           </div>
         ) : null}
-        {err ? (
-          <div className="flex flex-col items-center gap-2">
-            {errLine}
-            <Button
-              size="sm"
-              variant="plain"
-              icon={<Play size={13} />}
-              onClick={() => {
-                setPretend(true);
-                setErr("");
-                setScreen("review");
-              }}
-            >
-              Try it as a demo
-            </Button>
-          </div>
-        ) : null}
+        {errLine}
       </WizardScreen>
     );
   else if (screen === "review" && route) {
-    const waiting = real && !plan;
-    const shown = real ? plan : null;
+    const waiting = !plan;
+    const shown = plan;
     body = (
       <WizardScreen
         art={<AiAvatar size={48} working={waiting && !err} />}
@@ -787,9 +822,7 @@ function Setup({
                 ? shown.message
                 : shown?.kind === "pick"
                   ? "Tia adds the tag in a pull request there."
-                  : route === "github"
-                    ? demoRepo
-                    : site
+                  : site
         }
         foot={
           shown?.kind === "already" ? (
@@ -868,7 +901,7 @@ function Setup({
                 <pre className="px-4 pt-2 pb-3 font-sans text-[12.5px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
                   <span className="text-faint">{"<head>\n"}</span>
                   <span className="block rounded-sm bg-chip px-1.5 text-ink">
-                    {`+ ${tagFor(site)}`}
+                    {`+ ${tagFor(saved.key)}`}
                   </span>
                   <span className="text-faint">{"</head>"}</span>
                 </pre>
@@ -904,7 +937,7 @@ function Setup({
           !finished
             ? "This takes a few seconds."
             : route === "github"
-              ? `${result?.label || `${demoRepo}#42`}. Merge it and your site goes live.`
+              ? `${result?.label ?? site}. Merge it and your site goes live.`
               : route === "gtm"
                 ? "Your first visit shows it's working."
                 : `Found on ${site}.`
@@ -1003,10 +1036,6 @@ function Setup({
               e.preventDefault();
               if (!okEmail(email) || busy) return;
               const to = email.trim();
-              if (!real) {
-                setSentTo(to);
-                return;
-              }
               const r = await attempt(() =>
                 installApi.toDeveloper(session, wsId, site, to, built),
               );
@@ -1050,11 +1079,11 @@ function Setup({
             <Code size={13} className="text-faint" />
             <span className="text-[12px] text-muted">Tag</span>
             <span className="ml-auto">
-              <CopyButton text={tagFor(site)} label="Copy" />
+              <CopyButton text={tagFor(saved.key)} label="Copy" />
             </span>
           </div>
           <pre className="px-4 py-3 font-sans text-[13px] leading-6 whitespace-pre-wrap text-ink [overflow-wrap:anywhere]">
-            {tagFor(site)}
+            {tagFor(saved.key)}
           </pre>
         </div>
       </WizardScreen>
@@ -1077,7 +1106,7 @@ function Setup({
                 : `Open ${site} and you'll be the first visit.`)}
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-2">
-            {real && !look?.found ? (
+            {!look?.found ? (
               <Button
                 busy={busy}
                 icon={<Search size={14} />}
@@ -1085,7 +1114,7 @@ function Setup({
                   const found = await attempt(() =>
                     installApi.check(session, wsId, site),
                   );
-                  if (found) save({ ...saved, tagged: true, live: true });
+                  if (found) onLive();
                   else if (found === false)
                     setCheckNote(`The tag isn't on ${site} yet.`);
                 }}
@@ -1365,15 +1394,20 @@ function Beacon({ live = true }: { live?: boolean }) {
 // The feed --------------------------------------------------------------------------------------------------------
 
 function Feed({
-  site,
+  visits,
+  sites,
+  busy,
   navigate,
-  onReset,
+  onRefresh,
+  onAddSite,
 }: {
-  site: string;
+  visits: Visit[];
+  sites: installApi.Site[];
+  busy: boolean;
   navigate: ViewProps["navigate"];
-  onReset: () => void;
+  onRefresh: () => void;
+  onAddSite: () => void;
 }) {
-  const [visits, setVisits] = useState<DemoVisit[]>([]);
   const [view, setView] = useState<View>("accounts");
   const [show, setShow] = useState<Show>("all");
   const [stage, setStage] = useState<StageShow>("all");
@@ -1381,30 +1415,10 @@ function Feed({
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [openId, setOpenId] = useState<string | null>(null);
   const [openDomain, setOpenDomain] = useState<string | null>(null);
-  // Visits on screen at the start don't slide in; every later one, and every new name, does.
-  const [firstKeys, setFirstKeys] = useState<Set<string> | null>(null);
-  // New visits arrive only after Play live is clicked, and stop on Pause.
-  const [live, setLive] = useState(false);
-  const tick = useRef(0);
-
-  useEffect(() => {
-    const first = setTimeout(() => {
-      const start = demoStart(Date.now());
-      setVisits(start);
-      setFirstKeys(new Set(start.map(rowKey)));
-    }, 900);
-    return () => clearTimeout(first);
-  }, []);
-
-  useEffect(() => {
-    if (!live) return;
-    const t = setInterval(() => {
-      tick.current += 1;
-      const at = tick.current;
-      setVisits((v) => (v.length ? demoTick(v, at, Date.now()) : v));
-    }, STREAM_MS);
-    return () => clearInterval(t);
-  }, [live]);
+  // Visits on screen when the page opened don't slide in; ones a Refresh brings do.
+  const [firstKeys] = useState<Set<string>>(() => new Set(visits.map(rowKey)));
+  const live = sites.some((x) => x.seen);
+  const site = sites.map((x) => x.domain).join(", ");
 
   // Scores are worked out at the newest moment on screen, so they move only when a visit or a form fill lands.
   const accounts = useMemo(() => {
@@ -1468,23 +1482,18 @@ function Feed({
 
   const head = {
     title: "Visitors",
-    badge: <Badge tone="amber">Demo</Badge>,
     actions: (
       <>
-        <Button variant="ghost" onClick={onReset}>
-          Reset demo
-        </Button>
-        <Button
-          variant={live ? "ghost" : "primary"}
-          icon={live ? <Pause size={13} /> : <Play size={13} />}
-          onClick={() => setLive((l) => !l)}
-        >
-          {live ? "Pause" : "Play live"}
-        </Button>
+        <IconButton label="Add a site" onClick={onAddSite}>
+          <Plus size={14} />
+        </IconButton>
+        <IconButton label="Refresh" onClick={onRefresh} disabled={busy}>
+          <Refresh size={14} />
+        </IconButton>
       </>
     ),
   };
-  if (!firstKeys)
+  if (!visits.length)
     return (
       <Page {...head}>
         <Listening site={site} />
@@ -1682,7 +1691,7 @@ const SHOWS: [Show, string][] = [
   ["ai", "From AI"],
   ["unknown", "Unknown"],
 ];
-const inShow = (s: Show, v: DemoVisit) =>
+const inShow = (s: Show, v: Visit) =>
   s === "forms"
     ? !!v.contact
     : s === "companies"
@@ -1739,7 +1748,7 @@ function VisitsTable({
   onAccount,
   onWorkflow,
 }: {
-  visits: DemoVisit[];
+  visits: Visit[];
   firstKeys: Set<string>;
   picked: Set<string>;
   allPicked: boolean;
@@ -1794,8 +1803,8 @@ function VisitsTable({
                     </span>
                     <span className="text-[12.5px] text-faint">
                       {v.contact
-                        ? `${v.contact.title}, ${v.company!.name}`
-                        : `${v.city}, ${v.country}`}
+                        ? [v.contact.title, v.company?.name].filter(Boolean).join(", ") || placeOf(v)
+                        : placeOf(v)}
                     </span>
                     {v.contact ? <FormTag /> : null}
                   </span>
@@ -1866,7 +1875,7 @@ function PagePath({ paths, size = 12.5 }: { paths: string[]; size?: number }) {
 const INTENT = /^\/(pricing|demo|compare)(\/|$)/;
 const isIntent = (path: string) => INTENT.test(path);
 
-const rowKey = (v: DemoVisit) => `${v.id}-${v.contact ? "named" : "anon"}`;
+const rowKey = (v: Visit) => `${v.id}-${v.contact ? "named" : "anon"}`;
 
 /** Before the first visit lands: a scanner over an empty feed, so it's clear the page is live. */
 function Listening({ site }: { site: string }) {
@@ -1933,7 +1942,7 @@ function VisitSheet({
   onWorkflow,
   onAudiences,
 }: {
-  v: DemoVisit;
+  v: Visit;
   account?: Account;
   onAccount: (domain: string) => void;
   onClose: () => void;
@@ -1953,8 +1962,8 @@ function VisitSheet({
           badge={v.contact ? <FormTag /> : null}
           sub={
             v.contact
-              ? `${v.contact.title}, ${v.company!.name}`
-              : `${v.city}, ${v.country}`
+              ? [v.contact.title, v.company?.name].filter(Boolean).join(", ") || placeOf(v)
+              : placeOf(v)
           }
         />
       }
@@ -1994,12 +2003,16 @@ function VisitSheet({
         <dl className="flex flex-col p-4">
           {v.contact ? (
             <>
-              <Prop icon={<Building size={15} />} label="Company">
-                {v.company!.name}
-              </Prop>
-              <Prop icon={<User size={15} />} label="Title">
-                {v.contact.title}
-              </Prop>
+              {v.company ? (
+                <Prop icon={<Building size={15} />} label="Company">
+                  {v.company.name}
+                </Prop>
+              ) : null}
+              {v.contact.title ? (
+                <Prop icon={<User size={15} />} label="Title">
+                  {v.contact.title}
+                </Prop>
+              ) : null}
               <Prop icon={<Mail size={15} />} label="Email">
                 {v.contact.email}
               </Prop>
@@ -2034,7 +2047,7 @@ function VisitSheet({
             </Prop>
           ) : null}
           <Prop icon={<MapPin size={15} />} label="Location">
-            {`${v.city}, ${v.country}`}
+            {placeOf(v) || <span className="text-muted">Unknown</span>}
           </Prop>
           <Prop icon={<SourceIcon v={v} size={15} />} label="Source">
             {v.referrer && v.referrer !== v.source
@@ -2403,7 +2416,7 @@ function AccountSheet({
           mark={<AccountMark size={28} name={a.name} />}
           name={a.name}
           badge={<StageBadge stage={a.stage} />}
-          sub={`${a.domain} · ${a.city}, ${a.country}`}
+          sub={[a.domain, placeOf(a)].filter(Boolean).join(", ")}
         />
       }
       actions={

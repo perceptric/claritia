@@ -12,7 +12,7 @@
  *
  * Prints the same tag as Visitors' setup (src/lib/visitors/install.ts, tagFor). Tia sets the key through the REST API
  * (POST /wp-json/wp/v2/settings { claritia_site_key }) after installing this plugin, so the setting is shown in REST
- * and only people who can manage options may change it. A key that isn't a site address prints nothing.
+ * and only people who can manage options may change it. A key that isn't 32 hex characters prints nothing.
  */
 
 if (!defined('ABSPATH') && !defined('CLARITIA_TEST')) {
@@ -21,10 +21,10 @@ if (!defined('ABSPATH') && !defined('CLARITIA_TEST')) {
 
 const CLARITIA_VISITORS_SRC = 'https://app.tryclaritia.com/f/embed.js';
 
-/** A site key as Claritia gives it: a domain, lower case. Anything else reads as empty. */
+/** A site key as Claritia gives it: 32 hex characters, lower case. Anything else reads as empty. */
 function claritia_visitors_clean_key($key) {
 	$key = strtolower(trim((string) $key));
-	return preg_match('/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/', $key) ? $key : '';
+	return preg_match('/^[0-9a-f]{32}$/', $key) ? $key : '';
 }
 
 /** The tag for a key, or nothing. */

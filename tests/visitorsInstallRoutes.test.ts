@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { hasTag, loaderJs, markFor, patchLayout, pickRepo, pickWebflowSite, tagFor, tagSrcFor } from "../src/lib/visitors/install.ts";
 import { ALL_PAGES, githubPlan, githubRun, gtmPlan, gtmRun, shopifyRun, TAG_NAME, webflowPlan, webflowRun, wordpressRun } from "../src/lib/visitors/installRoutes.ts";
+const KEY = "0123456789abcdef0123456789abcdef";
 
 type Call = { method: string; url: string; body: unknown; headers: Record<string, string> };
 type Handler = (c: Call) => { status?: number; body?: unknown } | undefined;
@@ -32,14 +33,14 @@ const b64 = (s: string) => Buffer.from(s).toString("base64");
 const LAYOUT = `export default function RootLayout({ children }) {\n  return (\n    <html lang="en">\n      <body>{children}</body>\n    </html>\n  );\n}\n`;
 
 test("a Next.js layout gets a <head> inside <html>, a _document's <Head> gets the tag, and a second patch changes nothing", () => {
-  const a = patchLayout("app/layout.tsx", LAYOUT, "acme.com");
+  const a = patchLayout("app/layout.tsx", LAYOUT, KEY);
   assert.equal(a.changed, true);
-  assert.match(a.source, /<html lang="en">\n {6}<head>\n {8}<script defer src="https:\/\/app\.tryclaritia\.com\/f\/embed\.js" data-site="acme\.com"><\/script>\n {6}<\/head>\n {6}<body>/);
-  assert.equal(patchLayout("app/layout.tsx", a.source, "acme.com").changed, false);
-  const d = patchLayout("pages/_document.tsx", `<Html>\n  <Head>\n    <link rel="icon" />\n  </Head>\n</Html>`, "acme.com");
-  assert.ok(d.source.indexOf(tagFor("acme.com")) > d.source.indexOf("<Head>") && d.source.indexOf(tagFor("acme.com")) < d.source.indexOf("</Head>"));
-  assert.equal(patchLayout("app/layout.tsx", "export const x = 1;", "acme.com").changed, false, "no html, no guess");
-  assert.equal(patchLayout("src/layouts/Layout.astro", "<html><head><title>x</title></head></html>", "acme.com").changed, true);
+  assert.match(a.source, /<html lang="en">\n {6}<head>\n {8}<script defer src="https:\/\/app\.tryclaritia\.com\/f\/embed\.js" data-site="0123456789abcdef0123456789abcdef"><\/script>\n {6}<\/head>\n {6}<body>/);
+  assert.equal(patchLayout("app/layout.tsx", a.source, KEY).changed, false);
+  const d = patchLayout("pages/_document.tsx", `<Html>\n  <Head>\n    <link rel="icon" />\n  </Head>\n</Html>`, KEY);
+  assert.ok(d.source.indexOf(tagFor(KEY)) > d.source.indexOf("<Head>") && d.source.indexOf(tagFor(KEY)) < d.source.indexOf("</Head>"));
+  assert.equal(patchLayout("app/layout.tsx", "export const x = 1;", KEY).changed, false, "no html, no guess");
+  assert.equal(patchLayout("src/layouts/Layout.astro", "<html><head><title>x</title></head></html>", KEY).changed, true);
 });
 
 test("the repo is the site's by homepage or name, never a guess", () => {
@@ -62,15 +63,15 @@ test("GitHub: finds the layout, then branch, file and pull request; the file sen
     on(is("POST", "/repos/acme/site/pulls"), { number: 42, html_url: "https://github.com/acme/site/pull/42" }, 201),
     on((c) => c.method === "GET" && c.url.endsWith("/repos/acme/site"), { default_branch: "main" }),
   );
-  const plan = await githubPlan(f, { domain: "acme.com", key: "acme.com" });
+  const plan = await githubPlan(f, { domain: "acme.com", key: KEY });
   assert.equal(plan.kind, "change");
   if (plan.kind !== "change") return;
   assert.equal(plan.path, "app/layout.tsx");
-  const pr = await githubRun(f, plan, { site: "acme.com", now: 1 });
+  const pr = await githubRun(f, plan, { site: "acme.com", key: KEY, now: 1 });
   assert.deepEqual(pr, { number: 42, url: "https://github.com/acme/site/pull/42" });
   const put = calls.find(is("PUT", "/contents/"))!;
   const sent = put.body as { content: string; sha: string; branch: string };
-  assert.ok(hasTag(Buffer.from(sent.content, "base64").toString(), "acme.com"));
+  assert.ok(hasTag(Buffer.from(sent.content, "base64").toString(), KEY));
   assert.equal(sent.sha, "f1");
   assert.equal(sent.branch, "claritia/visitors-tag-1");
   assert.equal((calls.find(is("POST", "/pulls"))!.body as { base: string }).base, "main");
@@ -80,11 +81,11 @@ test("GitHub: finds the layout, then branch, file and pull request; the file sen
 test("GitHub: a repo that has the tag is left alone, and no match asks the team to pick", async () => {
   const done = fake(
     on((c) => c.url.endsWith("/repos/acme/site"), { default_branch: "main" }),
-    on(is("GET", "/contents/app/layout.tsx"), { content: b64(patchLayout("app/layout.tsx", LAYOUT, "acme.com").source), sha: "f1" }),
+    on(is("GET", "/contents/app/layout.tsx"), { content: b64(patchLayout("app/layout.tsx", LAYOUT, KEY).source), sha: "f1" }),
   );
-  assert.equal((await githubPlan(done.f, { domain: "acme.com", key: "acme.com", repo: "acme/site" })).kind, "already");
+  assert.equal((await githubPlan(done.f, { domain: "acme.com", key: KEY, repo: "acme/site" })).kind, "already");
   const none = fake(on(is("GET", "/user/repos"), [{ full_name: "acme/api", name: "api", permissions: { push: true } }]));
-  assert.deepEqual(await githubPlan(none.f, { domain: "acme.com", key: "acme.com" }), { kind: "pick", repos: ["acme/api"] });
+  assert.deepEqual(await githubPlan(none.f, { domain: "acme.com", key: KEY }), { kind: "pick", repos: ["acme/api"] });
 });
 
 test("Webflow: the loader joins the scripts already in the head, then the site publishes; a second run adds nothing", async () => {
@@ -110,12 +111,12 @@ test("Webflow: the loader joins the scripts already in the head, then the site p
   const plan = await webflowPlan(f, { domain: "acme.com" });
   assert.deepEqual(plan, { kind: "change", siteId: "s1", name: "Acme", domains: ["d1"] });
   if (plan.kind !== "change") return;
-  await webflowRun(f, plan, { key: "acme.com" });
+  await webflowRun(f, plan, { key: KEY });
   assert.deepEqual(applied.map((s) => s.id), ["other", "mine"], "the site's own script stays");
   assert.equal(applied[1]!.location, "header");
-  assert.ok(String((calls.find(is("POST", "/inline"))!.body as { sourceCode: string }).sourceCode).includes(markFor("acme.com")));
+  assert.ok(String((calls.find(is("POST", "/inline"))!.body as { sourceCode: string }).sourceCode).includes(markFor(KEY)));
   assert.deepEqual((calls.find(is("POST", "/publish"))!.body as { customDomains: string[] }).customDomains, ["d1"]);
-  await webflowRun(f, plan, { key: "acme.com" });
+  await webflowRun(f, plan, { key: KEY });
   assert.equal(calls.filter(is("POST", "/inline")).length, 1);
   assert.equal(calls.filter(is("PUT", "/custom_code")).length, 1);
 });
@@ -147,13 +148,13 @@ test("Tag Manager: finds the container by its GTM id, adds the tag on All Pages 
   const plan = await gtmPlan(f, { container: "GTM-ABC12" });
   assert.deepEqual(plan, { kind: "change", workspace: "accounts/9/containers/5/workspaces/1", name: "acme.com" });
   if (plan.kind !== "change") return;
-  await gtmRun(f, plan, { key: "acme.com" });
+  await gtmRun(f, plan, { key: KEY });
   const made = calls.find(is("POST", "/workspaces/1/tags"))!.body as { name: string; type: string; firingTriggerId: string[]; parameter: { value: string }[] };
   assert.equal(made.name, TAG_NAME);
   assert.equal(made.type, "html");
   assert.deepEqual(made.firingTriggerId, [ALL_PAGES]);
-  assert.ok(made.parameter[0]!.value.includes(tagFor("acme.com")));
-  await gtmRun(f, plan, { key: "acme.com" });
+  assert.ok(made.parameter[0]!.value.includes(tagFor(KEY)));
+  await gtmRun(f, plan, { key: KEY });
   assert.equal(calls.filter(is("POST", "/workspaces/1/tags")).length, 1, "one tag, however many runs");
   assert.equal((await gtmPlan(fake(on(is("GET", "/v2/accounts"), { account: [] })).f, { container: "GTM-ABC12" })).kind, "missing");
 });
@@ -162,43 +163,43 @@ test("Shopify: one storefront script tag with the key in its address, and the mi
   let made = 0;
   const { f } = fake((c) => {
     const q = String((c.body as { query: string }).query);
-    if (q.includes("scriptTags(")) return { body: { data: { scriptTags: { nodes: made ? [{ id: "gid://1", src: tagSrcFor("acme.com") }] : [] } } } };
+    if (q.includes("scriptTags(")) return { body: { data: { scriptTags: { nodes: made ? [{ id: "gid://1", src: tagSrcFor(KEY) }] : [] } } } };
     made++;
-    assert.deepEqual((c.body as { variables: { input: unknown } }).variables.input, { src: tagSrcFor("acme.com"), displayScope: "ONLINE_STORE", cache: false });
+    assert.deepEqual((c.body as { variables: { input: unknown } }).variables.input, { src: tagSrcFor(KEY), displayScope: "ONLINE_STORE", cache: false });
     return { body: { data: { scriptTagCreate: { scriptTag: { id: "gid://1" }, userErrors: [] } } } };
   });
   const s = { shop: "acme.myshopify.com", token: "t" };
-  assert.deepEqual(await shopifyRun(f, s, { key: "acme.com" }), { id: "gid://1" });
-  await shopifyRun(f, s, { key: "acme.com" });
+  assert.deepEqual(await shopifyRun(f, s, { key: KEY }), { id: "gid://1" });
+  await shopifyRun(f, s, { key: KEY });
   assert.equal(made, 1);
   const denied = fake(() => ({ body: { errors: [{ message: "Access denied for scriptTags field.", extensions: { code: "ACCESS_DENIED" } }] } }));
-  await assert.rejects(shopifyRun(denied.f, s, { key: "acme.com" }), /write_script_tags/);
+  await assert.rejects(shopifyRun(denied.f, s, { key: KEY }), /write_script_tags/);
 });
 
 test("WordPress: installs and turns on the plugin, then sets the key; a user who can't add plugins is told so", async () => {
   const { f, calls } = fake(
     on(is("GET", "/plugins/claritia-visitors/claritia-visitors"), { code: "rest_plugin_not_found" }, 404),
     on(is("POST", "/wp/v2/plugins"), { status: "active" }, 201),
-    on(is("POST", "/wp/v2/settings"), { claritia_site_key: "acme.com" }),
+    on(is("POST", "/wp/v2/settings"), { claritia_site_key: KEY }),
   );
   const w = { site: "acme.com", username: "admin", password: "x y z" };
-  assert.deepEqual(await wordpressRun(f, w, { key: "acme.com" }), { active: true });
+  assert.deepEqual(await wordpressRun(f, w, { key: KEY }), { active: true });
   assert.deepEqual(calls.find(is("POST", "/wp/v2/plugins"))!.body, { slug: "claritia-visitors", status: "active" });
   assert.match(calls[0]!.headers.authorization!, /^Basic /);
   const editor = fake(on(is("GET", "/plugins/"), { code: "rest_cannot_view_plugins" }, 403));
-  await assert.rejects(wordpressRun(editor.f, w, { key: "acme.com" }), /administrator/);
+  await assert.rejects(wordpressRun(editor.f, w, { key: KEY }), /administrator/);
   const notListed = fake(on(is("GET", "/plugins/"), {}, 404), on(is("POST", "/wp/v2/plugins"), { code: "plugins_api_failed" }, 500));
-  await assert.rejects(wordpressRun(notListed.f, w, { key: "acme.com" }), /plugin directory/);
+  await assert.rejects(wordpressRun(notListed.f, w, { key: KEY }), /plugin directory/);
 });
 
-test("the WordPress plugin prints the same tag as the wizard, and nothing for a key that isn't a domain", () => {
+test("the WordPress plugin prints the same tag as the wizard, and nothing for a key that isn't 32 hex characters", () => {
   const file = join(process.cwd(), "integrations/wordpress/claritia-visitors/claritia-visitors.php");
-  const php = `define('CLARITIA_TEST', 1); require ${JSON.stringify(file)}; echo json_encode([claritia_visitors_tag('Acme.com'), claritia_visitors_tag('"><x'), claritia_visitors_tag('')]);`;
+  const php = `define('CLARITIA_TEST', 1); require ${JSON.stringify(file)}; echo json_encode([claritia_visitors_tag('0123456789ABCDEF0123456789abcdef'), claritia_visitors_tag('acme.com'), claritia_visitors_tag('"><x')]);`;
   let out: string[];
   try {
     out = JSON.parse(execFileSync("php", ["-r", php]).toString()) as string[];
   } catch {
     return; // No PHP on this machine: siteApps.test.ts's PHP checks say the same.
   }
-  assert.deepEqual(out, [`${tagFor("acme.com")}\n`, "", ""]);
+  assert.deepEqual(out, [`${tagFor(KEY)}\n`, "", ""]);
 });
