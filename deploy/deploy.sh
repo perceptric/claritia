@@ -99,8 +99,88 @@ if [ -z "${DEPLOY_TMP:-}" ] && [ -n "$SCRIPT_REF" ]; then
   rm -f "$NEW"
 fi
 
-# Database migrations aren't run here: supabase/migrations files are still run by hand with psql (README, Setup), so
-# run a new one before merging code that needs it.
+# Database migrations -------------------------------------------------------------------------------------------------
+# New files in supabase/migrations run here, before the apps restart, so new code never meets an old database. Each file
+# runs in one transaction together with its row in claritia_ops.migrations: it either ran whole and is recorded, or it
+# didn't run. A file that fails stops the deploy, and the apps keep running the version they had.
+# The database is the supabase/postgres container of a Compose project with "claritia" in its name, so another
+# product's database on this server is never touched. Files up to BASELINE were run by hand before this existed: they
+# are recorded as run and never run here.
+BASELINE=226
+
+# The id of Claritia's database container, when exactly one is running.
+db_container() {
+  local ids found
+  ids=$(docker ps -q)
+  [ -n "$ids" ] || return 0
+  # shellcheck disable=SC2086
+  found=$({ docker inspect -f '{{.Id}}|{{.Config.Image}}|{{index .Config.Labels "com.docker.compose.project"}}|{{.State.Running}}' $ids 2>/dev/null || true; } |
+    while IFS='|' read -r id image project running; do
+      [ "$running" = true ] || continue
+      case "${image%%[:@]*}" in */supabase/postgres | supabase/postgres) ;; *) continue ;; esac
+      case "$project" in *claritia*) echo "$id" ;; esac
+    done | sort -u)
+  if [ "$(printf '%s' "$found" | grep -c .)" = 1 ]; then echo "$found"; fi
+}
+
+psql_db() {
+  docker exec -i -u postgres -e PGOPTIONS=--client-min-messages=warning "$DB" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres "$@"
+}
+
+migrate() {
+  local dir name num applied
+  DB=$(db_container)
+  if [ -z "$DB" ]; then
+    echo "deploy: MIGRATIONS NOT RUN: no single supabase/postgres container in a Compose project named for claritia. Run new files in supabase/migrations by hand." >&2
+    return 0
+  fi
+  dir=$(mktemp -d)
+  # shellcheck disable=SC2064
+  trap "rm -rf '$dir'; ${DEPLOY_TMP:+rm -f '$DEPLOY_TMP'}" EXIT
+  if ! docker run --rm --entrypoint tar "$SCRIPT_REF" -C /app/supabase -cf - migrations 2>/dev/null | tar -xf - -C "$dir" 2>/dev/null || [ ! -d "$dir/migrations" ]; then
+    echo "deploy: MIGRATIONS NOT RUN: $SCRIPT_REF carries no supabase/migrations." >&2
+    return 0
+  fi
+  local baseline=()
+  for file in "$dir"/migrations/*.sql; do
+    name=${file##*/}
+    if ! [[ "$name" =~ ^([0-9]+)_[a-z0-9_]+\.sql$ ]]; then
+      echo "deploy: migration file name $name isn't like 227_site_visits.sql. Stopping." >&2
+      exit 1
+    fi
+    num=$((10#${BASH_REMATCH[1]}))
+    [ "$num" -le "$BASELINE" ] && baseline+=("('$name')")
+  done
+  applied=$(
+    {
+      echo "create schema if not exists claritia_ops;"
+      echo "revoke all on schema claritia_ops from public;"
+      echo "create table if not exists claritia_ops.migrations (name text primary key, applied_at timestamptz not null default now());"
+      if [ "${#baseline[@]}" -gt 0 ]; then
+        printf 'insert into claritia_ops.migrations (name) values %s on conflict do nothing;\n' "$(IFS=,; echo "${baseline[*]}")"
+      fi
+      echo "select name from claritia_ops.migrations;"
+    } | psql_db -At
+  ) || { echo "deploy: couldn't read which migrations ran. Stopping before the apps restart." >&2; exit 1; }
+  local ran=0
+  for file in $(printf '%s\n' "$dir"/migrations/*.sql | sort -V); do
+    name=${file##*/}
+    [ "$((10#${name%%_*}))" -le "$BASELINE" ] && continue
+    grep -qxF "$name" <<< "$applied" && continue
+    echo "deploy: migration $name"
+    if ! { cat "$file"; printf '\ninsert into claritia_ops.migrations (name) values (%s);\n' "'$name'"; } | psql_db -1; then
+      echo "deploy: migration $name failed and was rolled back. Stopping before the apps restart." >&2
+      exit 1
+    fi
+    ran=$((ran + 1))
+  done
+  echo "deploy: migrations up to date ($ran new)"
+}
+
+if [ -n "$SCRIPT_REF" ]; then
+  migrate
+fi
+
 each_project "restarting what changed in" up -d
 
 # Old images pile up with every build. Remove the ones nothing uses.

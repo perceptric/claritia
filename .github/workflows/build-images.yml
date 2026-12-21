@@ -7,7 +7,7 @@
 #   variables: DEPLOY_HOST (the server's address), DEPLOY_USER (the SSH user), DEPLOY_PORT (optional, default 22),
 #              APP_URL (optional, default https://app.tryclaritia.com)
 #   secrets:   DEPLOY_SSH_KEY (a private key made only for this), DEPLOY_KNOWN_HOSTS (the line from ssh-keyscan for the server)
-# Database migrations still run by hand (README, Setup). Run a new one before merging the code that needs it.
+# deploy.sh runs new files in supabase/migrations before the apps restart (README, Deploy); a failed one stops the deploy.
 # To deploy by hand: Actions, Build images, Run workflow (or: gh workflow run build-images.yml).
 name: Build images
 

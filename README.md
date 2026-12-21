@@ -140,10 +140,10 @@ npm run build
 
 Everything runs on the OVH server (Docker and Traefik), with Postgres in the self-hosted Supabase at `db.tryclaritia.com`. Every push to `main` runs `.github/workflows/build-images.yml`: it builds `claritia-web`, `claritia-runner`, `claritia-relay` and `claritia-intel`, publishes them to `ghcr.io/<owner>/<app>:latest` (and `:<commit>`), deploys them and then waits until `https://app.tryclaritia.com/api/version` shows the new commit. The run fails if it doesn't, so a deploy that didn't happen shows up as a red run. `.github/workflows/checks.yml` runs lint, typecheck and the unit tests.
 
-- With the repo variable `DEPLOY_HOST` set, the workflow runs `deploy/deploy.sh` on the server over SSH right away. The script finds the Compose projects that run the four images, pulls, runs `docker compose up -d` and updates itself from the newest `claritia-web` image. It never edits a file on the server.
+- With the repo variable `DEPLOY_HOST` set, the workflow runs `deploy/deploy.sh` on the server over SSH right away. The script finds the Compose projects that run the four images, pulls, runs new migrations, runs `docker compose up -d` and updates itself from the newest `claritia-web` image. It never edits a file on the server.
 - Without it, the server's `autodeploy` container pulls new images every 5 minutes and restarts what changed. The workflow waits up to 12 minutes for that.
 
-Migrations don't run on their own: run a new file in `supabase/migrations` (Setup, step 1) before merging the code that needs it.
+Migrations run with the deploy: `deploy.sh` takes `supabase/migrations` from the new `claritia-web` image and runs each file the database hasn't had, in order, before the apps restart. It finds the database as the one running `supabase/postgres` container in a Compose project with `claritia` in its name (never another product's), and runs each file as `postgres` in one transaction with its row in `claritia_ops.migrations`. A file that fails is rolled back and stops the deploy, so the apps keep the version they had and the run goes red. Files up to 226 were run by hand before this and are only recorded. When it can't tell which database is Claritia's, it says `MIGRATIONS NOT RUN` in the deploy log and restarts the apps anyway: then run the new file by hand (Setup, step 1). A new migration must be safe inside one transaction (no `begin`, `commit` or `concurrently`), which `tests/deploy.test.ts` checks.
 
 To turn on the SSH deploy, once:
 

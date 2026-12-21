@@ -18,6 +18,8 @@ COPY --from=build /app/public ./public
 RUN useradd --create-home web && chown -R web /app
 # The server's deploy script, so deploy/deploy.sh on the server can update itself from the newest image.
 COPY deploy/deploy.sh ./deploy/deploy.sh
+# The database migrations, which deploy.sh runs before the apps restart.
+COPY supabase/migrations ./supabase/migrations
 # Which commit this image is, for /api/version (src/app/api/version/route.ts). Last, so it never busts the cache above.
 ARG GIT_COMMIT=""
 ENV GIT_COMMIT=$GIT_COMMIT

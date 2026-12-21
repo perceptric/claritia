@@ -57,8 +57,12 @@ test("deploy.sh deploys every image the workflow builds", () => {
   execFileSync("bash", ["-n", script]);
 });
 
+/** The database side of a deploy: running containers as id|image|project|running, migration files in the app's image,
+ * the names the ledger already holds, and a file whose run fails. */
+type Db = { dbs?: string[]; files?: Record<string, string>; applied?: string[]; fail?: string };
+
 /** Runs deploy.sh from a temp folder with a fake docker that logs each call and answers from `containers`. */
-function runDeploy(containers: string[], imageScript?: string) {
+function runDeploy(containers: string[], imageScript?: string, db: Db = {}) {
   const dir = mkdtempSync(join(tmpdir(), "deploy-"));
   const bin = join(dir, "bin");
   mkdirSync(bin);
@@ -69,14 +73,24 @@ function runDeploy(containers: string[], imageScript?: string) {
   copyFileSync(script, join(dir, "deploy.sh"));
   writeFileSync(join(dir, "image-script.sh"), imageScript ?? scriptText);
   writeFileSync(join(dir, "containers"), containers.map((c) => c.replaceAll("$DIR", dir)).join("\n") + (containers.length ? "\n" : ""));
+  writeFileSync(join(dir, "dbs"), (db.dbs ?? []).map((d) => d + "\n").join(""));
+  writeFileSync(join(dir, "applied"), (db.applied ?? []).map((a) => a + "\n").join(""));
+  mkdirSync(join(dir, "image", "migrations"), { recursive: true });
+  for (const [name, sql] of Object.entries(db.files ?? {})) writeFileSync(join(dir, "image", "migrations", name), sql);
   writeFileSync(
     join(bin, "docker"),
     `#!/usr/bin/env bash
 echo "$PWD: $*" >> "${dir}/calls"
 case "$1" in
   ps) [ -s "${dir}/containers" ] && seq 1 "$(wc -l < "${dir}/containers")" ;;
-  inspect) cat "${dir}/containers" ;;
-  run) cat "${dir}/image-script.sh" ;;
+  inspect) case "$*" in *State.Running*) cat "${dir}/dbs" ;; *) cat "${dir}/containers" ;; esac ;;
+  run) case "$*" in *"entrypoint tar"*) ${db.files ? `tar -cf - -C "${dir}/image" migrations` : "exit 1"} ;; *) cat "${dir}/image-script.sh" ;; esac ;;
+  exec)
+    sql=$(cat)
+    printf '%s\n' "$sql" >> "${dir}/calls"
+    case "$*" in *-At*) cat "${dir}/applied" ;; esac
+    ${db.fail ? `case "$sql" in *${JSON.stringify(db.fail)}*) exit 3 ;; esac` : ""}
+    ;;
 esac
 exit 0
 `,
@@ -124,4 +138,73 @@ test("deploy.sh stops when no container runs the app", () => {
   const { status, stderr } = runDeploy([]);
   assert.equal(status, 1);
   assert.match(stderr, /no container on this server runs/);
+});
+
+// Migrations -------------------------------------------------------------------------------------------------------
+
+const CLARITIA_DB = "dbid1|supabase/postgres:17.6.1|sb-claritia|true";
+const OTHER_DB = "dbid2|supabase/postgres:17.6.1|sb-omniscient|true";
+const FILES = { "226_old.sql": "select 226;", "227_new.sql": "select 227;", "228_newer.sql": "select 228;" };
+
+test("the app's image carries the migrations deploy.sh runs", () => {
+  assert.match(dockerfile, /COPY supabase\/migrations \.\/supabase\/migrations/);
+});
+
+test("deploy.sh runs new migrations in order, each with its ledger row in one transaction, before the apps restart", () => {
+  const { status, stdout, stderr, calls } = runDeploy(RUNNING, undefined, { dbs: [CLARITIA_DB, OTHER_DB], files: FILES });
+  assert.equal(status, 0, stderr);
+  // Only Claritia's database, as postgres, in one transaction per file.
+  assert.doesNotMatch(calls, /dbid2/);
+  assert.match(calls, /exec -i -u postgres -e PGOPTIONS=--client-min-messages=warning dbid1 psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres -1/);
+  // Files run by hand before this are recorded, never run.
+  assert.match(calls, /insert into claritia_ops\.migrations \(name\) values \('226_old\.sql'\) on conflict do nothing;/);
+  assert.doesNotMatch(calls, /select 226;/);
+  const at = (x: string) => calls.indexOf(x);
+  assert.ok(at("select 227;") > 0 && at("select 227;") < at("select 228;"), calls);
+  assert.ok(at("select 227;") < at("values ('227_new.sql');"));
+  assert.ok(at("values ('228_newer.sql');") < at(" up -d"), calls);
+  assert.match(stdout, /migrations up to date \(2 new\)/);
+});
+
+test("deploy.sh skips migrations the ledger already has", () => {
+  const { status, stdout, calls } = runDeploy(RUNNING, undefined, { dbs: [CLARITIA_DB], files: FILES, applied: ["226_old.sql", "227_new.sql"] });
+  assert.equal(status, 0);
+  assert.doesNotMatch(calls, /select 227;/);
+  assert.match(calls, /select 228;/);
+  assert.match(stdout, /\(1 new\)/);
+});
+
+test("a migration that fails stops the deploy before any app restarts", () => {
+  const { status, stderr, calls } = runDeploy(RUNNING, undefined, { dbs: [CLARITIA_DB], files: FILES, fail: "select 227;" });
+  assert.equal(status, 1);
+  assert.match(stderr, /227_new\.sql failed and was rolled back/);
+  assert.doesNotMatch(calls, /select 228;/);
+  assert.doesNotMatch(calls, / up -d/);
+});
+
+test("deploy.sh never guesses the database: none, or more than one, named for Claritia means no migrations, said out loud", () => {
+  for (const dbs of [[OTHER_DB], [CLARITIA_DB, "dbid3|supabase/postgres:15|claritia-test|true"], ["dbid1|supabase/postgres:17|sb-claritia|false"]]) {
+    const { status, stderr, calls } = runDeploy(RUNNING, undefined, { dbs, files: FILES });
+    assert.equal(status, 0);
+    assert.match(stderr, /MIGRATIONS NOT RUN/);
+    assert.doesNotMatch(calls, / exec /);
+    assert.match(calls, / up -d/);
+  }
+});
+
+test("an image without migrations restarts the apps and says the migrations didn't run", () => {
+  const { status, stderr, calls } = runDeploy(RUNNING, undefined, { dbs: [CLARITIA_DB] });
+  assert.equal(status, 0);
+  assert.match(stderr, /carries no supabase\/migrations/);
+  assert.match(calls, / up -d/);
+});
+
+test("every migration file is named so deploy.sh will run it", () => {
+  const names = execFileSync("ls", [new URL("../supabase/migrations", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n");
+  for (const n of names) assert.match(n, /^[0-9]+_[a-z0-9_]+\.sql$/, n);
+  // From 227 on, deploy.sh runs each file inside one transaction: no transaction control or CONCURRENTLY inside.
+  for (const n of names.filter((x) => Number(x.split("_")[0]) > 226)) {
+    const sql = read(`../supabase/migrations/${n}`);
+    assert.doesNotMatch(sql, /^\s*(begin|commit|rollback)\s*;|concurrently|vacuum/im, n);
+  }
 });
