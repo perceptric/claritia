@@ -1,9 +1,8 @@
-// The visit panel's one-line story and signals (src/lib/visitors/story.ts). A signal that isn't true costs more than
-// none, so each one is checked against the visit's own rows.
+// The visit panel's one-line story and its other visits (src/lib/visitors/story.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Visit } from "../src/lib/visitors/feed.ts";
-import { cameFrom, duration, relatedVisits, signalsOf, storyOf } from "../src/lib/visitors/story.ts";
+import { cameFrom, duration, relatedVisits, storyOf } from "../src/lib/visitors/story.ts";
 
 const AT = Date.parse("2026-12-20T12:00:00Z");
 const visit = (o: Partial<Visit> = {}): Visit => ({
@@ -32,21 +31,6 @@ test("the story says where they came from, what they read and what they filled",
   assert.equal(cameFrom({ source: "AI", referrer: "chatgpt.com" }), "ChatGPT");
   assert.equal(cameFrom({ source: "Referral", referrer: "www.partner.io" }), "partner.io");
   assert.equal(duration(60), "1m");
-});
-
-test("signals come only from what the visit did", () => {
-  const plain = signalsOf(visit({ pages: [{ path: "/blog/a", at: AT }], active: 30 }), []);
-  assert.deepEqual(plain, []);
-  const labels = signalsOf(
-    visit({ source: "AI", referrer: "perplexity.ai", contact: { name: "Jane", title: "", email: "j@n.io", form: "Book a demo", at: AT } }),
-    [visit({ id: "old", at: AT - 86_400_000 })],
-  ).map((s) => s.label);
-  assert.deepEqual(labels, ["Filled Book a demo", "Saw pricing", "Saw the demo page", "Came back", "Found you on Perplexity", "Read for 2m 03s"]);
-});
-
-test("a third visit says so", () => {
-  const older = [visit({ id: "a", at: AT - 2 }), visit({ id: "b", at: AT - 1 })];
-  assert.ok(signalsOf(visit(), older).some((x) => x.label === "3rd visit"));
 });
 
 test("other visits are the same company or the same person, newest first, never itself", () => {

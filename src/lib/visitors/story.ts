@@ -1,25 +1,8 @@
-// A visit told in one line, and the signals worth acting on (the Visitors panel, 227). Pure, so the tests cover it.
+// A visit told in one line, and the visits around it (the Visitors panel, 227). Pure, so the tests cover it.
 // Everything here comes from the visit's own rows: nothing is guessed about the person.
 
 import type { Visit } from "./feed.ts";
 
-export type Signal =
-  | { kind: "intent"; label: string }
-  | { kind: "form"; label: string }
-  | { kind: "back"; label: string }
-  | { kind: "ai"; label: string }
-  | { kind: "read"; label: string };
-
-const INTENT: [RegExp, string][] = [
-  [/^\/pricing(\/|$)/, "Saw pricing"],
-  [/^\/demo(\/|$)/, "Saw the demo page"],
-  [/^\/compare(\/|$)/, "Compared you"],
-];
-/** Two minutes in front of the page is a real read. */
-const LONG_READ_S = 120;
-
-const ordinal = (n: number) =>
-  `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export function duration(s: number): string {
@@ -68,17 +51,4 @@ export function relatedVisits(v: Visit, all: Visit[], max = 5): Visit[] {
     )
     .sort((a, b) => b.at - a.at)
     .slice(0, max);
-}
-
-/** What in this visit is worth acting on, strongest first. */
-export function signalsOf(v: Visit, related: Visit[]): Signal[] {
-  const out: Signal[] = [];
-  if (v.contact) out.push({ kind: "form", label: `Filled ${v.contact.form}` });
-  for (const [re, label] of INTENT)
-    if (v.pages.some((p) => re.test(p.path))) out.push({ kind: "intent", label });
-  const before = related.filter((x) => x.at < v.at).length;
-  if (before) out.push({ kind: "back", label: before === 1 ? "Came back" : `${ordinal(before + 1)} visit` });
-  if (v.source === "AI") out.push({ kind: "ai", label: `Found you on ${cameFrom(v)}` });
-  if (v.active >= LONG_READ_S) out.push({ kind: "read", label: `Read for ${duration(v.active)}` });
-  return out;
 }
