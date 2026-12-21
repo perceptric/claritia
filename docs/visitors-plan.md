@@ -241,6 +241,12 @@ the next step (Part 4). Added cost: $0 at Beta and $0 at Growth beyond Part 6; C
   `site_ip_cache` under a salted hash, 3,000 lookups a workspace a month (`site_lookup_take`), kept only when one company
   holds half the network and it isn't a cloud, internet provider or the site itself. Without the key, past the cap or
   when the lookup fails, the visit is kept with no company.
+- **Country:** a CDN's own header where there is one (`cf-ipcountry`, `x-vercel-ip-country`), else DB-IP's free IP to
+  Country Lite database on the server (`src/lib/visitors/geo.ts`, the `@ip-location-db/dbip-country-mmdb` package, CC
+  BY 4.0, 8 MB, read once into memory). The app sits behind Traefik on OVH, which sends no country, so before this every
+  visit read "Not known". The address never leaves the server. The visit's panel shows "DB-IP" beside the place, a link
+  to db-ip.com, as the license asks. Visits kept before it have no country: their addresses were never stored, so they
+  can't be looked up again. The package is pinned; a newer copy of the data comes with a version bump.
 - **Names:** only a fill's submission id names a visit (`site_visit_link`: the site's own workspace, made in the last
   30 minutes, not spam or a test). The "same day, one contact" match in 2.3 wasn't built, so a name never comes from a
   shared address.
@@ -250,4 +256,4 @@ the next step (Part 4). Added cost: $0 at Beta and $0 at Growth beyond Part 6; C
 - **Before it's live:** run `227_site_visits.sql` on the server's database and set `MOLTSETS_API_KEY` on
   `claritia-web` (the same key as Omniscient's). Without the key, visits come in as Unknown.
 - **Cost:** sharing Omniscient's MoltSets account, $0 a month at Beta and about $600 at Growth, when that account moves
-  from Team to Max (check). The beacons, the rows and the page add $0 on the OVH server. No Claude tokens.
+  from Team to Max (check). The beacons, the rows and the page add $0 on the OVH server. No Claude tokens. The country database adds $0 (about 8 MB in the image and in memory).

@@ -11,6 +11,7 @@ import {
   PER_IP_MINUTE,
   PER_KEY_MINUTE,
 } from "@/lib/visitors/track";
+import { countryOfIp } from "@/lib/visitors/geo";
 import { recordFill, recordTime, recordView } from "@/lib/visitors/trackServer";
 
 // /api/visits/<site key>: what the tag on the team's site sends (227, the beacon in /f/embed.js). Anyone may post from
@@ -38,12 +39,21 @@ export function OPTIONS() {
   return done();
 }
 
-export async function POST(request: Request, ctx: { params: Promise<{ key: string }> }) {
+export async function POST(
+  request: Request,
+  ctx: { params: Promise<{ key: string }> },
+) {
   const { key } = await ctx.params;
   if (!isSiteKey(key)) return done();
   const h = request.headers;
   const ua = h.get("user-agent") ?? "";
-  if (isBot(ua) || isPrefetch(h) || h.get("dnt") === "1" || h.get("sec-gpc") === "1") return done();
+  if (
+    isBot(ua) ||
+    isPrefetch(h) ||
+    h.get("dnt") === "1" ||
+    h.get("sec-gpc") === "1"
+  )
+    return done();
   const ip = ipOf(h);
   if (!ip || !perKey.take(key) || !perIp.take(ip)) return done();
 
@@ -52,13 +62,16 @@ export async function POST(request: Request, ctx: { params: Promise<{ key: strin
     const raw = await request.text();
     if (raw.length > MAX_BYTES) return done();
     const parsed: unknown = JSON.parse(raw || "{}");
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) b = parsed as Record<string, unknown>;
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed))
+      b = parsed as Record<string, unknown>;
   } catch {
     return done();
   }
   let host: string | null = null;
   try {
-    host = new URL(h.get("origin") || h.get("referer") || "").hostname.toLowerCase();
+    host = new URL(
+      h.get("origin") || h.get("referer") || "",
+    ).hostname.toLowerCase();
   } catch {}
   const db = serviceClient();
   if (!db || !host) return done();
@@ -67,7 +80,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ key: strin
   after(async () => {
     try {
       if (b.k === "time") await recordTime(db, { ...seen, ms: Number(b.ms) });
-      else if (b.k === "fill") await recordFill(db, { ...seen, submission: String(b.s ?? "") });
+      else if (b.k === "fill")
+        await recordFill(db, { ...seen, submission: String(b.s ?? "") });
       else {
         const path = cleanPath(b.p);
         if (!path) return;
@@ -78,7 +92,8 @@ export async function POST(request: Request, ctx: { params: Promise<{ key: strin
           utmSource: text(b.us, 100),
           utmMedium: text(b.um, 100),
           paid: b.pd === 1 || b.pd === true,
-          country: edgeCountry(request),
+          // A CDN's own header where there is one, else DB-IP's database on this server (geo.ts).
+          country: edgeCountry(request) ?? countryOfIp(ip),
           city: text(h.get("cf-ipcity"), 100),
         });
       }

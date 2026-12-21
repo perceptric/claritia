@@ -4,7 +4,7 @@
 // the / menu in every Tia box, and the cards on a new chat. Skills' text stays on the server; the app gets their
 // names, what they're for and whether they can be used.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   GROUPS,
   matchSkills,
@@ -24,6 +24,7 @@ import {
 import { HUE_TEXT, HueTile } from "../Hue";
 import { getJson, useQuery, type ViewProps } from "../ui";
 import { SkillFigure } from "./Figure";
+import { menuPlace, MENU_MAX } from "./menuPlace";
 import { hasFigure } from "./figures";
 
 export type SkillItem = SkillMeta & { usable: boolean };
@@ -168,6 +169,22 @@ export function useSlashMenu(
   return { open, list, at, setAt, onKey };
 }
 
+/** The top and bottom of what clips an element on screen: its nearest scrolling ancestor, within the window. */
+function clipOf(el: HTMLElement): [number, number] {
+  let top = 0;
+  let bottom = window.innerHeight;
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if (o === "auto" || o === "scroll" || o === "hidden") {
+      const r = p.getBoundingClientRect();
+      top = Math.max(top, r.top);
+      bottom = Math.min(bottom, r.bottom);
+      break;
+    }
+  }
+  return [top, bottom];
+}
+
 export function SlashMenu({
   menu,
   onPick,
@@ -178,11 +195,38 @@ export function SlashMenu({
   className?: string;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<{ below: boolean; max: number }>({
+    below: false,
+    max: MENU_MAX,
+  });
+  // Keep the lit row in view by scrolling the list alone; scrollIntoView would scroll the page under it too.
   useEffect(() => {
-    listRef.current
-      ?.querySelector(`[data-at="${menu.at}"]`)
-      ?.scrollIntoView({ block: "nearest" });
+    const list = listRef.current;
+    const row = list?.querySelector<HTMLElement>(`[data-at="${menu.at}"]`);
+    if (!list || !row) return;
+    if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+    else if (
+      row.offsetTop + row.offsetHeight >
+      list.scrollTop + list.clientHeight
+    )
+      list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
   }, [menu.at]);
+  // Open on the side of the box with room, inside whatever clips it (the page's scroll area, the window), so the
+  // menu is never cut off under the header.
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    const box = el?.parentElement;
+    if (!el || !box) return;
+    const fit = () => {
+      const r = box.getBoundingClientRect();
+      const [top, bottom] = clipOf(box);
+      setPlace(menuPlace(r.top - top, bottom - r.bottom));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [menu.open]);
   if (!menu.open) return null;
   const own = menu.list.filter((s) => s.scope !== "system");
   const ours = menu.list.filter((s) => s.scope === "system");
@@ -218,11 +262,16 @@ export function SlashMenu({
   );
   return (
     <div
+      ref={boxRef}
       role="listbox"
       aria-label="Skills"
-      className={`anim-rise-sm absolute inset-x-0 bottom-full z-40 mb-2 flex max-h-[340px] min-w-0 overflow-hidden rounded-xl bg-card shadow-menu ${className}`}
+      style={{ maxHeight: place.max }}
+      className={`anim-rise-sm absolute inset-x-0 z-40 flex min-w-0 overflow-hidden rounded-xl bg-card shadow-menu ${place.below ? "top-full mt-2" : "bottom-full mb-2"} ${className}`}
     >
-      <ul ref={listRef} className="min-w-0 flex-1 overflow-y-auto p-1.5">
+      <ul
+        ref={listRef}
+        className="relative min-w-0 flex-1 overflow-y-auto p-1.5"
+      >
         {menu.list.length ? (
           <>
             {own.length ? head("Your skills") : null}

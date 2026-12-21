@@ -2119,6 +2119,11 @@ input[type="radio"] {
 main[data-dock] [data-page-body] {
   padding-bottom: 88px;
 }
+/* A sheet docked beside the page (Sheet.tsx): the page moves over by the sheet's width, so the sheet covers nothing. */
+[data-sheet-docked] main[data-page] {
+  margin-right: calc(var(--sheet-w) + 1rem);
+}
+
 /* A sheet or dialog sits over the page: Ask Tia's box and panel step out of its way until it closes. */
 body:has([aria-modal="true"]) [data-tia-dock] {
   display: none;

@@ -122,9 +122,10 @@ const cleanDomain = (raw: string) =>
     .replace(/^https?:\/\//, "")
     .replace(/^www\./, "")
     .split(/[/?#]/)[0] ?? "";
-/** Where a visitor is: "Austin, US", or just "US" when the city isn't known. */
+/** Where a visitor is: "Austin, United States", or just "United States" when the city isn't known. */
 const placeOf = (x: { city: string; country: string }) =>
-  [x.city, x.country].filter(Boolean).join(", ");
+  [x.city, x.country ? countryName(x.country) : ""].filter(Boolean).join(", ");
+
 const okDomain = (d: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d);
 const activeTime = (s: number) =>
   s < 60
@@ -154,7 +155,7 @@ function VisitorMark({ v, size }: { v: Visit; size: number }) {
       <span
         aria-hidden="true"
         className="flex shrink-0 items-center justify-center rounded-full bg-paper-deep leading-none select-none"
-        style={{ width: size, height: size, fontSize: Math.round(size * 0.58) }}
+        style={{ width: size, height: size, fontSize: Math.round(size * 0.66) }}
       >
         {funnyFace(v.id)}
       </span>
@@ -2235,7 +2236,19 @@ function VisitSheet({
             </Prop>
             <Prop icon={<MapPin size={15} />} label="Location">
               {v.country ? (
-                [v.city, countryName(v.country)].filter(Boolean).join(", ")
+                <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-2">
+                  <span>{[v.city, countryName(v.country)].filter(Boolean).join(", ")}</span>
+                  {/* DB-IP's free database names the country (src/lib/visitors/geo.ts); its license asks for this link. */}
+                  <a
+                    href="https://db-ip.com"
+                    target="_blank"
+                    rel="noreferrer"
+                    title="IP Geolocation by DB-IP"
+                    className="text-[11.5px] text-faint hover:text-muted"
+                  >
+                    DB-IP
+                  </a>
+                </span>
               ) : (
                 <span className="text-faint">Not known</span>
               )}

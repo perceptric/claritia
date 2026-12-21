@@ -390,9 +390,11 @@ export function TiaThread({
   onOpen?: (href: string) => void;
 }) {
   const end = useRef<HTMLDivElement>(null);
+  // The newest message in view; an empty chat (a new chat's start screen, its ideas) stays where it is.
+  const said = t.messages.length > 0 || t.busy;
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [t.chat, t.busy]);
+    if (said) end.current?.scrollIntoView({ block: "end" });
+  }, [t.chat, t.busy, said]);
   const big = size === "lg";
   return (
     <>
