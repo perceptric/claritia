@@ -14,7 +14,7 @@ import { NEW_RULES } from "../src/lib/delivery/rules.ts";
 import { sendDelivery, type Taken } from "../src/lib/delivery/send.ts";
 import { checkForm, emptyForm } from "../src/lib/forms/schema.ts";
 import { seal } from "../src/lib/seal.ts";
-import { asToolAnswer, COMPOSIO_TOOLS, composioExtras, composioFetch, failureOf, proxyRequest, viaComposio } from "../src/lib/sources/composio.ts";
+import { asToolAnswer, COMPOSIO_TOOLS, composioExtras, composioFetch, failureOf, OWN_APP, proxyRequest, viaComposio } from "../src/lib/sources/composio.ts";
 import { activeAccount, authConfigFor, composioCreds, connectLink } from "../src/lib/sources/composioConnect.ts";
 import { makeCtx } from "../src/lib/sources/ctx.ts";
 import { connectorFor } from "../src/lib/sources/registry.ts";
@@ -259,24 +259,31 @@ test("connectors: Dynamics 365 on Composio calls the environment picked on Compo
 
 // Who uses Composio --------------------------------------------------------------------------------------------------
 
-test("which tools: managed sign-ins and key tools connect on Composio with the key; DocuSign waits for its own app; Kit, Discord, Twilio and the kept ones never", () => {
+test("which tools: managed sign-ins and key tools connect on Composio with the key; DocuSign waits for its own app; HubSpot, Salesforce, Kit, Discord, Twilio and the kept ones never", () => {
   const e = { COMPOSIO_API_KEY: "k" } as NodeJS.ProcessEnv;
-  for (const k of ["hubspot", "salesforce", "pipedrive", "close", "gohighlevel", "klaviyo", "google_sheets", "teams", "trello", "freshdesk", "pandadoc", "box"]) assert.ok(viaComposio(k, e), k);
+  for (const k of ["attio", "pipedrive", "close", "gohighlevel", "klaviyo", "google_sheets", "teams", "trello", "freshdesk", "pandadoc", "box"]) assert.ok(viaComposio(k, e), k);
   assert.equal(viaComposio("docusign", e), false, "OAuth with no managed app on Composio");
   assert.equal(viaComposio("docusign", { ...e, COMPOSIO_AUTH_CONFIG_DOCUSIGN: "ac_ds" }), true);
+  // HubSpot and Salesforce sign in with our own apps and call directly, even with a hand-set auth config.
+  assert.deepEqual([...OWN_APP], ["hubspot", "salesforce"]);
+  for (const k of OWN_APP) {
+    assert.equal(viaComposio(k, e), false, k);
+    assert.equal(viaComposio(k, { ...e, COMPOSIO_AUTH_CONFIG_HUBSPOT: "ac_hs", COMPOSIO_AUTH_CONFIG_SALESFORCE: "ac_sf" }), false, k);
+    assert.equal(COMPOSIO_TOOLS[k], undefined, k);
+  }
   for (const k of ["kit", "discord", "twilio", "stripe", "paypal", "square", "segment", "meta_ads", "google_ads", "bigquery", "google_forms", "omniscient", "keap", "smartsuite", "s3", "whereby", "postgres"]) assert.equal(viaComposio(k, e), false, k);
-  assert.equal(viaComposio("hubspot", {} as NodeJS.ProcessEnv), false);
+  assert.equal(viaComposio("attio", {} as NodeJS.ProcessEnv), false);
 });
 
 // Connecting ---------------------------------------------------------------------------------------------------------
 
 test("connect: the auth config set by hand wins; else the project's managed one; else a new one (managed, or a key config that holds nothing)", async () => {
   const cz = new FakeComposio();
-  const o = { fetcher: cz.fetch, env: { ...process.env, COMPOSIO_AUTH_CONFIG_SALESFORCE: "ac_white" } };
-  assert.equal(await authConfigFor(COMPOSIO_TOOLS.salesforce!, o), "ac_white", "the white-labeled Salesforce app");
+  const o = { fetcher: cz.fetch, env: { ...process.env, COMPOSIO_AUTH_CONFIG_DYNAMICS365: "ac_white" } };
+  assert.equal(await authConfigFor(COMPOSIO_TOOLS.dynamics!, o), "ac_white", "the white-labeled Dynamics app");
   assert.equal(cz.log.length, 0);
-  cz.configs.push({ id: "ac_custom", toolkit: { slug: "hubspot" }, auth_scheme: "OAUTH2", is_composio_managed: false, status: "ENABLED" }, { id: "ac_managed", toolkit: { slug: "hubspot" }, auth_scheme: "OAUTH2", is_composio_managed: true, status: "ENABLED" });
-  assert.equal(await authConfigFor(COMPOSIO_TOOLS.hubspot!, o), "ac_managed");
+  cz.configs.push({ id: "ac_custom", toolkit: { slug: "zoho" }, auth_scheme: "OAUTH2", is_composio_managed: false, status: "ENABLED" }, { id: "ac_managed", toolkit: { slug: "zoho" }, auth_scheme: "OAUTH2", is_composio_managed: true, status: "ENABLED" });
+  assert.equal(await authConfigFor(COMPOSIO_TOOLS.zoho!, o), "ac_managed");
   assert.equal(await authConfigFor(COMPOSIO_TOOLS.attio!, o), "ac_new1");
   assert.deepEqual(cz.made[0], { toolkit: { slug: "attio" }, auth_config: { type: "use_composio_managed_auth" } });
   assert.equal(await authConfigFor(COMPOSIO_TOOLS.close!, o), "ac_new2");
@@ -298,24 +305,26 @@ test("connect: the connect page is for the workspace, and comes back to Claritia
 
 test("connect: only this workspace's ACTIVE account for this tool is saved; one still finishing is asked again; a failed one is refused", async () => {
   const cz = new FakeComposio();
-  cz.add({ id: "ca_mine", toolkit: "hubspot", user: WS, token: "t", status: "INITIATED" });
-  cz.add({ id: "ca_other", toolkit: "hubspot", user: "another-workspace", token: "t" });
+  cz.add({ id: "ca_mine", toolkit: "attio", user: WS, token: "t", status: "INITIATED" });
+  cz.add({ id: "ca_other", toolkit: "attio", user: "another-workspace", token: "t" });
   cz.add({ id: "ca_sheets", toolkit: "googlesheets", user: WS, token: "t" });
-  cz.add({ id: "ca_failed", toolkit: "hubspot", user: WS, token: "t", status: "FAILED" });
+  cz.add({ id: "ca_failed", toolkit: "attio", user: WS, token: "t", status: "FAILED" });
   const o = { fetcher: cz.fetch, sleep: noSleep };
-  assert.equal((await activeAccount("hubspot", WS, "ca_mine", o)).status, "ACTIVE");
-  await assert.rejects(activeAccount("hubspot", WS, "ca_other", o), /isn't this workspace's/, "another workspace's account, whatever the query says");
-  await assert.rejects(activeAccount("hubspot", WS, "ca_sheets", o), /isn't this workspace's/, "another tool's account");
-  await assert.rejects(activeAccount("hubspot", WS, "ca_failed", o), /didn't finish connecting/);
-  await assert.rejects(activeAccount("hubspot", WS, "../x", o), /Could not connect/);
+  assert.equal((await activeAccount("attio", WS, "ca_mine", o)).status, "ACTIVE");
+  await assert.rejects(activeAccount("attio", WS, "ca_other", o), /isn't this workspace's/, "another workspace's account, whatever the query says");
+  await assert.rejects(activeAccount("attio", WS, "ca_sheets", o), /isn't this workspace's/, "another tool's account");
+  await assert.rejects(activeAccount("attio", WS, "ca_failed", o), /didn't finish connecting/);
+  await assert.rejects(activeAccount("attio", WS, "../x", o), /Could not connect/);
+  // HubSpot isn't on Composio any more: a way back naming a HubSpot account is refused before any call.
+  cz.add({ id: "ca_hs", toolkit: "hubspot", user: WS, token: "t" });
+  await assert.rejects(activeAccount("hubspot", WS, "ca_hs", o), /Could not connect/);
 });
 
 test("connect: the saved sign-in keeps the account and what the connector reads, never a secret", async () => {
   const cz = new FakeComposio();
-  const sf = tool((u) => (u.pathname === "/services/oauth2/userinfo" ? json({ urls: { rest: "https://acme.my.salesforce.com/services/data/v{version}/" } }) : json({})));
-  const a = cz.add({ id: "ca_sf", toolkit: "salesforce", user: WS, token: "t", tool: sf.fetcher, val: { subdomain: "login", access_token: "SECRET", refresh_token: "SECRET2" } });
-  const creds = await composioCreds("salesforce", WS, { id: a.id, status: "ACTIVE", state: { val: a.val } }, { fetcher: cz.fetch });
-  assert.deepEqual(creds, { type: "composio", account: "ca_sf", user: WS, toolkit: "salesforce", extra: { instance_url: "https://acme.my.salesforce.com" } });
+  const a = cz.add({ id: "ca_dyn", toolkit: "dynamics365", user: WS, token: "t", val: { subdomain: "acme", region: "crm4", access_token: "SECRET", refresh_token: "SECRET2" } });
+  const creds = await composioCreds("dynamics", WS, { id: a.id, status: "ACTIVE", state: { val: a.val } }, { fetcher: cz.fetch });
+  assert.deepEqual(creds, { type: "composio", account: "ca_dyn", user: WS, toolkit: "dynamics365", extra: { org_url: "https://acme.crm4.dynamics.com" } });
   assert.ok(!JSON.stringify(creds).includes("SECRET"));
 });
 
