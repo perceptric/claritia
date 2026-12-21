@@ -10,7 +10,7 @@
 // and the page takes their copy); settings save with email_setup_save 500 ms after the last one. Send saves what's
 // left, asks once, and runs /api/emails/send with setup: true, which reads who gets it from the saved settings.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { readEmailDoc, type EmailDoc } from "@/lib/design/email/doc";
 import { checkRule } from "@/lib/emails/segmentSql";
 import type { CampaignTab } from "@/lib/nav";
@@ -69,7 +69,9 @@ function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: Ca
   const dirty = useRef(false);
   const draftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latest = useRef({ subject, preheader, doc, name });
-  latest.current = { subject, preheader, doc, name };
+  useLayoutEffect(() => {
+    latest.current = { subject, preheader, doc, name };
+  });
 
   const saveDraft = useCallback(async () => {
     if (draftTimer.current) clearTimeout(draftTimer.current);

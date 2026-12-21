@@ -6,7 +6,7 @@
 // ⌘K's "Ask Tia" opens it too. The same chat fills the Chat page (ChatView, docs/conversion-layout-plan.md Part 2):
 // useTiaChat holds it, TiaThread draws the messages and the Confirm card, TiaInput the box.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { CHAT_MODEL, TIA_MODELS, tiaModelOf, type TiaModel } from "@/lib/ai/chatModel";
 import { ArrowUp, Mic, Paperclip, X } from "../Icons";
 import { AiAvatar, ClaudeLogo } from "./Ai";
@@ -28,20 +28,26 @@ export type TiaChat = ReturnType<typeof useTiaChat>;
 /** `planId`: a campaign's own chat (its Tia panel), kept apart from Ask Tia's. */
 /** Where the picked model is kept on this computer. */
 const MODEL_KEY = "claritia:tia-model";
+/** For values read once from the browser that nothing here needs to watch. */
+const noSubscribe = () => () => {};
 /** A file sent to Tia: its name and words. */
 export type TiaFile = { name: string; text: string };
 
 export function useTiaChat({ session, ws, on, page, planId }: Pick<ViewProps, "session" | "ws"> & { on: boolean; page: { route: string; id: string; title: string }; planId?: string }) {
   const [chat, setChat] = useState<Chat | null>(null);
-  const [model, setModelState] = useState<TiaModel>(CHAT_MODEL);
+  // The model picked on this computer: read from storage, with the default on the server and before it's read.
+  const [picked, setPicked] = useState<TiaModel | null>(null);
+  const stored = useSyncExternalStore(
+    noSubscribe,
+    () => localStorage.getItem(MODEL_KEY),
+    () => null,
+  );
+  const model: TiaModel = picked ?? (stored === null ? CHAT_MODEL : tiaModelOf(stored));
   const [file, setFile] = useState<TiaFile | null>(null);
   // The page goes with each question unless its chip is taken off the box.
   const [withPage, setWithPage] = useState(true);
-  useEffect(() => {
-    setModelState(tiaModelOf(localStorage.getItem(MODEL_KEY)));
-  }, []);
   const setModel = (m: TiaModel) => {
-    setModelState(m);
+    setPicked(m);
     localStorage.setItem(MODEL_KEY, m);
   };
   const [loaded, setLoaded] = useState(false);
@@ -205,12 +211,13 @@ const speechMaker = (): (new () => Speech) | null => {
 /** Talking into the box: the browser's own speech to text, where it has one. Each finished phrase is handed on. */
 function useDictation(onWords: (words: string) => void) {
   const [on, setOn] = useState(false);
-  const [supported, setSupported] = useState(false);
+  const supported = useSyncExternalStore(
+    noSubscribe,
+    () => !!speechMaker(),
+    () => false,
+  );
   const rec = useRef<Speech | null>(null);
-  useEffect(() => {
-    setSupported(!!speechMaker());
-    return () => rec.current?.stop();
-  }, []);
+  useEffect(() => () => rec.current?.stop(), []);
   const toggle = () => {
     if (on) {
       rec.current?.stop();

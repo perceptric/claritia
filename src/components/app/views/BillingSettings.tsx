@@ -9,6 +9,7 @@ import { Mail } from "../../Icons";
 import { useEffect, useState } from "react";
 import { amount, monthlyTotal, PACKS, packMonthly, PLANS, planById, type Interval, type PackId, type PlanId } from "@/lib/plans";
 import { askConfirm } from "../Dialogs";
+import { useNow } from "../people";
 import { toast } from "../Toaster";
 import { Badge, Button, CardHead, ErrorNote, errorText, invalidate, Loading, must, NumberField, Panel, postJson, Segmented, useQuery, type Role, type ViewProps } from "../ui";
 
@@ -63,6 +64,7 @@ const DAY = 86_400_000;
 const PAID_PLANS = PLANS.filter((p) => p.id !== "trial");
 
 export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" | "session" | "ws"> & { role: Role }) {
+  const now = useNow();
   const q = useQuery(planStatusKey(ws.id), async () => must(await sb.rpc("plan_status", { p_ws: ws.id })) as PlanStatus, { staleMs: 0 });
   const [picked, setPeriod] = useState<Interval | null>(null);
   const [draft, setDraft] = useState<Partial<Record<PackId, number>> | null>(null);
@@ -123,7 +125,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
       invalidate(planStatusKey(ws.id));
       toast("Email packs saved");
     });
-  const daysLeft = s.trial_end ? Math.max(0, Math.ceil((new Date(s.trial_end).getTime() - Date.now()) / DAY)) : null;
+  const daysLeft = s.trial_end ? Math.max(0, Math.ceil((new Date(s.trial_end).getTime() - now) / DAY)) : null;
   const ended = s.open === false;
 
   return (

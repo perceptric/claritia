@@ -56,7 +56,7 @@ export const samples = {
     {
       used: 212,
       cap: 250,
-      resets: "Dec 1",
+      ends: "Dec 1",
       cols: ["Free", "Starter", "Pro"],
       rows: [
         { label: "Responses a month", values: ["250", "2,000", "5,000"] },
