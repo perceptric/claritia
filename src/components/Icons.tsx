@@ -4,9 +4,24 @@ type P = { size?: number; className?: string };
 /** An icon's size, in px, when none is given. */
 const ICON_SIZE = 16;
 
-function Svg({ size = ICON_SIZE, className = "", children }: P & { children: React.ReactNode }) {
+function Svg({
+  size = ICON_SIZE,
+  className = "",
+  children,
+}: P & { children: React.ReactNode }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 ${className}`} aria-hidden="true">
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={`shrink-0 ${className}`}
+      aria-hidden="true"
+    >
       {children}
     </svg>
   );
@@ -819,5 +834,12 @@ export const Save = (p: P) => (
   <Svg {...p}>
     <path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
     <path d="M7 3v5h8M7 21v-7h10v7" />
+  </Svg>
+);
+
+export const BookOpen = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 7v14" />
+    <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
   </Svg>
 );
