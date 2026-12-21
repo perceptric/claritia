@@ -2119,3 +2119,7 @@ input[type="radio"] {
 main[data-dock] [data-page-body] {
   padding-bottom: 88px;
 }
+/* A sheet or dialog sits over the page: Ask Tia's box and panel step out of its way until it closes. */
+body:has([aria-modal="true"]) [data-tia-dock] {
+  display: none;
+}
