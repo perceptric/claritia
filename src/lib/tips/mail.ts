@@ -351,10 +351,10 @@ export function limitMail(l: { used: number; cap: number; ends: string; cols: st
 export function helpMail(h: { url: string; sign?: Sign | null }, f: Foot): Mail {
   return mail(
     {
-      subject: "Want a hand setting up Claritia?",
+      subject: "Get a hand setting up Claritia",
       preheader: "Reply and we'll set it up with you.",
       kicker: "We can help",
-      title: "Want us to set it up with you?",
+      title: "Set it up with us",
       sub: "Just reply to this email. A person on our team reads every reply.",
       visual: person(h.sign),
       body: para("Tell us what people should fill in and who should get the leads. We'll build your first form and its follow-up with you."),
