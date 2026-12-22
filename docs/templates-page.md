@@ -21,7 +21,8 @@ link to those.
 
 - **On the left**, what to browse, each with how many it holds: All templates, then two lists. Forms: Category and Industry,
   with Starter kits and In season above them. Emails: Use case and Industry. One pick a list; picked again it lets go. A
-  picked form category or industry opens into its smaller groups. A long list shows its first 12, then Show all.
+  picked form category or industry opens into its smaller groups. A long list shows its first 12, then Show all. Each
+  category and use case has an icon (`rowIcons.tsx`); names are `body` and counts `muted`, never `faint`.
 - **On the right**, one bar: what's shown and how many, the section's tools (Forms: One page or Multi-page, the sort, and
   Filters for Kind, Team, What it does next, Features and Length) and the search. Then the cards, 40 at a time as the page
   is scrolled.

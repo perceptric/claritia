@@ -32,7 +32,7 @@ tokens only, never a hex. Old names still work and point at the new values.
 | `text` | #171717 | #e8e8e3 | Body text and table cells |
 | `body` | #333333 | #d9d9d4 | Nav items, secondary text on buttons |
 | `muted` | #737373 | #9a9a95 | Labels, counts, second lines |
-| `faint` | #a3a3a3 | #6b6b67 | Hints and placeholders |
+| `faint` | #a3a3a3 | #6b6b67 | Hints and placeholders, never words in a sidebar or a list to pick from |
 | `line`, `line-strong` | #ebebeb, #d4d4d4 | #2c2c29, #3d3d39 | Dividers inside cards and tables |
 | `brand`, `on-brand` | #0a0a0a, #ffffff | #f5f5f0, #171717 | The primary button, the open sidebar link, picked tabs and segments, switches and checkboxes that are on |
 | `signal` | #0c8c5e | #0c8c5e | The mark and live lines |

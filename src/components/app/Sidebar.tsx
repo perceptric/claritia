@@ -259,7 +259,7 @@ export function Sidebar(p: SidebarProps) {
             />
           ) : p.wsName ? (
             <span
-              className={`text-[12px] leading-snug text-faint [overflow-wrap:anywhere] ${md("md:hidden")}`}
+              className={`text-[12px] leading-snug text-muted [overflow-wrap:anywhere] ${md("md:hidden")}`}
             >
               {p.wsName}
             </span>
@@ -316,7 +316,7 @@ export function Sidebar(p: SidebarProps) {
                     className="mx-2 my-2 hidden h-px shrink-0 bg-line md:block"
                   />
                 ) : (
-                  <p className="hidden shrink-0 px-2 pt-3 pb-1 text-[12px] text-faint md:block">
+                  <p className="hidden shrink-0 px-2 pt-3 pb-1 text-[12px] text-muted md:block">
                     {MAIN_LABEL}
                   </p>
                 )
@@ -365,7 +365,7 @@ export function Sidebar(p: SidebarProps) {
                   </span>
                   <span
                     aria-hidden="true"
-                    className={`ml-auto text-faint transition-transform duration-[150ms] ${md("md:hidden")} ${shut ? "-rotate-90" : ""}`}
+                    className={`ml-auto text-muted transition-transform duration-[150ms] ${md("md:hidden")} ${shut ? "-rotate-90" : ""}`}
                   >
                     <ChevronDown size={13} />
                   </span>
@@ -485,12 +485,12 @@ function Utility({
   rail: boolean;
 }) {
   const md = (c: string) => (rail ? c : "");
-  const look = `flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-brand font-medium text-on-brand" : "text-body hover:bg-hover hover:text-ink"}`;
+  const look = `flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-brand font-medium text-on-brand" : "font-medium text-body hover:bg-hover hover:text-ink"}`;
   const inner = (
     <>
       <span
         aria-hidden="true"
-        className={`flex size-5 shrink-0 items-center justify-center ${on ? "" : "text-ink"}`}
+        className={`flex size-[20px] shrink-0 items-center justify-center ${on ? "" : "text-ink"}`}
       >
         {icon}
       </span>
@@ -499,7 +499,7 @@ function Utility({
       </span>
       {keys ? (
         <kbd
-          className={`font-sans text-[12px] ${on ? "text-on-brand/70" : "text-faint"} ${md("md:hidden")}`}
+          className={`font-sans text-[12px] ${on ? "text-on-brand/70" : "text-muted"} ${md("md:hidden")}`}
         >
           {keys}
         </kbd>
@@ -573,7 +573,7 @@ function NavLink({
     >
       <span
         aria-hidden="true"
-        className={`relative flex size-5 shrink-0 items-center justify-center ${n.section ? (on ? "text-on-brand" : HUE_TEXT[hueOf(n)]) : ""}`}
+        className={`relative flex size-[20px] shrink-0 items-center justify-center ${n.section ? (on ? "text-on-brand" : HUE_TEXT[hueOf(n)]) : ""}`}
       >
         {n.section ? glyph : <HueTile hue={hueOf(n)}>{glyph}</HueTile>}
         {dot && rail ? (
@@ -639,7 +639,7 @@ function CreateButton({
           >
             {groups.map((g) => (
               <div key={g} className="flex flex-col py-1">
-                <p className="px-3 pb-1 text-[11.5px] text-faint">{g}</p>
+                <p className="px-3 pb-1 text-[11.5px] text-muted">{g}</p>
                 {items
                   .filter((i) => i.group === g)
                   .map((i) => (
@@ -654,7 +654,7 @@ function CreateButton({
                       }}
                       className="mx-1 flex h-8 items-center gap-2 rounded-lg px-2.5 text-left text-[13px] text-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
                     >
-                      <Plus size={13} className="text-faint" />
+                      <Plus size={13} className="text-muted" />
                       {i.label}
                     </button>
                   ))}
@@ -689,7 +689,7 @@ function WorkspaceSwitch({
         aria-haspopup="menu"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className={`-mx-1 items-start gap-1 rounded-md px-1 py-0.5 text-left text-[12px] leading-snug text-faint hover:bg-hover hover:text-ink ${className}`}
+        className={`-mx-1 items-start gap-1 rounded-md px-1 py-0.5 text-left text-[12px] leading-snug text-muted hover:bg-hover hover:text-ink ${className}`}
       >
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
         <ChevronDown size={12} className="mt-0.5 shrink-0" />

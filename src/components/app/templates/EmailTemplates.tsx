@@ -18,6 +18,7 @@ import { EmailTemplatePage } from "../emails/templates/TemplateGallery";
 import { Button, Empty, type ViewProps } from "../ui";
 import { createSend } from "../workflows/NewWorkflow";
 import { Gallery, Tiles, useAddress } from "./Gallery";
+import { USE_CASE_ICONS } from "./rowIcons";
 
 function picksFromAddress(): EmailPicks {
   if (typeof window === "undefined") return NO_PICKS;
@@ -55,7 +56,7 @@ export function EmailTemplates({ sb, session, ws, navigate, open: start }: ViewP
       <Gallery
         top={[{ key: "all", label: "All templates", count: EMAIL_TEMPLATES.length, on: !words.length, icon: <Grid /> }]}
         groups={[
-          { label: "Use case", any: "Any use case", choices: choices.useCase.map((c) => ({ key: `use:${c.value}`, label: c.label, count: c.count, on: use === c.value })) },
+          { label: "Use case", any: "Any use case", choices: choices.useCase.map((c) => ({ key: `use:${c.value}`, label: c.label, count: c.count, on: use === c.value, icon: USE_CASE_ICONS[c.value as UseCaseId] })) },
           { label: "Industry", any: "Any industry", choices: choices.industry.map((c) => ({ key: `industry:${c.value}`, label: c.label, count: c.count, on: industry === c.value })) },
         ]}
         onPick={onPick}
