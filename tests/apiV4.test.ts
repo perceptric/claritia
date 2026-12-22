@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { API_ROUTES, openApi, routeKey } from "../src/lib/api/spec.ts";
+import { sendSnippet, SNIPPET_LANGS } from "../src/lib/api/snippets.ts";
 import { errorOf, logged, requestIdOf, type LogRow } from "../src/lib/api/log.ts";
 import { makeKey, hashKey } from "../src/lib/apiKeys.ts";
 import { checkEvent, eventRefusal } from "../src/lib/workflows/apiEvents.ts";
@@ -33,6 +34,20 @@ test("openapi.json lists each route once with its scope, and keyless routes say 
   const count = Object.values(doc.paths).reduce((n, p) => n + Object.keys(p).length, 0);
   assert.equal(count, new Set(API_ROUTES.map(routeKey)).size);
   assert.ok(doc.paths["/api/v1/events"]?.post);
+  assert.ok(doc.paths["/api/v1/emails/send"]?.post);
+});
+
+test("the send code in every language names the URL, the key and the data", () => {
+  for (const l of SNIPPET_LANGS) {
+    const code = sendSnippet(l.id, { base: "https://app.example.com/", email: "order-receipt", data: { order: "1042", paid: true, note: "it's" } });
+    assert.ok(code.includes("https://app.example.com/api/v1/emails/send"), l.id);
+    assert.ok(code.includes("CLARITIA_KEY"), l.id);
+    assert.ok(code.includes("order-receipt") && code.includes("1042"), l.id);
+  }
+  const curl = sendSnippet("curl", { base: "https://a.co", email: "x", data: { note: "it's" } });
+  assert.ok(curl.includes("it'\\''s"), "a quote in the data is escaped for the shell");
+  assert.ok(sendSnippet("python", { base: "https://a.co", email: "x", data: { paid: true, gone: null } }).includes('"paid": True'));
+  assert.ok(sendSnippet("php", { base: "https://a.co", email: "x", data: { order: "1042" } }).includes("'order' => '1042'"));
 });
 
 test("events: the body is checked, aliases work, and refusals become codes", () => {

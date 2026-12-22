@@ -1,21 +1,46 @@
 import type { Metadata } from "next";
 import { SiteFooter, SiteHeader } from "@/components/Site";
 import { API_ROUTES, SHARED_ERRORS, type ApiGroup, type ApiRoute } from "@/lib/api/spec";
+import { sendSnippet, SNIPPET_LANGS } from "@/lib/api/snippets";
 import { EVENT_GROUPS, EVENT_LABEL } from "@/lib/webhooks/events";
 import { SIGNATURE_NODE, SIGNATURE_PYTHON } from "@/lib/webhooks/snippets";
 import { APP_URL } from "@/lib/site";
 
-// Developers › API (docs/transactional-newsletter-v4-plan.md T11): keys, events, webhooks with the signature check,
-// errors, limits and every route, all from src/lib/api/spec.ts. The machine-readable copy is
+// Developers › API (docs/transactional-newsletter-v4-plan.md T11): keys, sending, statuses, events, webhooks with the signature
+// check, errors, limits and every route, all from src/lib/api/spec.ts. The machine-readable copy is
 // GET /api/v1/openapi.json.
 
 export const metadata: Metadata = {
   title: "Claritia API",
-  description: "Track people's events, start workflows and get webhooks from Claritia.",
+  description: "Send transactional emails, track people's events and get webhooks from Claritia.",
 };
 
 const GROUPS: ApiGroup[] = ["Emails", "Events", "Webhooks", "Logs", "Forms and workflows", "Account", "Testing"];
+const SAMPLE = { order: "1042", total: "$18" };
 const JSON_INDENT = 2;
+const STATUSES: [string, string][] = [
+  ["queued", "Taken and waiting to go"],
+  ["sending", "Being handed to the mail server"],
+  ["sent", "Handed over"],
+  ["delivered", "The person's mail server took it"],
+  ["opened", "Opened at least once"],
+  ["clicked", "A link was clicked"],
+  ["suppressed", "Not sent: the address bounced, complained or was blocked"],
+  ["canceled", "Canceled before it went"],
+  ["bounced", "The mail server turned it away"],
+  ["complained", "Marked as spam"],
+  ["failed", "Couldn't be sent"],
+];
+const REFUSALS: [string, string, string][] = [
+  ["domain_not_verified", "403", "The From domain isn't ready. Check its DNS records in Emails › Domains."],
+  ["test_domain_only", "403", "The test sender only reaches people in your workspace."],
+  ["no_sender", "403", "The email has no From address yet."],
+  ["transactional_paused", "403", "Too many emails bounced or were marked as spam. The workspace owner can start them again."],
+  ["transactional_plan_ended", "403", "The trial ended. Choose a plan to send again."],
+  ["daily_limit_exceeded", "429", "A new workspace's daily limit. It opens again at midnight UTC and doubles each week."],
+  ["transactional_quota_exceeded", "429", "The plan's transactional emails for the month are used up."],
+  ["idempotency_in_progress", "409", "A send with the same key is still being made. Try again in a second."],
+];
 const EVENT_CALL = `curl ${APP_URL}/api/v1/events \\
   -H "Authorization: Bearer $CLARITIA_KEY" \\
   -H "Content-Type: application/json" \\
@@ -91,7 +116,7 @@ export default function ApiDocs() {
           <header className="flex flex-col gap-3">
             <p className="label-mono">Developers</p>
             <h1 className="text-[36px] leading-[1.1] font-semibold tracking-[-0.03em] text-balance text-ink">
-              The Claritia API. <span className="text-faint">Start workflows from your app.</span>
+              The Claritia API. <span className="text-faint">Send emails from your app.</span>
             </h1>
             <p className="m-0 text-[14px] text-muted">
               Every route as OpenAPI: <code className="font-mono text-[12.5px] text-ink">{APP_URL}/api/v1/openapi.json</code>
@@ -101,6 +126,24 @@ export default function ApiDocs() {
           <Section id="keys" title="Keys">
             <p className="m-0 text-[15px] leading-[1.6] text-body">Make a key in Settings › API keys and send it on every call. Each key has the scopes picked when it was made.</p>
             <Code>{`Authorization: Bearer clr_live_…`}</Code>
+          </Section>
+
+          <Section id="sending" title="Send an email">
+            <p className="m-0 text-[15px] leading-[1.6] text-body">
+              Write the email in Emails › Transactional and use its ID. <code className="font-mono text-[13px]">data</code> fills its <code className="font-mono text-[13px]">{"{{values}}"}</code>; a value can have a fallback: <code className="font-mono text-[13px]">{'{{first_name | "there"}}'}</code>.
+              An idempotency key keeps a repeated call from sending twice, so it&apos;s safe to try again after a timeout.
+            </p>
+            {SNIPPET_LANGS.map((l) => (
+              <div key={l.id} className="flex flex-col gap-2">
+                <span className="text-[13px] font-medium text-ink">{l.label}</span>
+                <Code>{sendSnippet(l.id, { base: APP_URL, email: "order-receipt", data: SAMPLE })}</Code>
+              </div>
+            ))}
+            <Table head={["Code", "Status", "Why a send is refused"]} rows={REFUSALS} />
+          </Section>
+
+          <Section id="statuses" title="Statuses">
+            <Table head={["Status", "What it means"]} rows={STATUSES} />
           </Section>
 
           <Section id="events" title="Events">
