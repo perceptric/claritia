@@ -219,6 +219,12 @@ const daily = every("campaign_daily", 60 * 60_000, async () => {
   if (r && (r.alerts || r.comments)) log("campaign_daily", r);
 });
 
+// Transactional emails: a send's data goes after 30 days (232). The database's own daily job runs it too, where it has one.
+const txDaily = every("transactional_daily", 6 * 60 * 60_000, async () => {
+  const { error } = await rpc("transactional_daily", {});
+  if (error) throw new Error(error.message);
+});
+
 const shutdown = async (sig: string) => {
   log("stopping", { sig });
   stop.abort();
@@ -229,6 +235,7 @@ const shutdown = async (sig: string) => {
   clearInterval(tracking);
   clearInterval(alertMail);
   clearInterval(daily);
+  clearInterval(txDaily);
   await Promise.race([Promise.all(running), new Promise((r) => setTimeout(r, 25_000))]);
   await pool.end().catch(() => {});
   process.exit(0);

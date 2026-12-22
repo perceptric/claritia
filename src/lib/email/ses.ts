@@ -20,24 +20,34 @@ export type SesMail = Omit<Outgoing, "to"> & { to: string | string[] };
 const THROTTLED = new Set(["TooManyRequestsException", "ThrottlingException", "Throttling"]);
 const WAIT = new Set(["LimitExceededException", "SendingPausedException", "AccountSuspendedException"]);
 
-/** A token bucket: at most `rate()` calls a second, with no burst above one second's worth. */
+/** The part of the send rate a campaign leaves free, so a sign-in code never waits behind one. */
+const KEPT_SHARE = 0.2;
+/** Below this many a second (the SES sandbox) there's nothing to share out. */
+const SHARE_FROM = 5;
+
+/**
+ * A token bucket: at most `rate()` calls a second, with no burst above one second's worth. A bulk call only goes while
+ * a fifth of a second's worth is left over, so the rest go at once; with nothing else waiting, bulk still gets the
+ * whole rate.
+ */
 export function rateBucket(o: { rate: () => number; now?: () => number; sleep?: (ms: number) => Promise<void> }) {
   const now = o.now ?? Date.now;
   const sleep = o.sleep ?? ((ms: number) => sleepFor(ms));
   let tokens = 1;
   let last = now();
   return {
-    async take(): Promise<void> {
+    async take(bulk = false): Promise<void> {
       for (;;) {
         const r = Math.max(0.1, o.rate());
         const t = now();
         tokens = Math.min(Math.max(1, r), tokens + ((t - last) / 1000) * r);
         last = t;
-        if (tokens >= 1) {
+        const need = 1 + (bulk && r >= SHARE_FROM ? r * KEPT_SHARE : 0);
+        if (tokens >= need) {
           tokens -= 1;
           return;
         }
-        await sleep(Math.max(1, Math.ceil(((1 - tokens) / r) * 1000)));
+        await sleep(Math.max(1, Math.ceil(((need - tokens) / r) * 1000)));
       }
     },
   };
@@ -122,9 +132,9 @@ export function sesClient(o: { region: string; creds: Creds; configSet?: string 
       .map(([Name, Value]) => ({ Name: Name.replace(/[^\w-]/g, "_").slice(0, 256), Value: String(Value).replace(/[^\w-]/g, "_").slice(0, 256) }))
       .filter((x) => x.Name && x.Value);
 
-  async function sendBody(body: object): Promise<string> {
+  async function sendBody(body: object, bulk = false): Promise<string> {
     await freshRate();
-    await bucket.take();
+    await bucket.take(bulk);
     const r = await call<{ MessageId?: string }>("POST", "/v2/email/outbound-emails", { ...body, ...(o.configSet ? { ConfigurationSetName: o.configSet } : {}) }, false);
     if (!r.MessageId) throw new SendError("SES took the email but sent no message id", { unknown: true });
     return r.MessageId;
@@ -153,10 +163,10 @@ export function sesClient(o: { region: string; creds: Creds; configSet?: string 
         Destination: { ToAddresses: Array.isArray(m.to) ? m.to : [m.to], ...(m.cc?.length ? { CcAddresses: m.cc } : {}), ...(m.bcc?.length ? { BccAddresses: m.bcc } : {}) },
         ...(m.replyTo ? { ReplyToAddresses: [m.replyTo] } : {}),
         Content: { Simple: { Subject: utf8(m.subject), Body: { Html: utf8(m.html), Text: utf8(m.text) }, ...(m.headers.length ? { Headers: m.headers.map((h) => ({ Name: h.name, Value: h.value })) } : {}),
-          // SESv2 Simple content takes attachments (check: confirm on AWS's SendEmail page before relying on it).
+          // Attachments and their field names: AWS's SES v2 API reference, Message and Attachment (read 22 December 2026).
           ...(m.attachments?.length ? { Attachments: m.attachments.map((a) => ({ FileName: a.filename, RawContent: a.content, ContentType: a.type ?? "application/octet-stream", ContentDisposition: "ATTACHMENT", ContentTransferEncoding: "BASE64" })) } : {}) } },
         EmailTags: tags(m.tags),
-      });
+      }, m.bulk);
     },
     /** Send a whole MIME message as it is (meeting emails with their calendar part). */
     async sendRaw(m: { from: string; to: string; raw: string; tags?: Record<string, string> }): Promise<string> {

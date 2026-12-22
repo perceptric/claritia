@@ -17,6 +17,8 @@ export type Outgoing = {
   attachments?: { filename: string; content: string; type?: string | null }[];
   /** "ses": the sending domain has moved to Amazon SES (docs/ses-plan.md). Unset: the domain list decides. */
   via?: "ses";
+  /** A campaign or workflow email: it leaves a part of the shared send speed free for everything else. */
+  bulk?: boolean;
 };
 
 /**

@@ -89,6 +89,35 @@ test("the bucket keeps sends under the account's rate, with no burst above one s
   assert.ok(n >= 1900, `11 at 5 a second take about 2 seconds (${n} ms)`);
 });
 
+test("a sign-in code goes at once while a campaign fills the send speed, and the campaign still gets all of it", async () => {
+  let t = 0;
+  let alarms: { at: number; go: () => void }[] = [];
+  const b = rateBucket({ rate: () => 14, now: () => t, sleep: (ms) => new Promise<void>((go) => void alarms.push({ at: t + ms, go })) });
+  const tick = async (until: number) => {
+    for (;;) {
+      await new Promise((r) => setImmediate(r));
+      const next = alarms.sort((x, y) => x.at - y.at)[0];
+      if (!next || next.at > until) return void (t = until);
+      t = next.at;
+      const due = alarms.filter((a) => a.at <= t);
+      alarms = alarms.filter((a) => a.at > t);
+      due.forEach((a) => a.go());
+    }
+  };
+  let bulk = 0;
+  for (let i = 0; i < 400; i++) void b.take(true).then(() => void bulk++);
+  await tick(10_000);
+  assert.ok(bulk >= 135 && bulk <= 145, `a campaign alone gets about 14 a second (${bulk} in 10 s)`);
+  // Two sign-in codes while 260 campaign emails wait.
+  const waits: number[] = [];
+  for (let i = 0; i < 2; i++) {
+    const from = t;
+    void b.take().then(() => void waits.push(t - from));
+  }
+  await tick(t + 1);
+  assert.deepEqual(waits, [0, 0], "they don't wait their turn behind the campaign");
+});
+
 test("customer domains on SES: on by default with SES keys, off without them, and EMAIL_SES_MOVE=off turns it off", () => {
   const keys = { AWS_ACCESS_KEY_ID: "AKID", AWS_SECRET_ACCESS_KEY: "secret" };
   assert.equal(sesMoveOn(keys), true, "unset: on");
