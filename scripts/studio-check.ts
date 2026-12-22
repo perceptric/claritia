@@ -703,6 +703,8 @@ try {
   check(after.includes("Ending type") && ["Thank-you page", "Redirect"].every((x) => kinds.includes(x)), "Ending type is Thank-you page or Redirect (the pages column's words)");
   await $("#stepBar .pg.end .sp").click();
   await $("#pscroll button[aria-label='Show confetti']").click();
+  // It's drawn on the next frame, so wait for it: a busy machine can be asked before it's there.
+  await form.locator(".cl-conf i").nth(20).waitFor({ state: "attached", timeout: 3000 }).catch(() => {});
   check((await form.locator("[data-cl-thanks][data-cl-confetti]").count()) === 1 && (await form.locator(".cl-conf i").count()) > 20, "Confetti turns on for the thank-you, and shows once on the canvas");
   await $("#pscroll button[aria-label='Show confetti']").click();
   check((await form.locator("[data-cl-thanks][data-cl-confetti]").count()) === 0, "and off again");
