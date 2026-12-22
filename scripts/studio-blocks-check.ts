@@ -182,13 +182,13 @@ try {
   check(look.btn === "rgb(0, 0, 0)" && look.btnInk === "rgb(255, 223, 61)", `Poster: black buttons with yellow words (${look.btn}, ${look.btnInk})`);
   check(look.field === "2px" && look.font.includes("Space Grotesk"), `Poster: 2px fields in Space Grotesk (${look.field}, ${look.font})`);
   check(look.names.length === 2 && look.names[0] === look.names[1], `half-width fields share a row (${look.names})`);
-  // Grove: no drawing on a wide screen or a phone; the form's own cream fills the box.
+  // Grove: no drawing on a wide screen or a phone; plain white behind the form.
   await page.goto(`${origin}/${GROVE}`);
   await past();
   await f.locator("input").first().waitFor();
   const side = () => f.evaluate((host) => { const r = (host as HTMLElement).shadowRoot!; const b = getComputedStyle(r.querySelector(".form-card")!, "::before"); return { art: b.backgroundImage, content: b.content, stage: getComputedStyle(r.querySelector(".page")!).backgroundColor }; });
   const wide = await side();
-  check(wide.art === "none" && wide.stage === "rgb(247, 242, 231)", `Grove: no drawing, the form's own color fills the box (${JSON.stringify(wide)})`);
+  check(wide.art === "none" && wide.stage === "rgb(255, 255, 255)", `Grove: no drawing and no page color behind the form (${JSON.stringify(wide)})`);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.waitForTimeout(150);
   check((await side()).art === "none", "Grove: no drawing on a phone either");

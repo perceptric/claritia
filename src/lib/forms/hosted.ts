@@ -12,7 +12,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 // The page's own look (globals.css's paper, card and ink; Inter), on a page and in a frame.
 const CSS = [
   "*,*::before,*::after{box-sizing:border-box}",
-  "html,body{margin:0;background:#f7f7f5;color:#0a0a0a;font-size:14px;letter-spacing:-.006em}",
+  "html,body{margin:0;background:#fff;color:#0a0a0a;font-size:14px;letter-spacing:-.006em}",
   "body{min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}",
   "main{min-height:100vh;display:flex;justify-content:center;padding:48px 16px;background:#fff}",
   "main>div{width:100%;max-width:720px}",

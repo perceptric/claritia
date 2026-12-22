@@ -456,8 +456,8 @@ come out right the first time, by code, with no model call. Now:
   Served pages now keep what those rules give the text (colors, fonts, variables) everywhere, and their background,
   padding, margins and heights only on the form's own page (`/f/<id>`, `hostRules`, `:host([hosted]:not([framed]))`).
   A form in a card (`.form-card` or `#card` with a background of its own) shows the card alone in someone else's page:
-  `.page` is transparent with no padding there (`embedSheet`). A form that fills its page in its own color (the 18
-  styles) keeps its color. In /f/embed.js's frame the page around the form is transparent too. The previews in the
+  `.page` is transparent with no padding there (`embedSheet`). A form with no card keeps its page color (white
+  for the 18 styles). In /f/embed.js's frame the page around the form is transparent too. The previews in the
   app show the form's own page (`hosted`).
 - **Readable, in code** (`src/lib/studio/readable.ts`). Text under 4.5 to 1 (3 to 1 when large) against what's behind
   it moves to the nearest color of its own hue that passes: darker on light backgrounds, lighter on dark. At the

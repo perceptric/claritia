@@ -26,6 +26,22 @@ export const styleName = (id: string) => `${themeById(id).name} style`;
 /** A style's stylesheet, by its id (the template's own style when the id isn't one). */
 export const styleCssById = (id: string | null | undefined) => styleCss(themeById(id));
 
+/** The color each style's form had behind it before every style moved to white. */
+const OLD_CARD: Record<string, string> = { midnight: "#0f1630", grove: "#f7f2e7", editorial: "#f3eee4", terminal: "#07100a", gilded: "#14120e", clay: "#fbf6ee", retro: "#fffaf0", noir: "#0e0e0e" };
+
+/**
+ * A style's stylesheet saved with a form when styles still put something behind it (a page color, a pattern, a
+ * drawing, a card), as the style is today: plain. Known by the page color it was written with, so a color a team
+ * chose stays, as do its Design changes (they're in the form's own CSS). Any other stylesheet comes back as it is.
+ */
+export function freshStyle(css: string): string {
+  const id = styleOf(css);
+  if (!id) return css;
+  const page = /--brand-bg:\s*([^;}]+)/.exec(css)?.[1]?.trim().toLowerCase();
+  const old = [themeById(id).bg, OLD_CARD[id], "transparent"].filter((c) => c !== themeById(id).card);
+  return (page && old.includes(page)) || css.includes(STYLE_ART) ? styleCssById(id) : css;
+}
+
 /**
  * A style's colors as its forms wear them: text and muted text that read on the page, fields and cards, and a
  * button's words that read on it (the button's color darkens a touch when that moves less than its words would).
@@ -45,7 +61,7 @@ export function styleCss(t: Theme): string {
     `/* claritia-style: ${th.id} */`,
     `@import url("${fontsUrl([th.font, th.head])}");`,
     `:root{--brand-primary:${th.accent};--brand-on-primary:${th.accentInk};--brand-text:${th.text};--brand-muted:${th.muted};--brand-faint:${th.faint};--brand-bg:${th.card};--brand-surface:${th.card};--brand-field:${th.field};--brand-line:${th.border};--brand-hover:${th.hover};--brand-soft:${th.soft};--brand-focus:${th.accent};--brand-font:${FONTS[th.font].css};--brand-head:${FONTS[th.head].css};--brand-radius:${px(th.radius)};--brand-btn-radius:${px(th.btnRadius)};--brand-card-radius:0px;--brand-bw:${px(th.bw)}${th.dark ? ";color-scheme:dark" : ""}}`,
-    // The form is the whole page, in its own color: no stage, pattern, drawing, card frame or shadow around it.
+    // Only the form, on plain white: no page color, stage, pattern, drawing, card frame or shadow behind it.
     `.page.page{font-family:var(--brand-font);color:var(--brand-text);background:var(--brand-bg);padding:clamp(24px,6cqi,48px) clamp(16px,5cqi,40px);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;container-type:inline-size}`,
     `.page .form-card{position:relative;max-width:680px;gap:24px;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none;box-sizing:border-box}`,
     `.page .logo{height:28px;width:auto;max-width:140px;object-fit:contain;object-position:left center}`,

@@ -8,8 +8,9 @@ import { templateById, templateTheme, TEMPLATES } from "../src/lib/forms/gallery
 import { makeFromTemplate } from "../src/lib/forms/gallery/make.ts";
 import { THEMES } from "../src/lib/forms/gallery/themes.ts";
 import { DEFAULT_BRAND_CSS } from "../src/lib/studio/brandDefault.ts";
+import { guardPage } from "../src/lib/studio/guard.ts";
 import { cleanPageCss } from "../src/lib/studio/page.ts";
-import { STYLE_ART, styleColors, styleCss, styleCssById, styleName, styleOf } from "../src/lib/studio/styleCss.ts";
+import { freshStyle, STYLE_ART, styleColors, styleCss, styleCssById, styleName, styleOf } from "../src/lib/studio/styleCss.ts";
 import { templateDraft } from "../src/lib/studio/templatePage.ts";
 
 test("every style is a stylesheet the cleaner keeps whole, known again by its first line", () => {
@@ -22,12 +23,12 @@ test("every style is a stylesheet the cleaner keeps whole, known again by its fi
     assert.match(css, /^@import url\("https:\/\/fonts\.googleapis\.com\//m, `${th.id} loads its fonts`);
     // Its colors as its forms wear them: readable at the source (src/lib/studio/readable.ts).
     assert.ok(css.includes(`--brand-primary:${styleColors(th).accent}`) && css.includes(`--brand-field:${th.field}`), `${th.id} sets its colors`);
-    // The form is the whole page in its own color: no stage, pattern, drawing, card frame or shadow around it.
-    assert.ok(css.includes(`--brand-bg:${th.card}`) && css.includes(`--brand-surface:${th.card}`), `${th.id} fills the page with the form's own color`);
+    // A form is only the form: plain white behind it, with no page color, stage, pattern, drawing, card or shadow.
+    assert.ok(css.includes("--brand-bg:#ffffff") && css.includes("--brand-surface:#ffffff"), `${th.id} has nothing behind the form`);
     assert.ok(!css.includes(STYLE_ART) && !/background-(color|image):/.test(css) && !/gradient\(/.test(css) && !/::before/.test(css), `${th.id} has no stage, pattern or drawing`);
     assert.match(css, /\.page\.page\{[^}]*background:var\(--brand-bg\)/, `${th.id} colors the whole page`);
     assert.match(css, /\.page \.form-card\{[^}]*padding:0;background:transparent;border:0;border-radius:0;box-shadow:none/, `${th.id} has no card inside the page`);
-    if (th.dark) assert.ok(css.includes("color-scheme:dark"), `${th.id} is dark`);
+    assert.ok(!css.includes("color-scheme:dark"), `${th.id} is dark words on white`);
     assert.ok(!/<|javascript:|expression\(/i.test(css));
   }
   assert.equal(styleName("poster"), "Poster style");
@@ -36,6 +37,25 @@ test("every style is a stylesheet the cleaner keeps whole, known again by its fi
   assert.equal(styleOf(":root{--brand-primary:#000}"), null);
   assert.equal(styleOf("/* claritia-style: nope */"), null);
   assert.equal(styleOf(styleCssById("poster").replace(/^\/\*[^*]*\*\/\n/, "")), null);
+});
+
+test("a form saved when its style had something behind it comes out plain, and a team's own color stays", () => {
+  const now = styleCssById("lilac");
+  // As saved then: a dotted page with the form in a card, a drawing, a full page color, dark, and no color at all.
+  const dotted = now.replace("--brand-bg:#ffffff", "--brand-bg:#efeaff").replace("background:var(--brand-bg);padding", "background-color:var(--brand-bg);background-image:radial-gradient(circle,#ddd3ff 1.2px,transparent 1.2px);padding");
+  assert.notEqual(dotted, now);
+  assert.equal(freshStyle(dotted), now);
+  assert.equal(freshStyle(`${styleCssById("studio")}\n.page .form-card::before{background:url(${STYLE_ART}/studio.svg)}`), styleCssById("studio"));
+  for (const [id, was] of [["midnight", "#0f1630"], ["grove", "#f7f2e7"], ["noir", "#0e0e0e"], ["terminal", "transparent"]] as const)
+    assert.equal(freshStyle(styleCssById(id).replace("--brand-bg:#ffffff", `--brand-bg:${was}`)), styleCssById(id), id);
+  // Visitors get it too, on forms published back then, and the form's own CSS (its Design changes) stays.
+  const out = guardPage({ html: "", css: ":root{--brand-bg:#123456}", brand: dotted });
+  assert.ok(!/radial-gradient|#efeaff;/.test(out.brand) && out.css.includes("--brand-bg:#123456"));
+  // Today's styles, a color a team wrote in, and a brand's own stylesheet are left as they are.
+  for (const th of THEMES) assert.equal(freshStyle(styleCss(th)), styleCss(th), th.id);
+  const own = now.replace("--brand-bg:#ffffff", "--brand-bg:#ffeedd");
+  assert.equal(freshStyle(own), own);
+  assert.equal(freshStyle(":root{--brand-bg:#efeaff}"), ":root{--brand-bg:#efeaff}");
 });
 
 test("a template in a style is a Studio page wearing that style, with its half-width fields side by side", () => {

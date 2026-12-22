@@ -82,10 +82,14 @@ them. Each count is what that pick would show.
   workspace's brands, or Plain. A template opened from the website (`/forms/templates/<template>?theme=<style>`)
   starts in the style picked there. **Use template** makes that page and opens it in the Studio.
 - **Styles are Studio stylesheets** (`src/lib/studio/styleCss.ts`): each of the 18 styles is written by code as the
-  same `--brand-*` variables and classes a brand's stylesheet has, drawn as the website draws it (the stage, the card,
-  the drawing across the top or beside the form, fields, choices and buttons). Its first line names the style, so the
-  Studio shows "Poster style" as the form's look and keeps it until a brand is picked. The drawings load from the
-  website's copy (`https://tryclaritia.com/assets/form-art`). Half-width questions share a row, as on the website.
+  same `--brand-*` variables and classes a brand's stylesheet has, drawn as the website draws it (fields, choices, buttons,
+  type and corners). Its first line names the style, so the Studio shows "Poster style" as the form's look and keeps it
+  until a brand is picked. Half-width questions share a row, as on the website.
+- **A form is only the form.** Every style sits on plain white: no page color, pattern, drawing, card or shadow behind
+  it, and dark words in all 18. A team that wants a color picks one in the Studio (Design › Background), and Tia adds
+  one only when asked. A form saved when its style still had something behind it shows plain as it's served and when it
+  opens in the Studio (`freshStyle`), with nothing stored changed; a color a team chose stays. A form in a workspace's
+  own brand keeps that brand's page color.
 - **Use template** (`/api/forms/templates`, `src/lib/forms/gallery/make.ts`): the form is checked before it's made and
   wears the style asked for (`theme`), a workspace brand (`kitId`), Claritia's plain look (`plain`), or else the
   template's own style. A booking template
@@ -133,9 +137,9 @@ website carried into the new workspace.
   one page, and one in five templates keeps its photos.
 - `tests/formPay.test.ts`: a payment a rule hides is never charged.
 - `tests/studioStyle.test.ts`: every style survives the page's CSS cleaner whole and is known again by its first
-  line; Use template makes the style asked for, the template's own, a brand or plain.
-- `scripts/studio-blocks-check.ts` (browser): Poster's stage, frames and buttons, Grove's drawing beside the form and
-  across the top on a phone, half-width questions on one row. `scripts/templates-check.ts` (browser): the website's
+  line, with nothing behind the form; a form saved with an old backdrop comes out plain and a team's own color stays;
+  Use template makes the style asked for, the template's own, a brand or plain.
+- `scripts/studio-blocks-check.ts` (browser): Poster's fields and buttons, half-width questions on one row. `scripts/templates-check.ts` (browser): the website's
   style carried in, the style menu, a brand, Plain, a card's own style, and what Use template asks for.
   `scripts/formpage-check.ts`: a styled form opens in the Studio with its style and its chat keeps it.
 

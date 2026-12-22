@@ -23,7 +23,7 @@ const out = {
   kits: KITS,
   kinds: KIND_LABEL,
   fonts: fontsUrl(Object.keys(FONTS) as FontKey[]),
-  themes: THEMES.map((th) => ({ id: th.id, name: th.name, mood: th.mood, layout: th.layout, dark: !!th.dark, pattern: th.pattern, input: th.input, shadow: th.shadow, swatch: [th.bg, th.card, th.accent], vars: themeVars(th), art: themeArt(th) })),
+  themes: THEMES.map((th) => ({ id: th.id, name: th.name, mood: th.mood, layout: th.layout, dark: !!th.dark, pattern: th.pattern, input: th.input, shadow: th.shadow, swatch: [th.soft, th.card, th.accent], vars: themeVars(th), art: themeArt(th) })),
   templates: TEMPLATES.map((t) => ({
     id: t.id,
     slug: templateSlug(t),

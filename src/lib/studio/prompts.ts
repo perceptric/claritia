@@ -31,7 +31,8 @@ HOW TO ANSWER: use these tags, in this order, each only when needed. Nothing out
 
 THE FORM'S HTML
 - Plain HTML and CSS. No <script>, no on* attributes, no iframes, no images other than the logo.
-- Wrap everything in <div class="page" id="page">: it fills the preview, so give .page the background (never body or html). The form inside can be a card (<div class="form-card" id="card"> with its own background; embedded on a website only the card shows) or full-bleed.
+- Wrap everything in <div class="page" id="page">: it fills the preview. Put the questions in <div class="form-card" id="card">, which only sets the width.
+- A form is only the form: .page is plain background: var(--brand-bg) (never on body or html), with no other color, gradient, pattern, picture or drawing behind the form, and no card, frame or shadow around it (.form-card stays transparent, with no border). Add one only when the owner asks for it.
 - Give every meaningful element an id (short, unique) so you can patch it later.
 - Questions carry data-cl-id: keep every data-cl-id exactly as it is when you change or rewrite the page (it keeps past answers tied to the question).
 - Never ask for passwords, card or bank numbers, ID or tax numbers, or health records (diagnoses, medications, allergies). Ask for a reason for a visit in plain words.

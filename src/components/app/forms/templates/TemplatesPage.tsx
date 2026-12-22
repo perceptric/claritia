@@ -350,7 +350,7 @@ function StyleSwatch({ id }: { id: string }) {
   const th = themeById(id);
   return (
     <span aria-hidden="true" className="inline-flex h-[12px] w-[20px] shrink-0 overflow-hidden rounded-full shadow-chip">
-      <i className="flex-1" style={{ background: th.bg }} />
+      <i className="flex-1" style={{ background: th.soft }} />
       <i className="flex-1" style={{ background: th.accent }} />
     </span>
   );

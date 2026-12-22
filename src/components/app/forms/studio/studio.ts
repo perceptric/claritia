@@ -10,7 +10,7 @@ import { guardCss } from "../../../../lib/studio/guardCss";
 import { allowedFonts, brandFonts, readableCssText, readBlock, writeBlock } from "../../../../lib/studio/readable";
 import { AT_REST, measureWidth } from "../../../../lib/studio/measure";
 import { pageNumbers } from "../../../../lib/studio/numbers";
-import { styleCssById, styleName } from "../../../../lib/studio/styleCss";
+import { freshStyle, styleCssById, styleName } from "../../../../lib/studio/styleCss";
 import { THEMES } from "../../../../lib/forms/gallery/themes";
 import { INDUSTRIES, industryOf, isRtl, languageName, profileWords, recipeText } from "../../../../lib/studio/industries";
 import { ACCESS_CSS, around, confetti, consentSpot, limitMsg, linkErrors, pageBox, pipes, showCover, shuffle } from "../../../../lib/studio/runtime";
@@ -1137,7 +1137,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const id = c?.body?.style;
     if (!id) return null;
     let b = styled.get(c);
-    if (!b || b.style !== id) { b = { id: "", style: id, name: styleName(id), site: "", logo: null, css: c.body.styleCss ? readableCssText(c.body.styleCss) : styleCssById(id), profile: null, lookErr: "" }; styled.set(c, b); }
+    if (!b || b.style !== id) { b = { id: "", style: id, name: styleName(id), site: "", logo: null, css: c.body.styleCss ? readableCssText(freshStyle(c.body.styleCss)) : styleCssById(id), profile: null, lookErr: "" }; styled.set(c, b); }
     return b;
   };
   const brandOf = (c) => brands.find((b) => b.id === c?.brandId) || styleBrand(c) || null;
@@ -3024,7 +3024,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   // The styles grid: the look menu under the brand button shows it (the Theme tab keeps the changes on top of it).
   function stylesGrid(after) {
     const grid = h("div", { class: "themes", role: "group", "aria-label": "Styles" });
-    for (const th of THEMES) grid.append(h("button", { class: "th", "aria-pressed": String(body().style === th.id), "aria-label": `${th.name} style`, onclick: () => { after?.(); useStyle(th.id); } }, h("span", { class: "sw2", style: `background:${th.bg}` }, h("i", { style: `background:${th.card}` }, h("u", { style: `background:${th.accent}` }))), h("span", { class: "nm", text: th.name })));
+    for (const th of THEMES) grid.append(h("button", { class: "th", "aria-pressed": String(body().style === th.id), "aria-label": `${th.name} style`, onclick: () => { after?.(); useStyle(th.id); } }, h("span", { class: "sw2", style: `background:${th.soft}` }, h("i", { style: `background:${th.card}` }, h("u", { style: `background:${th.accent}` }))), h("span", { class: "nm", text: th.name })));
     return grid;
   }
   function screenEl() {
@@ -3279,7 +3279,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   /** A look's colors for its preview: a style's own, or what a brand's CSS sets. */
   const varOf = (css, k) => (new RegExp(`--brand-${k}\\s*:\\s*([^;}]+)`).exec(css || "") || [])[1]?.trim();
   function lookOf(b) {
-    if (b?.style) { const th = THEMES.find((t) => t.id === b.style) || THEMES[0]; return { bg: th.card, page: th.bg, text: th.text, accent: th.accent, ink: th.accentInk, r: Math.min(th.btnRadius, 18) }; }
+    if (b?.style) { const th = THEMES.find((t) => t.id === b.style) || THEMES[0]; return { bg: th.card, page: th.card, text: th.text, accent: th.accent, ink: th.accentInk, r: Math.min(th.btnRadius, 18) }; }
     return { bg: varOf(b?.css, "bg") || "#ffffff", page: varOf(b?.css, "bg") || "#ffffff", text: varOf(b?.css, "text") || "#111111", accent: varOf(b?.css, "primary") || "#111111", ink: varOf(b?.css, "on-primary") || "#ffffff", r: 8 };
   }
   /**

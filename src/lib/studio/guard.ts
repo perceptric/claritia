@@ -9,6 +9,7 @@
 import type { Form } from "../forms/schema.ts";
 import { declText, eachRule, guardCss, splitSelectors } from "./guardCss.ts";
 import { readableCssText } from "./readable.ts";
+import { freshStyle } from "./styleCss.ts";
 
 // One arrow on every dropdown: the browser's is turned off and this one drawn (the form's own dropdowns draw theirs).
 const ARROW = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 6l4 4 4-4' fill='none' stroke='gray' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")`;
@@ -110,12 +111,13 @@ const MARK = "/* claritia-guard */";
 const unmarked = (css: string) => { const s = String(css ?? ""), i = s.indexOf(MARK); return i < 0 ? s : s.slice(0, i).trimEnd(); };
 
 /**
- * A page as visitors get it: the brand's colors readable at the source, both stylesheets through the guard's rewrite,
+ * A page as visitors get it: a style's old backdrop gone (freshStyle), the brand's colors readable at the source, both stylesheets through the guard's rewrite,
  * the host painting Claritia's page only, and the guard's sheet last (marked, so guarding twice is guarding once).
  */
 export function guardPage<P extends { brand: string; css: string }>(page: P): P {
-  const brand = hostRules(guardCss(readableCssText(page.brand ?? "")));
-  const css = hostRules(guardCss(readableCssText(unmarked(page.css), page.brand ?? "")));
+  const look = freshStyle(page.brand ?? "");
+  const brand = hostRules(guardCss(readableCssText(look)));
+  const css = hostRules(guardCss(readableCssText(unmarked(page.css), look)));
   return { ...page, brand, css: `${css}\n${MARK}\n${embedSheet(brand, css)}${guardSheet(brand, css)}` };
 }
 
