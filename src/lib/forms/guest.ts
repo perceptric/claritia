@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
-import { templateById, templateTheme } from "./gallery/catalog.ts";
+import { questionCount, templateById, templateTheme } from "./gallery/catalog.ts";
 import { filterTemplates } from "./gallery/filter.ts";
-import { studioTemplate } from "./gallery/studioList.ts";
+import { templateWords } from "./gallery/studioList.ts";
 import { THEMES } from "./gallery/themes.ts";
 import { checkForm, type Form } from "./schema.ts";
 import { pageForm, type PageQuestion } from "../studio/page.ts";
@@ -43,9 +43,8 @@ export function guestRisk(html: string, questions: Pick<PageQuestion, "label" | 
 let INDEX: { t: ReturnType<typeof filterTemplates>[number]; name: string; text: string; n: number }[] | null = null;
 const index = () =>
   (INDEX ??= filterTemplates({}, "", "popular").map((t) => {
-    const c = studioTemplate(t);
     const qs = t.schema.pages.flatMap((pg) => pg.fields.flatMap((f) => [f.label, ...(f.options ?? [])]));
-    return { t, name: t.name.toLowerCase(), text: `${c.words} ${qs.join(" ")}`.toLowerCase(), n: c.n };
+    return { t, name: t.name.toLowerCase(), text: `${templateWords(t)} ${qs.join(" ")}`.toLowerCase(), n: questionCount(t) };
   }));
 
 export function findTemplates(query: string, n = 6): { id: string; name: string; blurb: string; questions: number }[] {

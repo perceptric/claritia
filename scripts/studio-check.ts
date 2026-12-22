@@ -142,7 +142,20 @@ try {
   const tplBox = await $("#tpls").evaluate((e) => [...e.querySelectorAll(".tpl")].every((c) => c.scrollWidth <= c.clientWidth + 1));
   check(tplBox, "no template card spills out of its box");
   if (shots) await p.screenshot({ path: `${shots}/0-templates.png` });
-  // A click opens the template itself, page by page, before anything is made
+  // One page or Multi-page: every card changes at once, at the same height, and a card opens the way it shows
+  const tplLook = () => $("#tplGrid").evaluate((g) => { const cs = [...g.querySelectorAll<HTMLElement>(".tpl")].slice(0, 12); return { n: cs.length, bars: cs.filter((c) => c.querySelector<HTMLElement>(".fc-bar")!.offsetHeight > 0).length, heights: new Set(cs.map((c) => c.querySelector<HTMLElement>(".fc")!.offsetHeight)).size, pages: cs.filter((c) => /pages$/.test(c.querySelector<HTMLElement>(".t-mt")!.innerText)).length }; });
+  const asOne = await tplLook();
+  await $("#tplPages button").filter({ hasText: "Multi-page" }).click();
+  const asMulti = await tplLook();
+  check(asOne.bars === 0 && asOne.pages === 0 && asMulti.bars === asMulti.n && asMulti.pages === asMulti.n && asOne.heights === 1 && asMulti.heights === 1, `the switch changes every card between one page and pages (${JSON.stringify([asOne, asMulti])})`);
+  if (shots) await p.screenshot({ path: `${shots}/0-templates-multi.png` });
+  await $("#tplGrid .tpl").first().click();
+  await $("#peekBar").waitFor();
+  check((await form.locator("[data-cl-step]").count()) > 1 && (await form.locator("[data-cl-progress]").count()) === 1, "a card opens in pages when it shows pages");
+  if (shots) await p.screenshot({ path: `${shots}/0c-peek-multi.png` });
+  await $("#peekBack").click();
+  await $("#tplPages button").filter({ hasText: "One page" }).click();
+  // A click opens the template itself, before anything is made
   const peekName = (await $("#tplGrid .tpl .t-nm").first().textContent())!;
   await $("#tplGrid .tpl").first().click();
   await $("#peekBar").waitFor();
@@ -1007,7 +1020,8 @@ try {
   await $("#tplGrid .tpl").first().click();
   await $("#peekUse").click();
   await p.waitForFunction(() => (window as unknown as { calls: { mode: string }[] }).calls.some((c) => c.mode === "openForm"));
-  const used = (await calls()).find((c) => c.mode === "useTemplate")!.body as { id: string; look: { kitId?: string } };
+  const used = (await calls()).find((c) => c.mode === "useTemplate")!.body as { id: string; look: { kitId?: string; pages?: string } };
+  check(used.look.pages === "one", "a template is made on one page or in pages, as its card showed it");
   check(used.id === tplId && used.look.kitId === "44444444-4444-4444-8444-444444444444", "a template is made in the new form's brand (the workspace's first)");
   check((await calls()).some((c) => c.mode === "openForm" && c.body === "77777777-7777-4777-8777-777777777777"), "the new form opens");
   check(!!emptyChat && (await calls()).some((c) => c.mode === "deleteChat" && c.body === emptyChat), "the empty chat it started from is removed");

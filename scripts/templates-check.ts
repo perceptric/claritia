@@ -119,7 +119,9 @@ try {
   const arts = await page.evaluate(() => [...document.querySelectorAll("img, [style]")].map((n) => (n as HTMLImageElement).src || (n as HTMLElement).style.backgroundImage || "").filter((s) => s.includes("form-art")));
   check(arts.length === 0, `the cards have no drawings (${arts.length})`);
 
-  const firstQ = other.schema.pages[0]!.fields.find((f) => f.kind !== "hidden" && f.kind !== "statement" && f.kind !== "calc")!.label;
+  // A full name shows as first and last name, as its form asks it.
+  const first = other.schema.pages[0]!.fields.find((f) => f.kind !== "hidden" && f.kind !== "statement" && f.kind !== "calc")!;
+  const firstQ = first.kind === "name" && first.map === "name" ? "First name" : first.label;
   await page.keyboard.press("Escape");
   check(((await page.getByRole("button", { name: `Preview ${other.name}`, exact: true }).first().textContent()) ?? "").includes(firstQ), `a card shows the form as it opens (${firstQ})`);
   // Forms show no pictures (docs/diverse-forms-plan.md): no card has one, and a template with a welcome screen opens on
@@ -133,15 +135,53 @@ try {
   await page.waitForFunction(() => !!document.querySelector("claritia-form")?.shadowRoot?.querySelector("[data-cl-cover]:not([hidden]) [data-cl-start]"), null, { timeout: 10000 });
   check((await page.locator("claritia-form").evaluate((f) => f.shadowRoot!.querySelectorAll("img:not([data-cl-logo]),figure").length)) === 0, `it opens on its welcome screen, with no picture (${welcome.name})`);
   if (shots) await page.screenshot({ path: `${shots}/4-welcome-open.png` });
-  // Pages is a dropdown in the sheet: Multi-page splits the form and Use template asks for it.
+  // One page or multi-page in the sheet: Multi-page splits the form and Use template asks for it.
   const contact = templateById("general.contact-us")!;
   await page.goto(`${base}/forms/templates/${templateSlug(contact)}`);
   const pagesSheet = page.getByRole("dialog", { name: contact.name });
   await pagesSheet.waitFor();
-  await pagesSheet.getByRole("button", { name: "Pages", exact: true }).click();
-  await page.getByRole("option", { name: "Multi-page" }).click();
-  check((await pagesSheet.getByRole("list", { name: "Page list" }).locator("li").count()) === 2, "Multi-page from the Pages dropdown splits the form in two");
+  await pagesSheet.getByRole("radio", { name: "Multi-page" }).click();
+  check((await pagesSheet.getByRole("list", { name: "Page list" }).locator("li").count()) === 2, "Multi-page splits the form in two");
   check(page.url().includes("pages=multi"), "the address keeps the pages");
+  await stage();
+  const bar = await page.evaluate(() => {
+    const root = document.querySelector("claritia-form")!.shadowRoot!;
+    const h = root.querySelector<HTMLElement>("[data-cl-step]:not([hidden]) > h2.heading")!;
+    return { name: h.textContent, page: getComputedStyle(h).getPropertyValue("--cl-page"), pages: getComputedStyle(root.querySelector("[data-cl-progress]")!).getPropertyValue("--cl-pages") };
+  });
+  check(bar.name === "Your details" && bar.page === "1" && bar.pages === "2", `the form names its page and counts them (${JSON.stringify(bar)})`);
+  await pagesSheet.getByRole("button", { name: "Use form template" }).click();
+  await page.waitForFunction(() => (window as unknown as { nav: unknown[] }).nav.length > 0);
+  check((await used())?.pages === "multi", "Use template asks for the pages shown");
+
+  // ── The switch over the cards: every card changes, the pick is kept, and a card opens the way it shows ──
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(`${base}/forms/templates`);
+  const cards = page.locator("button[aria-label^='Preview ']");
+  await cards.first().waitFor();
+  /** The cards in view: how many show a progress bar, their heights, and any that spill. */
+  const look = () =>
+    cards.evaluateAll((els) => {
+      const top = (els as HTMLElement[]).slice(0, 24);
+      return { bars: top.filter((e) => (e.querySelector(".fc-bar") as HTMLElement).offsetHeight > 0).length, heights: [...new Set(top.map((e) => (e.querySelector(".fc") as HTMLElement).offsetHeight))], spill: top.filter((e) => e.scrollWidth > e.clientWidth + 1).length, n: top.length };
+    });
+  const grid = page.getByRole("radiogroup", { name: "Pages" });
+  const one = await look();
+  check(one.bars === 0 && one.heights.length === 1 && !one.spill, `the cards start on one page, all one height (${JSON.stringify(one)})`);
+  await shot("6-one-page");
+  await grid.getByRole("radio", { name: "Multi-page" }).click();
+  const multi = await look();
+  check(multi.bars === multi.n && multi.heights.length === 1 && !multi.spill, `Multi-page changes every card (${JSON.stringify(multi)})`);
+  check(page.url().endsWith("?pages=multi"), "the address keeps the switch");
+  await shot("7-multi-page");
+  const name = (await cards.first().getAttribute("aria-label"))!.replace("Preview ", "");
+  await cards.first().click();
+  await page.getByRole("dialog", { name }).waitFor();
+  check((await page.getByRole("list", { name: "Page list" }).locator("li").count()) > 1 && page.url().includes("pages=multi"), `a card opens the way it shows (${name})`);
+  await page.goto(`${base}/forms/templates`);
+  await cards.first().waitFor();
+  check((await look()).bars === multi.n && (await page.getByRole("button", { name: "Layout", exact: true }).count()) === 0, "the pick is kept for next time, and the Layout menu is gone");
+  await grid.getByRole("radio", { name: "One page" }).click();
   // The filters over the grid are dropdowns: a pick narrows the grid and its button counts it.
   await page.goto(`${base}/forms/templates`);
   const total = Number(((await page.getByText(/^\d+ form templates$/).textContent()) ?? "").split(" ")[0]);
@@ -152,7 +192,7 @@ try {
   check(after > 0 && after < total, `a Features pick narrows the grid (${total} to ${after})`);
   check(((await page.getByRole("button", { name: "Features", exact: true }).textContent()) ?? "").includes("1"), "the Features button counts its pick");
   if (shots) {
-    await page.getByRole("button", { name: "Layout", exact: true }).click();
+    await page.getByRole("button", { name: "Length", exact: true }).click();
     await page.screenshot({ path: `${shots}/5-dropdowns.png`, clip: { x: 300, y: 50, width: 700, height: 330 } });
   }
 } finally {

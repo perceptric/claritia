@@ -69,6 +69,7 @@ function fieldsFor(f: FormField, id: () => string): Field[] {
     case "signature":
       return [{ ...base, key: q, type: "signature" }];
     case "statement":
+      if (f.title) return [{ id: base.id, key: `c.${base.id}` as FieldKey, type: "heading", label: "Heading", required: false, content: { text: f.label } }];
       return [{ id: base.id, key: `c.${base.id}` as FieldKey, type: "paragraph", label: "Text", required: false, content: { text: [f.label, f.help].filter(Boolean).join("\n\n").slice(0, 1000) } }];
     case "hidden":
       return [{ ...base, key: q, type: "hidden", required: false, hidden: { from: "param", name: f.key } }];

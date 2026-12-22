@@ -238,6 +238,8 @@ function pageCss(form: Form): string {
   return `.page{min-height:100%;padding-block:40px;padding-inline:16px;background:var(--brand-bg,#fff);box-sizing:border-box;container-type:inline-size}
 .form-card{max-width:${w}px;margin-inline:auto;display:flex;flex-direction:column;gap:22px}
 .form-card>header{display:flex;flex-direction:column;gap:10px}
+.form-card>header>.bar{margin-block-end:8px}
+.fields>h2.heading{margin-block-start:10px}
 .logo{height:32px;width:auto;align-self:flex-start}
 .q{display:flex;flex-direction:column;gap:6px;border:0;margin:0;padding:0;min-width:0}
 .q legend{padding:0;margin-block-end:6px}
@@ -248,9 +250,11 @@ function pageCss(form: Form): string {
 .error{margin:0;font-size:.9em;color:#b23a26}
 .error:empty{display:none}
 [data-cl-step]{display:flex;flex-direction:column;gap:22px}
+[data-cl-step]>h2.heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+[data-cl-step]>h2.heading::after{counter-reset:page var(--cl-page,1) pages var(--cl-pages,1);content:counter(page) " / " counter(pages);flex:none;font-weight:400;letter-spacing:0;font-variant-numeric:tabular-nums}
 .nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 .nav [data-cl-back]{margin-inline-end:auto}
-.bar{height:4px;border-radius:2px;background:var(--brand-line,rgba(127,127,127,.25));overflow:hidden}
+.bar{height:4px;border-radius:2px;background:var(--brand-line,rgba(127,127,127,.25));overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 6px),transparent 0) 0 0/calc((100% + 6px)/var(--cl-pages,1)) 100%;mask:linear-gradient(90deg,#000 calc(100% - 6px),transparent 0) 0 0/calc((100% + 6px)/var(--cl-pages,1)) 100%}
 .bar i{display:block;height:100%;width:calc(var(--cl-progress,0) * 100%);background:var(--brand-primary,currentColor);transition:width .3s}
 [data-cl-thanks]{display:flex;flex-direction:column;gap:12px}
 .thanks{align-items:center;text-align:center;justify-content:center;min-height:320px;gap:14px}
@@ -316,19 +320,19 @@ export function formToPage(form: Form): Converted {
     ].join("");
     const cond = text(stepIf[i]!);
     if (stepIf[i] === null) lost.add(`Page ${i + 1}: shows for everyone, its skip is too long for show-if words`);
-    return `<section data-cl-step id="s${i}"${cond ? ` data-cl-show-if="${esc(cond)}"` : ""}>${s.title ? `<h2 class="heading">${esc(s.title)}</h2>` : ""}\n${body}\n<div class="nav">${buttons}</div></section>`;
+    return `<section data-cl-step id="s${i}"${s.title ? ` data-cl-page="${esc(s.title)}"` : ""}${cond ? ` data-cl-show-if="${esc(cond)}"` : ""}>${s.title ? `<h2 class="heading">${esc(s.title)}</h2>` : ""}\n${body}\n<div class="nav">${buttons}</div></section>`;
   };
   const end = form.after?.end;
   const thanksText = end?.kind === "message" ? (end.text ?? "").split("\n").filter((x) => x.trim()).map((x) => `<p class="text">${esc(x)}</p>`).join("") : "";
   // The thank-you: centred, a round check in the brand's color, the heading and its words.
   const thanks = `<section data-cl-thanks hidden id="thanks" class="thanks"><span class="thanks-mark" aria-hidden="true"></span><h2 class="heading">${esc(end?.kind === "message" ? end.title : "Thanks, we got it")}</h2>${thanksText}</section>`;
   const intro = form.intro ? `<p class="text">${esc(form.intro)}</p>` : "";
-  const bar = many && form.layout?.progress !== "none" ? `<div class="bar" data-cl-progress aria-hidden="true"><i></i></div>` : "";
+  const bar = (many || form.layout?.mode === "screens") && form.layout?.progress !== "none" ? `<div class="bar" data-cl-progress aria-hidden="true"><i></i></div>` : "";
   // The welcome screen, first on the page; one question at a time when the form showed screens.
   const cv = form.layout?.cover;
   const cover = cv ? `<section data-cl-cover id="cover"><img data-cl-logo alt="Brand logo" class="logo"><h1 class="heading">${esc(cv.title)}</h1>${cv.text ? `<p class="text">${esc(cv.text)}</p>` : ""}<button class="btn" type="button" data-cl-start>${esc(cv.button || "Start")}</button></section>\n` : "";
   const html = `<div class="page" id="page">${cover}<div class="form-card" id="card">
-<header><img data-cl-logo alt="Brand logo" class="logo">${form.title ? `<h1 class="heading">${esc(form.title)}</h1>` : ""}${intro}${bar}</header>
+<header><img data-cl-logo alt="Brand logo" class="logo">${bar}${form.title ? `<h1 class="heading">${esc(form.title)}</h1>` : ""}${intro}</header>
 <form id="form"${form.layout?.mode === "screens" ? " data-cl-one" : ""}>
 ${form.steps.map(stepHtml).join("\n")}
 </form>

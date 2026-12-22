@@ -1,6 +1,7 @@
 import { isMember } from "@/lib/contacts/server";
 import { templateById } from "@/lib/forms/gallery/catalog";
 import { makeFromTemplate, ownKit } from "@/lib/forms/gallery/make";
+import { isPagesMode } from "@/lib/forms/gallery/pages";
 import { isTheme } from "@/lib/forms/gallery/themes";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
   const kit = await ownKit(db, ws, b.kitId);
   if (kit === "missing") return bad("That brand isn't in this workspace.", 404);
   try {
-    const made = await makeFromTemplate({ sb: auth.sb, db, ws, t, kitId: kit, theme: isTheme(b.theme) ? b.theme : null, plain: b.plain === true, pages: b.pages === "one" || b.pages === "multi" ? b.pages : null });
+    const made = await makeFromTemplate({ sb: auth.sb, db, ws, t, kitId: kit, theme: isTheme(b.theme) ? b.theme : null, plain: b.plain === true, pages: isPagesMode(b.pages) ? b.pages : null });
     return Response.json(made);
   } catch (e) {
     return fail(e, 500);

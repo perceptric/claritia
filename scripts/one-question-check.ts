@@ -6,6 +6,7 @@ import { styleCssById } from "../src/lib/studio/styleCss.ts";
 import { formEmbedCode } from "../src/lib/share/embed.ts";
 import { buildExtras, buildForms } from "./build-forms.mts";
 import { TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
+import { cardPages } from "../src/lib/forms/gallery/card.ts";
 
 // Every template that asks one question at a time (or the ids given): answered screen by screen in a real browser,
 // it reaches its result or thank-you and sends once with every answer.
@@ -40,40 +41,55 @@ const server = createServer((req, res) => {
 await new Promise<void>((r) => server.listen(0, r));
 const port = (server.address() as { port: number }).port;
 const b = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
-const p = await b.newPage({ viewport: { width: 1100, height: 900 } });
 const errors: string[] = [];
-p.on("pageerror", (e) => errors.push(e.message));
-for (let i = 0; i < ids.length; i++) {
-  await p.goto(`http://localhost:${port}/${fid(i)}`);
-  const f = p.locator("claritia-form");
-  await f.locator("[data-cl-one-step]").first().waitFor({ state: "attached" });
-  let screens = 0;
-  for (let guard = 0; guard < 80; guard++) {
-    if (await f.locator("[data-cl-thanks]:not([hidden])").count()) break;
-    // A welcome screen first: Start.
-    if (await f.locator("[data-cl-cover]:not([hidden]) [data-cl-start]").isVisible()) {
-      await f.locator("[data-cl-start]").click();
+// Answering a form is mostly waiting for its screens to move, so a few windows take the list together.
+const left = ids.map((_, i) => i);
+const work = async () => {
+  const p = await b.newPage({ viewport: { width: 1100, height: 900 } });
+  p.on("pageerror", (e) => errors.push(e.message));
+  for (let i = left.shift(); i !== undefined; i = left.shift()) {
+    await p.goto(`http://localhost:${port}/${fid(i)}`);
+    const f = p.locator("claritia-form");
+    await f.locator("[data-cl-one-step]").first().waitFor({ state: "attached" });
+    // Its card says how many screens it opens with.
+    const opens = await f.evaluate((e) => Number(getComputedStyle(e.shadowRoot!.querySelector("[data-cl-progress]")!).getPropertyValue("--cl-pages")));
+    const says = cardPages(templateById(ids[i]!)!);
+    check(opens === says, `${ids[i]} opens with the screens its card says (${opens}, ${says})`);
+    let screens = 0;
+    let pressed = "";
+    let consent = !(await f.locator(".cl-consent").count());
+    for (let guard = 0; guard < 80; guard++) {
+      if (await f.locator("[data-cl-thanks]:not([hidden])").count()) break;
+      // A welcome screen first: Start.
+      if (await f.locator("[data-cl-cover]:not([hidden]) [data-cl-start]").isVisible()) {
+        await f.locator("[data-cl-start]").click();
+        await p.waitForTimeout(300);
+        continue;
+      }
+      const s = f.locator("[data-cl-one-step]:not([hidden])").first();
+      if (!(await s.count())) { await p.waitForTimeout(200); continue; }
+      screens++;
+      for (const r of await s.locator("input[type=radio]").all()) { const n = await r.getAttribute("name"); if (!(await s.locator(`input[name="${n}"]:checked`).count())) await r.check({ force: true }); }
+      for (const pk of await s.locator("button.cl-pick[data-empty]").all()) { await pk.click(); await s.locator(".cl-list li").first().click(); }
+      for (const c of await s.locator("input[type=checkbox][required]").all()) await c.check({ force: true });
+      for (const t of await s.locator("input[type=text]:visible,input[type=number]:visible,input[type=email]:visible,input[type=tel]:visible,textarea:visible").all()) if (!(await t.inputValue())) await t.fill((await t.getAttribute("type")) === "email" ? "dana@acme.com" : (await t.getAttribute("type")) === "number" ? "5" : (await t.getAttribute("type")) === "tel" ? "5551234567" : "Test");
+      await p.waitForTimeout(400);
+      if (!(await s.isVisible())) continue;
+      const ok = s.locator(".cl-one-nav [data-cl-next], [type=submit]").first();
+      if (!(await ok.count())) break;
+      pressed = ((await ok.textContent()) ?? "").trim();
+      consent ||= await f.locator(".cl-consent").first().isVisible();
+      await ok.click();
       await p.waitForTimeout(300);
-      continue;
     }
-    const s = f.locator("[data-cl-one-step]:not([hidden])").first();
-    if (!(await s.count())) { await p.waitForTimeout(200); continue; }
-    screens++;
-    for (const r of await s.locator("input[type=radio]").all()) { const n = await r.getAttribute("name"); if (!(await s.locator(`input[name="${n}"]:checked`).count())) await r.check({ force: true }); }
-    for (const pk of await s.locator("button.cl-pick[data-empty]").all()) { await pk.click(); await s.locator(".cl-list li").first().click(); }
-    for (const c of await s.locator("input[type=checkbox][required]").all()) await c.check({ force: true });
-    for (const t of await s.locator("input[type=text]:visible,input[type=number]:visible,input[type=email]:visible,input[type=tel]:visible,textarea:visible").all()) if (!(await t.inputValue())) await t.fill((await t.getAttribute("type")) === "email" ? "dana@acme.com" : (await t.getAttribute("type")) === "number" ? "5" : (await t.getAttribute("type")) === "tel" ? "5551234567" : "Test");
-    await p.waitForTimeout(400);
-    if (!(await s.isVisible())) continue;
-    const ok = s.locator(".cl-one-nav [data-cl-next], [type=submit]").first();
-    if (await ok.count()) await ok.click(); else break;
-    await p.waitForTimeout(300);
+    await p.waitForTimeout(500);
+    const thanks = await f.locator("[data-cl-thanks]:not([hidden])").count();
+    const body = sent[fid(i)];
+    check(thanks === 1 && !!body && Object.keys(JSON.parse(body).answers).length > 0, `${ids[i]}: ${screens} screens, then the result, sent once`);
+    check(pressed === templateById(ids[i]!)!.schema.submit && consent, `${ids[i]}: the button that sends says so ("${pressed}"), and consent was in view`);
   }
-  await p.waitForTimeout(500);
-  const thanks = await f.locator("[data-cl-thanks]:not([hidden])").count();
-  const body = sent[fid(i)];
-  check(thanks === 1 && !!body && Object.keys(JSON.parse(body).answers).length > 0, `${ids[i]}: ${screens} screens, then the result, sent once`);
-}
+};
+await Promise.all([work(), work(), work(), work()]);
 check(errors.length === 0, `no page errors${errors.length ? `: ${errors.join("; ")}` : ""}`);
 await b.close();
 server.close();

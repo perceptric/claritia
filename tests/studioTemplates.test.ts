@@ -1,9 +1,11 @@
 // The templates on the Studio's empty canvas (src/lib/forms/gallery/studioList.ts): every template, each with a
-// family that's in the menu, its question count, its words for search and its style's colors.
+// family that's in the menu, its question count, its words for search and its card.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TEMPLATES, templateById } from "../src/lib/forms/gallery/catalog.ts";
-import { CARD_QUESTIONS, studioTemplates } from "../src/lib/forms/gallery/studioList.ts";
+import { TEMPLATES, templateById, templateTheme } from "../src/lib/forms/gallery/catalog.ts";
+import { cardCss } from "../src/lib/forms/gallery/card.ts";
+import { studioTemplates } from "../src/lib/forms/gallery/studioList.ts";
+import { THEMES } from "../src/lib/forms/gallery/themes.ts";
 
 test("every template is listed once, with a family from the menu", () => {
   const { list, families } = studioTemplates();
@@ -23,16 +25,25 @@ test("search words hold the name, the line and the industry", () => {
   assert.ok(t.words.includes("contact us") && t.words.includes("reach your team") && t.words === t.words.toLowerCase());
 });
 
-test("each card shows the form's real title, first questions and button, in its style's button color", () => {
-  for (const t of studioTemplates().list) {
+test("each card shows the form's real title, first questions and button, in its own style", () => {
+  const { list, css } = studioTemplates();
+  const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  for (const t of list) {
     const real = templateById(t.id)!;
-    const asked = real.schema.pages[0]!.fields.filter((f) => f.kind !== "hidden" && f.kind !== "statement" && f.kind !== "calc");
-    assert.equal(t.form.title, real.schema.title, t.id);
-    assert.deepEqual(t.form.qs.map((q) => q.label), asked.slice(0, CARD_QUESTIONS).map((f) => f.label), `${t.id} shows its own first questions`);
-    assert.ok(t.form.button, `${t.id} has a button`);
-    assert.match(t.form.accent, /^#[0-9a-f]{6}$/i, t.id);
-    for (const q of t.form.qs) if (q.opts) assert.ok(q.opts.length > 0 && q.opts.length <= 3, `${t.id} ${q.label}`);
+    const asked = real.schema.pages.flatMap((p) => p.fields).filter((f) => f.kind !== "hidden" && !(f.kind === "calc" && f.visible === false) && !(f.kind === "name" && f.map === "name"));
+    assert.ok(t.card.includes(`fc-h1">${esc(real.schema.title)}<`), t.id);
+    assert.ok(t.card.includes(esc(asked[0]!.label)), `${t.id} shows its own first question`);
+    assert.ok(t.card.includes(`fc-o">${esc(real.schema.submit)}<`), `${t.id} has its button`);
+    const style = /data-s="([a-z]+)"/.exec(t.card)![1]!;
+    assert.equal(style, templateTheme(real), t.id);
+    assert.ok(css.includes(`.fc[data-s="${style}"]{--brand-primary:`), `${t.id} has its style's colors`);
+    assert.ok(!/<(script|img|a|button)|url\(/.test(t.card), t.id);
   }
-  const contact = studioTemplates().list.find((x) => x.id === "general.contact-us")!;
-  assert.ok(contact.form.qs.length > 0 && contact.form.qs.every((q) => q.label.trim()));
+});
+
+test("the cards wear the forms' own rules, under names of their own", () => {
+  const css = cardCss();
+  for (const th of THEMES) assert.ok(css.includes(`--brand-radius:${th.radius}px`), th.id);
+  assert.ok(!/(^|[\s,}])\.(btn|field|label|heading|choice|card|text)\b/m.test(css), "no form class is left, so a page's own never meet a card's");
+  assert.ok(!/@import|:hover|:focus/.test(css));
 });

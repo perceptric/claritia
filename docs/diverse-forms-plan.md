@@ -1,6 +1,7 @@
 # Diverse forms: no pictures, every template in one page and multi-page
 
-**22 December 2026.** Status: approved. Step 1 (pictures out of the app) is built. Builds on `docs/form-templates.md` (840 templates, 18
+**22 December 2026.** Status: approved. Step 1 (pictures out) and step 2 (the One page |
+Multi-page switch) are built. Builds on `docs/form-templates.md` (840 templates, 18
 styles). Replaces `docs/template-pictures-plan.md` and the picture parts of `docs/forms-media-plan.md`.
 
 ## Where we are

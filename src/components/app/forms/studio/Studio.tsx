@@ -335,7 +335,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       openWorkflow: (id) => navRef.current("workflows", id),
       // Loaded only when an empty canvas shows them, so the catalog stays out of the Studio's first load.
       templates: async () => (await import("@/lib/forms/gallery/studioList")).studioTemplates(),
-      templatePage: async (id, css) => (await import("@/lib/forms/gallery/studioList")).templatePreview(id, css),
+      templatePage: async (id, css, pages) => (await import("@/lib/forms/gallery/studioList")).templatePreview(id, css, pages),
       useTemplate: async (id, look) => {
         const r = await postJson<{ id: string; workflowError?: string }>(sessionRef.current, "/api/forms/templates", { workspaceId: ws.id, template: id, ...look });
         invalidate(`forms:${ws.id}:home`);

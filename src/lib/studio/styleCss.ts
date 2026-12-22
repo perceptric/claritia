@@ -52,12 +52,16 @@ export function styleColors(t: Theme): Theme {
   return { ...t, text: onAll(t.text, surfaces), muted: onAll(t.muted, surfaces), accentInk: hex(btn.fg), accent: hex(btn.bg) };
 }
 
-export function styleCss(t: Theme): string {
+export const styleCss = (t: Theme): string => styleRules(t).filter(Boolean).join("\n");
+
+/** A style's stylesheet as its rules, each at the same place in every style's list ("" where a style has none), so
+ * the template cards (src/lib/forms/gallery/card.ts) draw from the very rules the forms wear. */
+export function styleRules(t: Theme): string[] {
   const th = styleColors(t);
   const px = (n: number) => `${n}px`;
   const hard = th.shadow === "hard";
   const plain = th.layout === "plain";
-  const out: string[] = [
+  return [
     `/* claritia-style: ${th.id} */`,
     `@import url("${fontsUrl([th.font, th.head])}");`,
     `:root{--brand-primary:${th.accent};--brand-on-primary:${th.accentInk};--brand-text:${th.text};--brand-muted:${th.muted};--brand-faint:${th.faint};--brand-bg:${th.card};--brand-surface:${th.card};--brand-field:${th.field};--brand-line:${th.border};--brand-hover:${th.hover};--brand-soft:${th.soft};--brand-focus:${th.accent};--brand-font:${FONTS[th.font].css};--brand-head:${FONTS[th.head].css};--brand-radius:${px(th.radius)};--brand-btn-radius:${px(th.btnRadius)};--brand-card-radius:0px;--brand-bw:${px(th.bw)}${th.dark ? ";color-scheme:dark" : ""}}`,
@@ -106,5 +110,4 @@ export function styleCss(t: Theme): string {
     `.cl-calc,.cl-pay{padding:14px 16px;border:var(--brand-bw) solid var(--brand-line);border-radius:min(var(--brand-radius),14px);background:var(--brand-soft)}`,
     `@media (prefers-reduced-motion:reduce){.field,.choice,.btn,.btn-secondary{transition:none}}`,
   ];
-  return out.filter(Boolean).join("\n");
 }

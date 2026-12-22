@@ -1,33 +1,51 @@
-// One page or multi-page (docs/form-templates.md, Pages): every template can be used either way. One page puts every
-// question on one screen: page titles become headings and a page skip hides that page's questions when its answer
-// holds, so the same people see the same questions. Multi-page splits a one-page form into pages of about four
-// questions, keeping the order, the keys and the show-if rules. Browser and server.
+// One page or multi-page (docs/form-templates.md, Pages): every template has both versions, with the same questions,
+// keys and show-if rules. One page puts every question on one screen: page titles become headings, and a page skip
+// hides that page's questions when its answer holds, so the same people see the same questions. Multi-page cuts a
+// one-page form at the breaks written for it, each page with its name (pageNames.ts). Browser and server.
 
-import { questionCount } from "./catalog.ts";
+import { PAGE_NAMES } from "./pageNames.ts";
 import type { Cond, FormField, FormPage, FormTemplate, PageJump } from "./types.ts";
 
 export type PagesMode = "one" | "multi";
-
-/** The fewest questions a form needs before it splits into pages. */
-export const MIN_SPLIT = 4;
-/** Questions per page when a one-page form splits. */
-const PER_PAGE = 4;
-/** The most pages a split makes. */
-const MAX_PAGES = 6;
+export const isPagesMode = (x: unknown): x is PagesMode => x === "one" || x === "multi";
 
 /** How a template comes: on one page, or in pages (one question at a time counts as pages). */
-export const pagesOf = (t: FormTemplate): PagesMode => (t.schema.pages.length > 1 || t.schema.one || t.mode === "screens" ? "multi" : "one");
+export const pagesOf = (t: FormTemplate): PagesMode => (t.schema.pages.length > 1 || t.schema.one ? "multi" : "one");
 
-/** Whether a template can be used the other way: a multi-page form can always go on one page; a short form stays one. */
-export const canSwitch = (t: FormTemplate): boolean => pagesOf(t) === "multi" || questionCount(t) >= MIN_SPLIT;
-
-/** The template as `mode` asks, or as it is when it already is that way or can't be. */
+/** The template as `mode` asks, or as it comes. */
 export function withPages(t: FormTemplate, mode: PagesMode | null | undefined): FormTemplate {
-  if (!mode || mode === pagesOf(t) || !canSwitch(t)) return t;
+  if (!mode || mode === pagesOf(t)) return t;
   return mode === "one" ? onePage(t) : multiPage(t);
 }
 
 const isQuestion = (f: FormField) => f.kind !== "statement" && f.kind !== "hidden";
+
+/** Whether a question shows before anything is answered (as the form reads it: no answer counts as 0). */
+const atStart = (f: FormField): boolean => !f.show || f.show.op === "not" || f.show.op === "empty" || (f.show.op === "gte" && 0 >= Number(f.show.value)) || (f.show.op === "lte" && 0 <= Number(f.show.value));
+
+/**
+ * How many pages the form opens with: its pages, or a screen a question when it asks one at a time (a full name is two,
+ * first and last). A question that waits for an answer joins the count when it shows.
+ */
+export const pageCount = (t: FormTemplate): number =>
+  t.schema.one ? t.schema.pages.flatMap((p) => p.fields).reduce((n, f) => n + (!isQuestion(f) || f.kind === "calc" || f.kind === "payment" || !atStart(f) ? 0 : f.kind === "name" && f.map === "name" ? 2 : 1), 0) : t.schema.pages.length;
+
+/** A form that asks one question at a time, as pages of one question each, for a page that can't split it itself. */
+export function pageEach(t: FormTemplate): FormTemplate {
+  if (!t.schema.one) return t;
+  const pages: FormPage[] = [];
+  let held: FormField[] = [];
+  for (const f of t.schema.pages.flatMap((p) => p.fields)) {
+    if (isQuestion(f) && f.kind !== "calc" && f.kind !== "payment") {
+      pages.push({ fields: [...held, f] });
+      held = [];
+    } else held.push(f);
+  }
+  pages[pages.length - 1]?.fields.push(...held);
+  const schema = { ...t.schema, pages };
+  delete schema.one;
+  return { ...t, schema };
+}
 
 /** Every page on one screen. */
 function onePage(t: FormTemplate): FormTemplate {
@@ -54,64 +72,31 @@ function onePage(t: FormTemplate): FormTemplate {
     const hide = skippedBy[i]!;
     const extra = (f: FormField): FormField => (hide.length && f.map !== "email" ? { ...f, hide: [...(f.hide ?? []), ...hide] } : f);
     // A page's title stays as a heading over its questions, except over the first questions of the form.
-    if (p.title && fields.some(isQuestion)) fields.push(extra({ key: free(`part_${i + 1}`), kind: "statement", label: p.title }));
+    if (p.title && fields.some(isQuestion)) fields.push(extra({ key: free(`part_${i + 1}`), kind: "statement", title: true, label: p.title }));
     fields.push(...p.fields.map(extra));
   });
   const schema = { ...s, pages: [{ fields }] };
   delete schema.one;
-  const out = { ...t, schema };
-  delete out.mode;
-  return out;
+  return { ...t, schema };
 }
 
-/** Pieces that stay together on a page: a heading and the question under it, two half-width questions side by side. */
-function pieces(fields: FormField[]): FormField[][] {
-  const out: FormField[][] = [];
-  let open: FormField[] = [];
-  const close = () => {
-    if (open.length) out.push(open);
-    open = [];
-  };
-  for (const f of fields) {
-    const last = open[open.length - 1];
-    if (f.kind === "statement") {
-      close();
-      open.push(f);
-      continue;
-    }
-    // Hidden fields ride along with whatever comes next; a total shows under the questions that set it.
-    if (last && (last.kind === "statement" || last.kind === "hidden" || f.kind === "calc" || f.kind === "payment" || (f.half && last.half && open.filter((x) => x.half).length % 2 === 1))) {
-      open.push(f);
-      continue;
-    }
-    close();
-    open.push(f);
-  }
-  close();
-  return out;
-}
-
-/** A one-page form in pages of about four questions. */
+/** A one-page form cut at its written breaks. A heading or a hidden value goes with the question after it. */
 function multiPage(t: FormTemplate): FormTemplate {
-  const s = t.schema;
-  const all = s.pages[0]!.fields;
-  const total = all.filter(isQuestion).length;
-  const count = Math.min(MAX_PAGES, Math.max(2, Math.round(total / PER_PAGE)));
-  const parts = pieces(all);
-  const pages: FormPage[] = [];
-  let open: FormField[] = [];
-  let asked = 0;
-  for (const [i, part] of parts.entries()) {
-    open.push(...part);
-    asked += part.filter(isQuestion).length;
-    const left = parts.slice(i + 1).some((x) => x.some(isQuestion));
-    // Cut when this page has its share, so the pages come out about even.
-    if (left && pages.length < count - 1 && asked >= (total * (pages.length + 1)) / count) {
-      pages.push({ fields: open });
-      open = [];
+  const names = PAGE_NAMES[t.id];
+  if (!names) return t;
+  const starts = new Map(names.slice(1).map(([title, from]) => [from!, title]));
+  const pages: FormPage[] = [{ title: names[0]![0], fields: [] }];
+  let held: FormField[] = [];
+  for (const f of t.schema.pages[0]!.fields) {
+    if (!isQuestion(f)) {
+      held.push(f);
+      continue;
     }
+    const title = starts.get(f.key);
+    if (title) pages.push({ title, fields: [] });
+    pages[pages.length - 1]!.fields.push(...held, f);
+    held = [];
   }
-  if (open.length) pages.push({ fields: open });
-  if (pages.length < 2) return t;
-  return { ...t, schema: { ...s, pages } };
+  pages[pages.length - 1]!.fields.push(...held);
+  return { ...t, schema: { ...t.schema, pages } };
 }

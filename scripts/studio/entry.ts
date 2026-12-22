@@ -60,7 +60,7 @@ const api: StudioApi = {
     await wait(50);
     return studioTemplates();
   },
-  templatePage: (id, css) => templatePreview(id, css),
+  templatePage: (id, css, pages) => templatePreview(id, css, pages),
   useTemplate: async (id, look) => {
     calls.push({ mode: "useTemplate", body: { id, look } });
     await wait(150);

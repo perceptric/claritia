@@ -8,7 +8,7 @@ import { templateForm } from "../src/lib/forms/gallery/convert.ts";
 import { isTheme, THEMES } from "../src/lib/forms/gallery/themes.ts";
 import { allFields, checkForm, visibility, type Form } from "../src/lib/forms/schema.ts";
 import { filterTemplates, menuCounts, MENUS, picksFromQuery, picksToQuery, shownValues, valuesIn } from "../src/lib/forms/gallery/filter.ts";
-import { categoryFamily, featuresOf, isCategory, isSub, isTeam, layoutOf, lengthOf, MIN_SHOWN, subParent } from "../src/lib/forms/gallery/taxonomy.ts";
+import { categoryFamily, featuresOf, isCategory, isSub, isTeam, lengthOf, MIN_SHOWN, subParent } from "../src/lib/forms/gallery/taxonomy.ts";
 import { INDUSTRIES } from "../src/lib/forms/gallery/types.ts";
 import { kitWorkflows } from "../src/lib/forms/gallery/kit.ts";
 import { templateByKey } from "../src/lib/workflows/templates.ts";
@@ -114,8 +114,6 @@ test("menus worked out from the form match its fields", () => {
   assert.ok(featuresOf(t("real_estate.rental-application")).includes("logic"));
   assert.ok(featuresOf(t("finance.risk-quiz")).includes("score"));
   assert.ok(!featuresOf(t("saas.demo-request")).includes("booking" as never), "no form books a meeting now");
-  assert.equal(layoutOf(t("agency.client-intake")), "steps");
-  assert.equal(layoutOf(t("general.newsletter")), "one");
   assert.equal(lengthOf(t("general.newsletter")), "quick");
   for (const x of TEMPLATES) {
     const f = valuesIn(x, "feature");
@@ -197,7 +195,6 @@ test("browsing mixes the gallery: every template once, kinds of form side by sid
   assert.deepEqual(filterTemplates({}).map((t) => t.id), all.map((t) => t.id), "same order every time");
   const top = all.slice(0, 30);
   assert.ok(new Set(top.map((t) => valuesIn(t, "family")[0])).size >= 7, "the first cards cover most groups");
-  assert.ok(new Set(top.map((t) => valuesIn(t, "layout")[0])).size >= 2, "one page and steps both show");
   const search = filterTemplates({}, "demo request");
   assert.equal(search[0]!.id, "saas.demo-request", "a search keeps its best match first");
 });

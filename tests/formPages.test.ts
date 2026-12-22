@@ -2,9 +2,11 @@
 // questions, keys and order, and the same people seeing the same questions.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { TEMPLATES, questionCount, templateById } from "../src/lib/forms/gallery/catalog.ts";
+import { TEMPLATES, templateById } from "../src/lib/forms/gallery/catalog.ts";
 import { templateForm } from "../src/lib/forms/gallery/convert.ts";
-import { canSwitch, MIN_SPLIT, pagesOf, withPages } from "../src/lib/forms/gallery/pages.ts";
+import { cardHtml, cardPages } from "../src/lib/forms/gallery/card.ts";
+import { PAGE_NAMES } from "../src/lib/forms/gallery/pageNames.ts";
+import { pagesOf, withPages } from "../src/lib/forms/gallery/pages.ts";
 import { email, fullName, go, one, text, tpl, yesno } from "../src/lib/forms/gallery/templates/build.ts";
 import type { FormTemplate } from "../src/lib/forms/gallery/types.ts";
 import { checkForm, visibility } from "../src/lib/forms/schema.ts";
@@ -29,7 +31,7 @@ test("every template works both ways: same keys in the same order, and the form 
       assert.deepEqual(keys(x), keys(t), `${t.id} ${m}`);
       const r = checkForm(templateForm(x));
       assert.ok(!("errors" in r), `${t.id} ${m}: ${"errors" in r ? r.errors[0] : ""}`);
-      if (canSwitch(t)) assert.equal(pagesOf(x), m, `${t.id} becomes ${m}`);
+      assert.equal(pagesOf(x), m, `${t.id} becomes ${m}`);
     }
 });
 
@@ -54,34 +56,46 @@ test("one page: page titles become headings and a skip hides the same questions 
   assert.ok(all.some((f) => f.key === "email") && seen({ [claims.id]: "No", [coverage.id]: "Basic" }).has(all.find((f) => f.key === "email")!.id), "the email never hides");
 });
 
-test("multi-page: a one-page form splits into pages of about four questions, with pairs kept together", () => {
-  const long = TEMPLATES.filter((t) => pagesOf(t) === "one" && questionCount(t) >= 8);
-  assert.ok(long.length > 20);
-  for (const t of long) {
+test("multi-page: every page has a name and a question, and starts where its name says", () => {
+  for (const t of TEMPLATES) {
     const x = withPages(t, "multi");
-    assert.ok(x.schema.pages.length >= 2 && x.schema.pages.length <= 6, t.id);
-    for (const p of x.schema.pages) assert.ok(p.fields.some((f) => f.kind !== "statement" && f.kind !== "hidden"), `${t.id}: every page asks something`);
-    // When half-width questions run across a page break, the run before it is whole pairs: no pair is cut in two.
-    x.schema.pages.slice(0, -1).forEach((p, i) => {
-      if (!x.schema.pages[i + 1]!.fields[0]!.half) return;
-      let run = 0;
-      for (let k = p.fields.length - 1; k >= 0 && p.fields[k]!.half; k--) run++;
-      assert.equal(run % 2, 0, `${t.id}: a half-width pair stays on one page`);
-    });
+    if (x.schema.one) continue;
+    assert.ok(x.schema.pages.length >= 2, `${t.id} has pages`);
+    for (const [i, p] of x.schema.pages.entries()) {
+      assert.ok(p.title?.trim(), `${t.id}: page ${i + 1} has a name`);
+      assert.ok(p.title!.length <= 40, `${t.id}: "${p.title}" fits beside the count`);
+      assert.ok(p.fields.some((f) => f.kind !== "statement" && f.kind !== "hidden"), `${t.id}: page ${i + 1} asks something`);
+    }
+    const titles = x.schema.pages.map((p) => p.title);
+    assert.equal(new Set(titles).size, titles.length, `${t.id}: no two pages share a name`);
   }
   const contact = withPages(templateById("general.contact-us")!, "multi");
-  assert.equal(contact.schema.pages.length, 2);
+  assert.deepEqual(contact.schema.pages.map((p) => p.title), ["Your details", "Your message"]);
 });
 
-test("short forms stay on one page; a form already that way comes as it is", () => {
-  const short = TEMPLATES.filter((t) => pagesOf(t) === "one" && questionCount(t) < MIN_SPLIT);
-  assert.ok(short.length > 0);
-  for (const t of short) {
-    assert.ok(!canSwitch(t));
-    assert.equal(withPages(t, "multi"), t);
+test("the written pages match the catalog: one entry per one-page template, each break a question, in order", () => {
+  const ones = TEMPLATES.filter((t) => pagesOf(t) === "one");
+  assert.deepEqual(Object.keys(PAGE_NAMES).sort(), ones.map((t) => t.id).sort());
+  for (const t of ones) {
+    const asked = t.schema.pages[0]!.fields.filter((f) => f.kind !== "statement" && f.kind !== "hidden").map((f) => f.key);
+    const at = PAGE_NAMES[t.id]!.slice(1).map(([, from]) => asked.indexOf(from!));
+    assert.ok(at.every((n, i) => n > (at[i - 1] ?? 0)), `${t.id}: ${at.join()}`);
+    assert.equal(withPages(t, "multi").schema.pages.length, PAGE_NAMES[t.id]!.length, t.id);
   }
+});
+
+test("a form already that way comes as it is", () => {
   const t = TEMPLATES.find((x) => x.schema.pages.length > 2)!;
   assert.equal(withPages(t, "multi"), t);
   assert.equal(withPages(t, null), t);
 });
 
+test("a card holds both versions: the first page's questions in each, the rest only on one page", () => {
+  for (const t of TEMPLATES) {
+    const html = cardHtml(t);
+    assert.ok(html.includes(`1 / ${cardPages(t)}<`) && cardPages(t) >= 2, `${t.id} says how many pages`);
+    assert.equal((html.match(/<span/g) ?? []).length, (html.match(/<\/span>/g) ?? []).length, `${t.id} closes every part`);
+  }
+  const nps = cardHtml(templateById("general.nps")!);
+  assert.equal((nps.match(/class="fc-q fc-o"/g) ?? []).length, 3, "the questions after the first page show on one page only");
+});

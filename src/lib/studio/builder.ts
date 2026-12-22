@@ -4,6 +4,7 @@
 // script share it. Browser and server.
 
 import { SMS_WORDING } from "../texts/words.ts";
+import { splitIf } from "./showIf.ts";
 
 export type QType =
   | "short" | "long" | "email" | "phone" | "address" | "name" | "company" | "jobtitle" | "website" | "country" | "birthday"
@@ -302,7 +303,7 @@ export function stepShowIfs(steps: { own: string }[], jumps: (Jump & { from: num
     const uniq = [...new Set(skip)];
     if (!uniq.length) return st.own;
     const tail = uniq.join(" and ");
-    return st.own.trim() ? st.own.split(/\s+or\s+/i).map((p) => `${p.trim()} and ${tail}`).join(" or ") : tail;
+    return st.own.trim() ? splitIf(st.own, "or").map((p) => `${p.trim()} and ${tail}`).join(" or ") : tail;
   });
 }
 

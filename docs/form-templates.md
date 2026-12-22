@@ -31,19 +31,33 @@ first question, or on a welcome screen with its own words (22 of them). Style dr
 
 ## Pages: one page or multi-page
 
-Every template can be used on one page or in pages (`src/lib/forms/gallery/pages.ts`), and comes the way it was
-written unless one is picked:
+Every one of the 840 templates can be used on one page or in pages (`src/lib/forms/gallery/pages.ts`). A **One page |
+Multi-page** switch over the cards picks for the whole gallery, in the Studio's Start from a template, in Forms ›
+Templates and on the website:
 
 - **One page:** every question on one screen. Page titles become headings over their questions. A page skip or a
   path by answer becomes a hide rule on the questions it jumped past, so the same people see the same questions; the
   email never hides. One question at a time is turned off.
-- **Multi-page:** a one-page form splits into 2 to 6 pages of about four questions, in the same order. A heading
-  stays with the question under it, two half-width questions stay side by side, and a total stays with the questions
-  that set it. Forms with 3 questions or fewer stay on one page.
+- **Multi-page:** a one-page form is cut where its pages were written to break (`pageNames.ts`: each page's name and
+  the question it starts at), in the same order. Every page has a name. A heading or a hidden value stays with the
+  question after it. The 21 forms that ask one question at a time stay as they are, one question a screen.
+- **What a multi-page form shows:** a bar in parts at the top, one part a page, then the page's name with "1 / 4" beside
+  it. The form script sets `--cl-page` and `--cl-pages` from the pages this person sees (`pageCounts` in
+  `src/lib/studio/runtime.ts`), and the form's own CSS draws them, so there are no words to translate.
+- **When an answer hides every page after this one**, Next says what the send button says and sends (`endsHere`).
+  Consent and the bot check sit on the last screen everyone sees (`sendSpot`).
 - The keys, order and show-if rules never change, so routing, workflows and results work either way.
-- In the app, the template sheet has a Pages row (One page, Multi-page); Use template sends `pages`. On the website,
-  each template page has the same switch beside Style: it shows the form the other way (both are on the page, exported
-  as `alt`) and adds `&pages=` to the Use link, which the app's sheet opens with.
+- The pick is kept on the computer (`pagesPick.ts`) and in the address (`?pages=multi`). Opening a card, using it and
+  making a starter kit follow it. A template opened straight from a link comes the way it was written.
+- On the website, each template page has the same switch beside Style: it shows the form the other way (both are on the
+  page, exported as `alt`) and adds `&pages=` to the Use link, which the app's sheet opens with.
+
+## The cards
+
+One drawing for every gallery (`src/lib/forms/gallery/card.ts`): the form as it opens, in its own style, built from the
+same rules the style gives a real form (`styleRules` in `src/lib/studio/styleCss.ts`), so a new style shows on the cards
+with no more work. Both versions are in each card: the parts marked `fc-o` show on one page, those marked `fc-m` inside
+`[data-pages="multi"]`, so the switch redraws the whole grid at once with no request. Every card is the same height.
 
 ## The menus
 
@@ -56,7 +70,6 @@ written unless one is picked:
 | Team | 16 | By hand |
 | What it does next | Books a meeting, Takes payment, Shows a price, Shows a score, Sends a follow-up, Anonymous | From the form |
 | Features | Logic, Calculator, Payment, Booking, Score, File upload, Signature, Grid, Ranking, Address, Hidden fields | From the form |
-| Layout | One page, Steps, One question at a time | From the form |
 | Length | Under 1 minute, 1 to 3 minutes, Over 3 minutes | From the form |
 
 A value shows once 4 templates have it (`MIN_SHOWN`).
@@ -70,7 +83,7 @@ them. Each count is what that pick would show.
 ## In the app
 
 - **Forms › Templates** (`src/components/app/forms/templates/TemplatesPage.tsx`, `/forms/templates`): Category,
-  Industry and Team on the side (a Sheet on small screens), What it does next, Features, Layout and Length as dropdowns
+  Industry and Team on the side (a Sheet on small screens), What it does next, Features and Length as dropdowns
   over the grid (as on the website), picked values as tags, search, a style for every card, and sort. With nothing
   picked, the first screen shows the starter kits and what's in season. Picks stay in the address
   (`?category=waiver&team=hr`).
@@ -130,8 +143,13 @@ website carried into the new workspace.
 - `tests/formGalleryMore.test.ts`: the brand peek (the button color, never white or gray; text that reads; a Google
   font only; nothing it can't see), the catalog match (only catalog ids), starter kits and seasons.
 - `tests/formPages.test.ts`: every template both ways (same keys and order, the form check passes), a skip on one
-  page hides what the pages skipped, splits keep half-width pairs and ask something on every page, short forms stay
-  one page.
+  page hides what the pages skipped, every page of every multi-page version has its own name and asks something, the
+  written breaks match the questions, and every card holds both versions.
+- `tests/studioShowIf.test.ts`: a rule on an answer with "and" or "or" in it reads the answer whole, and every rule a
+  template writes waits for its answer.
+- `scripts/studio-templates-check.ts` (browser): every template, on one page and in pages, at three widths.
+  `scripts/one-question-check.ts` (browser): every one-question form opens with the screens its card says, is answered
+  to the end, and the button that sends says so.
 - `tests/formPictures.test.ts`: no template, page, saved form or import shows a picture besides the logo, and the rest
   of each stays as it was.
 - `tests/formPay.test.ts`: a payment a rule hides is never charged.

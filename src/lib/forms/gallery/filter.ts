@@ -3,10 +3,10 @@
 // pick would show, given the other menus' picks.
 
 import { TEMPLATES, industryLabel, templateTheme } from "./catalog.ts";
-import { CATEGORIES, DOES, FAMILIES, FEATURES, LAYOUTS, LENGTHS, MIN_SHOWN, SUBS, TEAMS, categoryLabel, facetsOf, familyLabel, subLabel, teamLabel, type Facets } from "./taxonomy.ts";
+import { CATEGORIES, DOES, FAMILIES, FEATURES, LENGTHS, MIN_SHOWN, SUBS, TEAMS, categoryLabel, facetsOf, familyLabel, subLabel, teamLabel, type Facets } from "./taxonomy.ts";
 import { INDUSTRIES, type FormTemplate } from "./types.ts";
 
-export type Menu = "family" | "category" | "industry" | "sub" | "team" | "does" | "feature" | "layout" | "length";
+export type Menu = "family" | "category" | "industry" | "sub" | "team" | "does" | "feature" | "length";
 export type Picks = Partial<Record<Menu, string[]>>;
 export type Sort = "popular" | "new" | "az";
 
@@ -62,11 +62,6 @@ export const MENUS: MenuDef[] = [
     values: FEATURES.map((f) => ({ id: f.id, label: f.label })),
   },
   {
-    id: "layout",
-    label: "Layout",
-    values: LAYOUTS.map((l) => ({ id: l.id, label: l.label })),
-  },
-  {
     id: "length",
     label: "Length",
     values: LENGTHS.map((l) => ({ id: l.id, label: l.label })),
@@ -100,8 +95,6 @@ export function valuesIn(t: FormTemplate, m: Menu): string[] {
       return f.does;
     case "feature":
       return f.features;
-    case "layout":
-      return [f.layout];
     case "length":
       return [f.length];
   }
@@ -235,7 +228,7 @@ const MIX_WINDOW = 160;
 const MIX_BACK = 6;
 
 /**
- * The same templates in an order where neighbors differ: a different group, one page, steps and one question at a time, a different style and industry, and features not shown just before
+ * The same templates in an order where neighbors differ: a different group, style and industry, and features not shown just before
  * (a calculator, a payment, a score, a signature). Earlier templates still come first when they fit. Same input, same order.
  */
 export function mixTemplates(list: FormTemplate[]): FormTemplate[] {
@@ -255,7 +248,6 @@ export function mixTemplates(list: FormTemplate[]): FormTemplate[] {
         if (g.families[0] === f.families[0]) s -= 1.2 * near;
         if (g.industries[0] === f.industries[0]) s -= 0.6 * near;
         if (templateTheme(p) === templateTheme(t)) s -= 0.5 * near;
-        if (g.layout === f.layout && f.layout === "one") s -= 0.15 * near;
       });
       // A group missing from the last dozen cards comes back sooner.
       if (!out.slice(-12).some((p) => facets(p).families.includes(f.families[0]!))) s += 3;

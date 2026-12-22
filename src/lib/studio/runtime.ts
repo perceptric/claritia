@@ -2,6 +2,7 @@
 // thanks. The form script (src/lib/forms/element.ts) runs it on live forms; the studio's preview runs the same rules.
 
 import { isFreeTop } from "../email/freeTop.ts";
+import { splitIf } from "./showIf.ts";
 
 export type Vals = Record<string, string | string[]>;
 
@@ -128,7 +129,7 @@ function clause(c: string, v: Vals): boolean {
 }
 
 /** A show-if: clauses joined with and / or (and binds first). */
-export const holds = (expr: string, v: Vals) => expr.split(/\s+or\s+/i).some((part) => part.split(/\s+and\s+/i).every((c) => clause(c.trim(), v)));
+export const holds = (expr: string, v: Vals) => splitIf(expr, "or").some((part) => splitIf(part, "and").every((c) => clause(c.trim(), v)));
 
 /** Whether an element shows by the page's conditions (not by which page is open): every show-if around it holds. */
 export function showsByIf(el: Element, v: Vals): boolean {
@@ -179,6 +180,36 @@ export function around(thanks: Element, w: Element): HTMLElement[] {
 export function consentSpot(send: Element, w: Element): Element {
   const row = send.parentElement;
   return row && row !== w && row.querySelectorAll("button,a").length > 1 && !row.matches("form,section,[data-cl-step]") ? row : send;
+}
+
+/**
+ * Where what comes before the send goes (consent, the bot check, a code): at the send button, or on the last screen
+ * everyone sees when an answer can hide the one with the button (one question at a time, one.ts).
+ */
+export function sendSpot(w: Element): Element | null {
+  const here = w.querySelector("[data-cl-send-here] > .cl-one-nav");
+  const send = [...w.querySelectorAll("[type=submit]")].find((b) => !b.closest("[data-cl-thanks]"));
+  return here ?? (send ? consentSpot(send, w) : null);
+}
+
+/**
+ * Whether the page in view is the last one for these answers, though others follow it: its Next then says what the send
+ * button says (data-cl-sends keeps its own word) and sends.
+ */
+export function endsHere(w: ParentNode, steps: HTMLElement[], shown: HTMLElement[], at: number): boolean {
+  w.querySelectorAll<HTMLElement>("[data-cl-sends]").forEach((b) => {
+    b.textContent = b.getAttribute("data-cl-sends");
+    b.removeAttribute("data-cl-sends");
+  });
+  const ends = at < steps.length - 1 && shown.length > 0 && shown[shown.length - 1] === steps[at];
+  const words = ends && [...w.querySelectorAll("[type=submit]")].filter((b) => !b.closest("[data-cl-thanks]")).pop()?.textContent?.trim();
+  if (words)
+    steps[at]!.querySelectorAll<HTMLElement>("[data-cl-next]").forEach((b) => {
+      if (b.children.length) return;
+      b.setAttribute("data-cl-sends", b.textContent ?? "");
+      b.textContent = words;
+    });
+  return ends;
 }
 
 // The Claritia badge under a live form on the trial ("Made with Claritia"; the small one with the mark and the name is no longer used). It links to
@@ -238,6 +269,19 @@ export function confetti(box: HTMLElement) {
 /** The page box: the page's .page, else the root. */
 export const pageBox = (w: HTMLElement) => w.querySelector<HTMLElement>(".page") ?? w;
 
+/**
+ * Which page of how many, as CSS variables: --cl-page and --cl-pages on each page and on the progress bar, counting
+ * only the pages this person sees. A form's own CSS draws the bar's parts and the "2 / 4" beside a page's name.
+ */
+export function pageCounts(w: ParentNode, shown: HTMLElement[], at: number) {
+  const set = (el: HTMLElement, i: number) => {
+    el.style.setProperty("--cl-page", String(i + 1));
+    el.style.setProperty("--cl-pages", String(Math.max(1, shown.length)));
+  };
+  shown.forEach(set);
+  w.querySelectorAll<HTMLElement>("[data-cl-progress]").forEach((el) => set(el, at));
+}
+
 /** The welcome screen in view (or not): everything else on the page waits behind it. */
 export function showCover(page: HTMLElement, cover: HTMLElement, on: boolean) {
   if (cover.parentElement !== page) page.prepend(cover);
@@ -289,12 +333,14 @@ export function runPage(w: HTMLElement, onSend: (v: Vals) => void): PageRun {
       left!.textContent = `Time left ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
       if (s > 0) return;
       clearInterval(tick);
-      if (at < steps.length - 1) move(1);
+      if (at < steps.length - 1 && !ends) move(1);
       else send();
     };
     show();
     tick = window.setInterval(show, 500);
   };
+  // The page in view is the last one for these answers.
+  let ends = false;
   const apply = () => {
     const v = pageValues(w);
     w.querySelectorAll<HTMLElement>("[data-cl-show-if]").forEach((el) => {
@@ -308,6 +354,8 @@ export function runPage(w: HTMLElement, onSend: (v: Vals) => void): PageRun {
     const pos = shown.indexOf(steps[at]!);
     const p = steps.length ? (finished ? 1 : (Math.max(0, pos) + 1) / Math.max(1, shown.length)) : finished ? 1 : 0;
     w.querySelectorAll<HTMLElement>("[data-cl-progress]").forEach((el) => el.style.setProperty("--cl-progress", String(p)));
+    pageCounts(w, shown, Math.max(0, pos));
+    ends = endsHere(w, steps, shown, at);
     pipes(w, v);
     if (cover) showCover(page, cover, onCover && !finished);
     timer();
@@ -370,7 +418,7 @@ export function runPage(w: HTMLElement, onSend: (v: Vals) => void): PageRun {
     e.preventDefault();
     if (t.hasAttribute("data-cl-start")) return start();
     if (t.hasAttribute("data-cl-back")) return move(-1);
-    if (t.hasAttribute("data-cl-next")) return void (check(steps[at] ?? w) && move(1));
+    if (t.hasAttribute("data-cl-next")) return void (check(steps[at] ?? w) && (ends ? send() : move(1)));
     send();
   });
   w.addEventListener("submit", (e) => (e.preventDefault(), send()));

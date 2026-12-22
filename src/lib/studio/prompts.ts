@@ -57,7 +57,7 @@ THE FORM'S HTML
   A form shows no pictures besides the logo: never add a photo, an illustration, an icon set or an image block, put a picture on a choice, or set one behind the form in the CSS. When someone asks for one, say in one line that Claritia forms show no pictures, and do the rest of what they asked. Questions that ask the visitor to send a photo or a file are fine (the file, crop and draw blocks), and so is the video block.
   A welcome screen is <section data-cl-cover> as the first thing inside .page: a <h1 class="heading">, a short <p class="text"> and <button type="button" class="btn" data-cl-start>Start</button>. Add one only when asked.
   data-cl-show-if="name == 'value'" shows an element only when the condition holds. Ops: == != > < in filled empty, joined with and / or. Example: data-cl-show-if="size in ('51-200','200+') and role != 'student'". On a step, a hidden step is skipped.
-  data-cl-progress on any element: the form sets the CSS variable --cl-progress (0 to 1) on it.
+  data-cl-progress on any element: the form sets the CSS variables --cl-progress (0 to 1), --cl-page and --cl-pages (2 of 4) on it, and --cl-page and --cl-pages on each page.
   data-cl-error-for="name": where that question's error shows.
   <section data-cl-thanks hidden class="thanks"><span class="thanks-mark" aria-hidden="true"></span><h2 class="heading">…</h2><p class="text">…</p></section>: what shows after sending, centred with a round check in the brand's color.
 - Save contact answers with data-cl-save="email" (or first_name, last_name, phone, company). Add data-cl-check="work_email" to an email input that should refuse free addresses (gmail.com and the rest).

@@ -7,7 +7,7 @@ export const SAAS = [
     featured: true,
     intro: "See it with your own data. Takes 30 minutes.",
     pages: [
-      [fullName(), email(), company(undefined, { required: true, half: true }), jobTitle(undefined, { half: true })],
+      { title: "Your details", fields: [fullName(), email(), company(undefined, { required: true, half: true }), jobTitle(undefined, { half: true })] },
       {
         title: "A bit about your team",
         fields: [

@@ -277,13 +277,6 @@ export const FEATURES = [
 ] as const;
 export type Feature = (typeof FEATURES)[number]["id"];
 
-export const LAYOUTS = [
-  { id: "one", label: "One page" },
-  { id: "steps", label: "Multi-page" },
-  { id: "screens", label: "One question at a time" },
-] as const;
-export type Layout = (typeof LAYOUTS)[number]["id"];
-
 export const LENGTHS = [
   { id: "quick", label: "Under 1 minute" },
   { id: "short", label: "1 to 3 minutes" },
@@ -349,11 +342,6 @@ export function lengthOf(t: FormTemplate): Length {
   return s < 60 ? "quick" : s <= 180 ? "short" : "long";
 }
 
-export function layoutOf(t: FormTemplate): Layout {
-  if (t.mode === "screens") return "screens";
-  return t.schema.pages.length > 1 ? "steps" : "one";
-}
-
 export function featuresOf(t: FormTemplate): Feature[] {
   const fields = t.schema.pages.flatMap((p) => p.fields);
   const has = (k: FieldKind) => fields.some((f) => f.kind === k);
@@ -393,7 +381,6 @@ export type Facets = {
   subs: string[];
   teams: string[];
   features: Feature[];
-  layout: Layout;
   length: Length;
   does: Does[];
 };
@@ -407,7 +394,6 @@ export function facetsOf(t: FormTemplate): Facets {
     subs: t.subs ?? [],
     teams: t.teams ?? [],
     features: featuresOf(t),
-    layout: layoutOf(t),
     length: lengthOf(t),
     does: doesOf(t),
   };

@@ -81,6 +81,8 @@ export type Cond = {
 export type FormField = {
   key: string;
   kind: FieldKind;
+  /** statement: a section's title, shown as a heading over its questions (a page's title, on one page). */
+  title?: true;
   label: string;
   help?: string;
   placeholder?: string;
@@ -287,8 +289,6 @@ export type FormTemplate = {
   teams?: string[];
   subs?: string[];
   also?: Industry[];
-  /** One question at a time. */
-  mode?: "screens";
   /** What Use template sets up beside the form (docs/form-templates-plan.md 5.1). */
   kit?: TemplateKit;
   /** Months it's featured in (1 to 12), for the seasonal rows. */

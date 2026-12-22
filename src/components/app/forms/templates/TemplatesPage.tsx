@@ -1,10 +1,11 @@
 "use client";
 
 // The template gallery (docs/form-templates.md, docs/form-templates-plan.md): every template as a card, with the
-// menus on the side (category, industry, team, what it does next, features, layout, length). A card opens the form in
+// menus over them (category, industry, team, what it does next, features, length). A card opens the form in
 // a sheet as the Form Studio page it becomes (src/lib/studio/templatePage.ts), in the template's own style as its
 // card shows it, another style, a workspace brand or plain; Use template makes that page and opens it in the Studio.
-// The sheet also picks One page or Multi-page (?pages=one|multi); the template's own way comes first.
+// One page or Multi-page over the cards redraws every one of them and opens each the same way; the pick stays on this
+// computer and in the address (?pages=multi).
 // The website's template pages link here (/forms/templates/<template>?theme=<style>) with the style picked there, and
 // the menus keep their picks in the address (?category=waiver&team=hr).
 
@@ -16,21 +17,23 @@ import { kitWorkflows } from "@/lib/forms/gallery/kit";
 import { inSeason, kitById, KITS, type Kit } from "@/lib/forms/gallery/kits";
 import { filterTemplates, menuCounts, MENUS, picksFromQuery, picksToQuery, shownValues, valueLabel, type Menu, type Picks, type Sort } from "@/lib/forms/gallery/filter";
 import { LENGTHS, lengthOf } from "@/lib/forms/gallery/taxonomy";
-import { FONTS, fontsUrl, isTheme, themeById, THEMES, type FontKey, type Theme } from "@/lib/forms/gallery/themes";
+import { fontsUrl, isTheme, themeById, THEMES } from "@/lib/forms/gallery/themes";
 import type { FormTemplate } from "@/lib/forms/gallery/types";
-import { canSwitch, pagesOf, withPages, type PagesMode } from "@/lib/forms/gallery/pages";
+import { cardCss, cardHtml, cardPages, CARD_FONTS } from "@/lib/forms/gallery/card";
+import { isPagesMode, pagesOf, withPages, type PagesMode } from "@/lib/forms/gallery/pages";
+import { pickedPages, pickPages } from "@/lib/forms/gallery/pagesPick";
 import { AiMark } from "../../Ai";
 import { Select } from "../../Select";
 import { Sheet } from "../../Sheet";
 import { ErrorNote, errorText, invalidate, postJson, Spinner, type ViewProps } from "../../ui";
 import { Ic } from "../ic";
-import { BTN, CARD, EYEBROW, GHOST } from "../parts";
+import { BTN, CARD, EYEBROW, GHOST, Seg } from "../parts";
 import { FormPreview } from "../shared";
 
 /** Every style's fonts, once, so the cards show each style's type. */
 function useStyleFonts() {
   useEffect(() => {
-    const href = fontsUrl(Object.keys(FONTS) as FontKey[]);
+    const href = fontsUrl(CARD_FONTS);
     if (document.querySelector(`link[href="${href}"]`)) return;
     const l = document.createElement("link");
     l.rel = "stylesheet";
@@ -39,69 +42,19 @@ function useStyleFonts() {
   }, []);
 }
 
-/** A card's picture: the form itself (its title, first real questions and button), filling the card in its style's own
- * colors, type and corners, with no stage, card frame or drawing around it. */
-function StyleThumb({ t, th }: { t: FormTemplate; th: Theme }) {
-  const s = t.schema;
-  const r = Math.min(th.radius, 10);
-  const field = /^#[0-9a-f]{6}$/i.test(th.field) ? th.field : th.card;
-  const box = "border";
-  const ink = { borderColor: th.border, background: field, color: th.text };
-  const shown = s.pages[0]!.fields.filter((f) => f.kind !== "hidden" && f.kind !== "statement" && f.kind !== "calc").slice(0, 3);
-  const choice = (f: FormTemplate["schema"]["pages"][number]["fields"][number]) => (f.kind === "yes_no" ? ["Yes", "No"] : (f.options ?? []).slice(0, 3));
-  return (
-    <div aria-hidden="true" className="flex flex-col gap-[10px] border-b border-line px-[16px] pt-[16px] pb-[14px]" style={{ fontFamily: FONTS[th.font].css, background: th.card, color: th.text }}>
-      <span className="text-[14px] leading-tight tracking-[-0.01em] wrap-anywhere" style={{ fontFamily: FONTS[th.head].css, fontWeight: th.headWeight, fontStyle: th.headItalic ? "italic" : "normal" }}>
-        {s.title}
-      </span>
-      {shown.map((f) =>
-        f.kind === "agree" ? (
-          <span key={f.key} className="flex items-start gap-[6px]">
-            <span className={`mt-[1px] size-[10px] shrink-0 rounded-[2px] ${box}`} style={ink} />
-            <span className="text-[11px] leading-[1.35] font-medium wrap-anywhere">{f.label}</span>
-          </span>
-        ) : (
-          <span key={f.key} className="flex min-w-0 flex-col gap-[5px]">
-            <span className="text-[11px] leading-[1.35] font-medium wrap-anywhere">{f.label}</span>
-            {(f.kind === "single" || f.kind === "multi" || f.kind === "yes_no" || f.kind === "ranking") && choice(f).length ? (
-              <span className="flex flex-col gap-[4px]">
-                {choice(f).map((o) => (
-                  <span key={o} className={`flex min-h-[22px] items-center gap-[6px] px-[8px] py-[3px] text-[10.5px] leading-[1.3] wrap-anywhere ${box}`} style={{ ...ink, borderRadius: r }}>
-                    <span className={`size-[8px] shrink-0 border ${f.kind === "multi" ? "rounded-[2px]" : "rounded-full"}`} style={{ borderColor: th.muted }} />
-                    {o}
-                  </span>
-                ))}
-              </span>
-            ) : f.kind === "dropdown" ? (
-              <span className={`flex min-h-[22px] items-center justify-between px-[8px] text-[10.5px] ${box}`} style={{ ...ink, color: th.muted, borderRadius: r }}>
-                <span>Choose one</span>
-                <span>{"\u25be"}</span>
-              </span>
-            ) : f.kind === "rating" ? (
-              <span className="text-[13px] tracking-[2px]" style={{ color: th.border }}>{"\u2605".repeat(Math.min(f.max ?? 5, 10))}</span>
-            ) : f.kind === "nps" || f.kind === "scale" ? (
-              <span className="flex flex-wrap gap-[3px]">
-                {Array.from({ length: Math.min((f.kind === "nps" ? 10 : (f.max ?? 5)) - (f.kind === "nps" ? 0 : (f.min ?? 1)) + 1, 11) }, (_, i) => (f.kind === "nps" ? 0 : (f.min ?? 1)) + i).map((n) => (
-                  <span key={n} className={`inline-flex h-[18px] min-w-[16px] items-center justify-center px-[3px] text-[9.5px] ${box}`} style={{ ...ink, borderRadius: r }}>
-                    {n}
-                  </span>
-                ))}
-              </span>
-            ) : (
-              <span className={`${f.kind === "long_text" || f.kind === "address" || f.kind === "file" || f.kind === "signature" || f.kind === "matrix" ? "min-h-[40px]" : "min-h-[22px]"} ${box}`} style={{ ...ink, borderRadius: r }} />
-            )}
-          </span>
-        ),
-      )}
-      <span
-        className="self-start px-[12px] py-[5px] text-[10.5px] leading-[1.3] font-semibold wrap-anywhere"
-        style={{ background: th.accent, color: th.accentInk, borderRadius: Math.min(th.btnRadius, 999) }}
-      >
-        {s.pages.length > 1 ? "Next" : s.submit}
-      </span>
-    </div>
-  );
+/** A card's picture (src/lib/forms/gallery/card.ts), the same in every gallery. Its words are escaped where it's made. */
+function Picture({ t }: { t: FormTemplate }) {
+  const html = useMemo(() => ({ __html: cardHtml(t) }), [t]);
+  return <span className="block border-b border-line" dangerouslySetInnerHTML={html} />;
 }
+
+const PAGES_OPTIONS: { value: PagesMode; label: string }[] = [
+  { value: "one", label: "One page" },
+  { value: "multi", label: "Multi-page" },
+];
+
+/** One page or multi-page, over the cards and in the sheet. */
+const PagesSwitch = ({ value, onChange }: { value: PagesMode; onChange: (m: PagesMode) => void }) => <Seg value={value} options={PAGES_OPTIONS} onChange={onChange} label="Pages" />;
 
 /** The sheet's looks besides a brand: the style (the template's own, or one picked) and Claritia's plain look. */
 const STYLE = "style";
@@ -109,24 +62,14 @@ const PLAIN = "plain";
 /** Prefixes on the Look menu's values: a style's id or a brand kit's id. */
 const STYLE_PICK = "style:";
 const KIT_PICK = "kit:";
-const PAGES_OPTIONS: { value: PagesMode; label: string }[] = [
-  { value: "one", label: "One page" },
-  { value: "multi", label: "Multi-page" },
-];
 
 const SORTS: { value: Sort; label: string }[] = [
   { value: "popular", label: "Most used" },
   { value: "new", label: "Newest" },
   { value: "az", label: "A to Z" },
 ];
-/** The Multi-page row: the longest form templates, 4 pages or more, newest first (docs/multipage-forms-plan.md). */
-const LONG = TEMPLATES.filter((t) => t.schema.pages.length >= 4)
-  .sort((a, b) => (b.added ?? "").localeCompare(a.added ?? "") || b.schema.pages.length - a.schema.pages.length)
-  .slice(0, 12);
-
-
-/** Every menu is a dropdown over the grid: category, industry, team, what it does next, features, layout and length. */
-const DROPS: Menu[] = ["family", "industry", "team", "does", "feature", "layout", "length"];
+/** Every menu is a dropdown over the grid: category, industry, team, what it does next, features and length. */
+const DROPS: Menu[] = ["family", "industry", "team", "does", "feature", "length"];
 
 /** The dropdown menus over the grid: each picks several values, and its button counts the picks. */
 function Drops({ picks, setPicks, counts }: { picks: Picks; setPicks: (p: Picks) => void; counts: ReturnType<typeof menuCounts> }) {
@@ -253,8 +196,8 @@ function KitCard({ k, onOpen }: { k: Kit; onOpen: () => void }) {
   );
 }
 
-/** A starter kit: its forms, and one button that makes them all in one style. */
-function KitSheet({ k, ws, session, navigate, onClose, onPick }: Pick<ViewProps, "ws" | "session" | "navigate"> & { k: Kit; onClose: () => void; onPick: (t: FormTemplate) => void }) {
+/** A starter kit: its forms, and one button that makes them all, on one page or in pages as the cards show them. */
+function KitSheet({ k, pages, ws, session, navigate, onClose, onPick }: Pick<ViewProps, "ws" | "session" | "navigate"> & { k: Kit; pages: PagesMode; onClose: () => void; onPick: (t: FormTemplate) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const list = k.templates.map((x) => templateById(x)).filter((x): x is FormTemplate => !!x);
@@ -262,7 +205,7 @@ function KitSheet({ k, ws, session, navigate, onClose, onPick }: Pick<ViewProps,
     setBusy(true);
     setError("");
     try {
-      await postJson<{ ids: string[]; failed: string[] }>(session, "/api/forms/templates/kit", { workspaceId: ws.id, kit: k.id });
+      await postJson<{ ids: string[]; failed: string[] }>(session, "/api/forms/templates/kit", { workspaceId: ws.id, kit: k.id, pages });
       invalidate(`forms:${ws.id}:home`);
       invalidate(`form_names:${ws.id}`);
       invalidate("app_counts");
@@ -354,18 +297,22 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
     const q = new URLSearchParams(window.location.search).get("theme");
     return isTheme(q) ? q : null;
   });
-  // One page or multi-page (?pages=, from the website), else the template's own way.
-  const [pages, setPages] = useState<PagesMode | null>(() => {
-    if (typeof window === "undefined") return null;
+  // One page or multi-page, for every card and the one that's open: the address's (?pages=, from the website), the
+  // way a template linked to on its own comes, or the last pick on this computer.
+  const [pages, setPagesRaw] = useState<PagesMode>(() => {
+    if (typeof window === "undefined") return "one";
     const q = new URLSearchParams(window.location.search).get("pages");
-    return q === "one" || q === "multi" ? q : null;
+    return isPagesMode(q) ? q : open ? pagesOf(open) : pickedPages();
   });
-  // Another template opens in its own style and its own pages, as its card shows it.
+  const setPages = (m: PagesMode) => {
+    setPagesRaw(m);
+    pickPages(m);
+  };
+  // Another template opens in its own style, as its card shows it.
   const setOpen = (t: FormTemplate | null) => {
     if (t && t.id !== open?.id) {
       setLook(STYLE);
       setStyle(null);
-      setPages(null);
     }
     setOpenRaw(t);
   };
@@ -373,14 +320,12 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
   const [error, setError] = useState("");
   const list = useMemo(() => filterTemplates(picks, text, sort), [picks, text, sort]);
   const counts = useMemo(() => menuCounts(picks, text), [picks, text]);
-  const cardTheme = (t: FormTemplate) => themeById(templateTheme(t));
   const kits = useBrandKits(sb, ws.id);
   const styleId = open ? (style ?? templateTheme(open)) : null;
   const kit = look !== STYLE && look !== PLAIN ? (kits.find((k) => k.id === look) ?? null) : null;
   const inStyle = look === STYLE && !!styleId;
-  const pagesMode = open ? (pages && canSwitch(open) ? pages : pagesOf(open)) : null;
   // The template on one page or in pages, as Use template makes it.
-  const shown = useMemo(() => (open ? withPages(open, pagesMode) : null), [open, pagesMode]);
+  const shown = useMemo(() => (open ? withPages(open, pages) : null), [open, pages]);
   // The page the template becomes, in that look's stylesheet, as Use template makes it.
   const form = useMemo(() => {
     try {
@@ -398,9 +343,10 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
   );
 
   useEffect(() => {
-    const q = picksToQuery(picks);
-    const sq = new URLSearchParams({ ...(style ? { theme: style } : {}), ...(pages ? { pages } : {}) }).toString();
-    const path = open ? `/forms/templates/${templateSlug(open)}${sq ? `?${sq}` : ""}` : `/forms/templates${q ? `?${q}` : ""}`;
+    const way = pages === "multi" ? "pages=multi" : "";
+    const q = [picksToQuery(picks), way].filter(Boolean).join("&");
+    const sq = new URLSearchParams({ ...(style ? { theme: style } : {}), pages }).toString();
+    const path = open ? `/forms/templates/${templateSlug(open)}?${sq}` : `/forms/templates${q ? `?${q}` : ""}`;
     window.history.replaceState(null, "", path);
   }, [open, picks, style, pages]);
 
@@ -413,7 +359,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
         workspaceId: ws.id,
         template: open.id,
         ...(kit ? { kitId: kit.id } : inStyle ? { theme: styleId } : { plain: true }),
-        ...(pagesMode ? { pages: pagesMode } : {}),
+        pages,
       });
       invalidate(`forms:${ws.id}:home`);
       invalidate(`form_names:${ws.id}`);
@@ -504,28 +450,14 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                 </div>
               </section>
             ) : null}
-            {!tags.length && !text ? (
-              <section aria-label="Multi-page" className="flex flex-col gap-[8px]">
-                <p className={EYEBROW}>Multi-page</p>
-                <div className="flex flex-wrap gap-[6px]">
-                  {LONG.map((t) => (
-                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center gap-[6px] rounded-sm bg-card px-[12px] text-[12.5px] text-body shadow-chip hover:text-ink">
-                      {t.name}
-                      <span className="text-faint tabular-nums">{t.schema.pages.length}</span>
-                    </button>
-                  ))}
-                  <button type="button" onClick={() => setPicks({ layout: ["steps"] })} className="press inline-flex h-[28px] items-center rounded-sm px-[10px] text-[12.5px] text-muted hover:text-ink">
-                    See all
-                  </button>
-                </div>
-              </section>
-            ) : null}
-            <p className="text-[12.5px] text-muted tabular-nums">{list.length} form templates</p>
+            <div className="flex flex-wrap items-center justify-between gap-[8px]">
+              <p className="text-[12.5px] text-muted tabular-nums">{list.length} form templates</p>
+              <PagesSwitch value={pages} onChange={setPages} />
+            </div>
+            <style>{cardCss()}</style>
             {list.length ? (
-              <div className="grid gap-[14px] sm:grid-cols-2 xl:grid-cols-3">
-                {list.map((t) => {
-                  const th = cardTheme(t);
-                  return (
+              <div data-pages={pages} className="grid gap-[14px] sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {list.map((t) => (
                     <button
                       key={t.id}
                       type="button"
@@ -533,24 +465,25 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                         setError("");
                         setOpen(t);
                       }}
-                      className={`${CARD} press flex flex-col overflow-hidden text-left transition-colors duration-[120ms] hover:border-ink`}
+                      className={`${CARD} press flex flex-col overflow-hidden text-left transition-colors duration-[120ms] [contain-intrinsic-size:auto_400px] [content-visibility:auto] hover:border-ink`}
                       aria-label={`Preview ${t.name}`}
                     >
-                      <StyleThumb t={t} th={th} />
+                      <Picture t={t} />
                       <span className="flex flex-1 flex-col gap-[4px] p-[14px]">
-                        <span className="flex items-start justify-between gap-[8px]">
+                        <span className="flex items-baseline justify-between gap-[8px]">
                           <span className="text-[14px] font-medium text-ink">{t.name}</span>
-                          <span className="shrink-0 text-[11.5px] text-faint">{th.name}</span>
+                          <span className="shrink-0 text-[12px] text-faint tabular-nums">
+                            <span className="fc-o">1 page</span>
+                            <span className="fc-m">{cardPages(t)} pages</span>
+                          </span>
                         </span>
                         <span className="line-clamp-2 text-[13px] text-muted">{t.blurb}</span>
                         <span className="mt-auto pt-[6px] text-[12px] text-faint">
-                          {industryLabel(t.industry)}, {t.schema.pages.length > 1 ? `${t.schema.pages.length} pages, ` : ""}
-                          {questionCount(t)} questions, {lengthLabel(t).toLowerCase()}
+                          {industryLabel(t.industry)}, {lengthLabel(t).toLowerCase()}
                         </span>
                       </span>
                     </button>
-                  );
-                })}
+                ))}
               </div>
             ) : (
               <div className={`${CARD} flex flex-col items-center gap-[8px] px-[16px] py-[48px] text-center`}>
@@ -578,6 +511,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
       {kitOpen ? (
         <KitSheet
           k={kitOpen}
+          pages={pages}
           ws={ws}
           session={session}
           navigate={navigate}
@@ -638,20 +572,12 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                 }}
               />
             </div>
-            {canSwitch(open) ? (
-              <div className="flex flex-col gap-[8px]">
-                <p className={EYEBROW}>Pages</p>
-                <Select<PagesMode>
-                  value={pagesMode ?? "one"}
-                  options={PAGES_OPTIONS}
-                  onChange={setPages}
-                  ariaLabel="Pages"
-                  down
-                  menuWidth={180}
-                  className={`${CHIP} ${chipOn(false)} self-start`}
-                />
-              </div>
-            ) : null}
+            <div className="flex flex-col gap-[8px]">
+              <p className={EYEBROW}>Pages</p>
+              <span className="flex">
+                <PagesSwitch value={pages} onChange={setPages} />
+              </span>
+            </div>
             {shown && shown.schema.pages.length > 1 ? (
               <ol aria-label="Page list" className="flex flex-wrap items-center gap-[6px] text-[12.5px] text-body">
                 {shown.schema.pages.map((p, i) => (
@@ -671,7 +597,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
             ) : null}
             {/* The Studio page fills its own frame, in the brand's background, as it shows on the form's page. */}
             <div className="keep-light min-w-0 overflow-hidden rounded-[12px] shadow-rest">
-              <FormPreview key={`${open.id}:${pagesMode}:${kit?.id ?? (inStyle ? styleId : PLAIN)}`} form={form} logo={kit?.logo_url ?? null} />
+              <FormPreview key={`${open.id}:${pages}:${kit?.id ?? (inStyle ? styleId : PLAIN)}`} form={form} logo={kit?.logo_url ?? null} />
             </div>
           </div>
         </Sheet>

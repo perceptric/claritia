@@ -13,12 +13,15 @@ import { pageNumbers } from "../../../../lib/studio/numbers";
 import { freshStyle, styleCssById, styleName } from "../../../../lib/studio/styleCss";
 import { THEMES } from "../../../../lib/forms/gallery/themes";
 import { INDUSTRIES, industryOf, isRtl, languageName, profileWords, recipeText } from "../../../../lib/studio/industries";
-import { ACCESS_CSS, around, confetti, consentSpot, limitMsg, linkErrors, pageBox, pipes, showCover, shuffle } from "../../../../lib/studio/runtime";
+import { ACCESS_CSS, around, confetti, consentSpot, endsHere, holds, limitMsg, linkErrors, pageBox, pageCounts, pipes, showCover, shuffle } from "../../../../lib/studio/runtime";
+import { splitIf } from "../../../../lib/studio/showIf";
 import { ONE_CSS, oneKeys, PICK_CSS, pickers, splitOne } from "../../../../lib/studio/pageParts";
 import { baseName, isLayout, PICK_KINDS, SAVES, QGROUPS, QNAME, questionHtml, readJumps, renameValueIn, stepShowIfs, TEXT_KINDS, uniqueName, uniqueValue, valueFollows, writeJumps } from "../../../../lib/studio/builder";
 import { TIA_STYLE, tiaSvg } from "../../../../lib/studio/tia";
 import { cleanMessages, cleanTitle, earlierMessages, turnsOf, whenWords } from "../../../../lib/studio/threads";
-import type { StudioTemplate } from "../../../../lib/forms/gallery/studioList";
+import type { StudioTemplates } from "../../../../lib/forms/gallery/studioList";
+import { pickedPages, pickPages } from "../../../../lib/forms/gallery/pagesPick";
+import type { PagesMode } from "../../../../lib/forms/gallery/pages";
 import { UserError } from "@/lib/errors";
 
 // Form Studio (docs/forms-chat-plan.md, docs/studio-v2-plan.md): the form's pages on the left, the live form in the
@@ -328,33 +331,21 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .tplact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; flex: 0 1 auto; }
 .tplq { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--faint); width: 240px; flex: 0 1 240px; min-width: 160px; box-sizing: border-box; }
 .tplq input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 13px var(--sans); }
+.tplact .seg button { height: 26px; white-space: nowrap; }
+.tplact .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
 .dd.tplfam { width: auto; min-height: 30px; padding: 3px 10px; gap: 8px; }
 .menu.tplfams .mst { font-variant-numeric: tabular-nums; }
-.tplgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 12px; }
-.tpl { display: flex; flex-direction: column; min-width: 0; padding: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); text-align: start; overflow: hidden; transition: border-color .12s var(--ease), box-shadow .12s var(--ease), transform .12s var(--ease); }
+.tplgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 12px; }
+.tpl { content-visibility: auto; contain-intrinsic-size: auto 380px; display: flex; flex-direction: column; min-width: 0; padding: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); text-align: start; overflow: hidden; transition: border-color .12s var(--ease), box-shadow .12s var(--ease), transform .12s var(--ease); }
 .tpl:hover:not(:disabled) { border-color: var(--line-strong); box-shadow: 0 8px 20px -12px rgb(0 0 0 / .25); transform: translateY(-1px); }
 .tpl:disabled { opacity: .55; }
 .tpl.making { opacity: 1; border-color: var(--brand); }
-.tpl .t-form { display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 14px; border-bottom: 1px solid var(--line); background: var(--f-card); color: var(--f-text); text-align: start; }
-.tpl .t-h { font-size: 14px; line-height: 1.25; letter-spacing: -.01em; color: var(--f-text); overflow-wrap: anywhere; }
-.tpl .t-q { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.tpl .t-l { font-size: 11px; line-height: 1.35; font-weight: 500; color: var(--f-text); overflow-wrap: anywhere; }
-.tpl .t-in { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 22px; padding: 0 8px; border: 1px solid var(--f-line); background: var(--f-field); font-size: 10.5px; color: var(--f-muted); box-sizing: border-box; }
-.tpl .t-in.tall { min-height: 40px; }
-.tpl .t-ops { display: flex; flex-direction: column; gap: 4px; }
-.tpl .t-op { display: flex; align-items: center; gap: 6px; min-height: 22px; padding: 3px 8px; border: 1px solid var(--f-line); background: var(--f-field); font-size: 10.5px; line-height: 1.3; color: var(--f-text); overflow-wrap: anywhere; box-sizing: border-box; }
-.tpl .t-op i { flex: none; width: 8px; height: 8px; border: 1px solid var(--f-muted); border-radius: 50%; }
-.tpl .t-op i.sq { border-radius: 2px; }
-.tpl .t-sc { display: flex; flex-wrap: wrap; gap: 3px; }
-.tpl .t-sc span { min-width: 16px; height: 18px; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--f-line); background: var(--f-field); font-size: 9.5px; color: var(--f-text); box-sizing: border-box; }
-.tpl .t-stars { font-size: 13px; letter-spacing: 2px; color: var(--f-line); }
-.tpl .t-chk { display: flex; align-items: flex-start; gap: 6px; }
-.tpl .t-chk i { flex: none; width: 10px; height: 10px; margin-top: 1px; border: 1px solid var(--f-muted); border-radius: 2px; }
-.tpl .t-btn { align-self: flex-start; max-width: 100%; padding: 5px 12px; font-size: 10.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.tpl .fc { border-bottom: 1px solid var(--line); }
 .tpl .t-tx { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; min-width: 0; }
+.tpl .t-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
 .tpl .t-nm { font: 500 13px/1.35 var(--sans); color: var(--ink); overflow-wrap: anywhere; }
 .tpl .t-bl { font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
-.tpl .t-mt { font-size: 11.5px; color: var(--faint); }
+.tpl .t-mt { flex: none; font-size: 11.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
 .tplfoot { display: flex; justify-content: center; }
 .tplnone { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .tpl { transition: none; } .tpl:hover:not(:disabled) { transform: none; } }
@@ -921,7 +912,7 @@ export const STUDIO_HTML = `
         <div class="cstage" id="stage">
         <div class="frame" id="frame">
           <div id="host"></div>
-          <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form shows here as Tia builds it</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="dd tplfam" id="tplFam" aria-label="Category" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
+          <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form shows here as Tia builds it</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="dd tplfam" id="tplFam" aria-label="Category" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><div class="seg" id="tplPages" role="group" aria-label="Pages"><button type="button" data-v="one">One page</button><button type="button" data-v="multi">Multi-page</button></div><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><style id="tplCss"></style><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
           <div class="ov" id="hov" hidden><span id="hovtag"></span></div>
           <div class="ov" id="sel" hidden><span id="seltag"></span></div>
           <div class="dropl" id="dropl" hidden></div>
@@ -1018,12 +1009,12 @@ export type StudioApi = {
   crmLink?(formId: string): Promise<{ source_id: string | null; link: { campaign_id: string; campaign_name: string } | null }>;
   crmCampaigns?(sourceId: string): Promise<{ id: string; name: string }[]>;
   setCrmCampaign?(sourceId: string, formId: string, c: { id: string; name: string } | null): Promise<boolean>;
-  /** The gallery's templates, most used first, and its families with labels. */
-  templates(): Promise<{ list: StudioTemplate[]; families: { id: string; label: string }[] }>;
-  /** A template's page as it will look in `css` (the chat's brand or style; else its own style), before it's made. */
-  templatePage(id: string, css?: string): Promise<{ html: string; css: string; brand: string }>;
-  /** Make a form from a template in a brand, a style, or the template's own style; its id. */
-  useTemplate(id: string, look: { kitId?: string; theme?: string }): Promise<{ id: string; workflowError?: string }>;
+  /** The gallery's templates, most used first, its families with labels, and the cards' stylesheet and fonts. */
+  templates(): Promise<StudioTemplates>;
+  /** A template's page, on one page or in pages, as it will look in `css` (the chat's brand or style; else its own style), before it's made. */
+  templatePage(id: string, css?: string, pages?: PagesMode): Promise<{ html: string; css: string; brand: string }>;
+  /** Make a form from a template, on one page or in pages, in a brand, a style, or the template's own style; its id. */
+  useTemplate(id: string, look: { kitId?: string; theme?: string; pages?: PagesMode }): Promise<{ id: string; workflowError?: string }>;
   /** Open a form in the Studio. */
   openForm(id: string): void;
   /** The page's header draws the state, the form check and Publish (docs/form-ui-plan.md step 1). */
@@ -1099,7 +1090,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const looking = new Set();
   const S = { state: "", open: new Set(), view: 0, hold: "", lang: "", translating: "", mode: "preview", device: "desk", sel: null, about: null, busy: false, ptab: "settings", scope: "class", nav: false, adds: true, file: "html", publishing: false, pubMsg: "", folds: new Set(), marks: null, addAt: null, addAll: false };
   const hist = {};
-  const TG = { list: null, fams: [], fam: "all", q: "", n: 48, making: "" };
+  const TG = { list: null, fams: [], fam: "all", q: "", n: 48, making: "", pages: pickedPages() };
   // A template open for a look before it's used: its page in the canvas, in Preview, with nothing saved.
   let PK = null;
   const H = () => (hist[cur?.id || "-"] ||= { past: [], future: [] });
@@ -1287,21 +1278,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
 
   // The form's own rules, the same contract the form script runs (src/lib/studio/runtime.ts).
   function values(w) { const v = {}; w.querySelectorAll("input[name],textarea[name],select[name]").forEach((el) => { const n = el.name; if (el.type === "radio") { if (el.checked) v[n] = el.value; else if (!(n in v)) v[n] = ""; } else if (el.type === "checkbox") { v[n] = v[n] || []; if (el.checked) v[n].push(el.value === "on" ? "yes" : el.value); } else v[n] = el.value.trim(); }); return v; }
-  function holds(expr, v) { return expr.split(/\s+or\s+/i).some((p) => p.split(/\s+and\s+/i).every((c) => clause(c.trim(), v))); }
-  function clause(c, v) {
-    let m = /^([\w-]+)\s+(filled|empty)$/i.exec(c);
-    if (m) { const x = v[m[1]]; const f = Array.isArray(x) ? x.length > 0 : !!x; return m[2].toLowerCase() === "filled" ? f : !f; }
-    m = /^([\w-]+)\s+in\s+\((.*)\)$/i.exec(c);
-    if (m) { const list = [...m[2].matchAll(/'([^']*)'|"([^"]*)"|([^,\s]+)/g)].map((y) => y[1] ?? y[2] ?? y[3]); const x = v[m[1]]; return Array.isArray(x) ? x.some((y) => list.includes(y)) : list.includes(x); }
-    m = /^([\w-]+)\s*(==|!=|>=|<=|>|<)\s*(?:'([^']*)'|"([^"]*)"|(\S+))$/.exec(c);
-    if (!m) return true;
-    const x = v[m[1]], val = m[3] ?? m[4] ?? m[5], list = Array.isArray(x) ? x : [x ?? ""];
-    if (m[2] === "==") return list.includes(val);
-    if (m[2] === "!=") return !list.includes(val);
-    const n = Number(list[0]), t = Number(val);
-    if (!Number.isFinite(n) || !Number.isFinite(t)) return false;
-    return m[2] === ">" ? n > t : m[2] === "<" ? n < t : m[2] === ">=" ? n >= t : n <= t;
-  }
   function run(w) {
     oneMap = S.mode !== "edit" ? splitOne(w) : [];
     if (oneMap.length) {
@@ -1322,6 +1298,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       w.querySelectorAll("[data-cl-num]").forEach((x) => { const k = x.getAttribute("data-cl-num"); if (n[k]) x.textContent = n[k].text; });
       return Object.fromEntries(Object.entries(n).map(([k, x]) => [k, x.value === null ? "" : String(x.value)]));
     };
+    // The page in view is the last one for these answers: its Next sends (runtime.ts).
+    let ends = false;
     const apply = () => {
       const v = { ...values(w), ...nums() };
       w.querySelectorAll("[data-cl-show-if]").forEach((el) => { if (!el.hasAttribute("data-cl-step")) el.hidden = !editing && !holds(el.getAttribute("data-cl-show-if"), v); });
@@ -1334,10 +1312,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       // The thank-you takes the form's place, heading included, once sent and in Edit when the thank-you is picked.
       if (thanks && ((editing && view === "thanks") || (!editing && done))) for (const x of around(thanks, w)) x.hidden = true;
       const pos = shown.indexOf(steps[stepAt]);
+      // Edit shows the bar at the page being edited; all pages at once show it half way.
+      const viewed = typeof view === "number" ? shown.indexOf(steps[view]) : -1;
+      const editP = viewed < 0 ? 0.5 : (viewed + 1) / shown.length;
       const p = steps.length ? (done ? 1 : (Math.max(0, pos) + 1) / Math.max(1, shown.length)) : done ? 1 : 0;
-      w.querySelectorAll("[data-cl-progress]").forEach((el) => el.style.setProperty("--cl-progress", String(editing ? 0.5 : p)));
+      w.querySelectorAll("[data-cl-progress]").forEach((el) => el.style.setProperty("--cl-progress", String(editing ? editP : p)));
+      pageCounts(w, shown, Math.max(0, editing ? viewed : pos));
       // Answers in text show as typed in Preview; Edit keeps {first_name} so it can be changed.
-      if (!editing) pipes(w, v);
+      if (!editing) { ends = endsHere(w, steps, shown, stepAt); pipes(w, v); }
       const onC = !!cover && (editing ? view === "cover" : coverOn && !done);
       if (cover && editing && view === "all") { cover.hidden = false; for (const x of page.children) x.removeAttribute("data-cl-behind-cover"); }
       else if (cover) showCover(page, cover, onC);
@@ -1365,7 +1347,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       e.preventDefault();
       if (t.hasAttribute("data-cl-start")) { coverOn = false; apply(); stepUi(); return; }
       if (t.hasAttribute("data-cl-back")) return move(-1);
-      if (t.hasAttribute("data-cl-next")) { if (check(steps[stepAt] || w)) move(1); return; }
+      if (t.hasAttribute("data-cl-next")) { if (!check(steps[stepAt] || w)) return; if (!ends) return move(1); }
       if (check(w)) { done = true; apply(); afterSend(w); if (thanks?.hasAttribute("data-cl-confetti")) confetti(pageBox(w)); }
     });
     w.addEventListener("submit", (e) => e.preventDefault());
@@ -1631,8 +1613,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const qs = questions();
     const label = (n) => { const el = src.querySelector(`[name="${CSS.escape(n)}"]`); const lab = el?.id ? src.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null; return (lab?.textContent || n.replace(/[_-]+/g, " ")).trim(); };
     const opt = (n, v) => qs.find((q) => q.name === n)?.options.find((o) => o.value === v)?.label || v;
-    return `Shown if ${String(expr).split(/\s+(and|or)\s+/i).map((c) => {
-      if (/^(and|or)$/i.test(c)) return c.toLowerCase();
+    const words = (c) => {
       let m = /^([\w-]+)\s+(filled|empty)$/i.exec(c.trim());
       if (m) return `${label(m[1])} is ${m[2].toLowerCase() === "filled" ? "answered" : "empty"}`;
       m = /^([\w-]+)\s+within\s+(\d+)\s+days$/i.exec(c.trim());
@@ -1644,7 +1625,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const v = m[3] ?? m[4] ?? m[5];
       const day = /^\d{4}-\d{2}-\d{2}$/.test(v);
       return `${label(m[1])} ${(day ? { ">": "is after", "<": "is before", ">=": "is on or after", "<=": "is on or before" } : {})[m[2]] || { "==": "is", "!=": "is not", ">": "is over", "<": "is under", ">=": "is at least", "<=": "is at most" }[m[2]]} ${opt(m[1], v)}`;
-    }).join(" ")}`;
+    };
+    return `Shown if ${splitIf(String(expr), "or").map((p) => splitIf(p, "and").map(words).join(" and ")).join(" or ")}`;
   }
   function stepUi() {
     const bar = $("stepBar");
@@ -1831,6 +1813,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const st = stepsIn(src)[i]; if (!st) return;
     const v = String(name || "").replace(/\s+/g, " ").trim().slice(0, 40);
     snap();
+    // The page's own heading says its name: it follows.
+    const head = st.querySelector("h2.heading");
+    if (v && head && head.textContent.trim() === st.getAttribute("data-cl-page")) head.textContent = v;
     if (v && v !== `Page ${i + 1}`) st.setAttribute("data-cl-page", v); else st.removeAttribute("data-cl-page");
     commit();
   }
@@ -3262,7 +3247,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   async function tplLoad() {
     if (TG.list) return;
     TG.list = [];
-    try { const r = await api.templates(); TG.list = r.list; TG.fams = r.families; } catch { TG.list = null; }
+    try {
+      const r = await api.templates();
+      TG.fams = r.families;
+      $("tplCss").textContent = r.css;
+      // Fonts load for the whole page, so their link goes in its head, once.
+      if (![...document.head.querySelectorAll("link")].some((l) => l.href === r.fonts)) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: r.fonts }));
+      TG.list = r.list;
+    } catch { TG.list = null; }
     emptyUi();
   }
   function tplShown() {
@@ -3276,30 +3268,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (menuFor === e.currentTarget) return closeMenu();
     openMenu(e.currentTarget, tplFams().map((f) => h("button", { class: "mi small", role: "menuitemradio", "aria-checked": String(f.id === TG.fam), onclick: () => { closeMenu(); TG.fam = f.id; TG.n = 48; tplUi(); $("tplFam").focus(); } }, h("span", { text: f.label }), h("span", { class: "mst", text: String(f.n) }))), 260, "tplfams");
   };
-  /** A card's picture: the form itself, its title, first questions and button, filling the card in its own colors. */
-  function tplCard(t) {
-    const f = t.form, r = `border-radius:${f.radius}px`;
-    const box = (cls, ...kids) => h("span", { class: cls, style: r }, ...kids);
-    const answer = (q) => {
-      if (q.kind === "agree") return null;
-      if (q.kind === "dropdown") return box("t-in", h("span", { text: "Choose one" }), h("span", { text: "\u25be" }));
-      if (q.opts && (q.kind === "single" || q.kind === "multi" || q.kind === "yes_no" || q.kind === "ranking")) return h("span", { class: "t-ops" }, ...q.opts.map((o) => box("t-op", h("i", { class: q.kind === "multi" ? "sq" : "" }), h("span", { text: o }))));
-      if (q.kind === "rating") return h("span", { class: "t-stars", text: "\u2605".repeat(Math.min(q.hi || 5, 10)) });
-      if ((q.kind === "nps" || q.kind === "scale") && q.hi !== undefined) {
-        const lo = q.lo ?? 0, nums = [];
-        for (let i = lo; i <= q.hi && nums.length < 11; i++) nums.push(h("span", { style: r, text: String(i) }));
-        return h("span", { class: "t-sc" }, ...nums);
-      }
-      return box(`t-in${q.kind === "long_text" || q.kind === "address" || q.kind === "file" || q.kind === "signature" || q.kind === "matrix" ? " tall" : ""}`);
-    };
-    const vars = `font-family:${f.font};--f-card:${f.card};--f-text:${f.text};--f-muted:${f.muted};--f-field:${f.field};--f-line:${f.border}`;
-    return h("div", { class: "t-form", "aria-hidden": "true", style: vars },
-      h("span", { class: "t-h", style: `font-family:${f.head};font-weight:${f.headWeight}`, text: f.title }),
-      ...f.qs.map((q) => q.kind === "agree"
-        ? h("span", { class: "t-q t-chk" }, h("i"), h("span", { class: "t-l", text: q.label }))
-        : h("span", { class: "t-q" }, h("span", { class: "t-l", text: q.label }), answer(q))),
-      h("span", { class: "t-btn", style: `background:${f.accent};color:${f.accentInk};border-radius:${f.btnRadius}px`, text: f.button }));
+  // One page or multi-page: every card holds both, so a pick changes them all at once, and opening one keeps it.
+  $("tplPages").querySelectorAll("button").forEach((b) => (b.onclick = () => { TG.pages = b.getAttribute("data-v"); pickPages(TG.pages); tplPagesUi(); }));
+  function tplPagesUi() {
+    $("tplGrid").setAttribute("data-pages", TG.pages);
+    $("tplPages").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === TG.pages)));
   }
+  /** "4 pages" on a card, or "1 page": the card's own two versions (gallery/card.ts) show one of them. */
+  const tplCount = (t) => h("span", { class: "t-mt" }, h("span", { class: "fc-o", text: "1 page" }), h("span", { class: "fc-m", text: `${t.pages} pages` }));
   function tplUi() {
     if (!TG.list) return;
     const all = TG.list;
@@ -3308,14 +3284,15 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     fam.hidden = !all.length;
     fam.firstElementChild.textContent = now;
     fam.setAttribute("aria-label", `Category: ${now}`);
+    tplPagesUi();
     const shown = tplShown();
     const grid = $("tplGrid"); grid.innerHTML = "";
     if (!all.length) grid.append(h("div", { class: "tplnone", text: "Loading templates" }));
     else if (!shown.length) grid.append(h("div", { class: "tplnone", text: "No templates match" }));
     for (const t of shown.slice(0, TG.n)) {
       grid.append(h("button", { class: `tpl${TG.making === t.id ? " making" : ""}`, "data-tpl": t.id, disabled: TG.making ? "" : null, onclick: () => peek(t) },
-        tplCard(t),
-        h("div", { class: "t-tx" }, h("span", { class: "t-nm", text: t.name }), h("span", { class: "t-bl", text: t.blurb }), h("span", { class: "t-mt", text: TG.making === t.id ? "Opening" : `${t.n} ${t.n === 1 ? "question" : "questions"}` }))));
+        h("div", { class: "t-tx" }, h("span", { class: "t-top" }, h("span", { class: "t-nm", text: t.name }), TG.making === t.id ? h("span", { class: "t-mt", text: "Opening" }) : tplCount(t)), h("span", { class: "t-bl", text: t.blurb }))));
+      grid.lastElementChild.insertAdjacentHTML("afterbegin", t.card);
     }
     $("tplMore").hidden = shown.length <= TG.n;
   }
@@ -3327,10 +3304,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const b = brandOf(cur);
     TG.making = t.id; tplUi();
     let pg = null;
-    try { pg = await api.templatePage(t.id, b?.css || undefined); } catch (e) { toast(userMessage(e) || "Couldn't open this template. Try again."); }
+    const pages = TG.pages;
+    try { pg = await api.templatePage(t.id, b?.css || undefined, pages); } catch (e) { toast(userMessage(e) || "Couldn't open this template. Try again."); }
     TG.making = ""; tplUi();
     if (!pg || !alive || built()) return;
-    PK = { t, ...pg, logo: b?.css ? b.logo : null };
+    PK = { t, pages, ...pg, logo: b?.css ? b.logo : null };
     setSource(pg.html);
     stepAt = 0; done = false; coverOn = true; S.view = 0;
     setMode("preview");
@@ -3345,14 +3323,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     $("bar").hidden = !PK && !built();
   }
   $("peekBack").onclick = () => setMode("edit");
-  $("peekUse").onclick = () => { if (PK) void useTpl(PK.t); };
-  async function useTpl(t) {
+  $("peekUse").onclick = () => { if (PK) void useTpl(PK.t, PK.pages); };
+  async function useTpl(t, pages) {
     if (TG.making || !cur) return;
     const c = cur, b = brandOf(c);
     const look = b?.style ? { theme: b.style } : b?.id && b.css ? { kitId: b.id } : {};
     TG.making = t.id; peekUi();
     try {
-      const r = await api.useTemplate(t.id, look);
+      const r = await api.useTemplate(t.id, { ...look, pages });
       // The empty chat this started from goes; the new form opens in its own.
       if (!c.body.html && !(cur === c && TH.list.some((t) => t.messages.length))) { dropped.add(c.id); chats = chats.filter((x) => x !== c); api.deleteChat(c.id).catch(() => {}); }
       if (r.workflowError) toast(r.workflowError);

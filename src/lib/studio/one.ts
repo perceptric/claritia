@@ -4,6 +4,8 @@
 // the send) run exactly as they do for pages. Then the keys: Enter goes on (Shift+Enter is a new line in long text),
 // a letter picks a choice, and a single pick moves on by itself. Loads with the form script's second part. Browser.
 
+import { splitIf } from "./showIf.ts";
+
 /** The look: big questions, one screen at a time, sliding in. Colors and fonts stay the brand's. */
 export const ONE_CSS =
   "[data-cl-one-step]{min-height:min(420px,70vh);display:flex;flex-direction:column;justify-content:center;gap:20px}" +
@@ -24,7 +26,7 @@ const SHOWN = new Set(["hidden", "calc", "payment", "result", "video"]);
 export function bothIf(a: string | null, b: string | null): string | null {
   if (!a) return b;
   if (!b) return a;
-  const pa = a.split(/\s+or\s+/i), pb = b.split(/\s+or\s+/i);
+  const pa = splitIf(a, "or"), pb = splitIf(b, "or");
   return pa.flatMap((x) => pb.map((y) => `${x.trim()} and ${y.trim()}`)).join(" or ");
 }
 
@@ -41,7 +43,8 @@ const NAMED = "input[name]:not([type=hidden]),textarea[name],select[name]";
  */
 function unitsOf(scope: Element): Unit[] {
   const all = [...scope.querySelectorAll<HTMLElement>(UNIT)].filter((u) => !u.closest("[data-cl-thanks]") && !SHOWN.has(u.getAttribute("data-cl-field") ?? "") && !u.querySelector(NAV) && !u.closest(NAV) && !u.closest(".cl-consent"));
-  const asks = (u: HTMLElement) => (u.hasAttribute("data-cl-field") && !SHOWN.has(u.getAttribute("data-cl-field")!)) || !!u.querySelector("input:not([type=hidden]),textarea,select,[data-cl-field]:not([data-cl-field=hidden])");
+  const block = (e: Element) => e.hasAttribute("data-cl-field") && !SHOWN.has(e.getAttribute("data-cl-field")!);
+  const asks = (u: HTMLElement) => block(u) || !!u.querySelector("input:not([type=hidden]),textarea,select") || [...u.querySelectorAll("[data-cl-field]")].some(block);
   const boxes = all.filter((u) => !all.some((o) => o !== u && o.contains(u)) && asks(u));
   const out: Unit[] = boxes.map((el) => ({ el, head: [] }));
   const names = (el: Element) => new Set([...el.querySelectorAll<HTMLInputElement>(NAMED)].map((x) => x.name));
@@ -147,6 +150,8 @@ export function splitOne(w: HTMLElement): number[] {
   if (!stepsOld.length) for (const n of [...form.childNodes]) if (!out.includes(n as HTMLElement) && keep(n)) out[out.length - 1]!.append(n);
   // The send button on the last screen; every screen's own buttons: Back, and OK until the last.
   const last = out[out.length - 1]!;
+  // An answer can hide that screen: consent and the bot check go on the last one everyone sees (runtime.ts sendSpot).
+  if (last.hasAttribute("data-cl-show-if")) [...out].reverse().find((s) => !s.hasAttribute("data-cl-show-if"))?.setAttribute("data-cl-send-here", "");
   const send = [...form.querySelectorAll<HTMLElement>("[type=submit]")].find((b) => !b.closest("[data-cl-thanks]"));
   if (send && !last.contains(send)) last.append(send);
   out.forEach((s, i) => {
@@ -234,7 +239,7 @@ export function oneKeys(w: HTMLElement) {
     if (names.size !== 1 || all.some((f) => (f as HTMLInputElement).type !== "radio")) return;
     if (!s.querySelector(".cl-one-nav [data-cl-next]")) return;
     setTimeout(() => {
-      if (current() === s && x.checked) {
+      if (current() === s && x.checked && !s.querySelector("[data-cl-sends]")) {
         go(s);
         settle();
       }

@@ -15,7 +15,7 @@ import { allFields, isContent, nextStep, numOf, optionsFor, pickOutcome, product
 import { checkAnswers, OTHER, stepPath, type Answers } from "./values.ts";
 import { answerFrom } from "../share/emailForm.ts";
 import { VIA } from "../share/channels.ts";
-import { ACCESS_CSS, BADGE_CSS, badgeRow, consentSpot, pageValues, runPage, shownValues, showsByIf, type PageRun, type Vals } from "../studio/runtime.ts";
+import { ACCESS_CSS, BADGE_CSS, badgeRow, pageValues, runPage, sendSpot, shownValues, showsByIf, type PageRun, type Vals } from "../studio/runtime.ts";
 import type { XCtx } from "./extras.ts";
 import { isUuid } from "../uuid.ts";
 
@@ -947,7 +947,7 @@ export class ClaritiaForm extends Base {
       const ok = /^https:\/\//.test(logo) ? !!safeUrl(logo) : /^data:image\/svg\+xml[;,]/.test(logo);
       wrap.querySelectorAll("img[data-cl-logo]").forEach((img) => (ok ? img.setAttribute("src", logo) : ((img as HTMLElement).hidden = true)));
       // Consent by region (or the notice), the spam trap and the bot check, before the send button, as on every form.
-      const send = [...wrap.querySelectorAll("[type=submit]")].find((b) => !b.closest("[data-cl-thanks]"));
+      const spot = sendSpot(wrap);
       const extras: HTMLElement[] = [];
       if (this.needsConsent() && !wrap.querySelector("#clr-consent")) {
         const box = el("input", { type: "checkbox", id: "clr-consent" }) as HTMLInputElement;
@@ -958,7 +958,7 @@ export class ClaritiaForm extends Base {
       if (form.consent.mode === "notice") extras.push(el("p", { class: "text cl-notice", text: form.consent.label }));
       extras.push(el("div", { class: "trap", "aria-hidden": "true", style: "position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" }, el("input", { type: "text", name: "company_url", tabindex: "-1", autocomplete: "off" })));
       if (this.data?.turnstile && form.spam.turnstile) extras.push(el("div", { class: "ts" }));
-      if (send) consentSpot(send, wrap).before(...extras);
+      if (spot) spot.before(...extras);
       else wrap.append(...extras);
       // Claritia blocks (file, phone, address, dates, rating, signature, country): the form's own inputs, in the page.
       const byId = new Map(allFields(form).map((f) => [f.id, f]));
@@ -1020,8 +1020,8 @@ export class ClaritiaForm extends Base {
     wrap.querySelector(".cl-code")?.remove();
     const cp = this.codePanel();
     if (cp) {
-      const sb = [...wrap.querySelectorAll("[type=submit]")].find((b) => !b.closest("[data-cl-thanks]"));
-      if (sb) consentSpot(sb, wrap).before(cp);
+      const spot = sendSpot(wrap);
+      if (spot) spot.before(cp);
       else wrap.append(cp);
     }
     if (Object.keys(this.errors).length) run.errors(Object.fromEntries(Object.entries(this.errors).filter(([id]) => names[id]).map(([id, m]) => [names[id]!, m])));
