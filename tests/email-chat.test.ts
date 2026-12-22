@@ -72,7 +72,7 @@ test("the design check gets one pass after the AI's changes", async () => {
     msg([], "Fixed the heading's contrast."),
   ]);
   const r = await runEmailChat(model, "Make the heading very light", ctx());
-  assert.match(JSON.stringify(seen[2]!.at(-1)), /The design check found[^"]*hard to read/);
+  assert.match(JSON.stringify(seen[2]!.at(-1)), /The check found[^"]*hard to read/);
   assert.equal(r.doc.styles, undefined, "the fix cleared the color");
   assert.equal(r.reply, "Fixed the heading's contrast.");
   assert.equal(seen.length, 4, "only one extra pass");
@@ -103,7 +103,7 @@ test("compose_email writes a whole email: an empty one at once, one with content
 test("compose_email refuses a made-up photo, too many main buttons and markup, and the refusal goes back", async () => {
   const bad = scripted([
     msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "hero", title: "Hi" }, { kind: "photo", photo: "a-beach" }] } }]),
-    msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "button", label: "A" }, { kind: "button", label: "B" }, { kind: "offer", title: "C", text: "C", button: "C" }] } }]),
+    msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "button", label: "A" }, { kind: "button", label: "B" }, { kind: "band", title: "C", text: "C", button: "C" }] } }]),
     msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "text", paragraphs: ["<script>x</script> & <b>bold</b>"] }] } }]),
     msg([], "Done."),
   ]);
@@ -164,7 +164,7 @@ test("link_to points a button at a form by id; the address comes from the server
   assert.ok(r.lines.includes("Linked the button to Workshop sign-up"));
   assert.match(results(s2[1]!), /No form f-gone/, "an id not on the list is refused");
   // The lists show in what the model reads; no list, no targets.
-  assert.match(JSON.stringify(seen[0]), /Forms \(for link_to\):\\nf-ws: Workshop sign-up/);
+  assert.match(JSON.stringify(seen[0]), /<forms_for_link_to>\\nf-ws: Workshop sign-up/);
   const { model: m3, seen: s3 } = scripted([msg([{ name: "link_to", input: { block_id: button.id, kind: "form", id: "f-ws" } }]), msg([])]);
   await runEmailChat(m3, "Link it", { ...ctx(), doc: first.doc });
   assert.match(results(s3[1]!), /No form f-ws/);

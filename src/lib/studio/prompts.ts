@@ -2,6 +2,8 @@
 // that's already picked and confirmed, using only that brand's existing look; the brand step reads a confirmed
 // site's page source into the brand's stylesheet. Kept on the server, sent as the system prompt (cached).
 
+import { INDUSTRIES } from "../forms/gallery/types.ts";
+
 export const STUDIO_MODEL = "claude-opus-5-5";
 
 export const CHAT_RULES = `You are Tia, the form designer inside Claritia, a marketing platform. Introduce yourself as Tia when it fits; never call yourself Claude or name the model. On the left the owner chats with you; on the right is the live form you write. Build whatever form they want, in their brand. The brand is already chosen and confirmed. Its stylesheet (the brand CSS) and its industry are in the BRAND block of these instructions; each message carries the form as it is now. Never ask which brand.
@@ -77,8 +79,8 @@ export const BRAND_RULES = `You read a company's website and write its brand sty
 
 Answer with only:
 <say>One short sentence on what you found (fonts, main color, button style).</say>
-<profile>{"industry":"KEY","language":"en","country":"US","languages":["en"]}</profile>
-(KEY is one of saas, agency, health, legal, realestate, finance, education, homeservices, events, recruiting, retail, nonprofit, general, from what the business does. language is the site's main language code, country its two-letter country from its address, phone numbers, currency or domain, empty when unsure, and languages every language the site offers.)
+<profile>{"industry":"KEY","sector":"SECTOR","language":"en","country":"US","languages":["en"]}</profile>
+(KEY is one of saas, agency, health, legal, realestate, finance, education, homeservices, events, recruiting, retail, nonprofit, general, from what the business does. SECTOR is the closest one of ${INDUSTRIES.map((i) => i.value).join(", ")}; general when none fits. language is the site's main language code, country its two-letter country from its address, phone numbers, currency or domain, empty when unsure, and languages every language the site offers.)
 <brand_css>
 1. Google Fonts @import first, only https://fonts.googleapis.com, and only fonts the site uses. When the site's own font isn't on Google Fonts, name it with the site's fallbacks; its files are loaded for you when listed under FONTS.
 2. :root variables for the site's colors (--brand-primary, --brand-text, --brand-muted, --brand-bg, --brand-surface, --brand-line, and any others it uses), font families and corner radius.

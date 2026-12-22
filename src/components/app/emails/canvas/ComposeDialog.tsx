@@ -1,16 +1,19 @@
 "use client";
 
 // New email (docs/email-studio-plan.md Part 8): the person says what it's about and Tia writes the whole email in the
-// brand (compose_email in src/lib/design/email/chat.ts). Start blank skips Tia.
+// brand (compose_email in src/lib/design/email/chat.ts), or they pick a template (docs/email-templates-plan.md). Start
+// blank skips both.
 
 import { useState } from "react";
 import { BoxIcon } from "../../fieldIcons";
 import { AiAvatar } from "../../Ai";
+import type { TemplateBrand } from "../templates/brand";
+import { Suggested } from "../templates/lazy";
 import { Button, ErrorNote } from "../../ui";
 import { Wizard } from "../../Wizard";
 import { MailPicture } from "../../WizardPictures";
 
-export function ComposeDialog({ busy, error, onWrite, onBlank, onClose }: { busy: boolean; error: string | null; onWrite: (about: string) => void; onBlank: () => void; onClose: () => void }) {
+export function ComposeDialog({ busy, error, onWrite, onBlank, onClose, brand, onTemplate }: { busy: boolean; error: string | null; onWrite: (about: string) => void; onBlank: () => void; onClose: () => void; brand: TemplateBrand | null; /** Opens the template gallery, on one template or on all of them. */ onTemplate: (slug: string | null) => void }) {
   const [about, setAbout] = useState("");
   const close = () => !busy && onClose();
   return (
@@ -29,6 +32,7 @@ export function ComposeDialog({ busy, error, onWrite, onBlank, onClose }: { busy
           <Button variant="ghost" disabled={busy} onClick={onBlank}>
             Start blank
           </Button>
+          {busy ? null : <Suggested brand={brand} sends="you" onPick={onTemplate} onAll={() => onTemplate(null)} />}
         </>
       }
     >

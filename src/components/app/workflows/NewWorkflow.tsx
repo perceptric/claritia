@@ -1,6 +1,7 @@
 "use client";
 
-// New workflow (docs/email-workflows-plan.md): "Choose a trigger" Send once makes a one-time send and opens its page;
+// New workflow (docs/email-workflows-plan.md): "Choose a trigger" Send once makes a one-time send and opens its page,
+// blank or from an email template (docs/email-templates-plan.md);
 // the rest make a workflow with that trigger and open it in the editor. Tia can build one from a sentence instead, and
 // Templates opens the template picker.
 
@@ -10,6 +11,9 @@ import { emptyBody, type Trigger } from "@/lib/workflows/types";
 import { ArrowRight, Code, Cursor, FormIcon, ListIcon, Send } from "../../Icons";
 import { AiMark } from "../Ai";
 import { blankDoc } from "../emails/Campaigns";
+import type { TemplateBrand } from "../emails/templates/brand";
+import { Suggested } from "../emails/templates/lazy";
+import type { MadeEmail } from "../emails/templates/TemplateGallery";
 import { Button, ErrorNote, errorText, invalidate, must } from "../ui";
 import { Choice, Wizard } from "../Wizard";
 import { FlowPicture } from "../WizardPictures";
@@ -33,14 +37,17 @@ const TRIGGER: Record<Exclude<StartKey, "send">, () => Trigger> = {
   event: () => ({ kind: "event", name: "" }),
 };
 
+/** Makes a one-time send, blank or from a template, files it in the folder, and says where to open it. */
+export async function createSend(sb: SupabaseClient, ws: string, folder: string | null, made?: MadeEmail): Promise<{ route: "emails"; id: string }> {
+  const id = must(await sb.rpc("email_draft_save", { p_ws: ws, p_id: null, p_name: made?.name ?? "Untitled email", p_subject: made?.subject ?? "", p_preheader: made?.preheader ?? "", p_doc: made?.doc ?? blankDoc() })) as string;
+  if (folder) await sb.rpc("email_set_folder", { p_ws: ws, p_id: id, p_folder: folder });
+  invalidate(`email_campaigns:${ws}`);
+  return { route: "emails", id: `campaigns/${id}` };
+}
+
 /** Makes what was picked, files it in the folder, and says where to open it. */
 export async function createStart(sb: SupabaseClient, ws: string, start: StartKey, folder: string | null): Promise<{ route: "emails" | "workflows"; id: string }> {
-  if (start === "send") {
-    const id = must(await sb.rpc("email_draft_save", { p_ws: ws, p_id: null, p_name: "Untitled email", p_subject: "", p_preheader: "", p_doc: blankDoc() })) as string;
-    if (folder) await sb.rpc("email_set_folder", { p_ws: ws, p_id: id, p_folder: folder });
-    invalidate(`email_campaigns:${ws}`);
-    return { route: "emails", id: `campaigns/${id}` };
-  }
+  if (start === "send") return createSend(sb, ws, folder);
   const trigger = TRIGGER[start]();
   const body = { ...emptyBody(), trigger };
   const saved = must(await sb.rpc("workflow_save", { p_ws: ws, p_id: null, p_name: "Untitled workflow", p_draft: body, p_revision: null })) as { id: string };
@@ -56,6 +63,8 @@ export function NewWorkflowDialog({
   open,
   onDescribe,
   onTemplates,
+  brand,
+  onEmail,
 }: {
   sb: SupabaseClient;
   ws: string;
@@ -64,6 +73,9 @@ export function NewWorkflowDialog({
   open: (to: { route: "emails" | "workflows"; id: string }) => void;
   onDescribe?: () => void;
   onTemplates: () => void;
+  brand: TemplateBrand | null;
+  /** Opens the email template gallery, on one template or on all of them. */
+  onEmail: (slug: string | null) => void;
 }) {
   const [pick, setPick] = useState<StartKey>("send");
   const [busy, setBusy] = useState(false);
@@ -89,7 +101,7 @@ export function NewWorkflowDialog({
       footer={
         <>
           <Button onClick={() => void go()} busy={busy} icon={<ArrowRight size={14} />}>
-            Continue
+            {pick === "send" ? "Start blank" : "Continue"}
           </Button>
           {onDescribe ? (
             <Button variant="ghost" onClick={onDescribe} icon={<AiMark size={13} />}>
@@ -97,8 +109,9 @@ export function NewWorkflowDialog({
             </Button>
           ) : null}
           <Button variant="ghost" onClick={onTemplates}>
-            Templates
+            Workflow templates
           </Button>
+          {pick === "send" ? <Suggested brand={brand} sends="you" onPick={onEmail} onAll={() => onEmail(null)} /> : null}
         </>
       }
     >

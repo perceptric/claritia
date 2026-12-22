@@ -151,7 +151,7 @@ export type WizardProps = {
   label?: string;
   sub?: React.ReactNode;
   art?: React.ReactNode;
-  /** A picture of what's being made, beside the question (WizardPictures.tsx). Every setup has one: without it, their logo and name. */
+  /** A picture of what's being made, beside the question (WizardPictures.tsx). Every setup has one: without it, their logo and name. `false` on a page that is pictures already (a gallery). */
   stage?: React.ReactNode;
   /** The picture is a real preview that can be clicked. */
   stageLive?: boolean;
@@ -241,7 +241,7 @@ export function Wizard({ title, label, sub, art, stage, stageLive = false, name,
       aria-modal="true"
       aria-label={label ?? title}
       tabIndex={-1}
-      data-wizard=""
+      data-wizard={me}
       style={{ left: box.left, top: box.top, right: box.right, bottom: box.bottom, zIndex: over ? 97 : 90 }}
       // A click inside is the wizard's own, not the page's that React has around it.
       onClick={(e) => e.stopPropagation()}

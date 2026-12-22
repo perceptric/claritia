@@ -96,8 +96,8 @@ export const emailTools: Tool<ApiCaller>[] = [
   {
     name: "create_email",
     title: "Write an email",
-    description: `Write a new campaign email with Tia, in the workspace's brand and voice, from what it's about: Tia writes every word and lays it out. It's saved as a draft; change it with change_email, then send_test and schedule_campaign.`,
-    inputSchema: { type: "object", properties: { about: { type: "string", description: "What the email is about: the news, the date, who it's for, where the button goes." }, name: { type: "string" } }, required: ["about"] },
+    description: `Write a new campaign email with Tia, in the workspace's brand and voice, from what it's about: her email writer writes every word and lays it out. The writer sees only the brand and what you pass in about, so put everything the person said in there. It's saved as a draft; change it with change_email, then send_test and schedule_campaign.`,
+    inputSchema: { type: "object", properties: { about: { type: "string", description: "The whole brief, in the person's own words where you have them: the news, who gets it, the one step, dates, prices, codes, the form or page the button opens, and any wishes on tone or layout. Never add a fact they didn't give; say what's still unknown." }, name: { type: "string" } }, required: ["about"] },
     async run(ctx, args) {
       const about = typeof args.about === "string" ? args.about.trim().slice(0, 4000) : "";
       if (about.length < 8) throw new ToolError("Say what the email is about in a sentence or two.");
@@ -113,7 +113,7 @@ export const emailTools: Tool<ApiCaller>[] = [
   {
     name: "change_email",
     title: "Change an email",
-    description: "Change a draft email with Tia by saying what to change: words, layout, a button, the subject.",
+    description: "Change a draft email by saying what to change: words, layout, a button, the subject. The writer sees the email and what you pass, and nothing else from the chat, so include the exact new words, dates or numbers. Ask for only what the person asked for.",
     inputSchema: { type: "object", properties: { email: { type: "string", description: "Email name or id." }, change: { type: "string" } }, required: ["email", "change"] },
     async run(ctx, args) {
       const d = await findEmail(ctx, args.email);

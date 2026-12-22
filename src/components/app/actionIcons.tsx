@@ -65,6 +65,7 @@ const ACTIONS: [string, IconT][] = [
   ["try again", Refresh],
   ["check again", Refresh],
   ["check now", Refresh],
+  ["start blank", Plus],
   ["show more", ChevronDown],
   ["show less", ChevronDown],
   ["sign in", ArrowRight],

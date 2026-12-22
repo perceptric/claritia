@@ -9,13 +9,18 @@ const under = () => [...document.querySelectorAll<HTMLElement>("main[data-page],
 
 export const isTop = (id: string) => open.at(-1)?.id === id;
 
+/** Of the wizards on the page, only the top one can be used. */
+const settle = () => document.querySelectorAll<HTMLElement>("[data-wizard]").forEach((el) => (el.inert = !isTop(el.dataset.wizard ?? "")));
+
 export function enter(id: string): () => void {
   open.push({ id, was: document.activeElement });
   for (const el of under()) el.inert = true;
+  settle();
   return () => {
     const at = open.findIndex((w) => w.id === id);
     const [gone] = at < 0 ? [] : open.splice(at, 1);
     if (!open.length) for (const el of under()) el.inert = false;
+    settle();
     if (gone?.was instanceof HTMLElement && gone.was.isConnected && gone.was !== document.body) gone.was.focus({ preventScroll: true });
   };
 }

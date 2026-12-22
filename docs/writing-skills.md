@@ -7,6 +7,8 @@ They're used in two places:
 - **Claude Code** loads them in this repo when writing or editing copy.
 - **Tia** reads them when she reviews a blog post (`docs/blog-plan.md`). `node scripts/writing-skills.mjs` writes them into `src/lib/writing/skillText.ts`. Run it again after changing a skill; `tests/writingSkills.test.ts` fails if the file is out of date.
 
+Tia's emails have two shorter skills of their own: `docs/email-skills.md`.
+
 ## The passes (`src/lib/writing/passes.ts`)
 
 | Pass | Skills |

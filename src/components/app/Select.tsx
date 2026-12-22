@@ -128,6 +128,8 @@ export function Select<T extends string | number>({
             e.preventDefault();
             setOpen(true);
           } else if (open) {
+            // Escape closes only the menu, never the dialog it is in.
+            if (e.key === "Escape") e.stopPropagation();
             if (e.key === "Escape" || e.key === "Tab") close(e.key === "Escape");
             else if (e.key === "ArrowDown") {
               e.preventDefault();

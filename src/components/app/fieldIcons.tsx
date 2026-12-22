@@ -199,6 +199,7 @@ const FIELDS: [string, IconT][] = [
   ["form", FormIcon],
   ["page", FileText],
   ["template", FileText],
+  ["details to include", Pencil],
   ["component", Box],
   ["class", Code],
   ["segment", Funnel],

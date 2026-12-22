@@ -1,7 +1,7 @@
 // Writes src/lib/writing/skillText.ts from the writing skills in .claude/skills (docs/writing-skills.md), the same
 // skills Arrowsterr's writer uses (perceptric/arrowsterr skills/, scripts/skills.mjs). Each skill keeps its LICENSE
-// next to it. Run after changing one: node scripts/writing-skills.mjs
-import { readFileSync, writeFileSync } from "node:fs";
+// next to it. The email skills go to src/lib/design/email/skillText.ts. Run after changing one: node scripts/writing-skills.mjs
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 /** Each skill and its files, front matter left off. Tia reads the ones a pass needs. */
 const SKILLS = {
@@ -49,4 +49,38 @@ writeFileSync(
   new URL("../src/lib/writing/skillText.ts", import.meta.url),
   `// Made by scripts/writing-skills.mjs from .claude/skills (see each skill's LICENSE). Do not edit by hand.\nexport const SKILL_TEXT = {\n${body}\n} as const;\n\nexport type WritingSkill = keyof typeof SKILL_TEXT;\n`,
 );
-console.log("src/lib/writing/skillText.ts written");
+
+/** What Tia reads when she writes emails (docs/email-skills.md): short, since it goes with every email she writes. */
+const EMAIL_SKILLS = {
+  EMAIL_WRITING: "email-writing/SKILL.md",
+  EMAIL_SERIES: "email-writing/series.md",
+  EMAIL_DESIGN: "email-design/SKILL.md",
+};
+/** One playbook per kind of email or job: the line that says when it fits, and its words. Tia opens the ones she needs. */
+const folder = new URL("../.claude/skills/email-playbooks/", import.meta.url);
+const playbooks = Object.fromEntries(
+  readdirSync(folder)
+    .filter((f) => f.endsWith(".md") && f !== "SKILL.md")
+    .sort()
+    .map((f) => {
+      const when = /^description: (".*")$/m.exec(
+        readFileSync(new URL(f, folder), "utf8"),
+      );
+      if (!when) throw new Error(`${f} has no description`);
+      return [
+        f.slice(0, -3),
+        { when: JSON.parse(when[1]), text: read(`email-playbooks/${f}`) },
+      ];
+    }),
+);
+writeFileSync(
+  new URL("../src/lib/design/email/skillText.ts", import.meta.url),
+  `// Made by scripts/writing-skills.mjs from .claude/skills (see each skill's LICENSE). Do not edit by hand.\n${Object.entries(
+    EMAIL_SKILLS,
+  )
+    .map(([key, file]) => `export const ${key} = ${JSON.stringify(read(file))};\n`)
+    .join(
+      "",
+    )}export const EMAIL_PLAYBOOKS = ${JSON.stringify(playbooks, null, 2)} as const;\nexport type EmailPlaybook = keyof typeof EMAIL_PLAYBOOKS;\n`,
+);
+console.log("src/lib/writing/skillText.ts and src/lib/design/email/skillText.ts written");

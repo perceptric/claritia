@@ -59,6 +59,9 @@ import { Check, Message, Moon, Sun, Warn } from "../../../Icons";
 import { compileEmail } from "@/lib/design/email/compile";
 import { useImageResize } from "./useImageResize";
 import { ComposeDialog } from "./ComposeDialog";
+import { useTemplateBrand } from "../templates/brand";
+import { TemplateGallery } from "../templates/lazy";
+import type { MadeEmail } from "../templates/TemplateGallery";
 import { blankEmail } from "@/lib/design/email/compose";
 import { useCanvasClipboard } from "./useCanvasClipboard";
 import { FormatBar } from "./FormatBar";
@@ -196,6 +199,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const [menu, setMenu] = useState<Menu>(null);
   // New email: Tia writes it from what it's about (ComposeDialog); null when closed.
   const [compose, setCompose] = useState<{ busy: boolean; error: string | null } | null>(null);
+  // The email template gallery (docs/email-templates-plan.md): on one template, on all of them, or closed.
+  const [gallery, setGallery] = useState<{ start: string | null } | null>(null);
+  const templateBrand = useTemplateBrand(sb, ws.id, ws.name);
   // The draft a failed write made, so trying again fills it in place of making another.
   const composed = useRef<string | null>(null);
   const [sending, setSending] = useState<CanvasRow | null>(null);
@@ -971,6 +977,15 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     } catch (e) {
       setCompose({ busy: false, error: errorText(e) });
     }
+  };
+  /** A new draft in this group from a template. */
+  const addMade = async (e: MadeEmail) => {
+    const nid = must(await sb.rpc("email_draft_save", { p_ws: ws.id, p_id: null, p_name: e.name, p_subject: e.subject, p_preheader: e.preheader, p_doc: e.doc })) as string;
+    if (!ungrouped) await place(nid, groupId, null);
+    await rows.reload();
+    invalidate(`email_campaigns:${ws.id}`);
+    setPicked([nid]);
+    setGallery(null);
   };
   const addMenu = (anchor: HTMLElement) => {
     const loose = ungrouped ? [] : null;
@@ -2059,7 +2074,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         />
       ) : null}
       {code ? <CodeView html={code.html} name={code.name} onClose={() => setCode(null)} /> : null}
-      {compose ? <ComposeDialog busy={compose.busy} error={compose.error} onWrite={(about) => void addNew(about)} onBlank={() => void addNew(null)} onClose={() => ((composed.current = null), setCompose(null))} /> : null}
+      {compose ? <ComposeDialog busy={compose.busy} error={compose.error} onWrite={(about) => void addNew(about)} onBlank={() => void addNew(null)} onClose={() => ((composed.current = null), setCompose(null))} brand={templateBrand} onTemplate={(t) => ((composed.current = null), setCompose(null), setGallery({ start: t }))} /> : null}
+      {gallery ? <TemplateGallery session={session} ws={ws.id} brand={templateBrand} start={gallery.start} onMade={addMade} onBack={() => (setGallery(null), setCompose({ busy: false, error: null }))} onClose={() => setGallery(null)} /> : null}
       {classic
         ? (() => {
             const r = rowOf(classic);
