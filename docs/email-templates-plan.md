@@ -117,6 +117,9 @@ Start blank                     Cancel   Write it
   stops the email from sending. If she can't write it, the person can try again or use the sample words. Nothing sends
   by itself.
 - An email step inside a workflow gets the same gallery.
+- **Templates › Emails** (`/templates/emails`, `docs/templates-page.md`) is the same list as a page of the app, beside the
+  form templates. A template there has its own address (`/templates/emails/open-house`); the older `/emails/templates/…`
+  opens it too.
 - Tia can suggest a template in chat when one fits (not built yet).
 - When she writes from scratch, she draws with the same parts as the templates, guided by two skills
   (`docs/email-skills.md`).

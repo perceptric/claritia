@@ -13,6 +13,7 @@ import {
   campaignsPage,
   socialPage,
   pagesPage,
+  templatesPage,
   resolveRoute,
   inChats,
   START,
@@ -82,6 +83,7 @@ const LOADERS = {
     import("./workflows/WorkflowsView").then((m) => m.WorkflowsView),
   emails: () => import("./emails/EmailsView").then((m) => m.EmailsView),
   forms: () => import("./forms/FormsView").then((m) => m.FormsView),
+  templates: () => import("./templates/TemplatesView").then((m) => m.TemplatesView),
   settings: () => import("./views/SettingsView").then((m) => m.SettingsView),
 } satisfies Partial<
   Record<Route, () => Promise<React.ComponentType<ViewProps>>>
@@ -101,6 +103,7 @@ const VIEWS: Record<ViewRoute, React.ComponentType<ViewProps>> = {
   workflows: dynamic(LOADERS.workflows, { ssr: false, loading }),
   emails: dynamic(LOADERS.emails, { ssr: false, loading }),
   forms: dynamic(LOADERS.forms, { ssr: false, loading }),
+  templates: dynamic(LOADERS.templates, { ssr: false, loading }),
   settings: dynamic(LOADERS.settings, { ssr: false, loading }),
   apps: dynamic(LOADERS.apps, { ssr: false, loading }),
 };
@@ -133,16 +136,9 @@ const readLoc = (): Loc => {
   if ((r.route === "forms" || r.route === "workflows") && a === "new")
     return { route: r.route, id: a };
   if (r.route === "forms" && a === "overview") return { route: r.route, id: a };
-  // The template gallery: /forms/templates and /forms/templates/<template> (the website links there).
-  if (r.route === "forms" && a === "templates") {
-    const t = r.id.split("/")[1] ?? "";
-    return {
-      route: r.route,
-      id: /^[a-z0-9-]{3,80}$/.test(t) ? `templates/${t}` : "templates",
-    };
-  }
   // Pages inside a route (src/lib/nav.ts).
   if (r.route === "emails") return { route: r.route, id: emailsPage(r.id).id };
+  if (r.route === "templates") return { route: r.route, id: templatesPage(r.id).id };
   if (r.route === "pages") return { route: r.route, id: pagesPage(r.id).id };
   if (r.route === "campaigns")
     return { route: r.route, id: campaignsPage(r.id).id };

@@ -238,7 +238,7 @@ export function FormHome(props: ViewProps) {
         flush
       >
         {errorBox}
-        <ToolIntro drawing="forms" title="Make your first form" lead="Collect leads and follow up with them by email." action={<FirstWays importing={importing} onTia={startNew} onTemplates={() => navigate("forms", "templates")} onImport={() => void importForm()} onBlank={() => void savePasted("Email", "Untitled form")} />} />
+        <ToolIntro drawing="forms" title="Make your first form" lead="Collect leads and follow up with them by email." action={<FirstWays importing={importing} onTia={startNew} onTemplates={() => navigate("templates", "forms")} onImport={() => void importForm()} onBlank={() => void savePasted("Email", "Untitled form")} />} />
       </Page>
     );
 
@@ -255,7 +255,7 @@ export function FormHome(props: ViewProps) {
           <IconButton label={importing ? "Importing" : "Bring a form over"} disabled={importing} onClick={() => void importForm()}>
             {importing ? <Spinner size={12} /> : <Ic n="down" />}
           </IconButton>
-          <Button variant="ghost" onClick={() => navigate("forms", "templates")}>
+          <Button variant="ghost" onClick={() => navigate("templates", "forms")}>
             <Ic n="layout" />
             Templates
           </Button>

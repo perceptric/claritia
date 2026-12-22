@@ -23,7 +23,7 @@ export const samples = {
     },
     foot,
   ),
-  "02-form": formMail({ templates: TEMPLATE_COUNT, url: `${app}/forms/new`, templatesUrl: `${app}/forms/templates` }, foot),
+  "02-form": formMail({ templates: TEMPLATE_COUNT, url: `${app}/forms/new`, templatesUrl: `${app}/templates/forms` }, foot),
   "03-share": shareMail({ form: "Demo request", live: true, link: `${app}/f/northwind/demo-request`, url: `${app}/forms/0f8fad5b-d9cb-469f-a165-70867728950e` }, foot),
   "04-responses": responsesMail(
     {
