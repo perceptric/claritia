@@ -13,7 +13,7 @@ import {
 } from "@/lib/webhooks/events";
 import { SIGNATURE_NODE, SIGNATURE_PYTHON } from "@/lib/webhooks/snippets";
 import { CodeBox } from "../SharePieces";
-import { ChevronRight, Plug, Plus } from "../../Icons";
+import { ArrowRight, ChevronRight, Plug, Plus } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { MoreMenu } from "../StatCards";
 import {
@@ -32,7 +32,7 @@ import {
   type ViewProps,
 } from "../ui";
 import { CopyButton } from "../CopyButton";
-import { Modal } from "../people";
+import { Wizard } from "../Wizard";
 
 type Endpoint = {
   id: string;
@@ -540,17 +540,25 @@ function EndpointDialog({
   const [description, setDescription] = useState(endpoint?.description ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const ready =
-    (endpoint || /^https:\/\/\S+$/.test(url.trim())) && picked.length > 0;
+  const [step, setStep] = useState<1 | 2>(1);
+  // Editing keeps the saved address when the box is left empty.
+  const addressed = (endpoint && !url.trim()) || /^https:\/\/\S+$/.test(url.trim());
+  const ready = addressed && picked.length > 0;
   return (
-    <Modal
-      title={endpoint ? "Edit endpoint" : "Add endpoint"}
+    <Wizard
+      name={endpoint ? "Edit endpoint" : "Add endpoint"}
+      label={endpoint ? "Edit endpoint" : "Add endpoint"}
+      step={step}
+      of={2}
+      title={step === 1 ? "Where should events go?" : "Which events?"}
+      onBack={step === 2 ? () => (setError(""), setStep(1)) : undefined}
       onClose={onClose}
       footer={
-        <>
-          <Button variant="plain" onClick={onClose}>
-            Cancel
+        step === 1 ? (
+          <Button disabled={!addressed} onClick={() => setStep(2)} icon={<ArrowRight size={14} />}>
+            Continue
           </Button>
+        ) : (
           <Button
             disabled={!ready}
             busy={busy}
@@ -571,11 +579,17 @@ function EndpointDialog({
           >
             {endpoint ? "Save" : "Add endpoint"}
           </Button>
-        </>
+        )
       }
     >
-      <div className="flex flex-col gap-4">
-        <ErrorNote message={error} />
+      {step === 1 ? (
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (addressed) setStep(2);
+          }}
+        >
         <label className="flex flex-col gap-1.5">
           <span className="text-[12px] font-medium text-muted">Address</span>
           <Input
@@ -594,8 +608,10 @@ function EndpointDialog({
             placeholder="Zapier"
           />
         </label>
+          <button type="submit" hidden />
+        </form>
+      ) : (
         <div className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Events</span>
           {EVENT_GROUPS.map((g) => {
             const shown = g.events.filter((ev) => events.includes(ev));
             if (!shown.length) return null;
@@ -652,8 +668,9 @@ function EndpointDialog({
             );
           })}
         </div>
-      </div>
-    </Modal>
+      )}
+      <ErrorNote message={error} className="mt-4" />
+    </Wizard>
   );
 }
 
@@ -666,15 +683,14 @@ function SecretDialog({
   onClose: () => void;
 }) {
   return (
-    <Modal
-      title="Signing secret"
+    <Wizard
+      label="Signing secret"
+      title="Copy your signing secret"
+      sub="It isn't shown again."
       onClose={onClose}
       footer={<Button onClick={onClose}>Done</Button>}
     >
       <div className="flex flex-col gap-3">
-        <p className="text-[13px] text-body">
-          Copy it now. It isn&apos;t shown again.
-        </p>
         <div className="flex items-center gap-2 rounded-sm border border-line-strong bg-paper-deep px-3 py-2">
           <code className="min-w-0 flex-1 break-all font-mono text-[12px] text-ink">
             {secret}
@@ -683,7 +699,7 @@ function SecretDialog({
         </div>
         <SignatureCode />
       </div>
-    </Modal>
+    </Wizard>
   );
 }
 

@@ -8,7 +8,7 @@ import { useState } from "react";
 import { formEmbedCode } from "@/lib/share/embed";
 import type { Plat } from "@/lib/share/embed";
 import { Select } from "../Select";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
 import { CodeBox, EmbedSteps } from "../SharePieces";
 import { Badge, Button, ErrorNote, errorText, Field, must, useQuery, type ViewProps } from "../ui";
 import { Lock } from "../../Icons";
@@ -70,8 +70,8 @@ export function SiteGuide({ sb, wsId, kind, label, onClose }: { sb: Sb; wsId: st
   const form = picked || forms.data?.[0]?.id || "";
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   return (
-    <Sheet title={`Add a form to ${label}`} onClose={onClose}>
-      <div className="flex min-w-0 flex-col gap-4 p-5">
+    <Wizard title={`Add a form to ${label}`} onClose={onClose}>
+      <div className="flex min-w-0 flex-col gap-4">
         {forms.data && !forms.data.length ? <p className="text-[13px] text-muted">Make a form first.</p> : null}
         {forms.data?.length ? (
           <>
@@ -100,7 +100,7 @@ export function SiteGuide({ sb, wsId, kind, label, onClose }: { sb: Sb; wsId: st
           </>
         ) : null}
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 

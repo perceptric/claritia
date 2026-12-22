@@ -26,6 +26,7 @@ import { ClaimForm } from "./ClaimForm";
 import { AiMark } from "./Ai";
 import { CommandBar, type Command } from "./CommandBar";
 import { DialogHost } from "./Dialogs";
+import { NAVIGATE_EVENT } from "./wizardStack";
 import {
   cache,
   ErrorBoundary,
@@ -349,6 +350,7 @@ export function ClientApp({
         `/${r}${id ? `/${id}` : ""}${query ? `?${query}` : ""}`,
       );
       setLoc({ route: r, id });
+      window.dispatchEvent(new Event(NAVIGATE_EVENT));
     });
   }, []);
   const onWorkspace = useCallback(

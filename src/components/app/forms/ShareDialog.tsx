@@ -1,6 +1,6 @@
 "use client";
 
-// Share, as a dialog over the form's page (docs/forms-redesign-plan.md Part A 4): the link with its ending typed in
+// Share, as a page over the form's (docs/forms-redesign-plan.md Part A 4): the link with its ending typed in
 // place and Copy link on top, then the tabs. Link: the card the link shows in chats, its QR code and the link in an
 // email. Embed: the code for the picked site builder, Fit the page width, Clear background and Height, a preview on a
 // computer or a phone, and the pages it was filled on lately. Popup: the same for a form over the page. Landing page: the pages that hold
@@ -16,12 +16,13 @@ import { viaLink } from "@/lib/share/channels";
 import { QrCode } from "../QrCode";
 import { savePage } from "../pages/data";
 import { Select } from "../Select";
+import { Wizard } from "../Wizard";
 import { BuilderPick, EmbedSteps, SitePreview, useCopied } from "../SharePieces";
 import { useLinkBase } from "../views/LinkDomainSettings";
 import { Badge, Button, ErrorNote, errorText, IconButton, invalidate, must, Toggle, useQuery, type ViewProps } from "../ui";
 import { ago } from "./formModel";
 import { Ic } from "./ic";
-import { Dialog, Seg, useNote } from "./parts";
+import { Seg, useNote } from "./parts";
 import { EmailPane, HtmlPane, PreviewCard } from "./Share";
 import type { FormRow, Kit } from "./shared";
 
@@ -93,13 +94,8 @@ export function ShareDialog(props: Props) {
     }
   });
   return (
-    <Dialog label={`Share ${row.name}`} onClose={onClose} wide>
-      <div className="-mt-1 flex min-w-0 items-center gap-2">
-        <h2 className="min-w-0 flex-1 text-[15px] font-semibold tracking-[-0.01em] break-words text-ink">{`Share ${row.name}`}</h2>
-        <IconButton label="Close" onClick={onClose}>
-          <Ic n="x" />
-        </IconButton>
-      </div>
+    <Wizard title={`Share ${row.name}`} onClose={onClose} size="wide">
+      <div className="flex min-w-0 flex-col gap-4 text-[13px]">
       <LinkLine {...props} />
       {!row.version ? <ErrorNote message="Publish the form first. The link and code work once it's live." /> : null}
       <Seg<Tab>
@@ -118,7 +114,8 @@ export function ShareDialog(props: Props) {
       {tab === "embed" || tab === "popup" ? <CodeTab key={tab} {...props} over={tab === "popup"} places={places.data ?? null} /> : null}
       {tab === "page" ? <PageTab {...props} places={places.data ?? null} error={places.error ?? ""} /> : null}
       {tab === "code" ? <HtmlPane form={props.form} /> : null}
-    </Dialog>
+      </div>
+    </Wizard>
   );
 }
 

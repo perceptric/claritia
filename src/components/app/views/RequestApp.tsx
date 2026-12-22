@@ -4,7 +4,7 @@
 // step. The tool's name and what it should do go to /api/apps/request.
 
 import { useState } from "react";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, Field, Input, postJson, type ViewProps } from "../ui";
 
@@ -29,22 +29,19 @@ export function RequestApp({ session, wsId, onClose, initial = "" }: { session: 
     }
   };
   return (
-    <Sheet
+    <Wizard
       title="Request app"
       onClose={onClose}
       footer={
-        <div className="flex min-w-0 flex-wrap justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button disabled={!name.trim() || busy} busy={busy} onClick={() => void send()}>
             Send request
           </Button>
-        </div>
+        </>
       }
     >
       <form
-        className="flex min-w-0 flex-col gap-4 p-5"
+        className="flex min-w-0 flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (name.trim()) void send();
@@ -58,7 +55,7 @@ export function RequestApp({ session, wsId, onClose, initial = "" }: { session: 
           <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={4} className={TEXTAREA} placeholder="Add new customers to a list" />
         </Field>
       </form>
-    </Sheet>
+    </Wizard>
   );
 }
 

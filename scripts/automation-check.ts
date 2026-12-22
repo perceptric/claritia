@@ -204,10 +204,9 @@ try {
   const dlg = hm.getByRole("dialog", { name: "What starts it?" });
   await dlg.waitFor();
   await hm.waitForTimeout(400);
-  await dlg.getByRole("button", { name: "What starts it?" }).click();
-  check((await hm.getByRole("option").count()) === 5 && (await dlg.getByRole("button", { name: "What starts it?" }).innerText()).includes("Send once"), "New workflow asks what starts it in a dropdown, Send once first");
+  check((await dlg.getByRole("radio").count()) === 5 && (await dlg.getByRole("radio", { checked: true }).innerText()).includes("Send once"), "New workflow asks what starts it, one card each, Send once first");
   if (shots) await hm.screenshot({ path: `${shots}/workflows-new.png` });
-  await hm.getByRole("option", { name: "Form is filled" }).click();
+  await dlg.getByRole("radio", { name: "Form is filled" }).click();
   await dlg.getByRole("button", { name: "Continue" }).click();
   await hm.waitForTimeout(300);
   const made = await hm.evaluate(() => (window as unknown as { calls: { fn: string; body: { p_draft?: { trigger?: { kind?: string } } } }[] }).calls.filter((c) => c.fn === "workflow_save").map((c) => c.body.p_draft?.trigger?.kind));

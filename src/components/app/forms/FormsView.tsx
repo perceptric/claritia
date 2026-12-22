@@ -12,14 +12,15 @@ import { applyOp, type Op } from "@/lib/forms/ops";
 import { checkForm, emptyForm, type Form } from "@/lib/forms/schema";
 import type { CustomField } from "@/lib/records/fields";
 import { askConfirm, tell } from "../Dialogs";
-import { Button, cache, ErrorNote, errorText, IconButton, invalidate, Loading, must, postJson, setLeaveGuard, Spinner, useQuery, type ViewProps } from "../ui";
+import { Button, cache, ErrorNote, errorText, IconButton, invalidate, Loading, must, postJson, setLeaveGuard, useQuery, type ViewProps } from "../ui";
 import { useLiveBody } from "../shared";
+import { Wizard } from "../Wizard";
 import { FormHome } from "./FormHome";
 import { confirmPause } from "./pause";
 import { publishChecks } from "./formModel";
 import { Ic } from "./ic";
 import { Menu } from "./Menu";
-import { BTN, Dialog, EYEBROW, GHOST, GHOST_SM, useNote } from "./parts";
+import { GHOST_SM, useNote } from "./parts";
 import { Setup, type SetupSub } from "./Setup";
 import { Share } from "./Share";
 import { ShareDialog } from "./ShareDialog";
@@ -621,9 +622,25 @@ function PublishDialog({ checks, live, onClose, onPublish, onGo, error }: { chec
   const bad = checks.filter((c) => c.lvl !== "ok");
   const blocks = checks.some((c) => c.blocks);
   return (
-    <Dialog label={live ? "Publish changes" : "Go live"} onClose={onClose}>
-      <span className={EYEBROW}>{live ? "Publish changes" : "Go live"}</span>
-      <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">{bad.length ? `${bad.length} ${bad.length === 1 ? "thing" : "things"} to look at` : "Ready to go live"}</h2>
+    <Wizard
+      name={live ? "Publish changes" : "Go live"}
+      title={bad.length ? `${bad.length} ${bad.length === 1 ? "thing" : "things"} to look at` : "Ready to go live"}
+      label={live ? "Publish changes" : "Go live"}
+      onClose={onClose}
+      footer={
+        <Button
+          disabled={blocks}
+          busy={busy}
+          onClick={async () => {
+            setBusy(true);
+            await onPublish();
+            setBusy(false);
+          }}
+        >
+          {bad.length && !blocks ? "Publish anyway" : live ? "Publish changes" : "Go live"}
+        </Button>
+      }
+    >
       <div className="flex flex-col gap-[8px]">
         {checks.map((c, i) => (
           <div key={`${c.t}${i}`} className="flex items-start gap-[10px] rounded-lg shadow-rest px-[12px] py-[10px]">
@@ -642,27 +659,8 @@ function PublishDialog({ checks, live, onClose, onPublish, onGo, error }: { chec
           </div>
         ))}
       </div>
-      <ErrorNote message={error} />
-      <div className="mt-[4px] flex justify-end gap-[8px]">
-        <button type="button" className={GHOST} onClick={onClose}>
-          <Ic n="x" />
-          Cancel
-        </button>
-        <button
-          type="button"
-          className={BTN}
-          disabled={blocks || busy}
-          onClick={async () => {
-            setBusy(true);
-            await onPublish();
-            setBusy(false);
-          }}
-        >
-          {busy ? <Spinner size={12} /> : null}
-          {bad.length && !blocks ? "Publish anyway" : live ? "Publish changes" : "Go live"}
-        </button>
-      </div>
-    </Dialog>
+      <ErrorNote message={error} className="mt-3" />
+    </Wizard>
   );
 }
 

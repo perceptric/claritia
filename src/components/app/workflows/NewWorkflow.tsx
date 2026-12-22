@@ -7,12 +7,11 @@
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { emptyBody, type Trigger } from "@/lib/workflows/types";
-import { Code, Cursor, FormIcon, ListIcon, Send } from "../../Icons";
+import { ArrowRight, Code, Cursor, FormIcon, ListIcon, Send } from "../../Icons";
 import { AiMark } from "../Ai";
 import { blankDoc } from "../emails/Campaigns";
-import { Modal } from "../people";
-import { Select } from "../Select";
 import { Button, ErrorNote, errorText, invalidate, must } from "../ui";
+import { Choice, Wizard } from "../Wizard";
 
 export type StartKey = "send" | "form" | "list" | "clicked" | "event";
 
@@ -79,40 +78,32 @@ export function NewWorkflowDialog({
     }
   };
   return (
-    <Modal
+    <Wizard
+      name="New workflow"
       title="What starts it?"
       onClose={onClose}
-      wide
       footer={
         <>
+          <Button onClick={() => void go()} busy={busy} icon={<ArrowRight size={14} />}>
+            Continue
+          </Button>
           {onDescribe ? (
-            <Button variant="ghost" onClick={onDescribe}>
-              <AiMark size={13} /> Describe it to Tia
+            <Button variant="ghost" onClick={onDescribe} icon={<AiMark size={13} />}>
+              Describe it to Tia
             </Button>
           ) : null}
           <Button variant="ghost" onClick={onTemplates}>
             Templates
           </Button>
-          <span className="flex-1" />
-          <Button variant="plain" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={() => void go()} busy={busy}>
-            Continue
-          </Button>
         </>
       }
     >
-      <div className="pb-2">
-        <Select<StartKey>
-          ariaLabel="What starts it?"
-          className="w-full h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input"
-          value={pick}
-          options={STARTS.map((s) => ({ value: s.key, label: s.label, icon: <s.icon size={14} /> }))}
-          onChange={setPick}
-        />
+      <div role="radiogroup" aria-label="What starts it?" className="flex flex-col gap-2.5">
+        {STARTS.map((s) => (
+          <Choice key={s.key} on={pick === s.key} onPick={() => setPick(s.key)} icon={<s.icon size={18} />} title={s.label} />
+        ))}
       </div>
-      {error ? <ErrorNote message={error} onClose={() => setError("")} className="mt-2" /> : null}
-    </Modal>
+      <ErrorNote message={error} onClose={() => setError("")} className="mt-3" />
+    </Wizard>
   );
 }

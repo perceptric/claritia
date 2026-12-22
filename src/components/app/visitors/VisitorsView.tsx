@@ -82,6 +82,7 @@ import * as installApi from "./installApi";
 import { CopyButton } from "../CopyButton";
 import { Drawing } from "../Drawing";
 import { Sheet } from "../Sheet";
+import { Choice, Progress, WizardScreen } from "../Wizard";
 import { ListBar, PickedBar, SearchBox } from "../emails/ListBar";
 import { PageLookProvider } from "../Hue";
 import { Select } from "../Select";
@@ -1381,56 +1382,6 @@ function Setup({
   );
 }
 
-/** The bar across the top: how far through set-up. */
-function Progress({ value }: { value: number }) {
-  return (
-    <div
-      role="progressbar"
-      aria-label="Set-up progress"
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.round(value * 100)}
-      className="mt-3 h-1 w-full overflow-hidden rounded-full bg-chip"
-    >
-      <div
-        className="h-full rounded-full bg-ink transition-[width] duration-[var(--duration-calm)] ease-out motion-reduce:transition-none"
-        style={{ width: `${Math.round(value * 100)}%` }}
-      />
-    </div>
-  );
-}
-
-/** One step: one question in large type, one line under it, what to answer, then the next step bottom left. */
-function WizardScreen({
-  art,
-  title,
-  sub,
-  foot,
-  children,
-}: {
-  art?: React.ReactNode;
-  title: string;
-  sub?: React.ReactNode;
-  foot?: React.ReactNode;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-col">
-      {art ? <div className="mb-5">{art}</div> : null}
-      <h2 className="text-[26px] leading-8 font-semibold tracking-[-0.025em] text-ink">
-        {title}
-      </h2>
-      {sub ? (
-        <div className="mt-2 text-[14px] leading-6 text-muted">{sub}</div>
-      ) : null}
-      {children ? <div className="mt-7">{children}</div> : null}
-      {foot ? (
-        <div className="mt-8 flex flex-wrap items-center gap-2">{foot}</div>
-      ) : null}
-    </div>
-  );
-}
-
 function WizardIcon({ children }: { children: React.ReactNode }) {
   return (
     <span className="flex size-14 items-center justify-center rounded-2xl bg-card text-ink shadow-rest">
@@ -1444,58 +1395,6 @@ function BuilderLogo({ p, size }: { p: Platform; size: number }) {
     <NetworkLogo id={PLATFORMS[p].logo} size={size} />
   ) : (
     <Code size={Math.round(size * 0.8)} />
-  );
-}
-
-/** A choice card: picked has the black ring, like a picked tab. */
-function Choice({
-  on,
-  disabled = false,
-  onPick,
-  icon,
-  title,
-  tag,
-  sub,
-  end,
-}: {
-  on: boolean;
-  disabled?: boolean;
-  onPick: () => void;
-  icon: React.ReactNode;
-  title: string;
-  tag?: string;
-  sub: string;
-  end?: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={on}
-      disabled={disabled}
-      onClick={onPick}
-      className={`flex min-h-16 w-full items-center gap-3.5 rounded-xl px-4 py-3.5 text-left transition-[box-shadow,background-color] duration-[var(--duration-quick)] disabled:cursor-not-allowed disabled:opacity-55 ${on ? "bg-paper shadow-focus" : "bg-card shadow-rest hover:shadow-hover"}`}
-    >
-      <span
-        className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-card text-ink shadow-chip" : "bg-chip text-body"}`}
-      >
-        {icon}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-[13.5px] font-medium text-ink">{title}</span>
-          {tag ? <Badge>{tag}</Badge> : null}
-        </span>
-        <span className="text-[12.5px] text-muted">{sub}</span>
-      </span>
-      {end}
-      <span
-        className={`flex size-[18px] shrink-0 items-center justify-center rounded-full ${on ? "bg-ink" : "shadow-outline"}`}
-        aria-hidden="true"
-      >
-        {on ? <span className="size-1.5 rounded-full bg-card" /> : null}
-      </span>
-    </button>
   );
 }
 

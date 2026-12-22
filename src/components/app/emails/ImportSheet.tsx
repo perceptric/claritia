@@ -17,7 +17,7 @@ import { Upload } from "../../Icons";
 import { tell } from "../Dialogs";
 import { toast } from "../Toaster";
 import { Select } from "../Select";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
 import { Button, Checkbox, ErrorNote, errorText, Field as Labeled, Input, must, postJson } from "../ui";
 
 type Result = { added: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
@@ -130,26 +130,22 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
   };
 
   return (
-    <Sheet
+    <Wizard
       title={`Import to ${list.name}`}
       onClose={onClose}
-      wide={!!file}
+      size={file ? "wide" : "md"}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="plain" onClick={() => (setMode(mode === "file" ? "paste" : "file"), setError(""))}>
-            {mode === "file" ? "Paste instead" : "Use a CSV file"}
-          </Button>
-          <span className="flex-1" />
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button onClick={() => void go()} busy={busy} disabled={!ready}>
             {sent ? (sent.done < sent.parts ? `Uploading ${n(sent.done + 1)} of ${n(sent.parts)}…` : "Starting…") : busy ? "Importing…" : file && mode === "file" && file.rows !== null ? `Import ${n(file.rows)}` : "Import"}
           </Button>
-        </div>
+          <Button variant="plain" onClick={() => (setMode(mode === "file" ? "paste" : "file"), setError(""))}>
+            {mode === "file" ? "Paste instead" : "Use a CSV file"}
+          </Button>
+        </>
       }
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-4">
         {mode === "paste" ? (
           <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={"ana@example.com, Ana, Diaz\nben@example.com, Ben"} aria-label="People, one a line" rows={12} className="w-full rounded-lg bg-card p-3 font-mono text-[12.5px] text-ink shadow-input outline-none" />
         ) : !file ? (
@@ -219,6 +215,6 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
         </Checkbox>
         <ErrorNote message={error || (mode === "file" && noEmail ? "Pick which column holds the email." : mode === "file" && tooMany ? `This file has ${n(file!.rows ?? 0)} rows. Import up to 5,000 at a time.` : "")} />
       </div>
-    </Sheet>
+    </Wizard>
   );
 }

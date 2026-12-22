@@ -10,7 +10,7 @@ import { Mail } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { NetworkLogo } from "../NetworkLogo";
 import { Select } from "../Select";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
 import { toast } from "../Toaster";
 import { Badge, Button, ErrorNote, errorText, Field, Input, type ViewProps } from "../ui";
 import { appOrigin, type PageRow } from "./data";
@@ -58,7 +58,7 @@ type Props = Pick<ViewProps, "session" | "ws"> & {
 /** "Select your website platform": the six tiles, the picked one ringed in black. */
 function PlatformGrid({ picked, connected, onPick, onOther }: { picked: Platform | null; connected: Builder[]; onPick: (p: Platform) => void; onOther: () => void }) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 p-5">
+    <div className="flex min-w-0 flex-col gap-3">
       <span id="platform-label" className="text-[13px] font-medium text-ink">
         Select your website platform
       </span>
@@ -82,7 +82,7 @@ function BuilderStep({ kind, site, shopifyApp, busy, error, fields }: { kind: Bu
   const wp = kind === "wordpress";
   if (site)
     return (
-      <div className="flex min-w-0 flex-col gap-4 p-5">
+      <div className="flex min-w-0 flex-col gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl px-4 py-3 shadow-rest">
           <NetworkLogo id={kind} name={BUILDER_NAME[kind]} size={ROW_LOGO} />
           <span className="flex min-w-0 flex-1 flex-col">
@@ -99,7 +99,7 @@ function BuilderStep({ kind, site, shopifyApp, busy, error, fields }: { kind: Bu
       </div>
     );
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-5">
+    <div className="flex min-w-0 flex-col gap-4">
       {!wp && shopifyApp ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-paper px-3 py-2.5">
           <NetworkLogo id="shopify" name="Shopify" size={ICON} />
@@ -132,9 +132,9 @@ type BuilderFields = { site: string; setSite: (v: string) => void; username: str
 /** Webflow, Framer, Wix or Squarespace: the embed code for a page, and where it goes. */
 function EmbedStep({ platform, pages, pageId, onPage, onDeveloper }: { platform: EmbedPlatform; pages: PageRow[]; pageId: string; onPage: (id: string) => void; onDeveloper: () => void }) {
   const page = pages.find((p) => p.id === pageId) ?? pages[0];
-  if (!page) return <p className="p-5 text-[13px] text-muted">No pages yet.</p>;
+  if (!page) return <p className="text-[13px] text-muted">No pages yet.</p>;
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-5">
+    <div className="flex min-w-0 flex-col gap-4">
       {pages.length > 1 ? (
         <Field label="Page">
           <Select<string> value={page.id} options={pages.map((p) => ({ value: p.id, label: p.name }))} onChange={onPage} ariaLabel="Page" className={SELECT} />
@@ -210,11 +210,7 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
     return <DeveloperSheet session={session} ws={ws} title={TITLE} ask={{ topic: "site", platform, ...(pageId ? { pageId } : {}) }} onBack={() => go(before)} onClose={onClose} />;
   }
 
-  const back = (
-    <Button variant="plain" onClick={() => go("pick")}>
-      Back
-    </Button>
-  );
+  const back = () => go("pick");
 
   if (step === "wordpress" || step === "shopify") {
     const kind = step;
@@ -225,22 +221,18 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
     const fields: BuilderFields = { site, setSite, username, setUsername, secret, setSecret, useApp: () => void connect({ kind: "shopify", useApp: true }, "app") };
     const footer = mine ? (
       <>
-        {back}
+        <Button onClick={onClose}>Done</Button>
         <Button variant="ghost" disabled={!!busy} busy={busy === "remove"} onClick={() => void remove(kind)}>
           Remove
         </Button>
-        <Button onClick={onClose}>Done</Button>
       </>
     ) : (
-      <>
-        {back}
-        <Button type="submit" form="connect-site" disabled={!ready || !!busy} busy={busy === "keys"}>
-          Connect {BUILDER_NAME[kind]}
-        </Button>
-      </>
+      <Button type="submit" form="connect-site" disabled={!ready || !!busy} busy={busy === "keys"}>
+        Connect {BUILDER_NAME[kind]}
+      </Button>
     );
     return (
-      <Sheet title={`Connect ${BUILDER_NAME[kind]}`} onClose={onClose} footer={footer}>
+      <Wizard name={TITLE} step={2} of={2} title={`Connect ${BUILDER_NAME[kind]}`} onBack={back} onClose={onClose} footer={footer}>
         <form
           id="connect-site"
           className="min-w-0"
@@ -251,35 +243,38 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
         >
           <BuilderStep kind={kind} site={mine} shopifyApp={shopifyApp} busy={busy === "remove" ? "" : busy} error={error} fields={fields} />
         </form>
-      </Sheet>
+      </Wizard>
     );
   }
 
   if (step !== "pick")
     return (
-      <Sheet
+      <Wizard
+        name={TITLE}
+        step={2}
+        of={2}
         title={`Add to ${nameOf(step)}`}
+        onBack={back}
         onClose={onClose}
         footer={
-          <>
-            {back}
-            <Button onClick={onClose}>Done</Button>
-          </>
+          <Button onClick={onClose}>Done</Button>
         }
       >
         <EmbedStep platform={step} pages={pages} pageId={pageId} onPage={setPageId} onDeveloper={toDeveloper} />
-      </Sheet>
+      </Wizard>
     );
 
   return (
-    <Sheet
-      title={TITLE}
+    <Wizard
+      name={TITLE}
+      label={TITLE}
+      step={1}
+      of={2}
+      size="wide"
+      title="Where's your site?"
       onClose={onClose}
       footer={
         <>
-          <Button variant="plain" onClick={onClose}>
-            Cancel
-          </Button>
           <Button disabled={!picked} onClick={() => picked && go(picked)}>
             {picked ? `Continue with ${nameOf(picked)}` : "Continue"}
           </Button>
@@ -295,6 +290,6 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
           toDeveloper();
         }}
       />
-    </Sheet>
+    </Wizard>
   );
 }

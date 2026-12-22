@@ -218,10 +218,12 @@ function transactionalPage(b: string, c: string): { page: "transactional"; id: s
   return isUuid(b) ? { page: "transactional", id: `transactional/${b}`, open: b } : { page: "transactional", id: "transactional" };
 }
 
-export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; tab?: CampaignTab; view?: AudienceView; logs?: true; send?: string } {
+export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; tab?: CampaignTab; view?: AudienceView; logs?: true; send?: string; adding?: true } {
   const [raw = "", b = "", c = ""] = id.split("/");
   if (raw === "audiences") return audiencesPage(b, c);
   if (raw === "transactional") return transactionalPage(b, c);
+  // Adding one is a setup (AddDomain.tsx): domains/new, then domains/new/<id> for its records.
+  if (raw === "domains" && b === "new") return isUuid(c) ? { page: "domains", id: `domains/new/${c}`, open: c, adding: true } : { page: "domains", id: "domains/new", adding: true };
   if (raw === "domains") return isUuid(b) ? { page: "domains", id: `domains/${b}`, open: b } : { page: "domains", id: "domains" };
   if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.

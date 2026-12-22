@@ -16,7 +16,7 @@ import { NetworkLogo } from "../NetworkLogo";
 import { askConfirm } from "../Dialogs";
 import { Popover } from "../FilterBar";
 import { Select } from "../Select";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
 import { StatCards, type StatCard } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, CardHead, Checkbox, ErrorNote, Field, Loading, must, Page, Panel, postJson, Segmented, Td, Th, errorText, getJson, timeAgo, useQuery, usePoll, type Tone, type ViewProps } from "../ui";
@@ -567,21 +567,18 @@ function PickSheet({ sb, d, source, onClose, onDone }: { sb: ViewProps["sb"]; d:
   const waiting = !all.length && isSyncing(y);
   const n = picked.size;
   return (
-    <Sheet
+    <Wizard
       title="Select ad accounts"
       onClose={onClose}
       footer={
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button busy={busy} disabled={!n} onClick={() => void save()}>
             {n === 1 ? "Connect 1 account" : `Connect ${count(n)} accounts`}
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="flex min-w-0 flex-col gap-4 p-5">
+      <div className="flex min-w-0 flex-col gap-4">
         <div className="flex min-w-0 items-center gap-2.5 rounded-[10px] px-3 py-2.5 shadow-rest">
           <NetworkLogo id={p.short} name={p.name} size={20} />
           <span className="min-w-0 text-[13px] break-words text-body">
@@ -612,7 +609,7 @@ function PickSheet({ sb, d, source, onClose, onDone }: { sb: ViewProps["sb"]; d:
           </ul>
         )}
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 
@@ -642,21 +639,18 @@ export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: Vie
     }
   };
   return (
-    <Sheet
+    <Wizard
       title={fixed ? "Send to an ad account" : "Link a list"}
       onClose={onClose}
       footer={
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button busy={busy} disabled={!list || !chosen || !!lack || (google && !terms)} onClick={() => void save()}>
             Link list
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="flex min-w-0 flex-col gap-4 p-5">
+      <div className="flex min-w-0 flex-col gap-4">
         <ErrorNote message={error || lack} />
         {fixed ? null : (
           <Field label="List">
@@ -677,6 +671,6 @@ export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: Vie
           </div>
         ) : null}
       </div>
-    </Sheet>
+    </Wizard>
   );
 }

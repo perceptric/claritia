@@ -49,7 +49,7 @@ import { DatePick } from "../DatePick";
 import { askConfirm } from "../Dialogs";
 import { DocEditor } from "../editor/DocEditor";
 import { NetworkLogo } from "../NetworkLogo";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
 import { toast } from "../Toaster";
 import { ToolIntro } from "../ToolIntro";
 import { shortName } from "../campaigns/Thread";
@@ -1416,14 +1416,11 @@ function PublishSheet({
     );
 
   return (
-    <Sheet
+    <Wizard
       title={post.published ? "Update post" : "Publish"}
       onClose={onClose}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="plain" icon={<X size={14} />} onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button
             icon={<Send size={14} />}
             busy={busy}
@@ -1434,10 +1431,10 @@ function PublishSheet({
               ? `${post.published?.cms === site.kind ? "Update" : "Publish"} on ${CMS_NAME[site.kind]}`
               : "Publish"}
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="flex flex-col gap-7 px-6 py-5">
+      <div className="flex flex-col gap-7">
         <section className="flex flex-col gap-2">
           <h3 className="text-[12.5px] font-medium text-muted">Publish to</h3>
           {sites.length ? (
@@ -1551,7 +1548,7 @@ function PublishSheet({
           </ul>
         </section>
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 
@@ -1609,22 +1606,12 @@ function ConnectSheet({
     }
   };
   return (
-    <Sheet
+    <Wizard
       title={`Connect ${CMS_NAME[kind]}`}
-      head={
-        <span className="flex items-center gap-2.5">
-          <NetworkLogo id={kind} size={24} />
-          <span className="text-[15px] font-semibold text-ink">
-            Connect {CMS_NAME[kind]}
-          </span>
-        </span>
-      }
+      art={<NetworkLogo id={kind} size={40} />}
       onClose={onClose}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="plain" icon={<X size={14} />} onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button
             icon={<Check size={14} />}
             busy={busy}
@@ -1633,11 +1620,11 @@ function ConnectSheet({
           >
             Connect
           </Button>
-        </div>
+        </>
       }
     >
       <form
-        className="flex flex-col gap-4 px-6 py-5"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready && !busy) void go();
@@ -1691,6 +1678,6 @@ function ConnectSheet({
         ) : null}
         <button type="submit" hidden />
       </form>
-    </Sheet>
+    </Wizard>
   );
 }

@@ -186,7 +186,7 @@ export function AiPanel({
 /** Three takes side by side; one goes into the email. */
 function Variants({ variants, system, tokens, onPick, onClose }: { variants: AiOut[]; system: DesignSystem; tokens: Partial<Tokens>; onPick: (v: AiOut) => void; onClose: () => void }) {
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label="Three versions" className="anim-fade fixed inset-0 z-[95] flex flex-col bg-paper-deep">
+    <div data-full="" role="dialog" aria-modal="true" aria-label="Three versions" className="anim-fade fixed inset-0 z-[95] flex flex-col bg-paper-deep">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-card px-4">
         <AiMark size={14} />
         <span className="text-[13px] font-semibold tracking-[-0.01em] text-ink">Three versions</span>

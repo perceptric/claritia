@@ -4,11 +4,11 @@
 // Test switch. A new key shows once, with Copy; after that only its start shows.
 
 import { useState } from "react";
-import { Clock, Key, Lock, Plus } from "../../Icons";
+import { ArrowRight, Clock, Key, Lock, Plus } from "../../Icons";
 import { APP_URL } from "@/lib/site";
 import { SCOPE_GROUPS, type Scope } from "@/lib/apiScopes";
 import { askConfirm } from "../Dialogs";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
 import { Select } from "../Select";
 import { Badge, Button, CardHead, Checkbox, ErrorNote, errorText, Field, Input, Loading, must, Panel, postJson, Segmented, timeAgo, Toggle, useQuery, type Query, type ViewProps } from "../ui";
 import { CopyButton } from "../CopyButton";
@@ -45,6 +45,10 @@ function NewKey({ onClose, onMade, session, ws }: { onClose: () => void; onMade:
   const [test, setTest] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [step, setStep] = useState<1 | 2>(1);
+  const next = () => {
+    if (name.trim()) setStep(2);
+  };
   const flip = (s: Scope, on: boolean) => setScopes((l) => (on ? [...l, s] : l.filter((x) => x !== s)));
   const make = async () => {
     setError("");
@@ -60,30 +64,39 @@ function NewKey({ onClose, onMade, session, ws }: { onClose: () => void; onMade:
     }
   };
   return (
-    <Sheet
-      title="New API key"
+    <Wizard
+      name="New API key"
+      label="New API key"
+      step={step}
+      of={2}
+      title={step === 1 ? "What's the key for?" : "What can it do?"}
+      about={step === 2 ? name.trim() : undefined}
+      onBack={step === 2 ? () => (setError(""), setStep(1)) : undefined}
       onClose={onClose}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="plain" onClick={onClose}>
-            Cancel
+        step === 1 ? (
+          <Button disabled={!name.trim()} onClick={next} icon={<ArrowRight size={14} />}>
+            Continue
           </Button>
-          <Button busy={busy} onClick={make}>
-            <Key size={13} />
+        ) : (
+          <Button busy={busy} onClick={make} icon={<Key size={14} />}>
             Create key
           </Button>
-        </div>
+        )
       }
     >
-      <div className="flex flex-col gap-5 p-5">
+      {step === 1 ? (
+        <div className="flex flex-col gap-5">
         <Field label="Name">
-          <Input autoFocus value={name} maxLength={60} placeholder="Checkout server" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && make()} />
+          <Input autoFocus value={name} maxLength={60} placeholder="Checkout server" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && next()} />
         </Field>
         <Field label="Expires">
           <Select value={expires} options={EXPIRY} onChange={setExpires} ariaLabel="Expires" />
         </Field>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
-          <span className="text-[12.5px] font-medium text-body">Access</span>
           <Segmented
             value={access}
             onChange={setAccess}
@@ -112,9 +125,10 @@ function NewKey({ onClose, onMade, session, ws }: { onClose: () => void; onMade:
           <span className="text-[13px] text-ink">Test key</span>
           <Toggle on={test} onChange={setTest} label="Test key" />
         </div>
-        <ErrorNote message={error} />
-      </div>
-    </Sheet>
+        </div>
+      )}
+      <ErrorNote message={error} className="mt-4" />
+    </Wizard>
   );
 }
 

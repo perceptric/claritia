@@ -17,9 +17,9 @@ import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
 import { MoreMenu } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
-import { Badge, Button, Checkbox, Empty, ErrorNote, Loading, Page, postJson, Tabs, Td, Th, Toggle, useQuery, type Tone, type ViewProps } from "../ui";
-import { Modal } from "../people";
+import { Badge, Button, Checkbox, Empty, ErrorNote, Loading, Page, postJson, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { useToast } from "../useToast";
+import { Wizard } from "../Wizard";
 import { CAMPAIGN_LABEL, CAMPAIGN_TONE } from "../emails/Campaigns";
 import { dayWords, ListBar, PickedBar, SearchBox } from "../emails/ListBar";
 import { loadWorkflow } from "./data";
@@ -217,9 +217,9 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         />
       ) : null}
       {dialog === "describe" && describe ? (
-        <Modal title="Describe a workflow" onClose={() => setDialog(null)} wide>
+        <Wizard name="New workflow" title="Describe a workflow" onBack={() => setDialog("new")} onClose={() => setDialog(null)}>
           {describe(() => setDialog(null))}
-        </Modal>
+        </Wizard>
       ) : null}
       {moving ? <MoveDialog folders={folders} onClose={() => setMoving(null)} onMove={(to) => (setMoving(null), void act(() => Promise.all(moving.map((it) => rpcFor.move(it, to)))))} /> : null}
     </>
@@ -443,16 +443,16 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
 function MoveDialog({ folders, onClose, onMove }: { folders: FolderRow[]; onClose: () => void; onMove: (to: string | null) => void }) {
   const choices = [...folders.map((f) => ({ id: f.id as string | null, name: f.name })), { id: null, name: "No folder" }];
   return (
-    <Modal title="Move to folder" onClose={onClose}>
-      <div className="flex flex-col gap-1 pb-4">
+    <Wizard title="Move to folder" onClose={onClose}>
+      <div className="flex flex-col gap-2">
         {choices.map((c) => (
-          <button key={c.id ?? NONE} type="button" data-move={c.id ?? NONE} onClick={() => onMove(c.id)} className="press flex min-h-9 items-center gap-2 rounded-sm px-3 text-left text-[13px] text-ink hover:bg-hover focus-visible:shadow-focus">
+          <button key={c.id ?? NONE} type="button" data-move={c.id ?? NONE} onClick={() => onMove(c.id)} className="press flex min-h-12 items-center gap-3 rounded-xl bg-card px-4 text-left text-[13.5px] font-medium text-ink shadow-rest hover:shadow-hover focus-visible:shadow-focus">
             <Folder size={14} className="shrink-0 text-faint" />
             <span className="min-w-0 break-words">{c.name}</span>
           </button>
         ))}
       </div>
-    </Modal>
+    </Wizard>
   );
 }
 

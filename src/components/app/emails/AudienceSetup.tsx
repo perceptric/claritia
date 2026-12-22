@@ -13,7 +13,7 @@ import { EXPORT_NOW_MAX, exportCsv, type ExportField, type ExportRow } from "@/l
 import { Pencil, Plus, Trash, X } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
 import { toast } from "../Toaster";
 import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Segmented, Td, Th, useQuery } from "../ui";
 
@@ -182,21 +182,18 @@ function NewField({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => void
     }
   };
   return (
-    <Sheet
+    <Wizard
       title="New field"
       onClose={onClose}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button onClick={() => void add()} busy={busy} disabled={!label.trim()}>
             Add field
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-4">
         <label className="flex min-w-0 flex-col gap-1.5">
           <span className="text-[12px] font-medium text-muted">Name</span>
           <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Plan" maxLength={60} autoFocus />
@@ -213,7 +210,7 @@ function NewField({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => void
         ) : null}
         <ErrorNote message={error} />
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 
@@ -344,23 +341,20 @@ export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws:
   };
   const problem = "error" in checked ? checked.error : "";
   return (
-    <Sheet
+    <Wizard
       title={start.id ? "Edit segment" : "New segment"}
       onClose={onClose}
-      wide
+      size="wide"
       footer={
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 flex-1 text-[13px] text-ink tabular-nums">{preview.data ? people(preview.data.count) : problem}</span>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button onClick={() => void save()} busy={busy} disabled={!name.trim() || !!problem}>
             Save
           </Button>
-        </div>
+          <span className="min-w-0 pl-1 text-[13px] break-words text-ink tabular-nums">{preview.data ? people(preview.data.count) : problem}</span>
+        </>
       }
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-4">
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Segment name" aria-label="Segment name" />
         {rule.groups.map((g, gi) => (
           <section key={gi} className="flex min-w-0 flex-col gap-2.5 rounded-xl bg-card p-4 shadow-rest">
@@ -400,7 +394,7 @@ export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws:
           </ul>
         ) : null}
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 

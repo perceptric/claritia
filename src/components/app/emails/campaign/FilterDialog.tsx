@@ -8,13 +8,13 @@
 // once. Use this filter saves the rule on the draft; no conditions means everyone.
 
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { cleanRule } from "@/lib/emails/campaignRule";
 import { CAMPAIGN_KINDS, checkRule, emptyRule, MAX_CONDS, MAX_GROUPS, newCond, type Cond, type CondKind, type Group, type Rule } from "@/lib/emails/segmentSql";
 import { ArrowRight, Branch, CalendarIcon, Code, FormIcon, Funnel, Globe, Hash, ListIcon, Mail, Plus, Send, Signpost, Star, User, X } from "../../../Icons";
 import { AiMark, AiTag } from "../../Ai";
 import { isoDay } from "../../DatePick";
 import { Select } from "../../Select";
+import { Wizard } from "../../Wizard";
 import { Button, ErrorNote, errorText, IconButton, must, postJson, Segmented, useDebounced, useQuery } from "../../ui";
 import { CondParts, useChoices } from "../AudienceSetup";
 import type { CampaignProps, Preview } from "./types";
@@ -157,22 +157,49 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
   );
   const people = count.data ? count.data.ready : null;
 
-  const node = (
-    <>
-      <div className="anim-fade fixed inset-0 z-[87] bg-scrim" onClick={onClose} aria-hidden="true" />
-      <div role="dialog" aria-modal="true" aria-label="Recipients" className="anim-rise-sm fixed inset-x-2 top-1/2 z-[88] mx-auto flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[1000px] -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-card shadow-float">
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row">
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5 p-5">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <h2 className="text-[15px] font-semibold text-ink">Recipients</h2>
-              {byTia ? <AiTag /> : null}
-              <span className="flex-1" />
-              {people === null ? null : (
-                <span className="text-[13px] text-muted tabular-nums" aria-live="polite">
-                  <b className="font-semibold text-ink">{n(people)}</b> {people === 1 ? "person" : "people"}
-                </span>
-              )}
-            </div>
+  return (
+    <Wizard
+      title="Who gets it?"
+      label="Recipients"
+      size="full"
+      onClose={onClose}
+      sub={
+        <span className="flex min-w-0 flex-wrap items-center gap-2">
+          {byTia ? <AiTag /> : null}
+          {people === null ? null : (
+            <span className="tabular-nums" aria-live="polite">
+              <b className="font-semibold text-ink">{n(people)}</b> {people === 1 ? "person" : "people"}
+            </span>
+          )}
+        </span>
+      }
+      footer={
+        <>
+          <Button onClick={use} disabled={!!problem}>
+            Use this filter
+          </Button>
+          <span className="min-w-0 pl-1 text-[13px] break-words text-muted">{problem || count.error}</span>
+        </>
+      }
+    >
+        <div className="flex min-w-0 flex-col gap-8 md:flex-row">
+          <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void askTia();
+              }}
+              className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-2.5 shadow-rest"
+            >
+              <div className="flex min-w-0 items-center gap-2 pl-1.5">
+                <AiMark working={asking} />
+                <input value={ask} onChange={(e) => setAsk(e.target.value)} maxLength={TEXT_MAX} placeholder="Describe who gets it" aria-label="Describe who gets it" className="h-8 min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
+                <IconButton type="submit" label="Write the filter" disabled={!ask.trim() || asking}>
+                  <ArrowRight size={15} />
+                </IconButton>
+              </div>
+              <ErrorNote message={askError} />
+            </form>
             {keep.map((x, i) => (
               <div key={x.gi} className="flex min-w-0 flex-col gap-2.5">
                 {i ? <Divider word="or" /> : null}
@@ -195,31 +222,9 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
                 {leave.map(groupBox)}
               </div>
             ) : null}
-            <span className="min-h-2 flex-1" />
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void askTia();
-              }}
-              className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-2.5 shadow-rest"
-            >
-              <div className="flex min-w-0 items-center gap-2 pl-1.5">
-                <AiMark working={asking} />
-                <input value={ask} onChange={(e) => setAsk(e.target.value)} maxLength={TEXT_MAX} placeholder="Describe who gets it" aria-label="Describe who gets it" className="h-8 min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
-                <IconButton type="submit" label="Write the filter" disabled={!ask.trim() || asking}>
-                  <ArrowRight size={15} />
-                </IconButton>
-              </div>
-              <ErrorNote message={askError} />
-            </form>
           </div>
-          <aside aria-label="Add a condition" className="flex shrink-0 flex-col border-t border-line p-5 md:w-[320px] md:border-t-0 md:border-l">
-            <div className="flex items-center gap-2">
-              <h2 className="min-w-0 flex-1 text-[13px] font-semibold text-ink">Add a condition</h2>
-              <IconButton label="Close" onClick={onClose} className="-mr-2">
-                <X size={15} />
-              </IconButton>
-            </div>
+          <aside aria-label="Add a condition" className="flex shrink-0 flex-col md:w-[320px]">
+            <h3 className="text-[13px] font-semibold text-ink">Add a condition</h3>
             {CAMPAIGN_KINDS.map((grp) => (
               <div key={grp.group} className="flex flex-col">
                 <span className="mt-3.5 mb-1.5 text-[12px] font-medium text-muted">{grp.group}</span>
@@ -241,19 +246,8 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
             ))}
           </aside>
         </div>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3.5">
-          <span className="min-w-0 flex-1 text-[13px] break-words text-muted">{problem || count.error}</span>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={use} disabled={!!problem}>
-            Use this filter
-          </Button>
-        </div>
-      </div>
-    </>
+    </Wizard>
   );
-  return typeof document === "undefined" ? node : createPortal(node, document.body);
 }
 
 function Divider({ word }: { word: string }) {

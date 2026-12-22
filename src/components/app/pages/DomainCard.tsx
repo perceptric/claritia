@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import { Check, ExternalLink, Mail } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { NetworkLogo } from "../NetworkLogo";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
 import { Badge, Button, ErrorNote, errorText, Field, Input, invalidate, type Role, type ViewProps } from "../ui";
 import { DeveloperSheet } from "./DeveloperSheet";
 import { DnsRecord, ICON } from "./SiteParts";
@@ -29,7 +29,7 @@ const lastErrorWords = (e: string) => (e.startsWith("Certificate:") ? "The secur
 type Domain = NonNullable<LinkDomainState["domain"]>;
 
 /** Who `host` is registered with, once typing stops; null while looking or when it can't be told. */
-function useRegistrar(session: ViewProps["session"], ws: string, host: string): Registrar | null {
+export function useRegistrar(session: ViewProps["session"], ws: string, host: string): Registrar | null {
   const [found, setFound] = useState<{ host: string; registrar: Registrar | null } | null>(null);
   useEffect(() => {
     if (!host) return;
@@ -48,7 +48,7 @@ function useRegistrar(session: ViewProps["session"], ws: string, host: string): 
 }
 
 /** "Registered with GoDaddy", with its logo, on a gray row. */
-function RegistrarRow({ registrar }: { registrar: Registrar }) {
+export function RegistrarRow({ registrar }: { registrar: Registrar }) {
   return (
     <div className="flex min-w-0 items-center gap-2.5 rounded-lg bg-paper px-3 py-2.5">
       <NetworkLogo id={registrar.key} name={registrar.name} size={LOGO} />
@@ -145,32 +145,27 @@ export function DomainSheet({ session, ws, role, state, onState, onClose }: Prop
   const active = d?.status === "active";
   const footer = d ? (
     <>
+      {active ? <Button onClick={onClose}>Done</Button> : null}
+      <Button variant={active ? "ghost" : "primary"} disabled={!!busy} busy={busy === "check"} onClick={() => void act("check")}>
+        Check now
+      </Button>
       {owner ? (
         <Button variant="plain" disabled={!!busy} busy={busy === "remove"} onClick={() => void remove(d.hostname)}>
           Remove
         </Button>
       ) : null}
-      <Button variant={active ? "ghost" : "primary"} disabled={!!busy} busy={busy === "check"} onClick={() => void act("check")}>
-        Check now
-      </Button>
-      {active ? <Button onClick={onClose}>Done</Button> : null}
     </>
   ) : (
-    <>
-      <Button variant="plain" onClick={onClose}>
-        Cancel
-      </Button>
-      <Button type="submit" form={FORM_ID} disabled={!host || !!blocked || !state} busy={busy === "add"}>
-        Connect domain
-      </Button>
-    </>
+    <Button type="submit" form={FORM_ID} disabled={!host || !!blocked || !state} busy={busy === "add"}>
+      Connect domain
+    </Button>
   );
 
   return (
-    <Sheet title={TITLE} onClose={onClose} footer={footer}>
+    <Wizard name={TITLE} step={active ? 3 : d ? 2 : 1} of={3} title={active ? `${d.hostname} is ready` : d ? `Waiting for ${d.hostname}` : "Which domain?"} label={TITLE} onClose={onClose} footer={footer}>
       <form
         id={FORM_ID}
-        className="flex min-w-0 flex-col gap-4 p-5"
+        className="flex min-w-0 flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (!d && host && !blocked) void act("add", host);
@@ -195,6 +190,6 @@ export function DomainSheet({ session, ws, role, state, onState, onClose }: Prop
         {d?.last_error && !active ? <p className="text-[12.5px] break-words text-muted">{lastErrorWords(d.last_error)}</p> : null}
         {error ? <ErrorNote message={error} onClose={() => setError("")} /> : null}
       </form>
-    </Sheet>
+    </Wizard>
   );
 }

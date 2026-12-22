@@ -10,7 +10,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { Columns, Search, Settings } from "../../Icons";
 import { Popover } from "../FilterBar";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
 import {
   Button,
   Checkbox,
@@ -376,21 +376,18 @@ export function PersonSheet({
     </label>
   );
   return (
-    <Sheet
+    <Wizard
       title={sheetTitle(person, list)}
       onClose={onClose}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button onClick={() => void go()} busy={busy}>
             {person ? "Save" : "Add person"}
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {row("first_name", "First name", { maxLength: NAME_MAX, autoFocus: true })}
           {row("last_name", "Last name", { maxLength: NAME_MAX })}
@@ -421,6 +418,6 @@ export function PersonSheet({
         )}
         <ErrorNote message={error} />
       </div>
-    </Sheet>
+    </Wizard>
   );
 }

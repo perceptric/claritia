@@ -1,28 +1,27 @@
 "use client";
 
-// Send a campaign (docs/email-studio-plan.md Part 5, and step 1 of the Brew comparison), from the Email Studio. Left:
-// the sender (one of the workspace's verified domains, the From name and address, the reply-to), the subject and
-// preview text with merge values, how it shows in an inbox, and when (now, a day and time, spread over some hours, or
-// each person at the hour they usually open, within a day: Intelligent Send, 159).
-// Right: who gets it (everyone or a list, and a topic they can leave), the count by the same rules every message
-// passes when it goes (email_audience_preview, 151), and the send check (Part 10). While the picked domain warms up
-// (155), a big campaign shows the days it takes. Send saves the draft, then runs /api/emails/send, which freezes the
-// audience and queues it in one step. An A/B test (176, AbTest.tsx) sits under the inbox preview; with it on, only Send
-// now and Schedule are offered.
+// Send a campaign (docs/email-studio-plan.md Part 5, and step 1 of the Brew comparison), from the Email Studio: a setup
+// in three steps. Who gets it: everyone or a list, and a topic they can leave, with the count by the same rules every
+// message passes when it goes (email_audience_preview, 151). The inbox: the sender (one of the workspace's verified
+// domains, the From name and address, the reply-to), the subject and preview text with merge values, and how it shows.
+// When: now, a day and time, spread over some hours, or each person at the hour they usually open, within a day
+// (Intelligent Send, 159), with an A/B test (176, AbTest.tsx; only Send now and Schedule go with it) and the send check
+// (Part 10). While the picked domain warms up (155), a big campaign shows the days it takes. Send saves the draft, then
+// runs /api/emails/send, which freezes the audience and queues it in one step.
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import type { EmailDoc } from "@/lib/design/email/doc";
 import { sendCheck } from "@/lib/emails/sendCheck";
 import { warmDays } from "@/lib/emails/warm";
 import { fillMerge } from "@/lib/workflows/merge";
-import { X } from "../../Icons";
+import { ArrowRight } from "../../Icons";
 import { DatePick, isoDay } from "../DatePick";
 import { useNow } from "../people";
 import { Select } from "../Select";
 import { AbTest, abBody, abProblem, abStart, type AbState } from "./AbTest";
-import { Button, ErrorNote, errorText, IconButton, must, postJson, useQuery } from "../ui";
+import { Button, ErrorNote, errorText, must, postJson, useQuery } from "../ui";
+import { Wizard } from "../Wizard";
 
 type List = { id: string; name: string; members: number };
 type Topic = { id: string; name: string };
@@ -86,6 +85,7 @@ export function SendPanel({
   const [ab, setAb] = useState<AbState>(abStart);
   // The sender starts from Settings › Sender; each field is this email's own once changed.
   const [picked, setPicked] = useState<{ domain?: string; local?: string; name?: string; reply?: string }>({});
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const who = whoPick ?? "everyone";
@@ -111,10 +111,9 @@ export function SendPanel({
   const past = !!sendAt && sendAt.getTime() < now + 60_000;
   const over = !!p && p.room !== null && p.ready > p.room;
   const warm = p && dom && dom.left_today !== null ? warmDays(p.ready, { since: dom.since, left_today: dom.left_today }, sendAt?.getTime() ?? now) : null;
-  const problem = !subject.trim()
-    ? "Add a subject first."
-    : (check.stops[0] ??
-      (s && !domains.length ? "Add a domain in Emails › Domains first." : !EMAIL.test(fromEmail) && s ? "Check the From address." : reply && !EMAIL.test(reply) ? "Check the reply-to address." : past ? "Pick a time in the future." : p ? abProblem(ab, p.ready) : ""));
+  // What step 2 can fix, then the rest.
+  const fromProblem = s && !domains.length ? "Add a domain in Emails › Domains first." : !EMAIL.test(fromEmail) && s ? "Check the From address." : reply && !EMAIL.test(reply) ? "Check the reply-to address." : !subject.trim() ? "Add a subject first." : "";
+  const problem = fromProblem || (check.stops[0] ?? (past ? "Pick a time in the future." : p ? abProblem(ab, p.ready) : ""));
 
   const insert = (ref: React.RefObject<HTMLInputElement | null>, value: string, set: (v: string) => void, tag: string) => {
     const el = ref.current;
@@ -188,18 +187,79 @@ export function SendPanel({
     </div>
   );
 
-  const node = (
-    <>
-      <div className="anim-fade fixed inset-0 z-[87] bg-scrim" onClick={onClose} aria-hidden="true" />
-      <div role="dialog" aria-modal="true" aria-label="Send" onKeyDown={(e) => e.key === "Escape" && onClose()} className="anim-rise-sm fixed inset-x-2 top-1/2 z-[88] mx-auto flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-[960px] -translate-y-1/2 flex-col overflow-hidden rounded-2xl bg-card shadow-float">
-        <div className="flex items-center gap-2 border-b border-line px-5 py-3.5">
-          <h2 className="min-w-0 flex-1 text-[15px] font-medium break-words text-ink">Send</h2>
-          <IconButton label="Close" onClick={onClose}>
-            <X size={15} />
-          </IconButton>
-        </div>
-        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-4 px-5 py-4">
+  const nobody = !!p && !p.ready;
+  const next = (
+    <Button disabled={step === 1 ? !p || nobody : !!fromProblem} onClick={() => setStep(step === 1 ? 2 : 3)} icon={<ArrowRight size={14} />}>
+      Continue
+    </Button>
+  );
+  return (
+    <Wizard
+      name="Send"
+      label="Send"
+      step={step}
+      of={3}
+      title={step === 1 ? "Who gets it?" : step === 2 ? "What do they see in the inbox?" : "When should it go?"}
+      about={step > 1 && p ? `${n(p.ready)} ${p.ready === 1 ? "person" : "people"}` : undefined}
+      onBack={step > 1 ? () => (setError(""), setStep(step === 3 ? 2 : 1)) : undefined}
+      onClose={onClose}
+      footer={
+        step < 3 ? (
+          next
+        ) : (
+          <Button onClick={() => void send()} busy={busy} disabled={!p || !p.ready || !!problem}>
+            {busy ? "Sending…" : when === "later" ? "Schedule" : when === "gradual" ? "Start Gradual Send" : when === "smart" ? "Start Intelligent Send" : "Send now"}
+          </Button>
+        )
+      }
+    >
+      <div className="flex min-w-0 flex-col gap-4">
+        {step === 1 ? (
+          <>
+            <label className="flex flex-col gap-1.5">
+              <Select<string>
+                ariaLabel="Who gets it"
+                value={who}
+                onChange={setWho}
+                options={[{ value: "everyone", label: "Everyone" }, ...(lists.data ?? []).map((l) => ({ value: l.id, label: l.name, hint: `${n(l.members)} ${l.members === 1 ? "person" : "people"}`, group: "Lists" }))]}
+                className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className={label}>Topic</span>
+              <Select<string>
+                ariaLabel="Topic"
+                value={topic}
+                onChange={setTopic}
+                options={[{ value: "", label: "No topic" }, ...(topics.data ?? []).map((t) => ({ value: t.id, label: t.name }))]}
+                className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+              />
+            </label>
+            <ErrorNote
+              message={lists.error || topics.error}
+              onRetry={() => {
+                lists.reload();
+                topics.reload();
+              }}
+            />
+            <div className="flex flex-col gap-1 rounded-[10px] bg-card px-4 py-3 shadow-rest">
+              {preview.error ? (
+                <ErrorNote message={preview.error} onRetry={preview.reload} />
+              ) : !p ? (
+                <span className="text-[13px] text-muted">Counting…</span>
+              ) : (
+                <>
+                  <span className="text-[18px] font-semibold text-ink tabular-nums">
+                    {n(p.ready)} {p.ready === 1 ? "person" : "people"}
+                  </span>
+                  {left.length ? <span className="text-[12.5px] break-words text-muted">Left out: {left.join(", ")}</span> : null}
+                  {over ? <span className="text-[12.5px] text-muted">{n(p.ready - (p.room ?? 0))} wait until next month</span> : null}
+                </>
+              )}
+            </div>
+          </>
+        ) : step === 2 ? (
+          <>
             <div className="flex flex-col gap-1.5">
               <span className={label}>Domain</span>
               {sender.error ? (
@@ -257,20 +317,11 @@ export function SendPanel({
                 <span className="break-words text-muted">{fillMerge(preheader, {})}</span>
               </span>
             </div>
-            <AbTest
-              sb={sb}
-              ws={ws}
-              emailId={emailId}
-              ab={ab}
-              onChange={(x) => {
-                setAb(x);
-                if (x.on && (when === "smart" || when === "gradual")) setWhen("now");
-              }}
-              ready={p?.ready ?? null}
-              startAt={sendAt?.getTime() ?? now}
-            />
+            <ErrorNote message={fromProblem} />
+          </>
+        ) : (
+          <>
             <div role="radiogroup" aria-label="When" className="flex flex-col gap-1">
-              <span className={`${label} mb-1`}>When</span>
               {option("now", "Send now", warm && warm.days > 1 && dom ? <span className="text-[12.5px] break-words text-muted">Goes out over {warm.days} days, until {dayWords(warm.last)}, while {dom.domain} warms up</span> : null)}
               {option(
                 "later",
@@ -307,50 +358,18 @@ export function SendPanel({
                 </span>,
               )}
             </div>
-          </div>
-          <div className="flex min-w-0 flex-col gap-4 border-t border-line bg-paper px-5 py-4 md:border-t-0 md:border-l">
-            <label className="flex flex-col gap-1.5">
-              <span className={label}>Who gets it</span>
-              <Select<string>
-                ariaLabel="Who gets it"
-                value={who}
-                onChange={setWho}
-                options={[{ value: "everyone", label: "Everyone" }, ...(lists.data ?? []).map((l) => ({ value: l.id, label: l.name, hint: `${n(l.members)} ${l.members === 1 ? "person" : "people"}`, group: "Lists" }))]}
-                className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
-              />
-            </label>
-            <label className="flex flex-col gap-1.5">
-              <span className={label}>Topic</span>
-              <Select<string>
-                ariaLabel="Topic"
-                value={topic}
-                onChange={setTopic}
-                options={[{ value: "", label: "No topic" }, ...(topics.data ?? []).map((t) => ({ value: t.id, label: t.name }))]}
-                className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
-              />
-            </label>
-            <ErrorNote
-              message={lists.error || topics.error}
-              onRetry={() => {
-                lists.reload();
-                topics.reload();
+            <AbTest
+              sb={sb}
+              ws={ws}
+              emailId={emailId}
+              ab={ab}
+              onChange={(x) => {
+                setAb(x);
+                if (x.on && (when === "smart" || when === "gradual")) setWhen("now");
               }}
+              ready={p?.ready ?? null}
+              startAt={sendAt?.getTime() ?? now}
             />
-            <div className="flex flex-col gap-1 rounded-[10px] bg-card px-4 py-3 shadow-rest">
-              {preview.error ? (
-                <ErrorNote message={preview.error} onRetry={preview.reload} />
-              ) : !p ? (
-                <span className="text-[13px] text-muted">Counting…</span>
-              ) : (
-                <>
-                  <span className="text-[18px] font-semibold text-ink tabular-nums">
-                    {n(p.ready)} {p.ready === 1 ? "person" : "people"}
-                  </span>
-                  {left.length ? <span className="text-[12.5px] break-words text-muted">Left out: {left.join(", ")}</span> : null}
-                  {over ? <span className="text-[12.5px] text-muted">{n(p.ready - (p.room ?? 0))} wait until next month</span> : null}
-                </>
-              )}
-            </div>
             {check.warns.length ? (
               <ul aria-label="To look at" className="flex flex-col gap-1.5">
                 {check.warns.map((w) => (
@@ -362,18 +381,9 @@ export function SendPanel({
               </ul>
             ) : null}
             <ErrorNote message={error || problem} />
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3.5">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={() => void send()} busy={busy} disabled={!p || !p.ready || !!problem}>
-            {busy ? "Sending…" : when === "later" ? "Schedule" : when === "gradual" ? "Start Gradual Send" : when === "smart" ? "Start Intelligent Send" : "Send now"}
-          </Button>
-        </div>
+          </>
+        )}
       </div>
-    </>
+    </Wizard>
   );
-  return typeof document === "undefined" ? node : createPortal(node, document.body);
 }
