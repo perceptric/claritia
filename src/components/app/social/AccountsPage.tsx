@@ -10,6 +10,8 @@ import { REASON_TEXT, returnOf, type Channel, type Network, type PickOption, typ
 import { Plus } from "../../Icons";
 import { NetworkLogo } from "../NetworkLogo";
 import { askConfirm } from "../Dialogs";
+import { Wizard } from "../Wizard";
+import { ConnectPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { Badge, Button, Checkbox, ErrorNote, errorText, getJson, Loading, Page, postJson, useQuery, type ViewProps } from "../ui";
 
@@ -61,7 +63,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
     }
   };
   const disconnect = async (c: Channel, name: string) => {
-    if (!(await askConfirm(`Disconnect ${c.name}?`, { body: `Posts planned for this ${name} account won't go out.`, ok: "Disconnect", danger: true }))) return;
+    if (!(await askConfirm(`Disconnect ${c.name}`, { body: `Posts planned for this ${name} account won't go out.`, ok: "Disconnect", danger: true }))) return;
     try {
       await postJson(session, "/api/social", { workspaceId: ws.id, action: "disconnect", channelId: c.id });
       q.reload();
@@ -79,7 +81,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
     const { channels, networks } = q.data;
     return (
       <>
-        {pick ? <PickCard pick={pick} name={nameOf(pick.network)} session={session} ws={ws.id} done={() => { setPick(null); q.reload(); }} fail={setError} /> : null}
+        {pick ? <PickAccounts pick={pick} name={nameOf(pick.network)} session={session} ws={ws.id} done={() => { setPick(null); q.reload(); }} /> : null}
         <section aria-label="Connected" className="flex min-w-0 flex-col gap-3">
           <h2 className="text-[15px] font-semibold text-ink">Connected</h2>
           {channels.length ? (
@@ -149,9 +151,10 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
 }
 
 /** The Pages or accounts a network shared: pick which ones Tia may post to. */
-function PickCard({ pick, name, session, ws, done, fail }: { pick: Pick; name: string; session: ViewProps["session"]; ws: string; done: () => void; fail: (m: string) => void }) {
+function PickAccounts({ pick, name, session, ws, done }: { pick: Pick; name: string; session: ViewProps["session"]; ws: string; done: () => void }) {
   const [on, setOn] = useState<Set<string>>(new Set(pick.options.length === 1 ? [pick.options[0]!.id] : []));
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const flip = (id: string, v: boolean) => {
     const next = new Set(on);
     if (v) next.add(id);
@@ -160,34 +163,40 @@ function PickCard({ pick, name, session, ws, done, fail }: { pick: Pick; name: s
   };
   const save = async () => {
     setBusy(true);
+    setError("");
     try {
       await postJson(session, "/api/social", { workspaceId: ws, action: "pick", token: pick.token, ids: [...on] });
       toast("Connected");
       done();
     } catch (e) {
-      fail(errorText(e));
+      setError(errorText(e));
       setBusy(false);
     }
   };
+  const picked = pick.options.filter((o) => on.has(o.id));
   return (
-    <section aria-label={`Pick ${name} accounts`} className="flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 shadow-rest">
-      <h2 className="text-[15px] font-semibold text-ink">Which {name} accounts?</h2>
-      <ul className="flex min-w-0 flex-col gap-1">
+    <Wizard
+      name="Connect accounts"
+      title={`Choose ${name} accounts`}
+      label={`Pick ${name} accounts`}
+      onClose={done}
+      stage={<ConnectPicture apps={(picked.length ? picked : [{ id: "none", name }]).map((o) => ({ key: o.id, logo: <NetworkLogo id={pick.network} name={name} size={48} />, name: o.name, line: picked.length ? name : undefined }))} />}
+      footer={
+        <Button busy={busy} disabled={!on.size} onClick={() => void save()}>
+          Connect {on.size || ""}
+        </Button>
+      }
+    >
+      <ul className="flex min-w-0 flex-col divide-y divide-line">
         {pick.options.map((o) => (
-          <li key={o.id} className="flex min-w-0 items-center gap-2.5 py-1">
-            <Checkbox on={on.has(o.id)} onChange={(v) => flip(o.id, v)} label={o.name} />
-            <span className="min-w-0 flex-1 text-[13.5px] break-words text-ink">{o.name}</span>
+          <li key={o.id} className="flex min-w-0 py-3 first:pt-0">
+            <Checkbox on={on.has(o.id)} onChange={(v) => flip(o.id, v)}>
+              <span className="text-[15px] break-words text-ink">{o.name}</span>
+            </Checkbox>
           </li>
         ))}
       </ul>
-      <div className="flex min-w-0 flex-wrap gap-2">
-        <Button size="sm" busy={busy} disabled={!on.size} onClick={() => void save()}>
-          Connect {on.size || ""}
-        </Button>
-        <Button size="sm" variant="plain" onClick={done}>
-          Cancel
-        </Button>
-      </div>
-    </section>
+      <ErrorNote message={error} className="mt-4" />
+    </Wizard>
   );
 }

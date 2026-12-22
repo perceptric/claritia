@@ -1,4 +1,4 @@
-// "Did you mean...?" on the sign-in screen (src/lib/emailTypos.ts). They prove common slips get the right fix and a
+// "Use ... instead" on the sign-in screen (src/lib/emailTypos.ts). They prove common slips get the right fix and a
 // real address is never "fixed": a company's own domain, a short domain, a provider typed right.
 import { test } from "node:test";
 import assert from "node:assert/strict";

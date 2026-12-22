@@ -161,11 +161,16 @@ test("Analytics is an Email page, and Newsletters and Email › Brand are gone (
 
 test("Transactional and Domains are Email pages (docs/transactional-build.md)", () => {
   const id = "11111111-1111-4111-8111-111111111111";
-  for (const own of ["transactional", "transactional/logs", `transactional/${id}`, `transactional/logs/${id}`, "domains", `domains/${id}`]) assert.deepEqual(resolveRoute("emails", own), { route: "emails", id: own }, own);
+  for (const own of ["transactional", "transactional/logs", `transactional/${id}`, `transactional/logs/${id}`, "domains", `domains/${id}`, "domains/new", `domains/new/${id}`]) assert.deepEqual(resolveRoute("emails", own), { route: "emails", id: own }, own);
   assert.equal(emailsPage(`transactional/${id}`).open, id);
   assert.equal(emailsPage("transactional/logs").logs, true);
   assert.equal(emailsPage(`transactional/logs/${id}`).send, id);
   assert.equal(emailsPage(`domains/${id}`).open, id);
+  // Adding one is a setup: the domain, then its records.
+  assert.equal(emailsPage("domains/new").adding, true);
+  assert.equal(emailsPage("domains/new").open, undefined);
+  assert.deepEqual([emailsPage(`domains/new/${id}`).adding, emailsPage(`domains/new/${id}`).open], [true, id]);
+  assert.equal(activeItem("emails", "domains/new")?.label, "Domains");
   assert.deepEqual(resolveRoute("emails", "transactional/nope"), { route: "emails", id: "transactional" });
   assert.deepEqual(resolveRoute("emails", "domains/nope"), { route: "emails", id: "domains" });
   assert.equal(activeItem("emails", `transactional/logs/${id}`)?.label, "Transactional");

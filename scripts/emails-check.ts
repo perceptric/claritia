@@ -107,7 +107,7 @@ try {
   await p.getByRole("dialog").getByLabel("Country").fill("1x");
   await p.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   check((await p.getByRole("dialog").getByRole("alert").innerText()).includes("two-letter"), "a country that isn't a code says so");
-  await p.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await p.getByRole("dialog").getByRole("button", { name: "Back" }).click();
   if (shots) await p.screenshot({ path: `${shots}/emails-audiences.png` });
 
   // Import panel: padding and its checkbox.

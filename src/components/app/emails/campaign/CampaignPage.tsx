@@ -172,7 +172,7 @@ function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: Ca
     if (ready.problem) return void toast({ text: ready.problem, tone: "error" });
     const people = preview.data?.ready ?? 0;
     const at = sendAtOf(setup, now);
-    const words = at ? `Schedule for ${n(people)} ${people === 1 ? "person" : "people"} on ${at.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}?` : `Send to ${n(people)} ${people === 1 ? "person" : "people"} now?`;
+    const words = at ? `Schedule for ${n(people)} ${people === 1 ? "person" : "people"} on ${at.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : `Send to ${n(people)} ${people === 1 ? "person" : "people"} now`;
     if (!(await askConfirm(words, { ok: at ? "Schedule" : "Send now" }))) return;
     setBusy("send");
     try {

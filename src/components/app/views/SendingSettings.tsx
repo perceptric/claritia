@@ -5,6 +5,7 @@
 // (../emails/domains/Domains.tsx).
 
 import { useState } from "react";
+import { FieldName } from "../fieldIcons";
 import { Plus, Trash } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
@@ -89,7 +90,7 @@ export function SendingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
                 className="ml-auto"
                 onClick={() =>
                   run(async () => {
-                    if (!(await askConfirm("Resume sending?", { ok: "Resume" }))) return;
+                    if (!(await askConfirm("Resume sending", { ok: "Resume" }))) return;
                     must(await sb.rpc("send_resume", { p_ws: ws.id }));
                   }, settings.reload)
                 }
@@ -226,7 +227,7 @@ function LinkTracking({ sb, ws, owner, saved, onSaved }: Pick<ViewProps, "sb" | 
               <Input value={medium} onChange={(e) => setMedium(e.target.value)} placeholder="email" maxLength={80} disabled={!owner} />
             </Field>
             <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
-              <span className="text-[12.5px] font-medium text-body">Which links</span>
+              <FieldName>Which links</FieldName>
               <div className="flex flex-wrap">{owner ? <Segmented value={scope} options={UTM_SCOPES} onChange={setScope} label="Which links" /> : <span className="text-[13px]">{UTM_SCOPES.find((o) => o.value === scope)?.label}</span>}</div>
             </div>
           </div>
@@ -309,7 +310,7 @@ function Topics({ sb, ws, owner, onError }: Pick<ViewProps, "sb" | "ws"> & { own
                     label={`Delete ${t.name}`}
                     title="Delete"
                     onClick={async () => {
-                      if (!(await askConfirm(`Delete ${t.name}?`, { ok: "Delete", danger: true }))) return;
+                      if (!(await askConfirm(`Delete ${t.name}`, { ok: "Delete", danger: true }))) return;
                       onError("");
                       try {
                         await list.mutate((l) => l.filter((x) => x.id !== t.id), async () => must(await sb.rpc("topic_delete", { p_id: t.id })));

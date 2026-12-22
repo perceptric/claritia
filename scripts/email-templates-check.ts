@@ -1,6 +1,6 @@
 // The email template gallery in a real browser (docs/email-templates-plan.md; scripts/email-templates/entry.tsx): the
 // three suggested in New workflow, the gallery's search and menus, the preview, Use template with Tia's words and
-// without them, an email step, the canvas's New email box, and phone widths.
+// without them, an email step, the canvas's New email page, and phone widths.
 //   node --conditions=react-server scripts/email-templates-check.ts
 // SHOTS=<dir> saves screenshots; PHOTOS=<dir> serves the template photos from a folder instead of the website.
 
@@ -83,13 +83,14 @@ const shot = async (p: P, name: string) => {
 };
 const callsOf = (p: P) => p.evaluate(() => (window as unknown as { calls: Call[] }).calls);
 const cards = (p: P) => p.getByRole("button", { name: /^Preview / });
-/** Nothing in the dialog is wider than it, and nothing is cut with "…". */
+/** Nothing on the page is wider than it, and nothing is cut with "…". */
 const fits = (p: P, sel: string) =>
   p.locator(sel).evaluate((d) => {
     const w = d.getBoundingClientRect();
     return [...d.querySelectorAll("button, input, textarea, h2, p, dd")].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > w.right + 1 || r.left < w.left - 1); }).map((e) => e.textContent || e.getAttribute("aria-label") || e.tagName);
   });
-const DIALOG = '[role="dialog"]';
+/** The setup page in use: the one under it is inert. */
+const DIALOG = '[role="dialog"]:not([inert])';
 const DESK = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
@@ -104,6 +105,18 @@ async function workflows() {
   await p.getByRole("button", { name: "See all" }).click();
   await p.getByText("112 templates", { exact: true }).waitFor();
   await shot(p, "gallery");
+  await p.keyboard.press("Escape");
+  await p.getByRole("button", { name: "Start blank" }).waitFor();
+  check(true, "Back from the gallery goes to New workflow");
+  await p.getByRole("button", { name: "See all" }).click();
+  const far = cards(p).nth(60);
+  await far.scrollIntoViewIfNeeded();
+  const at = (await far.boundingBox())!.y;
+  await far.click();
+  await p.getByRole("button", { name: "Use template" }).waitFor();
+  await p.getByRole("button", { name: "Back" }).last().click();
+  await p.getByRole("button", { name: "Use template" }).waitFor({ state: "detached" });
+  check(Math.abs((await far.boundingBox())!.y - at) < 2, "the list keeps its place under a preview");
   await p.getByLabel("Search email templates").fill("open house");
   check((await cards(p).count()) < 12 && (await cards(p).count()) > 0, "the search narrows the cards");
   await p.getByLabel("Search email templates").fill("zzzz");
@@ -173,7 +186,7 @@ async function compose() {
   await shot(p, "compose");
   await cards(p).first().click();
   await p.getByRole("button", { name: "Use template" }).waitFor();
-  check(true, "the canvas's New email box opens the same preview");
+  check(true, "the canvas's New email page opens the same preview");
 }
 
 async function phone() {

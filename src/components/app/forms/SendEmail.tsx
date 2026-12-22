@@ -8,6 +8,7 @@ import { useRef, useState } from "react";
 import type { Form } from "@/lib/forms/schema";
 import { emailsIn, formFillers, SEND_STATUS, shareSends, suggestPeople, type Person, type SendStatus } from "@/lib/share/people";
 import { MAX_TO } from "@/lib/share/shareEmail";
+import { FieldName } from "../fieldIcons";
 import { askLines } from "../Dialogs";
 import { Badge, ErrorNote, errorText, postJson, Spinner, useQuery, type Tone, type ViewProps } from "../ui";
 import { toast } from "../Toaster";
@@ -108,7 +109,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
           icon: "text",
           label: "Paste a list",
           run: () =>
-            void askLines("Paste a list", { placeholder: "Any text with emails in it", ok: "Add" }).then((text) => {
+            void askLines("Paste a list", { picture: "people", placeholder: "Any text with emails in it", ok: "Add" }).then((text) => {
               if (text == null) return;
               const found = emailsIn(text);
               if (!found.length) return note.show("No emails in that text");
@@ -128,8 +129,8 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
       <div className={CARD}>
         <div className={CSTACK}>
           <div className="flex flex-wrap items-center justify-between gap-[8px]">
-            <label htmlFor="share-to" className="text-[12px] font-medium text-muted">
-              To
+            <label htmlFor="share-to">
+              <FieldName>To</FieldName>
             </label>
             <button ref={addBtn} type="button" className={GHOST_SM} onClick={openAdd} aria-haspopup="menu">
               <Ic n="plus" />
@@ -223,7 +224,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
           </div>
         </div>
         <div className={CROW}>
-          <span className="w-[64px] shrink-0 text-[12px] font-medium text-muted">From</span>
+          <FieldName className="w-[84px] shrink-0">From</FieldName>
           <Seg
             label="From"
             value={from}
@@ -236,15 +237,15 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
           {address ? <span className="min-w-0 text-[12.5px] text-muted wrap-anywhere">{address}</span> : null}
         </div>
         <div className={CROW}>
-          <label htmlFor="share-subject" className="w-[64px] shrink-0 text-[12px] font-medium text-muted">
-            Subject
-          </label>
+          <label htmlFor="share-subject" className="w-[84px] shrink-0">
+              <FieldName>Subject</FieldName>
+            </label>
           <input id="share-subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} placeholder={title} className={IN} />
         </div>
         <div className={CSTACK}>
-          <label htmlFor="share-note" className="text-[12px] font-medium text-muted">
-            Message
-          </label>
+          <label htmlFor="share-note">
+              <FieldName>Message</FieldName>
+            </label>
           <textarea id="share-note" value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={1000} className={`${IN} h-auto py-[8px]`} />
         </div>
         <div className={CROW}>

@@ -28,7 +28,7 @@ export function AudienceAds({ sb, ws, list, owner, navigate }: { sb: ViewProps["
   if (!d) return data.error ? <ErrorNote message={data.error} onRetry={data.reload} className="m-4" /> : <Loading />;
 
   const unlink = async (a: Audience) => {
-    const ok = await askConfirm("Stop sending this list?", { body: `The audience stays in ${PLATFORM[a.platform].name}.`, ok: "Unlink", danger: true });
+    const ok = await askConfirm("Stop sending this list", { body: `The audience stays in ${PLATFORM[a.platform].name}.`, ok: "Unlink", danger: true });
     if (!ok) return;
     setError("");
     try {

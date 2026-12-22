@@ -20,6 +20,7 @@ import { entryOf, type Entry } from "@/lib/sources/catalog";
 import { CATS, catOf, type Cat } from "@/lib/sources/appGroups";
 import { AppGroup, AppListPick, AppTile, CategoryRail, ConnectedList, PlanTag, SiteGuide, type ConnectedRow } from "./AppPieces";
 import { SalesforceSync } from "./SalesforceSync";
+import { ConnectApp, PasteAddress } from "../ConnectApp";
 export { CATS };
 import { detailsOf, PAGE_TOOLS } from "@/lib/sources/details";
 import { AUTOMATION_APPS } from "@/lib/oauth/apps";
@@ -28,7 +29,7 @@ import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
 import { Badge, Button, Empty, ErrorNote, errorText, Field, getJson, Input, must, postJson, timeAgo, useLoad, type ViewProps } from "../ui";
 import { Select } from "../Select";
-import { Search } from "../../Icons";
+import { ExternalLink, Search } from "../../Icons";
 import { StripeButtons, StripeCard, StripeStatus, useStripe } from "./Stripe";
 import { ToolCard } from "../ToolCard";
 import { ToolSheet } from "../ToolSheet";
@@ -157,7 +158,7 @@ const search = () => (typeof window === "undefined" ? new URLSearchParams() : ne
  * The sheet that's open: a tool's kind (Zapier and Make by their ids, and "stripe"); `form` when it opened from Connect
  * (a tool that needs typing shows its connect form first); `key` for a tool that signs in, to paste a key instead.
  */
-type Open = { kind: string; form: boolean; key?: boolean };
+type Open = { kind: string; form: boolean; key?: boolean; /** Just connected: its webhook address comes next. */ fresh?: boolean };
 
 /** The tools the Apps page shows first, under Recommended (docs/audienceful-gaps-plan.md G2). */
 export const RECOMMENDED = new Set(["hubspot", "attio", "stripe", "shopify", "mailchimp", "kit", "google_sheets", "typeform", "tally", "webflow", "zapier", "make", "clerk", "framer"]);
@@ -254,7 +255,7 @@ export function SourcesSettings({
         // A webhook tool: its address to paste into the tool, at once (on the Apps page, in its sheet).
         if (e.hook) {
           void showHook({ id: r.id });
-          if (apps) setOpen({ kind: e.kind, form: false });
+          setOpen({ kind: e.kind, form: false, fresh: true });
         }
       }
     } catch (err) {
@@ -281,7 +282,7 @@ export function SourcesSettings({
   const disconnectApp = async (name: string) => {
     setError("");
     try {
-      if (!(await askConfirm(`Disconnect ${name}?`, { body: `${name} stops getting events from Claritia.`, ok: "Disconnect", danger: true }))) return;
+      if (!(await askConfirm(`Disconnect ${name}`, { body: `${name} stops getting events from Claritia.`, ok: "Disconnect", danger: true }))) return;
       for (const k of (appKeys.data ?? []).filter((x) => x.name === name)) must(await sb.rpc("revoke_api_key", { p_key: k.id }));
       appKeys.reload();
     } catch (e) {
@@ -291,7 +292,7 @@ export function SourcesSettings({
   const disconnect = async (s: Source) => {
     setError("");
     try {
-      if (!(await askConfirm(`Disconnect ${s.name}?`, { body: "Forms stop sending leads to it.", ok: "Disconnect", danger: true }))) return;
+      if (!(await askConfirm(`Disconnect ${s.name}`, { body: "Forms stop sending leads to it.", ok: "Disconnect", danger: true }))) return;
       must(await sb.rpc("source_disconnect", { p_id: s.id }));
       sources.reload();
     } catch (e) {
@@ -498,9 +499,40 @@ export function SourcesSettings({
     const app = AUTOMATION_APPS.find((a) => a.id === open.kind);
     if (app) {
       const d = detailsOf(app.id)!;
+      if (!appOn(app.name))
+        return (
+          <ConnectApp
+            name={app.name}
+            domain={app.domain}
+            detail={d}
+            error={error}
+            onClose={close}
+            footer={
+              <a href={app.url} target="_blank" rel="noopener noreferrer" className="press inline-flex items-center gap-1.5 bg-brand font-medium text-on-brand shadow-primary hover:bg-brand-hover">
+                <ExternalLink size={14} />
+                Open {app.name}
+              </a>
+            }
+          />
+        );
       return <ToolSheet name={app.name} logo={<BrandLogo domain={app.domain} name={app.name} size={28} />} status={appOn(app.name) ? <Badge tone="green" dot>Connected</Badge> : notOn} buttons={appButtons(app)} error={error} detail={d} onClose={close} />;
     }
     if (open.kind === "stripe") {
+      if (pay.loaded && pay.owner && !pay.a)
+        return (
+          <ConnectApp
+            name="Stripe"
+            domain="stripe.com"
+            detail={detailsOf("stripe_pay")!}
+            error={pay.error}
+            onClose={close}
+            footer={
+              <Button onClick={() => void pay.connect()} busy={pay.busy}>
+                {pay.busy ? "Opening Stripe…" : "Connect"}
+              </Button>
+            }
+          />
+        );
       return (
         <ToolSheet
           name="Stripe"
@@ -523,6 +555,49 @@ export function SourcesSettings({
     const typing = !lock && !on && owner && viaKnown && open.form && (needsTyping(e) || !!open.key);
     // A tool that signs in, and takes a key when the sign-in isn't set up here.
     const keyToo = !on && owner && !typing && !!e.keys?.length && !onComposio.has(e.kind) && e.kind !== "omniscient";
+    const connectForm = (
+      <ConnectForm
+        key={e.kind}
+        session={session}
+        wsId={ws.id}
+        entry={e}
+        note={formNote}
+        signIn={signsIn(e) ? () => setOpen({ kind: e.kind, form: false }) : null}
+        onDone={(id) => {
+          setFormNote("");
+          setOpen({ kind: e.kind, form: false, fresh: !!e.hook });
+          sources.reload();
+          if (e.hook) void showHook({ id });
+        }}
+      />
+    );
+    if (on && open.fresh && hooks[on.id]) return <PasteAddress name={e.label} domain={e.domain} address={<HookUrl url={hooks[on.id]!} />} onClose={close} />;
+    // Not connected yet: connecting is a page of its own. The side sheet is for an app that's on, or on a higher plan.
+    if (!on && !lock && owner && !e.guide)
+      return (
+        <ConnectApp
+          name={e.label}
+          domain={e.domain}
+          detail={d}
+          error={error}
+          onClose={close}
+          form={typing ? connectForm : null}
+          footer={
+            typing ? null : (
+              <>
+                <Button disabled={!viaKnown || !!busy} busy={busy === e.kind} onClick={() => void connectNow(e)}>
+                  {busy === e.kind ? (e.hook ? "Connecting…" : "Opening…") : "Connect"}
+                </Button>
+                {keyToo ? (
+                  <Button variant="plain" icon={false} onClick={() => setOpen({ kind: e.kind, form: true, key: true })}>
+                    Use a key instead
+                  </Button>
+                ) : null}
+              </>
+            )
+          }
+        />
+      );
     return (
       <ToolSheet
         name={e.label}
@@ -532,34 +607,12 @@ export function SourcesSettings({
         buttons={
           lock ? (
             <PlanLock feature={lock} owner={owner} onUpgrade={toBilling} />
-          ) : typing ? null : (
-            <>
-              {buttonsOf(e)}
-              {keyToo ? (
-                <button type="button" className="text-[12px] text-muted underline-offset-2 hover:underline" onClick={() => setOpen({ kind: e.kind, form: true, key: true })}>
-                  Use a key instead
-                </button>
-              ) : null}
-            </>
+          ) : (
+            buttonsOf(e)
           )
         }
         form={
-          typing ? (
-            <ConnectForm
-              key={e.kind}
-              session={session}
-              wsId={ws.id}
-              entry={e}
-              note={formNote}
-              signIn={signsIn(e) ? () => setOpen({ kind: e.kind, form: false }) : null}
-              onDone={(id) => {
-                setFormNote("");
-                setOpen({ kind: e.kind, form: false });
-                sources.reload();
-                if (e.hook) void showHook({ id });
-              }}
-            />
-          ) : on && !lock && e.kind === "salesforce" ? (
+          on && !lock && e.kind === "salesforce" ? (
             <SalesforceSync sb={sb} sourceId={on.id} name={on.name} owner={owner} start={search().get("tab")} onAudience={onAudience} />
           ) : null
         }
@@ -662,7 +715,7 @@ export function SourcesSettings({
 function HookUrl({ url }: { url: string }) {
   return (
     <div className="flex w-full min-w-0 items-center gap-2">
-      <code className="min-w-0 flex-1 truncate rounded-sm border border-line bg-paper px-2.5 py-1.5 font-mono text-[12px]" title={url}>
+      <code className="min-w-0 flex-1 break-all rounded-sm border border-line bg-paper px-2.5 py-1.5 font-mono text-[12px]" title={url}>
         {url}
       </code>
       <CopyButton text={url} label="Copy" />
@@ -676,7 +729,9 @@ function HookUrl({ url }: { url: string }) {
  * The connect form for a tool that needs something typed: a webhook tool's signing secret, a pasted key, or a
  * database's details (with the read-only user to make). `signIn`: the tool also signs in (Sign in instead).
  */
-export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { session: ViewProps["session"]; wsId: string; entry: Entry; note: string; signIn: (() => void) | null; onDone: (id: string) => void }) {
+export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { session: ViewProps["session"]; wsId: string; entry: Entry; note: string; signIn: (() => void) | null; onDone: (id: string) => void; }) {
+  const box = "flex min-w-0 flex-col gap-5";
+  const button = "h-10 rounded-md px-4.5 text-[14px]";
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);
@@ -697,7 +752,7 @@ export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { se
   if (entry.hook)
     return (
       <form
-        className="flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4"
+        className={box}
         onSubmit={(e) => {
           e.preventDefault();
           void run({ hookSecret: secret });
@@ -710,7 +765,7 @@ export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { se
           </Field>
         ) : null}
         <div>
-          <Button type="submit" disabled={busy} busy={busy}>
+          <Button type="submit" disabled={busy} busy={busy} className={button}>
             {busy ? "Connecting…" : "Get the webhook URL"}
           </Button>
         </div>
@@ -718,7 +773,7 @@ export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { se
     );
   return (
     <form
-      className="flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4"
+      className={box}
       onSubmit={(e) => {
         e.preventDefault();
         void run(entry.hookSecret ? { keys, hookSecret: secret } : { keys });
@@ -753,7 +808,7 @@ export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { se
         </Field>
       ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-3">
-        <Button type="submit" disabled={busy || (entry.keys ?? []).some((k) => !k.optional && !keys[k.key]?.trim())} busy={busy}>
+        <Button type="submit" disabled={busy || (entry.keys ?? []).some((k) => !k.optional && !keys[k.key]?.trim())} busy={busy} className={button}>
           {busy ? "Checking…" : "Connect"}
         </Button>
         {signIn ? (

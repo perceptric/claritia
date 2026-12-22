@@ -12,8 +12,9 @@ import {
   type WebhookEvent,
 } from "@/lib/webhooks/events";
 import { SIGNATURE_NODE, SIGNATURE_PYTHON } from "@/lib/webhooks/snippets";
+import { FieldName } from "../fieldIcons";
 import { CodeBox } from "../SharePieces";
-import { ChevronRight, Plug, Plus } from "../../Icons";
+import { ArrowRight, ChevronRight, Plug, Plus } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { MoreMenu } from "../StatCards";
 import {
@@ -32,7 +33,9 @@ import {
   type ViewProps,
 } from "../ui";
 import { CopyButton } from "../CopyButton";
-import { Modal } from "../people";
+import { Wizard } from "../Wizard";
+import { typedHost } from "@/lib/pages/siteWords";
+import { EventsPicture } from "../WizardPictures";
 
 type Endpoint = {
   id: string;
@@ -307,7 +310,7 @@ export function WebhooksPage({
                       run: () =>
                         void act(async () => {
                           if (
-                            !(await askConfirm("Roll the signing secret?", {
+                            !(await askConfirm("Roll the signing secret", {
                               body: "The current secret stops working now.",
                               ok: "Roll secret",
                             }))
@@ -329,7 +332,7 @@ export function WebhooksPage({
                       run: () =>
                         void act(async () => {
                           if (
-                            !(await askConfirm(`Delete ${e.host}?`, {
+                            !(await askConfirm(`Delete ${e.host}`, {
                               body: "It stops getting changes. Its sends are removed.",
                               ok: "Delete",
                               danger: true,
@@ -540,17 +543,26 @@ function EndpointDialog({
   const [description, setDescription] = useState(endpoint?.description ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const ready =
-    (endpoint || /^https:\/\/\S+$/.test(url.trim())) && picked.length > 0;
+  const [step, setStep] = useState<1 | 2>(1);
+  // Editing keeps the saved address when the box is left empty.
+  const addressed = (endpoint && !url.trim()) || /^https:\/\/\S+$/.test(url.trim());
+  const ready = addressed && picked.length > 0;
   return (
-    <Modal
-      title={endpoint ? "Edit endpoint" : "Add endpoint"}
+    <Wizard
+      name={endpoint ? "Edit endpoint" : "Add endpoint"}
+      label={endpoint ? "Edit endpoint" : "Add endpoint"}
+      step={step}
+      of={2}
+      title={step === 1 ? "Enter the endpoint address" : "Choose events"}
+      stage={<EventsPicture events={picked.map((e) => ({ label: EVENT_LABEL[e], group: EVENT_GROUPS.find((g) => g.events.includes(e))?.label ?? "" }))} host={typedHost(url) || (endpoint?.host ?? "")} name={description.trim()} />}
+      onBack={step === 2 ? () => (setError(""), setStep(1)) : undefined}
       onClose={onClose}
       footer={
-        <>
-          <Button variant="plain" onClick={onClose}>
-            Cancel
+        step === 1 ? (
+          <Button disabled={!addressed} onClick={() => setStep(2)} icon={<ArrowRight size={14} />}>
+            Continue
           </Button>
+        ) : (
           <Button
             disabled={!ready}
             busy={busy}
@@ -571,13 +583,19 @@ function EndpointDialog({
           >
             {endpoint ? "Save" : "Add endpoint"}
           </Button>
-        </>
+        )
       }
     >
-      <div className="flex flex-col gap-4">
-        <ErrorNote message={error} />
+      {step === 1 ? (
+        <form
+          className="flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (addressed) setStep(2);
+          }}
+        >
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Address</span>
+          <FieldName>Address</FieldName>
           <Input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -586,7 +604,7 @@ function EndpointDialog({
           />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Name</span>
+          <FieldName>Name</FieldName>
           <Input
             value={description}
             maxLength={120}
@@ -594,16 +612,18 @@ function EndpointDialog({
             placeholder="Zapier"
           />
         </label>
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Events</span>
+          <button type="submit" hidden />
+        </form>
+      ) : (
+        <div className="flex flex-col gap-6">
           {EVENT_GROUPS.map((g) => {
             const shown = g.events.filter((ev) => events.includes(ev));
             if (!shown.length) return null;
             const all = shown.every((ev) => picked.includes(ev));
             return (
-              <div key={g.id} className="flex flex-col gap-1">
-                <div className="flex min-w-0 items-center justify-between gap-3 px-1 pt-1">
-                  <span className="text-[12.5px] font-medium text-ink">
+              <div key={g.id} className="flex flex-col gap-2.5">
+                <div className="flex min-w-0 items-center justify-between gap-3 px-4">
+                  <span className="text-[14px] font-medium text-ink">
                     {g.label}
                   </span>
                   <Toggle
@@ -620,13 +640,13 @@ function EndpointDialog({
                     }
                   />
                 </div>
-                <ul className="divide-y divide-line rounded-sm border border-line">
+                <ul className="divide-y divide-line rounded-xl bg-card shadow-rest">
                   {shown.map((ev) => (
                     <li
                       key={ev}
-                      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2"
+                      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
                     >
-                      <span className="min-w-0 flex-1 text-[13px] text-ink">
+                      <span className="min-w-0 flex-1 text-[14px] text-ink">
                         {EVENT_LABEL[ev]}
                       </span>
                       <span className="font-mono text-[11.5px] text-faint">
@@ -652,8 +672,9 @@ function EndpointDialog({
             );
           })}
         </div>
-      </div>
-    </Modal>
+      )}
+      <ErrorNote message={error} className="mt-4" />
+    </Wizard>
   );
 }
 
@@ -666,15 +687,15 @@ function SecretDialog({
   onClose: () => void;
 }) {
   return (
-    <Modal
-      title="Signing secret"
+    <Wizard
+      label="Signing secret"
+      title="Copy your signing secret"
+      sub="It isn't shown again."
+      size="wide"
       onClose={onClose}
       footer={<Button onClick={onClose}>Done</Button>}
     >
       <div className="flex flex-col gap-3">
-        <p className="text-[13px] text-body">
-          Copy it now. It isn&apos;t shown again.
-        </p>
         <div className="flex items-center gap-2 rounded-sm border border-line-strong bg-paper-deep px-3 py-2">
           <code className="min-w-0 flex-1 break-all font-mono text-[12px] text-ink">
             {secret}
@@ -683,7 +704,7 @@ function SecretDialog({
         </div>
         <SignatureCode />
       </div>
-    </Modal>
+    </Wizard>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-// New workflow (docs/email-workflows-plan.md): "What starts it?" Send once makes a one-time send and opens its page,
+// New workflow (docs/email-workflows-plan.md): "Choose a trigger" Send once makes a one-time send and opens its page,
 // blank or from an email template (docs/email-templates-plan.md);
 // the rest make a workflow with that trigger and open it in the editor. Tia can build one from a sentence instead, and
 // Templates opens the template picker.
@@ -8,15 +8,15 @@
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { emptyBody, type Trigger } from "@/lib/workflows/types";
-import { Code, Cursor, FormIcon, ListIcon, Send } from "../../Icons";
+import { ArrowRight, Code, Cursor, FormIcon, ListIcon, Send } from "../../Icons";
 import { AiMark } from "../Ai";
 import { blankDoc } from "../emails/Campaigns";
 import type { TemplateBrand } from "../emails/templates/brand";
 import { Suggested } from "../emails/templates/lazy";
 import type { MadeEmail } from "../emails/templates/TemplateGallery";
-import { Modal } from "../people";
-import { Select } from "../Select";
 import { Button, ErrorNote, errorText, invalidate, must } from "../ui";
+import { Choice, Wizard } from "../Wizard";
+import { FlowPicture } from "../WizardPictures";
 
 export type StartKey = "send" | "form" | "list" | "clicked" | "event";
 
@@ -80,6 +80,8 @@ export function NewWorkflowDialog({
   const [pick, setPick] = useState<StartKey>("send");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const s = STARTS.find((x) => x.key === pick)!;
+  const begins = pick === "send" ? null : { icon: <s.icon size={18} />, label: s.label };
   const go = async () => {
     setBusy(true);
     setError("");
@@ -91,45 +93,34 @@ export function NewWorkflowDialog({
     }
   };
   return (
-    <Modal
-      title="What starts it?"
+    <Wizard
+      name="New workflow"
+      title="Choose a trigger"
+      stage={<FlowPicture start={begins} />}
       onClose={onClose}
-      wide
       footer={
         <>
+          <Button onClick={() => void go()} busy={busy} icon={<ArrowRight size={14} />}>
+            {pick === "send" ? "Start blank" : "Continue"}
+          </Button>
           {onDescribe ? (
-            <Button variant="ghost" onClick={onDescribe}>
-              <AiMark size={13} /> Describe it to Tia
+            <Button variant="ghost" onClick={onDescribe} icon={<AiMark size={13} />}>
+              Describe it to Tia
             </Button>
           ) : null}
           <Button variant="ghost" onClick={onTemplates}>
             Workflow templates
           </Button>
-          <span className="flex-1" />
-          <Button variant="plain" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={() => void go()} busy={busy}>
-            {pick === "send" ? "Start blank" : "Continue"}
-          </Button>
+          {pick === "send" ? <Suggested brand={brand} sends="you" onPick={onEmail} onAll={() => onEmail(null)} /> : null}
         </>
       }
     >
-      <div className="pb-2">
-        <Select<StartKey>
-          ariaLabel="What starts it?"
-          className="w-full h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input"
-          value={pick}
-          options={STARTS.map((s) => ({ value: s.key, label: s.label, icon: <s.icon size={14} /> }))}
-          onChange={setPick}
-        />
+      <div role="radiogroup" aria-label="Trigger" className="flex flex-col gap-2.5">
+        {STARTS.map((s) => (
+          <Choice key={s.key} on={pick === s.key} onPick={() => setPick(s.key)} icon={<s.icon size={18} />} title={s.label} />
+        ))}
       </div>
-      {pick === "send" ? (
-        <div className="pt-3">
-          <Suggested brand={brand} sends="you" onPick={onEmail} onAll={() => onEmail(null)} />
-        </div>
-      ) : null}
-      {error ? <ErrorNote message={error} onClose={() => setError("")} className="mt-2" /> : null}
-    </Modal>
+      <ErrorNote message={error} onClose={() => setError("")} className="mt-3" />
+    </Wizard>
   );
 }

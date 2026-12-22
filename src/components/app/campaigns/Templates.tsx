@@ -35,7 +35,7 @@ export function Templates(props: ViewProps) {
     setBusy("");
   };
   const remove = async (id: string, name: string) => {
-    if (!(await askConfirm(`Delete the template ${name}?`, { ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete the template ${name}`, { ok: "Delete", danger: true }))) return;
     try {
       must(await sb.from("campaign_plans").delete().eq("id", id).eq("is_template", true));
     } catch (e) {

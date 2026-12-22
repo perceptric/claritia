@@ -8,7 +8,8 @@ import { useState } from "react";
 import { CopyButton } from "../CopyButton";
 import { askConfirm } from "../Dialogs";
 import { ago } from "../forms/formModel";
-import { Badge, Button, CardHead, ErrorNote, errorText, getJson, Input, Loading, Panel, postJson, useQuery, type Role, type Tone, type ViewProps } from "../ui";
+import { DomainSheet } from "../pages/DomainCard";
+import { Badge, Button, CardHead, ErrorNote, errorText, getJson, Loading, Panel, postJson, useQuery, type Role, type Tone, type ViewProps } from "../ui";
 
 export type LinkDomainState = {
   subdomain: string | null;
@@ -41,17 +42,16 @@ const STATE: Record<string, [string, Tone]> = { pending: ["Waiting", "amber"], a
 
 export function LinkDomainSettings({ session, ws, role }: Pick<ViewProps, "session" | "ws"> & { role: Role }) {
   const q = useQuery(`link_domain:${ws.id}`, () => getLinkDomain(session, ws.id), { staleMs: 0 });
-  const [host, setHost] = useState("");
+  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const owner = role === "owner";
-  const act = async (action: "add" | "check" | "remove", hostname?: string) => {
+  const act = async (action: "check" | "remove") => {
     setBusy(action);
     setError("");
     try {
-      const r = await postJson<LinkDomainState>(session, "/api/link-domain", { workspaceId: ws.id, action, ...(hostname ? { hostname } : {}) });
+      const r = await postJson<LinkDomainState>(session, "/api/link-domain", { workspaceId: ws.id, action });
       q.set(r);
-      if (action === "add") setHost("");
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -66,6 +66,7 @@ export function LinkDomainSettings({ session, ws, role }: Pick<ViewProps, "sessi
   return (
     <div className="flex flex-col gap-5">
       <ErrorNote message={error} />
+      {adding ? <DomainSheet session={session} ws={ws} role={role} state={q.data} onState={q.set} onClose={() => setAdding(false)} /> : null}
       {subdomain ? (
         <Panel>
           <CardHead label="Your subdomain" />
@@ -101,7 +102,7 @@ export function LinkDomainSettings({ session, ws, role }: Pick<ViewProps, "sessi
                   disabled={!!busy}
                   busy={busy === "remove"}
                   onClick={async () => {
-                    if (await askConfirm(`Remove ${domain.hostname}?`, { body: "Links on it stop working. Links on Claritia's address keep working.", ok: "Remove", danger: true })) void act("remove");
+                    if (await askConfirm(`Remove ${domain.hostname}`, { body: "Links on it stop working. Links on Claritia's address keep working.", ok: "Remove", danger: true })) void act("remove");
                   }}
                 >
                   Remove
@@ -143,20 +144,10 @@ export function LinkDomainSettings({ session, ws, role }: Pick<ViewProps, "sessi
         ) : !paid ? (
           <p className="px-5 py-4 text-[13px] text-muted">Your own domain is on Scale.</p>
         ) : owner ? (
-          <form
-            className="flex flex-wrap items-center gap-2 px-5 py-4"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void act("add", host);
-            }}
-          >
-            <div className="min-w-0 flex-1">
-              <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder="forms.acme.com" aria-label="Domain" autoComplete="off" />
-            </div>
-            <Button type="submit" disabled={!host.trim() || !!busy} busy={busy === "add"}>
-              {busy === "add" ? "Adding" : "Add domain"}
-            </Button>
-          </form>
+          <div className="flex flex-wrap items-center gap-3 px-5 py-4">
+            <span className="min-w-0 flex-1 basis-56 text-[13px] text-muted">Your forms and pages on your own address.</span>
+            <Button onClick={() => setAdding(true)}>Add domain</Button>
+          </div>
         ) : (
           <p className="px-5 py-4 text-[13px] text-muted">An owner adds the domain.</p>
         )}

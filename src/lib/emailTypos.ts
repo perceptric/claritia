@@ -1,4 +1,4 @@
-// "Did you mean ana@gmail.com?" under the sign-in screen's email box (src/components/app/AuthScreen.tsx): a typed
+// "Use ana@gmail.com instead" under the sign-in screen's email box (src/components/app/AuthScreen.tsx): a typed
 // address one or two letters off a common mail provider, or with a mistyped .com, gets a one-click fix. Only a
 // suggestion: the address as typed still works. Runs in the browser and in tests/emailTypos.test.ts.
 

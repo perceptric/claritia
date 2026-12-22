@@ -26,6 +26,7 @@ import { ClaimForm } from "./ClaimForm";
 import { AiMark } from "./Ai";
 import { CommandBar, type Command } from "./CommandBar";
 import { DialogHost } from "./Dialogs";
+import { NAVIGATE_EVENT } from "./wizardStack";
 import {
   cache,
   ErrorBoundary,
@@ -50,6 +51,7 @@ import {
 import { AlertBell } from "./AlertBell";
 import { GetStarted } from "./GetStarted";
 import { PageLookProvider } from "./Hue";
+import { BrandLookProvider } from "./BrandLook";
 import { dockHere } from "@/lib/agent/chats";
 import {
   AgentBar,
@@ -349,6 +351,7 @@ export function ClientApp({
         `/${r}${id ? `/${id}` : ""}${query ? `?${query}` : ""}`,
       );
       setLoc({ route: r, id });
+      window.dispatchEvent(new Event(NAVIGATE_EVENT));
     });
   }, []);
   const onWorkspace = useCallback(
@@ -429,7 +432,11 @@ export function ClientApp({
     typeof window !== "undefined" &&
     window.location.pathname === "/oauth/authorize"
   )
-    return <OAuthApprove session={session} ws={ws} />;
+    return (
+      <BrandLookProvider sb={sb} ws={ws.id} name={ws.name}>
+        <OAuthApprove session={session} ws={ws} />
+      </BrandLookProvider>
+    );
   if (
     typeof window !== "undefined" &&
     window.location.pathname.startsWith("/claim/")
@@ -524,11 +531,14 @@ export function ClientApp({
   // The open page's hue and icon (docs/brand.md, Color by section), shown beside its title.
   const lit = activeItem(route, loc.id ?? "");
   const look = lit
-    ? { hue: hueOf(lit), icon: NAV_ICONS[lit.key] ?? NAV_ICONS[lit.route] }
+    ? { hue: hueOf(lit), icon: NAV_ICONS[lit.key] ?? NAV_ICONS[lit.route], name: lit.label }
     : null;
   return (
+    <BrandLookProvider sb={sb} ws={ws.id} name={ws.name}>
     <div className="flex h-screen min-h-0 flex-col bg-shell md:flex-row">
-      <DialogHost />
+      <PageLookProvider look={look}>
+        <DialogHost />
+      </PageLookProvider>
       {searching ? (
         <CommandBar onClose={() => setSearching(false)} commands={commands} />
       ) : null}
@@ -591,6 +601,7 @@ export function ClientApp({
       </main>
       <ToastHost />
     </div>
+    </BrandLookProvider>
   );
 }
 

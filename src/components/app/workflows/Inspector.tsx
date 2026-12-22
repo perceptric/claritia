@@ -5,6 +5,7 @@
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { docFromBody, newBlock, newSection } from "@/lib/design/email/doc";
+import { FieldName } from "../fieldIcons";
 import { EmailBuilder } from "../email/EmailBuilder";
 import { useTemplateBrand } from "../emails/templates/brand";
 import { TemplateGallery } from "../emails/templates/lazy";
@@ -28,13 +29,12 @@ import { EmailInPanel } from "./EmailInPanel";
 import type { CanvasKit } from "../emails/canvas/preview";
 import { toast } from "../Toaster";
 
-const label = "text-[12px] font-medium text-muted";
 const area = "min-h-24 w-full rounded-md bg-card shadow-input px-3 py-2 text-[13.5px] leading-relaxed text-ink outline-none";
 
 function Row({ name, children }: { name: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className={label}>{name}</span>
+      <FieldName>{name}</FieldName>
       {children}
     </label>
   );
@@ -44,7 +44,7 @@ function Row({ name, children }: { name: string; children: React.ReactNode }) {
 function Group({ name, children }: { name: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className={label}>{name}</span>
+      <FieldName>{name}</FieldName>
       {children}
     </div>
   );
@@ -217,7 +217,7 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
       ) : null}
 
       <div className="flex flex-col gap-3 border-t border-line pt-4">
-        <span className={label}>Enroll</span>
+        <FieldName>Enroll</FieldName>
         <Segmented
           value={body.entry.mode}
           options={[
@@ -536,7 +536,7 @@ export function StepPanel(p: {
 
   const draft = async () => {
     if (s.kind !== "email") return;
-    const brief = await askLines("What should this email say?", { placeholder: "Who it's for, what you offer, and what's true about it", ok: "Write it" });
+    const brief = await askLines("Describe this email", { picture: "email", placeholder: "Who it's for, what you offer, and what's true about it", ok: "Write it" });
     if (!brief) return;
     setBusy(true);
     setError("");
@@ -606,14 +606,14 @@ export function StepPanel(p: {
           </Group>
           <div className="flex flex-col gap-1.5">
             <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
-              <span className={label}>Subject</span>
+              <FieldName>Subject</FieldName>
               <InsertData disabled={p.readOnly} onInsert={(t) => p.onPatch({ email: { ...s.email, subject: withTag(s.email.subject, t) } } as Partial<Step>)} />
             </div>
             <Input aria-label="Subject" value={s.email.subject} onChange={(e) => p.onPatch({ email: { ...s.email, subject: e.target.value } } as Partial<Step>, "subject")} className="h-9" disabled={p.readOnly} />
           </div>
           <div className="flex flex-col gap-1.5">
             <div className="flex min-h-7 flex-wrap items-center gap-2">
-              <span className={`${label} flex-1`}>The email</span>
+              <FieldName className="flex-1">The email</FieldName>
               {p.changedSinceLive ? <Badge tone="violet">Changed since publish</Badge> : null}
               {p.onEditEmail ? (
                 <IconButton label="Open full editor" onClick={p.onEditEmail} className="size-7">
@@ -653,7 +653,7 @@ export function StepPanel(p: {
           ) : null}
           {s.notes?.length ? (
             <div className="flex flex-col gap-1 rounded-lg bg-butter-wash px-3 py-2.5">
-              <span className={label}>Tia&apos;s notes</span>
+              <FieldName>{"Tia's notes"}</FieldName>
               {s.notes.map((n) => (
                 <span key={n} className="text-[12.5px] text-body">
                   {n}

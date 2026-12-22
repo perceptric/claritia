@@ -10,10 +10,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
 import { checkRule, KINDS, newCond, NO_VALUE, OPS, STATUSES, type Cond, type CondKind, type Group, type Rule } from "@/lib/emails/segmentSql";
 import { EXPORT_NOW_MAX, exportCsv, type ExportField, type ExportRow } from "@/lib/emails/exportCsv";
+import { FieldName } from "../fieldIcons";
 import { Pencil, Plus, Trash, X } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
-import { Sheet } from "../Sheet";
+import { SELECT, Wizard } from "../Wizard";
+import { PeoplePicture, PersonPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Segmented, Td, Th, useQuery } from "../ui";
 
@@ -79,7 +81,7 @@ export const exportPeople = (sb: Sb, ws: string, segment: { id: string; name: st
 
 /** Asks, then deletes a segment. True when it went. */
 export async function deleteSegment(sb: Sb, ws: string, s: { id: string; name: string }) {
-  if (!(await askConfirm(`Delete ${s.name}?`, { body: "Emails already sent to it stay as they are.", ok: "Delete", danger: true }))) return false;
+  if (!(await askConfirm(`Delete ${s.name}`, { body: "Emails already sent to it stay as they are.", ok: "Delete", danger: true }))) return false;
   let gone = false;
   await run(async () => (must(await sb.rpc("audience_segment_delete", { p_ws: ws, p_id: s.id })), (gone = true)), "Deleted", [segmentsKey(ws)]);
   return gone;
@@ -99,7 +101,7 @@ export function FieldsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head })
   };
   const remove = async (f: FieldRow) => {
     const body = f.used ? `${people(f.used)} have it. Their values go too.` : undefined;
-    if (!(await askConfirm(`Delete ${f.label}?`, { body, ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${f.label}`, { body, ok: "Delete", danger: true }))) return;
     await run(async () => must(await sb.rpc("audience_field_delete", { p_ws: ws, p_key: f.key, p_count: f.used })), "Deleted", keys);
   };
   const fields = list.data ?? [];
@@ -182,38 +184,36 @@ function NewField({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => void
     }
   };
   return (
-    <Sheet
+    <Wizard
       title="New field"
+      stage={<PersonPicture name="" lines={[{ label: "Email", value: "" }, { label: label.trim(), value: type === "select" ? (opts(options)[0] ?? "") : "", strong: true }, { label: "", value: "" }]} />}
       onClose={onClose}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button onClick={() => void add()} busy={busy} disabled={!label.trim()}>
             Add field
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-4">
         <label className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Name</span>
+          <FieldName>Name</FieldName>
           <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Plan" maxLength={60} autoFocus />
         </label>
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Type</span>
-          <Select<string> value={type} options={TYPES} onChange={setType} ariaLabel="Type" />
+          <FieldName>Type</FieldName>
+          <Select<string> value={type} options={TYPES} onChange={setType} ariaLabel="Type" className={SELECT} />
         </div>
         {type === "select" ? (
           <label className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-muted">Choices</span>
+            <FieldName>Choices</FieldName>
             <Input value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Free, Pro, Team" />
           </label>
         ) : null}
         <ErrorNote message={error} />
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 
@@ -231,11 +231,11 @@ export function TagsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head }) {
   };
   const merge = async (t: TagRow, into: string) => {
     const other = list.data?.find((x) => x.id === into);
-    if (!other || !(await askConfirm(`Merge ${t.name} into ${other.name}?`, { body: `${people(t.count)} get ${other.name}, and ${t.name} is deleted.`, ok: "Merge" }))) return;
+    if (!other || !(await askConfirm(`Merge ${t.name} into ${other.name}`, { body: `${people(t.count)} get ${other.name}, and ${t.name} is deleted.`, ok: "Merge" }))) return;
     await run(async () => must(await sb.rpc("audience_tag_merge", { p_ws: ws, p_from: t.id, p_into: into })), "Merged", keys);
   };
   const remove = async (t: TagRow) => {
-    if (!(await askConfirm(`Delete ${t.name}?`, { body: t.count ? `${people(t.count)} lose it.` : undefined, ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${t.name}`, { body: t.count ? `${people(t.count)} lose it.` : undefined, ok: "Delete", danger: true }))) return;
     await run(async () => must(await sb.rpc("audience_tag_delete", { p_ws: ws, p_id: t.id })), "Deleted", keys);
   };
   const tags = list.data ?? [];
@@ -344,24 +344,22 @@ export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws:
   };
   const problem = "error" in checked ? checked.error : "";
   return (
-    <Sheet
+    <Wizard
       title={start.id ? "Edit segment" : "New segment"}
       onClose={onClose}
-      wide
+      size="lg"
+      stage={<PeoplePicture title={name} count={preview.data ? people(preview.data.count) : undefined} rows={(preview.data?.rows ?? []).map((r) => ({ name: r.name ?? "", line: r.email }))} />}
       footer={
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="min-w-0 flex-1 text-[13px] text-ink tabular-nums">{preview.data ? people(preview.data.count) : problem}</span>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button onClick={() => void save()} busy={busy} disabled={!name.trim() || !!problem}>
             Save
           </Button>
-        </div>
+          <span className="min-w-0 pl-1 text-[13px] break-words text-ink tabular-nums">{preview.data ? people(preview.data.count) : problem}</span>
+        </>
       }
     >
-      <div className="flex flex-col gap-4 p-5">
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Segment name" aria-label="Segment name" />
+      <div className="flex flex-col gap-4">
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Segment name" aria-label="Segment name" className="h-11 px-3.5 text-[14px]" />
         {rule.groups.map((g, gi) => (
           <section key={gi} className="flex min-w-0 flex-col gap-2.5 rounded-xl bg-card p-4 shadow-rest">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -391,7 +389,7 @@ export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws:
           <Plus size={14} /> Add group
         </Button>
         {preview.data?.rows.length ? (
-          <ul className="flex flex-col gap-1 text-[12.5px] text-muted">
+          <ul className="flex flex-col gap-1 text-[12.5px] text-muted @[880px]:hidden">
             {preview.data.rows.map((r) => (
               <li key={r.id} className="break-all">
                 {r.name ? `${r.name}, ${r.email}` : r.email}
@@ -400,7 +398,7 @@ export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws:
           </ul>
         ) : null}
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 

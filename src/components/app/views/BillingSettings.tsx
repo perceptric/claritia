@@ -105,7 +105,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
       if (!s) return;
       if (trial || !s.subscription) return openUrl("/api/billing/checkout", { workspaceId: ws.id, plan: id, interval });
       const next = planById(id);
-      const ok = await askConfirm(`Move to ${next.name}?`, {
+      const ok = await askConfirm(`Move to ${next.name}`, {
         body: `${money(monthlyTotal(next, interval))}/month${interval === "year" ? ", billed yearly" : ""}. The difference is prorated.`,
         ok: `Move to ${next.name}`,
       });

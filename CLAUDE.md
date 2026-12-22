@@ -16,8 +16,14 @@ Everything runs on the OVH server: the web app (`claritia-web`), the runner (`cl
 - A false failure costs more than a missing feature, and a wrong link or signal costs more than a missing one. Never ship a change to the runner, healing, failure sorting, the jobs queue, the send pipeline, routing or Funnel QA without a test that proves it on a flaky case.
 - AI calls go through the step cache. A passing step replays from cache and never calls the model.
 
+## Rule: no pop-ups
+- Nothing opens as a box in the middle of the screen. Every ask, setup and confirm is a page of its own in the page panel: `Wizard` (`src/components/app/Wizard.tsx`), laid out like Visitors' setup, with what's being set up and how far along on top, Back, one title in large type, then the next step bottom left. No Cancel button: Back, Escape and the sidebar leave it.
+- Setup with several parts asks for one a step (`step`, `of`). Quick asks go through `askText`, `askLines`, `askConfirm` and `tell` (`Dialogs.tsx`), which use the same page.
+- Every setup is a wizard page (`Wizard.tsx`) with a picture of what's being made beside what it asks for, always: pass `stage` a picture from `WizardPictures.tsx`, drawn from the answers so far. The pictures wear the customer's own logo and company name (`BrandLook.tsx`), never a placeholder company (docs/brand.md, Setup pages). Only a confirm or a message goes without.
+- Side sheets (`Sheet.tsx`) are for looking at one thing beside its list. Menus, pickers, ⌘K search and the full-screen email editors stay. `tests/popups.test.ts` fails on any other covering box.
+
 ## Rule: no browser pop-ups or browser dropdowns
-- Never use `<select>`, `window.prompt`, `window.confirm` or `window.alert`. Use the app's own `Select` and dialog helpers (same pattern as Omniscient).
+- Never use `<select>`, `window.prompt`, `window.confirm` or `window.alert`. Use the app's own `Select` and the helpers in `Dialogs.tsx`.
 - No browser checkboxes, number spinners or time boxes on the app's screens: use `Checkbox`, `NumberField` (in `src/components/app/ui.tsx`) and `Select`.
 
 ## Rule: nothing spills out of its box
@@ -26,17 +32,19 @@ Everything runs on the OVH server: the web app (`claritia-web`), the runner (`cl
 
 ## Rule: minimal copy
 - Working screens hold labels, buttons and real errors only. No help text or cost notes.
+- The app never asks in question form ("Which domain?" reads as rude). A title, heading, placeholder or confirm is an action or a noun: "Enter your domain", "Recipients", "Delete Order receipt". `tests/noQuestions.test.ts` fails on a question mark. Suggestions in the person's own voice to Tia and the starter questions in their own forms may keep one.
 - Explaining happens once, on a tool's first screen before there's data (the `ToolIntro` pattern from Omniscient).
 
 ## Rule: one brand style
 - Follow `docs/brand.md` (version 5, Omniscient's black and white, `docs/redesign-plan.md`) for the app, the website, emails and decks; the full guide is the Claritia design system (https://claude.ai/artifact/2ZKbX3ATfS3Fr7LnEVTUkA). Use the tokens in `src/app/globals.css`, never a hex.
 - Inter for every word, 13px in the app. A white shell with the page as one white panel and a 48px header; reports sit on a gray well (`Page well`). Black (`brand`) is the one accent: the one primary button per view, the open sidebar link, picked tabs and segments, switches and checkboxes that are on, and focus. Claritia green only marks the logo and live states. Tables use `Th` and `Td`: gray 12px headers over a strong underline, hairline rows, no column lines. Mono only for code, keys and ids.
-- Buttons, chips and segmented controls have 6px corners (`rounded-sm`), like status tags (`Badge`); round icon buttons, on/off switches and avatars stay round. Status tags 6px, inputs 8px, cards 10 to 12px, dialogs 16px.
+- Buttons, chips and segmented controls have 6px corners (`rounded-sm`), like status tags (`Badge`); round icon buttons, on/off switches and avatars stay round. Status tags 6px, inputs 8px, cards 10 to 12px.
 - Nothing covers the page you're reading: a side sheet (`Sheet.tsx`) docks beside the page where the window has room (`sheetDock.ts`: the page keeps 800px), and the page moves over, so a click on the page still works; only on narrower windows does it slide over with a scrim. Menus that open from a box (the `/` skill menu) open on the side with room (`skills/menuPlace.ts`), and nothing scrolls the page on its own.
 - Raised things (cards, tables, inputs, chips) sit on ring shadows (`shadow-rest`, `shadow-chip`, `shadow-input`, `shadow-outline`) in place of borders; dividers inside them stay hairlines. Focus is `shadow-focus`, a black ring, on buttons, links and other controls; fill-in fields (text fields, text areas, number fields) show no ring or outline while typing. No gradients and no emoji, except an unknown visitor's face on Visitors.
 - The mark is the Slot (`Mark` and `Logo` in `src/components/Logo.tsx`): six time slots on a green tile, one booked. Folded sidebars and tight spots show the mark without the name. The corner bracket stays Claritia's motif (the Catch in `src/components/app/Catch.tsx`).
 - Color by section: each sidebar item has a hue (`hueOf` in `src/lib/nav.ts`, `src/components/app/Hue.tsx`) shown only on its icons: the sidebar tile, the tile beside the page title, start-screen icon boxes (`HueBox`) and its drawings. Networks and tools show their real logos (`NetworkLogo`), the one place a brand's hex is allowed.
 - Every action button and menu row shows its icon before the label: `Button` and the menus pick it from the label (`src/components/app/actionIcons.tsx`, `icon={false}` leaves it off); a hand-built button adds it itself. No text-only Move, Delete or Cancel.
+- Every field heading shows its icon before the words, picked from the label: use `Field`, or `FieldName` for a hand-made heading (`src/components/app/fieldIcons.tsx`). A box named by the page's title holds its icon inside (`BoxIcon`). Icons stay gray. `tests/fieldIcons.test.ts` fails on a heading with no icon. The narrow style panels in the form and email editors go without.
 - AI is shown with the sparkle (`src/components/app/Ai.tsx`): `AiMark` beside AI controls, `AiAvatar` where AI speaks, which is Tia herself (Bubble, `src/components/app/Tia.tsx`, a green chat bubble with a face in the style of Arrowsterr's Zippie: her eyes follow the pointer, she blinks, looks up while she works and smiles when done; her colors are the brand's own, like the logo), `AiTag` on anything AI made.
 - The tile drawing (`Drawing` in `src/components/app/Drawing.tsx`, Omniscient's) goes on a tool's first screen (`ToolIntro drawing=`) and on a search or filter that finds nothing (`Empty drawing="nomatch"`); the older drawings in `src/components/sketches` stay only on screens that have not moved yet. A part that's empty on a screen with other content (a list under a library, a side panel, a section of a page) gets one short line and its button, never a drawing.
 - Motion uses the three speeds and two curves in `docs/brand.md`, and stops under reduced motion. Every screen works in light and dark.

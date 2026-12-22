@@ -244,7 +244,7 @@ export function EmailBuilder({
   // Keys: Cmd+Z and Shift+Cmd+Z, Delete, Cmd+D, Escape. Never while typing.
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable], [role=listbox]") || document.querySelector("[aria-modal=true][data-dialog]")) return;
+      if ((e.target as HTMLElement)?.closest?.("input, textarea, [contenteditable], [role=listbox]") || document.querySelector("[data-wizard]")) return;
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "z") {
         e.preventDefault();
@@ -314,7 +314,7 @@ export function EmailBuilder({
   const notes = checks.filter((n) => n.level === "block");
 
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={title} className="anim-fade fixed inset-0 z-[85] flex flex-col bg-paper">
+    <div data-full="" role="dialog" aria-modal="true" aria-label={title} className="anim-fade fixed inset-0 z-[85] flex flex-col bg-paper">
       <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-card px-3">
         <IconButton label="Close" onClick={onClose}>
           <X size={15} />
@@ -379,7 +379,7 @@ export function EmailBuilder({
         <Button
           variant="ghost"
           onClick={async () => {
-            const source = await askLines("Import an email", { placeholder: "Paste HTML, MJML or an .eml file", ok: "Import" });
+            const source = await askLines("Import an email", { picture: "email", placeholder: "Paste HTML, MJML or an .eml file", ok: "Import" });
             if (!source?.trim()) return;
             const r = importAny(source);
             if (!r.doc.sections.some((x) => x.columns.some((c) => c.blocks.some((b) => b.type !== "footer")))) return void tell("Nothing to import", "No words, pictures or buttons were found.");

@@ -96,7 +96,7 @@ export function FormHome(props: ViewProps) {
   const remove = (r: ListRow) =>
     act(async () => {
       const body = r.status === "draft" ? "It's a draft, so nothing else changes." : `It comes off every page it's on. Its ${r.fills.toLocaleString("en-US")} fills stay on your contacts.`;
-      if (!(await askConfirm(`Delete ${r.name}?`, { body, ok: "Delete", danger: true }))) return;
+      if (!(await askConfirm(`Delete ${r.name}`, { body, ok: "Delete", danger: true }))) return;
       await list.mutate((d) => ({ ...d, overview: { ...d.overview, forms: d.overview.forms.filter((x) => x.id !== r.id) } }), async () => must(await sb.rpc("form_delete", { p_id: r.id })));
       invalidate(`form_names:${ws.id}`);
       invalidate("app_counts");
@@ -113,8 +113,8 @@ export function FormHome(props: ViewProps) {
     if (!ids.length) return;
     const n = ids.length;
     const word = n === 1 ? "form" : "forms";
-    if (what === "delete" && !(await askConfirm(`Delete ${n} ${word}?`, { body: "Drafts go away; live forms come off every page they're on. Their fills stay on your contacts.", ok: "Delete", danger: true }))) return;
-    if (what === "pause" && !(await askConfirm(`Pause ${n} ${word}?`, { body: "They stop taking fills until you resume them.", ok: "Pause" }))) return;
+    if (what === "delete" && !(await askConfirm(`Delete ${n} ${word}`, { body: "Drafts go away; live forms come off every page they're on. Their fills stay on your contacts.", ok: "Delete", danger: true }))) return;
+    if (what === "pause" && !(await askConfirm(`Pause ${n} ${word}`, { body: "They stop taking fills until you resume them.", ok: "Pause" }))) return;
     setBusy(true);
     setError("");
     // One at a time, so a long list never floods the database.
@@ -157,7 +157,7 @@ export function FormHome(props: ViewProps) {
     }
   };
   const importForm = async (resume?: string) => {
-    const typed = resume ?? (await askLines("Bring a form over", { placeholder: "Paste a Google Forms, Typeform or Tally link, or paste the questions", ok: "Import" }));
+    const typed = resume ?? (await askLines("Bring a form over", { picture: "form", placeholder: "Paste a Google Forms, Typeform or Tally link, or paste the questions", ok: "Import" }));
     const link = typed?.trim() ?? "";
     if (!link) return;
     // Any whitespace means pasted questions, not a link. Matches "Name? Email?", rejects "https://tally.so/r/abc".

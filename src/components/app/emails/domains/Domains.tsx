@@ -10,7 +10,7 @@ import { domainNote, domainTags, missing, missingLine, recordsText, removeLine, 
 import { HOST_NAME, type Registrar } from "@/lib/pages/siteWords";
 import { ExternalLink } from "../../../Icons";
 import { copyText } from "../../CopyButton";
-import { askConfirm, askText } from "../../Dialogs";
+import { askConfirm } from "../../Dialogs";
 import { fetchRegistrar } from "../../pages/sitesApi";
 import { MoreMenu } from "../../StatCards";
 import { toast } from "../../Toaster";
@@ -18,6 +18,7 @@ import { ToolIntro } from "../../ToolIntro";
 import { Badge, Button, ErrorNote, errorText, invalidate, Loading, must, Page, Td, Th, timeAgo, usePoll, useQuery, type ViewProps } from "../../ui";
 import { Records } from "../../views/DnsRecords";
 import { CARD, Group, Line, useSendingDomains } from "../tx/shared";
+import { AddDomain } from "./AddDomain";
 
 const HOUR_MS = 3_600_000;
 const CHECK_MS = 20_000;
@@ -32,35 +33,16 @@ function DnsCell({ session, ws, domain }: { session: Session; ws: string; domain
   return <>{dnsName(r) || r?.name || ""}</>;
 }
 
-export function Domains(props: ViewProps & { open?: string }) {
-  const { sb, session, ws, role, navigate, open } = props;
+export function Domains(props: ViewProps & { open?: string; adding?: true }) {
+  const { sb, session, ws, role, navigate, open, adding } = props;
   const all = useSendingDomains(sb, ws.id);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const list = all.data?.domains ?? [];
   const owner = role === "owner";
   // Waiting on DNS: look again every 10 seconds, then less often; Check records looks at once.
   usePoll(all.reload, list.some((d) => d.status !== "verified" || d.ses_status === "pending"), { every: 10_000, backoff: 1.5, max: 60_000, stopAfter: 15 * 60_000 });
 
-  const add = async () => {
-    const domain = (await askText("Add a domain", { placeholder: "mail.yourcompany.com", ok: "Add domain" }))?.trim();
-    if (!domain) return;
-    setBusy(true);
-    setError("");
-    try {
-      const made = must(await sb.rpc("sending_domain_add", { p_ws: ws.id, p_domain: domain })) as { id: string };
-      invalidate(`sending_domains:${ws.id}`);
-      navigate("emails", `domains/${made.id}`);
-    } catch (e) {
-      setError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
   const addButton = owner ? (
-    <Button busy={busy} onClick={() => void add()}>
-      Add domain
-    </Button>
+    <Button onClick={() => navigate("emails", "domains/new")}>Add domain</Button>
   ) : undefined;
 
   if (!all.data)
@@ -70,11 +52,11 @@ export function Domains(props: ViewProps & { open?: string }) {
         {all.error ? null : <Loading />}
       </Page>
     );
-  if (open) return <DomainPage key={open} {...props} d={list.find((d) => d.id === open) ?? null} reload={all.reload} />;
+  if (open && !adding) return <DomainPage key={open} {...props} d={list.find((d) => d.id === open) ?? null} reload={all.reload} />;
   const tester = all.data.test_sender;
   return (
     <Page title="Domains" flush actions={list.length ? addButton : undefined}>
-      <ErrorNote message={error} onClose={() => setError("")} className="m-4" />
+      {adding ? <AddDomain key={open ?? "new"} {...props} d={list.find((d) => d.id === open) ?? null} gone={!!open && !list.some((d) => d.id === open)} reload={all.reload} /> : null}
       {list.length ? (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse">
@@ -167,13 +149,13 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
   };
   const remove = () =>
     act(async () => {
-      if (!(await askConfirm(`Remove ${d.domain}?`, { body: removeLine(d), ok: "Remove", danger: true }))) return;
+      if (!(await askConfirm(`Remove ${d.domain}`, { body: removeLine(d), ok: "Remove", danger: true }))) return;
       must(await sb.rpc("sending_domain_remove", { p_id: d.id }));
       navigate("emails", "domains");
     });
   const toSes = () =>
     act(async () => {
-      if (!(await askConfirm(`Move ${d.domain} to the new sending?`, { body: "Add the records it shows. Emails keep going as now until they check out.", ok: "Move" }))) return;
+      if (!(await askConfirm(`Move ${d.domain} to the new sending`, { body: "Add the records it shows. Emails keep going as now until they check out.", ok: "Move" }))) return;
       must(await sb.rpc("sending_domain_move", { p_id: d.id }));
     });
   const copyAll = async (rs: NonNullable<DomainView["records"]>) => ((await copyText(recordsText(rs))) ? toast("Records copied") : setError("Couldn't copy. Copy each value below."));

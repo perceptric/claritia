@@ -8,7 +8,8 @@ import { useState } from "react";
 import { formEmbedCode } from "@/lib/share/embed";
 import type { Plat } from "@/lib/share/embed";
 import { Select } from "../Select";
-import { Sheet } from "../Sheet";
+import { SELECT, Wizard } from "../Wizard";
+import { BrowserPicture } from "../WizardPictures";
 import { CodeBox, EmbedSteps } from "../SharePieces";
 import { Badge, Button, ErrorNote, errorText, Field, must, useQuery, type ViewProps } from "../ui";
 import { Lock } from "../../Icons";
@@ -70,13 +71,13 @@ export function SiteGuide({ sb, wsId, kind, label, onClose }: { sb: Sb; wsId: st
   const form = picked || forms.data?.[0]?.id || "";
   const origin = typeof window === "undefined" ? "" : window.location.origin;
   return (
-    <Sheet title={`Add a form to ${label}`} onClose={onClose}>
-      <div className="flex min-w-0 flex-col gap-4 p-5">
+    <Wizard title={`Add a form to ${label}`} onClose={onClose} size="lg" stage={<BrowserPicture url="yoursite.com" blank title={forms.data?.find((f) => f.id === form)?.name} shows="embed" />}>
+      <div className="flex min-w-0 flex-col gap-4">
         {forms.data && !forms.data.length ? <p className="text-[13px] text-muted">Make a form first.</p> : null}
         {forms.data?.length ? (
           <>
             <Field label="Form">
-              <Select<string> value={form} ariaLabel="Form" options={forms.data.map((f) => ({ value: f.id, label: f.name }))} onChange={setPicked} />
+              <Select<string> value={form} ariaLabel="Form" className={SELECT} options={forms.data.map((f) => ({ value: f.id, label: f.name }))} onChange={setPicked} />
             </Field>
             {kind === "wordpress" ? (
               <div className="flex min-w-0 flex-col gap-2 rounded-[10px] bg-card px-4 py-3.5 shadow-rest">
@@ -100,7 +101,7 @@ export function SiteGuide({ sb, wsId, kind, label, onClose }: { sb: Sb; wsId: st
           </>
         ) : null}
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 

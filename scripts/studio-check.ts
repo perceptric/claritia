@@ -1,5 +1,5 @@
 // Form Studio in a real browser (docs/studio-v2-plan.md), with a stand-in server (scripts/studio/entry.ts). Add a brand
-// opens first: it reads the site, asks "Is this the brand?" with its real logo and name, and only then reads its look.
+// opens first: it reads the site, shows "Confirm your brand" with its real logo and name, and only then reads its look.
 // Tia builds the form into the live preview and the chat is saved with it; once built, a change lands with no setup
 // question. Edit works right on the form (pick, type, the floating bar, undo) with nothing covering the bar; Code, On
 // submission and Publish work, the published page runs in the form script, each form keeps its own chats with Tia
@@ -1020,7 +1020,7 @@ try {
   await $("#ownSite").fill("acme.dev");
   await $("#ownSite").press("Enter");
   await $("#dlgBody button").filter({ hasText: "Yes, use this brand" }).click();
-  await $("#brandDlg h2").filter({ hasText: "Switch this form to Acme?" }).waitFor();
+  await $("#brandDlg h2").filter({ hasText: "Switch this form to Acme" }).waitFor();
   check(true, "adding a brand on a built form asks before switching it");
   const tiaN = (await calls()).filter((c) => c.mode === "tia").length;
   await $("#brandDlg button").filter({ hasText: "Switch" }).click();

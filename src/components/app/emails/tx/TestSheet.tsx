@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { readSample, sendState } from "@/lib/emails/txWords";
+import { useSiteHint } from "../../BrandLook";
 import { useNow } from "../../people";
 import { Sheet } from "../../Sheet";
 import { Badge, Button, ErrorNote, errorText, Field, Input, invalidate, must, postJson, usePoll, useQuery, type ViewProps } from "../../ui";
@@ -16,6 +17,7 @@ const ROWS = 8;
 const LANDED = new Set(["delivered", "bounced", "complained", "rejected", "failed", "skipped"]);
 
 export function TestSheet({ sb, session, ws, navigate, email, sample, before, onClose }: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & { email: { id: string; name: string }; sample: Record<string, unknown> | null; /** Saves what's being typed first. */ before?: () => Promise<unknown>; onClose: () => void }) {
+  const hint = useSiteHint();
   const now = useNow();
   const [to, setTo] = useState(session.user?.email ?? "");
   const [text, setText] = useState(() => JSON.stringify(sample ?? {}, null, JSON_INDENT));
@@ -60,7 +62,7 @@ export function TestSheet({ sb, session, ws, navigate, email, sample, before, on
     >
       <div className="flex min-w-0 flex-col gap-5 p-5">
         <Field label="To">
-          <Input value={to} onChange={(e) => setTo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void send()} placeholder="you@yourcompany.com" autoCapitalize="none" spellCheck={false} />
+          <Input value={to} onChange={(e) => setTo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void send()} placeholder={hint("you@yourcompany.com")} autoCapitalize="none" spellCheck={false} />
         </Field>
         <Field label="Data">
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={ROWS} spellCheck={false} className="w-full resize-y rounded-md bg-card px-3 py-2 font-mono text-[12.5px] leading-[1.6] text-ink shadow-input outline-none" />

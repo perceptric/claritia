@@ -184,7 +184,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
   const overview = (
     <>
       <ActionItems
-        waitingRows={pageData ? <WaitingRows data={pageData} people={people} me={me} items={items} openTask={openTask} open={open} done={(id) => { const t = tasks.find((x) => x.id === id); if (t) actions.set(t, { status: "done" }); }} approve={(id) => void tryRun(() => approveItem(sb, id))} sendBack={async (id) => { const note = await askText("What should change?", { ok: "Send back" }); if (note !== null) await tryRun(() => sendBack(sb, id, note)); }} /> : null}
+        waitingRows={pageData ? <WaitingRows data={pageData} people={people} me={me} items={items} openTask={openTask} open={open} done={(id) => { const t = tasks.find((x) => x.id === id); if (t) actions.set(t, { status: "done" }); }} approve={(id) => void tryRun(() => approveItem(sb, id))} sendBack={async (id) => { const note = await askText("Describe what to change", { ok: "Send back" }); if (note !== null) await tryRun(() => sendBack(sb, id, note)); }} /> : null}
         waitingCount={pageData ? pageData.needs.review.length + pageData.needs.approve.length + pageData.needs.late.length : 0}
         items={items.filter((i) => !i.approver)} open={open} social={() => navigate("social")} approve={approve} change={(i) => handTia(tia, `Change "${i.title}": `)} write={(i) => void tia.t.ask(`Write "${i.title}".`)} schedule={() => void tia.t.ask("Schedule every piece that's ready.")} busy={!!tia.t.busy} />
       <section aria-label="Brief" className="flex min-w-0 flex-col gap-2">
@@ -301,7 +301,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
     toast("Saved as a template");
   }
   async function remove() {
-    if (!(await askConfirm(`Delete ${plan.name}?`, { body: "Its emails, posts and drafts stay in their apps.", ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${plan.name}`, { body: "Its emails, posts and drafts stay in their apps.", ok: "Delete", danger: true }))) return;
     await run(() => sb.from("campaign_plans").delete().eq("id", plan.id));
     navigate("campaigns");
   }

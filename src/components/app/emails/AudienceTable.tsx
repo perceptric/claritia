@@ -8,9 +8,11 @@
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
+import { FieldName } from "../fieldIcons";
 import { Columns, Search, Settings } from "../../Icons";
 import { Popover } from "../FilterBar";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
+import { PersonPicture } from "../WizardPictures";
 import {
   Button,
   Checkbox,
@@ -371,33 +373,41 @@ export function PersonSheet({
     extra: React.InputHTMLAttributes<HTMLInputElement> = {},
   ) => (
     <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-[12px] font-medium text-muted">{label}</span>
+      <FieldName>{label}</FieldName>
       <Input value={f[k]} onChange={set(k)} {...extra} />
     </label>
   );
   return (
-    <Sheet
+    <Wizard
       title={sheetTitle(person, list)}
+      stage={
+        <PersonPicture
+          name={`${f.first_name} ${f.last_name}`.trim()}
+          lines={[
+            { label: "Email", value: person?.email ?? f.email },
+            { label: "Phone", value: f.phone },
+            { label: "Title", value: f.title },
+            { label: "Country", value: f.country },
+          ]}
+        />
+      }
       onClose={onClose}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button onClick={() => void go()} busy={busy}>
             {person ? "Save" : "Add person"}
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {row("first_name", "First name", { maxLength: NAME_MAX, autoFocus: true })}
           {row("last_name", "Last name", { maxLength: NAME_MAX })}
         </div>
         {person ? (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-muted">Email</span>
+            <FieldName>Email</FieldName>
             <span className="text-[13.5px] wrap-anywhere text-ink">
               {person.email}
             </span>
@@ -421,6 +431,6 @@ export function PersonSheet({
         )}
         <ErrorNote message={error} />
       </div>
-    </Sheet>
+    </Wizard>
   );
 }

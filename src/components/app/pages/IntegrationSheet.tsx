@@ -1,16 +1,19 @@
 "use client";
 
-// Publishing › Website integration (docs/landing-sites-plan.md section 9): "Select your website platform" as a grid
-// of six logos, and Continue with <platform>. WordPress and Shopify connect with their keys (site_connections, through
+// Publishing › Website integration (docs/landing-sites-plan.md section 9): the platform, one of six,
+// then Continue with <platform>. WordPress and Shopify connect with their keys (site_connections, through
 // /api/pages/sites) or show their connection with Remove; Webflow, Framer, Wix and Squarespace show the embed code with
 // where to paste it. Other platform, and Send instructions to your developer, email the setup steps to a developer.
 
 import { useState } from "react";
+import { useSiteHint } from "../BrandLook";
 import { Mail } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { NetworkLogo } from "../NetworkLogo";
 import { Select } from "../Select";
-import { Sheet } from "../Sheet";
+import { SELECT, Wizard } from "../Wizard";
+import { typedHost } from "@/lib/pages/siteWords";
+import { BrowserPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { Badge, Button, ErrorNote, errorText, Field, Input, type ViewProps } from "../ui";
 import { appOrigin, type PageRow } from "./data";
@@ -22,7 +25,6 @@ import { BUILDER_NAME, embedSnippet, type Builder, type EmbedPlatform, type Inte
 const TITLE = "Website integration";
 const OPTION_LOGO = 16;
 const ROW_LOGO = 24;
-const SELECT = "h-9 w-full min-w-0 rounded-md bg-card px-3 text-[13.5px] text-ink shadow-input";
 
 type Platform = Builder | EmbedPlatform;
 const PLATFORMS: { id: Platform; name: string }[] = [
@@ -55,16 +57,13 @@ type Props = Pick<ViewProps, "session" | "ws"> & {
   onClose: () => void;
 };
 
-/** "Select your website platform": the six tiles, the picked one ringed in black. */
+/** The six platforms, or another one. */
 function PlatformGrid({ picked, connected, onPick, onOther }: { picked: Platform | null; connected: Builder[]; onPick: (p: Platform) => void; onOther: () => void }) {
   return (
-    <div className="flex min-w-0 flex-col gap-3 p-5">
-      <span id="platform-label" className="text-[13px] font-medium text-ink">
-        Select your website platform
-      </span>
+    <div className="flex min-w-0 flex-col gap-3">
       <Select<Platform | "">
         ariaLabel="Select your website platform"
-        className="w-full h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input"
+        className={SELECT}
         placeholder="Choose a platform"
         value={picked ?? ""}
         options={PLATFORMS.map((p) => ({ value: p.id, label: p.name, hint: connected.some((b) => b === p.id) ? "Connected" : undefined, icon: <NetworkLogo id={p.id} name={p.name} size={OPTION_LOGO} /> }))}
@@ -79,10 +78,11 @@ function PlatformGrid({ picked, connected, onPick, onOther }: { picked: Platform
 
 /** WordPress or Shopify: the keys to connect with, or the connection with Remove. */
 function BuilderStep({ kind, site, shopifyApp, busy, error, fields }: { kind: Builder; site: SiteConnection | null; shopifyApp: { account: string } | null; busy: "" | "keys" | "app"; error: string; fields: BuilderFields }) {
+  const hint = useSiteHint();
   const wp = kind === "wordpress";
   if (site)
     return (
-      <div className="flex min-w-0 flex-col gap-4 p-5">
+      <div className="flex min-w-0 flex-col gap-4">
         <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl px-4 py-3 shadow-rest">
           <NetworkLogo id={kind} name={BUILDER_NAME[kind]} size={ROW_LOGO} />
           <span className="flex min-w-0 flex-1 flex-col">
@@ -99,7 +99,7 @@ function BuilderStep({ kind, site, shopifyApp, busy, error, fields }: { kind: Bu
       </div>
     );
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-5">
+    <div className="flex min-w-0 flex-col gap-4">
       {!wp && shopifyApp ? (
         <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg bg-paper px-3 py-2.5">
           <NetworkLogo id="shopify" name="Shopify" size={ICON} />
@@ -112,7 +112,7 @@ function BuilderStep({ kind, site, shopifyApp, busy, error, fields }: { kind: Bu
         </div>
       ) : null}
       <Field label={wp ? "Site address" : "Store address"}>
-        <Input value={fields.site} onChange={(e) => fields.setSite(e.target.value)} placeholder={wp ? "acme.com" : "acme.myshopify.com"} autoComplete="off" autoFocus />
+        <Input value={fields.site} onChange={(e) => fields.setSite(e.target.value)} placeholder={wp ? hint("acme.com") : "acme.myshopify.com"} autoComplete="off" autoFocus />
       </Field>
       {wp ? (
         <Field label="Username">
@@ -132,9 +132,9 @@ type BuilderFields = { site: string; setSite: (v: string) => void; username: str
 /** Webflow, Framer, Wix or Squarespace: the embed code for a page, and where it goes. */
 function EmbedStep({ platform, pages, pageId, onPage, onDeveloper }: { platform: EmbedPlatform; pages: PageRow[]; pageId: string; onPage: (id: string) => void; onDeveloper: () => void }) {
   const page = pages.find((p) => p.id === pageId) ?? pages[0];
-  if (!page) return <p className="p-5 text-[13px] text-muted">No pages yet.</p>;
+  if (!page) return <p className="text-[13px] text-muted">No pages yet.</p>;
   return (
-    <div className="flex min-w-0 flex-col gap-4 p-5">
+    <div className="flex min-w-0 flex-col gap-4">
       {pages.length > 1 ? (
         <Field label="Page">
           <Select<string> value={page.id} options={pages.map((p) => ({ value: p.id, label: p.name }))} onChange={onPage} ariaLabel="Page" className={SELECT} />
@@ -191,7 +191,7 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
     }
   };
   const remove = async (kind: Builder) => {
-    const ok = await askConfirm(`Remove ${BUILDER_NAME[kind]}?`, { body: "Pages already there stay. Publishing to it stops until you connect it again.", ok: "Remove", danger: true });
+    const ok = await askConfirm(`Remove ${BUILDER_NAME[kind]}`, { body: "Pages already there stay. Publishing to it stops until you connect it again.", ok: "Remove", danger: true });
     if (!ok) return;
     setBusy("remove");
     try {
@@ -210,11 +210,7 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
     return <DeveloperSheet session={session} ws={ws} title={TITLE} ask={{ topic: "site", platform, ...(pageId ? { pageId } : {}) }} onBack={() => go(before)} onClose={onClose} />;
   }
 
-  const back = (
-    <Button variant="plain" onClick={() => go("pick")}>
-      Back
-    </Button>
-  );
+  const back = () => go("pick");
 
   if (step === "wordpress" || step === "shopify") {
     const kind = step;
@@ -225,22 +221,18 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
     const fields: BuilderFields = { site, setSite, username, setUsername, secret, setSecret, useApp: () => void connect({ kind: "shopify", useApp: true }, "app") };
     const footer = mine ? (
       <>
-        {back}
+        <Button onClick={onClose}>Done</Button>
         <Button variant="ghost" disabled={!!busy} busy={busy === "remove"} onClick={() => void remove(kind)}>
           Remove
         </Button>
-        <Button onClick={onClose}>Done</Button>
       </>
     ) : (
-      <>
-        {back}
-        <Button type="submit" form="connect-site" disabled={!ready || !!busy} busy={busy === "keys"}>
-          Connect {BUILDER_NAME[kind]}
-        </Button>
-      </>
+      <Button type="submit" form="connect-site" disabled={!ready || !!busy} busy={busy === "keys"}>
+        Connect {BUILDER_NAME[kind]}
+      </Button>
     );
     return (
-      <Sheet title={`Connect ${BUILDER_NAME[kind]}`} onClose={onClose} footer={footer}>
+      <Wizard name={TITLE} step={2} of={2} title={`Connect ${BUILDER_NAME[kind]}`} onBack={back} onClose={onClose} footer={footer} stage={<BrowserPicture url={mine?.site || typedHost(site) || "yoursite.com"} blank={!mine && !typedHost(site)} live={!!mine} />}>
         <form
           id="connect-site"
           className="min-w-0"
@@ -251,35 +243,39 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
         >
           <BuilderStep kind={kind} site={mine} shopifyApp={shopifyApp} busy={busy === "remove" ? "" : busy} error={error} fields={fields} />
         </form>
-      </Sheet>
+      </Wizard>
     );
   }
 
   if (step !== "pick")
     return (
-      <Sheet
+      <Wizard
+        name={TITLE}
+        step={2}
+        of={2}
         title={`Add to ${nameOf(step)}`}
+        stage={<BrowserPicture url="yoursite.com" blank />}
+        onBack={back}
         onClose={onClose}
         footer={
-          <>
-            {back}
-            <Button onClick={onClose}>Done</Button>
-          </>
+          <Button onClick={onClose}>Done</Button>
         }
       >
         <EmbedStep platform={step} pages={pages} pageId={pageId} onPage={setPageId} onDeveloper={toDeveloper} />
-      </Sheet>
+      </Wizard>
     );
 
   return (
-    <Sheet
-      title={TITLE}
+    <Wizard
+      name={TITLE}
+      label={TITLE}
+      step={1}
+      of={2}
+      title="Choose your website platform"
+      stage={<BrowserPicture url="yoursite.com" blank />}
       onClose={onClose}
       footer={
         <>
-          <Button variant="plain" onClick={onClose}>
-            Cancel
-          </Button>
           <Button disabled={!picked} onClick={() => picked && go(picked)}>
             {picked ? `Continue with ${nameOf(picked)}` : "Continue"}
           </Button>
@@ -295,6 +291,6 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
           toDeveloper();
         }}
       />
-    </Sheet>
+    </Wizard>
   );
 }

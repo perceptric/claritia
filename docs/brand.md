@@ -71,7 +71,7 @@ Inter for every word. Mono only for code, keys and ids; numbers use Inter with t
 | `rounded-sm` | 6px | Buttons, chips, segmented controls, status tags (`Badge`) |
 | `rounded-md` | 8px | Inputs, tabs, small controls |
 | `rounded-lg`, `rounded-xl` | 10px, 12px | Cards, tables, menus |
-| `rounded-2xl` | 16px | Dialogs and first-screen frames |
+| `rounded-2xl` | 16px | Setup pictures and first-screen frames |
 
 ### Depth
 
@@ -120,6 +120,34 @@ Things arrive with a short rise (opacity and 6px). Everything stops under `prefe
 | `Page` | The white page with a 48px header (title in full, actions on the right). `well` puts a report on `paper`. |
 | `Empty`, `ToolIntro` | With `drawing`, the tile drawing (`Drawing.tsx`): `ToolIntro` on a tool's first screen, `Empty drawing="nomatch"` when a search or filter finds nothing. |
 
+### Setup pages (`src/components/app/Wizard.tsx`)
+
+Everything the app asks is a page of its own (CLAUDE.md, Rule: no pop-ups), always laid out the same way:
+
+- **On top:** Back, the section's icon, what's being set up, then one short bar a step on the right.
+- **On the left:** one title at 34px (28px on phones), weight 500, -0.03em, up to 480px wide. Inputs and pickers are
+  44px (`SELECT`), buttons 40px, the next step first.
+- **The title** is an action or a noun ("Enter your domain", "Choose recipients"), never a question. Confirms too:
+  "Delete Order receipt", with Delete under it.
+- **On the right, the stage:** always there. A panel in the section's own wash (`--stage-tint`: 52% light, 100% dark;
+  gray outside a section) holding a picture of what's being made. It shows from 880px of room (1040px beside wide
+  work, at 36% of the page) and is hidden from screen readers, unless it holds a live preview (`stageLive`).
+- **The pictures** (`WizardPictures.tsx`) are drawn from the answers so far, so a typed domain lands in an email's From
+  line. Parts still to come are gray bars. Never put made-up names or numbers in one. A window (`MailPicture`,
+  `InboxPicture`, `BrowserPicture`, `PeoplePicture`, `HtmlPicture`) runs off the right and bottom edges; an object
+  (`KeyPicture`, `PersonPicture`, `EventsPicture`, `FlowPicture`, `ConnectPicture`) sits in the middle. A page that
+  passes no picture gets `NamePicture`, their logo and company name.
+- **Their logo and name** (`BrandLook.tsx`) go wherever a picture shows whose thing it is, never a made-up company or
+  Claritia's own. The logo is their brand's (Settings, Brand). It sits on a white tile in both themes, or a black one
+  when the logo itself is white. A logo that's a word stands alone, with no name beside it. Without a logo it's the
+  first letter of their name. The company goes on a picture once.
+- **Wide work** (a table to match, code to copy, a filter) keeps the stage, narrower. A real preview goes on it.
+- **Confirms** (a delete, a message to read) sit in the middle of the page under the section's icon, with no stage.
+- **First-run setup** (`Welcome.tsx`) and an app asking for access (`OAuthApprove.tsx`) are the same page without the
+  sidebar.
+
+This is the one place a wash fills more than an icon tile.
+
 ## 3. Shell
 
 The white shell (`shell`) holds the sidebar and the page, one white raised panel. Each page has a 48px header: the
@@ -157,6 +185,7 @@ pages and emails a customer builds use the customer's design system instead.
 - Raised things use ring shadows; dividers inside them stay hairlines.
 - Black is the one accent: one black primary button per view. Green marks the logo and live states only. No gradients. No emoji.
 - Each section's hue colors only its icons (sidebar tile, page tile, start-screen icons, drawings). Real logos for networks and tools.
+- **Field icons:** each field's heading starts with a gray 14px icon that fits its words (a globe for Domain, a key for API key). When the page's title names the field, the icon sits inside the box at 16px.
 - The sparkle marks AI. Tia (a green chat bubble with a face) is who speaks. Anything AI made gets the "AI" tag.
 - Nothing spills out of its box at any width: rows of buttons wrap, long words truncate (`tests/overflow.test.ts`).
 - Kept: no `<select>` or browser pop-ups, minimal copy, the `ToolIntro` pattern, running cost on every build.

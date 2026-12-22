@@ -25,6 +25,8 @@ import {
   type PostStatus,
 } from "@/lib/blog/post";
 import { errorText } from "@/lib/attempt";
+import { FieldName } from "../fieldIcons";
+import { useSiteHint } from "../BrandLook";
 import {
   ArrowUpRight,
   BookOpen,
@@ -49,7 +51,9 @@ import { DatePick } from "../DatePick";
 import { askConfirm } from "../Dialogs";
 import { DocEditor } from "../editor/DocEditor";
 import { NetworkLogo } from "../NetworkLogo";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
+import { typedHost } from "@/lib/pages/siteWords";
+import { BrowserPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { ToolIntro } from "../ToolIntro";
 import { shortName } from "../campaigns/Thread";
@@ -529,7 +533,7 @@ function PostEditor({
 
   const remove = async () => {
     if (
-      !(await askConfirm("Delete this post?", {
+      !(await askConfirm("Delete this post", {
         body: post.published
           ? `The copy in ${CMS_NAME[post.published.cms]} stays.`
           : undefined,
@@ -1385,7 +1389,7 @@ function PublishSheet({
   };
   const disconnect = async (kind: CmsKind) => {
     if (
-      !(await askConfirm(`Disconnect ${CMS_NAME[kind]}?`, {
+      !(await askConfirm(`Disconnect ${CMS_NAME[kind]}`, {
         body: "Posts already there stay.",
         ok: "Disconnect",
         danger: true,
@@ -1416,14 +1420,12 @@ function PublishSheet({
     );
 
   return (
-    <Sheet
+    <Wizard
       title={post.published ? "Update post" : "Publish"}
+      stage={<BrowserPicture url={site?.site || "yourblog.com"} blank={!site?.site} title={post.title} shows="post" />}
       onClose={onClose}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="plain" icon={<X size={14} />} onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button
             icon={<Send size={14} />}
             busy={busy}
@@ -1434,12 +1436,14 @@ function PublishSheet({
               ? `${post.published?.cms === site.kind ? "Update" : "Publish"} on ${CMS_NAME[site.kind]}`
               : "Publish"}
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="flex flex-col gap-7 px-6 py-5">
+      <div className="flex flex-col gap-7">
         <section className="flex flex-col gap-2">
-          <h3 className="text-[12.5px] font-medium text-muted">Publish to</h3>
+          <h3>
+            <FieldName>Publish to</FieldName>
+          </h3>
           {sites.length ? (
             <div role="radiogroup" className="flex flex-col gap-2">
               {sites.map((s) => (
@@ -1498,7 +1502,9 @@ function PublishSheet({
         </section>
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-[12.5px] font-medium text-muted">As</h3>
+          <h3>
+            <FieldName>As</FieldName>
+          </h3>
           <Segmented
             value={how}
             onChange={setHow}
@@ -1520,7 +1526,9 @@ function PublishSheet({
         </section>
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-[12.5px] font-medium text-muted">Ready</h3>
+          <h3>
+            <FieldName>Ready</FieldName>
+          </h3>
           <ul className="flex flex-col gap-2">
             {checks.map((c) => (
               <li
@@ -1551,7 +1559,7 @@ function PublishSheet({
           </ul>
         </section>
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 
@@ -1578,6 +1586,7 @@ function ConnectSheet({
   onClose: () => void;
   onDone: (s: CmsSite) => void;
 }) {
+  const hint = useSiteHint();
   const ask = ASKS[kind];
   const [site, setSite] = useState("");
   const [username, setUsername] = useState("");
@@ -1609,22 +1618,13 @@ function ConnectSheet({
     }
   };
   return (
-    <Sheet
+    <Wizard
       title={`Connect ${CMS_NAME[kind]}`}
-      head={
-        <span className="flex items-center gap-2.5">
-          <NetworkLogo id={kind} size={24} />
-          <span className="text-[15px] font-semibold text-ink">
-            Connect {CMS_NAME[kind]}
-          </span>
-        </span>
-      }
+      art={<NetworkLogo id={kind} size={40} />}
+      stage={<BrowserPicture url={typedHost(site) || "yourblog.com"} blank={!typedHost(site)} shows="post" />}
       onClose={onClose}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="plain" icon={<X size={14} />} onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button
             icon={<Check size={14} />}
             busy={busy}
@@ -1633,11 +1633,11 @@ function ConnectSheet({
           >
             Connect
           </Button>
-        </div>
+        </>
       }
     >
       <form
-        className="flex flex-col gap-4 px-6 py-5"
+        className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (ready && !busy) void go();
@@ -1648,7 +1648,7 @@ function ConnectSheet({
             <Input
               value={site}
               onChange={(e) => setSite(e.target.value)}
-              placeholder={ask.site}
+              placeholder={hint(ask.site)}
               autoFocus
             />
           </Field>
@@ -1691,6 +1691,6 @@ function ConnectSheet({
         ) : null}
         <button type="submit" hidden />
       </form>
-    </Sheet>
+    </Wizard>
   );
 }

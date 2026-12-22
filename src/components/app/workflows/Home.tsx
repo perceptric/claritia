@@ -19,9 +19,10 @@ import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
 import { MoreMenu } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
-import { Badge, Button, Checkbox, Empty, ErrorNote, Loading, Page, postJson, Tabs, Td, Th, Toggle, useQuery, type Tone, type ViewProps } from "../ui";
-import { Modal } from "../people";
+import { Badge, Button, Checkbox, Empty, ErrorNote, Loading, Page, postJson, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { useToast } from "../useToast";
+import { Wizard } from "../Wizard";
+import { FlowPicture, NamePicture } from "../WizardPictures";
 import { CAMPAIGN_LABEL, CAMPAIGN_TONE } from "../emails/Campaigns";
 import { dayWords, ListBar, PickedBar, SearchBox } from "../emails/ListBar";
 import { loadWorkflow } from "./data";
@@ -90,9 +91,9 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void)
 type ListProps = ViewProps & { describe?: (done: () => void) => React.ReactNode; data: ListData; stats: Stats | undefined; reload: () => void; at: string | null; /** The email template gallery's address: a template, or "" for all of them. */ emails: string | null };
 
 function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload, at, emails }: ListProps) {
-  const [dialog, setDialog] = useState<"new" | "describe" | "emails" | null>(emails !== null ? "emails" : null);
-  // The email template the gallery opens on: the address's (/emails/templates/<template>), or the card that was picked.
-  const [template, setTemplate] = useState<string | null>(emails);
+  const [dialog, setDialog] = useState<"new" | "describe" | "emails" | null>(null);
+  // The email template the gallery opens on: the card that was picked, or the address's (/emails/templates/<template>).
+  const [template, setTemplate] = useState<string | null>(null);
   const brand = useTemplateBrand(sb, ws.id, ws.name);
   const [moving, setMoving] = useState<Item[] | null>(null);
   const [tab, setTab] = useState<ListTab>("all");
@@ -145,18 +146,18 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   };
   const pause = async (list: Item[], on: boolean) => {
     const one = list.length === 1 ? list[0]! : null;
-    const title = one ? `Pause ${one.name}?` : `Pause ${plural(list.length, "item", "items")}?`;
+    const title = one ? `Pause ${one.name}` : `Pause ${plural(list.length, "item", "items")}`;
     if (on && !(await askConfirm(title, { body: "People in it stay where they are until you resume.", ok: "Pause" }))) return;
     await act(() => Promise.all(list.map((it) => rpcFor.pause(it, on))));
   };
   const remove = async (list: Item[]) => {
     const one = list.length === 1 ? list[0]! : null;
-    const title = one ? `Delete ${one.name}?` : `Delete ${plural(list.length, "item", "items")}?`;
+    const title = one ? `Delete ${one.name}` : `Delete ${plural(list.length, "item", "items")}`;
     if (!(await askConfirm(title, { body: "Its history goes too.", ok: "Delete", danger: true }))) return;
     await act(() => Promise.all(list.map(rpcFor.remove)));
   };
   const cancel = async (it: Item) => {
-    if (!(await askConfirm(`Cancel ${it.name}?`, { body: "It goes back to a draft and nobody gets it.", ok: "Cancel sending", danger: true }))) return;
+    if (!(await askConfirm(`Cancel ${it.name}`, { body: "It goes back to a draft and nobody gets it.", ok: "Cancel sending", danger: true }))) return;
     await act(() => sb.rpc("email_campaign_cancel", { p_ws: ws.id, p_email: it.id }));
   };
   const sendTest = async (it: Item) => {
@@ -193,7 +194,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   };
   const deleteFolder = async (f: FolderRow) => {
     const body = items.some((r) => r.folder === f.id) ? "What's in it stays, outside any folder." : undefined;
-    if (!(await askConfirm(`Delete ${f.name}?`, { body, ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${f.name}`, { body, ok: "Delete", danger: true }))) return;
     await act(() => sb.rpc("workflow_folder_delete", { p_ws: ws.id, p_id: f.id }));
     if (at) navigate("workflows");
   };
@@ -225,23 +226,26 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           onEmail={(t) => (setTemplate(t), setDialog("emails"))}
         />
       ) : null}
-      {dialog === "emails" ? (
+      {emails !== null || dialog === "emails" ? (
         <TemplateGallery
+          key={emails}
           session={session}
           ws={ws.id}
           brand={brand}
-          start={template}
+          start={emails ?? template}
           onMade={async (e) => {
             const to = await createSend(sb, ws.id, folderId, e);
             navigate(to.route, to.id);
           }}
-          onClose={() => (setDialog(null), emails !== null ? navigate("workflows") : undefined)}
+          routed={emails !== null}
+          onBack={emails === null ? () => setDialog("new") : undefined}
+          onClose={() => (emails === null ? setDialog(null) : navigate("workflows"))}
         />
       ) : null}
       {dialog === "describe" && describe ? (
-        <Modal title="Describe a workflow" onClose={() => setDialog(null)} wide>
+        <Wizard name="New workflow" title="Describe a workflow" stage={<FlowPicture start={{ icon: <Bolt size={18} />, label: null }} />} onBack={() => setDialog("new")} onClose={() => setDialog(null)}>
           {describe(() => setDialog(null))}
-        </Modal>
+        </Wizard>
       ) : null}
       {moving ? <MoveDialog folders={folders} onClose={() => setMoving(null)} onMove={(to) => (setMoving(null), void act(() => Promise.all(moving.map((it) => rpcFor.move(it, to)))))} /> : null}
     </>
@@ -465,16 +469,16 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
 function MoveDialog({ folders, onClose, onMove }: { folders: FolderRow[]; onClose: () => void; onMove: (to: string | null) => void }) {
   const choices = [...folders.map((f) => ({ id: f.id as string | null, name: f.name })), { id: null, name: "No folder" }];
   return (
-    <Modal title="Move to folder" onClose={onClose}>
-      <div className="flex flex-col gap-1 pb-4">
+    <Wizard title="Move to folder" stage={<NamePicture icon={<Folder size={20} />} />} onClose={onClose}>
+      <div className="flex flex-col gap-2">
         {choices.map((c) => (
-          <button key={c.id ?? NONE} type="button" data-move={c.id ?? NONE} onClick={() => onMove(c.id)} className="press flex min-h-9 items-center gap-2 rounded-sm px-3 text-left text-[13px] text-ink hover:bg-hover focus-visible:shadow-focus">
+          <button key={c.id ?? NONE} type="button" data-move={c.id ?? NONE} onClick={() => onMove(c.id)} className="press flex min-h-12 items-center gap-3 rounded-xl bg-card px-4 text-left text-[13.5px] font-medium text-ink shadow-rest hover:shadow-hover focus-visible:shadow-focus">
             <Folder size={14} className="shrink-0 text-faint" />
             <span className="min-w-0 break-words">{c.name}</span>
           </button>
         ))}
       </div>
-    </Modal>
+    </Wizard>
   );
 }
 

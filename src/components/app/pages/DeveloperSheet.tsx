@@ -5,8 +5,10 @@
 // custom domain sheet; Back returns there.
 
 import { useState } from "react";
+import { useSiteHint } from "../BrandLook";
 import { Mail } from "../../Icons";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
+import { MailPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, Field, Input, type ViewProps } from "../ui";
 import { ICON } from "./SiteParts";
@@ -23,6 +25,7 @@ type Props = Pick<ViewProps, "session" | "ws"> & {
 const FORM_ID = "developer-instructions";
 
 export function DeveloperSheet({ session, ws, title, ask, onBack, onClose }: Props) {
+  const hint = useSiteHint();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -40,34 +43,29 @@ export function DeveloperSheet({ session, ws, title, ask, onBack, onClose }: Pro
     }
   };
   return (
-    <Sheet
-      title={title}
+    <Wizard
+      name={title}
+      title="Send setup instructions to your developer"
+      sub="Setup takes about 5 minutes."
+      stage={<MailPicture ours from={null} to={email.trim() || "your developer"} subject={title} />}
+      onBack={onBack}
       onClose={onClose}
       footer={
-        <>
-          <Button variant="plain" onClick={onBack}>
-            Back
-          </Button>
-          <Button type="submit" form={FORM_ID} disabled={!email.trim()} busy={busy}>
-            Send instructions
-          </Button>
-        </>
+        <Button type="submit" form={FORM_ID} disabled={!email.trim()} busy={busy}>
+          Send instructions
+        </Button>
       }
     >
       <form
         id={FORM_ID}
-        className="flex min-w-0 flex-col gap-4 p-5"
+        className="flex min-w-0 flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           if (email.trim() && !busy) void send();
         }}
       >
-        <div className="flex min-w-0 flex-col gap-1">
-          <h3 className="text-[15px] font-medium tracking-[-0.01em] break-words text-ink">Send setup instructions to your developer</h3>
-          <p className="text-[13px] break-words text-muted">Setup takes about 5 minutes.</p>
-        </div>
         <Field label="Developer email">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="dev@acme.com" autoComplete="off" autoFocus />
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={hint("dev@acme.com")} autoComplete="off" autoFocus />
         </Field>
         <div className="flex min-w-0 items-center gap-2.5 rounded-lg bg-paper px-3 py-2.5 text-[13px] text-body">
           <Mail size={ICON} className="shrink-0 text-muted" />
@@ -75,6 +73,6 @@ export function DeveloperSheet({ session, ws, title, ask, onBack, onClose }: Pro
         </div>
         {error ? <ErrorNote message={error} /> : null}
       </form>
-    </Sheet>
+    </Wizard>
   );
 }

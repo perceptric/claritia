@@ -8,6 +8,7 @@
 
 import { useRef, useState } from "react";
 import { leftOutWords, ruleWords, type CondWords, type GroupWords } from "@/lib/emails/campaignRule";
+import { FieldName } from "../../fieldIcons";
 import { Check, Clock, Funnel, Pencil, Users, X } from "../../../Icons";
 import { DatePick, isoDay } from "../../DatePick";
 import { PersonAvatar, useNow, usePeople } from "../../people";
@@ -52,7 +53,6 @@ const VARS: { key: string; label: string; tag: string }[] = [
 // What an address's local part can't hold. Matches "!" in "hi!"; doesn't match "hello.team".
 // https://regex101.com/?flavor=javascript&regex=%5B%5Ea-z0-9._%2B-%5D&flags=g&testString=hi!%0Ahello.team
 const NOT_LOCAL = /[^a-z0-9._+-]/g;
-const label = "text-[12.5px] font-medium text-muted";
 
 export function Overview(props: CampaignProps) {
   const { sb, ws, row, draft, setup, saveSetup, edit, from, sender, preview, ab, setAb, openTab, navigate } = props;
@@ -296,12 +296,12 @@ function FromRow({ from, sender, saveSetup, onSettings }: { from: From; sender: 
     <Row title="From">
       <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="flex min-w-0 flex-col gap-1.5">
-          <span className={label}>Name</span>
+          <FieldName>Name</FieldName>
           <Input value={from.name} maxLength={NAME_MAX} onChange={(e) => saveSetup({ from_name: e.target.value })} />
         </label>
         {noDomain ? null : (
           <div className="flex min-w-0 flex-col gap-1.5">
-            <span className={label}>Address</span>
+            <FieldName>Address</FieldName>
             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
               <Input aria-label="Address" value={from.local} maxLength={LOCAL_MAX} onChange={(e) => saveSetup({ from_local: e.target.value.toLowerCase().replace(NOT_LOCAL, "") })} className="min-w-0 flex-1 basis-[110px]" />
               <span className="text-[13px] text-muted">@</span>
@@ -373,7 +373,7 @@ function Delivery({ sb, ws, setup, saveSetup }: CampaignProps) {
       <ToggleRow title="Skip sending limits" on={setup.skip_limits === true} onChange={(skip_limits) => saveSetup({ skip_limits })} />
       {setup.important ? null : (
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className={label}>Topic</span>
+          <FieldName>Topic</FieldName>
           <Select<string>
             ariaLabel="Topic"
             value={setup.topic_id ?? ""}
@@ -407,7 +407,7 @@ function LinkTags({ sb, ws, row, setup, saveSetup }: CampaignProps) {
         <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-3">
           {fields.map((f) => (
             <label key={f.key} className="flex min-w-0 flex-col gap-1.5">
-              <span className={label}>{f.label}</span>
+              <FieldName>{f.label}</FieldName>
               <Input value={utm[f.key]} placeholder={f.placeholder} maxLength={TAG_MAX} onChange={(e) => set({ [f.key]: e.target.value })} />
             </label>
           ))}

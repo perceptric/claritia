@@ -17,12 +17,16 @@ import { Upload } from "../../Icons";
 import { tell } from "../Dialogs";
 import { toast } from "../Toaster";
 import { Select } from "../Select";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
+import { PeoplePicture, PersonPicture } from "../WizardPictures";
 import { Button, Checkbox, ErrorNote, errorText, Field as Labeled, Input, must, postJson } from "../ui";
 
 type Result = { added: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
 const n = (x: number) => x.toLocaleString("en-US");
 const FIELDS = (Object.keys(FIELD_LABEL) as Field[]).map((f) => ({ value: f, label: FIELD_LABEL[f] }));
+/** Fields the person's own row shows as their name, or not at all. */
+const NAMES = new Set<Field>(["first_name", "last_name", "full_name", "skip"]);
+const PERSON_LINES = 7;
 /** Files up to this size are read whole here; bigger ones go in parts to the import job. */
 const SMALL_BYTES = 20_000_000;
 /** How much of a big file is read here for its columns and examples. */
@@ -34,6 +38,15 @@ const size = (b: number) => `${(b / MB).toLocaleString("en-US", { maximumFractio
 type Picked = { name: string; csv: Csv; fields: Field[]; size: number; rows: number | null; blob: File };
 
 /** With `sb`, a list import takes big files. */
+/** What's typed so far, for the picture: "ana@example.com, Ana, Diaz" a line. */
+const pasted = (text: string) =>
+  text
+    .split("\n")
+    .map((l) => l.split(",").map((c) => c.trim()))
+    .filter(([email]) => email?.includes("@"))
+    .slice(0, 6)
+    .map(([email, ...names]) => ({ name: names.slice(0, 2).join(" ").trim(), line: email }));
+
 export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { session: Session; sb?: SupabaseClient; ws: string; list: { id: string; name: string }; onClose: () => void; onDone: () => void }) {
   const [mode, setMode] = useState<"file" | "paste">("file");
   const [file, setFile] = useState<Picked | null>(null);
@@ -129,27 +142,36 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
     }
   };
 
+  // Matching columns needs the whole page.
+  const mapping = mode === "file" && !!file;
+  // The file's first person, as they'll be once the columns are matched.
+  const cell = (f: Field) => {
+    const i = file?.fields.indexOf(f) ?? -1;
+    return i < 0 ? "" : (file?.csv.rows.find((r) => r[i])?.[i] ?? "");
+  };
+  const person = cell("full_name") || [cell("first_name"), cell("last_name")].filter(Boolean).join(" ");
+  const kept = (file?.csv.head ?? []).flatMap((h, i) => {
+    const f = file?.fields[i] ?? "skip";
+    return NAMES.has(f) ? [] : [{ label: f === "custom" ? h : FIELD_LABEL[f], value: file?.csv.rows.find((r) => r[i])?.[i] ?? "", strong: f === "email" }];
+  });
   return (
-    <Sheet
+    <Wizard
       title={`Import to ${list.name}`}
       onClose={onClose}
-      wide={!!file}
+      size={mapping ? "wide" : "md"}
+      stage={mapping ? <PersonPicture name={person} lines={kept.slice(0, PERSON_LINES)} /> : <PeoplePicture title={list.name} rows={mode === "paste" ? pasted(text) : []} />}
       footer={
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          <Button variant="plain" onClick={() => (setMode(mode === "file" ? "paste" : "file"), setError(""))}>
-            {mode === "file" ? "Paste instead" : "Use a CSV file"}
-          </Button>
-          <span className="flex-1" />
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button onClick={() => void go()} busy={busy} disabled={!ready}>
             {sent ? (sent.done < sent.parts ? `Uploading ${n(sent.done + 1)} of ${n(sent.parts)}…` : "Starting…") : busy ? "Importing…" : file && mode === "file" && file.rows !== null ? `Import ${n(file.rows)}` : "Import"}
           </Button>
-        </div>
+          <Button variant="plain" onClick={() => (setMode(mode === "file" ? "paste" : "file"), setError(""))}>
+            {mode === "file" ? "Paste instead" : "Use a CSV file"}
+          </Button>
+        </>
       }
     >
-      <div className="flex flex-col gap-4 p-5">
+      <div className="flex flex-col gap-4">
         {mode === "paste" ? (
           <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={"ana@example.com, Ana, Diaz\nben@example.com, Ben"} aria-label="People, one a line" rows={12} className="w-full rounded-lg bg-card p-3 font-mono text-[12.5px] text-ink shadow-input outline-none" />
         ) : !file ? (
@@ -219,6 +241,6 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
         </Checkbox>
         <ErrorNote message={error || (mode === "file" && noEmail ? "Pick which column holds the email." : mode === "file" && tooMany ? `This file has ${n(file!.rows ?? 0)} rows. Import up to 5,000 at a time.` : "")} />
       </div>
-    </Sheet>
+    </Wizard>
   );
 }

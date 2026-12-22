@@ -221,33 +221,6 @@ export function Box({ tone, title, children, row = false }: { tone: "warn" | "ba
   );
 }
 
-/**
- * A dialog over the screen it belongs to (the scrim covers the page panel, not the sidebar). Escape or a click on the
- * scrim closes it. `wide` is 720 px; the rest are 440.
- */
-export function Dialog({ label, onClose, wide = false, alert = false, children }: { label: string; onClose: () => void; wide?: boolean; alert?: boolean; children: React.ReactNode }) {
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, [onClose]);
-  return (
-    <>
-      <div className="anim-fade absolute inset-0 z-[60] bg-scrim" onMouseDown={onClose} aria-hidden="true" />
-      <div
-        role={alert ? "alertdialog" : "dialog"}
-        aria-modal="true"
-        aria-label={label}
-        className={`anim-pop absolute top-1/2 left-1/2 z-[61] flex max-h-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 flex-col gap-[12px] overflow-auto rounded-2xl bg-card p-[20px] text-[13px] shadow-float ${wide ? "w-[min(720px,calc(100%-32px))]" : "w-[min(440px,calc(100%-32px))]"}`}
-      >
-        {children}
-      </div>
-    </>
-  );
-}
-
 /** One line at the bottom of the screen that says what just happened: the app's toast (src/components/app/Toaster.tsx). `node` stays for older callers and draws nothing. */
 export function useNote() {
   const show = useCallback((t: string) => toast({ text: t, ms: 1900 }), []);

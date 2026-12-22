@@ -5,6 +5,7 @@
 // the share of the audience in the test, what picks the winner, and the wait. The rest get the winner after the wait.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { FieldName } from "../fieldIcons";
 import { Plus, X } from "../../Icons";
 import { Select } from "../Select";
 import { Button, IconButton, must, Segmented, Toggle, useQuery } from "../ui";
@@ -41,7 +42,6 @@ const BY: { value: AbState["by"]; label: string }[] = [
 ];
 const inputCls =
   "h-9 w-full min-w-0 rounded-md bg-card px-3 text-[13px] text-ink shadow-input outline-none";
-const label = "text-[12.5px] font-medium text-muted";
 const n = (x: number) => x.toLocaleString("en-US");
 
 export const abStart = (): AbState => ({
@@ -211,7 +211,7 @@ export function AbTest({
           ) : null}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className={label}>Test with</span>
+              <FieldName>Test with</FieldName>
               <Select<number>
                 ariaLabel="Test with"
                 value={ab.share}
@@ -224,7 +224,7 @@ export function AbTest({
               />
             </div>
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className={label}>Wait</span>
+              <FieldName>Wait</FieldName>
               <Select<number>
                 ariaLabel="Wait"
                 value={ab.wait}
@@ -238,7 +238,7 @@ export function AbTest({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={label}>Pick the winner by</span>
+            <FieldName>Pick the winner by</FieldName>
             <Segmented
               value={ab.by}
               options={BY}

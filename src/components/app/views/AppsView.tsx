@@ -12,7 +12,8 @@ import { useState } from "react";
 import { APP_URL } from "@/lib/site";
 import { BrandLogo } from "../BrandLogo";
 import { CopyButton } from "../CopyButton";
-import { Sheet } from "../Sheet";
+import { Wizard } from "../Wizard";
+import { ConnectPicture } from "../WizardPictures";
 import { Button, Field, Input, Page, Tabs, useLoad, must, type ViewProps } from "../ui";
 import { Code, Search } from "../../Icons";
 import { AppGroup, AppTile } from "./AppPieces";
@@ -46,8 +47,8 @@ function steps(id: Assistant["id"]): { lines: string[]; code?: string } {
 function AssistantSheet({ a, onClose }: { a: Assistant; onClose: () => void }) {
   const s = steps(a.id);
   return (
-    <Sheet title={a.name} onClose={onClose}>
-      <div className="flex min-w-0 flex-col gap-5 p-5">
+    <Wizard name="Apps" title={`Connect ${a.name}`} onClose={onClose} stage={<ConnectPicture apps={[{ key: a.id, logo: <BrandLogo domain={a.domain} name={a.name} size={48} />, name: a.name }]} />}>
+      <div className="flex min-w-0 flex-col gap-5">
         <div className="flex min-w-0 items-center gap-3">
           <BrandLogo domain={a.domain} name={a.name} size={36} />
           <p className="min-w-0 text-[13.5px] text-muted">{a.line}</p>
@@ -77,7 +78,7 @@ function AssistantSheet({ a, onClose }: { a: Assistant; onClose: () => void }) {
           </div>
         ) : null}
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 

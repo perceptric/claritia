@@ -87,7 +87,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
     const drafts = cs.filter((c) => c.status === "draft");
     if (!drafts.length) return;
     const one = drafts.length === 1 ? drafts[0]! : null;
-    if (!(await askConfirm(one ? `Delete ${one.name}?` : `Delete ${n(drafts.length)} drafts?`, { ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(one ? `Delete ${one.name}` : `Delete ${n(drafts.length)} drafts`, { ok: "Delete", danger: true }))) return;
     setError("");
     const ids = new Set(drafts.map((c) => c.id));
     try {
@@ -105,7 +105,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
   };
   // Pause, Resume and Cancel act at once; the list reads again after.
   const act = async (fn: "pause" | "resume" | "cancel", c: Campaign) => {
-    if (fn === "cancel" && !(await askConfirm(`Cancel ${c.name}?`, { body: "It goes back to a draft and nobody gets it.", ok: "Cancel sending", danger: true }))) return;
+    if (fn === "cancel" && !(await askConfirm(`Cancel ${c.name}`, { body: "It goes back to a draft and nobody gets it.", ok: "Cancel sending", danger: true }))) return;
     setError("");
     try {
       const r = fn === "cancel" ? await sb.rpc("email_campaign_cancel", { p_ws: ws.id, p_email: c.id }) : await sb.rpc("email_campaign_pause", { p_ws: ws.id, p_email: c.id, p_pause: fn === "pause" });

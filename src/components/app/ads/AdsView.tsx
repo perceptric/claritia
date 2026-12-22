@@ -16,7 +16,8 @@ import { NetworkLogo } from "../NetworkLogo";
 import { askConfirm } from "../Dialogs";
 import { Popover } from "../FilterBar";
 import { Select } from "../Select";
-import { Sheet } from "../Sheet";
+import { SELECT, Wizard } from "../Wizard";
+import { ConnectPicture } from "../WizardPictures";
 import { StatCards, type StatCard } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, CardHead, Checkbox, ErrorNote, Field, Loading, must, Page, Panel, postJson, Segmented, Td, Th, errorText, getJson, timeAgo, useQuery, usePoll, type Tone, type ViewProps } from "../ui";
@@ -189,7 +190,7 @@ export function AdsView({ sb, session, ws, role }: ViewProps) {
   };
 
   const unlink = async (a: Audience) => {
-    const ok = await askConfirm("Unlink this list?", { body: `Sending stops. The audience stays in ${PLATFORM[a.platform].name}.`, ok: "Unlink", danger: true });
+    const ok = await askConfirm("Unlink this list", { body: `Sending stops. The audience stays in ${PLATFORM[a.platform].name}.`, ok: "Unlink", danger: true });
     if (!ok) return;
     try {
       must(await sb.rpc("ads_audience_unlink", { p_id: a.id }));
@@ -533,6 +534,8 @@ function forgetConnected() {
   window.history.replaceState(window.history.state, "", u.pathname + (u.search ? u.search : "") + u.hash);
 }
 
+/** How many picked accounts the picture names. */
+const SHOWN_ACCOUNTS = 4;
 /** Select ad accounts: after a sign-in (and from Choose accounts), the accounts it reaches, the ones Claritia reads
  * checked. Until the first sync has found them, it waits. */
 function PickSheet({ sb, d, source, onClose, onDone }: { sb: ViewProps["sb"]; d: AdsData; source: string; onClose: () => void; onDone: () => void }) {
@@ -567,21 +570,19 @@ function PickSheet({ sb, d, source, onClose, onDone }: { sb: ViewProps["sb"]; d:
   const waiting = !all.length && isSyncing(y);
   const n = picked.size;
   return (
-    <Sheet
+    <Wizard
       title="Select ad accounts"
+      stage={<ConnectPicture apps={[{ key: s.kind, logo: <NetworkLogo id={p.short} name={p.name} size={48} />, name: p.name, line: who || undefined }]} lines={all.filter((a) => picked.has(a.account_id)).slice(0, SHOWN_ACCOUNTS).map((a) => a.name || a.account_id)} />}
       onClose={onClose}
       footer={
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button busy={busy} disabled={!n} onClick={() => void save()}>
             {n === 1 ? "Connect 1 account" : `Connect ${count(n)} accounts`}
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="flex min-w-0 flex-col gap-4 p-5">
+      <div className="flex min-w-0 flex-col gap-4">
         <div className="flex min-w-0 items-center gap-2.5 rounded-[10px] px-3 py-2.5 shadow-rest">
           <NetworkLogo id={p.short} name={p.name} size={20} />
           <span className="min-w-0 text-[13px] break-words text-body">
@@ -612,7 +613,7 @@ function PickSheet({ sb, d, source, onClose, onDone }: { sb: ViewProps["sb"]; d:
           </ul>
         )}
       </div>
-    </Sheet>
+    </Wizard>
   );
 }
 
@@ -642,29 +643,27 @@ export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: Vie
     }
   };
   return (
-    <Sheet
+    <Wizard
       title={fixed ? "Send to an ad account" : "Link a list"}
+      stage={<ConnectPicture apps={chosen ? [{ key: chosen.platform, logo: <NetworkLogo id={PLATFORM[chosen.platform].short} name={PLATFORM[chosen.platform].name} size={48} />, name: PLATFORM[chosen.platform].name, line: chosen.name || chosen.account_id }] : []} lines={[d.lists.find((l) => l.id === list)?.name ?? ""].filter(Boolean)} />}
       onClose={onClose}
       footer={
-        <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
+        <>
           <Button busy={busy} disabled={!list || !chosen || !!lack || (google && !terms)} onClick={() => void save()}>
             Link list
           </Button>
-        </div>
+        </>
       }
     >
-      <div className="flex min-w-0 flex-col gap-4 p-5">
+      <div className="flex min-w-0 flex-col gap-4">
         <ErrorNote message={error || lack} />
         {fixed ? null : (
           <Field label="List">
-            <Select ariaLabel="List" value={list} onChange={setList} options={d.lists.map((l) => ({ value: l.id, label: l.name }))} />
+            <Select ariaLabel="List" className={SELECT} value={list} onChange={setList} options={d.lists.map((l) => ({ value: l.id, label: l.name }))} />
           </Field>
         )}
         <Field label="Ad account">
-          <Select ariaLabel="Ad account" value={pick} onChange={setPick} options={options} />
+          <Select ariaLabel="Ad account" className={SELECT} value={pick} onChange={setPick} options={options} />
         </Field>
         {google ? (
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
@@ -677,6 +676,6 @@ export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: Vie
           </div>
         ) : null}
       </div>
-    </Sheet>
+    </Wizard>
   );
 }

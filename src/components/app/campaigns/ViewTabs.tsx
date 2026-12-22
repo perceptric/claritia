@@ -46,7 +46,7 @@ export function ViewTabs({ sb, ws, scope, plan, views, current, onPick, kinds = 
     if (name) await run(() => saveView(sb, v.id, { name }));
   };
   const remove = async (v: SavedView) => {
-    if (await askConfirm(`Delete the view ${v.name}?`, { ok: "Delete", danger: true })) await run(() => removeView(sb, v.id));
+    if (await askConfirm(`Delete the view ${v.name}`, { ok: "Delete", danger: true })) await run(() => removeView(sb, v.id));
   };
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1 border-b border-line">

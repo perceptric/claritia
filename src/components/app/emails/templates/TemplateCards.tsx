@@ -7,6 +7,7 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { industryLabel, suggest, caseLabel } from "@/lib/design/email/gallery/filter";
 import { templateDoc } from "@/lib/design/email/gallery/kit";
 import type { EmailTemplate } from "@/lib/design/email/gallery/types";
+import { FieldName } from "../../fieldIcons";
 import { Button } from "../../ui";
 import { brandHtml, type TemplateBrand } from "./brand";
 
@@ -60,13 +61,14 @@ export function TemplateCard({ t, brand, onPick, small = false }: { t: EmailTemp
   );
 }
 
-/** "Start from a template": three that suit the business, and the way to all of them. */
+/** "Start from a template": three that suit the business, and the way to all of them. It goes under a setup page's
+    buttons, in its footer, so the next step stays in view. */
 export function Suggested({ brand, sends, onPick, onAll }: { brand: TemplateBrand | null; sends: EmailTemplate["sends"]; onPick: (slug: string) => void; onAll: () => void }) {
   const list = useMemo(() => suggest(brand?.industry ?? "general", sends), [brand?.industry, sends]);
   return (
-    <section aria-label="Start from a template" className="flex flex-col gap-2">
+    <section aria-label="Start from a template" className="flex min-w-0 basis-full flex-col gap-2 pt-7">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[13px] font-medium text-ink">Start from a template</span>
+        <FieldName>Start from a template</FieldName>
         <Button type="button" variant="plain" size="sm" onClick={onAll}>
           See all
         </Button>

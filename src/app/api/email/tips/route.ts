@@ -21,7 +21,7 @@ const token = (request: Request) => readTipsToken(new URL(request.url).searchPar
 
 export async function GET(request: Request) {
   if (!token(request)) return page("Link not valid", `<h1>This link isn't valid</h1><p style="margin:0">You can turn tips off in <a href="${settings()}">Settings</a>.</p>`, 400);
-  return page("Turn off tips", `<h1>Turn off getting-started tips?</h1><p>Your other Claritia emails stay on.</p><form method="post"><button type="submit">Turn them off</button></form>`);
+  return page("Turn off tips", `<h1>Turn off getting-started tips</h1><p>Your other Claritia emails stay on.</p><form method="post"><button type="submit">Turn them off</button></form>`);
 }
 
 export async function POST(request: Request) {

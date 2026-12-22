@@ -295,7 +295,7 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
             className={d.paused ? GHOST_SM : GHOST_SM_RED}
             disabled={busy}
             onClick={async () => {
-              if (!d.paused && !(await askConfirm(`Stop sending leads to ${source.name}?`, { body: "Leads keep going to Claritia. Turn it on again any time.", ok: "Turn off", danger: true }))) return;
+              if (!d.paused && !(await askConfirm(`Stop sending leads to ${source.name}`, { body: "Leads keep going to Claritia. Turn it on again any time.", ok: "Turn off", danger: true }))) return;
               await quick(
                 (ds) => ds.map((x) => (x.id === d.id ? { ...x, paused: !d.paused } : x)),
                 async () => must(await sb.rpc("form_destination_pause", { p_id: d.id, p_paused: !d.paused })),
@@ -456,7 +456,7 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
             className={d.paused ? GHOST_SM : GHOST_SM_RED}
             disabled={busy}
             onClick={async () => {
-              if (!d.paused && !(await askConfirm(`Stop adding leads to ${source.name}?`, { body: "Leads keep going to Claritia. Turn it on again any time.", ok: "Turn off", danger: true }))) return;
+              if (!d.paused && !(await askConfirm(`Stop adding leads to ${source.name}`, { body: "Leads keep going to Claritia. Turn it on again any time.", ok: "Turn off", danger: true }))) return;
               await run(async () => must(await sb.rpc("form_destination_pause", { p_id: d.id, p_paused: !d.paused })), d.paused ? `Leads go to ${source.name} again` : `Stopped sending to ${source.name}`);
             }}
           >
@@ -581,7 +581,7 @@ function DocPane({ sb, session, ws, formId, dests, failed, reload, patchDests, s
           className={`${GHOST_SM_RED} self-start`}
           disabled={busy}
           onClick={async () => {
-            if (!(await askConfirm(`Stop making documents in ${source.name}?`, { ok: "Remove", danger: true }))) return;
+            if (!(await askConfirm(`Stop making documents in ${source.name}`, { ok: "Remove", danger: true }))) return;
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
@@ -696,7 +696,7 @@ function FilesPane({ sb, session, ws, form, formId, dests, failed, reload, patch
           className={`${GHOST_SM_RED} self-start`}
           disabled={busy}
           onClick={async () => {
-            if (!(await askConfirm(`Stop copying files to ${source.name}?`, { ok: "Remove", danger: true }))) return;
+            if (!(await askConfirm(`Stop copying files to ${source.name}`, { ok: "Remove", danger: true }))) return;
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
@@ -770,7 +770,7 @@ function EventPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
           className={`${GHOST_SM_RED} self-start`}
           disabled={busy}
           onClick={async () => {
-            if (!(await askConfirm(`Stop sending fills to ${source.name}?`, { ok: "Remove", danger: true }))) return;
+            if (!(await askConfirm(`Stop sending fills to ${source.name}`, { ok: "Remove", danger: true }))) return;
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
@@ -865,7 +865,7 @@ function AlertPane({ sb, session, ws, formId, dests, failed, reload, patchDests,
           className={`${GHOST_SM_RED} self-start`}
           disabled={busy}
           onClick={async () => {
-            if (!(await askConfirm(`Stop alerts in ${source.name}?`, { ok: "Remove", danger: true }))) return;
+            if (!(await askConfirm(`Stop alerts in ${source.name}`, { ok: "Remove", danger: true }))) return;
             await run(async () => must(await sb.rpc("form_destination_delete", { p_id: d.id })));
           }}
         >
@@ -1125,7 +1125,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
             className={d.paused ? GHOST_SM : GHOST_SM_RED}
             disabled={busy}
             onClick={async () => {
-              if (!d.paused && !(await askConfirm(`Stop sending fills to ${source.name}?`, { body: "Fills stay in Claritia. Turn it on again any time.", ok: "Turn off", danger: true }))) return;
+              if (!d.paused && !(await askConfirm(`Stop sending fills to ${source.name}`, { body: "Fills stay in Claritia. Turn it on again any time.", ok: "Turn off", danger: true }))) return;
               await run(async () => must(await sb.rpc("form_destination_pause", { p_id: d.id, p_paused: !d.paused })), d.paused ? `${goes} to ${source.name} again` : `Stopped sending to ${source.name}`);
             }}
           >
@@ -1162,7 +1162,7 @@ function WebhookPane({ sb, session, ws, formId, reload, patchDests, dests, hooks
     }
   };
   const add = async () => {
-    const url = await askText("Webhook address", { placeholder: "https://", ok: "Add" });
+    const url = await askText("Webhook address", { picture: "address", placeholder: "https://", ok: "Add" });
     if (!url) return;
     await run(async () => {
       let name = "Webhook";
@@ -1189,7 +1189,7 @@ function WebhookPane({ sb, session, ws, formId, reload, patchDests, dests, hooks
               type="button"
               className={GHOST_SM_RED}
               onClick={async () => {
-                if (!(await askConfirm(`Stop sending leads to ${h.name}?`, { ok: "Remove", danger: true }))) return;
+                if (!(await askConfirm(`Stop sending leads to ${h.name}`, { ok: "Remove", danger: true }))) return;
                 await quick((ds) => ds.filter((x) => x.id !== h.id), async () => must(await sb.rpc("form_destination_delete", { p_id: h.id })));
               }}
             >

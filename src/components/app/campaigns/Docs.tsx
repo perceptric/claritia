@@ -86,7 +86,7 @@ function OneDoc({ sb, ws, plan, id, me, team, cards, onOpenCard, onMakeTask, onG
     }
   };
   const remove = async () => {
-    if (!(await askConfirm(`Delete ${q.data?.title ?? "this doc"}?`, { ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${q.data?.title ?? "this doc"}`, { ok: "Delete", danger: true }))) return;
     await removeDoc(sb, id);
     invalidate(docsKey(plan));
     onGone();

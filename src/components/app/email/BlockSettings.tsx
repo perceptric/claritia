@@ -143,7 +143,7 @@ function UseForm({
           <button
             type="button"
             onClick={async () => {
-              if (!(await askConfirm(`Delete ${comp.name}?`, { body: "Emails using it keep their copy.", ok: "Delete", danger: true }))) return;
+              if (!(await askConfirm(`Delete ${comp.name}`, { body: "Emails using it keep their copy.", ok: "Delete", danger: true }))) return;
               onEdit(deleteComponent({ system, doc }, comp.id));
             }}
             className="press inline-flex h-7 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-[12px] text-rose hover:border-rose"
@@ -540,7 +540,7 @@ function RichText({ value, onChange }: { value: string; onChange: (html: string)
           onClick={async () => {
             const sel = window.getSelection();
             const range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
-            const url = await askText("Link to", { placeholder: "https://", ok: "Add link" });
+            const url = await askText("Link to", { picture: "link", placeholder: "https://", ok: "Add link" });
             if (!url?.trim()) return;
             box.current?.focus();
             if (range) {

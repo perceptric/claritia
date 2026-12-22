@@ -8,10 +8,13 @@
 // the link, and for an embed or another platform the code to copy, from the API's answer.
 
 import { useState } from "react";
+import { BoxIcon } from "../fieldIcons";
+import { useSiteHint } from "../BrandLook";
 import { Code, ExternalLink, FileText, Globe, Link, Monitor } from "../../Icons";
 import { CopyButton } from "../CopyButton";
 import { HueTile } from "../Hue";
-import { Modal } from "../people";
+import { Wizard } from "../Wizard";
+import { BrowserPicture } from "../WizardPictures";
 import { NetworkLogo } from "../NetworkLogo";
 import { Select } from "../Select";
 import { Badge, Button, errorText, Input, useQuery, type ViewProps } from "../ui";
@@ -144,6 +147,7 @@ function Done({ result, slug }: { result: Published; slug: string }) {
 }
 
 export function PublishDialog({ session, ws, page, save, onSlug, onPublished, openSites, onClose }: Props) {
+  const hint = useSiteHint();
   const domainQ = useQuery(linkDomainKey(ws.id), () => fetchLinkDomain(session, ws.id), { staleMs: 0 });
   const sitesQ = useQuery(sitesKey(ws.id), () => fetchSites(session, ws.id));
   const saved = page.target;
@@ -212,22 +216,26 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
   const footer = result ? (
     <Button onClick={onClose}>Done</Button>
   ) : (
-    <>
-      <Button variant="plain" onClick={onClose}>
-        Cancel
-      </Button>
-      <Button onClick={() => void publish()} busy={busy}>
-        Publish
-      </Button>
-    </>
+    <Button onClick={() => void publish()} busy={busy}>
+      Publish
+    </Button>
   );
+  const address = choice === "domain" && domain ? `${domain.hostname}/${ending}` : choice === "site" ? (way === "embed" ? embedUrl : way === "path" ? pathUrl : "") || "yoursite.com" : `${appHost()}/l/${ending}`;
   const siteField: Record<"embed" | "path", React.ReactNode> = {
-    embed: <Input value={embedUrl} onChange={(e) => setEmbedUrl(e.target.value)} placeholder="acme.com/pricing" aria-label="Address of the page it's on" autoComplete="off" />,
-    path: <Input value={pathUrl} onChange={(e) => setPathUrl(e.target.value)} placeholder={`acme.com/${page.slug}`} aria-label="Address on your site" autoComplete="off" />,
+    embed: (
+      <BoxIcon label="Address">
+        <Input value={embedUrl} onChange={(e) => setEmbedUrl(e.target.value)} placeholder={hint("acme.com/pricing")} aria-label="Address of the page it's on" autoComplete="off" className="pl-10" />
+      </BoxIcon>
+    ),
+    path: (
+      <BoxIcon label="Address">
+        <Input value={pathUrl} onChange={(e) => setPathUrl(e.target.value)} placeholder={hint(`acme.com/${page.slug}`)} aria-label="Address on your site" autoComplete="off" className="pl-10" />
+      </BoxIcon>
+    ),
   };
 
   return (
-    <Modal title={result ? `${page.name} is live` : `Publish ${page.name}`} onClose={onClose} footer={footer} wide>
+    <Wizard name="Publish" about={page.name} step={result ? 2 : 1} of={2} title={result ? `${page.name} is live` : "Choose where to publish"} label={result ? undefined : `Publish ${page.name}`} onClose={onClose} footer={footer} stage={<BrowserPicture title={page.name} url={address} live={!!result} />}>
       {result ? (
         <Done result={result} slug={page.slug} />
       ) : (
@@ -262,6 +270,6 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
           ) : null}
         </div>
       )}
-    </Modal>
+    </Wizard>
   );
 }

@@ -58,7 +58,7 @@ const KIND_ICON: Record<AudienceItem["kind"], React.ReactNode> = { list: <ListIc
 
 /** Asks Tia for a segment's rule from a sentence; null when the box was left empty. */
 export async function ruleFromTia(session: ViewProps["session"], ws: string, start: Rule | null): Promise<Rule | null> {
-  const text = (await askText("Describe who's in it", { placeholder: "Opened an email in the last 30 days and tagged vip", ok: "Ask Tia" }))?.trim();
+  const text = (await askText("Describe who's in it", { picture: "people", placeholder: "Opened an email in the last 30 days and tagged vip", ok: "Ask Tia" }))?.trim();
   if (!text) return null;
   const r = await postJson<{ rule: Rule | null }>(session, "/api/emails/rule", { workspaceId: ws, text: text.slice(0, TIA_MAX), rule: start, today: isoDay(new Date()) });
   return r.rule ?? emptyRule();
@@ -90,7 +90,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
   };
   const open = (v: AudienceView) => navigate("emails", audienceViewId(v));
   const makeList = async () => {
-    const name = (await askText("Name the list", { placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
+    const name = (await askText("Name the list", { picture: "list", placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
     if (!name) return null;
     const id = must(await sb.rpc("list_save", { p_ws: ws.id, p_id: null, p_name: name })) as string;
     changed();
@@ -213,7 +213,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
     });
   const rename = (i: AudienceItem) =>
     run(async () => {
-      const name = (await askText(i.kind === "list" ? "Rename the list" : "Rename the segment", { initial: i.name, ok: "Save" }))?.trim();
+      const name = (await askText(i.kind === "list" ? "Rename the list" : "Rename the segment", { picture: "list", initial: i.name, ok: "Save" }))?.trim();
       if (!name || name === i.name) return;
       if (i.kind === "list") must(await sb.rpc("list_save", { p_ws: ws.id, p_id: i.id, p_name: name }));
       else {
@@ -225,7 +225,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
   const remove = (i: AudienceItem) =>
     run(async () => {
       const body = i.kind === "list" ? "The people stay; only the list goes." : "Emails already sent to it stay as they are.";
-      if (!(await askConfirm(`Delete ${i.name}?`, { body, ok: "Delete", danger: true }))) return;
+      if (!(await askConfirm(`Delete ${i.name}`, { body, ok: "Delete", danger: true }))) return;
       if (i.kind === "list") must(await sb.rpc("list_delete", { p_ws: ws.id, p_id: i.id }));
       else must(await sb.rpc("audience_segment_delete", { p_ws: ws.id, p_id: i.id }));
       toast("Deleted");
@@ -240,7 +240,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
     });
   const deleteFolder = (f: Folder, has: boolean) =>
     run(async () => {
-      if (!(await askConfirm(`Delete ${f.name}?`, { body: has ? "What's in it stays, outside any folder." : undefined, ok: "Delete", danger: true }))) return;
+      if (!(await askConfirm(`Delete ${f.name}`, { body: has ? "What's in it stays, outside any folder." : undefined, ok: "Delete", danger: true }))) return;
       must(await sb.rpc("audience_folder_delete", { p_ws: ws.id, p_id: f.id }));
       changed();
     });

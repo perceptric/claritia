@@ -903,7 +903,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       await saved(id);
       const r = rowsNow().find((x) => x.id === id);
       if (!r) return;
-      const name = (await askText("Rename the email", { initial: r.name, ok: "Save" }))?.trim();
+      const name = (await askText("Rename the email", { picture: "email", initial: r.name, ok: "Save" }))?.trim();
       if (!name || name === r.name) return;
       must(await sb.rpc("email_draft_save", { p_ws: ws.id, p_id: r.id, p_name: name, p_subject: r.subject, p_preheader: r.preheader ?? "", p_doc: r.doc }));
       reload();
@@ -913,7 +913,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       if (fixed) return say(FIXED_NOTE);
       const drafts = ids.map(rowOf).filter((r): r is CanvasRow => !!r && status(r) === "draft");
       if (!drafts.length) return say("Sent emails stay; only drafts can be deleted");
-      const title = drafts.length === 1 ? `Delete ${drafts[0]!.name}?` : `Delete ${drafts.length} drafts?`;
+      const title = drafts.length === 1 ? `Delete ${drafts[0]!.name}` : `Delete ${drafts.length} drafts`;
       if (!(await askConfirm(title, { body: drafts.length < ids.length ? "Sent emails stay." : undefined, ok: "Delete", danger: true }))) return;
       for (const r of drafts) must(await sb.rpc("email_draft_delete", { p_ws: ws.id, p_id: r.id }));
       setPicked([]);
@@ -2026,7 +2026,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             }}
             onDelete={(c) =>
               void (async () => {
-                if (!(await askConfirm("Delete this comment?", { body: c.id === c.thread_id ? "Its replies go too." : undefined, ok: "Delete", danger: true }))) return;
+                if (!(await askConfirm("Delete this comment", { body: c.id === c.thread_id ? "Its replies go too." : undefined, ok: "Delete", danger: true }))) return;
                 await commentCall("email_comment_delete", { p_id: c.id });
               })()
             }
@@ -2075,7 +2075,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       ) : null}
       {code ? <CodeView html={code.html} name={code.name} onClose={() => setCode(null)} /> : null}
       {compose ? <ComposeDialog busy={compose.busy} error={compose.error} onWrite={(about) => void addNew(about)} onBlank={() => void addNew(null)} onClose={() => ((composed.current = null), setCompose(null))} brand={templateBrand} onTemplate={(t) => ((composed.current = null), setCompose(null), setGallery({ start: t }))} /> : null}
-      {gallery ? <TemplateGallery session={session} ws={ws.id} brand={templateBrand} start={gallery.start} onMade={addMade} onClose={() => setGallery(null)} /> : null}
+      {gallery ? <TemplateGallery session={session} ws={ws.id} brand={templateBrand} start={gallery.start} onMade={addMade} onBack={() => (setGallery(null), setCompose({ busy: false, error: null }))} onClose={() => setGallery(null)} /> : null}
       {classic
         ? (() => {
             const r = rowOf(classic);

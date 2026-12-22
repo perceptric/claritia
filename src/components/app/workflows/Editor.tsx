@@ -181,7 +181,7 @@ export function WorkflowEditor({
     setLeaveGuard(async () => {
       if (latest.current.n === savedRef.current) return true;
       if (await save()) return true;
-      return askConfirm("Leave without saving?", { ok: "Leave", danger: true });
+      return askConfirm("Leave without saving", { ok: "Leave", danger: true });
     });
     const before = (e: BeforeUnloadEvent) => {
       if (latest.current.n !== savedRef.current) e.preventDefault();
@@ -216,7 +216,7 @@ export function WorkflowEditor({
     const inside = w && "yes" in w.step ? w.step.yes.length + w.step.no.length : w && "a" in w.step ? w.step.a.length + w.step.b.length : 0;
     if (
       inside &&
-      !(await askConfirm("Delete this step and the steps inside it?", {
+      !(await askConfirm("Delete this step and the steps inside it", {
         ok: "Delete",
         danger: true,
       }))
@@ -244,7 +244,7 @@ export function WorkflowEditor({
   const setStatus = async (status: "live" | "paused") => {
     if (
       status === "paused" &&
-      !(await askConfirm("Pause this workflow?", {
+      !(await askConfirm("Pause this workflow", {
         body: "People in it stay where they are until you resume.",
         ok: "Pause",
       }))
@@ -266,7 +266,7 @@ export function WorkflowEditor({
   };
   const del = async () => {
     if (
-      !(await askConfirm(`Delete ${name || "this workflow"}?`, {
+      !(await askConfirm(`Delete ${name || "this workflow"}`, {
         body: "Its history goes too.",
         ok: "Delete",
         danger: true,
@@ -303,7 +303,7 @@ export function WorkflowEditor({
   };
   const copyToDraft = async (v: Version) => {
     if (
-      !(await askConfirm(`Copy v${v.version} to the draft?`, {
+      !(await askConfirm(`Copy v${v.version} to the draft`, {
         body: "It replaces the draft. Undo brings it back.",
         ok: "Copy",
       }))

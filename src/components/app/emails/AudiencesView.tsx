@@ -194,7 +194,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
     });
   /** Makes a list and returns it, or null when the name was left empty. */
   const makeList = async (): Promise<ListRow | null> => {
-    const name = (await askText("Name the list", { placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
+    const name = (await askText("Name the list", { picture: "list", placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
     if (!name) return null;
     const lid = must(await sb.rpc("list_save", { p_ws: ws.id, p_id: null, p_name: name })) as string;
     refresh();
@@ -222,16 +222,16 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
   const rename = () =>
     run(async () => {
       const was = list?.name ?? segment?.name ?? "";
-      const name = await askText(list ? "Rename the list" : "Rename the segment", { initial: was, ok: "Save" });
+      const name = await askText(list ? "Rename the list" : "Rename the segment", { picture: "list", initial: was, ok: "Save" });
       if (name?.trim() && name.trim() !== was) await renameTo(name);
     });
   const remove = () =>
     run(async () => {
       if (list) {
-        if (!(await askConfirm(`Delete ${list.name}?`, { body: "The people stay; only the list goes.", ok: "Delete", danger: true }))) return;
+        if (!(await askConfirm(`Delete ${list.name}`, { body: "The people stay; only the list goes.", ok: "Delete", danger: true }))) return;
         must(await sb.rpc("list_delete", { p_ws: ws.id, p_id: list.id }));
       } else if (segment) {
-        if (!(await askConfirm(`Delete ${segment.name}?`, { body: "Emails already sent to it stay as they are.", ok: "Delete", danger: true }))) return;
+        if (!(await askConfirm(`Delete ${segment.name}`, { body: "Emails already sent to it stay as they are.", ok: "Delete", danger: true }))) return;
         must(await sb.rpc("audience_segment_delete", { p_ws: ws.id, p_id: segment.id }));
       }
       refresh();
@@ -267,7 +267,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
   /** The list (if one is open) and the tags picked, saved as a segment that opens at once. */
   const saveAsSegment = () =>
     run(async () => {
-      const name = (await askText("Name the segment", { placeholder: "Customers tagged vip", ok: "Save" }))?.trim();
+      const name = (await askText("Name the segment", { picture: "list", placeholder: "Customers tagged vip", ok: "Save" }))?.trim();
       if (!name) return;
       const listCond = listId ? [{ kind: "list" as const, op: "is" as const, list: listId }] : [];
       const rule: Rule = { groups: [{ match: "all", exclude: false, conds: [...listCond, ...tagIds.map((tag) => ({ kind: "tag" as const, op: "is" as const, tag }))] }] };

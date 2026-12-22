@@ -135,7 +135,7 @@ export function useTyping({ frames, doc, apply, zoom, onPick, onTrigger }: Opts)
     const node = range?.startContainer;
     const a = node ? (node.nodeType === 1 ? (node as Element) : node.parentElement)?.closest("a") : null;
     const was = a && c.el.contains(a) ? (a.getAttribute("href") ?? "") : "";
-    const v = await askText(was ? "Change the link" : "Add a link", { initial: was, placeholder: "https://", ok: "Save" });
+    const v = await askText(was ? "Change the link" : "Add a link", { picture: "link", initial: was, placeholder: "https://", ok: "Save" });
     if (v === null || !cur.current) return void restore();
     c.range = range;
     const k = restore();

@@ -244,7 +244,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
     );
   const remove = async (list: Fill[]) => {
     const n = list.length;
-    if (!(await askConfirm(`Delete ${n === 1 ? "this submission" : `${n} submissions`}?`, { body: "The answers go. The contacts stay. HubSpot keeps what it already has.", ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${n === 1 ? "this submission" : `${n} submissions`}`, { body: "The answers go. The contacts stay. HubSpot keeps what it already has.", ok: "Delete", danger: true }))) return;
     await run(() => drop(list.map((r) => r.id), async () => void must(await sb.rpc("submissions_delete", { p_ids: list.map((r) => r.id) }))), n === 1 ? "Submission deleted" : `${n} submissions deleted`);
   };
   const exportAll = () =>

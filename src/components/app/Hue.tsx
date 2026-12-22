@@ -49,7 +49,7 @@ export function HueTile({ hue, size = 20, children, className = "" }: { hue: Hue
 }
 
 /** The open page's hue and icon, set by the app around each page; Page shows them beside its title. */
-export type PageLook = { hue: Hue; icon: React.ReactNode } | null;
+export type PageLook = { hue: Hue; icon: React.ReactNode; name?: string } | null;
 const PageLookCtx = createContext<PageLook>(null);
 export function PageLookProvider({ look, children }: { look: PageLook; children: React.ReactNode }) {
   return <PageLookCtx.Provider value={look}>{children}</PageLookCtx.Provider>;

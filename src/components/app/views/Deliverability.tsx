@@ -5,10 +5,15 @@
 // complaints by inbox provider, with a warning past 0.1% and the 0.3% line inbox providers hold senders to.
 
 import { useState } from "react";
+import { typedHost } from "@/lib/pages/siteWords";
+import { useSiteHint } from "../BrandLook";
 import { Lock } from "../../Icons";
 import { CopyButton } from "../CopyButton";
 import { askConfirm } from "../Dialogs";
-import { Badge, Button, CardHead, ErrorNote, errorText, getJson, Input, Loading, must, Panel, postJson, Td, Th, timeAgo, useQuery, type Role, type Tone, type ViewProps } from "../ui";
+import { Wizard } from "../Wizard";
+import { BrowserPicture } from "../WizardPictures";
+import { RecordList } from "./DnsRecords";
+import { Badge, Button, CardHead, ErrorNote, errorText, Field, getJson, Input, Loading, must, Panel, postJson, Td, Th, timeAgo, useQuery, type Role, type Tone, type ViewProps } from "../ui";
 
 type TrackingState = {
   domain: { hostname: string; status: "pending" | "active" | "failed"; dns_ok: boolean; cert_ok: boolean; last_error: string | null; checked_at: string | null } | null;
@@ -19,14 +24,17 @@ type Provider = { name: string; sent: number; bounced: number; complained: numbe
 type Health = { allowed: false; lock: string } | { allowed: true; limit: number; warn: number; sent: number; bounced: number; complained: number; warning: boolean; providers: Provider[] };
 
 const STATE: Record<string, [string, Tone]> = { pending: ["Waiting", "amber"], active: ["Live", "green"], failed: ["Not pointing", "red"] };
+const TRACKING_FORM = "tracking-domain";
 const PERCENT = 100;
 const PCT_DIGITS = 2;
 const pct = (part: number, of: number) => (of ? `${((part / of) * PERCENT).toFixed(PCT_DIGITS)}%` : "0%");
 const num = (x: number) => x.toLocaleString();
 
 export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" | "ws"> & { role: Role }) {
+  const hint = useSiteHint();
   const key = `tracking_domain:${ws.id}`;
   const q = useQuery(key, () => getJson<TrackingState>(session, `/api/tracking-domain?workspaceId=${ws.id}`), { staleMs: 0 });
+  const [adding, setAdding] = useState(false);
   const [host, setHost] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -47,9 +55,61 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
   const domain = d?.domain ?? null;
   const [label, tone] = domain ? (STATE[domain.status] ?? STATE.pending!) : ["", "gray" as Tone];
   const name = domain?.hostname.split(".")[0] ?? "";
+  const typed = typedHost(host);
+  const active = domain?.status === "active";
+  const checkNow = (
+    <Button variant={active ? "ghost" : "primary"} disabled={!!busy} busy={busy === "check"} onClick={() => void act("check")}>
+      Check now
+    </Button>
+  );
+  const setup =
+    adding && d ? (
+      <Wizard
+        name="Tracking domain"
+        step={active ? 3 : domain ? 2 : 1}
+        of={3}
+        title={active ? `${domain.hostname} is ready` : domain ? "Add this record to your DNS" : "Enter an address for your links"}
+        about={domain && !active ? domain.hostname : undefined}
+        label="Tracking domain"
+        onClose={() => (setAdding(false), setHost(""), setError(""))}
+        stage={<BrowserPicture url={domain?.hostname ?? (typed || "links.yourcompany.com")} blank={!domain && !typed} live={active} />}
+        footer={
+          active ? (
+            <Button onClick={() => setAdding(false)}>Done</Button>
+          ) : domain ? (
+            checkNow
+          ) : (
+            <Button type="submit" form={TRACKING_FORM} disabled={!typed} busy={busy === "add"}>
+              Add domain
+            </Button>
+          )
+        }
+      >
+        {domain ? (
+          active ? null : (
+            <RecordList checked={!!domain.checked_at} records={[{ key: "cname", type: "CNAME", name, value: d.target, status: domain.dns_ok ? "verified" : "waiting" }]} />
+          )
+        ) : (
+          <form
+            id={TRACKING_FORM}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (typed) void act("add", typed);
+            }}
+          >
+            <Field label="Domain">
+              <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder={hint("links.yourcompany.com")} autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus />
+            </Field>
+          </form>
+        )}
+        {domain?.last_error && !active ? <p className="mt-4 text-[13px] break-words text-muted">{domain.last_error}</p> : null}
+        <ErrorNote message={error} className="mt-4" />
+      </Wizard>
+    ) : null;
 
   return (
     <Panel>
+      {setup}
       <CardHead label="Tracking domain">
         {domain ? (
           <Badge tone={tone} dot>
@@ -58,7 +118,7 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
         ) : null}
       </CardHead>
       <div className="flex flex-col gap-4 px-5 py-4">
-        <ErrorNote message={error || q.error || ""} onRetry={q.error ? q.reload : undefined} />
+        <ErrorNote message={(adding ? "" : error) || q.error || ""} onRetry={q.error ? q.reload : undefined} />
         {!d && !q.error ? <Loading /> : null}
         {d && domain ? (
           <>
@@ -74,7 +134,7 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
                   disabled={!!busy}
                   busy={busy === "remove"}
                   onClick={async () => {
-                    if (await askConfirm(`Remove ${domain.hostname}?`, { body: "New emails use Claritia's address for links.", ok: "Remove", danger: true })) void act("remove");
+                    if (await askConfirm(`Remove ${domain.hostname}`, { body: "New emails use Claritia's address for links.", ok: "Remove", danger: true })) void act("remove");
                   }}
                 >
                   Remove
@@ -105,20 +165,10 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
         ) : null}
         {d && !domain && d.paid && !owner ? <p className="text-[13px] text-muted">An owner adds the domain.</p> : null}
         {d && !domain && d.paid && owner ? (
-          <form
-            className="flex flex-wrap items-center gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void act("add", host);
-            }}
-          >
-            <div className="min-w-0 flex-1">
-              <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder="links.acme.com" aria-label="Tracking domain" autoComplete="off" />
-            </div>
-            <Button type="submit" disabled={!host.trim() || !!busy} busy={busy === "add"}>
-              Add domain
-            </Button>
-          </form>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="min-w-0 flex-1 basis-56 text-[13px] text-muted">The links in your emails, on your own address.</span>
+            <Button onClick={() => setAdding(true)}>Add domain</Button>
+          </div>
         ) : null}
       </div>
     </Panel>

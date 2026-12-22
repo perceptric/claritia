@@ -1,6 +1,6 @@
 // The email template gallery on a stand-in page, for scripts/email-templates-check.ts (docs/email-templates-plan.md):
-// Workflows with its New workflow dialog (?view=home), the editor on an email step (?view=step) and the canvas's New
-// email box (?view=compose), over a fake database. ?theme=dark, and ?industry=food for the brand's industry.
+// Workflows with its New workflow page (?view=home), the editor on an email step (?view=step) and the canvas's New
+// email page (?view=compose), over a fake database. ?theme=dark, and ?industry=food for the brand's industry.
 
 import { useState } from "react";
 import { createRoot } from "react-dom/client";

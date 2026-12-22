@@ -157,9 +157,20 @@ try {
   // A domain, added in the page, then as the worker's check leaves it.
   await button("Add domain").click();
   await sheet().getByRole("textbox").fill("mail.northwind.co");
-  await sheet().getByRole("button", { name: "Add domain" }).click();
-  await page.getByText("Waiting for DNS").first().waitFor();
-  check(/\/emails\/domains\/[0-9a-f-]{36}$/.test(page.url()), "a new domain opens on its page");
+  await clean("add domain, step 1");
+  await sheet().getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL(/\/emails\/domains\/new\/[0-9a-f-]{36}$/);
+  check(true, "a new domain goes on to its records, at an address of its own");
+  await q(`update sending_domains set records = $2 where workspace_id = $1`, [ws, records("mail.northwind.co", ["dkim1", "mx", "spf", "dmarc"])]);
+  await page.getByText("abc1._domainkey").first().waitFor();
+  await clean("add domain, step 2");
+  await sheet().getByRole("button", { name: "I added them" }).click();
+  await page.getByText("Checking your records").or(page.getByText("Waiting for DNS")).first().waitFor();
+  check((await q(`select 1 from jobs where workspace_id = $1 and kind = 'domain_check'`, [ws])).length > 0, "I added them asks for a check now");
+  await clean("add domain, step 3");
+  await sheet().getByRole("button", { name: "Done" }).click();
+  await page.waitForURL(/\/emails\/domains\/[0-9a-f-]{36}$/);
+  check(true, "Done opens the domain's page");
   await q(`update sending_domains set status = 'verified', tx_ready = true, provider = 'ses', provider_id = 'p1', records = $2, checked_at = now(), verified_at = now() where workspace_id = $1`, [ws, records("mail.northwind.co")]);
   await q(`insert into sending_domains (workspace_id, domain, mail_from, tracking_host, status, tx_ready, records, provider, provider_id, checked_at) values ($1, 'northwind.shop', 'bounce.northwind.shop', 'links.northwind.shop', 'pending', true, $2, 'ses', 'p2', now()), ($1, 'billing.northwind.co', 'bounce.billing.northwind.co', 'links.billing.northwind.co', 'pending', false, $3, 'ses', 'p3', now())`, [ws, records("northwind.shop", ["dmarc"]), records("billing.northwind.co", ["dkim1", "mx", "spf", "dmarc"])]);
   await q(`insert into send_settings (workspace_id, from_name, from_email) values ($1, 'Northwind', 'hello@mail.northwind.co') on conflict (workspace_id) do update set from_name = 'Northwind', from_email = 'hello@mail.northwind.co'`, [ws]);
@@ -267,7 +278,7 @@ try {
   await sheet().getByText("Rises to 2,000 next week").waitFor();
   await clean("sending limits");
   await button("Resume").click();
-  await page.getByRole("dialog", { name: "Resume campaigns?" }).getByRole("button", { name: "Resume" }).click();
+  await page.getByRole("dialog", { name: "Resume campaigns" }).getByRole("button", { name: "Resume" }).click();
   await until(async () => !(await q(`select paused from send_settings where workspace_id = $1`, [ws]))[0].paused, PAGE_WAIT_MS, "campaigns to resume");
   check(true, "the owner resumes campaigns from Sending limits");
 

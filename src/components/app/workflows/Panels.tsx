@@ -9,9 +9,11 @@ import { diffWords, resultWords, stepWords, type Names as WordNames } from "@/li
 import { find } from "@/lib/workflows/tree";
 import { emailSteps } from "@/lib/workflows/stepEmails";
 import type { Body } from "@/lib/workflows/types";
-import { Search } from "../../Icons";
+import { BoxIcon } from "../fieldIcons";
+import { Bolt, Search } from "../../Icons";
 import { askConfirm } from "../Dialogs";
-import { Modal } from "../people";
+import { Wizard } from "../Wizard";
+import { FlowPicture, HtmlPicture } from "../WizardPictures";
 import { Sheet } from "../Sheet";
 import { Badge, Button, ErrorNote, errorText, Input, must, postJson, Spinner, Tabs, timeAgo, type Tone, useQuery } from "../ui";
 import type { Version } from "./data";
@@ -195,7 +197,7 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
 
   const [retrying, setRetrying] = useState<string | null>(null);
   const retry = async (run: string) => {
-    if (!(await askConfirm("Try the failed step again?", { ok: "Try again" }))) return;
+    if (!(await askConfirm("Try the failed step again", { ok: "Try again" }))) return;
     setError("");
     setRetrying(run);
     try {
@@ -343,23 +345,19 @@ export function PublishDialog({ session, id, live, draft, names, next, thumbs = 
     }
   };
   return (
-    <Modal
+    <Wizard
       title={`Publish v${next}`}
+      stage={emails[0] && thumbs[emails[0].id] ? <HtmlPicture html={thumbs[emails[0].id]!} subject={emails[0].email.subject} /> : <FlowPicture start={{ icon: <Bolt size={18} />, label: null }} subject={emails[0]?.email.subject} />}
       onClose={onClose}
       footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={() => void go()} busy={busy}>
-            Publish
-          </Button>
-        </>
+        <Button onClick={() => void go()} busy={busy}>
+          Publish
+        </Button>
       }
     >
       <div className="flex flex-col gap-4">
         {emails.length ? (
-          <ul aria-label="Emails" className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+          <ul aria-label="Emails" className="flex flex-col gap-2">
             {emails.map((s) => (
               <li key={s.id} className="flex items-center gap-3 rounded-[10px] bg-paper p-2.5">
                 <span aria-hidden="true" className="relative h-[92px] w-[66px] shrink-0 overflow-hidden rounded-[5px] bg-white shadow-rest">
@@ -373,16 +371,18 @@ export function PublishDialog({ session, id, live, draft, names, next, thumbs = 
             ))}
           </ul>
         ) : null}
-        <ul className="flex max-h-64 flex-col gap-1 overflow-y-auto">
+        <ul className="flex flex-col gap-1">
           {changes.map((c, i) => (
             <li key={i} className="text-[13px] leading-5 text-ink">
               {c}
             </li>
           ))}
         </ul>
-        <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" maxLength={300} className="h-10" aria-label="Note" />
+        <BoxIcon label="Note">
+          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" maxLength={300} className="h-11 pl-10" aria-label="Note" />
+        </BoxIcon>
         <ErrorNote message={error} />
       </div>
-    </Modal>
+    </Wizard>
   );
 }

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { neededData } from "@/lib/workflows/merge";
 import { readSample, type TxUsage } from "@/lib/emails/txWords";
 import type { DomainsView } from "@/lib/email/domainWords";
+import { FieldName } from "../../fieldIcons";
 import { Select, type Option } from "../../Select";
 import { Sheet } from "../../Sheet";
 import { Badge, ErrorNote, errorText, Field, Input, invalidate, must, Toggle, type ViewProps } from "../../ui";
@@ -111,7 +112,7 @@ export function SettingsSheet({ sb, ws, role, navigate, email, usage, domains, r
               <Input value={name} placeholder={usage.from_name ?? "Your company"} maxLength={100} onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() !== (email.from_name ?? "") && void save({ from_name: name.trim() })} />
             </Field>
             <div className="flex min-w-0 flex-col gap-1.5">
-              <span className="text-[12.5px] font-medium text-body">Address</span>
+              <FieldName>From address</FieldName>
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <div className="min-w-28 flex-1">
                   <Input value={local} disabled={testing} aria-label="Address before the @" placeholder="hello" autoCapitalize="none" spellCheck={false} onChange={(e) => setLocal(e.target.value.replace(/[@\s]/g, ""))} onBlur={() => saveFrom(local, domain)} />

@@ -519,7 +519,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
         <section className="flex min-h-[60vh] flex-col items-center justify-center gap-5 text-center">
           <TiaAvatar size={96} />
           <h2 className="text-[24px] leading-[30px] font-semibold tracking-[-0.02em] text-ink">
-            What are we launching?
+            Plan your next campaign
           </h2>
           {tia.open ? null : (
             <>
@@ -648,7 +648,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
         navigate={navigate}
         title="New campaign"
         ideas={IDEAS}
-        placeholder="What are we launching?"
+        placeholder="Describe your next campaign"
         box={!!rows.data?.length}
       />
     </div>
