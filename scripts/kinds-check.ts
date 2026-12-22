@@ -203,23 +203,34 @@ if (part === 1) {
     const b = (await pads.nth(n).boundingBox())!;
     await page.mouse.move(b.x + from, b.y + 20);
     await page.mouse.down();
-    for (let i = 1; i <= 10; i++) (await page.mouse.move(b.x + from + i * 8, b.y + 20 + (i % 2) * 20), slow && (await page.waitForTimeout(slow)));
+    for (let i = 1; i <= 10; i++) {
+      await page.mouse.move(b.x + from + i * 8, b.y + 20 + (i % 2) * 20);
+      if (slow) await page.waitForTimeout(slow);
+    }
     await page.mouse.up();
+  };
+  // How many boxes say Signed, once nothing is saving.
+  const signed = async (n: number) => {
+    await page.waitForFunction((n) => {
+      const says = [...document.querySelector("claritia-form")!.shadowRoot!.querySelectorAll("canvas")].map((c) => c.parentElement!.textContent ?? "");
+      return !says.some((x) => x.includes("Saving")) && says.filter((x) => x.includes("Signed")).length === n;
+    }, n, { timeout: 8000 }).catch(() => undefined);
+    return (await f.getByText("Signed", { exact: true }).count()) === n;
   };
   // Sent with nothing signed first, so the fields say they're needed: signing clears that and keeps the ink.
   await f.locator("[type=submit]:visible").click();
   await stroke(0, 20);
-  await page.waitForTimeout(700);
+  await signed(1);
   const one = (await ink())[0]!;
   await stroke(0, 160);
   await page.waitForTimeout(100);
   await stroke(1, 20, 90);
-  await page.waitForTimeout(700);
+  const both = await signed(2);
   const [first, second] = (await ink()) as [number, number];
   say(one > 100 && first > one * 1.7, "a signature keeps every stroke after it saves");
-  say(second > one * 0.9 && (await f.getByText("Signed", { exact: true }).count()) === 2 && uploads === 3, "a second signature isn't cut short when the first one saves");
+  say(second > one * 0.9 && both && uploads === 3, "a second signature isn't cut short when the first one saves");
   await f.getByRole("button", { name: "Clear" }).first().click();
-  say((await ink())[0] === 0 && (await f.getByText("Signed", { exact: true }).count()) === 1, "Clear empties one signature and leaves the other");
+  say((await ink())[0] === 0 && (await signed(1)), "Clear empties one signature and leaves the other");
   // Sent right after the last stroke: Send waits for it, and what goes is the newest picture.
   let last = "";
   await page.unroute(/\/upload$/);
@@ -229,7 +240,7 @@ if (part === 1) {
   await pads.first().waitFor();
   await page.evaluate(fill, true);
   await stroke(0, 20);
-  await page.waitForTimeout(700);
+  await signed(1);
   await stroke(0, 160);
   await f.locator("[type=submit]:visible").click();
   await f.locator("[data-cl-thanks]:not([hidden])").waitFor();

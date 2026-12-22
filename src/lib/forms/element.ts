@@ -1881,7 +1881,10 @@ export class ClaritiaForm extends Base {
     // A signature stays as it was drawn when the form draws again, with what's wrong with it brought up to date.
     const signed = f.type === "signature" ? this.xKept.get(f.id) : undefined;
     if (signed && signed.v === cur) {
-      for (const k of ["aria-invalid", "aria-describedby"]) (common[k] ? signed.node.setAttribute(k, common[k]!) : signed.node.removeAttribute(k));
+      for (const k of ["aria-invalid", "aria-describedby"]) {
+        if (common[k]) signed.node.setAttribute(k, common[k]!);
+        else signed.node.removeAttribute(k);
+      }
       return signed.node;
     }
     const o = (cur && typeof cur === "object" && !Array.isArray(cur) ? cur : {}) as Record<string, string>;
