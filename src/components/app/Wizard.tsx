@@ -8,21 +8,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft } from "../Icons";
-import { enter, isTop, NAVIGATE_EVENT } from "./wizardStack";
+import { enter, isTop, NAVIGATE_EVENT, panelBox, type PanelBox } from "./wizardStack";
 import { Badge } from "./ui";
-
-type Box = { left: number; top: number; right: number; bottom: number; full: boolean };
-const EDGE = 8;
-const WIDE_FROM = 768;
-
-/** The page panel's place in the window; the whole window over a full-screen editor, or where there's no panel. */
-function pageBox(): Box {
-  const main = document.querySelector("main[data-page]");
-  if (!main || document.querySelector("[data-full]")) return { left: 0, top: 0, right: 0, bottom: 0, full: true };
-  const r = main.getBoundingClientRect();
-  const edge = window.innerWidth >= WIDE_FROM ? EDGE : 0;
-  return { left: r.left, top: r.top, right: edge, bottom: edge, full: false };
-}
 
 /** The bar across the top: how far through set-up. */
 export function Progress({ value }: { value: number }) {
@@ -131,7 +118,7 @@ export type WizardProps = {
 export function Wizard({ title, label, sub, art, name, about, step, of, onClose, onBack, footer, children, size = "md", routed = false, over = false }: WizardProps) {
   const ref = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<Box | null>(null);
+  const [box, setBox] = useState<PanelBox | null>(null);
   const me = useId();
   const close = useRef(onClose);
   const back = useRef(onBack);
@@ -141,7 +128,7 @@ export function Wizard({ title, label, sub, art, name, about, step, of, onClose,
   });
 
   useLayoutEffect(() => {
-    const fit = () => setBox(pageBox());
+    const fit = () => setBox(panelBox());
     fit();
     const main = document.querySelector("main[data-page]");
     const watch = new ResizeObserver(fit);

@@ -20,7 +20,7 @@ const MAY = new Map([
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((f) => {
     const p = join(dir, f);
-    return statSync(p).isDirectory() ? files(p) : p.endsWith(".tsx") ? [p] : [];
+    return statSync(p).isDirectory() ? files(p) : /\.tsx?$/.test(p) ? [p] : [];
   });
 
 /** Lines that draw a pop-up: file:line and why. */
@@ -28,7 +28,7 @@ export function popups(src: string, file = ""): string[] {
   return src.split("\n").flatMap((l, i) => {
     const why = /(^|\s)aria-modal=/.test(l)
       ? "is a modal"
-      : /\bbg-scrim\b/.test(l)
+      : /\bbg-scrim\b|background[^;]*--(color-)?scrim/.test(l)
         ? "dims the page"
         : /\bfixed\b[^"`]*\binset-0\b/.test(l) && /\b(items-center|justify-center|place-items-center)\b/.test(l)
           ? "floats a box over the page"
@@ -45,9 +45,16 @@ test("no screen opens a pop-up", () => {
   assert.deepEqual(found, [], "ask it in a Wizard (Wizard.tsx), or with askText, askConfirm or tell (Dialogs.tsx)");
 });
 
+// The Form Studio draws its own pages in plain TypeScript: every one goes through its openPage.
+test("the form editor's questions are pages too", () => {
+  const src = readFileSync(join(APP, "forms/studio/studio.ts"), "utf8");
+  assert.equal(src.match(/"aria-modal"/g)?.length, 1, "only openPage makes one");
+});
+
 test("the check catches the pop-ups it replaced", () => {
   assert.equal(popups(`<div className="anim-fade fixed inset-0 z-[90] flex items-center justify-center bg-scrim p-4">`).length, 1);
   assert.equal(popups(`<div role="dialog" aria-modal="true" className="rounded-2xl">`).length, 1);
   assert.equal(popups(`<div className="fixed inset-0 grid place-items-center">`).length, 1);
+  assert.equal(popups(`.dlg { position: fixed; inset: 0; background: var(--scrim); }`).length, 1);
   assert.equal(popups(`<button className="fixed inset-0 z-30 cursor-default" />`).length, 0, "a menu's click-away layer is fine");
 });

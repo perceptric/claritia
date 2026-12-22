@@ -26,6 +26,7 @@ import type { StudioTemplates } from "../../../../lib/forms/gallery/studioList";
 import { pickedPages, pickPages } from "../../../../lib/forms/gallery/pagesPick";
 import type { PagesMode } from "../../../../lib/forms/gallery/pages";
 import { UserError } from "@/lib/errors";
+import { panelBox } from "../../wizardStack";
 
 // Form Studio (docs/forms-chat-plan.md, docs/studio-v2-plan.md): the form's pages on the left, the live form in the
 // middle with Tia's bar under it (one place to talk to Tia; each form keeps its chats, Part 13), and the panel on the
@@ -145,8 +146,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .abody { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
 .throw { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .thname { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
-.dlgbox.tbox { width: min(880px, 100%); gap: 16px; }
-.tbox .thead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dlgbox.tbox { max-width: 760px; padding: 0; background: transparent; }
 .tbox .seg { align-self: center; }
 .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
 .tcard { border: 0; background: transparent; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: center; min-width: 0; }
@@ -492,11 +492,18 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .mdel { display: flex; align-items: center; gap: 6px; padding: 6px 10px; font-size: 12.5px; }
 .mdel .q { flex: 1; }
 .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-weight: 500; z-index: 80; }
-.dlg { position: fixed; inset: 0; z-index: 75; background: var(--scrim); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.dlgbox { width: min(460px, 100%); max-height: calc(100% - 32px); overflow-y: auto; background: var(--bg); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 24px 64px -24px rgb(0 0 0 / .5); }
-.dlgbox h2 { margin: 0; font-size: 17px; font-weight: 600; }
-.dlgbox .acts { display: flex; justify-content: flex-end; gap: 8px; }
+/* A question from the editor: a page over the page panel, laid out like Wizard.tsx (CLAUDE.md, Rule: no pop-ups) */
+.dlg { position: fixed; z-index: 75; background: var(--bg); overflow: hidden auto; padding: 24px 20px 64px; outline: none; animation: dlgin var(--duration-calm) var(--ease); }
+.dlg.inpanel { border-radius: 12px; box-shadow: var(--shadow-rest); }
+@keyframes dlgin { from { opacity: 0; } }
+.dlgin { width: 100%; max-width: 760px; margin: 0 auto; }
+.dlgback { width: 32px; height: 32px; border-radius: 999px; }
+.dlgbox { width: 100%; max-width: 520px; margin: 8px auto 0; display: flex; flex-direction: column; gap: 16px; }
+.dlgbox h2, .llower h2 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.dlgbox .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .dlgbox .in { height: 36px; font-size: 13.5px; padding: 0 10px; }
+.dlgbox .in.big { width: 100%; height: 48px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+.siteask { display: flex; flex-direction: column; gap: 12px; }
 .siteform { display: flex; gap: 8px; }
 .siteform .pill { height: 36px; }
 .confirm { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
@@ -515,9 +522,9 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .ownsite .siteform .pill { height: 34px; }
 
 /* Learning a website's look: a sketch of the site that Tia's corners move over, then paint in the brand's colors */
-.dlgbox.learnbox { width: min(560px, 100%); padding: 0; gap: 0; }
+.dlgbox.learnbox { max-width: 560px; gap: 0; }
 .learn { display: flex; flex-direction: column; }
-.lsite { position: relative; margin: 16px 16px 0; border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: 0 0 0 1px var(--line); font-family: var(--sans); }
+.lsite { position: relative; border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: 0 0 0 1px var(--line); font-family: var(--sans); }
 .lsite .lbar { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; background: var(--bg); box-shadow: 0 1px 0 var(--line); font-size: 12px; color: var(--muted); }
 .lsite .lbar .fav { width: 14px; height: 14px; border-radius: 4px; background: var(--line-strong); flex: none; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .lsite .lbar .fav img { max-width: 100%; max-height: 100%; object-fit: contain; }
@@ -558,8 +565,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .learn.painted .lbtn { background: var(--brand-primary, var(--ink)); color: var(--brand-on-primary, var(--bg)); border-radius: var(--brand-btn-radius, 6px); }
 .learn.painted .lform { background: var(--brand-surface, var(--brand-bg, var(--bg))); box-shadow: 0 0 0 1px var(--brand-line, var(--line)); border-radius: var(--brand-card-radius, 10px); }
 .learn.painted .lform .fl { background: var(--brand-field, var(--brand-bg, var(--paper))); box-shadow: inset 0 0 0 var(--brand-bw, 1px) var(--brand-line, var(--line)); border-radius: var(--brand-radius, 6px); }
-.llower { display: flex; flex-direction: column; gap: 14px; padding: 18px 20px 20px; }
-.llower h2 { margin: 0; font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+.llower { display: flex; flex-direction: column; gap: 14px; padding: 24px 0 0; }
 .lsteps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .lsteps li { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--faint); transition: color .15s var(--ease); }
 .lsteps li .dot { width: 18px; height: 18px; flex: none; display: flex; align-items: center; justify-content: center; }
@@ -827,7 +833,7 @@ const P = {
   scale: '<path d="M4 18V12M9 18V8M14 18v-6M19 18V5"/>', number: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>', payment: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>',
   date: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', file: '<path d="M12 16V4M7 9l5-5 5 5M5 20h14"/>',
   signature: '<path d="M3 17c3-1 4-9 7-9s-1 9 2 9 3-4 5-4 2 3 4 3"/>', heading: '<path d="M6 4v16M18 4v16M6 12h12"/>', qtext: '<path d="M5 6h14M12 6v13"/>', divider: '<path d="M4 12h16"/>',
-  back: '<path d="m15 18-6-6 6-6"/>', link: '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cursor: '<path d="m4 4 7 17 2.5-7.5L21 11z"/>',
+  back: '<path d="m15 18-6-6 6-6"/>', arrowLeft: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>', link: '<path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', cursor: '<path d="m4 4 7 17 2.5-7.5L21 11z"/>',
   code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>', layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
   desk: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>', tab: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M11 18h2"/>', phone: '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', redo: '<path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/>', restart: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
@@ -3152,12 +3158,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   let galleryDel = "";
   function themeGallery() {
     closeMenu();
-    $("themeDlg")?.remove();
+    closePage("themeDlg");
     const grids = h("div", { class: "tbody2" });
-    const dlg = h("div", { class: "dlg", id: "themeDlg" });
-    const close = () => { galleryDel = ""; dlg.remove(); };
-    dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
-    dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+    const close = () => { galleryDel = ""; closePage("themeDlg"); };
     const card = (name, on, pic, fn) => h("button", { class: "tcard", "aria-pressed": String(on), "aria-label": `${name} theme`, onclick: () => { fn(); close(); } }, pic, h("span", { class: "nm", text: name }));
     const brandPic = (look) => h("span", { class: "tsw", style: `background:${look.bg};color:${look.text}` }, h("b", { text: "Question" }), h("i", { style: `background:${look.accent};color:${look.ink};border-radius:${look.r}px`, text: "Button" }));
     stylesOn();
@@ -3188,10 +3191,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       for (const th of THEMES) sg.append(card(th.name, body().style === th.id, h("span", { class: "tsw tsf", html: styleSample(th.id) }), () => useStyle(th.id)));
       grids.append(sg);
     };
-    dlg.append(h("div", { class: "dlgbox tbox", role: "dialog", "aria-modal": "true", "aria-label": "Themes" }, h("div", { class: "thead" }, h("h2", { text: "Themes" }), h("button", { class: "ib", "aria-label": "Close", html: SVG(P.x, 16), onclick: close })), grids));
     if (!cur) return;
     fill();
-    $("layer").append(dlg);
+    const dlg = openPage("themeDlg", "Themes", close, h("div", { class: "dlgbox tbox" }, h("h2", { text: "Themes" }), grids));
+    dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
     (dlg.querySelector(".tcard[aria-pressed='true']") || (brands.length ? dlg.querySelector(".tcard") : dlg.querySelector("#ownSite")))?.focus();
   }
   /** Settings with nothing picked: the whole form's settings, starting with hidden values from the link. */
@@ -3377,6 +3380,24 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   listen(document, "pointerdown", (e) => { if (!menuEl) return; const path = e.composedPath(); if (!path.includes(menuEl) && !path.includes(menuFor)) closeMenu(); });
   listen(document, "keydown", (e) => { if (e.key === "Escape") { if (menuEl) closeMenu(); else if ($("brandDlg") && !draft.busy) closeDialog(); } });
   let toastT = 0;
+  /**
+   * A question from the editor as a page over the page panel (Wizard.tsx's layout): Back, then `body`. What's under it
+   * can't be clicked or tabbed into until closePage.
+   */
+  function openPage(id, label, back, body) {
+    const el = h("div", { class: "dlg", id, role: "dialog", "aria-modal": "true", "aria-label": label, tabindex: "-1" },
+      h("div", { class: "dlgin" }, h("button", { class: "ib dlgback", type: "button", "aria-label": "Back", html: SVG(P.arrowLeft, 16), onclick: back }), body));
+    fitPage(el);
+    $("layer").append(el);
+    under(true);
+    el.focus({ preventScroll: true });
+    return el;
+  }
+  function closePage(id) { const el = $(id); if (!el) return; el.remove(); under(false); }
+  function fitPage(el) { const b = panelBox(); Object.assign(el.style, { left: `${b.left}px`, top: `${b.top}px`, right: `${b.right}px`, bottom: `${b.bottom}px` }); el.classList.toggle("inpanel", !b.full); }
+  function under(on) { for (const x of [...$("layer").parentNode.children, ...document.querySelectorAll("main[data-page] header")]) if (x.id !== "layer") x.toggleAttribute("inert", on); }
+  listen(window, "resize", () => shell.querySelectorAll(".dlg").forEach(fitPage));
+  off.push(() => document.querySelectorAll("main[data-page] header[inert]").forEach((x) => x.removeAttribute("inert")));
   function toast(t) { $("layer").querySelector(".toast")?.remove(); const e = h("div", { class: "toast", role: "status", text: t }); $("layer").append(e); clearTimeout(toastT); toastT = setTimeout(() => e.remove(), 2400); }
 
   // ── Undo, redo, commit ────────────────────────────────────────────────────────────────────────────────
@@ -4135,9 +4156,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   function switchDialog(old, b) {
     closeDialog();
-    const box = h("div", { class: "dlgbox" }, h("h2", { text: `Switch this form to ${b.name}?` }), h("p", { class: "hint0", text: `Tia changes its look and ${old.name}'s name in its words.` }),
-      h("div", { class: "acts" }, h("button", { class: "pill", text: `Keep ${old.name}`, onclick: closeDialog }), h("button", { class: "pill primary", text: "Switch", onclick: () => { closeDialog(); void switchBrand(old, b); } })));
-    $("layer").append(h("div", { class: "dlg", id: "brandDlg", role: "dialog", "aria-modal": "true", "aria-label": "Switch brand", onmousedown: (e) => { if (e.target.id === "brandDlg") closeDialog(); } }, box));
+    openPage("brandDlg", "Switch brand", closeDialog, h("div", { class: "dlgbox" }, h("h2", { text: `Switch this form to ${b.name}?` }), h("p", { class: "hint0", text: `Tia changes its look and ${old.name}'s name in its words.` }),
+      h("div", { class: "acts" }, h("button", { class: "pill primary", text: "Switch", onclick: () => { closeDialog(); void switchBrand(old, b); } }), h("button", { class: "pill", text: `Keep ${old.name}`, onclick: closeDialog }))));
   }
   async function switchBrand(old, b) {
     const c = cur;
@@ -4180,10 +4200,16 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function openDialog(url = "") {
     closeDialog();
     draft = { step: 1, url, look: null, busy: "", err: "", browser: false, stage: 0, kit: null, el: null, vars: null };
-    $("layer").append(h("div", { class: "dlg", id: "brandDlg", role: "dialog", "aria-modal": "true", "aria-label": "Use your own brand", onmousedown: (e) => { if (e.target.id === "brandDlg" && !draft.busy) closeDialog(); } }, h("div", { class: "dlgbox", id: "dlgBody" })));
+    openPage("brandDlg", "Use your own brand", brandBack, h("div", { class: "dlgbox", id: "dlgBody" }));
     dialog();
   }
-  function closeDialog() { clearInterval(stageT); stageT = 0; $("brandDlg")?.remove(); }
+  function closeDialog() { clearInterval(stageT); stageT = 0; closePage("brandDlg"); }
+  /** Back from the brand's screens: to the website from "Is this the brand?", else out. A read under way finishes first. */
+  function brandBack() {
+    if (draft.busy && draft.step < 3) return;
+    if (draft.step !== 2) return closeDialog();
+    draft.step = 1; draft.err = ""; draft.el = null; dialog();
+  }
   /** From the look menu: the website typed there, learned at once. */
   function learnSite(url) { openDialog(url); void readSiteNow(); }
   /** Move through the stages on a clock while a read runs, never past the last one of the read (it ends with the read). */
@@ -4196,18 +4222,17 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const box = $("dlgBody"); if (!box) return;
     const learning = draft.busy === "site" || draft.busy === "browser" || draft.step >= 2;
     box.classList.toggle("learnbox", learning);
+    $("brandDlg").querySelector(".dlgback").disabled = !!draft.busy && draft.step < 3;
     if (learning) return learnUi(box);
     box.innerHTML = "";
     const acts = h("div", { class: "acts" });
-    box.append(h("h2", { text: "Use your own brand" }));
-    const site = h("input", { class: "in", placeholder: "yourwebsite.com", value: draft.url, id: "dlgSite", "aria-label": "Website", autocomplete: "off" });
+    box.append(h("h2", { text: "What's your website?" }));
+    const site = h("input", { class: "in big", placeholder: "yourwebsite.com", value: draft.url, id: "dlgSite", "aria-label": "Website", autocomplete: "off" });
     const go = h("button", { class: "pill primary", type: "submit", text: "Learn", disabled: !hostOf(draft.url).includes(".") || null });
     site.addEventListener("input", () => { draft.url = site.value; draft.err = ""; go.disabled = !hostOf(draft.url).includes("."); });
-    box.append(h("form", { class: "siteform", onsubmit: (e) => { e.preventDefault(); void readSiteNow(); } }, site, go));
-    if (draft.err) box.append(h("div", { class: "err", text: draft.err }));
-    if (draft.browser) acts.append(h("button", { class: "pill", text: "Read it in a browser", onclick: () => void scanNow() }));
-    acts.append(h("button", { class: "pill", text: "Cancel", onclick: closeDialog }));
-    box.append(acts);
+    acts.append(go);
+    if (draft.browser) acts.append(h("button", { class: "pill", type: "button", text: "Read it in a browser", onclick: () => void scanNow() }));
+    box.append(h("form", { class: "siteask", onsubmit: (e) => { e.preventDefault(); void readSiteNow(); } }, site, draft.err ? h("div", { class: "err", text: draft.err }) : null, acts));
     setTimeout(() => site.focus(), 0);
   }
   function realPage(el) {
@@ -4300,7 +4325,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       low.append(h("div", { class: "confirm" }, draft.look.logo ? (() => { const img = h("img", { alt: "" }); tryLogo(img, [draft.look.logo], () => img.replaceWith(h("span", { class: "bempty", text: draft.look.name.charAt(0) }))); return img; })() : h("span", { class: "bempty", text: draft.look.name.charAt(0) }), h("div", { class: "t" }, nm, h("span", { text: draft.look.site }))));
       if (!draft.look.logo) low.append(h("p", { class: "hint0", text: "No logo found on the site. Forms show the name until one is added in Settings, Brand." }));
       if (draft.err) low.append(h("div", { class: "err", text: draft.err }));
-      low.append(h("div", { class: "acts" }, h("button", { class: "pill", text: "Back", disabled: !!draft.busy || null, onclick: () => { draft.step = 1; draft.err = ""; draft.el = null; dialog(); } }), yes));
+      low.append(h("div", { class: "acts" }, yes));
       return;
     }
     if (done) {
@@ -4316,7 +4341,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (draft.err) {
       low.append(h("div", { class: "err", text: draft.err }));
       const b = brands.find((x) => x.id === draft.kit?.id);
-      low.append(h("div", { class: "acts" }, h("button", { class: "pill", text: "Close", onclick: closeDialog }), b ? h("button", { class: "pill primary", text: "Try again", onclick: () => void learnLook(b, true) }) : null));
+      low.append(h("div", { class: "acts" }, b ? h("button", { class: "pill primary", text: "Try again", onclick: () => void learnLook(b, true) }) : null, h("button", { class: "pill", text: "Close", onclick: closeDialog })));
       return;
     }
     if (draft.step === 3) low.append(h("div", { class: "acts" }, h("button", { class: "pill", text: "Hide", onclick: closeDialog })));

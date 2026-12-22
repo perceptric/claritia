@@ -19,3 +19,16 @@ export function enter(id: string): () => void {
     if (gone?.was instanceof HTMLElement && gone.was.isConnected && gone.was !== document.body) gone.was.focus({ preventScroll: true });
   };
 }
+
+export type PanelBox = { left: number; top: number; right: number; bottom: number; full: boolean };
+const EDGE = 8;
+const WIDE_FROM = 768;
+
+/** The page panel's place in the window; the whole window over a full-screen editor, or where there's no panel. */
+export function panelBox(): PanelBox {
+  const main = document.querySelector("main[data-page]");
+  if (!main || document.querySelector("[data-full]")) return { left: 0, top: 0, right: 0, bottom: 0, full: true };
+  const r = main.getBoundingClientRect();
+  const edge = window.innerWidth >= WIDE_FROM ? EDGE : 0;
+  return { left: r.left, top: r.top, right: edge, bottom: edge, full: false };
+}
