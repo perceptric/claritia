@@ -49,7 +49,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       text("Why it helps", { required: true, key: "why", placeholder: "my back hurts by noon" }),
       text("Your manager", { required: true, key: "boss", placeholder: "your manager" }), email(),
     ],
-  ], "Ask", ["Your request is with your manager", "You'll hear back by email."], { say: ["I'd like to buy {item} for about ${cost} from {shop}.", "It would help because {why}.", "{boss} can approve it. Write to me at {email}."], internal: true }),
+  ], "Ask", ["Your request is with your manager", "You'll hear back by email."], { say: ["I'd like to buy {item} for about ${cost} from {shop}.", "It would help because {why}.", "{boss} can approve it. Write to me at {email}."], internal: true, comes: "multi" }),
   fresh("saas.idea-in-a-sentence", "saas", "Idea in a sentence", ["feedback"], "Catch a feature idea before it slips away.", "feature-request product-feedback", "product success", [
     [
       "Your idea",
@@ -92,7 +92,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       text("What you'll do with it", { required: true, key: "use", placeholder: "send the May report" }),
     ],
     ["You", fullName(), email("Email")],
-  ], "Ask IT", ["We're on it", "You'll get a note when it's done."], { say: ["I need {kind} {thing} by {by}.", "I'll use it to {use}.", "I'm {name}, at {email}."], internal: true }),
+  ], "Ask IT", ["We're on it", "You'll get a note when it's done."], { say: ["I need {kind} {thing} by {by}.", "I'll use it to {use}.", "I'm {name}, at {email}."], internal: true, comes: "multi" }),
   fresh("it.new-laptop-setup", "it", "New laptop setup", ["request"], "Tell IT what goes on the laptop before day one.", "it-request employee-onboarding", "it hr", [
     [
       "The laptop",
@@ -100,7 +100,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       one("Which one?", ["Mac", "Windows"], { required: true }),
     ],
     ["Who it's for", text("Person starting", { required: true }), date("First day", { required: true }), address("Ship it to"), email("Manager's email")],
-  ], "Request the setup", ["We'll have it ready", "The laptop ships three days before they start."], { internal: true }),
+  ], "Request the setup", ["We'll have it ready", "The laptop ships three days before they start."], { internal: true, comes: "multi" }),
   fresh("hr.skills-self-check", "hr", "Skills self-check", ["survey"], "People slide where they are today and where they'd like to be.", "evaluation scorecard", "hr", [
     [
       "Today",
@@ -124,7 +124,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       one("How would you like to talk?", ["Video", "Phone", "In person"], { required: true }), text("Anything that would make it easier for you?"), fullName(),
       email("Email"),
     ],
-  ], "Send my times", ["Thank you", "We'll send an invite with the names of the people you'll meet."]),
+  ], "Send my times", ["Thank you", "We'll send an invite with the names of the people you'll meet."], { comes: "multi" }),
   fresh("accounting.expense-in-a-sentence", "accounting", "Expense in a sentence", ["request"], "Claim one cost in the time it takes to say it.", "expense", "finance", [
     [
       "The cost",
@@ -133,7 +133,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       drop("How you paid", ["my own card", "the company card", "cash"], { required: true, key: "paid", placeholder: "how" }),
     ],
     ["Proof", file("Receipt photo", { required: true }), email()],
-  ], "Claim it", ["Claim received", "It goes out with the next payday."], { say: ["I spent ${amount} on {what} on {day}.", "I paid with {paid}. My email is {email}."], internal: true }),
+  ], "Claim it", ["Claim received", "It goes out with the next payday."], { say: ["I spent ${amount} on {what} on {day}.", "I paid with {paid}. My email is {email}."], internal: true, comes: "multi" }),
   fresh("accounting.tax-appointment", "accounting", "Tax appointment", ["booking"], "Pick a time and say how you'd like to meet.", "appointment", "operations", [
     [
       "Your time",
@@ -145,7 +145,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       many("This year you had", ["A job", "Your own business", "A rental", "Stocks or crypto", "A new baby"], { required: true }), fullName(),
       phone("Phone", { required: true }), email("Email"),
     ],
-  ], "Book my time", ["You're on our calendar", "We'll send a list of papers to bring."], { seasons: [1, 2, 3, 4] }),
+  ], "Book my time", ["You're on our calendar", "We'll send a list of papers to bring."], { seasons: [1, 2, 3, 4], comes: "multi" }),
   fresh("accounting.engagement-letter", "accounting", "Engagement letter", ["intake"], "What you'll do, what it costs and a signature.", "terms client-onboarding", "finance founders", [
     ["The work", many("We'll take care of", ["Monthly books", "Payroll", "Sales tax", "Yearly return"], { required: true }), money("Fee each month", { required: true })],
     [
@@ -153,7 +153,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       terms("How we'll work", ["You send bank statements by the 5th.", "We finish the month's books by the 20th.", "You review each return before we file it.", "Either of us can stop with 30 days' notice."]),
       company("Client", { required: true }), fullName("Signed by"), email(), sign("Sign the letter"),
     ],
-  ], "Sign the letter", ["Glad to have you", "We'll send the first list of papers tomorrow."], { copy: true }),
+  ], "Sign the letter", ["Glad to have you", "We'll send the first list of papers tomorrow."], { copy: true, comes: "multi" }),
   fresh("accounting.e-file-permission", "accounting", "E-file permission", ["intake"], "A client says yes to filing, with the numbers in front of them.", "consent", "finance", [
     [
       "Your return",
@@ -173,7 +173,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       stars("How sure do you feel about your return?", { required: true }), smileys("And overall?", { required: true }),
     ],
     ["Next year", one("Will you file with us again?", ["Yes", "Probably", "I'm not sure"]), text("Something that would save you time")],
-  ], "Send feedback", ["Thank you", "Enjoy the rest of the year."], { seasons: [4, 5] }),
+  ], "Send feedback", ["Thank you", "Enjoy the rest of the year."], { seasons: [4, 5], comes: "multi" }),
   fresh("accounting.how-tidy-are-your-books", "accounting", "How tidy are your books?", ["quiz"], "Four questions and an honest score.", "quiz scorecard", "marketing sales", [
     [
       "Your habits",
@@ -205,7 +205,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       scale("Was the bill what you expected?", "Much higher", "Just as I expected", { required: true }),
     ],
     ["Your words", text("What would you tell a friend who needs a lawyer?"), yesno("May we call you about this?")],
-  ], "Send feedback", ["Thank you", "It means a lot, after everything that went into this."]),
+  ], "Send feedback", ["Thank you", "It means a lot, after everything that went into this."], { comes: "multi" }),
   fresh("legal.startup-legal-checkup", "legal", "Startup legal checkup", ["quiz"], "Find the gaps before an investor does.", "scorecard eligibility", "marketing sales", [
     [
       "Your company",
@@ -233,7 +233,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
   fresh("insurance.home-inventory", "insurance", "Home inventory", ["intake"], "A list of what you own, ready before you ever need it.", "intake tracking", "support", [
     ["Your things", rows("Things in your home", ["Item", "Room", "Bought:date", "Paid:number"], "Add an item", { required: true, max: 30 }), files("Photos of each room")],
     ["Your policy", text("Policy number, if you have it"), address("Home you're covering"), fullName(), email("Email")],
-  ], "Save my inventory", ["Inventory saved", "Update it once a year, or after a big purchase."], { also: ["personal"], resume: true }),
+  ], "Save my inventory", ["Inventory saved", "Update it once a year, or after a big purchase."], { also: ["personal"], resume: true, comes: "multi" }),
   fresh("insurance.adjuster-visit-times", "insurance", "Adjuster visit times", ["booking"], "Set up the inspection after a claim.", "appointment inspection", "operations", [
     [
       "The visit",
@@ -241,7 +241,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       one("Is it safe to go inside?", ["Yes", "Only part of it", "No"], { required: true }),
     ],
     ["Your claim", text("Claim number", { required: true }), address("Where is the damage?", { required: true }), phone("Phone", { required: true }), email("Email")],
-  ], "Set up the visit", ["Thank you", "The adjuster will call when they're on the way."]),
+  ], "Set up the visit", ["Thank you", "The adjuster will call when they're on the way."], { comes: "multi" }),
   fresh("insurance.cancel-my-policy", "insurance", "Cancel my policy", ["request"], "End a policy with a date, a reason and a signature.", "exit terms", "support operations", [
     [
       "Your policy",
@@ -253,7 +253,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       terms("Before you cancel", ["You won't be covered after this date.", "Any money left over goes back to you.", "A gap in cover can raise your next price."]),
       fullName("Policy holder"), email("Email"), sign("Policy holder's signature"),
     ],
-  ], "Cancel my policy", ["Request received", "We'll send proof that the policy has ended."]),
+  ], "Cancel my policy", ["Request received", "We'll send proof that the policy has ended."], { comes: "multi" }),
   fresh("insurance.renewal-checkup", "insurance", "Renewal checkup", ["survey"], "See what changed this year before the policy renews.", "questionnaire", "sales success", [
     ["This year", matrix("Did any of this change?", ["You moved", "You bought a car", "Someone new drives", "You did work on the house", "You bought jewelry or art"], ["Yes", "No"], { required: true })],
     ["Next year", between("Deductible you'd be fine with ($)", 250, 5000, { step: 250 }), text("Tell us about anything you marked yes"), fullName(), email("Email")],
@@ -265,7 +265,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       nps("Would you tell a friend to choose us?", { required: true }),
     ],
     ["Your words", text("The hardest part"), text("Claim it's about")],
-  ], "Send feedback", ["Thank you", "We're sorry you had to go through it, and glad you told us."]),
+  ], "Send feedback", ["Thank you", "We're sorry you had to go through it, and glad you told us."], { comes: "multi" }),
   fresh("insurance.what-cover-do-i-need", "insurance", "What cover do I need?", ["lead"], "Four taps, and an agent writes with a short list.", "qualify lead-generation", "sales", [
     [
       "Your life",
@@ -285,7 +285,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       text("Name on the record", { required: true }), text("Year, as close as you know", { required: true, half: true }), file("Your photo ID", { required: true }),
       fullName("Your name"), address("Mail them to", { required: true }),
     ],
-  ], "Order copies", ["Order received", "Copies go out within ten business days."]),
+  ], "Order copies", ["Order received", "Copies go out within ten business days."], { comes: "multi" }),
   fresh("government.building-inspection-times", "government", "Building inspection times", ["booking"], "Owners pick a window and say what's ready to check.", "appointment inspection", "operations", [
     [
       "The inspection",
@@ -305,7 +305,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       terms("In the park", ["Shelters close at sunset.", "Fires only in the grills.", "Take your trash with you.", "Music stays low enough to talk over."]),
       fullName("Permit holder"), phone("Phone", { required: true }), sign("Permit holder signs"),
     ],
-  ], "Apply for a permit", ["Application received", "Bring the permit with you on the day."]),
+  ], "Apply for a permit", ["Application received", "Bring the permit with you on the day."], { comes: "multi" }),
   fresh("government.library-hours-poll", "government", "Library hours poll", ["survey"], "Let readers vote on when the doors should open.", "poll survey", "operations", [
     [
       "The hours",
@@ -370,11 +370,11 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       scale("In meetings I", "Listen", "Talk", { required: true }), scale("I decide", "Slowly", "Fast", { required: true }),
       text("First name and team", { required: true }),
     ],
-  ], "Share my style", ["Thanks for sharing", "Compare notes with your team, and see who's your opposite."], { also: ["hr", "consulting"] }),
+  ], "Share my style", ["Thanks for sharing", "Compare notes with your team, and see who's your opposite."], { also: ["hr", "consulting"], comes: "multi" }),
   fresh("coaching.mood-and-energy-log", "coaching", "Mood and energy log", ["survey"], "Three sliders a day that show what lifts you.", "tracking", "care success", [
     ["Today", slider("Mood", 0, 10, { required: true }), slider("Energy", 0, 10, { required: true }), slider("Focus", 0, 10, { required: true })],
     ["What happened", text("What gave you a lift?"), text("What wore you out?"), date("Which day is this?", { required: true })],
-  ], "Log today", ["Logged", "Come back tomorrow. A week of these tells a story."], { also: ["wellness", "personal"] }),
+  ], "Log today", ["Logged", "Come back tomorrow. A week of these tells a story."], { also: ["wellness", "personal"], comes: "multi" }),
   fresh("consulting.mutual-nda", "consulting", "Mutual NDA", ["intake"], "Both sides agree to keep quiet, on one page.", "terms", "founders sales", [
     ["The two sides", company("Your company", { required: true }), text("What we'll be talking about", { required: true })],
     [
@@ -382,7 +382,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       terms("We both agree", ["Use what we hear only for this project.", "Share it only with people who need it.", "Give it back or delete it if asked.", "This lasts for two years."]),
       fullName("Signing for your side"), jobTitle("Your title"), email(), sign("Sign the NDA"),
     ],
-  ], "Sign", ["Signed", "We'll add our signature and send you a copy."], { also: ["legal", "agency"], copy: true }),
+  ], "Sign", ["Signed", "We'll add our signature and send you a copy."], { also: ["legal", "agency"], copy: true, comes: "multi" }),
   fresh("consulting.process-health-check", "consulting", "Process health check", ["survey"], "Mark how one process runs, and see where it leaks.", "scorecard evaluation", "operations sales", [
     [
       "The process",
@@ -431,7 +431,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       terms("The fine print, in big print", ["Every post says it's an ad.", "You get one round of changes.", "Half the fee is due now, half when it's live.", "You may reuse the posts for 90 days."]),
       company("Brand", { required: true }), fullName("Signing for the brand"), email(), sign("Brand signature"),
     ],
-  ], "Sign the deal", ["It's a deal", "Send the product, and we'll start filming."], { kind: "sign", copy: true }),
+  ], "Sign the deal", ["It's a deal", "Send the product, and we'll start filming."], { kind: "sign", copy: true, comes: "multi" }),
   fresh("media.episode-launch-checklist", "media", "Episode launch checklist", ["feedback"], "Tick the boring parts, so launch day is fun.", "checklist", "marketing", [
     ["The episode", matrix("Ready to go?", ["Audio is final", "Title and notes", "Cover art", "Guest approved it", "Clips for social"], ["Done", "In progress", "Skip it"], { required: true })],
     ["Launch day", date("Goes live on", { required: true }), text("Episode title", { required: true }), text("Who's posting it?")],
@@ -455,7 +455,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       text("Photo numbers from the gallery", { required: true }), calc("Prints come to", "prints_total", "ifempty({sizes}, 0)"),
     ],
     ["Sending them", one("Finish on the paper", ["Matte", "Glossy"], { required: true }), address("Send the prints to", { required: true }), fullName(), email("Email")],
-  ], "Order prints", ["Off to the printer", "Prints arrive in about ten days."]),
+  ], "Order prints", ["Off to the printer", "Prints arrive in about ten days."], { comes: "multi" }),
   fresh("healthcare.medical-records-release", "healthcare", "Medical records release", ["intake"], "Let one clinic share records with another, signed once.", "patient-intake consent", "care operations", [
     [
       "The records",
@@ -467,7 +467,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       terms("What you're agreeing to", ["We'll share only what you ticked.", "This is good for one year.", "You can take it back in writing any time."]),
       text("Patient's full name", { required: true }), date("Date of birth", { required: true }), sign("Patient or guardian signature"),
     ],
-  ], "Release my records", ["Thank you", "Most clinics send records within a week."], { phi: true, copy: true }),
+  ], "Release my records", ["Thank you", "Most clinics send records within a week."], { phi: true, copy: true, comes: "multi" }),
   fresh("wellness.pain-and-sleep-check-in", "wellness", "Pain and sleep check-in", ["intake"], "Slide how the week felt before you come in.", "patient-intake", "care", [
     [
       "Your week",

@@ -101,7 +101,7 @@ const foot = { unsubscribe: "https://app.tryclaritia.com/api/email/tips?t=x", se
 const url = "https://app.tryclaritia.com/forms";
 const all = {
   welcome: welcomeMail({ name: "Ana Lima", workspace: "Acme", steps: [{ title: "Set up your workspace", done: true }, { title: "Build your first form", done: false }], url }, foot),
-  form: formMail({ templates: 840, url, templatesUrl: `${url}/templates` }, foot),
+  form: formMail({ templates: 1000, url, templatesUrl: `${url}/templates` }, foot),
   share: shareMail({ form: "Demo request", live: true, link: "https://app.tryclaritia.com/f/acme/demo", url }, foot),
   responses: responsesMail({ responses: 1, live: 1, latest: [{ form: "Demo request", when: "Tue 3:12 PM" }], url }, foot),
   followup: followupMail({ ready: ["Form follow-up"], url }, foot),
@@ -127,7 +127,7 @@ test("the emails carry the workspace's real numbers and escape what people typed
   assert.match(all.welcome.html, /Welcome, Ana\. Here&#39;s your first week\./);
   assert.match(all.welcome.html, /1 of 2 done/);
   assert.match(all.welcome.text, /\[x\] Set up your workspace/);
-  assert.match(all.form.html, /all 840 templates/);
+  assert.match(all.form.html, /all 1,000 templates/);
   assert.equal(all.responses.subject, "Your first response came in");
   assert.match(all.responses.text, /- Demo request, Tue 3:12 PM/);
   assert.match(all.limit.subject, /212 of 250 responses in your free trial/);

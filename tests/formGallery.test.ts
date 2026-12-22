@@ -12,7 +12,8 @@ import { cardCss, cardHtml } from "../src/lib/forms/gallery/card.ts";
 import { siteCss } from "../src/lib/forms/gallery/siteLook.ts";
 import { LOOKS } from "../src/lib/studio/looks.ts";
 import { sharedRules } from "../src/lib/studio/styleCss.ts";
-import { INDUSTRIES } from "../src/lib/forms/gallery/types.ts";
+import { INDUSTRIES, type FormTemplate } from "../src/lib/forms/gallery/types.ts";
+import { kindOf, TEMPLATE_KINDS } from "../src/lib/forms/gallery/kinds.ts";
 import { kitWorkflows } from "../src/lib/forms/gallery/kit.ts";
 import { templateByKey } from "../src/lib/workflows/templates.ts";
 import { cleanBody } from "../src/lib/workflows/check.ts";
@@ -172,6 +173,41 @@ test("filters: two values in a menu widen, two menus narrow, counts match the re
   // Picks round-trip through the address, and unknown values drop.
   const q = picksToQuery({ category: ["waiver", "consent"], team: ["hr"] });
   assert.deepEqual(picksFromQuery(new URLSearchParams(`${q}&team=hr,nope&x=1`)), { category: ["waiver", "consent"], team: ["hr"] });
+});
+
+// The rules a catalog of 1,000 keeps, so it stays diverse (docs/diverse-forms-plan.md, Part 4).
+const APART = new Set(["statement", "terms", "hidden", "payment"]);
+const asked = (t: FormTemplate) => t.schema.pages.flatMap((p) => p.fields).filter((f) => !APART.has(f.kind) && !(f.kind === "calc" && f.visible === false));
+
+test("1,000 templates: every kind has at least 40, every category at least 4 kinds", () => {
+  assert.equal(TEMPLATES.length, 1000);
+  for (const k of TEMPLATE_KINDS) assert.ok(TEMPLATES.filter((t) => kindOf(t) === k.id).length >= 40, `${k.id} has 40`);
+  const kinds = new Map<string, Set<string>>();
+  for (const t of TEMPLATES) for (const c of t.categories ?? []) kinds.set(c, (kinds.get(c) ?? new Set()).add(kindOf(t)));
+  for (const [c, set] of kinds) assert.ok(set.size >= 4, `${c} has ${set.size} kinds: ${[...set].join(", ")}`);
+});
+
+test("no two templates share more than 40% of their questions", () => {
+  const all = TEMPLATES.map((t) => ({ id: t.id, q: new Set(asked(t).map((f) => f.label.toLowerCase().replace(/[^a-z0-9 ]/g, "").trim())) }));
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const [a, b] = [all[i]!, all[j]!];
+      let same = 0;
+      for (const x of a.q) if (b.q.has(x)) same++;
+      const share = same / (a.q.size + b.q.size - same);
+      assert.ok(share <= 0.4, `${a.id} and ${b.id} share ${Math.round(share * 100)}%`);
+    }
+  }
+});
+
+test("a form opens on something easy to answer: at most 15% ask for a name, then an email", () => {
+  const who = TEMPLATES.filter((t) => { const [a, b] = asked(t); return a?.kind === "name" && b?.kind === "email"; });
+  assert.ok(who.length <= TEMPLATES.length * 0.15, `${who.length} open that way`);
+});
+
+test("any 12 cards in a row show at least 6 kinds of form", () => {
+  const kinds = filterTemplates({}).map(kindOf);
+  for (let i = 0; i + 12 <= kinds.length; i++) assert.ok(new Set(kinds.slice(i, i + 12)).size >= 6, `cards ${i + 1} to ${i + 12}`);
 });
 
 test("no two templates in one category ask the same questions in the same order", () => {

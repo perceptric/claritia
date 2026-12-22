@@ -26,7 +26,7 @@ Make live forms in chat, share the link, and see who signed up.
 ## Long description
 
 Claritia builds forms that go live right away. Ask for a sign-up form, an inquiry form, an RSVP or an intake form, and
-Claritia picks from 840 ready-made forms in 36 styles, or uses the page you describe. You get a link to share and a
+Claritia picks from 1,000 ready-made forms in 36 styles, or uses the page you describe. You get a link to share and a
 claim link. Claim it to keep the form and see every answer, free.
 
 Once you connect your Claritia account, you can list your forms and read the latest answers in chat.

@@ -13,7 +13,7 @@ const keysBefore = JSON.parse(readFileSync(new URL("./fixtures/template-keys.jso
 test("simple forms: one page, 3 to 6 questions, no welcome screen, logic, calculation or payment, under a minute", () => {
   // A short form that became an order, a time grid or an agreement follows its kind's rules instead (templateKinds.test.ts).
   const simple = TEMPLATES.filter((t) => t.simple && ["classic", "tap", "ratings"].includes(kindOf(t)));
-  assert.ok(simple.length > 150);
+  assert.ok(simple.length > 80);
   for (const t of simple) {
     const fields = t.schema.pages.flatMap((p) => p.fields);
     assert.equal(t.schema.pages.length, 1, `${t.id} is one page`);
@@ -37,7 +37,7 @@ test("new multi-page forms: 3 to 6 titled pages, opening on page 1", () => {
   }
 });
 
-// Forms rebuilt as a new kind left the list: their questions changed on purpose (docs/diverse-forms-plan.md, step 3).
+// Forms rebuilt as a new kind left the list: their questions changed on purpose (docs/diverse-forms-plan.md, steps 3 and 4).
 test("a form split into pages, like every template before wave 3, keeps its questions in the same order", () => {
   for (const [id, keys] of Object.entries(keysBefore)) {
     const t = TEMPLATES.find((x) => x.id === id);

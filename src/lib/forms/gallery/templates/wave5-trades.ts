@@ -65,7 +65,7 @@ export const WAVE5_TRADES: FormTemplate[] = [
       slider("People in your group", 1, 60, { required: true }),
     ],
     ["Your group", one("Who's coming?", ["A school", "A family", "A club"], { required: true }), yesno("Does anyone use a wheelchair?"), fullName(), email("Email")],
-  ], "Ask for a tour", ["We'd love to have you", "We'll write to confirm your slot."]),
+  ], "Ask for a tour", ["We'd love to have you", "We'll write to confirm your slot."], { comes: "multi" }),
   fresh("agriculture.organic-readiness-check", "agriculture", "Organic readiness check", ["survey"], "Mark what's in place before you call the certifier.", "eligibility checklist", "operations founders", [
     ["Your fields", matrix("Is this in place?", ["Three years without banned sprays", "Written field records", "Buffer strips by the road", "Organic seed on hand", "Separate storage"], ["Yes", "Working on it", "No"], { required: true })],
     ["Next step", num("Acres you'd certify", { half: true }), fullName(), email("Email")],
@@ -89,7 +89,7 @@ export const WAVE5_TRADES: FormTemplate[] = [
   fresh("architecture.material-samples-order", "architecture", "Material samples order", ["order"], "Clients choose samples to touch before they decide.", "order", "operations sales", [
     [
       "Your samples",
-      products("Samples", { "Wood floors, 3 kinds": 12, "Stone, 4 kinds": 18, "Tile, 6 kinds": 15, "Paint cards": 0 }, { required: true, key: "samples" }),
+      products("Samples", { "Wood floors, 3 kinds": 12, "Stone, 4 kinds": 18, "Tile, 6 kinds": 15, "Paint cards": 4 }, { required: true, key: "samples" }),
       text("Room they're for"), calc("Samples total", "sample_total", "ifempty({samples}, 0)"),
     ],
     ["Sending them", address("Where should we send them?", { required: true }), fullName(), email("Email")],
@@ -111,8 +111,8 @@ export const WAVE5_TRADES: FormTemplate[] = [
     ],
     [
       "Sign here",
-      terms("Once you approve", ["We'll draw the next stage from this set.", "Later changes may add time and cost."]), text("Approved by", { required: true }),
-      sign("Approval signature"),
+      terms("Once you approve", ["We'll draw the next stage from this set.", "Later changes may add time and cost.", "The builder prices from these sheets."]),
+      text("Approved by", { required: true }), sign("Approval signature"),
     ],
   ], "Send my answer", ["Thank you", "We'll start the next stage from here."]),
   fresh("architecture.site-visit-times", "architecture", "Site visit times", ["booking"], "Find a time to walk the site together.", "appointment", "operations", [
@@ -126,7 +126,7 @@ export const WAVE5_TRADES: FormTemplate[] = [
       text("A room you don't have yet"),
     ],
     ["Your home", slider("People living there", 1, 10), files("Rooms you love"), fullName(), email("Email")],
-  ], "Send my wish list", ["What a good list", "We'll bring it to our first sketch."]),
+  ], "Send my wish list", ["What a good list", "We'll bring it to our first sketch."], { comes: "multi" }),
   fresh("architecture.permit-set-checklist", "architecture", "Permit set checklist", ["feedback"], "Check a permit set before it goes to the city.", "checklist", "operations", [
     ["The set", matrix("Is it in the set?", ["Site plan", "Floor plans", "Structural sheets", "Energy forms", "Owner's signature", "Fee paid"], ["Yes", "No", "Not needed"], { required: true })],
     ["Sending it", text("Permit for which job?", { required: true }), text("Reviewed by", { required: true }), date("Going in on")],
@@ -139,11 +139,11 @@ export const WAVE5_TRADES: FormTemplate[] = [
       slider("Wood or steel?", 0, 10, { required: true, help: "0 is wood, 10 is steel." }),
     ],
     ["Where to send ideas", text("A building you love"), email("Email")],
-  ], "Send my style", ["Lovely taste", "We'll send a few homes that match."]),
+  ], "Send my style", ["Lovely taste", "We'll send a few homes that match."], { comes: "multi" }),
   fresh("architecture.life-in-your-new-building", "architecture", "Life in your new building", ["feedback"], "Ask people how the building feels six months after they move in.", "feedback survey", "success operations", [
     ["The building", stars("Daylight", { required: true }), stars("Sound", { required: true }), stars("Temperature", { required: true }), stars("Finding your way around")],
     ["Your days", text("Where do you like to sit?"), text("What would you change?")],
-  ], "Send my answers", ["Thank you", "Your notes shape the next building we draw."]),
+  ], "Send my answers", ["Thank you", "Your notes shape the next building we draw."], { comes: "multi" }),
   fresh("solar.panel-cleaning-order", "solar", "Panel cleaning order", ["order"], "Price a cleaning by panels and add-ons, then book it.", "order booking", "sales operations", [
     [
       "The cleaning",
@@ -159,7 +159,7 @@ export const WAVE5_TRADES: FormTemplate[] = [
   fresh("solar.roof-visit-times", "solar", "Roof visit times", ["booking"], "Tap the times someone could come and measure the roof.", "appointment", "sales operations", [
     ["The visit", times("Times we could come by", WEEK, ["9 am", "Noon", "3 pm"], { required: true }), one("Can we get to the attic?", ["Yes", "No", "Not sure"], { required: true })],
     ["Your home", text("Dogs or a gate we should know about?"), address("Address for the visit", { required: true }), fullName(), phone("Phone", { required: true })],
-  ], "Set up a visit", ["Thanks", "We'll text you the time and who's coming."]),
+  ], "Set up a visit", ["Thanks", "We'll text you the time and who's coming."], { comes: "multi" }),
   fresh("solar.solar-handover-checklist", "solar", "Solar handover checklist", ["feedback"], "Go through the new system with the owner before you leave.", "checklist", "operations", [
     ["The handover", matrix("Shown to the owner", ["How to turn it off", "The app on their phone", "The warranty papers", "Who to call", "What the lights mean"], ["Done", "Do it later"], { required: true })],
     ["The system", text("Serial number on the inverter", { required: true }), stars("How the owner rates the install"), sign("Owner signs off")],
@@ -252,7 +252,7 @@ export const WAVE5_TRADES: FormTemplate[] = [
       text("Serial number on the plate", { required: true }), file("Photo of the plate"), one("How fast?", ["Standard", "Overnight"], { required: true }), fullName(),
       email(),
     ],
-  ], "Order parts", ["Order received", "We'll check each part against your serial number before it ships."]),
+  ], "Order parts", ["Order received", "We'll check each part against your serial number before it ships."], { comes: "multi" }),
   fresh("manufacturing.shift-production-count", "manufacturing", "Shift production count", ["request"], "Each line writes its count at the end of the shift.", "tracking report", "operations", [
     [
       "The count",
@@ -318,7 +318,7 @@ export const WAVE5_TRADES: FormTemplate[] = [
       text("Where are you?", { required: true }), one("Is the truck safe to drive?", ["Yes", "No", "Not sure"], { required: true }), text("Driver", { required: true }),
       phone("A number that works right now", { required: true }),
     ],
-  ], "Send to dispatch", ["We've got it", "Stay where you are. Dispatch is calling you now."], { also: ["automotive"], internal: true }),
+  ], "Send to dispatch", ["We've got it", "Stay where you are. Dispatch is calling you now."], { also: ["automotive"], internal: true, comes: "multi" }),
   fresh("logistics.leave-it-at-the-door", "logistics", "Leave it at the door", ["request"], "Sign once, and drivers can leave parcels where you say.", "consent", "operations support", [
     [
       "The spot",
@@ -383,7 +383,7 @@ export const WAVE5_TRADES: FormTemplate[] = [
       many("What should we try?", ["Hair up", "Hair down", "Natural makeup", "Bold makeup"], { required: true }),
     ],
     ["The day", date("Wedding day", { required: true }), slider("Others who need hair or makeup", 0, 12), fullName(), phone("Phone", { required: true })],
-  ], "Book my trial", ["So exciting", "Bring a photo of the dress to the trial."], { also: ["events"] }),
+  ], "Book my trial", ["So exciting", "Bring a photo of the dress to the trial."], { also: ["events"], comes: "multi" }),
   fresh("beauty.patch-test-consent", "beauty", "Patch test consent", ["intake"], "Record a skin test before lashes, color or brows.", "consent", "operations care", [
     [
       "The test",

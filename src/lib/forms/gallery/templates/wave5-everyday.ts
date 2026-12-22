@@ -24,7 +24,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       slider("Open seats in your car", 0, 7),
     ],
     ["Your details", text("Street or stop to pick up from", { required: true }), fullName("Your name"), phone("Phone", { required: true })],
-  ], "Join the carpool", ["You're in the carpool", "Look out for a text with the first week's plan."]),
+  ], "Join the carpool", ["You're in the carpool", "Look out for a text with the first week's plan."], { comes: "multi" }),
   fresh("personal.chore-chart", "personal", "Chore chart", ["intake"], "One table for who does what this week.", "tracking", "personal", [
     [
       "This week",
@@ -52,7 +52,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       text("Your room", { required: true, half: true }), date("Moving in on", { half: true }), fullName("Your name"), agree("I'll keep to the house rules."),
       sign("Your signature"),
     ],
-  ], "Sign", ["Welcome home", "Everyone gets a copy of the signed rules."], { copy: true }),
+  ], "Sign", ["Welcome home", "Everyone gets a copy of the signed rules."], { copy: true, comes: "multi" }),
   fresh("personal.lending-agreement", "personal", "Lending agreement", ["intake"], "Lend a tool, a car or some money, and keep it friendly.", "terms", "personal", [
     ["What's being lent", text("What are you borrowing?", { required: true }), range("From when to when?", { required: true }), long("What shape is it in now?"), files("Photos of it")],
     [
@@ -81,7 +81,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       stars("The ending", { required: true }),
     ],
     ["Next time", one("Pick the next kind of film", ["Comedy", "Mystery", "Action", "A classic"]), text("Your name")],
-  ], "Send my ratings", ["Thanks", "The scores decide who picks next time."]),
+  ], "Send my ratings", ["Thanks", "The scores decide who picks next time."], { comes: "multi" }),
   fresh("personal.cook-off-score-sheet", "personal", "Cook-off score sheet", ["feedback"], "One sheet per dish, so the judging stays fair.", "evaluation scorecard", "personal events", [
     [
       "The dish",
@@ -89,7 +89,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       scale("Looks", "Plain", "Like a restaurant", { required: true }), scale("Heat", "Mild", "Call for help"),
     ],
     ["Your vote", yesno("Would you ask for the recipe?"), text("A word for the cook")],
-  ], "Turn in my scores", ["Scores are in", "The winner is announced after the last dish."], { also: ["food"] }),
+  ], "Turn in my scores", ["Scores are in", "The winner is announced after the last dish."], { also: ["food"], comes: "multi" }),
   fresh("personal.guess-the-number", "personal", "Guess the number", ["survey"], "Guess how many are in the jar, and who comes closest wins.", "quiz party", "personal events", [
     [
       "Your guesses",
@@ -183,15 +183,15 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       one("Which ages suit you?", ["Babies", "Toddlers", "Ages 3 to 5", "Any"], { required: true }),
     ],
     ["Your details", yesno("Have you had a background check with us?", { required: true }), fullName(), email("Email"), phone()],
-  ], "Sign me up", ["Thank you", "We'll send the schedule before the month starts."]),
+  ], "Sign me up", ["Thank you", "We'll send the schedule before the month starts."], { comes: "multi" }),
   fresh("faith.ways-to-serve", "faith", "Ways to serve", ["registration"], "People tick what they'd enjoy, and you see where each one fits.", "volunteer", "volunteers", [
     ["What you'd enjoy", matrix("Would you like to help with these?", ["Greeting", "Music", "Kids", "Meals for families", "Sound and screens", "Yard work"], ["Yes", "Teach me", "No"], { required: true })],
     ["Your time", slider("Hours a month you'd like to give", 1, 20), text("A skill you'd love to share"), fullName(), email("Email"), phone()],
-  ], "Send my answers", ["Thank you for offering", "A team leader will call you this week."]),
+  ], "Send my answers", ["Thank you for offering", "A team leader will call you this week."], { comes: "multi" }),
   fresh("faith.sunday-service-feedback", "faith", "Sunday service feedback", ["feedback"], "A short, kind check on how the service went.", "feedback", "volunteers", [
     ["The service", smileys("How did you feel when you left?", { required: true }), stars("The music"), stars("The message"), stars("The welcome at the door")],
     ["Your words", text("Something that stayed with you"), one("How long have you been coming?", ["First time", "Under a year", "Longer"])],
-  ], "Send", ["Thank you", "Our team reads every note on Monday."]),
+  ], "Send", ["Thank you", "Our team reads every note on Monday."], { comes: "multi" }),
   fresh("faith.mission-trip-budget", "faith", "Mission trip budget", ["request"], "Slide the cost, and see what each person needs to raise.", "calculator", "volunteers finance", [
     [
       "The trip",
@@ -210,7 +210,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       text("Name on the back", { half: true }), calc("Uniform total", "kit_total", "ifempty({pieces}, 0)"),
     ],
     ["The player", text("Player and team", { required: true }), email("Email")],
-  ], "Order the uniform", ["Order received", "We'll hand out uniforms at the first practice."]),
+  ], "Order the uniform", ["Order received", "We'll hand out uniforms at the first practice."], { comes: "multi" }),
   fresh("sports.snack-bar-order", "sports", "Snack bar order", ["order"], "Order at halftime, skip the line.", "order", "volunteers", [
     [
       "Your order",
@@ -238,7 +238,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       stars("Keeps parents posted"),
     ],
     ["Your words", one("I'm a", ["Player", "Parent"], { required: true }), text("One thing to keep doing")],
-  ], "Send feedback", ["Thank you", "Your coach gets the scores with no names on them."]),
+  ], "Send feedback", ["Thank you", "Your coach gets the scores with no names on them."], { comes: "multi" }),
   fresh("education.yearbook-order", "education", "Yearbook order", ["order"], "Books, ads and name stamping, with the total at the end.", "order", "teachers", [
     [
       "Your yearbook",
@@ -271,7 +271,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       text("How they know your child", { required: true, key: "tie", placeholder: "an aunt" }), range("Which days", { required: true, key: "days" }),
     ],
     ["Sign here", fullName("Parent or guardian"), sign("Parent signature")],
-  ], "Give permission", ["Permission saved", "The office asks for ID at pickup, every time."], { say: ["I'm {name}, and {person} may pick up {child} from school.", "They're {tie}.", "This is good for {days}."] }),
+  ], "Give permission", ["Permission saved", "The office asks for ID at pickup, every time."], { say: ["I'm {name}, and {person} may pick up {child} from school.", "They're {tie}.", "This is good for {days}."], comes: "multi" }),
   fresh("education.school-laptop-loan", "education", "School laptop loan", ["intake"], "Lend a laptop with rules a family can follow.", "terms", "teachers it", [
     ["The laptop", text("Tag number on the laptop", { required: true }), matrix("Handed over with it", ["Charger", "Case", "Mouse"], ["Yes", "No"], { required: true })],
     [
@@ -287,7 +287,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       one("Where do you study best?", ["Library", "Online", "A noisy cafe"], { required: true }),
     ],
     ["What", text("The class you're studying for", { required: true }), slider("How ready do you feel?", 0, 10), text("First name"), email("Email")],
-  ], "Join the group", ["You're in", "Watch for a message with the first meeting."]),
+  ], "Join the group", ["You're in", "Watch for a message with the first meeting."], { comes: "multi" }),
   fresh("education.true-or-false", "education", "True or false", ["survey"], "A quick check on what stuck from the last lesson.", "knowledge checklist", "teachers", [
     ["True or false", matrix("Mark each one", ["Plants make food from sunlight", "Water boils at the same heat everywhere", "The moon makes its own light", "Sound travels faster in water than in air"], ["True", "False", "Not sure"], { required: true })],
     ["Why?", long("Pick one and say how you know"), text("Student name", { required: true })],
@@ -359,7 +359,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       money("Total you're asking for", { required: true, half: true }), money("Money you already have", { half: true }),
     ],
     ["Your group", text("Name of your group", { required: true }), file("Quotes or prices"), email("Email")],
-  ], "Send the budget", ["Budget received", "We'll write if a line needs more detail."]),
+  ], "Send the budget", ["Budget received", "We'll write if a line needs more detail."], { comes: "multi" }),
   fresh("nonprofit.grant-size-request", "nonprofit", "Grant size request", ["application"], "Slide the amount and the people it helps before you apply.", "grant qualify", "founders finance", [
     [
       "The ask",
@@ -367,7 +367,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       slider("Months to spend it", 1, 36, { required: true, unit: "months" }),
     ],
     ["Your project", text("The project in one line", { required: true }), fullName(), email("Email")],
-  ], "Ask about a grant", ["Thanks for asking", "We'll tell you which grant fits within a week."]),
+  ], "Ask about a grant", ["Thanks for asking", "We'll tell you which grant fits within a week."], { comes: "multi" }),
   fresh("nonprofit.food-pantry-pickup", "nonprofit", "Food pantry pickup", ["registration"], "Families pick a time and what they need, with no long forms.", "registration", "volunteers care", [
     ["Your pickup", times("When could you come?", ["Tue", "Thu", "Sat"], ["10 am", "1 pm", "5 pm"], { required: true }), slider("People you're feeding", 1, 12, { required: true })],
     [

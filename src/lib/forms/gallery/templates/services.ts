@@ -1,5 +1,5 @@
 // Agencies, consulting, legal, accounting.
-import { fullName, email, phone, company, website, jobTitle, address, text, long, num, money, one, many, drop, yesno, agree, matrix, stars, nps, scale, date, file, files, sign, products, rows, DAYS, times, between, terms, when, TIMELINE, BUDGET, HEARD, CONTACT_PREF, go, tpl, THANKS } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, address, text, long, num, money, one, many, drop, yesno, agree, matrix, stars, nps, scale, date, file, files, sign, products, rows, DAYS, times, between, when, TIMELINE, BUDGET, HEARD, CONTACT_PREF, go, tpl, THANKS, statement } from "./build.ts";
 import { calc } from "./calcKit.ts";
 
 const SERVICES = ["Brand and design", "Website", "SEO", "Paid ads", "Content", "Social media", "Email marketing", "Strategy"];
@@ -289,11 +289,11 @@ export const LEGAL = [
     fields: [text("Prospective client", { required: true }), long("Other parties", { required: true }), text("Related companies"), text("Opposing counsel"), email("Your email", { required: false, map: undefined, key: "submitter" })],
     end: ["Submitted", "The conflicts team will reply by email."],
   }),
-  tpl("legal.consultation-booking", "legal", "Consultation booking", ["booking"], "What a first call covers, then your matter in a few lines.", {
+  tpl("legal.consultation-booking", "legal", "Consultation booking", ["booking"], "The times you could talk, and your matter in a few lines.", {
     parts: [
-      ["Before we talk",
-        terms("Good to know before we talk", ["The first call is 30 minutes and free.", "It doesn't make us your lawyers yet.", "Please keep private papers until we've checked for conflicts.", "What you tell us stays between us."]),
-        agree("I've read this."),
+      ["Your times",
+        statement("The first call is 30 minutes and free. It doesn't make us your lawyers yet, so please keep private papers for later."),
+        times("Times you could talk to a lawyer", DAYS, ["9 am", "Noon", "3 pm", "5 pm"], { required: true }),
       ],
       ["Your matter",
         drop("Practice area", ["Family", "Business", "Property", "Employment", "Wills and estates", "Something else"], { required: true }),

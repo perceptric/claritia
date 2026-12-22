@@ -28,7 +28,7 @@ export const WAVE3_LEADS = [
     cats: "contact", teams: "operations", also: ["hospitality"], added: "2026-11-08",
     parts: [
       ["Your question", text("Dish you're asking about"), long("Your question for the kitchen", { required: true })],
-      ["Allergies", matrix("Can anyone at the table not eat these?", ["Nuts", "Dairy", "Gluten", "Shellfish"], ["Can't eat it", "It's fine"]), fullName(), email("Email")],
+      ["Allergies", matrix("Can everyone at the table eat these?", ["Nuts", "Dairy", "Gluten", "Shellfish"], ["Yes", "No"]), fullName(), email("Email")],
     ],
     submit: "Send", end: ["Thanks for asking", "We'll write back soon."],
   }),
