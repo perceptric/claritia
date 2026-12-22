@@ -12,7 +12,7 @@ import { countryNames } from "./countries.ts";
 import { calcText } from "./formula.ts";
 import { cleanHtml } from "./html.ts";
 import { allFields, isContent, nextStep, numOf, optionsFor, pickOutcome, productsTotal, safeUrl, visibility, withCalcs, type Choice, type Field, type FieldWidth, type Form, type RunCtx } from "./schema.ts";
-import { checkAnswers, OTHER, stepPath, type Answers } from "./values.ts";
+import { checkAnswers, isBlank, OTHER, stepPath, type Answers } from "./values.ts";
 import { answerFrom } from "../share/emailForm.ts";
 import { VIA } from "../share/channels.ts";
 import { ACCESS_CSS, BADGE_CSS, badgeRow, pageValues, runPage, sendSpot, shownValues, showsByIf, type PageRun, type Vals } from "../studio/runtime.ts";
@@ -981,7 +981,7 @@ export class ClaritiaForm extends Base {
             x.value = v;
             if (x.value === v) filled.push(x);
           });
-      const run = runPage(wrap, (v) => void this.pageSend(form, v));
+      const run = runPage(wrap, (v) => void this.pageSend(form, v), (page, v) => this.pageNext(form, page, v));
       this.pg = { wrap, run, blocks };
       if (one) xOf()?.page?.keys(wrap);
       // Dropdowns come with the second part: once it's there, the page's own dropdowns.
@@ -1130,24 +1130,47 @@ export class ClaritiaForm extends Base {
     boxes.forEach((b) => b.replaceChildren(list.cloneNode(true)));
   }
 
-  private async pageSend(form: Form, v: Vals) {
-    if (this.sending || this.done) return;
+  /**
+   * A studio page's answers as they're sent, and what's wrong with its blocks' (items, points, a table, a signature),
+   * by the rules the server checks them with. With `scope`, only the blocks on that page of the form.
+   */
+  private readPage(form: Form, v: Vals, scope?: HTMLElement): { answers: Answers; errors: Record<string, string> } {
     // An answer a show-if hides isn't sent, priced or kept.
     const shown = this.pg ? shownValues(this.pg.wrap, v) : v;
     const answers: Answers = this.pageAnswers(form, shown);
-    const blocks = this.pg?.blocks ?? [];
+    const errors: Record<string, string> = {};
+    const given: Field[] = [];
     // Blocks keep their answers as they're given (an upload's token, an address's parts).
-    this.errors = {};
-    for (const { holder, f } of blocks) {
+    for (const { holder, f } of this.pg?.blocks ?? []) {
       // Worked out, charged or shown: nothing to send for it.
       if (f.type === "calc" || f.type === "payment" || f.type === "result" || f.type === "hidden") continue;
       // A block a show-if hides sends nothing and needs nothing. One on another page still counts: it was shown there.
       if (!showsByIf(holder, shown)) continue;
       const x = this.answers[f.id];
-      const empty = x === undefined || x === "" || (Array.isArray(x) && !x.length) || (typeof x === "object" && x !== null && !Array.isArray(x) && !Object.values(x).some((y) => String(y ?? "").trim()));
+      const empty = isBlank(x);
       if (!empty) answers[f.id] = x;
-      else if (f.required) this.errors[f.id] = "Fill this in.";
+      if (scope && !scope.contains(holder)) continue;
+      if (!empty) given.push(f);
+      else if (f.required) errors[f.id] = "Fill this in.";
     }
+    const wrong = given.length ? checkAnswers(form, answers, { known: this.known, ...this.ctx }).errors : {};
+    for (const f of given) if (wrong[f.id]) errors[f.id] = wrong[f.id]!;
+    return { answers, errors };
+  }
+
+  /** Next on a studio page: whether its blocks are right, with what's wrong said beside them. */
+  private pageNext(form: Form, page: HTMLElement, v: Vals): boolean {
+    this.errors = this.readPage(form, v, page).errors;
+    this.render();
+    if (!Object.keys(this.errors).length) return true;
+    (this.root.querySelector("[aria-invalid=true]") as HTMLElement | null)?.focus();
+    return false;
+  }
+
+  private async pageSend(form: Form, v: Vals) {
+    if (this.sending || this.done) return;
+    const { answers, errors } = this.readPage(form, v);
+    this.errors = errors;
     this.answers = answers;
     this.alert = "";
     if (Object.keys(this.errors).length) {
@@ -1910,7 +1933,9 @@ export class ClaritiaForm extends Base {
             line.append(el("div", { class: "gf" }, el("span", { class: "hp", text: sf.label }), sel));
           } else {
             const lab = sf.label + (sf.required ? " *" : "");
-            line.append(el("div", { class: "gf", "data-l": lab }, text(lab, row[sf.id] ?? "", on, { email: "email", phone: "tel", number: "text", date: "date" }[sf.type as string] ?? "text")));
+            const cell = text(lab, row[sf.id] ?? "", on, { email: "email", phone: "tel", number: "text", date: "date" }[sf.type as string] ?? "text");
+            if (sf.type === "number") cell.inputMode = "decimal";
+            line.append(el("div", { class: "gf", "data-l": lab }, cell));
           }
         }
         if (rows.length > 1) {

@@ -257,7 +257,8 @@ function sliderHtml(f: Field, n: string, show: string, attrs: string, help: stri
   const mid = min + Math.round((max - min) / 2 / step) * step;
   const money = f.unit === "money" ? "$" : "";
   const words = (x: number | string) => `${money}${typeof x === "number" ? x.toLocaleString("en-US") : x}`;
-  return `<div class="q slide"${show}><div class="slide-top"><label class="label" for="q_${f.id}">${esc(f.label)}</label><output class="val" data-cl-pipe="${esc(`${words(`{${n}:n}`)}${unit ? ` ${unit}` : ""}`)}">${words(mid)}${unit ? ` ${esc(unit)}` : ""}</output></div>${help}<input class="range" id="q_${f.id}" name="${n}" type="range" min="${min}" max="${max}" step="${step}" value="${mid}"${attrs}><div class="slide-ends" aria-hidden="true"><span>${words(min)}</span><span>${words(max)}</span></div><p class="error" data-cl-error-for="${n}"></p></div>`;
+  const after = unit && `${unit === "%" ? "" : " "}${unit}`;
+  return `<div class="q slide"${show}><div class="slide-top"><label class="label" for="q_${f.id}">${esc(f.label)}</label><output class="val" data-cl-pipe="${esc(`${words(`{${n}:n}`)}${after}`)}">${words(mid)}${esc(after)}</output></div>${help}<input class="range" id="q_${f.id}" name="${n}" type="range" min="${min}" max="${max}" step="${step}" value="${mid}"${attrs}><div class="slide-ends" aria-hidden="true"><span>${words(min)}</span><span>${words(max)}</span></div><p class="error" data-cl-error-for="${n}"></p></div>`;
 }
 
 // The page ----------------------------------------------------------------------------------------------------------
@@ -369,7 +370,13 @@ export function formToPage(form: Form, shape: Shape = { kind: "classic" }): Conv
       const html = one({ ...f, width: "full", placeholder: ph, ...(f.type === "phone" ? { type: "text" as const } : {}) });
       return (f.type === "phone" ? html.replace('type="text"', 'type="tel"') : html).replace('class="q"', `class="q" style="--w:${f.type === "date" ? 8.6 : f.type === "dropdown" ? Math.max(5, ph.length * 0.55 + 2.4) : Math.min(14, Math.max(3.2, +(ph.length * 0.55 + 1).toFixed(1)))}em"`);
     };
-    const say = lines.length ? `<div class="say">\n${lines.map((x) => `<div class="line">${x.split(/(\{[a-z0-9]{1,24}\})/).map((p) => (p[0] === "{" ? ((f) => (f ? word(f) : ""))(s.fields.find((f) => `{${f.id}}` === p)) : esc(p))).join("")}</div>`).join("\n")}\n</div>\n` : "";
+    // The comma or the full stop after a gap stays on the gap's line.
+    const inLine = (p: string) => {
+      const [id, after] = p.slice(1).split("}") as [string, string];
+      const f = s.fields.find((x) => x.id === id);
+      return !f ? esc(after) : after ? `<div class="tight">${word(f)}${esc(after)}</div>` : word(f);
+    };
+    const say = lines.length ? `<div class="say">\n${lines.map((x) => `<div class="line">${x.split(/(\{[a-z0-9]{1,24}\}[,.!?;:)]*)/).map((p) => (p[0] === "{" ? inLine(p) : esc(p))).join("")}</div>`).join("\n")}\n</div>\n` : "";
     const rest = s.fields.filter((f) => !inline.has(f.id));
     const side = many ? [] : rest.filter((f) => beside.has(f.id) && !priced(f));
     const main = rest.filter((f) => !beside.has(f.id)).map(one).filter(Boolean).join("\n");

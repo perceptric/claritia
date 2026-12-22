@@ -5,7 +5,7 @@
 
 import { track, trackInfo } from "./track.ts";
 import { ONE_CSS, oneKeys, pickers, PICK_CSS, splitOne } from "../studio/pageParts.ts";
-import { face, FACE_NAMES, THUMB } from "./faces.ts";
+import { face, FACE_NAMES, QUESTION_CSS, THUMB } from "./faces.ts";
 import { ADDRESS_PARTS, type Choice, type Field } from "./schema.ts";
 
 type El = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Record<string, string | boolean | undefined>, ...kids: (Node | string | null | false)[]) => HTMLElementTagNameMap[K];
@@ -27,11 +27,7 @@ export type XCtx = {
   redraw(): void;
 };
 
-const CSS = `.xr{display:flex;flex-direction:column;gap:8px}.xw{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.xw>.in{flex:1 1 120px;min-width:0}
-.xf{display:flex;flex-wrap:wrap;gap:6px}.xf button{border:0;background:none;padding:4px;cursor:pointer;border-radius:999px;color:inherit;opacity:.55;line-height:0}.xf button[aria-checked=true]{opacity:1;box-shadow:0 0 0 2px currentColor}.xf svg{width:40px;height:40px}
-.xt{width:100%;border-collapse:collapse}.xt th,.xt td{padding:6px;text-align:center;font-weight:inherit}.xt th:first-child,.xt td:first-child{text-align:start}.xt .in{width:100%;min-width:80px}.xs{overflow-x:auto}
-.xq{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 12px;align-items:center}.xq .in{width:76px;text-align:center}.xm{font-variant-numeric:tabular-nums;opacity:.75}
-.xb{display:flex;gap:4px;flex-wrap:wrap}.xb button{min-width:32px}.xpop{border:1px solid currentColor;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;max-height:280px;overflow:auto}
+const CSS = `${QUESTION_CSS}
 .xmap{position:relative;height:260px;overflow:hidden;border-radius:8px;touch-action:none;background:#e9eef2;cursor:grab}.xmap img{position:absolute;width:256px;height:256px;user-select:none;-webkit-user-drag:none;pointer-events:none}.xmap .xpin{position:absolute;width:18px;height:18px;margin:-18px 0 0 -9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d93025;box-shadow:0 0 0 2px #fff}.xmap .xz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}.xmap .xz button{width:30px;height:30px;border-radius:6px;border:0;background:#fff;color:#222;font-size:18px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3)}.xmap .xc{position:absolute;left:6px;bottom:4px;font-size:10px;color:#333;background:rgba(255,255,255,.7);padding:0 4px;border-radius:3px}
 .xcrop{position:relative;width:min(280px,100%);aspect-ratio:1;overflow:hidden;border-radius:8px;touch-action:none;cursor:grab;background:#0001}.xcrop img{position:absolute;left:50%;top:50%;transform-origin:center;user-select:none;pointer-events:none;max-width:none}
 .xcv{width:100%;height:220px;border:1px dashed currentColor;border-radius:8px;touch-action:none;background:#fff}.xvid{width:100%;max-height:260px;border-radius:8px;background:#000}

@@ -135,7 +135,7 @@ export function findTemplates(q: { industry?: Industry | "all" | "featured"; tag
 }
 
 /** How many questions a template asks. */
-export const questionCount = (t: FormTemplate) => t.schema.pages.reduce((n, p) => n + p.fields.filter((f) => f.kind !== "statement" && f.kind !== "hidden").length, 0);
+export const questionCount = (t: FormTemplate) => t.schema.pages.reduce((n, p) => n + p.fields.filter((f) => !["statement", "terms", "hidden"].includes(f.kind) && !(f.kind === "calc" && f.visible === false)).length, 0);
 
 /** A template's public page slug: "saas.demo-request" → "saas-demo-request". */
 export const templateSlug = (t: Pick<FormTemplate, "id">) => t.id.replace(/[._]/g, "-");

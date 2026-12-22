@@ -46,6 +46,9 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const obj = (raw: unknown): Record<string, unknown> => (raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {});
 const words = (v: unknown, n = 200) => (typeof v === "string" ? v.trim().slice(0, n) : typeof v === "number" ? String(v) : "");
 
+/** Whether an answer says nothing: no value, an empty list, or parts and rows with nothing typed in them. */
+export const isBlank = (x: unknown): boolean => (x && typeof x === "object" ? Object.values(x).every(isBlank) : x === undefined || x === null || (typeof x === "string" && !x.trim()));
+
 /** The answers that are more than one value. Missing parts make no value, so "required" catches them. */
 function structured(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: string } | null {
   const c = f.valid ?? {};
@@ -98,6 +101,8 @@ function structured(f: Field, raw: unknown, opts: Choice[]): { value?: Value; er
       const rows: Record<string, string>[] = [];
       for (const r of raw.slice(0, g.max + 1)) {
         const o = obj(r);
+        // A row left blank isn't a row.
+        if (isBlank(o)) continue;
         const row: Record<string, string> = {};
         for (const sf of g.fields) {
           const x = base(sf, o[sf.id], sf.options ?? []);

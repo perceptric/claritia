@@ -296,7 +296,7 @@ export function showCover(page: HTMLElement, cover: HTMLElement, on: boolean) {
  * Run a page in `w`. `onSend` gets the answers once every shown question checks out. `refresh` draws again once
  * the form script's second part arrives.
  */
-export function runPage(w: HTMLElement, onSend: (v: Vals) => void): PageRun {
+export function runPage(w: HTMLElement, onSend: (v: Vals) => void, onNext: (page: HTMLElement, v: Vals) => boolean = () => true): PageRun {
   const steps = [...w.querySelectorAll<HTMLElement>("[data-cl-step]")];
   const thanks = w.querySelector<HTMLElement>("[data-cl-thanks]");
   const page = pageBox(w);
@@ -421,7 +421,7 @@ export function runPage(w: HTMLElement, onSend: (v: Vals) => void): PageRun {
     e.preventDefault();
     if (t.hasAttribute("data-cl-start")) return start();
     if (t.hasAttribute("data-cl-back")) return move(-1);
-    if (t.hasAttribute("data-cl-next")) return void (check(steps[at] ?? w) && (ends ? send() : move(1)));
+    if (t.hasAttribute("data-cl-next")) return void (check(steps[at] ?? w) && (ends ? send() : onNext(steps[at] ?? w, pageValues(w)) && move(1)));
     send();
   });
   w.addEventListener("submit", (e) => (e.preventDefault(), send()));

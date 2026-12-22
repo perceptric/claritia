@@ -10,6 +10,7 @@ import { filterTemplates, menuCounts, valuesIn } from "../src/lib/forms/gallery/
 import { withPages } from "../src/lib/forms/gallery/pages.ts";
 import { THEMES } from "../src/lib/forms/gallery/themes.ts";
 import { checkForm, type Form } from "../src/lib/forms/schema.ts";
+import { checkAnswers } from "../src/lib/forms/values.ts";
 import { formToPage } from "../src/lib/studio/fromForm.ts";
 import { kindCss } from "../src/lib/studio/kinds.ts";
 import { contrast, parseColor, readableCssText } from "../src/lib/studio/readable.ts";
@@ -43,6 +44,8 @@ test("a sentence names its own questions, and each one is typed inside it, with 
       const lines = [...html.matchAll(/<div class="line">(.*?)<\/div>\n/gs)].map((m) => m[1]!).join("\n");
       assert.ok(lines.length > 0, `${t.id} (${way}) has a sentence`);
       assert.ok(!/\{[a-z0-9]+\}/.test(lines), `${t.id} (${way}) leaves no gap unfilled`);
+      // A comma or a full stop never starts a line: it's in one piece with its gap.
+      assert.doesNotMatch(html, /<\/p><\/div>[,.](?!<\/div>)/, `${t.id} (${way}) keeps its commas with their gaps`);
       for (const [x] of lines.matchAll(/<input[^>]*>/g)) if (!/type="date"/.test(x)) assert.match(x, /placeholder="[^"]+"/, `${t.id}: ${x}`);
     }
   }
@@ -151,4 +154,21 @@ test("the Kind menu: every template in one kind, counts that match, and kinds sp
   }
   const first = filterTemplates({}).slice(0, 48).map(kindOf);
   for (let i = 0; i < 48; i += 12) assert.ok(new Set(first.slice(i, i + 12)).size >= 6, `cards ${i + 1} to ${i + 12} show 6 kinds: ${first.slice(i, i + 12).join(" ")}`);
+});
+
+test("rows left blank: an optional question sends nothing, a required one says so, and a half-filled row still asks", () => {
+  const { form } = templateParts(templateById("nonprofit.gala-tickets")!);
+  const checked = (checkForm(form) as { form: Form }).form;
+  const rows = checked.steps.flatMap((s) => s.fields).find((f) => f.type === "group")!;
+  const [who, diet] = rows.group!.fields;
+  const said = (required: boolean, answer: unknown) => {
+    const body = { ...checked, steps: checked.steps.map((s) => ({ ...s, fields: s.fields.map((f) => (f.id === rows.id ? { ...f, required } : f)) })) };
+    const r = checkAnswers(body, { [rows.id]: answer });
+    return r.errors[rows.id] ?? r.values[rows.key];
+  };
+  assert.equal(said(false, [{}]), undefined);
+  assert.equal(said(false, [{ [who!.id]: " " }, {}]), undefined);
+  assert.equal(said(true, [{}]), "Fill this in.");
+  assert.deepEqual(said(false, [{ [who!.id]: "Ana" }, {}]), [{ [who!.id]: "Ana" }]);
+  assert.match(String(said(false, [{ [diet!.id]: "Vegan" }])), /on every row/);
 });

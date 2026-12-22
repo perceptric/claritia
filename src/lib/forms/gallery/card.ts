@@ -41,7 +41,7 @@ function typical(min = 1, max = 0, money = false): number {
 }
 /** Kinds whose card shows a price, so the numbers people type are filled in too. */
 const PRICED = new Set(["order", "calculator"]);
-const amountOf = (f: FormField, n: number) => `${f.format === "money" ? "$" : ""}${n.toLocaleString("en-US")}${f.unit ? ` ${f.unit}` : ""}`;
+const amountOf = (f: FormField, n: number) => `${f.format === "money" ? "$" : ""}${n.toLocaleString("en-US")}${f.unit ? `${f.unit === "%" ? "" : " "}${f.unit}` : ""}`;
 /** Which box of a time grid's row is picked, so the picks spread out. */
 const PICKED = [1, 2, 0, 1, 2, 0, 2];
 

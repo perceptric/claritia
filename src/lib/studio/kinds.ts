@@ -55,7 +55,9 @@ const KIND_CSS: Record<TemplateKind, string> = {
 .say{display:grid;gap:14px;font-size:clamp(20px,4.6cqi,27px);line-height:1.5;color:var(--brand-text)}
 .say .line{line-height:2.2}
 form>.say+.fields{margin-block-start:26px}
-.say .q{display:inline-flex;vertical-align:baseline;max-width:100%;margin:0 1px 0 2px;gap:0}
+.say .tight{display:inline;white-space:nowrap}
+.say .q{white-space:normal;display:inline-flex;vertical-align:baseline;max-width:100%;margin:0 1px 0 2px;gap:0}
+.say .tight>.q{max-width:calc(100% - .5em)}
 .page .say.say .label,.say .help,.say .fl>.label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .page .say.say :is(.q,.fl){padding:0;border:0;background:none;box-shadow:none}
 .page .say.say .field{width:var(--w,9em);max-width:100%;min-height:44px;margin:0;padding:0 6px;border:0;border-bottom:2px solid color-mix(in srgb,var(--brand-primary) 70%,var(--brand-text));border-radius:0;background:transparent;box-shadow:none;font-family:inherit;font-size:inherit;font-weight:600;text-align:start;color:var(--brand-text)}
@@ -98,7 +100,7 @@ form>.say+.fields{margin-block-start:26px}
 .terms li{display:grid;grid-template-columns:1.9em minmax(0,1fr);counter-increment:t}
 .terms li::before{content:counter(t) ".";font-weight:600;font-variant-numeric:tabular-nums}`,
   quiz: `
-.page .k-quiz .ask>.label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline;width:100%;font-size:18px;font-weight:600;line-height:1.35;text-align:start;letter-spacing:0;text-transform:none}
+.page .k-quiz .ask>.label{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:baseline;width:100%;margin-inline:0;font-size:18px;font-weight:600;line-height:1.35;text-align:start;letter-spacing:0;text-transform:none}
 .page .k-quiz .ask>.label::before{content:attr(data-cl-n);box-sizing:border-box;min-width:1.75em;padding:.2em .35em;border-radius:min(var(--brand-radius),8px);background:var(--brand-primary);font:600 .85em/1.3 var(--brand-font);text-align:center;color:var(--brand-on-primary);font-variant-numeric:tabular-nums}
 .page .k-quiz .ask>.label::after{display:none}
 .page .k-quiz .choices{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;counter-reset:l}

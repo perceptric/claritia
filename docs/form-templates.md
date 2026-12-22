@@ -1,8 +1,8 @@
 # Form templates and styles
 
-A gallery of 840 ready forms for 38 industries, each in one of 36 styles, with menus to find them, starter kits, and
+A gallery of 840 ready forms for 38 industries, each one of twelve kinds of form in one of 36 styles, with menus to find them, starter kits, and
 templates that come wired with their meeting and follow-up. It lives on the website (tryclaritia.com/templates,
-`dev-arrowsterr/claritia-site`) and in the app (Forms › Templates). The plan behind it is
+`perceptric/claritia-site`) and in the app (Forms › Templates). The plan behind it is
 `docs/form-templates-plan.md`.
 
 ## The catalog
@@ -22,7 +22,38 @@ templates that come wired with their meeting and follow-up. It lives on the webs
 - New templates are checked before they join: `node scripts/check-templates.ts <file> <EXPORT>` runs the form check in
   several styles, the menus, the lead email rule, quiz bands, payments and repeated question lists.
 - Question kinds include calculations and payments: a `calc` field works out a price from the answers (choices carry
-  prices as points) and a `payment` field charges a calc or a fixed amount through the form's Stripe step.
+  prices as points) and a `payment` field charges a calc or a fixed amount through the form's Stripe step. Newer ones are
+  `products` (items with a price and how many), `amount` (amounts to pick, or one's own), `table`, `rows` (rows people
+  add), `times` (a grid of days and times), `smileys`, `thumbs`, `slider`, `range`, `points` (100 to spread) and `terms`
+  (an agreement's numbered clauses).
+
+## Twelve kinds of form
+
+A template is one of twelve kinds, which sets how it's laid out. The list and the rule are in
+`src/lib/forms/gallery/kinds.ts`: a template says its `kind`, or `kindOf` reads it from what it asks.
+
+| Kind | How it's laid out |
+| --- | --- |
+| Classic | Labels and fields. On one page with enough to ask, who's asking sits beside the questions |
+| Order form | Items with a minus and a plus, and the total beside them |
+| Calculator | The price beside the questions, worked out as they're answered |
+| Fill in the sentence | Questions typed into a sentence: the schema's `say` lines name each one, "I'm {name} from {company}" |
+| Big tap answers | One large button per answer |
+| Ratings | Stars, smileys, thumbs and short scales, each on its question's line |
+| Table | Rows and columns to type in, or rows people add |
+| Time grid | Days down the side and times across, tapped |
+| Checklist | Pass, Fail or Doesn't apply on each line |
+| Read and sign | The agreement's clauses in a box, then the signature |
+| Quiz | Numbered questions with lettered answers, then a score |
+| Sliders and ranking | Sliders, a range, an order to drag and points to spread |
+
+- **The layouts** are in `src/lib/studio/kinds.ts`, drawn with the style's own variables, so each works in all 36. They go
+  into the page a template becomes (`formToPage(form, shape)` in `src/lib/studio/fromForm.ts`), with the kind as a class
+  on the form's card (`k-quiz`). They stay when the form gets another style, and Tia and the Studio edit them like any page.
+- **The price** follows people through every page of an order or a calculator. On a phone, and where the form has less
+  than 760px, it's a bar over the questions that stays in view.
+- **The cards** draw the kind too: items, a price worked out from the answers on the card, a sentence with its gaps.
+- **On the website** the same rules come with the export (`siteLook.ts`), and `assets/forms.js` runs the new questions.
 
 ## Styles
 
@@ -90,6 +121,7 @@ with no more work. Both versions are in each card: the parts marked `fc-o` show 
 | Menu | Values | Set |
 | --- | --- | --- |
 | Category | 85 categories in 10 groups (Leads and sales, Booking, Orders and payments, Apply and join, Events, Feedback and surveys, Quizzes and assessments, Intake and onboarding, Operations, Consent and legal) | By hand |
+| Kind | The twelve kinds of form, above | By hand, or from what the form asks |
 | Industry | 38 industries, 45 sub-industries | By hand |
 | Team | 16 | By hand |
 | What it does next | Books a meeting, Takes payment, Shows a price, Shows a score, Sends a follow-up, Anonymous | From the form |
@@ -99,14 +131,15 @@ with no more work. Both versions are in each card: the parts marked `fc-o` show 
 A value shows once 4 templates have it (`MIN_SHOWN`).
 
 **The mix.** Browsing with no words typed, the grid is mixed (`mixTemplates` in `filter.ts`): neighbors come from
-different groups and industries, styles and layouts vary, and a form with a feature not shown just before (a calculator, a payment, a score, a
+different groups and industries, kinds of form and styles vary, and a form with a feature not shown just before (a calculator, a payment, a score, a
 signature) comes up sooner. Templates with real use keep their place first, and earlier templates still win when
-they fit. The first 30 cards cover most groups and styles. A search keeps its best match first. Two values in one menu widen the results; two menus narrow
+they fit. The first 30 cards cover most groups, kinds and styles. The website's galleries take the same order from the
+export. A search keeps its best match first. Two values in one menu widen the results; two menus narrow
 them. Each count is what that pick would show.
 
 ## In the app
 
-- **Forms › Templates** (`src/components/app/forms/templates/TemplatesPage.tsx`, `/forms/templates`): Category,
+- **Forms › Templates** (`src/components/app/forms/templates/TemplatesPage.tsx`, `/forms/templates`): Category, Kind,
   Industry and Team on the side (a Sheet on small screens), What it does next, Features and Length as dropdowns
   over the grid (as on the website), picked values as tags, search, a style for every card, and sort. With nothing
   picked, the first screen shows the starter kits and what's in season. Picks stay in the address
@@ -158,6 +191,10 @@ website carried into the new workspace.
 
 ## Tests
 
+- `tests/templateKinds.test.ts`: every kind has a real set of templates and reads in every style; an order adds up; a
+  sentence holds each of its questions once; a quiz shows its score; the cards and the Kind menu show the kinds.
+  `scripts/kinds-check.ts` (browser): one form of each kind filled in, sent, and its answers read as the server and
+  Results read them.
 - `tests/formGallery.test.ts`: the mix (every template once, the same order each time, groups
   side by side, a search's order kept); every template passes `checkForm` in its own style and the demo request in all 36,
   show-if logic runs in `visibility`, question kinds map to the app's types, styles pass `cleanTokens` whole, menus use
@@ -167,13 +204,15 @@ website carried into the new workspace.
 - `tests/formGalleryMore.test.ts`: the brand peek (the button color, never white or gray; text that reads; a Google
   font only; nothing it can't see), the catalog match (only catalog ids), starter kits and seasons.
 - `tests/studioStyle.test.ts`: every style passes the page cleaner whole, sits on plain white with no picture, and forms
-  saved in the styles before these keep them. `scripts/styles-check.ts`: every style on a real form in a browser.
+  saved in the styles before these keep them. `scripts/styles-check.ts`: every style on a real form in a browser, with
+  every question and with one form of each kind.
 - `tests/formPages.test.ts`: every template both ways (same keys and order, the form check passes), a skip on one
   page hides what the pages skipped, every page of every multi-page version has its own name and asks something, the
   written breaks match the questions, and every card holds both versions.
 - `tests/studioShowIf.test.ts`: a rule on an answer with "and" or "or" in it reads the answer whole, and every rule a
   template writes waits for its answer.
-- `scripts/studio-templates-check.ts` (browser): every template, on one page and in pages, at three widths.
+- `scripts/studio-templates-check.ts` (browser): every template, on one page and in pages, at three widths,
+  as its kind lays it out.
   `scripts/one-question-check.ts` (browser): every one-question form opens with the screens its card says, is answered
   to the end, and the button that sends says so.
 - `tests/formPictures.test.ts`: no template, page, saved form or import shows a picture besides the logo, and the rest
