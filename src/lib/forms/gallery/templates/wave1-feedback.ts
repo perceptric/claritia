@@ -220,19 +220,19 @@ export const WAVE1_FEEDBACK = [
     added: "2026-11-03",
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email("Email"),
-        ],
-      },
-      {
         title: "Your story",
         fields: [
           text("Course you took", { required: true, half: true }),
           date("When did you finish?", { half: true }),
           long("Where were you before the course?", { required: true }),
           long("What changed after it?", { required: true, placeholder: "A new job, a raise, a skill you use every day" }),
+        ],
+      },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email("Email"),
         ],
       },
       {
@@ -503,7 +503,6 @@ export const WAVE1_FEEDBACK = [
     teams: "marketing success",
     added: "2026-11-03",
     pages: [
-      { title: "About you", fields: [fullName(), email(), company(undefined, { required: true, half: true }), jobTitle(undefined, { half: true }), website()] },
       {
         title: "Your story",
         fields: [
@@ -515,6 +514,7 @@ export const WAVE1_FEEDBACK = [
           agree("I approve this story for use once I've reviewed the draft."),
         ],
       },
+      { title: "About you", fields: [fullName(), email(), company(undefined, { required: true, half: true }), jobTitle(undefined, { half: true }), website()] },
     ],
     submit: "Send my story",
     end: ["Thank you", "We'll send a draft for your review within two weeks."],

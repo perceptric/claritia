@@ -4,7 +4,7 @@
 // one-page form at the breaks written for it, each page with its name (pageNames.ts). Browser and server.
 
 import { PAGE_NAMES } from "./pageNames.ts";
-import type { Cond, FormField, FormPage, FormTemplate, PageJump } from "./types.ts";
+import type { Cond, FormField, FormPage, FormTemplate, PageBreak, PageJump } from "./types.ts";
 
 export type PagesMode = "one" | "multi";
 export const isPagesMode = (x: unknown): x is PagesMode => x === "one" || x === "multi";
@@ -80,9 +80,12 @@ function onePage(t: FormTemplate): FormTemplate {
   return { ...t, schema };
 }
 
+/** A one-page template's page names and where each starts: its own, or the ones written for it in pageNames.ts. */
+export const pageBreaks = (t: FormTemplate): PageBreak[] | undefined => t.breaks ?? PAGE_NAMES[t.id];
+
 /** A one-page form cut at its written breaks. A heading or a hidden value goes with the question after it. */
 function multiPage(t: FormTemplate): FormTemplate {
-  const names = PAGE_NAMES[t.id];
+  const names = pageBreaks(t);
   if (!names) return t;
   const starts = new Map(names.slice(1).map(([title, from]) => [from!, title]));
   const pages: FormPage[] = [{ title: names[0]![0], fields: [] }];

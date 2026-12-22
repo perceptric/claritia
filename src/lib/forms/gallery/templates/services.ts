@@ -1,5 +1,6 @@
 // Agencies, consulting, legal, accounting.
-import { address, agree, BUDGET, company, CONTACT_PREF, date, drop, email, file, files, fullName, go, HEARD, jobTitle, long, many, matrix, money, nps, num, one, phone, scale, sign, stars, text, THANKS, TIMELINE, tpl, when, website, yesno, times, DAYS } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, address, text, long, num, money, one, many, drop, yesno, agree, matrix, stars, nps, scale, date, file, files, sign, products, rows, DAYS, times, between, when, TIMELINE, BUDGET, HEARD, CONTACT_PREF, go, tpl, THANKS, statement } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 const SERVICES = ["Brand and design", "Website", "SEO", "Paid ads", "Content", "Social media", "Email marketing", "Strategy"];
 
@@ -7,15 +8,15 @@ export const AGENCY = [
   tpl("agency.project-inquiry", "agency", "Project inquiry", ["lead", "request"], "Qualify new projects before the first call.", {
     featured: true,
     fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      website(undefined, { half: true }),
       many("What do you need help with?", SERVICES, { required: true, save: "services" }),
       one("Budget", BUDGET, { required: true, save: "budget" }),
       date("Ideal start date"),
       long("Goals for the project", { required: true }),
       one("How did you find us?", HEARD),
+      fullName(),
+      email(),
+      company(undefined, { required: true, half: true }),
+      website(undefined, { half: true }),
     ],
     end: { title: "Thanks, let's talk", text: "We'll reach out to set up a 20-minute intro call." },
   }),
@@ -107,8 +108,6 @@ export const AGENCY = [
   }),
   tpl("agency.website-brief", "agency", "Website project brief", ["intake", "request"], "Scope a new site or redesign.", {
     fields: [
-      fullName(),
-      email(),
       company(),
       website("Current website"),
       num("How many pages?", { min: 1 }),
@@ -116,6 +115,8 @@ export const AGENCY = [
       long("Sites you like, and why"),
       one("Budget", BUDGET, { save: "budget" }),
       date("Launch date"),
+      fullName(),
+      email(),
     ],
     end: { title: "Thanks for the brief", text: "We'll reach out to walk through it together." },
   }),
@@ -170,8 +171,14 @@ export const CONSULTING = [
     ],
     end: { title: "Thanks for the detail", text: "We'll reach out to set up your discovery call." },
   }),
-  tpl("consulting.proposal-request", "consulting", "Proposal request", ["request"], "Collect scope, budget and timing for a proposal.", {
-    fields: [fullName(), email(), company(undefined, { required: true }), long("Scope of work", { required: true }), one("Budget", BUDGET, { save: "budget" }), date("Decision date"), file("RFP or brief")],
+  tpl("consulting.proposal-request", "consulting", "Proposal request", ["request"], "List the pieces of work, then a budget and a decision date.", {
+    parts: [
+      ["The work",
+        rows("What should the proposal cover?", ["Piece of work", "What it should achieve", "Needed by:date"], "Add a piece of work", { required: true }), files("RFP or brief"),
+      ],
+      ["Budget and dates", between("Budget ($ thousands)", 5, 250, { step: 5 }), date("When will you decide?")],
+      ["You", fullName(), email(), company("Company", { required: true })],
+    ],
     end: THANKS("with a proposal or questions within three business days"),
   }),
   tpl("consulting.engagement-feedback", "consulting", "Engagement feedback", ["feedback", "survey"], "Close every engagement with a score and a quote.", {
@@ -185,13 +192,18 @@ export const CONSULTING = [
     ],
     end: ["Thank you", "It was a pleasure working with you."],
   }),
-  tpl("consulting.workshop-registration", "consulting", "Workshop registration", ["registration"], "Sign people up for a workshop or training day.", {
-    fields: [fullName(), email(), company(undefined, { half: true }), jobTitle("Role", { half: true }), one("Session", ["Morning session", "Afternoon session", "Online"], { required: true }), text("Dietary needs")],
-    submit: "Register",
-    end: ["You're registered", "We'll send the details a week before."],
+  tpl("consulting.workshop-registration", "consulting", "Workshop registration", ["registration"], "Book seats for the team and see the total.", {
+    parts: [
+      ["Your seats",
+        products("Workshop seats", { "Morning session": 95, "Afternoon session": 95, "Full day with lunch": 170 }, { required: true, key: "seats" }),
+        many("Lunch needs", ["Vegetarian", "Vegan", "Gluten free", "Halal", "Nut free"]), calc("Seats total", "total", "ifempty({seats}, 0)"),
+      ],
+      ["Your details", text("Names of the people coming"), fullName(), email(), company()],
+    ],
+    submit: "Register", end: ["You're registered", "We'll send the details a week before."],
   }),
   tpl("consulting.speaker-request", "consulting", "Speaker request", ["request"], "Take requests for talks and keynotes.", {
-    fields: [fullName(), email(), text("Event name", { required: true }), date("Event date", { required: true }), num("Audience size", { min: 1 }), text("Topic"), one("Format", ["Keynote", "Panel", "Workshop", "Podcast or interview"]), text("Budget")],
+    fields: [text("Event name", { required: true }), date("Event date", { required: true }), num("Audience size", { min: 1 }), text("Topic"), one("Format", ["Keynote", "Panel", "Workshop", "Podcast or interview"]), text("Budget"), fullName(), email()],
     end: THANKS("about availability within two business days"),
   }),
 ];
@@ -277,13 +289,22 @@ export const LEGAL = [
     fields: [text("Prospective client", { required: true }), long("Other parties", { required: true }), text("Related companies"), text("Opposing counsel"), email("Your email", { required: false, map: undefined, key: "submitter" })],
     end: ["Submitted", "The conflicts team will reply by email."],
   }),
-  tpl("legal.consultation-booking", "legal", "Consultation booking", ["booking"], "Book paid or free consultations.", {
-    fields: [fullName(), email("Email"), phone(), drop("Practice area", PRACTICE, { required: true, save: "practice_area" }), long("Short summary", { required: true })],
-    submit: "Continue",
-    end: { title: "Thanks, we got it", text: "We'll reach out to set up your consultation." },
+  tpl("legal.consultation-booking", "legal", "Consultation booking", ["booking"], "The times you could talk, and your matter in a few lines.", {
+    parts: [
+      ["Your times",
+        statement("The first call is 30 minutes and free. It doesn't make us your lawyers yet, so please keep private papers for later."),
+        times("Times you could talk to a lawyer", DAYS, ["9 am", "Noon", "3 pm", "5 pm"], { required: true }),
+      ],
+      ["Your matter",
+        drop("Practice area", ["Family", "Business", "Property", "Employment", "Wills and estates", "Something else"], { required: true }),
+        text("Anyone on the other side?", { help: "We check that we don't already work for them." }), long("What's going on, in a few lines", { required: true }),
+      ],
+      ["Your details", fullName(), email("Email"), phone()],
+    ],
+    submit: "Continue", end: { title: "Thanks, we got it", text: "We'll reach out to set up your consultation." },
   }),
   tpl("legal.document-request", "legal", "Document request", ["request"], "Ask clients for the files you need.", {
-    fields: [fullName(), email("Email"), text("Matter or case number", { required: true }), drop("Document type", ["ID", "Contract", "Financial records", "Correspondence", "Court papers", "Other"], { required: true }), files("Upload", { required: true }), long("Notes")],
+    fields: [text("Matter or case number", { required: true }), drop("Document type", ["ID", "Contract", "Financial records", "Correspondence", "Court papers", "Other"], { required: true }), files("Upload", { required: true }), long("Notes"), fullName(), email("Email")],
     submit: "Send documents",
     end: ["Documents received", "We'll confirm once we've reviewed them."],
   }),
@@ -371,18 +392,18 @@ export const ACCOUNTING = [
   }),
   tpl("accounting.bookkeeping-quote", "accounting", "Bookkeeping quote", ["request", "lead"], "Price monthly bookkeeping from a few answers.", {
     fields: [
-      fullName(),
-      email(),
       company("Business name", { required: true }),
       drop("Business type", ["Services", "Retail", "Ecommerce", "Restaurant", "Construction", "Nonprofit", "Other"], { required: true }),
       one("Transactions per month", ["Under 100", "100–300", "300–1,000", "Over 1,000"], { required: true }),
       num("Bank and card accounts", { min: 0 }),
       drop("Accounting software", ["QuickBooks", "Xero", "FreshBooks", "Spreadsheets", "None"]),
+      fullName(),
+      email(),
     ],
     end: { title: "Thanks, here's what's next", text: "We'll reach out for a 15-minute call and send your quote." },
   }),
   tpl("accounting.new-business", "accounting", "New business setup", ["intake", "lead"], "Help founders pick and form the right entity.", {
-    fields: [fullName(), email(), one("Entity type", ["LLC", "S corp", "C corp", "Sole proprietor", "Not sure"], { required: true }), text("State"), num("Number of owners", { min: 1 }), date("Planned start date")],
+    fields: [one("Entity type", ["LLC", "S corp", "C corp", "Sole proprietor", "Not sure"], { required: true }), text("State"), num("Number of owners", { min: 1 }), date("Planned start date"), fullName(), email()],
     end: { title: "Thanks", text: "We'll reach out to talk through the setup." },
   }),
   tpl("accounting.year-end", "accounting", "Year-end checklist", ["intake"], "Close the books with every document in hand.", {

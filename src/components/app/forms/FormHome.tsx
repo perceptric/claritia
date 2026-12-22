@@ -422,7 +422,7 @@ function FirstWays({ importing, onTia, onTemplates, onImport, onBlank }: { impor
   return (
     <div data-first-ways="" className="mt-1 grid w-[620px] max-w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
       <Way icon={<AiMark size={15} />} title="Describe it to Tia" line="Say who it's for and Tia builds it" onClick={onTia} />
-      <Way icon={<Ic n="layout" />} title="Pick a template" line="840 forms for every kind of team" onClick={onTemplates} />
+      <Way icon={<Ic n="layout" />} title="Pick a template" line="1,000 forms for every kind of team" onClick={onTemplates} />
       <Way icon={<Ic n="down" />} title="Bring a form over" line="Paste a link from another tool" onClick={onImport} busy={importing}>
         <span className="mt-1.5 flex flex-wrap gap-1.5">
           {FROM_TOOLS.map((t) => (

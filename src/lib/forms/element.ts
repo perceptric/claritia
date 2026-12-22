@@ -861,11 +861,25 @@ export class ClaritiaForm extends Base {
   // Drawing ------------------------------------------------------------------------------------------------
 
   private pending = 0;
+  /** A signature or a drawing with the pen down, and whether something waits to be drawn. */
+  private pen: "" | "down" | "wait" = "";
+  private setPen(down: boolean) {
+    const waited = this.pen === "wait";
+    this.pen = down ? "down" : "";
+    if (waited) this.later();
+    // A pen that lifts off the page counts too, so the form never waits for good.
+    if (down) for (const e of ["pointerup", "pointercancel"]) window.addEventListener(e, () => this.setPen(false), { once: true, capture: true });
+  }
+  /** The signature being saved: Send waits for it, so what's sent is all of it. */
+  private signing: Promise<void> | null = null;
+
   /** Draw again on the next frame, keeping focus where the visitor moved it (a change fires before focus moves on). */
   private later() {
     if (this.pending) return;
     this.pending = requestAnimationFrame(() => {
       this.pending = 0;
+      // Not under a pen: the line would be cut short. It draws again once the pen lifts.
+      if (this.pen) return void (this.pen = "wait");
       const focused = (this.root.activeElement as HTMLElement | null)?.id;
       this.render();
       if (focused) (this.root.getElementById(focused) as HTMLElement | null)?.focus();
@@ -1190,6 +1204,8 @@ export class ClaritiaForm extends Base {
   }
 
   private async pageSend(form: Form, v: Vals) {
+    if (this.sending || this.done) return;
+    if (this.signing) await this.signing;
     if (this.sending || this.done) return;
     const { answers, errors } = this.readPage(form, v);
     this.errors = errors;
@@ -1828,7 +1844,7 @@ export class ClaritiaForm extends Base {
     }
     if (!this.root.querySelector("style[data-x]")) this.root.append(el("style", { "data-x": "", text: X.css }));
     const k = this.xKept.get(f.id);
-    if (k && k.v === this.answers[f.id] && k.err === this.errors[f.id]) return k.node;
+    if (k && k.v === this.answers[f.id] && (k.err === this.errors[f.id] || f.ui === "draw")) return k.node;
     const node = X.draw({
       f,
       id,
@@ -1849,6 +1865,7 @@ export class ClaritiaForm extends Base {
       upload: (b, n) => this.upload(f, b, n),
       mapToken: this.data?.map,
       redraw: () => this.render(),
+      pen: (down) => this.setPen(down),
     });
     this.xKept.set(f.id, { node, v: this.answers[f.id], err: this.errors[f.id] });
     return node;
@@ -1861,6 +1878,15 @@ export class ClaritiaForm extends Base {
   private many(f: Field, id: string, common: Record<string, string | undefined>, set: (v: unknown, picked?: boolean) => void): HTMLElement {
     const box = el("div", { class: "mn", role: "group", "aria-labelledby": `${id}-l`, "aria-invalid": common["aria-invalid"], "aria-describedby": common["aria-describedby"] });
     const cur = this.answers[f.id];
+    // A signature stays as it was drawn when the form draws again, with what's wrong with it brought up to date.
+    const signed = f.type === "signature" ? this.xKept.get(f.id) : undefined;
+    if (signed && signed.v === cur) {
+      for (const k of ["aria-invalid", "aria-describedby"]) {
+        if (common[k]) signed.node.setAttribute(k, common[k]!);
+        else signed.node.removeAttribute(k);
+      }
+      return signed.node;
+    }
     const o = (cur && typeof cur === "object" && !Array.isArray(cur) ? cur : {}) as Record<string, string>;
     const text = (label: string, value: string, on: (v: string) => void, type = "text", auto?: string) => {
       const i = el("input", { class: "in", type, "aria-label": label, placeholder: label, value, ...(auto ? { autocomplete: auto } : {}) }) as HTMLInputElement;
@@ -1978,14 +2004,23 @@ export class ClaritiaForm extends Base {
       const ctx = pad.getContext("2d");
       const state = el("p", { class: "hp", "aria-live": "polite", text: typeof cur === "string" && cur ? "Signed" : "" });
       let drawing = false;
-      let drawn = false;
+      // Only the newest picture is the answer: one still saving when they draw on, or clear it, no longer counts.
+      let turn = 0;
+      const kept = { node: box, v: cur as unknown, err: undefined };
+      this.xKept.set(f.id, kept);
+      const answer = (v: string | undefined, picked = false) => {
+        kept.v = v;
+        set(v, picked);
+      };
       const at = (e: PointerEvent) => {
         const r = pad.getBoundingClientRect();
         return [((e.clientX - r.left) / r.width) * pad.width, ((e.clientY - r.top) / r.height) * pad.height] as const;
       };
       pad.addEventListener("pointerdown", (e) => {
         if (!ctx) return;
-        drawing = drawn = true;
+        drawing = true;
+        turn++;
+        this.setPen(true);
         pad.setPointerCapture(e.pointerId);
         ctx.lineWidth = 2.5;
         ctx.lineCap = "round";
@@ -2001,28 +2036,37 @@ export class ClaritiaForm extends Base {
       const done = () => {
         if (!drawing) return;
         drawing = false;
-        if (!drawn) return;
-        if (this.quiet) return set("up_00000000-0000-4000-8000-000000000000:signature.png", true);
+        this.setPen(false);
+        if (this.quiet) return answer("up_00000000-0000-4000-8000-000000000000:signature.png", true);
+        const mine = turn;
         state.textContent = "Saving…";
+        let saved = () => {};
+        const signing = new Promise<void>((ok) => (saved = ok));
+        this.signing = signing;
+        setTimeout(saved, 15_000);
+        void signing.then(() => this.signing === signing && (this.signing = null));
         pad.toBlob(async (blob) => {
-          if (!blob) return;
+          if (!blob) return saved();
           const body = new FormData();
           body.append("field", f.id);
           body.append("file", blob, "signature.png");
           const res = await fetch(`${this.base}/api/forms/${this.data!.id}/upload`, { method: "POST", body, credentials: "omit" }).catch(() => null);
           const j = (await res?.json().catch(() => ({}))) as { token?: string; error?: string } | undefined;
+          if (mine !== turn) return saved();
           state.textContent = res?.ok && j?.token ? "Signed" : (j?.error ?? "Didn't save. Sign again.");
-          if (res?.ok && j?.token) set(j.token, true);
+          if (res?.ok && j?.token) answer(j.token, true);
+          saved();
         }, "image/png");
       };
       pad.addEventListener("pointerup", done);
       pad.addEventListener("pointerleave", done);
+      pad.addEventListener("pointercancel", done);
       const clear = el("button", { type: "button", class: "bt bk", text: "Clear" });
       clear.addEventListener("click", () => {
         ctx?.clearRect(0, 0, pad.width, pad.height);
-        drawn = false;
+        turn++;
         state.textContent = "";
-        set(undefined);
+        answer(undefined);
       });
       box.append(pad, el("div", { class: "ac" }, clear), state);
     }
@@ -2231,6 +2275,7 @@ export class ClaritiaForm extends Base {
   // Sending ------------------------------------------------------------------------------------------------
 
   private async next() {
+    if (this.signing) await this.signing;
     const d = this.data!;
     const form = d.body;
     const r = checkAnswers(form, this.answers, { steps: [this.step], known: this.known, ...this.ctx });

@@ -1,5 +1,6 @@
 // Financial services, insurance, real estate.
-import { address, agree, company, CONTACT_PREF, date, DAYPART, drop, email, file, files, fullName, long, many, money, num, one, phone, phone2, sign, text, THANKS, TIMELINE, tpl, when, yesno, slider, rank, between } from "./build.ts";
+import { fullName, email, phone, company, address, text, long, num, money, phone2, one, many, drop, rank, yesno, agree, stars, date, file, files, sign, rows, times, smileys, slider, between, when, TIMELINE, CONTACT_PREF, DAYPART, tpl, THANKS } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 const ASSETS = ["Under $100,000", "$100,000–$500,000", "$500,000–$1M", "$1M–$5M", "Over $5M"];
 
@@ -7,12 +8,12 @@ export const FINANCE = [
   tpl("finance.review-request", "finance", "Financial review request", ["lead", "booking"], "Book a first review with a qualified prospect.", {
     featured: true,
     fields: [
-      fullName(),
-      email("Email"),
-      phone(),
       many("What are you planning for?", ["Retirement", "Buying a home", "Kids' education", "Growing wealth", "Selling a business", "Taxes"], { required: true, save: "goals" }),
       one("Investable assets", ASSETS, { save: "assets_range" }),
       one("When would you like to start?", TIMELINE, { save: "timeline" }),
+      fullName(),
+      email("Email"),
+      phone(),
     ],
     end: { title: "Thanks, let's meet", text: "We'll reach out to set up your free review." },
   }),
@@ -130,45 +131,46 @@ export const INSURANCE = [
     submit: "Get my quote",
     end: THANKS("with your quote within one business day"),
   }),
-  tpl("insurance.claim", "insurance", "Claim report", ["request"], "Start a claim with the facts and photos.", {
-    fields: [fullName(), email("Email"), phone("Phone", { required: true }), text("Policy number", { required: true }), date("Date of loss", { required: true }), long("What happened?", { required: true }), files("Photos")],
-    submit: "Report claim",
-    end: ["Claim received", "An adjuster will contact you within 24 hours."],
+  tpl("insurance.claim", "insurance", "Claim report", ["request"], "List what was damaged, item by item, with photos.", {
+    parts: [
+      ["What happened", text("Policy number", { required: true, half: true }), date("When did it happen?", { required: true, half: true }), long("Tell us what happened", { required: true })],
+      ["What was damaged", rows("Damaged or lost items", ["Item", "How old", "Worth:number"], "Add an item", { required: true, max: 20 }), files("Photos or receipts")],
+      ["Your details", fullName(), email("Email"), phone("Phone", { required: true })],
+    ],
+    submit: "Report claim", end: ["Claim received", "An adjuster will contact you within 24 hours."],
   }),
-  tpl("insurance.business-intake", "insurance", "Business insurance intake", ["intake", "lead"], "Scope commercial coverage in one pass.", {
-    fields: [
-      company("Business name", { required: true }),
-      drop("Industry", ["Construction", "Retail", "Restaurant", "Professional services", "Manufacturing", "Tech", "Other"], { required: true }),
-      num("Employees", { min: 0 }),
-      money("Yearly revenue"),
-      many("Coverage needed", ["General liability", "Property", "Workers' comp", "Commercial auto", "Cyber", "Professional liability"], { required: true }),
-      fullName(),
-      email(),
-      phone(),
+  tpl("insurance.business-intake", "insurance", "Business insurance intake", ["intake", "lead"], "Slide in the size of the business and pick the cover.", {
+    parts: [
+      ["The business",
+        text("What does the business do?", { required: true }), slider("People on the payroll", 0, 500), slider("Sales in a year", 0, 10000000, { format: "money", step: 50000 }),
+        slider("Vehicles you own", 0, 50),
+      ],
+      ["Cover",
+        many("Cover you need", ["General liability", "Property", "Workers' comp", "Cyber", "Professional liability"], { required: true }), fullName(), email("Email"),
+        company("Company", { required: true }), phone(),
+      ],
     ],
     end: { title: "Thanks", text: "We'll reach out to set up a call to go over coverage." },
   }),
   tpl("insurance.policy-review", "insurance", "Policy review", ["request", "lead"], "Offer a free review of existing policies.", {
-    fields: [fullName(), email("Email"), phone(), files("Current policies"), long("Any concerns?"), one("Best time to talk", DAYPART)],
+    fields: [files("Current policies"), long("Any concerns?"), one("Best time to talk", DAYPART), fullName(), email("Email"), phone()],
     end: { title: "Thanks", text: "We'll reach out to set up your review." },
   }),
 ];
 
 export const REAL_ESTATE = [
-  tpl("real_estate.home-valuation", "real_estate", "Home valuation", ["lead", "request"], "A free valuation that captures sellers early.", {
-    featured: true,
-    fields: [
-      address("Property address", { required: true }),
-      one("Bedrooms", ["1", "2", "3", "4", "5+"], { required: true, half: true }),
-      one("Bathrooms", ["1", "1.5", "2", "2.5", "3+"], { required: true, half: true }),
-      one("Condition", ["Needs work", "Average", "Updated", "Like new"], { required: true }),
-      one("When are you thinking of selling?", ["Now", "In 3 months", "In 6–12 months", "Just curious"], { required: true, save: "sell_timeline" }),
-      fullName(),
-      email("Email"),
-      phone(),
+  tpl("real_estate.home-valuation", "real_estate", "Home valuation", ["lead", "request"], "A rough value for the home as you slide its size.", {
+    featured: true, kind: "calculator",
+    parts: [
+      ["Your home",
+        slider("Living space (square feet)", 400, 8000, { required: true, step: 50, key: "sqft" }),
+        one("Kind of area", ["Country", "Suburb", "City", "City center"], { required: true, key: "area", points: [140, 210, 320, 480] }),
+        one("Shape it's in", ["Needs work", "Fine", "Updated", "Like new"], { required: true, key: "shape", points: [0.85, 1, 1.1, 1.2] }),
+        calc("A rough value", "value", "round({sqft} * {area} * {shape} / 1000) * 1000"),
+      ],
+      ["Where to send it", address("Home address", { required: true }), one("When might you sell?", ["Soon", "This year", "Just curious"]), fullName(), email("Email")],
     ],
-    submit: "Get my valuation",
-    end: ["Your valuation is on its way", "A local agent will send it within one business day."],
+    submit: "Get my valuation", end: ["Your valuation is on its way", "A local agent will send it within one business day."],
   }),
   tpl("real_estate.buyer-inquiry", "real_estate", "Buyer inquiry", ["lead", "booking"], "Price range, beds and what matters in a home.", {
     featured: true,
@@ -178,15 +180,22 @@ export const REAL_ESTATE = [
   ],
     end: { title: "Thanks, let's find your home", text: "We'll reach out to set up a time with an agent." },
   }),
-  tpl("real_estate.showing-request", "real_estate", "Showing request", ["booking", "request"], "Let buyers request a viewing.", {
-    fields: [text("Property address or listing", { required: true }), date("Preferred date", { required: true }), one("Preferred time", DAYPART, { required: true }), fullName(), email("Email"), phone("Phone", { required: true })],
-    submit: "Request showing",
-    end: ["Request sent", "We'll confirm the time by text or email."],
+  tpl("real_estate.showing-request", "real_estate", "Showing request", ["booking", "request"], "Tap the times you could visit a home.", {
+    parts: [
+      ["The visit",
+        text("Home you'd like to see", { required: true, placeholder: "Address or listing number" }),
+        times("Times you could visit", ["Thu", "Fri", "Sat", "Sun"], ["10 am", "Noon", "2 pm", "4 pm"], { required: true }),
+      ],
+      ["You", one("Is your loan approved?", ["Yes", "Not yet", "Paying cash"]), fullName(), email("Email"), phone()],
+    ],
+    submit: "Request showing", end: ["Request sent", "We'll confirm the time by text or email."],
   }),
-  tpl("real_estate.open-house", "real_estate", "Open house sign-in", ["registration", "lead"], "A tablet-friendly sign-in for open houses.", {
-    fields: [fullName(), email("Email"), phone(), yesno("Are you working with an agent?", { required: true }), one("Are you looking to…", ["Buy", "Sell", "Both", "Just looking"])],
-    submit: "Sign in",
-    end: ["Welcome", "Enjoy the tour. We'll follow up with similar homes."],
+  tpl("real_estate.open-house", "real_estate", "Open house sign-in", ["registration", "lead"], "Visitors rate the home on the way out.", {
+    parts: [
+      ["The home", smileys("Your first impression", { required: true }), stars("Kitchen and bathrooms"), stars("Space and light"), stars("The street")],
+      ["You", yesno("Do you have an agent?"), fullName(), email("Email"), phone()],
+    ],
+    submit: "Sign in", end: ["Welcome", "Enjoy the tour. We'll follow up with similar homes."],
   }),
   tpl("real_estate.rental-application", "real_estate", "Rental application", ["application"], "Screen renters with income, references and ID.", {
     version: 2,
@@ -261,11 +270,15 @@ export const REAL_ESTATE = [
     end: ["Request received", "We'll schedule a visit and let you know."],
   }),
   tpl("real_estate.commercial-space", "real_estate", "Commercial space inquiry", ["lead"], "Qualify tenants for office, retail and industrial space.", {
-    fields: [fullName(), email(), company(), one("Space type", ["Office", "Retail", "Industrial", "Flex", "Restaurant"], { required: true }), num("Square feet needed", { min: 100 }), text("Preferred location"), money("Monthly budget"), date("Move-in date")],
+    fields: [one("Space type", ["Office", "Retail", "Industrial", "Flex", "Restaurant"], { required: true }), num("Square feet needed", { min: 100 }), text("Preferred location"), money("Monthly budget"), date("Move-in date"), fullName(), email(), company()],
     end: { title: "Thanks", text: "We'll reach out to set up a time to talk through options." },
   }),
-  tpl("real_estate.seller-intake", "real_estate", "Seller listing intake", ["intake"], "Everything you need to list a home.", {
-    fields: [fullName(), email("Email"), phone(), address("Property address", { required: true }), num("Square feet", { min: 100 }), long("Recent upgrades"), money("Price you have in mind"), files("Photos")],
+  tpl("real_estate.seller-intake", "real_estate", "Seller listing intake", ["intake"], "Your upgrades in a table, photos and a price.", {
+    parts: [
+      ["Your home", address("Home address", { required: true }), num("Square feet", { required: true, half: true }), money("Price you have in mind", { half: true })],
+      ["Upgrades", rows("Work you've had done", ["What was done", "Year:number", "Cost:number"], "Add an upgrade"), files("Photos of the home")],
+      ["Your details", fullName(), email("Email"), phone("Phone", { required: true })],
+    ],
     end: { title: "Thanks", text: "We'll reach out to set up your listing walkthrough." },
   }),
 ];

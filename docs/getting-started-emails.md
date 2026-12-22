@@ -8,7 +8,7 @@ asks for one thing and is skipped once that thing is done. When: `src/lib/tips/p
 | Day | Email | Sends when |
 |---|---|---|
 | 0 | Welcome, here's your first week (progress bar and a six-step list) | The guided setup is done, or an hour after the workspace is made |
-| 1 | Describe it in one sentence (the prompt, three templates, all 840) | No form yet |
+| 1 | Describe it in one sentence (the prompt, three templates, all 1,000) | No form yet |
 | 2 | Get your form in front of people (its link) | A form, but no responses |
 | 3 | Your first response is in (responses, meetings booked, forms live) | A form got responses |
 | 4 | Let leads book a time right away (a day of times, one booked) | No calendar connected |

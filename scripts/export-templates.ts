@@ -2,6 +2,7 @@
 // which turns it into /templates. Run: node scripts/export-templates.ts > ../claritia-site/tools/templates.json
 import { face, FACE_NAMES, THUMB } from "../src/lib/forms/faces.ts";
 import { industryLabel, templateSlug, templateTheme, TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
+import { asksNews } from "../src/lib/forms/gallery/convert.ts";
 import { fontsUrl, THEMES } from "../src/lib/forms/gallery/themes.ts";
 import { siteCss } from "../src/lib/forms/gallery/siteLook.ts";
 import { facets } from "../src/lib/forms/gallery/filter.ts";
@@ -50,6 +51,8 @@ const out = {
     theme: templateTheme(t),
     phi: !!t.phi,
     internal: !!t.internal,
+    // Whether it offers news by email, under the button (convert.ts).
+    news: asksNews(t),
     ...facets(t),
     seconds: seconds(t),
     added: t.added ?? "",

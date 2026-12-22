@@ -1,10 +1,17 @@
 // Education and training, ecommerce and retail, manufacturing, logistics, automotive.
-import { address, agree, company, date, drop, email, email2, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, phone2, scale, sign, stars, text, TIMELINE, tpl, url, website, when, yesno, times, WEEK, rows } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, address, text, long, num, money, url, email2, phone2, one, many, drop, rank, yesno, agree, matrix, stars, scale, date, range, file, files, sign, table, rows, WEEK, times, slider, when, TIMELINE, HEARD, go, tpl } from "./build.ts";
 
 export const EDUCATION = [
-  tpl("education.course-inquiry", "education", "Course inquiry", ["lead"], "Capture prospective students by program and term.", {
+  tpl("education.course-inquiry", "education", "Course inquiry", ["lead"], "Slide the hours you have and rank what matters in a course.", {
     featured: true,
-    fields: [fullName(), email("Email"), phone(), drop("Program", ["Business", "Design", "Technology", "Health", "Languages", "Other"], { required: true, save: "program" }), one("Start term", ["Spring", "Summer", "Fall", "Not sure"], { required: true }), one("Highest education so far", ["High school", "Some college", "Bachelor's", "Master's or higher"]), long("Questions")],
+    parts: [
+      ["The course",
+        drop("Program you're looking at", ["Business", "Design", "Data", "Health", "Languages"], { required: true }),
+        slider("Hours a week you could study", 1, 40, { required: true, unit: "hours" }),
+        rank("What matters most in a course?", ["Price", "Evening classes", "A certificate", "Help finding work"]),
+      ],
+      ["You", one("When would you start?", ["Next term", "Next year", "Not sure"]), fullName(), email("Email"), phone()],
+    ],
     end: { title: "Thanks for your interest", text: "We'll reach out to set up a call with an advisor." },
   }),
   tpl("education.application", "education", "Application", ["application"], "A full application with essay and documents.", {
@@ -96,8 +103,15 @@ export const EDUCATION = [
   ],
     end: { title: "Thanks", text: "We'll reach out to set up a free first session." },
   }),
-  tpl("education.corporate-training", "education", "Corporate training request", ["request", "lead"], "Scope training for a team.", {
-    fields: [fullName(), email(), company(undefined, { required: true }), num("Team size", { min: 1, save: "team_size_num" }), text("Topic", { required: true }), one("Format", ["On site", "Online live", "Self-paced"], { required: true }), text("Preferred dates")],
+  tpl("education.corporate-training", "education", "Corporate training request", ["request", "lead"], "People and hours for each team, in one table.", {
+    parts: [
+      ["Your teams",
+        table("Who needs training?", ["Managers", "Sales", "Support", "New hires"], ["People", "Hours each"], { required: true }),
+        many("Topics to cover", ["Leadership", "Communication", "Software", "Safety", "Sales skills"], { required: true }),
+      ],
+      ["Dates", range("Dates that could work"), one("Where?", ["At our office", "At yours", "Online"])],
+      ["You", fullName(), email(), company("Company", { required: true })],
+    ],
     end: { title: "Thanks", text: "We'll reach out to set up a call to plan the training." },
   }),
   tpl("education.scholarship", "education", "Scholarship application", ["application"], "Collect need, essays and references.", {
@@ -170,7 +184,7 @@ export const EDUCATION = [
 export const ECOMMERCE = [
   tpl("ecommerce.wholesale", "ecommerce", "Wholesale inquiry", ["lead", "application"], "Vet wholesale buyers before sharing prices.", {
     featured: true,
-    fields: [fullName(), email(), company("Business name", { required: true }), website(), drop("Business type", ["Boutique", "Online store", "Chain", "Distributor", "Other"], { required: true }), text("Location", { required: true }), one("Typical order size", ["Under $500", "$500–$2,000", "$2,000–$10,000", "Over $10,000"], { required: true, save: "order_size" }), file("Resale certificate")],
+    fields: [company("Business name", { required: true }), website(), drop("Business type", ["Boutique", "Online store", "Chain", "Distributor", "Other"], { required: true }), text("Location", { required: true }), one("Typical order size", ["Under $500", "$500–$2,000", "$2,000–$10,000", "Over $10,000"], { required: true, save: "order_size" }), file("Resale certificate"), fullName(), email()],
     end: ["Thanks for applying", "We'll send our wholesale catalog once approved."],
   }),
   tpl("ecommerce.product-quiz", "ecommerce", "Product quiz", ["quiz", "lead"], "Recommend products and grow your list.", {
@@ -225,21 +239,24 @@ export const ECOMMERCE = [
     ],
     end: ["Return started", "We'll email your return details shortly."],
   }),
-  tpl("ecommerce.back-in-stock", "ecommerce", "Back-in-stock alert", ["registration", "lead"], "Let shoppers know when an item returns.", {
-    fields: [text("Product", { required: true }), text("Size or color"), email("Email")],
-    submit: "Notify me",
-    end: ["You're on the list", "We'll email you the moment it's back."],
+  tpl("ecommerce.back-in-stock", "ecommerce", "Back-in-stock alert", ["registration", "lead"], "One sentence, and we'll write when it's back.", {
+    parts: [
+      ["What you want", text("Product", { required: true, key: "product", placeholder: "the green jacket" }), text("Size or color", { key: "size", placeholder: "medium" })],
+      ["Your email", drop("How long you'd wait", ["a week", "a month", "as long as it takes"], { key: "wait", placeholder: "how long" }), email("Email")],
+    ],
+    say: ["Tell me when {product} is back in {size}.", "I'll wait {wait}.", "My email is {email}."],
+    submit: "Notify me", end: ["You're on the list", "We'll email you the moment it's back."],
   }),
   tpl("ecommerce.review", "ecommerce", "Product review", ["feedback"], "Collect reviews with photos.", {
     fields: [text("Product", { required: true }), stars("Rating", { required: true }), text("Headline"), long("Your review", { required: true }), file("Photo"), fullName("Name", { required: false }), email("Email")],
     end: ["Thanks for the review", "It will appear once approved."],
   }),
   tpl("ecommerce.influencer", "ecommerce", "Influencer application", ["application"], "Find creators for collabs.", {
-    fields: [fullName(), email("Email"), text("Handle", { required: true }), many("Platforms", ["Instagram", "TikTok", "YouTube", "Pinterest", "Blog", "Other"], { required: true }), one("Followers", ["Under 10k", "10k–50k", "50k–250k", "250k+"], { required: true }), text("Niche"), url("Best post link")],
+    fields: [text("Handle", { required: true }), many("Platforms", ["Instagram", "TikTok", "YouTube", "Pinterest", "Blog", "Other"], { required: true }), one("Followers", ["Under 10k", "10k–50k", "50k–250k", "250k+"], { required: true }), text("Niche"), url("Best post link"), fullName(), email("Email")],
     end: ["Thanks for applying", "We'll reach out if it's a fit."],
   }),
   tpl("ecommerce.custom-order", "ecommerce", "Custom order request", ["order", "request"], "Take custom orders with specs and a date.", {
-    fields: [fullName(), email("Email"), phone(), text("Item", { required: true }), long("Specs", { required: true }), num("Quantity", { required: true, min: 1 }), date("Date needed"), files("Reference images")],
+    fields: [text("Item", { required: true }), long("Specs", { required: true }), num("Quantity", { required: true, min: 1 }), date("Date needed"), files("Reference images"), fullName(), email("Email"), phone()],
     end: ["Request received", "We'll send a quote within two business days."],
   }),
 ];
@@ -262,7 +279,7 @@ export const MANUFACTURING = [
     end: { title: "Thanks for applying", text: "We'll reach out to set up a call with our channel team." },
   }),
   tpl("manufacturing.sample", "manufacturing", "Sample request", ["request"], "Ship samples to qualified buyers.", {
-    fields: [fullName(), email(), company(undefined, { required: true }), text("Product", { required: true }), long("Intended use", { required: true }), num("Quantity", { min: 1 }), address("Ship to", { required: true, map: undefined, key: "ship_to" })],
+    fields: [text("Product", { required: true }), long("Intended use", { required: true }), num("Quantity", { min: 1 }), address("Ship to", { required: true, map: undefined, key: "ship_to" }), fullName(), email(), company(undefined, { required: true })],
     end: ["Request received", "We'll confirm shipping by email."],
   }),
   tpl("manufacturing.supplier-onboarding", "manufacturing", "Supplier onboarding", ["intake", "application"], "Collect tax, certifications and insurance.", {
@@ -356,7 +373,7 @@ export const LOGISTICS = [
     end: ["Received", "We'll confirm setup within one business day."],
   }),
   tpl("logistics.warehouse", "logistics", "Warehouse space inquiry", ["lead"], "Size storage needs and services.", {
-    fields: [fullName(), email(), company(), num("Pallet positions", { required: true, min: 1 }), one("How long?", ["Under 3 months", "3–12 months", "12+ months"], { required: true }), many("Services", ["Pick and pack", "Cross-dock", "Kitting", "Cold storage", "Returns"]), text("Location")],
+    fields: [num("Pallet positions", { required: true, min: 1 }), one("How long?", ["Under 3 months", "3–12 months", "12+ months"], { required: true }), many("Services", ["Pick and pack", "Cross-dock", "Kitting", "Cold storage", "Returns"]), text("Location"), fullName(), email(), company()],
     end: { title: "Thanks", text: "We'll reach out to set up a call to go over pricing." },
   }),
   tpl("logistics.driver-application", "logistics", "Driver application", ["application"], "Hire drivers with license and experience.", {
@@ -366,22 +383,41 @@ export const LOGISTICS = [
 ];
 
 export const AUTOMOTIVE = [
-  tpl("automotive.test-drive", "automotive", "Test drive booking", ["booking", "lead"], "Book test drives by model and time.", {
+  tpl("automotive.test-drive", "automotive", "Test drive booking", ["booking", "lead"], "Book a drive by finishing three sentences.", {
     featured: true,
-    fields: [text("Model", { required: true }), date("Date", { required: true }), one("Time", ["Morning", "Afternoon", "Evening"], { required: true }), fullName(), email("Email"), phone("Phone", { required: true }), yesno("Do you have a trade-in?")],
-    submit: "Request test drive",
-    end: ["You're booked", "We'll have the car ready."],
+    parts: [
+      ["The drive",
+        text("Model", { required: true, key: "model", placeholder: "which model" }), date("Day", { required: true, key: "day" }),
+        drop("Time of day", ["in the morning", "at lunchtime", "in the afternoon"], { required: true, key: "time", placeholder: "time of day" }),
+      ],
+      ["You", text("Your car now", { key: "trade", placeholder: "make and model" }), fullName(), email("Email"), phone()],
+    ],
+    say: ["I'd like to drive the {model} on {day}, {time}.", "I drive a {trade} now.", "I'm {name}. Confirm at {email} or on {phone}."],
+    submit: "Request test drive", end: ["You're booked", "We'll have the car ready."],
   }),
   tpl("automotive.trade-in", "automotive", "Trade-in value", ["request", "lead"], "Estimate trade-ins with photos.", {
     fields: [num("Year", { required: true, min: 1950, max: 2030, half: true }), text("Make", { required: true, half: true }), text("Model", { required: true }), num("Mileage", { required: true, min: 0 }), one("Condition", ["Rough", "Fair", "Good", "Excellent"], { required: true }), files("Photos"), fullName(), email("Email"), phone()],
     end: ["Thanks", "We'll send your trade-in value shortly."],
   }),
-  tpl("automotive.service", "automotive", "Service appointment", ["booking", "request"], "Book service by vehicle and job.", {
-    fields: [text("Vehicle (year, make, model)", { required: true }), many("Service", ["Oil change", "Brakes", "Tires", "Inspection", "Check engine light", "Other"], { required: true }), date("Preferred date", { required: true }), fullName(), phone("Phone", { required: true }), email("Email")],
+  tpl("automotive.service", "automotive", "Service appointment", ["booking", "request"], "Mark what needs a look, and drop the car off.", {
+    parts: [
+      ["Your car",
+        text("Year, make and model", { required: true, half: true }), num("Miles on it", { half: true }),
+        matrix("What needs a look?", ["Oil and filters", "Brakes", "Tires", "Battery", "Air conditioning", "A warning light"], ["Yes", "No", "Check it"], { required: true }),
+      ],
+      ["Drop-off", date("Drop-off day", { required: true }), one("Do you need a ride?", ["Yes", "No, I'll wait", "No, I'm set"])],
+      ["You", fullName(), phone("Phone", { required: true }), email("Email")],
+    ],
     end: ["Request received", "We'll confirm your appointment."],
   }),
-  tpl("automotive.fleet", "automotive", "Fleet inquiry", ["lead"], "Qualify fleet buyers.", {
-    fields: [fullName(), email(), company(undefined, { required: true }), jobTitle(), num("Vehicles needed", { required: true, min: 1 }), text("Main use"), one("Timeline", TIMELINE, { save: "timeline" })],
+  tpl("automotive.fleet", "automotive", "Fleet inquiry", ["lead"], "List the vehicles you need, line by line.", {
+    parts: [
+      ["Your fleet",
+        rows("Vehicles you need", ["Kind of vehicle", "How many:number", "What it's for"], "Add a vehicle", { required: true }),
+        slider("Miles each one drives in a year", 5000, 100000, { step: 5000 }), one("Buy or lease?", ["Buy", "Lease", "Show me both"], { required: true }),
+      ],
+      ["You", one("Timeline", TIMELINE, { save: "timeline" }), fullName(), email(), company(undefined, { required: true })],
+    ],
     end: { title: "Thanks", text: "We'll reach out to set up a call with our fleet team." },
   }),
 ];

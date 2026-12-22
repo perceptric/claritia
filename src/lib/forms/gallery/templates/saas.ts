@@ -1,4 +1,5 @@
-import { agree, BUDGET, company, date, DAYPART, drop, email, file, fullName, go, HEARD, jobTitle, long, many, num, one, phone, TEAM_SIZE, text, TIMELINE, tpl, when, yesno } from "./build.ts";
+import { fullName, email, phone, company, jobTitle, text, long, num, one, many, drop, rank, yesno, agree, matrix, stars, scale, date, file, files, slider, when, TEAM_SIZE, TIMELINE, BUDGET, HEARD, DAYPART, go, tpl } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 const TOOLS = ["Spreadsheets", "HubSpot", "Salesforce", "An in-house tool", "Nothing yet", "Other"];
 
@@ -21,30 +22,28 @@ export const SAAS = [
     submit: "Request my demo",
     end: { title: "Thanks, we got it", text: "We'll reach out to set up a demo shaped to your team." },
   }),
-  tpl("saas.free-trial", "saas", "Free trial sign-up", ["registration", "lead"], "Start trials with the context sales needs later.", {
-    featured: true,
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      one("Team size", TEAM_SIZE, { save: "team_size", half: true }),
-      jobTitle("Role"),
-      agree("I agree to the terms of service."),
+  tpl("saas.free-trial", "saas", "Free trial sign-up", ["registration", "lead"], "Pick a plan and a team size, and see the price after the trial.", {
+    featured: true, kind: "calculator",
+    parts: [
+      ["Your plan",
+        one("Plan to try", ["Starter", "Team", "Business"], { required: true, key: "plan", points: [12, 20, 35] }),
+        slider("People on your team", 1, 100, { required: true, key: "seats" }), calc("After the free trial, a month", "after", "{plan} * {seats}"),
+      ],
+      ["Your account", fullName(), email(), company(), agree("I agree to the terms of service.")],
     ],
-    submit: "Start my free trial",
-    end: { title: "Your trial is ready", text: "Check your inbox for your sign-in link." },
+    submit: "Start my free trial", end: { title: "Your trial is ready", text: "Check your inbox for your sign-in link." },
   }),
   tpl("saas.contact-sales", "saas", "Contact sales", ["lead", "booking"], "For buyers ready to talk pricing and seats.", {
     featured: true,
     fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      phone(undefined, { half: true }),
       num("How many seats?", { min: 1, save: "seats" }),
       one("Timeline", TIMELINE, { save: "timeline" }),
       one("Budget per year", BUDGET, { save: "budget" }),
       long("Anything else?"),
+      fullName(),
+      email(),
+      company(undefined, { required: true, half: true }),
+      phone(undefined, { half: true }),
     ],
     end: { title: "Thanks, a specialist will reach out", text: "We'll reach out soon to talk." },
   }),
@@ -139,15 +138,14 @@ export const SAAS = [
     ],
     end: ["Thanks, we're on it", "We'll email you when it's fixed."],
   }),
-  tpl("saas.beta-program", "saas", "Beta program application", ["application"], "Pick the right testers for early features.", {
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { half: true }),
-      jobTitle("Role", { half: true }),
-      long("How would you use the new feature?", { required: true }),
-      one("How often do you use the product?", ["Every day", "A few times a week", "Weekly", "Less often"], { required: true }),
-      yesno("Can we interview you for 30 minutes?"),
+  tpl("saas.beta-program", "saas", "Beta program application", ["application"], "Rate how you use the product today, then join the beta.", {
+    parts: [
+      ["Today",
+        stars("How happy are you with the product today?", { required: true }), scale("How often do you use it?", "Now and then", "Every day", { required: true }),
+        scale("Are you fine with rough edges?", "I'd rather wait", "Bring it on", { required: true }),
+      ],
+      ["The beta", long("What would you try first?"), yesno("Can we talk with you for 30 minutes?")],
+      ["You", fullName(), email(), company()],
     ],
     end: ["Application received", "We'll pick testers within two weeks."],
   }),
@@ -171,19 +169,23 @@ export const SAAS = [
     ],
     end: ["Thanks", "We'll share updates as we build new integrations."],
   }),
-  tpl("saas.advisory-board", "saas", "Customer advisory board", ["application"], "Invite power users to shape the roadmap.", {
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { half: true }),
-      jobTitle("Role", { half: true }),
-      many("Topics you'd like to weigh in on", ["Roadmap", "Pricing", "Integrations", "Reporting", "Security"], { required: true }),
-      one("Availability", ["Quarterly calls", "Twice a year", "Once a year"], { required: true }),
+  tpl("saas.advisory-board", "saas", "Customer advisory board", ["application"], "Drag the topics into order and say how much time you have.", {
+    parts: [
+      ["Your say",
+        rank("Topics you'd like to weigh in on, favorite first", ["Roadmap", "Pricing", "Integrations", "Security", "Support"], { required: true }),
+        slider("Hours a month you could give", 1, 10, { required: true, unit: "hours" }), one("How do you like to meet?", ["Video call", "In person", "By email"]),
+      ],
+      ["You", long("What would you change first?"), fullName(), email(), company(), jobTitle()],
     ],
     end: { title: "Thanks for applying", text: "We'll be in touch before the next session." },
   }),
-  tpl("saas.security-review", "saas", "Security review request", ["request"], "Take in security questionnaires from buyers.", {
-    fields: [fullName(), email(), company(undefined, { required: true }), file("Questionnaire", { required: true }), date("Due date", { required: true }), many("Also send", ["SOC 2 report", "Pen test summary", "Data processing agreement", "Insurance certificate"])],
+  tpl("saas.security-review", "saas", "Security review request", ["request"], "Mark the documents you need and attach your questionnaire.", {
+    parts: [
+      ["Documents",
+        matrix("Which documents do you need?", ["SOC 2 report", "Pen test summary", "Data processing agreement", "Insurance certificate", "List of subprocessors"], ["Need it", "Nice to have", "Skip it"], { required: true }),
+      ],
+      ["The review", files("Your questionnaire"), date("Due back by", { required: true }), fullName(), email(), company("Company", { required: true })],
+    ],
     end: ["Request received", "Our security team will reply before your due date."],
   }),
   tpl("saas.pmf-survey", "saas", "Product-market fit survey", ["survey"], "Measure product-market fit the classic way.", {

@@ -6,7 +6,7 @@ import { TEMPLATES, templateById } from "../src/lib/forms/gallery/catalog.ts";
 import { templateForm } from "../src/lib/forms/gallery/convert.ts";
 import { cardHtml, cardPages } from "../src/lib/forms/gallery/card.ts";
 import { PAGE_NAMES } from "../src/lib/forms/gallery/pageNames.ts";
-import { pagesOf, withPages } from "../src/lib/forms/gallery/pages.ts";
+import { pageBreaks, pagesOf, withPages } from "../src/lib/forms/gallery/pages.ts";
 import { email, fullName, go, one, text, tpl, yesno } from "../src/lib/forms/gallery/templates/build.ts";
 import type { FormTemplate } from "../src/lib/forms/gallery/types.ts";
 import { checkForm, visibility } from "../src/lib/forms/schema.ts";
@@ -75,12 +75,13 @@ test("multi-page: every page has a name and a question, and starts where its nam
 
 test("the written pages match the catalog: one entry per one-page template, each break a question, in order", () => {
   const ones = TEMPLATES.filter((t) => pagesOf(t) === "one");
-  assert.deepEqual(Object.keys(PAGE_NAMES).sort(), ones.map((t) => t.id).sort());
+  assert.deepEqual(Object.keys(PAGE_NAMES).sort(), ones.filter((t) => !t.breaks).map((t) => t.id).sort(), "written once: beside the questions, or in pageNames.ts");
   for (const t of ones) {
     const asked = t.schema.pages[0]!.fields.filter((f) => f.kind !== "statement" && f.kind !== "hidden").map((f) => f.key);
-    const at = PAGE_NAMES[t.id]!.slice(1).map(([, from]) => asked.indexOf(from!));
+    const names = pageBreaks(t)!;
+    const at = names.slice(1).map(([, from]) => asked.indexOf(from!));
     assert.ok(at.every((n, i) => n > (at[i - 1] ?? 0)), `${t.id}: ${at.join()}`);
-    assert.equal(withPages(t, "multi").schema.pages.length, PAGE_NAMES[t.id]!.length, t.id);
+    assert.equal(withPages(t, "multi").schema.pages.length, names.length, t.id);
   }
 });
 
