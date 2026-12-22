@@ -1,0 +1,108 @@
+// Healthcare. Shown as a family clinic. Kept general on purpose: an email can be seen by someone else, so none of these
+// name a health problem, and none give medical advice.
+
+import { about, act, answers, band, checks, facts, foot, framed, note, parts, photo, quote, rows, say, sign, split, title, top, topMid } from "../kit.ts";
+import { define } from "../types.ts";
+
+export const HEALTHCARE = define("healthcare", [
+  {
+    slug: "welcome-new-patient", name: "Welcome, new patient", useCase: "welcome", sends: "auto",
+    subject: "Welcome to the clinic", alts: ["We're glad you're here", "How things work at our clinic"],
+    preheader: "How to reach us, and what to do first.",
+    blurb: "Show a new patient how your clinic works.",
+    when: "The day they register, before their first visit.",
+    tip: "Tell people the best way to reach you for each kind of question. It saves them worry and saves your front desk calls.",
+    make: () => parts(
+      top(),
+      title("We're glad you're here", "Here's how to reach us and what to do first."),
+      framed("holding-hands", "wide"),
+      rows("When you need us", [["A question for the care team", "Write to us in the patient portal. We answer within one working day."], ["To book or move a visit", "Do it online at any hour, or call (608) 555-0137."], ["It can't wait", "Call us between 8 am and 6 pm. In an emergency, call 911."]]),
+      checks("Before your first visit", ["Set up your portal login. It takes about three minutes.", "Fill in the new patient form there, at your own pace.", "Ask your last clinic to send your records, or let us ask for you."]),
+      act("Set up my login"),
+      foot("Please don't send health details by email. The portal keeps them private."),
+    ),
+  },
+  {
+    slug: "what-to-bring", name: "What to bring", useCase: "bookings", sends: "you",
+    subject: "What to bring to your visit", alts: ["A short list for your visit", "Before you come in"],
+    preheader: "Four things, and where to park.",
+    blurb: "A short list that makes the visit go smoothly.",
+    when: "Two days before the visit.",
+    tip: "Leave the reason for the visit out of the email. Other people may see the screen, and the list is just as useful without it.",
+    make: () => parts(
+      topMid(),
+      title("A short list for your visit", undefined, { mid: true, size: 38 }),
+      checks("Please bring", ["A photo ID and your insurance card.", "A list of anything you take each day, vitamins included.", "Your questions, written down. It's easy to forget them in the room.", "Someone to keep you company, if you'd like."]),
+      about("Finding us", "We're at 410 River Road, next to the library. Parking is free in the back, and there's a ramp and an elevator by that door."),
+      facts(["10 min", "early is ideal"], ["2nd", "floor, on the right"]),
+      act("Change my visit", "Please tell us a day ahead if you can."),
+      foot("You're getting this because you have a visit coming up."),
+    ),
+  },
+  {
+    slug: "yearly-visit-due", name: "Your yearly visit is due", useCase: "bookings", sends: "auto",
+    subject: "It's time for your yearly visit", alts: ["A year goes fast", "Let's find a time for your checkup"],
+    preheader: "Early mornings and a few Saturdays are open.",
+    blurb: "Remind patients about a yearly visit without any scare.",
+    when: "About eleven months after the last one, since good times fill up.",
+    tip: "Keep the tone light. People often put this off because they're nervous, and a worried email makes that harder.",
+    make: () => parts(
+      band("It's been about a year", { left: true, lead: "Time for a checkup, if you haven't had one. It's a good moment to ask the small things you've been wondering about.", button: "Find a time" }),
+      facts(["30 min", "start to finish"], ["7 am", "first visit of the day"], ["Sat", "open twice a month"]),
+      split("doctor-phone", "Rather talk to someone?", "Call (608) 555-0137 and Annette or Luis will find a time with you. Mid-morning is usually the easiest time to get through.", undefined, true),
+      say("Already booked, or seen somewhere else this year? You can ignore this, and we'll check in again next year."),
+      foot("You're getting this because you're a patient here."),
+    ),
+  },
+  {
+    slug: "meet-our-new-provider", name: "Meet our new provider", useCase: "launches", sends: "you",
+    subject: "Meet Dr. Adaeze Obi", alts: ["A new face at the clinic", "Our newest doctor starts June 1"],
+    preheader: "She's seeing new patients from June 1.",
+    blurb: "Introduce a new doctor, nurse or specialist as a person.",
+    when: "Two weeks before their first day, once their calendar is open.",
+    tip: "Share something human along with the training. People choose someone they think they can talk to.",
+    make: () => parts(
+      topMid(),
+      photo("stethoscope", "photo"),
+      title("Meet Dr. Adaeze Obi", "Family doctor, seeing patients from June 1.", { mid: true, size: 40 }),
+      say("Dr. Obi joins us after nine years at a clinic in Milwaukee. She sees babies, great-grandparents and everyone in between."),
+      quote("I'd rather run five minutes late than have someone leave with a question.", "Dr. Obi"),
+      rows("A little more about her", [["Languages", "English, Igbo and good Spanish."], ["Days", "Monday to Thursday, with late visits on Wednesday."], ["Outside work", "She keeps bees, and she'll happily tell you about them."]]),
+      act("Book with Dr. Obi", undefined, true),
+      foot("Happy with your doctor? Nothing changes for you."),
+    ),
+  },
+  {
+    slug: "flu-shots-are-here", name: "Flu shots are here", useCase: "win-back", sends: "you",
+    subject: "Flu shots are here", alts: ["Walk in for a flu shot this month", "Your flu shot, in about ten minutes"],
+    preheader: "Walk in on weekdays, or book a Saturday.",
+    blurb: "Let patients know that seasonal shots are ready.",
+    when: "In September or early October, as soon as your supply arrives.",
+    tip: "Make the practical part easy to find: when, how long and what it costs. That's usually what decides it.",
+    make: () => parts(
+      top(),
+      title("Flu shots are here", "Walk in on any weekday. You'll be out in about ten minutes.", { size: 50 }),
+      rows(null, [["Weekdays", "No booking needed. Mornings are the least busy.", "8 to 5"], ["Saturday, October 9", "A family morning, with stickers.", "9 to 1"], ["Saturday, October 23", "Please book for this one.", "9 to 1"]]),
+      act("Book a Saturday"),
+      note("What it costs", "Most insurance plans cover it in full, so bring your card. If you don't have insurance, ask us. We keep some shots aside at no cost."),
+      say("Not sure if it's right for you? Ask your care team through the portal and they'll help you decide."),
+      foot("You're getting this because you're a patient here."),
+    ),
+  },
+  {
+    slug: "how-was-your-visit", name: "How was your visit?", useCase: "thanks", sends: "auto",
+    subject: "How did we do?", alts: ["Two questions about your visit", "Tell us how it went"],
+    preheader: "One tap, and your doctor won't see your name.",
+    blurb: "Ask how a visit went, with privacy in mind.",
+    when: "The day after the visit.",
+    tip: "Say who reads the answers. People are more open when they know it won't land on their own doctor's desk.",
+    make: () => parts(
+      topMid(),
+      title("How did we do?", undefined, { mid: true, size: 46 }),
+      answers("Did you feel listened to?", ["Yes, fully", "Mostly", "Not really"]),
+      say("Your answer goes to Marguerite, who runs the clinic. Your doctor sees the totals each month, without any names."),
+      sign("If something went wrong, I'd like to hear it from you directly. My number is (608) 555-0170.", "Marguerite Dahl", "Clinic manager"),
+      foot("Please keep health questions for the portal, where they're private."),
+    ),
+  },
+]);

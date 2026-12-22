@@ -1,0 +1,312 @@
+// The parts gallery emails are drawn from (docs/email-templates-plan.md). Each part is one idea (a brand band, a ticket,
+// a price list, a bar chart) made of ordinary blocks, so people can edit every bit of it. Colors are brand variables
+// only, with dark values for each, so an email turns into the workspace's own. `layoutOf` names the parts an email
+// uses, in order, so the tests can keep neighbors different. Runs in the browser and on the server.
+
+import type { EmailStyles } from "../../model.ts";
+import { readEmailDoc, type Align, type Block, type Column, type EmailDoc, type Section } from "../doc.ts";
+import { DARK } from "../look.ts";
+import { GALLERY_PHOTOS, galleryPhotoUrl, SHAPES, type GalleryPhotoName, type PhotoShape } from "./photos.ts";
+import type { EmailTemplate } from "./types.ts";
+
+type Decls = Record<string, string>;
+type Rules = { base?: Decls; "base:dark"?: Decls; phone?: Decls };
+
+// What the email being made has collected so far; `build` starts it fresh.
+let styles: Record<string, Record<string, Rules>> = {};
+let trail: string[] = [];
+let count = 0;
+// Ids count up, so the same template always makes the same email.
+const id = () => `g${(++count).toString(36)}`;
+
+const put = (el: string, part: keyof EmailStyles, r: Rules) => {
+  const was = (styles[el] ??= {})[part] ?? {};
+  styles[el]![part] = { ...was, ...Object.fromEntries(Object.entries(r).map(([k, v]) => [k, { ...was[k as keyof Rules], ...v }])) };
+};
+const px = (o: Record<string, number>): Decls => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, `${v}px`]));
+const pad = (t: number, r = t, b = t, l = r): Decls => px({ "padding-top": t, "padding-right": r, "padding-bottom": b, "padding-left": l });
+const round = (r: number): Decls => px({ "border-top-left-radius": r, "border-top-right-radius": r, "border-bottom-left-radius": r, "border-bottom-right-radius": r });
+const edge = (side: "top" | "right" | "bottom" | "left", color = "$border", w = 1): Decls => ({ [`border-${side}-width`]: `${w}px`, [`border-${side}-style`]: "solid", [`border-${side}-color`]: color });
+const box = (color: string, w: number): Decls => ({ ...edge("top", color, w), ...edge("right", color, w), ...edge("bottom", color, w), ...edge("left", color, w) });
+const CENTER: Decls = { "text-align": "center" };
+const RIGHT: Decls = { "text-align": "right" };
+/** Words on the brand's button color. */
+const ON: Decls = { color: "$button-text" };
+
+/** A link to fill in: opens nothing until the team adds theirs. */
+const TODO_URL = "https://";
+const linked = (label: string) => `<a href="${TODO_URL}">${label}</a>`;
+
+// Blocks ---------------------------------------------------------------------------------------------------------------
+
+type Look = { s?: Decls; dark?: Decls; phone?: Decls };
+const TITLE_DARK = { color: DARK.title };
+
+/** A title's last two words stay together, so a line never ends with one alone. */
+const together = (s: string) => (s.split(" ").length > 3 ? s.replace(/ (\S{1,12})$/, "\u00a0$1") : s);
+
+function heading(text: string, size: number, level: 1 | 2 | 3, o: Look = {}): Block {
+  const b: Block = { id: id(), type: "heading", text: size >= 28 ? together(text) : text, level };
+  const big = size >= 34;
+  put(b.id, "heading", {
+    base: { "font-size": `${size}px`, "line-height": big ? "1.08" : "1.28", "font-weight": "700", "letter-spacing": `${big ? -(size / 36).toFixed(1) : size >= 22 ? -0.4 : 0}px`, ...o.s },
+    "base:dark": o.dark ?? TITLE_DARK,
+    ...(o.phone || big ? { phone: { ...(big ? { "font-size": `${Math.round(size * (size > 90 ? 0.6 : 0.78))}px` } : {}), ...o.phone } } : {}),
+  });
+  return b;
+}
+function text(html: string | string[], o: Look = {}): Block {
+  const b: Block = { id: id(), type: "text", html: (Array.isArray(html) ? html : [html]).map((p) => `<p>${p}</p>`).join("") };
+  put(b.id, "text", { base: { "font-size": "16px", "line-height": "1.65", ...o.s }, "base:dark": o.dark ?? { color: DARK.text }, ...(o.phone ? { phone: o.phone } : {}) });
+  put(b.id, "link", { base: { color: "$accent", "font-weight": "600" }, "base:dark": { color: "$accent-dark" } });
+  return b;
+}
+const small = (html: string, o: Look = {}) => text(html, { ...o, s: { "font-size": "14px", "line-height": "1.5", color: "$muted", ...o.s }, dark: o.dark ?? { color: DARK.muted } });
+const onBand = (html: string | string[], s: Decls = {}) => {
+  const b = text(html, { s: { ...ON, ...s }, dark: ON });
+  put(b.id, "link", { base: ON, "base:dark": ON });
+  return b;
+};
+function picture(photo: GalleryPhotoName, shape: PhotoShape, width: number, s: Decls = {}): Block {
+  const b: Block = { id: id(), type: "image", src: galleryPhotoUrl(photo, shape), alt: GALLERY_PHOTOS[photo].alt, width, align: "center" };
+  // A photo beside words is small on a computer and fills the screen's width on a phone.
+  put(b.id, "image", { ...(Object.keys(s).length ? { base: s } : {}), ...(width < 300 ? { phone: { "max-width": "100%" } } : {}) });
+  return b;
+}
+function button(label: string, o: { band?: boolean; align?: Align } = {}): Block {
+  const b: Block = { id: id(), type: "button", label, url: TODO_URL, align: o.align ?? "left" };
+  put(b.id, "button", {
+    base: { ...pad(15, 28), "font-weight": "600", ...(o.band ? { "background-color": "$button-text", color: "$button-bg" } : {}) },
+    ...(o.band ? {} : { "base:dark": { "background-color": "$button-bg-dark", color: "$button-text-dark" } }),
+  });
+  return b;
+}
+const gap = (height: number): Block => ({ id: id(), type: "spacer", height });
+const wordmark = (align: Align = "left", band = false): Block => {
+  const b: Block = { id: id(), type: "logo", alt: "Logo", width: 130, align };
+  put(b.id, "image", { base: band ? ON : { color: "$text" }, "base:dark": band ? ON : TITLE_DARK });
+  return b;
+};
+
+// Sections -------------------------------------------------------------------------------------------------------------
+
+const col = (width: number, ...blocks: Block[]): Column => ({ id: id(), width, blocks });
+/** `keep` holds columns side by side on a phone. */
+function section(s: Decls, columns: Column[], o: { keep?: boolean; dark?: Decls; phone?: Decls } = {}): Section {
+  const out: Section = { id: id(), columns, stackOnPhone: !o.keep };
+  const base = { ...pad(0, 40), ...s };
+  put(out.id, "section", { base, ...(o.dark ? { "base:dark": o.dark } : {}), phone: { "padding-left": base["padding-left"] === "0px" ? "0px" : "24px", "padding-right": base["padding-right"] === "0px" ? "0px" : "24px", ...o.phone } });
+  return out;
+}
+const one = (s: Decls, blocks: Block[], o: Parameters<typeof section>[2] = {}) => section(s, [col(100, ...blocks)], o);
+const BLEED = pad(0, 0);
+const BAND: Decls = { "background-color": "$button-bg" };
+const TINT: Decls = { "background-color": "$tint" };
+const TINT_DARK: Decls = { "background-color": "$tint-dark" };
+const part = (name: string, ...s: Section[]): Section[] => (trail.push(name), s);
+
+// Parts ----------------------------------------------------------------------------------------------------------------
+
+/** The logo, with a word or two on the right (an issue, a date). */
+export const top = (right?: string) =>
+  right
+    ? part("top2", section(pad(28, 40, 22), [col(60, wordmark()), col(40, small(right, { s: { ...RIGHT, "padding-top": "3px" } }))], { keep: true }))
+    : part("top", one(pad(28, 40, 20), [wordmark()]));
+/** The logo in the middle. */
+export const topMid = () => part("topMid", one(pad(32, 40, 18), [wordmark("center")]));
+
+/** A big title, with a softer line under it. */
+export const title = (words: string, lead?: string, o: { size?: number; mid?: boolean } = {}) =>
+  part(
+    `title${o.mid ? "Mid" : ""}${(o.size ?? 40) >= 50 ? "Big" : ""}`,
+    one(pad(12, 40, 26), [heading(words, o.size ?? 40, 1, { s: o.mid ? CENTER : {} }), ...(lead ? [gap(12), text(lead, { s: { "font-size": "18px", "line-height": "1.55", color: "$muted", ...(o.mid ? CENTER : {}) }, dark: { color: DARK.muted } })] : [])]),
+  );
+
+/** The email opens on the brand's color: logo, a title and the one step. `huge` makes a short title (20% off) fill it. */
+export const band = (words: string, o: { lead?: string; button?: string; note?: string; huge?: boolean; left?: boolean } = {}) => {
+  const c = o.left ? {} : CENTER;
+  const align: Align = o.left ? "left" : "center";
+  return part(
+    o.huge ? "bandHuge" : o.left ? "bandLeft" : "band",
+    one({ ...BAND, ...pad(32, o.huge ? 24 : 40, 40) }, [
+      wordmark(align, true),
+      gap(o.huge ? 30 : 34),
+      heading(words, o.huge ? (words.length > 6 ? 116 : 138) : 42, 1, { s: { ...ON, ...c, ...(o.huge ? { "line-height": "0.95", "letter-spacing": "-5px" } : {}) }, dark: ON, ...(o.huge ? { phone: { "letter-spacing": "-3px", "font-size": words.length > 6 ? "66px" : "80px" } } : {}) }),
+      ...(o.lead ? [gap(o.huge ? 20 : 14), onBand(o.lead, { "font-size": "18px", "line-height": "1.55", ...c })] : []),
+      ...(o.button ? [gap(24), button(o.button, { band: true, align })] : []),
+      ...(o.note ? [gap(16), onBand(o.note, { "font-size": "15px", ...c })] : []),
+    ]),
+  );
+};
+
+/** A photo from edge to edge. */
+export const photo = (name: GalleryPhotoName, shape: PhotoShape = "photo") => part(`photo-${shape}`, one(BLEED, [picture(name, shape, 600)]));
+/** A photo with room around it. */
+export const framed = (name: GalleryPhotoName, shape: PhotoShape = "photo") => part(`framed-${shape}`, one(pad(6, 40, 10), [picture(name, shape, 520)]));
+/** Two photos side by side, edge to edge. */
+export const pair = (a: GalleryPhotoName, b: GalleryPhotoName) =>
+  part("pair", section(BLEED, [col(50, picture(a, "square", 299, { "margin-right": "2px" })), col(50, picture(b, "square", 299, { "margin-left": "2px" }))], { keep: true }));
+
+/** Paragraphs, like a letter. `**words**` isn't read: use <strong>. */
+export const say = (...paras: string[]) => part("say", one(pad(18, 40, 14), [text(paras, { s: { "font-size": "17px" } })]));
+/** A small heading with a paragraph or two. */
+export const about = (head: string, ...paras: string[]) => part("about", one(pad(18, 40, 14), [heading(head, 23, 2, { s: { "margin-bottom": "8px" } }), text(paras)]));
+/** The main step. */
+export const act = (label: string, note?: string, mid = false) => part(mid ? "actMid" : "act", one(pad(12, 40, 26), [button(label, { align: mid ? "center" : "left" }), ...(note ? [gap(12), small(note, { s: mid ? CENTER : {} })] : [])]));
+/** A second step, as a link. */
+export const link = (label: string) => part("link", one(pad(4, 40, 22), [text(linked(label))]));
+
+/** A photo beside words. */
+export const split = (name: GalleryPhotoName, head: string, words: string, more?: string, flip = false) => {
+  const pic = () => col(42, picture(name, "tall", 218));
+  const said = () => col(48, heading(head, 23, 2, { s: { "margin-bottom": "8px" } }), text(words), ...(more ? [gap(10), text(linked(more))] : []));
+  return part(flip ? "splitFlip" : "split", section(pad(26, 40, 26), flip ? [said(), col(10, gap(18)), pic()] : [pic(), col(10, gap(18)), said()]));
+};
+
+/** Two to four numbers with a word under each. */
+export const facts = (...items: [string, string][]) => part("facts", section(pad(20, 40, 20), items.map(([n, w]) => col(Math.floor(100 / items.length), heading(n, items.length > 3 ? 26 : 32, 3, { phone: { "font-size": "23px" } }), small(w, { s: { "padding-right": "10px" } }))), { keep: true }));
+/** The same, on the brand's color. */
+export const factsBand = (...items: [string, string][]) =>
+  part("factsBand", section({ ...BAND, ...pad(30, 40) }, items.map(([n, w]) => col(Math.floor(100 / items.length), heading(n, items.length > 3 ? 27 : 36, 3, { s: ON, dark: ON, phone: { "font-size": "25px" } }), onBand(w, { "font-size": "14px", "line-height": "1.45", "padding-right": "10px" }))), { keep: true }));
+/** One number that carries the email. */
+export const number = (n: string, words: string) => part("number", one(pad(6, 40, 18), [heading(n, 104, 2, { s: { color: "$accent", "line-height": "1" }, dark: { color: "$accent-dark" } }), gap(6), text(words, { s: { "font-size": "19px", "line-height": "1.5" } })]));
+
+export type Row = [title: string, words: string, right?: string, was?: string];
+/** Lines with a price, a time or a date on the right. */
+export const rows = (head: string | null, items: Row[]) =>
+  part(
+    "rows",
+    ...(head ? [one(pad(26, 40, 14), [heading(head, 25, 2)])] : []),
+    ...items.map(([a, b, r, was]) => {
+      const left = [heading(a, 18, 3, { s: { "margin-bottom": "2px" } }), small(b, { s: { "font-size": "15px" } })];
+      const cols = r ? [col(72, ...left), col(28, heading(r, 18, 3, { s: RIGHT }), ...(was ? [small(`<s>${was}</s>`, { s: RIGHT })] : []))] : [col(100, ...left)];
+      return section({ ...pad(17, 40), ...edge("top") }, cols, { keep: true, dark: { "border-top-color": DARK.line } });
+    }),
+  );
+/** A printed menu: names, what's in them, prices, all in the middle. */
+export const menu = (items: [string, string, string][]) =>
+  part("menu", one(pad(30, 60, 8), items.flatMap(([a, b, c]) => [heading(a, 25, 3, { s: CENTER }), text(b, { s: { ...CENTER, "font-size": "15px", color: "$muted", "margin-top": "4px" }, dark: { color: DARK.muted } }), text(c, { s: { ...CENTER, "font-weight": "600", color: "$accent", "margin-top": "2px", "margin-bottom": "22px" }, dark: { color: "$accent-dark" } })])));
+/** Numbered steps, for things that happen in order. */
+export const steps = (head: string | null, items: [string, string][]) =>
+  part("steps", ...(head ? [one(pad(22, 40, 16), [heading(head, 25, 2)])] : []), ...items.map(([a, b], i) => section(pad(4, 40, 18), [col(12, heading(String(i + 1), 28, 3, { s: { color: "$accent", "line-height": "1.1" }, dark: { color: "$accent-dark" } })), col(88, heading(a, 18, 3, { s: { "margin-bottom": "2px" } }), text(b))], { keep: true })));
+/** Things to tick off, each with a check mark. */
+export const checks = (head: string | null, items: string[]) =>
+  part("checks", one({ ...TINT, ...pad(28, 40, head ? 0 : 6) }, head ? [heading(head, 23, 2), gap(14)] : [gap(1)], { dark: TINT_DARK }), ...items.map((w, i) => section({ ...TINT, ...pad(0, 40, i === items.length - 1 ? 28 : 12) }, [col(10, text("✓", { s: { "font-weight": "700", "font-size": "18px", "line-height": "1.45", color: "$accent" }, dark: { color: "$accent-dark" } })), col(90, text(w))], { keep: true, dark: TINT_DARK })));
+/** A date like a calendar page, beside the details. */
+export const ticket = (month: string, day: string, head: string, when: string, where: string, go?: string) => {
+  const cell = (words: string, s: Decls) => onBand(words, { ...BAND, ...CENTER, ...s });
+  const m = cell(month, { "font-size": "15px", "line-height": "1.2", "font-weight": "600", ...pad(12, 4, 0), "border-top-left-radius": "8px", "border-top-right-radius": "8px", "border-bottom-left-radius": "0px", "border-bottom-right-radius": "0px" });
+  const d = cell(day, { "font-size": "44px", "line-height": "1.1", "font-weight": "700", ...pad(0, 4, 10), "border-bottom-left-radius": "8px", "border-bottom-right-radius": "8px" });
+  for (const b of [m, d]) put(b.id, "text", { "base:dark": BAND });
+  return part("ticket", section({ ...TINT, ...pad(28, 40) }, [col(22, m, d), col(6, gap(1)), col(72, heading(head, 21, 2, { s: { "margin-bottom": "4px" } }), text(`${when}<br>${where}`, { s: { "line-height": "1.55" } }), ...(go ? [gap(14), button(go)] : []))], { keep: true, dark: TINT_DARK }));
+};
+/** Someone's words, set large. */
+export const quote = (words: string, who: string) => part("quote", one(pad(26, 40, 26), [text(`“${words}”`, { s: { "font-family": "$heading-font", "font-size": "26px", "line-height": "1.4", "font-weight": "600" }, dark: TITLE_DARK, phone: { "font-size": "22px" } }), gap(12), small(who, { s: { "font-size": "15px" } })]));
+/** A soft panel for the thing to notice. */
+export const note = (head: string, words: string, more?: string) => part("note", one({ ...TINT, ...pad(28, 40) }, [heading(head, 22, 2, { s: { "margin-bottom": "8px" } }), text(words), ...(more ? [gap(10), text(linked(more))] : [])], { dark: TINT_DARK }));
+/** The brand's color again near the end, with the step. */
+export const close = (head: string, words: string, go?: string) => part("close", one({ ...BAND, ...pad(34, 40, 36) }, [heading(head, 28, 2, { s: { ...ON, "margin-bottom": "8px" }, dark: ON }), onBand(words), ...(go ? [gap(20), button(go, { band: true })] : [])]));
+/** Names and amounts, with a total. */
+export const receipt = (head: string, items: [string, string][], total?: [string, string]) => {
+  const line = ([a, b]: [string, string], strong: boolean, last: boolean) => section({ ...TINT, ...pad(strong ? 12 : 5, 40, last ? 26 : 5) }, [col(66, text(strong ? `<strong>${a}</strong>` : a)), col(34, text(strong ? `<strong>${b}</strong>` : b, { s: RIGHT }))], { keep: true, dark: TINT_DARK });
+  return part("receipt", one({ ...TINT, ...pad(26, 40, 10) }, [heading(head, 20, 2)], { dark: TINT_DARK }), ...items.map((x, i) => line(x, false, !total && i === items.length - 1)), ...(total ? [line(total, true, true)] : []));
+};
+/** Bars drawn from the numbers given; `share` is 0 to 100. */
+export const bars = (head: string, items: [label: string, share: number, value: string][]) =>
+  part(
+    "bars",
+    one(pad(24, 40, 12), [heading(head, 23, 2)]),
+    ...items.map(([l, share, v]) => {
+      const w = Math.min(68, Math.max(12, Math.round(share * 0.68)));
+      const fill = onBand("&nbsp;", { ...BAND, "font-size": "14px", "line-height": "1.4", ...round(3) });
+      put(fill.id, "text", { "base:dark": BAND });
+      const s = section(pad(2, 40, 14), [col(w, fill), col(100 - w, text(`<strong>${v}</strong>`, { s: { "font-size": "15px", "line-height": "1.35", "padding-left": "10px" } }))], { keep: true });
+      return [one(pad(0, 40), [small(l)]), s];
+    }).flat(),
+  );
+/** A code to copy. */
+export const code = (word: string, words: string) => part("code", one(pad(22, 40, 22), [text(word, { s: { ...CENTER, ...TINT, ...round(8), "border-top-width": "2px", "border-right-width": "2px", "border-bottom-width": "2px", "border-left-width": "2px", "border-top-style": "dashed", "border-right-style": "dashed", "border-bottom-style": "dashed", "border-left-style": "dashed", "border-top-color": "$accent", "border-right-color": "$accent", "border-bottom-color": "$accent", "border-left-color": "$accent", "font-family": "$heading-font", "font-size": "32px", "line-height": "1.3", "font-weight": "700", "letter-spacing": "2px", ...pad(18, 12) }, dark: { ...TINT_DARK, ...TITLE_DARK } }), gap(12), small(words, { s: CENTER })]));
+
+export type Cell = [who: string, what: string, look?: "plain" | "open" | "full"];
+/** A little timetable: up to four days, each with its cells. */
+export const grid = (days: [string, ...Cell[]][]) =>
+  part(
+    "grid",
+    section(
+      { ...TINT, ...pad(24, 34, 20, 40) },
+      days.map(([d, ...cells]) =>
+        col(
+          Math.floor(100 / days.length),
+          small(d, { s: { "font-weight": "600", "margin-bottom": "6px" } }),
+          ...cells.map(([a, b, look = "plain"]) => {
+            const shared = { ...round(6), "font-size": "14px", "line-height": "1.35", "margin-right": "6px", "margin-bottom": "6px" };
+            const words = `<strong>${a}</strong><br>${b}`;
+            if (look === "full") return text(words, { s: { ...shared, ...BAND, ...ON, ...pad(9, 8) }, dark: { "background-color": "$button-bg-dark", color: "$button-text-dark" } });
+            if (look === "open") return text(words, { s: { ...shared, "background-color": "$background", color: "$accent", ...box("$accent", 2), ...pad(7, 6) }, dark: { "background-color": DARK.email, color: "$accent-dark" } });
+            return text(words, { s: { ...shared, "background-color": "$background", ...pad(9, 8) }, dark: { "background-color": DARK.card, color: DARK.text } });
+          }),
+        ),
+      ),
+      { keep: true, dark: TINT_DARK, phone: { "padding-left": "14px", "padding-right": "8px" } },
+    ),
+  );
+/** Two photos with a word on each: before and after, or two choices. */
+export const versus = (a: [GalleryPhotoName, string, string], b: [GalleryPhotoName, string, string]) => {
+  const side = ([name, head, words]: [GalleryPhotoName, string, string], m: Decls) => col(50, picture(name, "square", 254, m), text(`<strong>${head}</strong><br>${words}`, { s: { "font-size": "15px", "line-height": "1.5", "margin-top": "12px", ...m } }));
+  return part("versus", section(pad(20, 40, 20), [side(a, { "margin-right": "6px" }), side(b, { "margin-left": "6px" })], { keep: true }));
+};
+/** Answers to tap, two to four. */
+export const answers = (head: string, items: string[]) =>
+  part("answers", one({ ...TINT, ...pad(28, 40, 14) }, [heading(head, 22, 2, { s: CENTER })], { dark: TINT_DARK }), section({ ...TINT, ...pad(0, 36, 28) }, items.map((w) => col(Math.floor(100 / items.length), text(linked(w), { s: { ...CENTER, ...round(8), "background-color": "$background", "font-size": "15px", "line-height": "1.3", ...pad(16, 4), "margin-left": "4px", "margin-right": "4px" }, dark: { "background-color": DARK.card, color: DARK.text } }))), { keep: true, dark: TINT_DARK, phone: { "padding-left": "14px", "padding-right": "14px" } }));
+/** Links worth reading, each with a line on why. */
+export const reads = (items: [string, string][]) => part("reads", ...items.map(([a, b]) => one(pad(12, 40, 12), [text(linked(a), { s: { "font-size": "20px", "line-height": "1.35" } }), text(b, { s: { "margin-top": "4px" } })])));
+
+/** Who it's from. */
+export const sign = (words: string, name: string, role?: string) => part("sign", one(pad(18, 40, 10), [text([words, `<strong>${name}</strong>${role ? `<br>${role}` : ""}`])]));
+/** Why they got it, then the address and unsubscribe line the send fills in. */
+export const foot = (why: string) => {
+  const b: Block = { id: id(), type: "footer", text: why };
+  put(b.id, "footer", { base: { "font-size": "13px", "text-align": "left" }, "base:dark": { color: DARK.muted } });
+  put(b.id, "link", { base: { color: "$muted" }, "base:dark": { color: DARK.muted } });
+  return part("foot", one(pad(26, 40, 34), [b]));
+};
+
+/** The parts one after another, as an email's sections. Where plain meets a color or a photo, both sides get room. */
+export function parts(...p: Section[][]): Section[] {
+  const all = p.flat();
+  const base = (s: Section) => styles[s.id]!.section!.base!;
+  const full = (s: Section) => !!base(s)["background-color"] || base(s)["padding-left"] === "0px";
+  const atLeast = (s: Section, side: "top" | "bottom", n: number) => {
+    const key = `padding-${side}`;
+    if (parseInt(base(s)[key]!, 10) < n) put(s.id, "section", { base: { [key]: `${n}px` } });
+  };
+  all.slice(1).forEach((s, i) => {
+    const before = all[i]!;
+    if (full(s) && !full(before)) atLeast(before, "bottom", 30);
+    if (full(before) && !full(s)) atLeast(s, "top", 30);
+  });
+  return all;
+}
+
+// The email ------------------------------------------------------------------------------------------------------------
+
+/** The template as an email, with anything the reader refused (there should be nothing). */
+export function build(t: EmailTemplate): { doc: EmailDoc; layout: string; dropped: string[] } {
+  styles = {};
+  trail = [];
+  count = 0;
+  const sections = t.make();
+  styles.email = {
+    body: { base: { ...TINT, "padding-top": "0px", "padding-bottom": "0px" }, "base:dark": { "background-color": DARK.page } },
+    content: { base: { "background-color": "$background" }, "base:dark": { "background-color": DARK.email } },
+  };
+  const doc = readEmailDoc({ v: 1, settings: { width: 600, align: "center", darkMode: "auto", preheader: t.preheader, lang: "en" }, sections, styles });
+  const dropped: string[] = [];
+  const kept = doc.styles as unknown as typeof styles | undefined;
+  for (const [el, ps] of Object.entries(styles)) for (const [p, rules] of Object.entries(ps)) for (const [k, decls] of Object.entries(rules)) for (const [prop, v] of Object.entries(decls)) if (kept?.[el]?.[p]?.[k as keyof Rules]?.[prop] === undefined) dropped.push(`${p} ${k} ${prop}: ${v}`);
+  return { doc, layout: trail.join(" "), dropped };
+}
+export const templateDoc = (t: EmailTemplate): EmailDoc => build(t).doc;
+export const layoutOf = (t: EmailTemplate): string => build(t).layout;
+/** The width and height each photo shape is saved at (scripts and pages). */
+export const photoSize = (shape: PhotoShape) => SHAPES[shape];
