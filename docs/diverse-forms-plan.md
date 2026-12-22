@@ -68,8 +68,29 @@ The template format learns the types it's missing (product picker, table, repeat
 thumbs, slider, range, points to spread, amount picker). The new looks work in all 18 styles, on phones, with a
 keyboard and with a screen reader.
 
-**The styles** get further apart without anything behind the form: more line and filled fields, larger type in some,
-and fewer that share a font.
+## Part 3b. 36 styles (18 today)
+
+**Where the ideas come from:** [chrislemke/website_designs](https://github.com/chrislemke/website_designs), 314 named
+aesthetics (Art Deco, Bauhaus, Japandi and the rest), each with a written guide (type, colors, shapes, rules) and an
+example page. MIT license, so it can be used commercially with its license text kept. We read the guides and write our
+own styles: most examples lean on colored or patterned backgrounds, and only 39 of the 314 have form fields.
+
+- **18 new:** Art Deco, Bauhaus, Swiss, Magazine, Neubrutalist, Japandi, 70s, Risograph, De Stijl, Soft pastel,
+  Command line, Hand drawn, Mid-century, Art Nouveau, Memphis, Botanical, Old print and Wes Anderson style color
+  (named "Matinee").
+- **The 18 of today are redrawn** so no two look alike. They keep their names, and forms already made keep the look
+  they were saved with.
+- **A style is more than colors.** Today it sets the font, colors, corners and one of three field looks. It will also set:
+  the heading (size, case, a highlight or a rule), the field (box, line, rings, cells, a prompt), the choices (chips,
+  shapes, boxes to tick, filled blocks), the button's shape, and where labels sit (above, beside, numbered).
+- **The rules that stay:** plain white behind the form, no pictures, dark words that pass WCAG AA contrast, a focus
+  ring people can see, 44px targets on phones, and every style works with all 12 kinds.
+- **Fonts:** each form loads only its own one or two, from Google Fonts as today.
+
+**Looked at and left out:** uiverse-io/galaxy (3,800 small pieces, MIT, uneven, mostly dark sign-in boxes; good for
+a switch or a checkbox idea), tweakcn (42 color sets, Apache 2.0, colors and fonts only), daisyUI (35 color themes,
+MIT), awesome-design-md (looks copied from known companies' sites, which we don't want on customers' forms) and
+claude-design-styles (53 styles, no license file, so nothing is taken from it).
 
 ## Part 4. The templates: 840 to 1,000
 
@@ -92,7 +113,7 @@ Each step ships alone, tested, on its own branch.
 
 1. Pictures come out of the app, then the website.
 2. The One page | Multi-page switch, with the page names and breaks.
-3. The kinds and their looks, in the format, the Studio and the website.
+3. The kinds and the 36 styles, in the format, the Studio and the website.
 4. The rewrites and new templates, in batches by category.
 
 ## Checks
