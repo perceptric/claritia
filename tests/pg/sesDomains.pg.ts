@@ -9,6 +9,7 @@ import { uuid7 } from "./ids.ts";
 import type { Resolver, SesIdentity } from "../../src/lib/email/domains.ts";
 import type { Job } from "../../src/lib/jobs.ts";
 import { domainCheck, domainRemove, type SesDomains } from "../../worker-intel/jobs/email.ts";
+import { sendingNote } from "../../worker-intel/jobs/sendingNote.ts";
 import { pgRpc } from "../../worker-intel/rpc.ts";
 
 const url = process.env.PG_URL;
@@ -49,12 +50,14 @@ function fakeSes() {
 }
 
 /** DNS that holds DMARC for every domain, and an SPF on bounce.<domain> once `spf` has it. */
-function dns(spf: Set<string>): Resolver {
+function dns(spf: Set<string>, o: { dmarc?: boolean; down?: boolean } = {}): Resolver {
   const nx = () => Promise.reject(Object.assign(new Error("not found"), { code: "ENOTFOUND" }));
   return {
     cname: () => nx(),
     mx: () => nx(),
     txt: async (name) => {
+      if (o.down) return Promise.reject(Object.assign(new Error("queryTxt ETIMEOUT"), { code: "ETIMEOUT" }));
+      if (name.startsWith("_dmarc.") && o.dmarc === false) return nx();
       if (name.startsWith("_dmarc.")) return [["v=DMARC1; p=none"]];
       const d = name.replace(/^bounce\./, "");
       return spf.has(d) ? [["v=spf1 include:amazonses.com ~all"]] : nx();
@@ -207,4 +210,104 @@ test("the move: only the owner starts it, and a domain already on SES stays put"
   await asUser(owner, (c) => c.query(`select sending_domain_move($1)`, [id]));
   const s = await row(id);
   assert.deepEqual([s.provider, s.ses_status, s.ses_mail_from], ["ses", "verified", "bounce.other"]);
+});
+
+// The grace (231_domain_grace.sql) ----------------------------------------------------------------------------------
+type Grace = { status: string; tx_ready: boolean; ses_status: string; provider: string; failing_since: Date | null; lost_at: Date | null; verified_at: Date | null };
+const grace = (id: string) => one<Grace>(`select * from sending_domains where id = $1`, [id]);
+const notes = async (id: string) => (await q(`select key from jobs where kind = 'sending_note' and payload->>'domain_id' = $1 order by created_at`, [id])).map((r) => (r.key as string).split(":")[0]);
+/** A domain on SES with everything checked out. */
+async function ready(name: string) {
+  const fake = fakeSes();
+  const spf = new Set<string>();
+  const d = `${name}${ws.slice(-6)}.acme.com`;
+  const id = await addDomain(d);
+  const opts = { ses: fake.ses, sesNew: true, env };
+  const run = (o: Parameters<typeof dns>[1] = {}) => domainCheck(rpc, null, dns(spf, o), opts)(job(id), new AbortController().signal);
+  await run();
+  fake.verify(d);
+  spf.add(d);
+  await run();
+  return { ...fake, d, id, run };
+}
+
+test("a DNS server that doesn't answer never turns a verified domain off", async () => {
+  const { id, run } = await ready("g");
+  const was = await grace(id);
+  assert.deepEqual([was.status, was.tx_ready], ["verified", true]);
+  await run({ down: true });
+  const now = await grace(id);
+  assert.deepEqual([now.status, now.tx_ready, now.ses_status, now.failing_since], ["verified", true, "verified", null]);
+  assert.deepEqual(await notes(id), []);
+});
+
+test("records that go missing: 72 hours to fix them with one email, then off, then on again", async () => {
+  const { id, d, ids, run, verify } = await ready("h");
+  ids.set(d, { ...ids.get(d)!, dkimStatus: "TEMPORARY_FAILURE" });
+  await run();
+  await run();
+  let r = await grace(id);
+  assert.deepEqual([r.status, r.tx_ready, r.ses_status, r.provider], ["verified", true, "verified", "ses"], "still sending on SES");
+  assert.ok(r.failing_since);
+  assert.deepEqual(await notes(id), ["domain_failing"], "one email, however many checks");
+  assert.equal(await claimProvider(d), "ses");
+  // The email names the missing record and the day it stops; once fixed, a late job sends nothing.
+  const mails: { to: string; raw: string }[] = [];
+  const note = sendingNote(rpc, { mailer: { send: async (m) => (mails.push(m), "m1") }, base: "https://app.test", from: "hello@app.test" });
+  const noteJob = { ...job(id), kind: "sending_note", payload: { about: "domain_failing", domain_id: id } };
+  await note(noteJob, new AbortController().signal);
+  assert.equal(mails.length, 1);
+  assert.match(mails[0]!.to, /^o-/);
+  // Fixed in time: nothing was lost, and its warm-up age stays.
+  const age = r.verified_at;
+  verify(d);
+  await run();
+  r = await grace(id);
+  assert.deepEqual([r.status, r.failing_since], ["verified", null]);
+  await note(noteJob, new AbortController().signal);
+  assert.equal(mails.length, 1);
+  assert.deepEqual(r.verified_at, age);
+  // Missing again, and 72 hours pass.
+  await q(`delete from jobs where kind = 'sending_note'`);
+  ids.set(d, { ...ids.get(d)!, dkimStatus: "TEMPORARY_FAILURE" });
+  await run();
+  await q(`update sending_domains set failing_since = now() - interval '73 hours' where id = $1`, [id]);
+  await run();
+  r = await grace(id);
+  assert.deepEqual([r.status, r.tx_ready, r.failing_since], ["pending", false, null]);
+  assert.ok(r.lost_at);
+  assert.deepEqual(await notes(id), ["domain_failing", "domain_off"]);
+  verify(d);
+  await run();
+  r = await grace(id);
+  assert.deepEqual([r.status, r.tx_ready, r.lost_at], ["verified", true, null]);
+});
+
+test("no DMARC record: transactional emails can go, campaigns wait for it", async () => {
+  const fake = fakeSes();
+  const spf = new Set<string>();
+  const d = `i${ws.slice(-6)}.acme.com`;
+  const id = await addDomain(d);
+  const run = (dmarc: boolean) => domainCheck(rpc, null, dns(spf, { dmarc }), { ses: fake.ses, sesNew: true, env })(job(id), new AbortController().signal);
+  await run(false);
+  assert.deepEqual([(await grace(id)).tx_ready, (await grace(id)).status], [false, "pending"]);
+  fake.verify(d);
+  spf.add(d);
+  await run(false);
+  const r = await grace(id);
+  assert.deepEqual([r.tx_ready, r.status, r.provider], [true, "pending", "ses"]);
+  const from = async (tx: boolean) => (await one<{ id: string | null }>(`select (send_domain_for($1, $2, $3)).id`, [ws, `hi@${d}`, tx])).id;
+  assert.equal(await from(true), id);
+  assert.equal(await from(false), null);
+  await run(true);
+  assert.equal((await grace(id)).status, "verified");
+});
+
+test("the provider says the records failed for good: off at once, since it refuses every send", async () => {
+  const { id, d, ids, run } = await ready("j");
+  ids.set(d, { ...ids.get(d)!, dkimStatus: "FAILED" });
+  await run();
+  const r = await grace(id);
+  assert.deepEqual([r.status, r.tx_ready], ["failed", false]);
+  assert.deepEqual(await notes(id), ["domain_off"]);
 });

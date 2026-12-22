@@ -178,8 +178,9 @@ export type SesDomains = Pick<Ses, "getIdentity" | "createIdentity" | "putMailFr
 
 async function sesCheck(rpc: Rpc, d: DomainRow, ses: SesDomains, resolver: Resolver, env: NodeJS.ProcessEnv): Promise<void> {
   const mailFrom = d.ses_mail_from || `bounce.${d.domain}`;
-  const update = (a: { records?: unknown; status: string; error: string | null }) =>
-    call(rpc, "sending_domain_ses_update", { p_id: d.id, p_records: a.records ?? null, p_status: a.status, p_mail_from: mailFrom, p_error: a.error });
+  // `tx`: whether transactional emails can go; left out when the check couldn't tell, and the database keeps its own.
+  const update = (a: { records?: unknown; status: string; tx?: boolean; error: string | null }) =>
+    call(rpc, "sending_domain_ses_update", { p_id: d.id, p_records: a.records ?? null, p_status: a.status, p_mail_from: mailFrom, p_error: a.error, p_tx: a.tx ?? null });
   // Claritia's own domains are never a workspace's: their SES identity is verified for the whole account.
   if (ownDomain(d.domain, env)) {
     await update({ status: "failed", error: "This domain belongs to Claritia and can't be added." });
@@ -198,8 +199,8 @@ async function sesCheck(rpc: Rpc, d: DomainRow, ses: SesDomains, resolver: Resol
       await ses.putMailFrom(d.domain, mailFrom);
       id = (await ses.getIdentity(d.domain)) ?? id;
     }
-    const { records, status } = await checkSesRecords(d.domain, mailFrom, id, ses.region, resolver);
-    await update({ records, status, error: status === "failed" ? "SES couldn't find the DKIM records. Check them, then press Check." : null });
+    const { records, status, tx } = await checkSesRecords(d.domain, mailFrom, id, ses.region, resolver, d.ses_records ?? []);
+    await update({ records, status, tx, error: status === "failed" ? "SES couldn't find the DKIM records. Check them, then press Check." : null });
   } catch (e) {
     await update({ status: d.ses_status === "verified" ? "verified" : "pending", error: (e as Error).message });
     throw e;
@@ -218,10 +219,12 @@ export const domainCheck =
     const onSes = !!o.ses && (d.ses_status != null || (!!o.sesNew && !d.provider_id));
     if (onSes && !d.provider_id) return sesCheck(rpc, d, o.ses!, resolver, env);
     if (onSes) await sesCheck(rpc, d, o.ses!, resolver, env);
-    const update = (a: { provider: string | null; records?: unknown; status: string; error: string | null }) =>
-      call(rpc, "sending_domain_update", { p_id: id, p_provider_id: a.provider, p_records: a.records ?? null, p_status: a.status, p_error: a.error });
+    const update = (a: { provider: string | null; records?: unknown; status: string; tx?: boolean; error: string | null }) =>
+      call(rpc, "sending_domain_update", { p_id: id, p_provider_id: a.provider, p_records: a.records ?? null, p_status: a.status, p_error: a.error, p_tx: a.tx ?? null });
+    // No answer from Resend says nothing about the domain: a verified one stays verified.
+    const asBefore = d.status === "verified" ? "verified" : "pending";
     if (!resend) {
-      await update({ provider: null, status: "pending", error: NOT_SET });
+      await update({ provider: null, status: asBefore, error: NOT_SET });
       return;
     }
     let rd: ResendDomain | null;
@@ -245,14 +248,15 @@ export const domainCheck =
       }
     } catch (e) {
       // Show Resend's answer on the domain, then let the queue try again.
-      await update({ provider: d.provider_id, status: "pending", error: (e as Error).message });
+      await update({ provider: d.provider_id, status: asBefore, error: (e as Error).message });
       throw e;
     }
-    const { records, status } = await checkRecords(d.domain, rd, resolver);
+    const { records, status, tx } = await checkRecords(d.domain, rd, resolver, d.records ?? []);
     await update({
       provider: rd.id,
       records,
       status,
+      tx,
       error: status === "failed" ? "Resend couldn't find the records. Check them, then press Check." : rd.status === "temporary_failure" ? "Resend couldn't reach your DNS just now. It will look again." : null,
     });
   };

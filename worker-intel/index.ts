@@ -23,6 +23,7 @@ import { meetingWebhook, webhookDeliver, webhookOff } from "./jobs/webhooks.ts";
 import { trackSend } from "./jobs/track.ts";
 import { textSend } from "./jobs/texts.ts";
 import { inviteSend, welcomeSend } from "./jobs/team.ts";
+import { sendingNote } from "./jobs/sendingNote.ts";
 import { ctxFor } from "./jobs/ctx.ts";
 import { appBackfill, appCheckout, movePage, sourceHook } from "./jobs/sources.ts";
 import { crmSync } from "./jobs/crmSync.ts";
@@ -87,6 +88,8 @@ const handlers = {
   // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Settings › Sending offers the move (docs/ses-plan.md).
   domain_check: domainCheck(rpc, resend, undefined, { ses, sesNew: sesMoveOn() }),
   domain_remove: domainRemove(pool, resend, { ses }),
+  // A domain's records went missing or it was turned off, transactional emails paused or used up (231, 232).
+  sending_note: sendingNote(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
   form_notify: formNotify(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from, batcher }),
   form_resume: formResume(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
   route: routeJob(rpc),

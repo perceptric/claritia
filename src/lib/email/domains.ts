@@ -2,7 +2,8 @@
 //   Resend's records: a DKIM TXT at resend._domainkey, and an MX and an SPF TXT on the send. return path.
 //   DMARC: a TXT at _dmarc (or on a parent domain); p=none is enough. Resend doesn't check it, we do.
 // Resend's word wins for its own records. Our DNS lookup only tells "waiting" from "wrong" while Resend waits.
-// Sending stays blocked until Resend says verified and a DMARC record exists.
+// Two answers come out of a check (docs/transactional-build.md): transactional emails need DKIM and the return path;
+// campaigns and workflows need a DMARC record too. A DNS server that doesn't answer changes neither.
 
 import { promises as dns } from "node:dns";
 import type { ResendDomain, ResendRecord } from "./resend.ts";
@@ -17,7 +18,10 @@ export type DomainRow = {
   provider?: "resend" | "ses";
   ses_status?: "pending" | "verified" | "failed" | null;
   ses_mail_from?: string | null;
-  ses_records?: unknown[];
+  ses_records?: DnsRecord[];
+  /** The last check's answer: ready for campaigns, and the records it found. */
+  status?: "pending" | "verified" | "failed";
+  records?: DnsRecord[];
 };
 
 export type Resolver = {
@@ -75,14 +79,26 @@ async function look<T>(f: () => Promise<T[]>): Promise<T[] | null> {
 const same = (a: string, b: string) => a.toLowerCase().replace(/\.$/, "") === b.toLowerCase().replace(/\.$/, "");
 const squash = (s: string) => s.replace(/\s+/g, "").replace(/^"|"$/g, "");
 
-/** Check every record against Resend's answer and DNS. */
-export async function checkRecords(domain: string, rd: ResendDomain, r: Resolver = systemResolver): Promise<{ records: DnsRecord[]; status: "pending" | "verified" | "failed" }> {
+/** A check's answer: `status` is ready for campaigns (DMARC included), `tx` is ready for transactional emails. */
+export type Checked = { records: DnsRecord[]; status: "pending" | "verified" | "failed"; tx: boolean };
+
+/** The DMARC record's row. With no answer from DNS it stays as the last check left it (`was`). */
+async function dmarcRow(w: Omit<DnsRecord, "status">, domain: string, r: Resolver, was: DnsRecord[]): Promise<DnsRecord> {
+  const found = await dmarcOf(domain, r);
+  if (found.unsure) {
+    const last = was.find((x) => x.key === w.key);
+    return { ...w, status: last?.status ?? "waiting", ...(last?.seen ? { seen: last.seen } : {}) };
+  }
+  return { ...w, status: found.ok ? "verified" : found.seen ? "wrong" : "waiting", ...(found.seen ? { seen: found.seen } : {}) };
+}
+
+/** Check every record against Resend's answer and DNS. `was`: the records as the last check left them. */
+export async function checkRecords(domain: string, rd: ResendDomain, r: Resolver = systemResolver, was: DnsRecord[] = []): Promise<Checked> {
   const records: DnsRecord[] = [];
   for (const w of expectedRecords(domain, rd.records)) {
     const { resend, ...rec } = w;
     if (rec.key === "dmarc") {
-      const found = await dmarcOf(domain, r);
-      records.push({ ...rec, status: found.ok ? "verified" : found.seen ? "wrong" : "waiting", ...(found.seen ? { seen: found.seen } : {}) });
+      records.push(await dmarcRow(rec, domain, r, was));
       continue;
     }
     if (resend === "verified") {
@@ -105,20 +121,26 @@ export async function checkRecords(domain: string, rd: ResendDomain, r: Resolver
     }
   }
   const dmarc = records.find((x) => x.key === "dmarc")?.status === "verified";
-  const status = rd.status === "failed" ? "failed" : rd.status === "verified" && dmarc ? "verified" : "pending";
-  return { records, status };
+  const tx = rd.status === "verified";
+  return { records, status: rd.status === "failed" ? "failed" : tx && dmarc ? "verified" : "pending", tx };
 }
 
-/** A DMARC record at _dmarc.<domain>, or on a parent domain (DMARC falls back to the organizational domain). */
-async function dmarcOf(domain: string, r: Resolver): Promise<{ ok: boolean; seen?: string }> {
+/**
+ * A DMARC record at _dmarc.<domain>, or on a parent domain (DMARC falls back to the organizational domain). `unsure`
+ * when nothing was found and a lookup got no answer: the record may well be there.
+ */
+async function dmarcOf(domain: string, r: Resolver): Promise<{ ok: boolean; seen?: string; unsure?: boolean }> {
   const parts = domain.split(".");
+  let unsure = false;
   for (let i = 0; i < parts.length - 1; i++) {
-    const got = (await look(() => r.txt(`_dmarc.${parts.slice(i).join(".")}`)))?.map((p) => p.join("")) ?? [];
+    const answer = await look(() => r.txt(`_dmarc.${parts.slice(i).join(".")}`));
+    if (!answer) unsure = true;
+    const got = (answer ?? []).map((p) => p.join(""));
     if (!got.length) continue;
     const rec = got.find((t) => /^v=DMARC1\s*(;|$)/i.test(t));
     return rec ? { ok: true, seen: rec } : { ok: false, seen: got.join(" | ") };
   }
-  return { ok: false };
+  return { ok: false, unsure };
 }
 
 // Amazon SES (docs/ses-plan.md, Steps 3 and 4) ----------------------------------------------------------------------
@@ -139,7 +161,7 @@ export function sesRecords(domain: string, mailFrom: string, region: string, tok
 }
 
 /** Check the SES records. Verified once SES confirms DKIM and the MAIL FROM, and a DMARC record exists. */
-export async function checkSesRecords(domain: string, mailFrom: string, identity: SesIdentity, region: string, r: Resolver = systemResolver): Promise<{ records: DnsRecord[]; status: "pending" | "verified" | "failed" }> {
+export async function checkSesRecords(domain: string, mailFrom: string, identity: SesIdentity, region: string, r: Resolver = systemResolver, was: DnsRecord[] = []): Promise<Checked> {
   const dkimOk = identity.dkimStatus === "SUCCESS";
   const mailFromOk = identity.mailFromStatus === "SUCCESS" && same(identity.mailFrom ?? "", mailFrom);
   const records: DnsRecord[] = [];
@@ -161,17 +183,20 @@ export async function checkSesRecords(domain: string, mailFrom: string, identity
       records.push({ ...w, status: got?.length && !got.some((g) => same(g.exchange, host)) ? "wrong" : "waiting", ...(got?.length ? { seen: got.map((g) => `${g.priority} ${g.exchange}`).join(", ") } : {}) });
     } else if (w.key === "spf") {
       const got = (await look(() => r.txt(w.name)))?.map((p) => p.join("")) ?? null;
+      if (!got && mailFromOk && was.find((x) => x.key === "spf")?.status === "verified") {
+        records.push({ ...w, status: "verified" });
+        continue;
+      }
       const spf = got?.filter((t) => /^v=spf1\b/i.test(t)) ?? [];
       const ok = spf.some((t) => /include:amazonses\.com\b/i.test(t));
       records.push({ ...w, status: ok && mailFromOk ? "verified" : spf.length && !ok ? "wrong" : "waiting", ...(spf.length ? { seen: spf.join(" | ").slice(0, 300) } : {}) });
     } else {
-      const found = await dmarcOf(domain, r);
-      records.push({ ...w, status: found.ok ? "verified" : found.seen ? "wrong" : "waiting", ...(found.seen ? { seen: found.seen } : {}) });
+      records.push(await dmarcRow(w, domain, r, was));
     }
   }
   const dmarc = records.find((x) => x.key === "dmarc")?.status === "verified";
-  const status = identity.dkimStatus === "FAILED" ? "failed" : dkimOk && mailFromOk && dmarc ? "verified" : "pending";
-  return { records, status };
+  const tx = dkimOk && mailFromOk;
+  return { records, status: identity.dkimStatus === "FAILED" ? "failed" : tx && dmarc ? "verified" : "pending", tx };
 }
 
 /**
