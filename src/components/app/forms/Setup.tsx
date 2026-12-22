@@ -9,6 +9,7 @@ import { DEFAULT_NOTIFY, DEFAULT_REPLY, merge } from "@/lib/forms/notify";
 import type { Op } from "@/lib/forms/ops";
 import { allFields, cleanTrack, DEFAULT_CONSENT, type Form, type Track } from "@/lib/forms/schema";
 import type { RouterBody } from "@/lib/router/types";
+import { FieldName } from "../fieldIcons";
 import { BrandLogo } from "../BrandLogo";
 import { CLOSED } from "@/lib/forms/access";
 import { DatePick } from "../DatePick";
@@ -75,7 +76,6 @@ export function Setup(p: Props) {
 
 const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 text-[15px] font-semibold tracking-[-0.01em] text-ink">{children}</h3>;
 const Sub = ({ children }: { children: React.ReactNode }) => <p className="-mt-[10px] mb-0 text-[12.5px] text-muted">{children}</p>;
-const Label = ({ children }: { children: React.ReactNode }) => <label className="text-[12px] font-medium text-muted">{children}</label>;
 
 
 
@@ -147,7 +147,7 @@ function AccessPane({ form, apply, paused, onStatus }: Props) {
           </div>
         </div>
         <div className={CSTACK}>
-          <Label>Closed message</Label>
+          <FieldName>Closed message</FieldName>
           <textarea className={AREA} rows={2} maxLength={500} aria-label="Closed message" placeholder={CLOSED} value={a.message ?? ""} onChange={(e) => apply({ op: "set_access", access: { message: e.target.value || null } })} />
         </div>
       </div>
@@ -172,7 +172,7 @@ function Alerts({ form, apply, routing }: Props) {
         {n.on ? (
           <>
             <div className={CSTACK}>
-              <Label>Send to</Label>
+              <FieldName>Send to</FieldName>
               <div className="flex flex-wrap items-center gap-[6px]">
                 {n.to.map((e) => (
                   <span key={e} className="inline-flex h-[26px] max-w-full items-center gap-[4px] rounded-sm bg-paper-deep pr-[4px] pl-[10px] text-[12.5px]">
@@ -200,7 +200,7 @@ function Alerts({ form, apply, routing }: Props) {
               {bad ? <span className="text-[12px] text-warning">{bad}</span> : null}
             </div>
             <div className={CSTACK}>
-              <Label>Subject</Label>
+              <FieldName>Subject</FieldName>
               <input className={IN} value={n.subject} onChange={(e) => set({ subject: e.target.value })} />
               <Tags tags={["form", "name", "email", "company"]} onTag={(t) => set({ subject: `${n.subject} {{${t}}}`.trim() })} />
             </div>
@@ -250,15 +250,15 @@ function Reply({ form, apply, ws }: Props) {
           {r.on ? (
             <>
               <div className={CSTACK}>
-                <Label>From</Label>
+                <FieldName>From</FieldName>
                 <Seg label="From" value={r.from} onChange={(v) => set({ from: v })} options={[{ value: "owner", label: "Their owner" }, { value: "team", label: ws.name }]} />
               </div>
               <div className={CSTACK}>
-                <Label>Subject</Label>
+                <FieldName>Subject</FieldName>
                 <input className={IN} value={r.subject} onChange={(e) => set({ subject: e.target.value })} />
               </div>
               <div className={CSTACK}>
-                <Label>Message</Label>
+                <FieldName>Message</FieldName>
                 <textarea className={AREA} rows={6} value={r.body} onChange={(e) => set({ body: e.target.value })} />
                 <Tags tags={["first_name|there", "company|your team"]} onTag={(t) => set({ body: `${r.body} {{${t}}}` })} />
               </div>
@@ -307,11 +307,11 @@ function Consent({ form, apply }: Props) {
       <Sub>Permission to send them emails</Sub>
       <div className={CARD}>
         <div className={CSTACK}>
-          <Label>Checkbox text</Label>
+          <FieldName>Checkbox text</FieldName>
           <textarea className={AREA} rows={2} value={c.label} onChange={(e) => apply({ op: "set_consent", label: e.target.value })} onBlur={(e) => !e.target.value.trim() && apply({ op: "set_consent", label: DEFAULT_CONSENT })} />
         </div>
         <div className={CSTACK}>
-          <Label>Show the checkbox to</Label>
+          <FieldName>Show the checkbox to</FieldName>
           <Seg label="Show the checkbox to" value={show} onChange={(v) => apply({ op: "set_consent", mode: v })} options={[{ value: "by_region", label: "EU and UK visitors" }, { value: "always", label: "Everyone" }, { value: "off", label: "No one" }]} />
         </div>
         <div className={CROW}>
@@ -362,7 +362,7 @@ function Spam({ sb, form, apply, formId, onReview }: Props) {
           <Seg label="Free email addresses" value={s.blockFree ? "refuse" : "allow"} onChange={(v) => apply({ op: "set_spam", blockFree: v === "refuse" })} options={[{ value: "allow", label: "Allow" }, { value: "refuse", label: "Ask for a work email" }]} />
         </div>
         <div className={CSTACK}>
-          <Label>Only from these sites</Label>
+          <FieldName>Only from these sites</FieldName>
           <div className="flex flex-wrap items-center gap-[6px]">
             {sites.map((x) => (
               <span key={x} className="inline-flex h-[26px] items-center gap-[4px] rounded-sm bg-paper-deep pr-[4px] pl-[10px] font-mono text-[12px]">

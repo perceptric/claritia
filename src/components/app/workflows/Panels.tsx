@@ -9,6 +9,7 @@ import { diffWords, resultWords, stepWords, type Names as WordNames } from "@/li
 import { find } from "@/lib/workflows/tree";
 import { emailSteps } from "@/lib/workflows/stepEmails";
 import type { Body } from "@/lib/workflows/types";
+import { BoxIcon } from "../fieldIcons";
 import { Bolt, Search } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { Wizard } from "../Wizard";
@@ -377,7 +378,9 @@ export function PublishDialog({ session, id, live, draft, names, next, thumbs = 
             </li>
           ))}
         </ul>
-        <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" maxLength={300} className="h-10" aria-label="Note" />
+        <BoxIcon label="Note">
+          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" maxLength={300} className="h-11 pl-10" aria-label="Note" />
+        </BoxIcon>
         <ErrorNote message={error} />
       </div>
     </Wizard>

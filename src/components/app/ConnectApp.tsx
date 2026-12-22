@@ -5,6 +5,7 @@
 // over (ToolSheet.tsx). Apps and Settings, Integrations open it (SourcesSettings.tsx).
 
 import type { ToolDetail } from "@/lib/sources/details";
+import { FieldName } from "./fieldIcons";
 import { Check } from "../Icons";
 import { BrandLogo } from "./BrandLogo";
 import { ErrorNote } from "./ui";
@@ -18,7 +19,9 @@ export function ConnectApp({ name, domain, detail, step, of, error = "", form, f
         <ErrorNote message={error} />
         {form}
         <section aria-label="Permissions" className="flex min-w-0 flex-col gap-3">
-          <h3 className="text-[13px] font-medium text-ink">Permissions</h3>
+          <h3>
+            <FieldName>Permissions</FieldName>
+          </h3>
           <ul className="flex min-w-0 flex-col gap-2.5">
             {detail.permissions.map((p) => (
               <li key={p} className="flex min-w-0 gap-2.5 text-[14px] leading-[1.5] text-body">

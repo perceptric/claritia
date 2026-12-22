@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { cardOf, ROLE_LABEL, roleHex, type Card, type CardKit } from "@/lib/brand/card";
 import { stepList, type ReadSteps } from "@/lib/brand/readSteps";
+import { FieldName } from "../fieldIcons";
 import { Check, Pencil, Refresh, Undo } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { Badge, Button, ErrorNote, errorText, must, Spinner, type ViewProps } from "../ui";
@@ -151,8 +152,8 @@ export function BrandCard({ sb, kit, reading, onChanged, onReadAgain }: Props) {
 
       {part ? (
         <div className="flex flex-col gap-2">
-          <label htmlFor="brand-edit" className="text-[13px] font-medium text-ink">
-            {part.label}
+          <label htmlFor="brand-edit">
+            <FieldName>{part.label}</FieldName>
           </label>
           <textarea
             id="brand-edit"

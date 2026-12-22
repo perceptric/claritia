@@ -12,6 +12,7 @@ import {
   type WebhookEvent,
 } from "@/lib/webhooks/events";
 import { SIGNATURE_NODE, SIGNATURE_PYTHON } from "@/lib/webhooks/snippets";
+import { FieldName } from "../fieldIcons";
 import { CodeBox } from "../SharePieces";
 import { ArrowRight, ChevronRight, Plug, Plus } from "../../Icons";
 import { askConfirm } from "../Dialogs";
@@ -594,7 +595,7 @@ function EndpointDialog({
           }}
         >
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Address</span>
+          <FieldName>Address</FieldName>
           <Input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
@@ -603,7 +604,7 @@ function EndpointDialog({
           />
         </label>
         <label className="flex flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Name</span>
+          <FieldName>Name</FieldName>
           <Input
             value={description}
             maxLength={120}

@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldName } from "./fieldIcons";
 import { actionGlyph, plainText } from "./actionIcons";
 import { Drawing, type DrawingKind } from "./Drawing";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
@@ -974,7 +975,7 @@ export function Field({
 }) {
   return (
     <label className="flex flex-col gap-1.5">
-      <span className="text-[12.5px] font-medium text-body">{label}</span>
+      <FieldName>{label}</FieldName>
       {children}
     </label>
   );

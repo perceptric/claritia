@@ -25,6 +25,7 @@ import {
   type PostStatus,
 } from "@/lib/blog/post";
 import { errorText } from "@/lib/attempt";
+import { FieldName } from "../fieldIcons";
 import { useSiteHint } from "../BrandLook";
 import {
   ArrowUpRight,
@@ -1440,7 +1441,9 @@ function PublishSheet({
     >
       <div className="flex flex-col gap-7">
         <section className="flex flex-col gap-2">
-          <h3 className="text-[12.5px] font-medium text-muted">Publish to</h3>
+          <h3>
+            <FieldName>Publish to</FieldName>
+          </h3>
           {sites.length ? (
             <div role="radiogroup" className="flex flex-col gap-2">
               {sites.map((s) => (
@@ -1499,7 +1502,9 @@ function PublishSheet({
         </section>
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-[12.5px] font-medium text-muted">As</h3>
+          <h3>
+            <FieldName>As</FieldName>
+          </h3>
           <Segmented
             value={how}
             onChange={setHow}
@@ -1521,7 +1526,9 @@ function PublishSheet({
         </section>
 
         <section className="flex flex-col gap-2">
-          <h3 className="text-[12.5px] font-medium text-muted">Ready</h3>
+          <h3>
+            <FieldName>Ready</FieldName>
+          </h3>
           <ul className="flex flex-col gap-2">
             {checks.map((c) => (
               <li

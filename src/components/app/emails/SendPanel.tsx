@@ -15,6 +15,7 @@ import type { EmailDoc } from "@/lib/design/email/doc";
 import { sendCheck } from "@/lib/emails/sendCheck";
 import { warmDays } from "@/lib/emails/warm";
 import { fillMerge } from "@/lib/workflows/merge";
+import { FieldName } from "../fieldIcons";
 import { ArrowRight } from "../../Icons";
 import { DatePick, isoDay } from "../DatePick";
 import { useNow } from "../people";
@@ -45,7 +46,6 @@ const VARS: { key: string; label: string; tag: string }[] = [
 ];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const inputCls = "h-11 w-full min-w-0 rounded-md bg-card px-3.5 text-[14px] text-ink shadow-input outline-none";
-const label = "text-[12.5px] font-medium text-muted";
 
 export function SendPanel({
   sb,
@@ -228,7 +228,7 @@ export function SendPanel({
               />
             </label>
             <label className="flex flex-col gap-1.5">
-              <span className={label}>Topic</span>
+              <FieldName>Topic</FieldName>
               <Select<string>
                 ariaLabel="Topic"
                 value={topic}
@@ -263,7 +263,7 @@ export function SendPanel({
         ) : step === 2 ? (
           <>
             <div className="flex flex-col gap-1.5">
-              <span className={label}>Domain</span>
+              <FieldName>Domain</FieldName>
               {sender.error ? (
                 <ErrorNote message={sender.error} onRetry={sender.reload} />
               ) : (
@@ -279,11 +279,11 @@ export function SendPanel({
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex min-w-0 flex-col gap-1.5">
-                <span className={label}>From name</span>
+                <FieldName>From name</FieldName>
                 <input value={fromName} maxLength={80} onChange={(e) => setPicked((x) => ({ ...x, name: e.target.value }))} className={inputCls} />
               </label>
               <label className="flex min-w-0 flex-col gap-1.5">
-                <span className={label}>From address</span>
+                <FieldName>From address</FieldName>
                 <span className="flex h-11 min-w-0 items-center rounded-md bg-card shadow-input">
                   <input value={local} maxLength={64} onChange={(e) => setPicked((x) => ({ ...x, local: e.target.value.replace(/[^a-z0-9._+-]/gi, "").toLowerCase() }))} className="h-full w-0 min-w-[64px] flex-1 bg-transparent px-3.5 text-[14px] text-ink outline-none" />
                   <span className="shrink-0 pr-3 text-[13px] wrap-anywhere text-muted">@{domain || "domain"}</span>
@@ -291,18 +291,18 @@ export function SendPanel({
               </label>
             </div>
             <label className="flex flex-col gap-1.5">
-              <span className={label}>Reply-to</span>
+              <FieldName>Reply-to</FieldName>
               <input value={reply} type="email" placeholder={fromEmail} onChange={(e) => setPicked((x) => ({ ...x, reply: e.target.value.trim() }))} className={inputCls} />
             </label>
             <div className="flex flex-col gap-1.5">
-              <span className={label}>Subject</span>
+              <FieldName>Subject</FieldName>
               <span className="flex h-11 min-w-0 items-center gap-1 rounded-md bg-card pr-1 shadow-input">
                 <input ref={subjectRef} aria-label="Subject" value={subject} maxLength={200} onChange={(e) => onSubject(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[14px] text-ink outline-none" />
                 {vars(subjectRef, subject, onSubject, "subject")}
               </span>
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className={label}>Preview text</span>
+              <FieldName>Preview text</FieldName>
               <span className="flex h-11 min-w-0 items-center gap-1 rounded-md bg-card pr-1 shadow-input">
                 <input ref={previewRef} aria-label="Preview text" value={preheader} maxLength={200} onChange={(e) => onPreheader(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[14px] text-ink outline-none" />
                 <span className="shrink-0 text-[12px] text-faint tabular-nums">{preheader.length}/200</span>

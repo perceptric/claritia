@@ -5,13 +5,16 @@
 // (src/lib/sources/details.ts). This is the one place the page explains a tool; the cards stay a name and a line.
 
 import type { ToolDetail } from "@/lib/sources/details";
+import { FieldName } from "./fieldIcons";
 import { Sheet } from "./Sheet";
 import { ErrorNote } from "./ui";
 
 function Part({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="flex min-w-0 flex-col gap-2">
-      <h3 className="text-[13px] font-semibold text-ink">{title}</h3>
+      <h3>
+        <FieldName>{title}</FieldName>
+      </h3>
       {children}
     </section>
   );

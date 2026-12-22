@@ -261,7 +261,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .tcell .mdel { flex-direction: column; align-items: stretch; height: 100%; justify-content: center; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); padding: 12px; }
 .tcell .mdel div { display: flex; flex-wrap: wrap; gap: 6px; }
 .ownsite2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.ownsite2 .in { flex: 1 1 200px; min-width: 0; }
+.ownsite2 .sitebox { flex: 1 1 200px; }
 .askbox .tia { position: relative; display: inline-flex; flex: none; }
 .askbox .tia .mdot { position: absolute; top: -2px; right: -3px; }
 .askbox input { flex: 1; min-width: 0; height: 34px; border: 0; outline: none; background: transparent; font: inherit; font-size: 13.5px; color: var(--ink); }
@@ -505,6 +505,9 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .dlgbox .in { height: 36px; font-size: 13.5px; padding: 0 10px; }
 .dlgbox .in.big { width: 100%; height: 48px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
 .siteask { display: flex; flex-direction: column; gap: 12px; }
+.sitebox { position: relative; display: flex; align-items: center; min-width: 0; }
+.sitebox svg { position: absolute; left: 13px; color: var(--faint); pointer-events: none; }
+.sitebox .in, .dlgbox .sitebox .in.big { width: 100%; padding-left: 38px; }
 .siteform { display: flex; gap: 8px; }
 .siteform .pill { height: 36px; }
 .confirm { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
@@ -1079,6 +1082,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     for (const c of kids.flat()) if (c != null && c !== false) e.append(c);
     return e;
   };
+  /** A website box with a globe inside. */
+  const siteBox = (input) => { const b = h("span", { class: "sitebox" }, input); b.insertAdjacentHTML("beforeend", SVG(P.globe, 16)); return b; };
   const off = [];
   // Each way to show a brand's logo, best first (Studio.tsx's logosOf), and an <img> that moves to the next one when a
   // picture won't load, then gives up (hidden, or the brand's letter).
@@ -3182,7 +3187,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const site = h("input", { class: "in", id: "ownSite", placeholder: "yourwebsite.com", "aria-label": "Your website", autocomplete: "off", inputmode: "url" });
       const go = h("button", { class: "pill primary", type: "submit", text: "Learn", disabled: true });
       site.addEventListener("input", () => { go.disabled = !hostOf(site.value).includes("."); });
-      grids.append(h("h3", { class: "tsec", text: "Your brands" }), h("form", { class: "ownsite2", onsubmit: (e) => { e.preventDefault(); if (!hostOf(site.value).includes(".")) return; const u = site.value; close(); learnSite(u); } }, site, go));
+      grids.append(h("h3", { class: "tsec", text: "Your brands" }), h("form", { class: "ownsite2", onsubmit: (e) => { e.preventDefault(); if (!hostOf(site.value).includes(".")) return; const u = site.value; close(); learnSite(u); } }, siteBox(site), go));
       if (brands.length) {
         const g = h("div", { class: "tgrid" });
         for (const x of brands) {
@@ -4249,7 +4254,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     site.addEventListener("input", () => { draft.url = site.value; draft.err = ""; go.disabled = !hostOf(draft.url).includes("."); sketch(); });
     acts.append(go);
     if (draft.browser) acts.append(h("button", { class: "pill", type: "button", text: "Read it in a browser", onclick: () => void scanNow() }));
-    low.append(h("form", { class: "siteask", onsubmit: (e) => { e.preventDefault(); void readSiteNow(); } }, site, draft.err ? h("div", { class: "err", text: draft.err }) : null, acts));
+    low.append(h("form", { class: "siteask", onsubmit: (e) => { e.preventDefault(); void readSiteNow(); } }, siteBox(site), draft.err ? h("div", { class: "err", text: draft.err }) : null, acts));
     setTimeout(() => site.focus(), 0);
   }
   function realPage(el) {

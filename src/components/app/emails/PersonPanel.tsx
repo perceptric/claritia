@@ -7,6 +7,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { activityLine, shortDate, starsWord, type Activity } from "@/lib/emails/audienceWords";
+import { FieldName } from "../fieldIcons";
 import { CalendarIcon, FileText, Link, ListIcon, MailOpen, Pencil, Upload, UserMinus, UserPlus } from "../../Icons";
 import { BrandLogo } from "../BrandLogo";
 import { Sheet } from "../Sheet";
@@ -125,7 +126,9 @@ function PersonBody({ p }: { p: PersonCard }) {
         ))}
       </dl>
       <section aria-label="Lists and tags" className="flex flex-col gap-1.5">
-        <h3 className="text-[12px] font-medium text-muted">Lists and tags</h3>
+        <h3>
+          <FieldName>Lists and tags</FieldName>
+        </h3>
         {p.lists.length || p.tags.length ? (
           <div className="flex flex-wrap gap-1.5">
             {p.lists.map((l) => (
@@ -143,7 +146,9 @@ function PersonBody({ p }: { p: PersonCard }) {
         )}
       </section>
       <section aria-label="Activity" className="flex flex-col">
-        <h3 className="mb-0.5 text-[12px] font-medium text-muted">Activity</h3>
+        <h3 className="mb-0.5">
+          <FieldName>Activity</FieldName>
+        </h3>
         {p.activity.length ? (
           <ol className="flex flex-col">
             {p.activity.map((a, i) => (

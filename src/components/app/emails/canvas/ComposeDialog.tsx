@@ -4,6 +4,7 @@
 // brand (compose_email in src/lib/design/email/chat.ts). Start blank skips Tia.
 
 import { useState } from "react";
+import { BoxIcon } from "../../fieldIcons";
 import { AiAvatar } from "../../Ai";
 import { Button, ErrorNote } from "../../ui";
 import { Wizard } from "../../Wizard";
@@ -38,20 +39,22 @@ export function ComposeDialog({ busy, error, onWrite, onBlank, onClose }: { busy
           if (about.trim() && !busy) onWrite(about.trim());
         }}
       >
-        <textarea
-          autoFocus
-          value={about}
-          disabled={busy}
-          onChange={(e) => setAbout(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && about.trim() && !busy) onWrite(about.trim());
-          }}
-          placeholder="Who's it for, and where should the button go?"
-          rows={5}
-          maxLength={2000}
-          aria-label="What the email is about"
-          className="w-full resize-none rounded-lg bg-card px-3.5 py-3 text-[14px] leading-relaxed shadow-input outline-none placeholder:text-faint focus:shadow-input-hover disabled:opacity-60"
-        />
+        <BoxIcon label="Email" tall>
+          <textarea
+            autoFocus
+            value={about}
+            disabled={busy}
+            onChange={(e) => setAbout(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && about.trim() && !busy) onWrite(about.trim());
+            }}
+            placeholder="Who's it for, and where should the button go?"
+            rows={5}
+            maxLength={2000}
+            aria-label="What the email is about"
+            className="w-full resize-none rounded-lg bg-card pr-3.5 pl-10 py-3 text-[14px] leading-relaxed shadow-input outline-none placeholder:text-faint focus:shadow-input-hover disabled:opacity-60"
+          />
+        </BoxIcon>
         <ErrorNote message={error ?? ""} className="mt-3" />
       </form>
     </Wizard>

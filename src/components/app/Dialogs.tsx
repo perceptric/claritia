@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { BoxIcon } from "./fieldIcons";
 import { Button } from "./ui";
 import { BrowserPicture, EventsPicture, MailPicture, NamePicture, PeoplePicture } from "./WizardPictures";
 import { Wizard } from "./Wizard";
@@ -47,6 +48,9 @@ const FORM = "ask-form";
 // Splits a pasted list. Matches the ", " in "ana@x.com, ben@x.com" and a new line.
 // https://regex101.com/?regex=%5B%5Cs%2C%3B%5D%2B&testString=ana%40x.com%2C%20ben%40x.com
 const BETWEEN = /[\s,;]+/;
+
+/** The field an ask is for, where its title alone doesn't say: "Invite a teammate" wants an email address. */
+const ASKS: Partial<Record<AskPicture, string>> = { team: "Email", people: "People", link: "Link", address: "Address", email: "Email", page: "Page", form: "Form" };
 
 function Picture({ kind, text }: { kind: AskPicture; text: string }) {
   const look = useBrandLook();
@@ -98,7 +102,7 @@ export function DialogHost() {
     else if (r.kind === "tell") r.resolve();
     else r.resolve(answer || null);
   };
-  const box = "w-full rounded-md bg-card px-3.5 text-[14px] text-ink shadow-input outline-none placeholder:text-faint focus:shadow-input-hover";
+  const box = "w-full rounded-md bg-card pr-3.5 pl-10 text-[14px] text-ink shadow-input outline-none placeholder:text-faint focus:shadow-input-hover";
   return (
     <Wizard
       key={req.n}
@@ -134,7 +138,9 @@ export function DialogHost() {
             if (text.trim()) finish(true);
           }}
         >
-          {r.kind === "lines" ? <textarea autoFocus aria-label={r.title} value={text} onChange={(e) => setText(e.target.value)} placeholder={r.placeholder} rows={5} className={`${box} resize-y py-3 leading-relaxed`} /> : <input autoFocus aria-label={r.title} value={text} onChange={(e) => setText(e.target.value)} placeholder={r.placeholder} maxLength={120} className={`${box} h-12`} />}
+          <BoxIcon label={ASKS[r.picture] ?? r.title} tall={r.kind === "lines"}>
+            {r.kind === "lines" ? <textarea autoFocus aria-label={r.title} value={text} onChange={(e) => setText(e.target.value)} placeholder={r.placeholder} rows={5} className={`${box} resize-y py-3 leading-relaxed`} /> : <input autoFocus aria-label={r.title} value={text} onChange={(e) => setText(e.target.value)} placeholder={r.placeholder} maxLength={120} className={`${box} h-12`} />}
+          </BoxIcon>
         </form>
       ) : null}
     </Wizard>

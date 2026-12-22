@@ -5,6 +5,7 @@
 // (../emails/domains/Domains.tsx).
 
 import { useState } from "react";
+import { FieldName } from "../fieldIcons";
 import { Plus, Trash } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
@@ -226,7 +227,7 @@ function LinkTracking({ sb, ws, owner, saved, onSaved }: Pick<ViewProps, "sb" | 
               <Input value={medium} onChange={(e) => setMedium(e.target.value)} placeholder="email" maxLength={80} disabled={!owner} />
             </Field>
             <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
-              <span className="text-[12.5px] font-medium text-body">Which links</span>
+              <FieldName>Which links</FieldName>
               <div className="flex flex-wrap">{owner ? <Segmented value={scope} options={UTM_SCOPES} onChange={setScope} label="Which links" /> : <span className="text-[13px]">{UTM_SCOPES.find((o) => o.value === scope)?.label}</span>}</div>
             </div>
           </div>

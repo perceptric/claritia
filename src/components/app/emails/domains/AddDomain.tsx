@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { domainNote, domainTags, missing, missingLine, recordsText, type DomainView } from "@/lib/email/domainWords";
 import { typedHost } from "@/lib/pages/siteWords";
+import { BoxIcon } from "../../fieldIcons";
 import { useSiteHint } from "../../BrandLook";
 import { ArrowRight, Copy, ExternalLink } from "../../../Icons";
 import { copyText } from "../../CopyButton";
@@ -93,17 +94,19 @@ function Which({ sb, session, ws, navigate }: Props) {
           if (host && !busy) void add();
         }}
       >
-        <input
-          autoFocus
-          value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder={hint("mail.yourcompany.com")}
-          aria-label="Domain"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          className="h-12 w-full min-w-0 rounded-lg bg-card px-3.5 text-[14px] text-ink shadow-input outline-none placeholder:text-faint focus:shadow-input-hover"
-        />
+        <BoxIcon label="Domain">
+          <input
+            autoFocus
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            placeholder={hint("mail.yourcompany.com")}
+            aria-label="Domain"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            className="h-12 w-full min-w-0 rounded-lg bg-card pr-3.5 pl-10 text-[14px] text-ink shadow-input outline-none placeholder:text-faint focus:shadow-input-hover"
+          />
+        </BoxIcon>
         {registrar ? <RegistrarRow registrar={registrar} /> : null}
         <ErrorNote message={error} />
       </form>

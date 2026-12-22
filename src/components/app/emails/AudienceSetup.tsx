@@ -10,6 +10,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
 import { checkRule, KINDS, newCond, NO_VALUE, OPS, STATUSES, type Cond, type CondKind, type Group, type Rule } from "@/lib/emails/segmentSql";
 import { EXPORT_NOW_MAX, exportCsv, type ExportField, type ExportRow } from "@/lib/emails/exportCsv";
+import { FieldName } from "../fieldIcons";
 import { Pencil, Plus, Trash, X } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
@@ -197,16 +198,16 @@ function NewField({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => void
     >
       <div className="flex flex-col gap-4">
         <label className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Name</span>
+          <FieldName>Name</FieldName>
           <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Plan" maxLength={60} autoFocus />
         </label>
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-[12px] font-medium text-muted">Type</span>
+          <FieldName>Type</FieldName>
           <Select<string> value={type} options={TYPES} onChange={setType} ariaLabel="Type" className={SELECT} />
         </div>
         {type === "select" ? (
           <label className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-muted">Choices</span>
+            <FieldName>Choices</FieldName>
             <Input value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Free, Pro, Team" />
           </label>
         ) : null}

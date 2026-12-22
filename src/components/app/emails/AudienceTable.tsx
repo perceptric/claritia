@@ -8,6 +8,7 @@
 
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
+import { FieldName } from "../fieldIcons";
 import { Columns, Search, Settings } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { Wizard } from "../Wizard";
@@ -372,7 +373,7 @@ export function PersonSheet({
     extra: React.InputHTMLAttributes<HTMLInputElement> = {},
   ) => (
     <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-[12px] font-medium text-muted">{label}</span>
+      <FieldName>{label}</FieldName>
       <Input value={f[k]} onChange={set(k)} {...extra} />
     </label>
   );
@@ -406,7 +407,7 @@ export function PersonSheet({
         </div>
         {person ? (
           <div className="flex flex-col gap-1.5">
-            <span className="text-[12px] font-medium text-muted">Email</span>
+            <FieldName>Email</FieldName>
             <span className="text-[13.5px] wrap-anywhere text-ink">
               {person.email}
             </span>

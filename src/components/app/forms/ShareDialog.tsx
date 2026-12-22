@@ -14,6 +14,7 @@ import type { Form } from "@/lib/forms/schema";
 import { blankDoc } from "@/lib/pages/blocks";
 import { embedSteps, formEmbedCode, overPage, PLATS, type FormEmbed, type FormMode, type Opens, type Plat } from "@/lib/share/embed";
 import { viaLink } from "@/lib/share/channels";
+import { FieldName } from "../fieldIcons";
 import { QrCode } from "../QrCode";
 import { savePage } from "../pages/data";
 import { Select } from "../Select";
@@ -231,11 +232,11 @@ function LinkTab(props: Props) {
     <>
       <div className="flex min-w-0 flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
-          <span className={LABEL}>Link preview</span>
+          <FieldName>Link preview</FieldName>
           <PreviewCard session={session} ws={ws} form={form} row={row} apply={apply} host={host.toLowerCase()} />
         </div>
         <div className="flex min-w-0 flex-[0_1_220px] flex-col gap-2">
-          <span className={LABEL}>QR code</span>
+          <FieldName>QR code</FieldName>
           <div className="flex justify-center rounded-xl bg-paper p-4 shadow-chip">
             <div className="max-w-full min-w-0">
               <QrCode url={viaLink(`${origin()}/f/${row.id}`, "qr")} name={row.name} center />
@@ -271,7 +272,7 @@ function CodeTab({ row, form, over, places, slot }: Props & { over: boolean; slo
   const preview = (
     <div data-share-preview={phone ? "phone" : "desktop"} className={`flex min-w-0 flex-col gap-2 rounded-xl p-3 ${slot ? "w-full" : "flex-[1_1_260px] bg-paper shadow-chip"}`}>
       <div className="flex items-center gap-1">
-        <span className={`${LABEL} flex-1`}>Preview</span>
+        <FieldName className="flex-1">Preview</FieldName>
         <IconButton label="On a computer" aria-pressed={!phone} className={phone ? "" : "bg-hover text-ink"} onClick={() => setPhone(false)}>
           <Ic n="monitor" />
         </IconButton>
@@ -294,7 +295,7 @@ function CodeTab({ row, form, over, places, slot }: Props & { over: boolean; slo
       <div className="flex min-w-0 flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className={LABEL}>Paste where the form goes</span>
+            <FieldName>Paste where the form goes</FieldName>
             <span className="flex-1" />
             <BuilderPick value={plat} onChange={setPlat} />
           </div>
@@ -380,7 +381,7 @@ function LiveOn({ places }: { places: Places | null }) {
   if (!pages.length) return null;
   return (
     <div data-live-on="" className="flex min-w-0 flex-wrap items-center gap-2">
-      <span className={LABEL}>Live on</span>
+      <FieldName>Live on</FieldName>
       {pages.map((p) => (
         <span key={p.page} className="inline-flex min-w-0 items-center gap-2">
           <span title={p.url} className="inline-flex max-w-[260px] min-w-0 items-center gap-1 rounded-sm bg-paper-deep px-1.5 py-0.5 text-[12px] text-body">

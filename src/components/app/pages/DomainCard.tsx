@@ -7,6 +7,7 @@
 // record is found, the three steps, Check now and Remove. Nothing here is set up for the team: they add the record.
 
 import { useEffect, useState } from "react";
+import { FieldName } from "../fieldIcons";
 import { useSiteHint } from "../BrandLook";
 import { Check, ExternalLink, Mail } from "../../Icons";
 import { askConfirm } from "../Dialogs";
@@ -66,7 +67,7 @@ function AddRecord({ hostname, target, registrar, found, onDeveloper }: { hostna
   const dnsName = registrar?.dnsKey ? HOST_NAME[registrar.dnsKey] : "";
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <span className="text-[13px] font-medium break-words text-ink">{dnsName ? `Add this record in ${dnsName}` : `Add this record where you manage ${apexOf(hostname)}`}</span>
+      <FieldName>{dnsName ? `Add this record in ${dnsName}` : `Add this record where you manage ${apexOf(hostname)}`}</FieldName>
       <DnsRecord hostname={hostname} target={target} found={found} />
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {registrar?.dnsUrl && dnsName ? (
