@@ -1,6 +1,6 @@
 "use client";
 
-// The side rail (docs/app-structure.md Part 1, docs/email-canvas-plan.md Part A): Create, Search, then Forms and each
+// The side rail (docs/app-structure.md Part 1, docs/email-canvas-plan.md Part A): Create, Chat, then Forms and each
 // page of Social and Emails from src/lib/nav.ts, each under a row that stays shut until clicked (folded to icons too, the
 // row is one icon), and Settings at the very bottom above
 // the account row. Folded to icons, a thin line stands in for each label. Items can show a count. The
@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   activeItem,
   hueOf,
+  inChats,
   MAIN_LABEL,
   NAV,
   SECTION_LABEL,
@@ -41,12 +42,10 @@ import {
   Inbox,
   Moon,
   Plus,
-  Search,
   Send,
   Settings,
   Sun,
   Users,
-  Pencil,
   Wand,
 } from "../Icons";
 import { Logo } from "../Logo";
@@ -213,13 +212,6 @@ export type SidebarProps = {
   theme: "light" | "dark";
   onTheme: () => void;
   onSignOut: () => void;
-  onSearch: () => void;
-  /** A fresh chat with Tia, on the Chat page. */
-  onNewChat?: () => void;
-  /** Recents: the newest chats, under the main items on the open sidebar (ChatRecents.tsx). */
-  recents?: React.ReactNode;
-  /** True while the Chat page shows a saved chat: its row in Recents is lit, not Chat. */
-  chatOpen?: boolean;
   /** Load a section's code ahead, when its item is hovered. */
   onPreload?: (r: Route) => void;
   create: CreateItem[];
@@ -270,31 +262,16 @@ export function Sidebar(p: SidebarProps) {
           ) : null}
         </div>
         <CreateButton items={p.create} rail={rail} />
-        {/* Utilities, like the top of Claude's sidebar: plain rows, no tiles (docs/tia-skills-plan.md 5.1). */}
+        {/* Chat, at the top like Claude's sidebar. New chat, Search, Skills and the chats live in Chat's own sidebar
+            beside the page (ChatsBar.tsx), so Chat stays lit on Skills too. */}
         <div className="hidden flex-col gap-0.5 md:flex">
-          {p.onNewChat ? (
-            <Utility
-              icon={<Pencil size={15} />}
-              label="New chat"
-              keys="⌘⇧O"
-              onClick={p.onNewChat}
-              rail={rail}
-            />
-          ) : null}
-          <Utility
-            icon={<Search size={15} />}
-            label="Search"
-            keys="⌘K"
-            onClick={p.onSearch}
-            rail={rail}
-          />
-          {NAV.filter((n) => n.group === "top").map((n) => (
+          {NAV.filter((n) => n.group === "top" && n.route === "chat").map((n) => (
             <Utility
               key={n.key}
               icon={UTILITY_ICONS[n.key] ?? NAV_ICONS[n.key]}
               label={n.label}
               href={`/${n.route}`}
-              on={active?.key === n.key && !(n.key === "chat" && p.chatOpen)}
+              on={inChats(p.route as Route)}
               onClick={() => p.navigate(n.route as Route, n.page)}
               onPreload={
                 p.onPreload ? () => p.onPreload?.(n.route as Route) : undefined
@@ -397,7 +374,6 @@ export function Sidebar(p: SidebarProps) {
               </span>
             );
           })}
-          {wide ? p.recents : null}
         </nav>
         {wide ? p.start : null}
         <div className="hidden flex-col gap-0.5 md:flex">

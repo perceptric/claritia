@@ -1,8 +1,8 @@
 "use client";
 
 // Chat (docs/conversion-layout-plan.md Part 2, docs/tia-everywhere.md): the first item of the sidebar, laid out like
-// Claude's. The page is the open chat alone; past chats sit under Recents in the sidebar and in Search (⌘K), and the
-// open one is renamed or deleted from this header (ChatRecents.tsx). It's the same chat as the panel the box opens
+// Claude's. The page is the open chat, beside Chat's own sidebar of New chat, Search, Skills and every chat (ChatsBar.tsx,
+// docs/tia-everywhere.md); the open one is renamed or deleted from this header too (ChatRecents.tsx). It's the same chat as the panel the box opens
 // (useTiaChat's shared chat in AgentBar.tsx), so a question asked anywhere carries on here, and /chat/<id> opens one.
 // Tia reads the account and does work with the MCP server's tools, with a Confirm card before anything sends,
 // schedules or goes live.
@@ -30,7 +30,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
     page: { route: "chat", id: "", title: "Chat" },
   });
   const input = useRef<HTMLTextAreaElement>(null);
-  // The same list as Recents in the sidebar and Search: renaming here renames there.
+  // The same list as the chats sidebar and Search: renaming here renames there.
   const { chats, rename, remove } = useChatList(session, ws.id);
   const empty = !t.messages.length;
   const open = t.open;
@@ -41,7 +41,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
       })
     : null;
 
-  // /chat/<id> opens that chat (a row in Recents or Search, or Open in Chat from a page's panel).
+  // /chat/<id> opens that chat (a row in the chats sidebar or Search, or Open in Chat from a page's panel).
   useEffect(() => {
     if (id) void open(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,7 +81,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
               </IconButton>
             </>
           ) : null}
-          {/* Phones have no sidebar utilities: New chat stays here for them. */}
+          {/* Phones have no chats sidebar: New chat stays here for them. */}
           <span className="md:hidden">
             <IconButton label="New chat" onClick={fresh} disabled={!!t.busy}>
               <Plus size={15} />

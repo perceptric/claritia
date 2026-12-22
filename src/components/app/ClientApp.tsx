@@ -14,6 +14,7 @@ import {
   socialPage,
   pagesPage,
   resolveRoute,
+  inChats,
   START,
   START_PATH,
 } from "@/lib/nav";
@@ -33,6 +34,7 @@ import {
   Loading,
   mayLeave,
   must,
+  PageAside,
   type Role,
   type Route,
   type ViewProps,
@@ -53,9 +55,9 @@ import {
   AgentBar,
   ASK_TIA_EVENT,
   startChat,
-  useOpenChatId,
 } from "./AgentBar";
-import { Recents, useChatList } from "./ChatRecents";
+import { useChatList } from "./ChatRecents";
+import { ChatsBar } from "./ChatsBar";
 import { readSetup, Welcome } from "./Welcome";
 import { setupStep, type SetupStep } from "@/lib/setup";
 import { isMissingFn } from "@/lib/forms/newer";
@@ -334,7 +336,6 @@ export function ClientApp({
   const dots = appCounts?.dots ?? NO_DOTS;
   // Chats with Tia: Recents in the sidebar and every one in Search (ChatRecents.tsx).
   const chatList = useChatList(session ?? null, ws?.id ?? null);
-  const openChat = useOpenChatId(ws?.id ?? "");
 
   // Pages with unsaved changes get to ask first.
   const navigate = useCallback((to: Route, toId = "", query = "") => {
@@ -381,6 +382,21 @@ export function ClientApp({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [newChat]);
+  // Chat's own sidebar of chats, beside the Chat and Skills pages (ChatsBar.tsx).
+  const wsId = ws?.id ?? "";
+  const chatsBar = useMemo(
+    () =>
+      session && wsId && inChats(route) ? (
+        <ChatsBar
+          session={session}
+          ws={wsId}
+          route={route}
+          navigate={navigate}
+          onNewChat={newChat}
+        />
+      ) : null,
+    [session, wsId, route, navigate, newChat],
+  );
 
   const pickWorkspace = useCallback((id: string) => {
     mayLeave().then((ok) => {
@@ -533,16 +549,6 @@ export function ClientApp({
         theme={theme}
         onTheme={flip}
         onSignOut={() => void sb.auth.signOut()}
-        onSearch={() => setSearching(true)}
-        onNewChat={newChat}
-        chatOpen={route === "chat" && !!openChat}
-        recents={
-          <Recents
-            chats={chatList.chats}
-            current={route === "chat" ? openChat : ""}
-            onOpen={(id) => navigate("chat", id)}
-          />
-        }
         onPreload={preloadView}
         create={create}
       />
@@ -558,7 +564,13 @@ export function ClientApp({
         {/* A crash in one section shows the error box in its place; moving to another section starts it over. */}
         <ErrorBoundary key={route}>
           <PageLookProvider look={look}>
-            <OpenView route={route} {...props} />
+            {chatsBar ? (
+              <PageAside aside={chatsBar}>
+                <OpenView route={route} {...props} />
+              </PageAside>
+            ) : (
+              <OpenView route={route} {...props} />
+            )}
           </PageLookProvider>
         </ErrorBoundary>
         <AgentBar

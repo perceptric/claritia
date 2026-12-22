@@ -471,6 +471,12 @@ export function Inset({ children }: { children: React.ReactNode }) {
   return <InsetCtx.Provider value>{children}</InsetCtx.Provider>;
 }
 
+/** A column beside every page's body, under its header: Chat's and Skills' own sidebar of chats (ChatsBar.tsx). */
+const AsideCtx = createContext<React.ReactNode>(null);
+export function PageAside({ aside, children }: { aside: React.ReactNode; children: React.ReactNode }) {
+  return <AsideCtx.Provider value={aside}>{children}</AsideCtx.Provider>;
+}
+
 /**
  * Every screen's frame (docs/unify-plan.md 2.1): the title (or a back crumb and the record's name), one row of
  * actions on the right, the section's tabs under it, then the body. Inside a `Section`, pages show its title and tabs;
@@ -506,6 +512,7 @@ export function Page({
 }) {
   const section = useContext(SectionCtx);
   const inset = useContext(InsetCtx);
+  const aside = useContext(AsideCtx);
   const look = usePageLook();
   const path = trail ?? (back ? [back] : []);
   const tabs = section && !path.length ? section : null;
@@ -597,12 +604,24 @@ export function Page({
         ) : null}
       </header>
       {tabs?.banner ?? null}
-      <div
-        data-page-body
-        className={`anim-fade min-h-0 flex-1 overflow-auto ${flush ? "" : "p-4 md:p-6"}`}
-      >
-        {children}
-      </div>
+      {aside ? (
+        <div className="flex min-h-0 flex-1">
+          {aside}
+          <div
+            data-page-body
+            className={`anim-fade min-h-0 min-w-0 flex-1 overflow-auto ${flush ? "" : "p-4 md:p-6"}`}
+          >
+            {children}
+          </div>
+        </div>
+      ) : (
+        <div
+          data-page-body
+          className={`anim-fade min-h-0 flex-1 overflow-auto ${flush ? "" : "p-4 md:p-6"}`}
+        >
+          {children}
+        </div>
+      )}
     </div>
   );
 }
