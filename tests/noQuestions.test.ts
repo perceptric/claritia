@@ -51,3 +51,10 @@ test("the check sees each way a question is written", () => {
   assert.deepEqual(questions("<h2>\n  Where to?\n</h2>"), ["Where to?"]);
   assert.deepEqual(questions('// "Which domain?"\nfetch(`/api/blog?id=1`)'), []);
 });
+
+// Claritia's own emails to its customers follow the same rule.
+test("no getting-started email asks a question in its subject or titles", () => {
+  const src = readFileSync("src/lib/tips/mail.ts", "utf8");
+  const found = src.split("\n").filter((l) => /^\s*(subject|title|preheader|kicker|sub):.*\?["`]/.test(l));
+  assert.deepEqual(found, [], "name it or say what to do");
+});

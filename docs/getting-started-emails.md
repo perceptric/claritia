@@ -15,7 +15,7 @@ asks for one thing and is skipped once that thing is done. When: `src/lib/tips/p
 | 6 | Follow up with every lead on its own (a three-step workflow, the drafts ready to turn on) | A form, but no live workflow of the team's own and no campaign sent |
 | 8 | Invite your team (what's free and what each plan adds) | The only member, with no open invite |
 | any | You're close to this month's free responses (Free, Starter, Pro) | On Free with 200 of the 250 monthly responses used, once a month |
-| 14 | Want us to set it up with you? | On Free and not seen for 7 days |
+| 14 | Set it up with us | On Free and not seen for 7 days |
 | 21+ | Here's what came in (new responses, meetings booked, coming up) | Not seen for 14 days and something came in since, at most every 90 days |
 
 Rules: one a day at most, 9:00 to 18:00 in the workspace's time zone (the workspace's sending time zone, else the
