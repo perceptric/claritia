@@ -5,6 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkForm, type Form } from "../src/lib/forms/schema.ts";
+import { questionHtml } from "../src/lib/studio/builder.ts";
 import { cleanPage, cleanPageCss, pageForm } from "../src/lib/studio/page.ts";
 
 const HTML = `<div class="page" id="page"><img data-cl-logo alt="Logo" class="logo" src="https://evil.example/x.png" onerror="alert(1)">
@@ -83,4 +84,15 @@ test("css: closing tags, script urls and outside imports are refused; https font
   assert.ok(!css.includes("expression("));
   assert.ok(!css.includes("evil.example"));
   assert.ok(css.includes("fonts.googleapis.com/css2?family=Inter:wght@400;700"));
+});
+
+test("a slider's step is never taken for a page of the form, on pages saved with the old name too", () => {
+  const block = (step: string) => `<form><section data-cl-step id="s1"><div data-cl-field="range" data-cl-name="price" data-cl-label="Price" data-cl-min="0" data-cl-max="1000" ${step} id="price"></div><button type="submit">Send</button></section></form>`;
+  for (const step of [`data-cl-step="50"`, `data-cl-every="50"`, `data-cl-step="100" data-cl-every="50"`, `data-cl-every="50" data-cl-step="100"`]) {
+    const { html, questions } = cleanPage(block(step));
+    assert.equal((html.match(/data-cl-step/g) ?? []).length, 1, step);
+    assert.equal((html.match(/data-cl-every="50"/g) ?? []).length, 1, step);
+    assert.equal(questions[0]!.block!.step, 50, step);
+  }
+  assert.doesNotMatch(questionHtml("range", "price"), /data-cl-step/);
 });

@@ -902,6 +902,8 @@ export class ClaritiaForm extends Base {
       const st = el("style", { text: `${style.textContent}\n${ACCESS_CSS}${BADGE_CSS}.cl-langs{display:flex;justify-content:flex-end;gap:4px;padding:8px 12px}.cl-langs button{font:inherit;font-size:12px;border:1px solid rgba(127,127,127,.45);background:rgba(255,255,255,.9);color:#222;border-radius:999px;padding:5px 11px;cursor:pointer}.cl-langs button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}.cl .ps,.cl .tm{gap:8px}\n:host{display:block}.cl-root{min-height:inherit;display:flex;flex-direction:column}.cl-root>*{flex:1 0 auto}[hidden]{display:none!important}.cl-alert{color:#b23a26}\n${css.replace(/(^|[\s,{}])(?::root|html|body)(?=[\s,{:.[])/g, "$1:host")}` });
       const wrap = el("div", { class: "cl-root" });
       wrap.innerHTML = html;
+      // Pages saved before data-cl-every: a slider's step isn't a page of the form.
+      wrap.querySelectorAll("[data-cl-field][data-cl-step]").forEach((x) => x.removeAttribute("data-cl-step"));
       if (one) xOf()?.page?.split(wrap);
       if (this.pgLang) {
         wrap.setAttribute("lang", this.pgLang);

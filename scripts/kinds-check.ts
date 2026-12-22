@@ -3,6 +3,7 @@
 // that has to be answered has to have one, and Results has to say it in words.
 //   node scripts/kinds-check.ts          three templates of each kind
 // Then once more with only what has to be answered, so nothing optional left blank stops a send.
+//   ONLY=saas.feature-vote STEPS=1 node …      one template, with what each page says
 //   EACH=99 SHARD=1/4 node scripts/kinds-check.ts   a quarter of all of them
 import { createServer } from "node:http";
 import { chromium, type Page } from "playwright-core";
@@ -19,7 +20,8 @@ import { buildExtras, buildForms } from "./build-forms.mts";
 
 const EACH = Number(process.env.EACH ?? 3);
 const [part, parts] = (process.env.SHARD ?? "1/1").split("/").map(Number) as [number, number];
-const jobs = TEMPLATE_KINDS.flatMap((k) => TEMPLATES.filter((t) => kindOf(t) === k.id).slice(0, EACH))
+const only = process.env.ONLY?.split(",");
+const jobs = TEMPLATE_KINDS.flatMap((k) => TEMPLATES.filter((t) => kindOf(t) === k.id && (!only || only.includes(t.id))).slice(0, EACH))
   .flatMap((t) => (["one", "multi"] as const).flatMap((way) => [true, false].map((full) => ({ t, way, full }))))
   .filter((_, i) => i % parts === part - 1)
   .map((x) => ({ ...x, draft: templateDraft(withPages(x.t, x.way), styleCssById(templateTheme(x.t))) }));
@@ -103,8 +105,11 @@ async function send(page: Page, i: number): Promise<string[]> {
   await f.locator(".page .btn").first().waitFor({ state: "attached" });
   const thanks = f.locator("[data-cl-thanks]:not([hidden])");
   for (let step = 0; step < 14 && !sent.has(i); step++) {
-    // Twice, as an answer can show another question.
-    for (let pass = 0; pass < 3; pass++) await page.evaluate(fill, full), await page.waitForTimeout(30);
+    // Three times, as an answer can show another question.
+    for (let pass = 0; pass < 3; pass++) {
+      await page.evaluate(fill, full);
+      await page.waitForTimeout(30);
+    }
     for (const c of await f.locator("canvas:visible").all()) {
       if (await c.getAttribute("data-done")) continue;
       await c.scrollIntoViewIfNeeded();
@@ -124,6 +129,7 @@ async function send(page: Page, i: number): Promise<string[]> {
     // The button that goes on: Start, Next or send.
     await f.locator("[data-cl-next]:visible, [type=submit]:visible, [data-cl-start]:visible").first().click();
     await page.waitForTimeout(120);
+    if (process.env.STEPS) console.log(`  ${t.id} step ${step}: ${await f.evaluate((e) => (e.shadowRoot!.querySelector(".page") as HTMLElement).innerText.replace(/\s+/g, " ").slice(0, 260))}`);
   }
   page.off("pageerror", hear);
   bad.push(...errors);
@@ -179,6 +185,12 @@ if (part === 1) {
   await f.locator(".xq input").first().press("Tab");
   await next();
   say(await f.getByText("The points add up to 100 (now 90).").isVisible(), "points that don't add up are said before Next goes on");
+  // A form saved when a slider's step was named like a page: the slider shows, and Next goes page by page.
+  const old = JSON.parse(JSON.stringify(templateDraft(withPages(TEMPLATES.find((t) => t.id === "real_estate.buyer-inquiry")!, "multi"), ""))) as (typeof jobs)[0]["draft"];
+  old.page!.html = old.page!.html.replaceAll("data-cl-every=", "data-cl-step=");
+  await page.goto(`${base}/${formId(jobs.push({ t: TEMPLATES[0]!, way: "multi", full: true, draft: old }) - 1)}`);
+  await f.locator("[data-cl-next]:visible").waitFor();
+  say(/data-cl-field="range"[^>]*data-cl-step=/.test(old.page!.html) && (await f.getByText("Price range ($ thousands)").isVisible()), "a form saved before shows its slider");
   await page.close();
 }
 await browser.close();

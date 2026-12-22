@@ -195,7 +195,7 @@ function readBlock(attrs: Record<string, string>): Block | null {
   }
   if (type === "amount") b.amounts = list("data-cl-amounts").map(Number).filter((n) => Number.isFinite(n) && n > 0).slice(0, 8);
   if (type === "range") {
-    const lo = num("data-cl-min"), hi = num("data-cl-max"), st = num("data-cl-step");
+    const lo = num("data-cl-min"), hi = num("data-cl-max"), st = num("data-cl-every") ?? num("data-cl-step");
     b.lo = lo ?? 0;
     b.hi = hi !== null && hi > b.lo ? hi : b.lo + 100;
     if (st !== null && st > 0) b.step = st;
@@ -506,6 +506,8 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
         if (/^[A-Za-z][\w-]{0,60}$/.test(v)) kept.push(`${k}="${v}"`);
       } else kept.push(v ? `${k}="${esc(v.slice(0, 300))}"` : k);
     }
+    // A slider's step was once data-cl-step, the name a page of the form has, so the form took the slider for a page.
+    if ("data-cl-field" in attrs && "data-cl-step" in attrs) kept.splice(0, kept.length, ...kept.filter((x) => !("data-cl-every" in attrs && /^data-cl-step(=|$)/.test(x))).map((x) => x.replace(/^data-cl-step(?==|$)/, "data-cl-every")));
     if (name === "img" && !("data-cl-logo" in attrs)) continue;
     if (name === "button" && !("type" in attrs)) kept.push('type="button"');
     // The right keyboard and the browser's autofill for contact answers (docs/studio-v2-plan.md 6.4).

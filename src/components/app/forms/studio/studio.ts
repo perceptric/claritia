@@ -1128,6 +1128,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         if (n.startsWith("on") || n === "action" || n === "formaction" || n === "srcdoc" || (["href", "src", "xlink:href", "poster"].includes(n) && (/^(javascript|vbscript):/.test(v) || (v.startsWith("data:") && !v.startsWith("data:image/"))))) el.removeAttribute(a.name);
       }
       if (el.tagName === "FORM") el.setAttribute("novalidate", "");
+      // A slider's step was once data-cl-step, the name a page of the form has.
+      if (el.hasAttribute("data-cl-field") && el.hasAttribute("data-cl-step")) { el.setAttribute("data-cl-every", el.getAttribute("data-cl-every") || el.getAttribute("data-cl-step")); el.removeAttribute("data-cl-step"); }
     });
     return doc.body;
   }
@@ -2849,7 +2851,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (type === "list" && !bl.hasAttribute("data-cl-by")) { bulkSec(p, bl, "data-cl-options", "Options"); const M2 = sec("Picks"); M2.append(swRow("Allow several", bl.hasAttribute("data-cl-multi"), (on) => (on ? bl.setAttribute("data-cl-multi", "") : bl.removeAttribute("data-cl-multi")))); p.append(M2); }
     if (type === "list" && bl.hasAttribute("data-cl-by")) mapSec(p, bl);
     if (type === "sum") { listSec(p, bl, "data-cl-options", "Options"); const M2 = sec("Points"); M2.append(textRow("Total", bl.getAttribute("data-cl-total"), (v) => (/^\d+$/.test(v) && Number(v) > 0 ? bl.setAttribute("data-cl-total", v) : null), "100")); p.append(M2); }
-    if (type === "range") { const M2 = sec("Range"); for (const [a, t, ph] of [["data-cl-min", "Min value", "0"], ["data-cl-max", "Max value", "100"], ["data-cl-step", "Step", "1"]]) M2.append(textRow(t, bl.getAttribute(a), (v) => (/^-?\d+(\.\d+)?$/.test(v) ? bl.setAttribute(a, v) : null), ph)); p.append(M2); }
+    if (type === "range") { const M2 = sec("Range"); for (const [a, t, ph] of [["data-cl-min", "Min value", "0"], ["data-cl-max", "Max value", "100"], ["data-cl-every", "Step", "1"]]) M2.append(textRow(t, bl.getAttribute(a), (v) => (/^-?\d+(\.\d+)?$/.test(v) ? bl.setAttribute(a, v) : null), ph)); p.append(M2); }
     if (type === "table" || type === "slots") { listSec(p, bl, "data-cl-rows", "Rows"); listSec(p, bl, "data-cl-cols", "Columns"); }
     if (type === "products") { productsSec(p, bl); const M2 = sec("Price"); M2.append(curRow()); p.append(M2); }
     if (type === "amount") { const M2 = sec("Amounts"); M2.append(textRow("Amounts", String(bl.getAttribute("data-cl-amounts") || "").split("|").join(", "), (v) => { const xs = v.split(/[\s,|]+/).map(Number).filter((n) => n > 0); if (xs.length) bl.setAttribute("data-cl-amounts", xs.slice(0, 8).join("|")); }, "10, 25, 50"), curRow()); p.append(M2); }

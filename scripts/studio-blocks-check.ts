@@ -167,27 +167,37 @@ try {
   check((await f.locator("img[data-cl-logo]").count()) >= 1, "the logo spot is there (on the welcome screen too when there is one)");
 
   // A template in Poster: the form fills its box in its own white, with no stage, frame or shadow; black buttons with
-  // yellow words, and first and last name on one row.
+  // yellow words, and its details in a column beside the questions.
   await page.goto(`${origin}/${POSTER}`);
   await past();
   await f.locator("input").first().waitFor();
   const look = await f.evaluate((host) => {
     const r = (host as HTMLElement).shadowRoot!;
     const cs = (sel: string, pseudo?: string) => getComputedStyle(r.querySelector(sel)!, pseudo);
-    const names = [...r.querySelectorAll(".q.half")].slice(0, 2).map((n) => Math.round(n.getBoundingClientRect().top));
-    return { stage: cs(".page").backgroundColor, card: cs(".form-card").borderTopWidth, shadow: cs(".form-card").boxShadow, btn: cs(".btn").backgroundColor, btnInk: cs(".btn").color, field: cs(".field").borderTopWidth, font: cs(".page").fontFamily, names };
+    const rows = (sel: string) => [...r.querySelectorAll(sel)].slice(0, 2).map((n) => Math.round(n.getBoundingClientRect().top));
+    const [names, who, asks] = [rows(".who .q.half"), r.querySelector(".who")!.getBoundingClientRect(), r.querySelector(".beside .fields:not(.who), .beside form > :not(.who)")!.getBoundingClientRect()];
+    return { stage: cs(".page").backgroundColor, card: cs(".form-card").borderTopWidth, shadow: cs(".form-card").boxShadow, btn: cs(".btn").backgroundColor, btnInk: cs(".btn").color, field: cs(".field").borderTopWidth, font: cs(".page").fontFamily, names, beside: who.left >= asks.right };
   });
   check(look.stage === "rgb(255, 255, 255)", `Poster: the form's own white fills the box, no yellow stage (${look.stage})`);
   check(look.card === "0px" && look.shadow === "none", `Poster: no card frame or shadow inside the box (${look.card}, ${look.shadow})`);
   check(look.btn === "rgb(0, 0, 0)" && look.btnInk === "rgb(255, 225, 77)", `Poster: black buttons with yellow words (${look.btn}, ${look.btnInk})`);
   check(look.field === "3px" && look.font.includes("Archivo"), `Poster: 3px fields in Archivo (${look.field}, ${look.font})`);
-  check(look.names.length === 2 && look.names[0] === look.names[1], `half-width fields share a row (${look.names})`);
+  check(look.beside && look.names.length === 2 && look.names[0]! < look.names[1]!, `who's asking sits beside the questions, one field to a row (${look.names})`);
   // Grove: no drawing on a wide screen or a phone; plain white behind the form.
   await page.goto(`${origin}/${GROVE}`);
   await past();
   await f.locator("input").first().waitFor();
   const side = () => f.evaluate((host) => { const r = (host as HTMLElement).shadowRoot!; const b = getComputedStyle(r.querySelector(".form-card")!, "::before"); return { art: b.backgroundImage, content: b.content, stage: getComputedStyle(r.querySelector(".page")!).backgroundColor }; });
   const wide = await side();
+  // The form with its details under the questions pairs half-width fields.
+  await page.goto(`${origin}/${SKIPS}`);
+  await past();
+  await f.locator("input").first().waitFor();
+  const pair = await f.evaluate((host) => [...(host as HTMLElement).shadowRoot!.querySelectorAll(".q.half")].filter((x) => x.getClientRects().length && !x.closest(".who")).slice(0, 2).map((n) => Math.round(n.getBoundingClientRect().top)));
+  check(pair.length === 2 && pair[0] === pair[1], `half-width fields share a row (${pair})`);
+  await page.goto(`${origin}/${GROVE}`);
+  await past();
+  await f.locator("input").first().waitFor();
   check(wide.art === "none" && wide.stage === "rgb(255, 255, 255)", `Grove: no drawing and no page color behind the form (${JSON.stringify(wide)})`);
   await page.setViewportSize({ width: 390, height: 800 });
   await page.waitForTimeout(150);

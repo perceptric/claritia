@@ -180,7 +180,7 @@ Category B=&gt;Option 3|Option 4"`)}`;
     case "rich":
       return block("rich");
     case "range":
-      return block("range", ` data-cl-min="0" data-cl-max="10000" data-cl-step="100"`);
+      return block("range", ` data-cl-min="0" data-cl-max="10000" data-cl-every="100"`);
     case "amount":
       return block("amount", ` data-cl-amounts="10|25|50|100" data-cl-currency="USD"`);
     case "duration":

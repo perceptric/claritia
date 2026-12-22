@@ -194,7 +194,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
     case "sum":
       return block("sum", ` data-cl-options="${esc(listItems(opts))}" data-cl-total="${f.total ?? 100}"`);
     case "range":
-      return block("range", ` data-cl-min="${f.valid?.min ?? 0}" data-cl-max="${f.valid?.max ?? 100}"${f.valid?.step ? ` data-cl-step="${f.valid.step}"` : ""}`);
+      return block("range", ` data-cl-min="${f.valid?.min ?? 0}" data-cl-max="${f.valid?.max ?? 100}"${f.valid?.step ? ` data-cl-every="${f.valid.step}"` : ""}`);
     case "file":
       return block("file", ` data-cl-kinds="${(f.file?.kinds ?? ["pdf", "image", "office"]).join(" ")}" data-cl-max="${f.file?.maxMb ?? 10}"`);
     case "hidden": {

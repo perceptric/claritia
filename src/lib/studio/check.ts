@@ -137,7 +137,7 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
   const thanks = all(tree, (n) => "data-cl-thanks" in n.attrs);
   const inThanks = (n: Node) => inside(n, (x) => "data-cl-thanks" in x.attrs);
   const sends = all(tree, (n) => isSubmit(n) && !inThanks(n));
-  const steps = all(tree, (n) => "data-cl-step" in n.attrs && !inThanks(n));
+  const steps = all(tree, (n) => "data-cl-step" in n.attrs && !("data-cl-field" in n.attrs) && !inThanks(n));
   if (!sends.length) add("error", "no-send", "The form has no send button.", `page:${Math.max(0, steps.length - 1)}`);
   steps.forEach((s, i) => {
     const last = i === steps.length - 1;

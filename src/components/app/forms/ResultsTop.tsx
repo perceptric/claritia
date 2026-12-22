@@ -24,7 +24,7 @@ const TITLE = "text-[13px] font-semibold text-ink";
 export function studioPages(html: string): string[] {
   if (!html || typeof DOMParser === "undefined") return [];
   const doc = new DOMParser().parseFromString(html, "text/html");
-  const steps = [...doc.querySelectorAll("[data-cl-step]")].filter((s) => !s.closest("[data-cl-thanks]"));
+  const steps = [...doc.querySelectorAll("[data-cl-step]:not([data-cl-field])")].filter((s) => !s.closest("[data-cl-thanks]"));
   return steps.map((s) => (s.querySelector("h1, h2, h3, .heading")?.textContent ?? s.querySelector("label, [data-cl-label]")?.textContent ?? "").trim());
 }
 

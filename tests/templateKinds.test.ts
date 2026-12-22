@@ -156,6 +156,14 @@ test("the Kind menu: every template in one kind, counts that match, and kinds sp
   for (let i = 0; i < 48; i += 12) assert.ok(new Set(first.slice(i, i + 12)).size >= 6, `cards ${i + 1} to ${i + 12} show 6 kinds: ${first.slice(i, i + 12).join(" ")}`);
 });
 
+test("a template in pages has the pages it was written with, and nothing else counts as one", () => {
+  for (const t of TEMPLATES) {
+    const n = withPages(t, "multi").schema.pages.length;
+    const steps = page(t.id, "multi").html.match(/\sdata-cl-step[\s=>]/g) ?? [];
+    assert.equal(steps.length, n > 1 ? n : 0, t.id);
+  }
+});
+
 test("rows left blank: an optional question sends nothing, a required one says so, and a half-filled row still asks", () => {
   const { form } = templateParts(templateById("nonprofit.gala-tickets")!);
   const checked = (checkForm(form) as { form: Form }).form;
