@@ -523,7 +523,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
       <div className="flex h-full min-h-0 flex-col lg:flex-row">
         <div className="min-h-0 min-w-0 flex-1 overflow-auto" onClick={() => setPicked("")}>
           <div className="mx-auto flex w-full max-w-[920px] min-w-0 flex-col gap-4 px-4 pt-8 pb-4 md:px-8">
-            <div className={`min-w-0 rounded-2xl bg-card shadow-rest transition-opacity duration-calm ease-calm ${busy === "tia" ? "opacity-60" : ""}`} aria-busy={busy === "tia"}>
+            <div className={`page-look min-w-0 rounded-2xl bg-card shadow-rest transition-opacity duration-calm ease-calm ${busy === "tia" ? "opacity-60" : ""}`} aria-busy={busy === "tia"}>
               {doc.blocks.length === 0 ? (
                 <p className="px-6 py-16 text-center text-[13.5px] text-muted">Add a block to start.</p>
               ) : (

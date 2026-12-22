@@ -59,7 +59,7 @@ export default async function LandingPage({ params, searchParams }: Props) {
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: embed ? LIGHT : THEME }} />
-      <main className={embed ? "bg-card text-text" : "min-h-screen bg-card text-text"}>
+      <main className={`page-look bg-card text-text ${embed ? "" : "min-h-screen"}`}>
         <PageBody doc={p.doc} ctx={ctx} />
       </main>
       {hasForm ? <script src={await formsScriptPath()} async /> : null}

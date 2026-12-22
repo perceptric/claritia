@@ -1,9 +1,13 @@
 @import "tailwindcss";
+@import "./page-look.css";
 
-/* Brand (docs/brand.md, version 5, docs/redesign-plan.md): Omniscient's black and white. Inter for every word, a white
-   shell with the page as one white raised panel, soft ring shadows in place of borders, black for the one primary
-   button, the open sidebar link, picked tabs and focus, and Claritia green only for the mark and live states. Buttons, chips and status tags 6px, inputs 8px,
-   cards 10px to 12px, the page panel and dialogs 16px; round icon buttons, switches and avatars stay round. Screens use these tokens, never a hex. */
+/* Brand (docs/brand.md, version 6, docs/superpowers/specs/2026-12-22-stronger-ui-design.md): black and white with the
+   page out in front. Inter for every word, a soft gray shell, the page as one white panel on it, cards on a clear ring,
+   white tiles for what's picked (the open link, a segment), an underline for the open tab, and black for the one
+   primary button, switches and focus. Claritia green only for the mark and live states. Buttons, chips and status tags
+   6px, inputs 8px, cards 10px to 12px, the page panel and dialogs 16px; round icon buttons, switches and avatars stay
+   round. Every text color is at least 4.5:1 on every surface (tests/contrast.test.ts). Screens use these tokens,
+   never a hex. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
@@ -13,23 +17,25 @@
   --font-mono:
     "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Surfaces and text: white shell, white panel, near-black ink, plain grays */
-  --color-paper: #fafafa;
-  --color-paper-deep: #f5f5f5;
+  /* Surfaces and text: a soft gray shell, a white page, near-black ink, grays that read */
+  --color-paper: #f7f7f5;
+  --color-paper-deep: #efefec;
   --color-card: #ffffff;
-  --color-chip: #ededed;
-  --color-ink: #0f0f0f;
-  --color-text: #171717;
-  --color-body: #333333;
-  --color-muted: #737373;
-  --color-faint: #a3a3a3;
-  --color-line: #ebebeb;
-  --color-line-strong: #d4d4d4;
-  --color-line-light: #f2f2f2;
-  --color-hover: rgb(15 15 15 / 0.04);
+  --color-chip: #e8e8e5;
+  --color-ink: #0a0a0a;
+  --color-text: #1a1a1a;
+  --color-body: #2b2b2b;
+  --color-muted: #595959;
+  --color-faint: #6b6b6b;
+  --color-line: #e3e3e0;
+  --color-line-strong: #c9c9c5;
+  --color-line-light: #ebebe8;
+  --color-hover: rgb(10 10 10 / 0.05);
   --color-scrim: rgb(23 23 23 / 0.24);
-  /* The shell under the sidebar and the page panel: white, like Omniscient (docs/redesign-plan.md) */
-  --color-shell: #ffffff;
+  /* The shell under the sidebar and the page panel: gray, so the page stands out in front of it */
+  --color-shell: #f1f1ef;
+  /* What's picked: the open sidebar link and a segment's thumb, raised on --shadow-tile */
+  --color-tile: #ffffff;
   /* How much of its section's wash a setup page's stage takes (Wizard.tsx) */
   --stage-tint: 52%;
 
@@ -104,43 +110,27 @@
   --radius-2xl: 16px;
   --radius-3xl: 20px;
 
-  /* Depth: a 1px ring plus soft layers. Raised things use these in place of borders. */
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05);
-  --shadow-rest:
-    0 4px 4px -12px rgb(0 0 0 / 0.02), 0 12px 12px -6px rgb(0 0 0 / 0.02),
-    0 6px 6px -3px rgb(0 0 0 / 0.02), 0 3px 3px -1.5px rgb(0 0 0 / 0.02),
-    0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0 0 1px rgb(0 0 0 / 0.06);
-  --shadow-hover:
-    0 24px 24px -12px rgb(0 0 0 / 0.04), 0 12px 12px -6px rgb(0 0 0 / 0.02),
-    0 6px 6px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.08),
-    0 1px 1px -0.5px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.08);
-  --shadow-chip: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.06);
-  --shadow-pill: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.08);
-  --shadow-outline: 0 0 0 1px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.16);
-  --shadow-primary:
-    0 0 0 1px #0a0a0a, 0 1px 2px rgb(0 0 0 / 0.3),
-    0 4px 10px -2px rgb(0 0 0 / 0.18);
-  --shadow-input: 0 0 0 1px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.16);
-  --shadow-input-hover:
-    0 0 0 1px rgb(0 0 0 / 0.18), 0 1px 3px rgb(0 0 0 / 0.16);
-  --shadow-focus:
-    0 0 0 1px #0a0a0a, 0 1px 3px rgb(0 0 0 / 0.16),
-    0 0 0 3px rgb(10 10 10 / 0.12);
-  --shadow-error:
-    0 0 0 1px rgb(220 38 38 / 0.6), 0 1px 3px rgb(0 0 0 / 0.16),
-    0 0 0 3px rgb(220 38 38 / 0.12);
-  --shadow-menu:
-    0 12px 32px -6px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(111 107 107 / 0.1),
-    0 1px 3px rgb(63 70 75 / 0.1);
-  --shadow-modal:
-    0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 1px -0.5px rgb(0 0 0 / 0.04),
-    0 6px 6px -3px rgb(0 0 0 / 0.04), 0 12px 12px -6px rgb(0 0 0 / 0.03),
-    0 24px 24px -12px rgb(0 0 0 / 0.02), 0 32px 64px -16px rgb(0 0 0 / 0.18);
-  --shadow-soft: var(--shadow-menu);
-  --shadow-float: var(--shadow-menu);
-  --shadow-heavy: var(--shadow-hover);
-  --shadow-card: var(--shadow-rest);
-  --shadow-pop: var(--shadow-menu);
+  /* Depth: a 1px ring plus soft layers, in place of borders. The values are --lift-* below, one set a theme: Tailwind
+     writes a plain value into each class, where a dark one could never reach it. */
+  --shadow-xs: var(--lift-xs);
+  --shadow-rest: var(--lift-rest);
+  --shadow-hover: var(--lift-hover);
+  --shadow-chip: var(--lift-chip);
+  --shadow-tile: var(--lift-tile);
+  --shadow-pill: var(--lift-pill);
+  --shadow-outline: var(--lift-outline);
+  --shadow-primary: var(--lift-primary);
+  --shadow-input: var(--lift-input);
+  --shadow-input-hover: var(--lift-input-hover);
+  --shadow-focus: var(--lift-focus);
+  --shadow-error: var(--lift-error);
+  --shadow-menu: var(--lift-menu);
+  --shadow-modal: var(--lift-modal);
+  --shadow-soft: var(--lift-menu);
+  --shadow-float: var(--lift-menu);
+  --shadow-heavy: var(--lift-hover);
+  --shadow-card: var(--lift-rest);
+  --shadow-pop: var(--lift-menu);
 
   /* Motion: three speeds, two curves */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -151,21 +141,45 @@
   --duration-slow: 380ms;
 }
 
+:root {
+  --lift-xs: 0 1px 2px rgb(0 0 0 / 0.06);
+  --lift-rest: 0 0 0 1px rgb(0 0 0 / 0.11), 0 1px 2px rgb(0 0 0 / 0.05);
+  --lift-hover:
+    0 0 0 1px rgb(0 0 0 / 0.14), 0 1px 2px rgb(0 0 0 / 0.06),
+    0 10px 24px -8px rgb(0 0 0 / 0.14);
+  --lift-chip: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06);
+  --lift-tile: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.08);
+  --lift-pill: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.12);
+  --lift-outline: 0 0 0 1px rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.06);
+  --lift-primary: 0 0 0 1px #0a0a0a, 0 1px 2px rgb(0 0 0 / 0.3);
+  --lift-input: 0 0 0 1px rgb(0 0 0 / 0.18), 0 1px 2px rgb(0 0 0 / 0.04);
+  --lift-input-hover: 0 0 0 1px rgb(0 0 0 / 0.32), 0 1px 2px rgb(0 0 0 / 0.04);
+  --lift-focus: 0 0 0 1px #0a0a0a, 0 0 0 4px rgb(10 10 10 / 0.14);
+  --lift-error:
+    0 0 0 1px rgb(220 38 38 / 0.7), 0 0 0 4px rgb(220 38 38 / 0.12);
+  --lift-menu:
+    0 0 0 1px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.08),
+    0 14px 34px -8px rgb(0 0 0 / 0.18);
+  --lift-modal:
+    0 0 0 1px rgb(0 0 0 / 0.08), 0 6px 16px -4px rgb(0 0 0 / 0.08),
+    0 32px 64px -16px rgb(0 0 0 / 0.22);
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
-  --color-paper: #1a1a18;
-  --color-paper-deep: #161614;
+  --color-paper: #171715;
+  --color-paper-deep: #141412;
   --color-card: #1f1f1d;
-  --color-chip: #2c2c29;
-  --color-ink: #f5f5f0;
-  --color-text: #e8e8e3;
-  --color-body: #d9d9d4;
-  --color-muted: #9a9a95;
-  --color-faint: #6b6b67;
-  --color-line: #2c2c29;
-  --color-line-strong: #3d3d39;
-  --color-line-light: #242422;
-  --color-hover: rgb(255 255 255 / 0.05);
+  --color-chip: #33332f;
+  --color-ink: #fafaf5;
+  --color-text: #ecece7;
+  --color-body: #dededa;
+  --color-muted: #b0b0aa;
+  --color-faint: #9e9e98;
+  --color-line: #32322f;
+  --color-line-strong: #50504a;
+  --color-line-light: #2a2a27;
+  --color-hover: rgb(255 255 255 / 0.07);
   --color-scrim: rgb(0 0 0 / 0.5);
   --color-signal-text: #5fc79a;
   --color-signal-soft: #12301f;
@@ -197,28 +211,27 @@
   --color-brand: #f5f5f0;
   --color-brand-hover: #e5e5e0;
   --color-on-brand: #171717;
-  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-rest: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.08);
-  --shadow-hover:
-    0 12px 24px -8px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.12);
-  --shadow-chip: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.08);
-  --shadow-pill: 0 1px 2px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(255 255 255 / 0.1);
-  --shadow-outline:
-    0 0 0 1px rgb(255 255 255 / 0.12), 0 1px 3px rgb(0 0 0 / 0.5);
-  --shadow-primary:
-    0 0 0 1px rgb(255 255 255 / 0.9), 0 1px 3px rgb(0 0 0 / 0.5);
-  --shadow-input: 0 0 0 1px rgb(255 255 255 / 0.14), 0 1px 3px rgb(0 0 0 / 0.5);
-  --shadow-input-hover:
-    0 0 0 1px rgb(255 255 255 / 0.24), 0 1px 3px rgb(0 0 0 / 0.5);
-  --shadow-focus: 0 0 0 1px #f5f5f0, 0 0 0 3px rgb(245 245 240 / 0.25);
-  --color-shell: #161614;
+  --color-shell: #121210;
+  --color-tile: #33332f;
   --stage-tint: 100%;
-  --shadow-error:
-    0 0 0 1px rgb(248 113 113 / 0.7), 0 0 0 3px rgb(248 113 113 / 0.18);
-  --shadow-menu:
-    0 12px 32px -6px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.1);
-  --shadow-modal:
-    0 24px 48px -12px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.1);
+  --lift-xs: 0 1px 2px rgb(0 0 0 / 0.3);
+  --lift-rest: 0 0 0 1px rgb(255 255 255 / 0.13), 0 1px 2px rgb(0 0 0 / 0.4);
+  --lift-hover:
+    0 0 0 1px rgb(255 255 255 / 0.18), 0 12px 24px -8px rgb(0 0 0 / 0.6);
+  --lift-chip: 0 0 0 1px rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.4);
+  --lift-tile: 0 0 0 1px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.5);
+  --lift-pill: 0 0 0 1px rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.5);
+  --lift-outline: 0 0 0 1px rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.5);
+  --lift-primary: 0 0 0 1px #fafaf5, 0 1px 2px rgb(0 0 0 / 0.5);
+  --lift-input: 0 0 0 1px rgb(255 255 255 / 0.22), 0 1px 2px rgb(0 0 0 / 0.4);
+  --lift-input-hover: 0 0 0 1px rgb(255 255 255 / 0.36), 0 1px 2px rgb(0 0 0 / 0.4);
+  --lift-focus: 0 0 0 1px #fafaf5, 0 0 0 4px rgb(250 250 245 / 0.25);
+  --lift-error:
+    0 0 0 1px rgb(248 113 113 / 0.8), 0 0 0 4px rgb(248 113 113 / 0.2);
+  --lift-menu:
+    0 0 0 1px rgb(255 255 255 / 0.14), 0 14px 34px -8px rgb(0 0 0 / 0.7);
+  --lift-modal:
+    0 0 0 1px rgb(255 255 255 / 0.14), 0 24px 48px -12px rgb(0 0 0 / 0.7);
 }
 
 html,
@@ -226,9 +239,8 @@ body {
   background: var(--color-shell);
   color: var(--color-text);
   font-size: 14px;
-  letter-spacing: -0.006em;
+  letter-spacing: -0.008em;
   font-feature-settings: "cv11", "ss01";
-  font-variant-numeric: tabular-nums;
 }
 
 /* The old paper grain is retired; the class stays so older markup is harmless. */
@@ -326,7 +338,7 @@ body {
   }
 }
 
-/* Numbers in tables and meters */
+/* Numbers in tables and meters. Only numbers: set on words, tabular figures make every hyphen 40% wider. */
 .num {
   font-variant-numeric: tabular-nums;
 }
@@ -355,7 +367,7 @@ body {
   /* The one frame a screen is about: the heavy frame shadow */
   .frame {
     position: relative;
-    box-shadow: var(--shadow-heavy);
+    box-shadow: var(--lift-hover);
   }
   /* Cards rest on a soft ring; on hover the shadow deepens */
   .lift {
@@ -366,7 +378,7 @@ body {
   }
   .lift:hover {
     border-color: var(--color-line-strong);
-    box-shadow: var(--shadow-hover);
+    box-shadow: var(--lift-hover);
   }
   .lift:hover:not(:disabled) {
     transform: translateY(-1px);
@@ -1903,7 +1915,7 @@ input[type="radio"] {
   appearance: none;
   border-radius: 5px;
   background: var(--color-card);
-  box-shadow: var(--shadow-input);
+  box-shadow: var(--lift-input);
   cursor: pointer;
   transition:
     background-color var(--duration-quick) var(--ease-out),
@@ -1914,14 +1926,14 @@ input[type="radio"] {
   ul[data-type="taskList"]
   > li
   input[type="checkbox"]:hover {
-  box-shadow: var(--shadow-input-hover);
+  box-shadow: var(--lift-input-hover);
 }
 .doc-editor
   .doc-prose
   ul[data-type="taskList"]
   > li
   input[type="checkbox"]:focus-visible {
-  box-shadow: var(--shadow-focus);
+  box-shadow: var(--lift-focus);
   outline: none;
 }
 .doc-editor
@@ -2001,7 +2013,7 @@ input[type="radio"] {
   white-space: nowrap;
 }
 .doc-editor .doc-prose .doc-mention.ProseMirror-selectednode {
-  box-shadow: var(--shadow-focus);
+  box-shadow: var(--lift-focus);
 }
 .doc-editor .doc-prose .doc-card {
   min-height: 1.5em;
@@ -2118,9 +2130,9 @@ input[type="radio"] {
   }
 }
 
-/* Ask Tia's box floats at the foot of the page (docs/tia-everywhere.md): page bodies scroll clear of it. */
-main[data-dock] [data-page-body] {
-  padding-bottom: 88px;
+/* Ask Tia's box has a foot of its own under the page (docs/tia-everywhere.md), so it never covers a row. */
+main[data-dock] {
+  padding-bottom: 68px;
 }
 /* A sheet docked beside the page (Sheet.tsx): the page moves over by the sheet's width, so the sheet covers nothing. */
 [data-sheet-docked] main[data-page] {
