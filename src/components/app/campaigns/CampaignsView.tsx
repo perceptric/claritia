@@ -262,7 +262,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
         className="flex min-w-0 flex-col gap-3"
       >
         <div className="flex min-w-0 items-baseline gap-2">
-          <h2 className="text-[15px] font-semibold text-ink">Action items</h2>
+          <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Action items</h2>
           <span className="text-[13px] text-faint tabular-nums">
             {lines.length}
           </span>
@@ -276,12 +276,12 @@ function CampaignsList(props: ViewProps & { view: string }) {
                 className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-light px-4 py-3 last:border-b-0"
               >
                 <span className="shrink-0 text-muted">{l.icon}</span>
-                <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+                <span className="min-w-[180px] flex-1 text-[14px] break-words text-ink">
                   <span className="flex flex-wrap items-center gap-1.5 font-medium">
                     {l.title}
                     {l.tia ? <AiTag /> : null}
                   </span>
-                  <span className="block text-[12.5px] text-muted">
+                  <span className="block text-[13px] text-muted">
                     {name(l.plan)}
                   </span>
                 </span>
@@ -325,7 +325,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
           })}
         </ul>
         {lines.length > NEEDS_SHOWN ? (
-          <p className="text-[12.5px] text-muted">{`${lines.length - NEEDS_SHOWN} more in their campaigns`}</p>
+          <p className="text-[13px] text-muted">{`${lines.length - NEEDS_SHOWN} more in their campaigns`}</p>
         ) : null}
       </section>
     );
@@ -362,20 +362,20 @@ function CampaignsList(props: ViewProps & { view: string }) {
         typeof v === "string" &&
         v.trim() &&
         void setPlan(r, { name: v.trim() }),
+      width: 300,
+      lead: (r) => (
+        <button
+          type="button"
+          aria-label={r.starred ? "Unstar" : "Star"}
+          aria-pressed={r.starred}
+          onClick={() => void star(r)}
+          className={`press shrink-0 rounded-sm p-0.5 ${r.starred ? "text-amber" : "text-faint hover:text-ink"}`}
+        >
+          <Star size={13} />
+        </button>
+      ),
       render: (r) => (
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            aria-label={r.starred ? "Unstar" : "Star"}
-            aria-pressed={r.starred}
-            onClick={(e) => {
-              e.stopPropagation();
-              void star(r);
-            }}
-            className={`press rounded-sm ${r.starred ? "text-amber" : "text-faint hover:text-ink"}`}
-          >
-            <Star size={13} />
-          </button>
           <span className="font-medium break-words text-ink">{r.name}</span>
           {r.made_by === "tia" ? <AiTag /> : null}
         </span>
@@ -397,6 +397,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
       key: "dates",
       label: "Dates",
       kind: "dates",
+      width: 210,
       get: (r) => r.starts_on,
       getEnd: (r) => r.ends_on,
     },
@@ -404,6 +405,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
       key: "owner",
       label: "Owner",
       kind: "person",
+      width: 150,
       people: peopleOf(team.data ?? []).filter((x) => !x.tia),
       get: (r) => r.owner_id,
       set: (r, v) => void setPlan(r, { owner_id: v || null }),
@@ -426,6 +428,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
       key: "pieces",
       label: "Pieces",
       kind: "custom",
+      width: 130,
       filterable: false,
       get: (r) => r.items,
       render: (r) => (
@@ -449,6 +452,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
       key: "next",
       label: "Next",
       kind: "text",
+      width: 170,
       filterable: false,
       get: (r) => r.next?.title ?? null,
       render: (r) =>
@@ -478,7 +482,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
             </span>
           );
         return (
-          <span className="flex min-w-[140px] items-center gap-2">
+          <span className="flex min-w-0 items-center gap-2">
             <span
               className="h-1.5 min-w-[50px] flex-1 overflow-hidden rounded-full bg-paper-deep"
               role="progressbar"
@@ -518,7 +522,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
       return (
         <section className="flex min-h-[60vh] flex-col items-center justify-center gap-5 text-center">
           <TiaAvatar size={96} />
-          <h2 className="text-[24px] leading-[30px] font-semibold tracking-[-0.02em] text-ink">
+          <h2 className="text-[22px] leading-[1.25] font-bold tracking-[-0.028em] text-ink">
             Plan your next campaign
           </h2>
           {tia.open ? null : (
@@ -636,7 +640,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
             </>
           }
         >
-          <div className="mx-auto flex w-full max-w-[1080px] min-w-0 flex-col gap-8 pb-16">
+          <div className="mx-auto flex w-full max-w-[1280px] min-w-0 flex-col gap-8 pb-16">
             <ErrorNote message={error} onClose={() => setError("")} />
             {needs()}
             {table()}

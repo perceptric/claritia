@@ -199,7 +199,7 @@ function MicrosoftLogo() {
   );
 }
 
-const ssoClass = "press flex h-11 w-full items-center justify-center gap-3 rounded-sm bg-card shadow-outline text-[13.5px] font-medium text-ink hover:bg-hover disabled:opacity-50";
+const ssoClass = "press flex h-11 w-full items-center justify-center gap-3 rounded-sm bg-card shadow-outline text-[14px] font-medium text-ink hover:bg-hover disabled:opacity-50";
 // Open Gmail and Open Outlook on the Check your inbox screen.
 const mailLink = "press flex h-10 min-w-0 items-center justify-center rounded-sm bg-card px-4 text-center text-[13px] font-medium text-ink shadow-outline hover:bg-hover";
 
@@ -219,7 +219,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         </div>
         <div className="px-10 pb-10">
           <p className="text-[13px] text-muted">Good to know</p>
-          <p className="mt-2 text-[30px] leading-[1.15] font-medium [font-variant-numeric:normal] tracking-[-0.035em] text-ink">
+          <p className="mt-2 text-[28px] leading-[1.15] font-medium [font-variant-numeric:normal] tracking-[-0.035em] text-ink">
             <span className="block">Claritia can do everything for you</span>
             <span className="block">from your favorite AI.</span>
             <span className="block text-muted">No more button-clicking.</span>
@@ -436,7 +436,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
       <div>
         {invite ? (
           <>
-            <h1 className="font-semibold tracking-[-0.02em] text-[31px] leading-[1.05] wrap-break-word">
+            <h1 className="font-semibold tracking-[-0.02em] text-[28px] leading-[1.05] wrap-break-word">
               Join {invite.workspace}
               <span className="text-muted"> on Claritia</span>
             </h1>
@@ -445,12 +445,12 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
             </p>
           </>
         ) : mode === "signup" ? (
-          <h1 className="font-semibold tracking-[-0.02em] text-[31px] leading-[1.05]">
+          <h1 className="font-semibold tracking-[-0.02em] text-[28px] leading-[1.05]">
             Create
             <span className="text-muted"> your account</span>
           </h1>
         ) : (
-          <h1 className="font-semibold tracking-[-0.02em] text-[31px] leading-[1.05]">
+          <h1 className="font-semibold tracking-[-0.02em] text-[28px] leading-[1.05]">
             Welcome
             <span className="text-muted"> back</span>
           </h1>

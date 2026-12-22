@@ -42,7 +42,7 @@ export function AgentMap({ className = "" }: { className?: string }) {
 
       <div className="am-core absolute left-1/3 top-[41.667%] flex h-[16.667%] w-1/3 flex-col items-center justify-center gap-2 rounded-xl">
         <Mark size={36} />
-        <span className="text-[15px] font-semibold tracking-[-0.03em] text-ink">Claritia</span>
+        <span className="text-[16px] font-semibold tracking-[-0.03em] text-ink">Claritia</span>
       </div>
 
       {NODES.map((n, k) => (
@@ -59,7 +59,7 @@ export function AgentMap({ className = "" }: { className?: string }) {
               </span>
             ))}
           </span>
-          <span className="text-[12.5px] font-medium">{n.label}</span>
+          <span className="text-[13px] font-medium">{n.label}</span>
         </div>
       ))}
     </div>

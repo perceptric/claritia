@@ -90,7 +90,7 @@ export function FormatBar({
           <span className="mx-0.5 h-4 w-px bg-line" />
         </>
       ) : null}
-      <button ref={mergeBtn} type="button" aria-label={word} title={word} aria-haspopup="menu" onMouseDown={keep} onClick={(e) => (open ? close() : setOpen(e.currentTarget))} className="flex h-7 items-center gap-1 rounded-sm px-2 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
+      <button ref={mergeBtn} type="button" aria-label={word} title={word} aria-haspopup="menu" onMouseDown={keep} onClick={(e) => (open ? close() : setOpen(e.currentTarget))} className="flex h-7 items-center gap-1 rounded-sm px-2 text-[13px] font-medium text-body hover:bg-hover hover:text-ink">
         {dataFields ? <Bolt size={13} /> : <User size={13} />}
         {word}
       </button>
@@ -107,7 +107,7 @@ export function FormatBar({
       {open ? (
         <Popover anchor={open} onClose={close} width={200}>
           <div role="menu" data-typing-keep="" data-canvas-ui="" className="flex max-h-[320px] flex-col overflow-y-auto p-1">
-            {dataFields && !dataFields.length ? <span className="px-2.5 py-1.5 text-[12.5px] text-muted">Add sample data in Settings</span> : null}
+            {dataFields && !dataFields.length ? <span className="px-2.5 py-1.5 text-[13px] text-muted">Add sample data in Settings</span> : null}
             {(dataFields ?? fields).map((m) => (
               <button
                 key={m.tag}

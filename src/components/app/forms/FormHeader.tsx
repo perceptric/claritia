@@ -98,7 +98,7 @@ export function FormHeader({
         {onRename ? (
           <NameInput value={name} onChange={onRename} />
         ) : (
-          <h1 aria-current="page" className="px-1 text-[15px] leading-normal font-semibold tracking-[-0.01em] break-words text-ink">
+          <h1 aria-current="page" className="px-1 text-[16px] leading-normal font-bold tracking-[-0.018em] break-words text-ink">
             {name}
           </h1>
         )}
@@ -151,7 +151,7 @@ export function FormCheck({ anchor, issues, onGo, onClose }: { anchor: HTMLEleme
         </div>
         {rows.length ? (
           rows.map((i, n) => (
-            <div key={`${i.text}${n}`} className="grid grid-cols-[8px_minmax(0,1fr)_auto] items-start gap-[10px] border-t border-line px-[8px] py-[9px] text-[12.5px] leading-[1.45] text-ink">
+            <div key={`${i.text}${n}`} className="grid grid-cols-[8px_minmax(0,1fr)_auto] items-start gap-[10px] border-t border-line px-[8px] py-[9px] text-[13px] leading-[1.45] text-ink">
               <span className={`mt-[5px] size-[8px] rounded-full ${i.level === "error" ? "bg-rose" : "bg-faint"}`} />
               <span>{i.text}</span>
               {i.go ? (
@@ -164,7 +164,7 @@ export function FormCheck({ anchor, issues, onGo, onClose }: { anchor: HTMLEleme
             </div>
           ))
         ) : (
-          <div className="border-t border-line px-[8px] py-[10px] text-[12.5px] text-muted">Nothing to fix</div>
+          <div className="border-t border-line px-[8px] py-[10px] text-[13px] text-muted">Nothing to fix</div>
         )}
       </div>
     </Popover>
@@ -192,7 +192,7 @@ function NameInput({ value, onChange }: { value: string; onChange: (v: string) =
       }}
       onBlur={() => !text.trim() && setText(value)}
       onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-      className="h-7 max-w-[40vw] min-w-[60px] rounded-sm bg-transparent px-1 text-[15px] font-semibold tracking-[-0.01em] text-ink outline-none [field-sizing:content] hover:bg-hover focus:bg-hover max-[860px]:max-w-[60vw]"
+      className="h-7 max-w-[40vw] min-w-[60px] rounded-sm bg-transparent px-1 text-[16px] font-semibold tracking-[-0.01em] text-ink outline-none [field-sizing:content] hover:bg-hover focus:bg-hover max-[860px]:max-w-[60vw]"
     />
   );
 }

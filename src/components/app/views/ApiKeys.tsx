@@ -29,7 +29,7 @@ function CopyRow({ label, text }: { label: string; text: string }) {
   return (
     <div className="flex items-center gap-2">
       <span className="label-mono w-24 shrink-0">{label}</span>
-      <code className="min-w-0 flex-1 truncate rounded-sm border border-line bg-paper px-2.5 py-1.5 font-mono text-[12.5px]" title={text}>
+      <code className="min-w-0 flex-1 truncate rounded-sm border border-line bg-paper px-2.5 py-1.5 font-mono text-[13px]" title={text}>
         {text}
       </code>
       <CopyButton text={text} label="Copy" />
@@ -167,7 +167,7 @@ function KeyList({ keys, onRevoke }: { keys: Query<ApiKey[]>; onRevoke: (k: ApiK
         return (
           <li key={k.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3.5">
             <Key size={13} />
-            <span className="min-w-0 text-[13.5px] font-medium break-words">{k.name}</span>
+            <span className="min-w-0 text-[14px] font-medium break-words">{k.name}</span>
             <span className="font-mono text-[12px] text-faint">{k.prefix}…</span>
             {k.test ? <Badge tone="amber">Test</Badge> : null}
             {access}
@@ -227,8 +227,8 @@ export function KeysPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "session" 
     return (
       <>
         <ToolIntro
-          sketch="key"
-          title={"Connect\nyour own code"}
+          drawing="keys"
+          title="Connect your own code"
           lead="Use a key with the REST API, the CLI or Claude Code."
           action={
             <Button onClick={() => setMaking(true)}>

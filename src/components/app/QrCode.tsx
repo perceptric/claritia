@@ -75,7 +75,7 @@ export function QrCode({ url, name, center = false }: { url: string; name: strin
       <ErrorNote message={q.error} />
       {/* The SVG is made here from the link, never from outside text. */}
       <div aria-label={`QR code for ${url}`} role="img" className={`${center ? "size-64" : "size-56"} rounded-lg shadow-rest bg-white p-2 [&_svg]:size-full`} dangerouslySetInnerHTML={{ __html: q.svg }} />
-      <code className="max-w-full truncate font-mono text-[11.5px] text-muted">{url.replace(SCHEME, "")}</code>
+      <code className="max-w-full truncate font-mono text-[12px] text-muted">{url.replace(SCHEME, "")}</code>
       <div className="flex flex-wrap gap-2">
         <Button variant="ghost" size="sm" disabled={!q.svg} onClick={() => void savePng()}>
           <Download size={14} />

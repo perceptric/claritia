@@ -72,7 +72,7 @@ export function AddTiles({ components, onAdd, onPress }: { components: { id: str
               className="flex min-h-[72px] min-w-0 cursor-grab flex-col items-center justify-center gap-1.5 rounded-[10px] bg-card px-2 py-2 text-center shadow-rest outline-none transition-colors duration-[140ms] hover:bg-hover focus-visible:shadow-focus"
             >
               <Ico size={18} className="text-body" />
-              <span className="min-w-0 text-[12.5px] leading-tight break-words text-ink">{it.label}</span>
+              <span className="min-w-0 text-[13px] leading-tight break-words text-ink">{it.label}</span>
             </button>
           );
         })}

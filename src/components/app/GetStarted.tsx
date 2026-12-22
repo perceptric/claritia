@@ -58,7 +58,7 @@ export function GetStarted({ sb, ws, navigate }: Pick<ViewProps, "sb" | "ws" | "
     <section aria-label="Get started" className="hidden rounded-2xl bg-card shadow-rest xl:block">
       <div className="flex items-center gap-2 px-3 py-2.5">
         <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-w-0 flex-1 flex-col gap-1.5 text-left">
-          <span className="text-[12.5px] font-semibold tracking-[-0.01em] text-ink">Get started</span>
+          <span className="text-[13px] font-semibold tracking-[-0.01em] text-ink">Get started</span>
           <span className="flex h-1.5 w-full gap-0.5" aria-label={`${done} of ${tasks.length} done`}>
             {tasks.map((t) => (
               <span key={t.key} className={`h-full flex-1 rounded-full transition-colors duration-[700ms] ${t.done ? "bg-sage" : "bg-paper-deep"}`} />
@@ -76,7 +76,7 @@ export function GetStarted({ sb, ws, navigate }: Pick<ViewProps, "sb" | "ws" | "
               <button
                 type="button"
                 onClick={() => navigate(t.go[0], t.go[1])}
-                className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-left text-[12.5px] hover:bg-hover"
+                className="flex h-8 w-full items-center gap-2 rounded-lg px-1.5 text-left text-[13px] hover:bg-hover"
               >
                 <span className={`flex size-4 shrink-0 items-center justify-center rounded-full ${t.done ? "bg-sage text-paper" : "border border-line-strong"}`}>{t.done ? <Check size={10} /> : null}</span>
                 <span className={t.done ? "text-faint line-through" : "text-ink"}>{t.label}</span>

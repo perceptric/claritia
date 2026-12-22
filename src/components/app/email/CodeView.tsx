@@ -57,7 +57,7 @@ export function CodeView({
         </>
       }
     >
-      <pre className="m-0 max-h-[60vh] overflow-auto rounded-xl bg-paper px-5 py-4 font-mono text-[11.5px] leading-[1.6] whitespace-pre-wrap text-text wrap-anywhere shadow-rest">{html}</pre>
+      <pre className="m-0 max-h-[60vh] overflow-auto rounded-xl bg-paper px-5 py-4 font-mono text-[12px] leading-[1.6] whitespace-pre-wrap text-text wrap-anywhere shadow-rest">{html}</pre>
     </Wizard>
   );
 }

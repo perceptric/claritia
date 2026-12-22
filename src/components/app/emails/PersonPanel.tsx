@@ -155,7 +155,7 @@ function PersonBody({ p }: { p: PersonCard }) {
               <li key={`${a.kind}:${a.at}:${i}`} className="flex items-start gap-2.5 py-2">
                 <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-paper-deep text-body">{activityIcon(a)}</span>
                 <span className="min-w-0 flex-1 pt-1 text-[13px] break-words text-ink">{activityLine(a)}</span>
-                <time dateTime={a.at} className="shrink-0 pt-1 text-[12.5px] whitespace-nowrap text-faint tabular-nums">
+                <time dateTime={a.at} className="shrink-0 pt-1 text-[13px] whitespace-nowrap text-faint tabular-nums">
                   {shortDate(a.at)}
                 </time>
               </li>

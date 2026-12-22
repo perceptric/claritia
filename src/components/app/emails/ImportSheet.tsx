@@ -173,7 +173,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
     >
       <div className="flex flex-col gap-4">
         {mode === "paste" ? (
-          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={"ana@example.com, Ana, Diaz\nben@example.com, Ben"} aria-label="People, one a line" rows={12} className="w-full rounded-lg bg-card p-3 font-mono text-[12.5px] text-ink shadow-input outline-none" />
+          <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder={"ana@example.com, Ana, Diaz\nben@example.com, Ben"} aria-label="People, one a line" rows={12} className="w-full rounded-lg bg-card p-3 font-mono text-[13px] text-ink shadow-input outline-none" />
         ) : !file ? (
           <>
             <button
@@ -190,7 +190,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
             >
               <Upload size={20} className="text-muted" />
               <span className="font-medium text-ink">Drop a CSV file here</span>
-              <span className="text-[12.5px] text-muted">or click to pick one</span>
+              <span className="text-[13px] text-muted">or click to pick one</span>
             </button>
             <input ref={input} type="file" accept=".csv,text/csv,text/plain" hidden onChange={(e) => read(e.target.files?.[0])} />
           </>
@@ -217,7 +217,7 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
                   {file.csv.head.map((h, i) => (
                     <tr key={`${i}${h}`}>
                       <td className="border-b border-line px-3.5 py-2 align-middle font-medium break-words text-ink">{h}</td>
-                      <td className="max-w-[220px] border-b border-line px-3.5 py-2 align-middle text-[12.5px] wrap-anywhere text-muted">{file.csv.rows.find((r) => r[i])?.[i] ?? ""}</td>
+                      <td className="max-w-[220px] border-b border-line px-3.5 py-2 align-middle text-[13px] wrap-anywhere text-muted">{file.csv.rows.find((r) => r[i])?.[i] ?? ""}</td>
                       <td className="border-b border-line px-3.5 py-2 align-middle">
                         <Select<Field> ariaLabel={`Field for ${h}`} value={file.fields[i] ?? "skip"} onChange={(f) => setField(i, f)} options={FIELDS} menuWidth={180} className="h-8 w-full min-w-[150px] rounded-md bg-card px-2.5 text-[13px] text-ink shadow-input" />
                       </td>

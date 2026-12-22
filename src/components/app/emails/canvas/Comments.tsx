@@ -19,7 +19,7 @@ export function Pin({ x, y, count, resolved, onOpen }: { x: number; y: number; c
       aria-label={`${count} ${count === 1 ? "comment" : "comments"}${resolved ? ", resolved" : ""}`}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => onOpen(e.currentTarget)}
-      className={`pointer-events-auto absolute flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 rounded-full px-1.5 text-[11.5px] font-medium shadow-float ${resolved ? "bg-paper-deep text-muted" : "bg-brand text-on-brand"}`}
+      className={`pointer-events-auto absolute flex h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-0.5 rounded-full px-1.5 text-[12px] font-medium shadow-float ${resolved ? "bg-paper-deep text-muted" : "bg-brand text-on-brand"}`}
       style={{ left: x, top: y }}
     >
       <Message size={11} />

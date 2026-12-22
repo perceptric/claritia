@@ -31,7 +31,7 @@ import { ChevronDown, Grip, Monitor, MoreHorizontal, Phone, Plus, Redo, Send, Un
 import { Surface, type SurfaceApi } from "../../canvas/Surface";
 import { askConfirm, askText } from "../../Dialogs";
 import { Popover } from "../../FilterBar";
-import { Sketch } from "../../../sketches/Sketch";
+import { Drawing } from "../../Drawing";
 import { CodeView } from "../../email/CodeView";
 import { Badge, Button, ErrorBoundary, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, useQuery, type Tone, type ViewProps } from "../../ui";
 import { toast } from "../../Toaster";
@@ -1460,7 +1460,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   data-canvas-item=""
                   onPointerDown={(e) => startDrag(r.id, e)}
                   onDoubleClick={() => open(r.id)}
-                  className={`pointer-events-auto absolute flex items-end gap-1.5 pb-[7px] text-[12.5px] leading-snug font-medium ${ungrouped ? "cursor-pointer" : "cursor-grab"} ${on ? "text-ink" : "text-muted"}`}
+                  className={`pointer-events-auto absolute flex items-end gap-1.5 pb-[7px] text-[13px] leading-snug font-medium ${ungrouped ? "cursor-pointer" : "cursor-grab"} ${on ? "text-ink" : "text-muted"}`}
                   style={{ left: a.x, top: a.y, width: r.w * z, transform: "translateY(-100%)" }}
                 >
                   <span className="min-w-0 break-words">{row.name}</span>
@@ -1471,7 +1471,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   )}
                   {row.doc ? <VersionPill sb={sb} ws={ws.id} email={r.id} viewing={viewing?.email === r.id ? viewing.v : null} onHover={(v) => hoverVersion(r.id, v)} onPick={(v) => pickVersion(r.id, v)} /> : null}
                   {openCount(r.id) ? (
-                    <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-sm bg-paper-deep px-1.5 text-[11.5px] text-muted">
+                    <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-sm bg-paper-deep px-1.5 text-[12px] text-muted">
                       <Message size={11} />
                       {openCount(r.id)}
                     </span>
@@ -1522,7 +1522,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                       ))
                     : null}
                   {resize ? (
-                    <span className="absolute rounded-sm bg-signal px-1.5 py-0.5 text-[11.5px] font-medium text-white tabular-nums" style={{ left: a.x + (r.w * z) / 2 - 26, top: a.y + 8 }}>
+                    <span className="absolute rounded-sm bg-signal px-1.5 py-0.5 text-[12px] font-medium text-white tabular-nums" style={{ left: a.x + (r.w * z) / 2 - 26, top: a.y + 8 }}>
                       {r.w} px
                     </span>
                   ) : null}
@@ -1590,7 +1590,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               const at = toScreen(c0, r.x, r.y);
               const sent = editor.readOnly(viewing.email) && !editor.locked.includes(viewing.email);
               return (
-                <div data-canvas-ui="" data-version-bar="" className="pointer-events-auto absolute flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-sm bg-card p-1 pl-3 text-[12.5px] font-medium text-ink shadow-float" style={{ left: at.x + (r.w * z) / 2, top: at.y + 10 }}>
+                <div data-canvas-ui="" data-version-bar="" className="pointer-events-auto absolute flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-sm bg-card p-1 pl-3 text-[13px] font-medium text-ink shadow-float" style={{ left: at.x + (r.w * z) / 2, top: at.y + 10 }}>
                   Version from {versionTime(viewing.v.created_at)}
                   {!sent ? (
                     <Button size="sm" onClick={restoreVersion}>
@@ -1657,7 +1657,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               <AiMark size={13} /> Add to chat
             </Button>
             {r!.id === editId ? (
-              <button type="button" aria-label={`Check${checks.length ? `, ${checks.length} to fix` : ""}`} title="Check" onClick={(e) => checkMenu(e.currentTarget)} className={`flex h-7 items-center gap-1 rounded-sm px-2 text-[12.5px] font-medium hover:bg-hover ${checks.length ? "text-warning" : "text-muted hover:text-ink"}`}>
+              <button type="button" aria-label={`Check${checks.length ? `, ${checks.length} to fix` : ""}`} title="Check" onClick={(e) => checkMenu(e.currentTarget)} className={`flex h-7 items-center gap-1 rounded-sm px-2 text-[13px] font-medium hover:bg-hover ${checks.length ? "text-warning" : "text-muted hover:text-ink"}`}>
                 {checks.length ? <Warn size={13} /> : <Check size={13} />}
                 {checks.length ? checks.length : null}
               </button>
@@ -1705,7 +1705,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const endX = rects.length ? Math.max(...rects.map((r) => r.x + r.w)) + 80 : 0;
   const placeholders = writing.map((w, i) => (
     <div key={w.key} data-writing={w.failed ? "failed" : "writing"} className="absolute top-0 flex flex-col items-center justify-center gap-3 bg-card shadow-rest" style={{ left: endX + i * 680, width: 600, height: 700 }}>
-      <span className="absolute -top-8 left-0 text-[12.5px] font-medium text-muted">{w.name}</span>
+      <span className="absolute -top-8 left-0 text-[13px] font-medium text-muted">{w.name}</span>
       {w.failed ? (
         <>
           <p className="text-[13px] text-body">Couldn&apos;t write this one</p>
@@ -1758,9 +1758,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       actions={
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <Avatars peers={collab.peers} />
-          {editor.saving ? <span className="text-[12.5px] text-muted">Saving…</span> : null}
+          {editor.saving ? <span className="text-[13px] text-muted">Saving…</span> : null}
           {editor.failed.length ? (
-            <span role="alert" className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px] text-warning">
+            <span role="alert" className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-warning">
               <span className="min-w-0 break-words">{editor.failed.length === 1 ? `${editor.failed[0]!.name} wasn't saved` : `${editor.failed.length} emails weren't saved`}</span>
               <button type="button" onClick={editor.retry} className="font-medium text-ink underline underline-offset-2">
                 Try again
@@ -1917,8 +1917,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           {!list.length ? (
             <div className="absolute inset-0 z-[2] flex min-w-0 flex-wrap items-center justify-center">
               <div data-canvas-ui="" className="flex flex-col items-center gap-4 px-6 text-center">
-                <Sketch name="envelopes" size={220} />
-                <h2 className="text-[18px] font-medium tracking-[-0.02em] text-ink">Add the first email to {g.name}</h2>
+                <Drawing kind="campaigns" size={220} />
+                <h2 className="text-[22px] leading-[1.25] font-bold tracking-[-0.028em] text-ink">Add the first email to {g.name}</h2>
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button onClick={() => setCompose({ busy: false, error: null })}>New email</Button>
                   {!ungrouped ? (
@@ -1931,12 +1931,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             </div>
           ) : null}
           {notice ? (
-            <div role="status" className="anim-rise-sm pointer-events-none absolute bottom-4 left-4 z-[4] max-w-[calc(100%-32px)] rounded-full bg-brand px-3.5 py-1.5 text-[12.5px] font-medium text-on-brand shadow-float">
+            <div role="status" className="anim-rise-sm pointer-events-none absolute bottom-4 left-4 z-[4] max-w-[calc(100%-32px)] rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-medium text-on-brand shadow-float">
               {notice}
             </div>
           ) : null}
           {undoNote ? (
-            <div data-canvas-ui="" role="status" className="anim-rise-sm absolute bottom-4 left-4 z-[4] flex items-center gap-2 rounded-full bg-brand py-1 pr-1 pl-3.5 text-[12.5px] font-medium text-on-brand shadow-float">
+            <div data-canvas-ui="" role="status" className="anim-rise-sm absolute bottom-4 left-4 z-[4] flex items-center gap-2 rounded-full bg-brand py-1 pr-1 pl-3.5 text-[13px] font-medium text-on-brand shadow-float">
               {undoNote}
               <button
                 type="button"
@@ -2038,7 +2038,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           <div role="menu" className="flex flex-col p-1" data-canvas-ui="">
             {menu.items.map((i, n) => (
               <div key={`${i.label}${n}`} className="contents">
-                {i.group ? <p className="px-2.5 pt-2 pb-1 text-[11.5px] text-faint">{i.group}</p> : null}
+                {i.group ? <p className="px-2.5 pt-2 pb-1 text-[12px] text-faint">{i.group}</p> : null}
                 <button
                   type="button"
                   role="menuitem"
@@ -2053,7 +2053,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                     <MenuIcon label={i.label} danger={i.danger} />
                     <span className="min-w-0 break-words">{i.label}</span>
                   </span>
-                  {i.hint ? <span className="shrink-0 text-[11.5px] text-faint">{i.hint}</span> : null}
+                  {i.hint ? <span className="shrink-0 text-[12px] text-faint">{i.hint}</span> : null}
                 </button>
               </div>
             ))}

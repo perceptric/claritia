@@ -50,7 +50,7 @@ export function CommandBar({ onClose, commands }: { onClose: () => void; command
             }}
             placeholder="Go to a page or find a chat"
             aria-label="Search"
-            className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint"
+            className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-faint"
             onKeyDown={(e) => {
               if (e.key === "Escape") onClose();
               else if (e.key === "ArrowDown") {
@@ -76,7 +76,7 @@ export function CommandBar({ onClose, commands }: { onClose: () => void; command
                 aria-selected={i === active}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => pick(c)}
-                className={`anim-rise-sm flex h-10 cursor-pointer items-center gap-3 rounded-full px-3.5 text-[13.5px] ${i === active ? "bg-hover text-ink" : "text-body"}`}
+                className={`anim-rise-sm flex h-10 cursor-pointer items-center gap-3 rounded-full px-3.5 text-[14px] ${i === active ? "bg-hover text-ink" : "text-body"}`}
                 style={{ animationDelay: `${Math.min(i, 8) * 18}ms` }}
               >
                 <span className="text-muted">{c.icon}</span>
@@ -86,7 +86,7 @@ export function CommandBar({ onClose, commands }: { onClose: () => void; command
             ))}
           </ul>
         ) : (
-          <p className="mt-2 rounded-2xl bg-card px-5 py-4 text-[13.5px] text-muted shadow-float">No matches</p>
+          <p className="mt-2 rounded-2xl bg-card px-5 py-4 text-[14px] text-muted shadow-float">No matches</p>
         )}
       </div>
     </div>

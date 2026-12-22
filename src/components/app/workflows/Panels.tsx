@@ -128,16 +128,16 @@ export function TryPanel({ sb, session, ws, body, names, onPath, onClose }: { sb
         {who && !out && !error ? <Spinner size={14} className="text-muted" /> : null}
         {out ? (
           !out.entered ? (
-            <p className="text-[13.5px] text-muted">They wouldn&apos;t enter: the entry conditions don&apos;t match.</p>
+            <p className="text-[14px] text-muted">They wouldn&apos;t enter: the entry conditions don&apos;t match.</p>
           ) : !out.lines.length ? (
-            <p className="text-[13.5px] text-muted">No steps yet</p>
+            <p className="text-[14px] text-muted">No steps yet</p>
           ) : (
             <ol className="flex flex-col gap-3">
               {out.lines.map((l, i) => {
                 const s = find(body.steps, l.step)?.step;
                 return (
                   <li key={`${l.step}-${i}`} className="anim-rise-sm flex flex-col gap-2" style={i < 8 ? { animationDelay: `${i * 30}ms` } : undefined}>
-                    <span className="flex items-baseline gap-2 text-[13.5px] text-ink">
+                    <span className="flex items-baseline gap-2 text-[14px] text-ink">
                       <span className="w-5 shrink-0 text-right text-[12px] text-faint tabular-nums">{i + 1}</span>
                       <span>
                         {s ? stepWords(s, names) : "A removed step"}
@@ -152,13 +152,13 @@ export function TryPanel({ sb, session, ws, body, names, onPath, onClose }: { sb
                             Won&apos;t send: unsubscribed or bounced
                           </Badge>
                         ) : null}
-                        <span className="text-[13.5px] font-semibold text-ink">{l.email.subject}</span>
+                        <span className="text-[14px] font-semibold text-ink">{l.email.subject}</span>
                         {l.email.paragraphs.filter(Boolean).map((p, j) => (
                           <p key={j} className="text-[13px] leading-relaxed whitespace-pre-wrap text-body">
                             {p}
                           </p>
                         ))}
-                        {l.email.cta ? <span className="self-start rounded-sm bg-ink px-3.5 py-1.5 text-[12.5px] font-medium text-paper">{l.email.cta}</span> : null}
+                        {l.email.cta ? <span className="self-start rounded-sm bg-ink px-3.5 py-1.5 text-[13px] font-medium text-paper">{l.email.cta}</span> : null}
                       </div>
                     ) : null}
                   </li>
@@ -243,7 +243,7 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
                 <li key={r.id} className="flex flex-col">
                   <button type="button" aria-expanded={open === r.id} onClick={() => setOpen(open === r.id ? null : r.id)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-hover">
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-[13.5px] font-medium text-ink">{who}</span>
+                      <span className="truncate text-[14px] font-medium text-ink">{who}</span>
                       <span className="text-[12px] text-muted">
                         {timeAgo(r.started_at)}, v{r.version}
                         {r.exit_reason ? `, ${r.exit_reason}` : ""}
@@ -258,15 +258,15 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
                       {(steps.data ?? []).map((d) => {
                         const s = body ? (find(body.steps, d.step_id)?.step ?? null) : null;
                         return (
-                          <div key={`${d.step_id}-${d.visit}`} className="flex gap-3 text-[12.5px]">
+                          <div key={`${d.step_id}-${d.visit}`} className="flex gap-3 text-[13px]">
                             <span className="w-16 shrink-0 text-faint tabular-nums">{new Date(d.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
                             <span className={d.status === "failed" ? "text-rose" : "text-body"}>{d.status === "running" ? `${s ? stepWords(s, names) : "A step"}: working on it` : resultWords(s, d.status, d.status === "failed" && d.result ? { ...d.result, error: undefined } : d.result, names)}</span>
                           </div>
                         );
                       })}
-                      {r.status === "waiting" ? <span className="text-[12.5px] text-muted">Next {timeAgo(r.next_at).replace(" ago", "")}</span> : null}
+                      {r.status === "waiting" ? <span className="text-[13px] text-muted">Next {timeAgo(r.next_at).replace(" ago", "")}</span> : null}
                       {/* The stored error is the worker's own words, never shown as they are. */}
-                      {r.error ? <span className="text-[12.5px] text-rose">A step couldn&apos;t finish.</span> : null}
+                      {r.error ? <span className="text-[13px] text-rose">A step couldn&apos;t finish.</span> : null}
                       {r.status === "failed" ? (
                         <Button variant="ghost" size="sm" className="self-start" busy={retrying === r.id} disabled={!!retrying} onClick={() => void retry(r.id)}>
                           Try again
@@ -295,7 +295,7 @@ export function VersionsDrawer({ versions, live, people, onOpen, onCopy, onClose
             <li key={v.version} className="group flex items-start gap-2 rounded-lg px-3 py-2.5 hover:bg-hover">
               <button type="button" onClick={() => onOpen(v)} className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
                 <span className="flex items-center gap-2">
-                  <span className="text-[13.5px] font-semibold text-ink tabular-nums">v{v.version}</span>
+                  <span className="text-[14px] font-semibold text-ink tabular-nums">v{v.version}</span>
                   {live === v.version ? (
                     <Badge tone="green" dot>
                       Live
@@ -305,8 +305,8 @@ export function VersionsDrawer({ versions, live, people, onOpen, onCopy, onClose
                     {timeAgo(v.published_at)}
                   </span>
                 </span>
-                <span className="truncate text-[12.5px] text-muted">{(v.published_by && people[v.published_by]) || "A teammate"}</span>
-                {v.note ? <span className="text-[12.5px] text-body">{v.note}</span> : null}
+                <span className="truncate text-[13px] text-muted">{(v.published_by && people[v.published_by]) || "A teammate"}</span>
+                {v.note ? <span className="text-[13px] text-body">{v.note}</span> : null}
               </button>
               <Button variant="ghost" size="sm" onClick={() => onCopy(v)}>
                 Copy to draft
@@ -364,8 +364,8 @@ export function PublishDialog({ session, id, live, draft, names, next, thumbs = 
                   {thumbs[s.id] ? <iframe title="" tabIndex={-1} srcDoc={thumbs[s.id]} sandbox="" className="pointer-events-none absolute top-0 left-0 h-[840px] w-[600px] origin-top-left scale-[0.11] border-0 bg-white" /> : null}
                 </span>
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-[13.5px] font-medium break-words text-ink">{s.email.subject || "No subject yet"}</span>
-                  <span className="text-[12.5px] text-muted">{s.from === "owner" ? "From their owner" : "From your team"}</span>
+                  <span className="text-[14px] font-medium break-words text-ink">{s.email.subject || "No subject yet"}</span>
+                  <span className="text-[13px] text-muted">{s.from === "owner" ? "From their owner" : "From your team"}</span>
                 </span>
               </li>
             ))}

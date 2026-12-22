@@ -188,7 +188,7 @@ export function CanvasChat({
             <p className="text-[13px] text-body">Ask Tia to write or change emails in this group</p>
             <div className="flex w-full flex-col gap-1.5">
               {EXAMPLES.map((x) => (
-                <button key={x} type="button" onClick={() => send(x)} className="rounded-lg bg-card px-3 py-2 text-left text-[12.5px] text-ink shadow-rest hover:bg-hover">
+                <button key={x} type="button" onClick={() => send(x)} className="rounded-lg bg-card px-3 py-2 text-left text-[13px] text-ink shadow-rest hover:bg-hover">
                   {x}
                 </button>
               ))}
@@ -207,7 +207,7 @@ export function CanvasChat({
                 {l.text ? <p className="text-[13px] break-words whitespace-pre-line text-ink">{l.text}</p> : null}
                 {l.changes.map((c) => (
                   <button key={c.email} type="button" onClick={() => onPick(c.email, null)} className="flex min-w-0 flex-col items-start gap-1 rounded-lg bg-card px-2.5 py-2 text-left shadow-rest hover:bg-hover">
-                    <span className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-ink">
+                    <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-ink">
                       {c.name} <AiTag />
                     </span>
                     {c.lines.map((x, k) => (
@@ -225,7 +225,7 @@ export function CanvasChat({
             <div key={i} className="flex flex-col gap-2 rounded-lg bg-card p-2.5 shadow-rest">
               {l.items.map((it) => (
                 <div key={it.email} className="flex flex-col gap-1.5">
-                  <p className="text-[12.5px] break-words text-ink">{it.name} changed while Tia worked</p>
+                  <p className="text-[13px] break-words text-ink">{it.name} changed while Tia worked</p>
                   <div className="flex flex-wrap gap-1.5">
                     <Button
                       size="sm"
@@ -245,13 +245,13 @@ export function CanvasChat({
             </div>
           ) : (
             <div key={i} data-plan="" className="flex flex-col gap-2 rounded-lg bg-card p-2.5 shadow-rest">
-              <p className="flex items-center gap-1.5 text-[12.5px] font-medium text-ink">
+              <p className="flex items-center gap-1.5 text-[13px] font-medium text-ink">
                 <AiMark size={13} /> {l.items.length} {l.items.length === 1 ? "email" : "emails"}
               </p>
               <ol className="flex flex-col gap-1.5">
                 {l.items.map((it, k) => (
                   <li key={k} className="flex min-w-0 flex-col">
-                    <span className="text-[12.5px] font-medium break-words text-ink">
+                    <span className="text-[13px] font-medium break-words text-ink">
                       {k + 1}. {it.name}
                     </span>
                     <span className="text-[12px] break-words text-body">{it.subject}</span>
@@ -291,7 +291,7 @@ export function CanvasChat({
           </div>
         ) : null}
         {busy ? (
-          <div className="flex items-center gap-2 text-[12.5px] text-muted">
+          <div className="flex items-center gap-2 text-[13px] text-muted">
             <AiAvatar size={24} working />
             <Dots />
             <button type="button" onClick={() => abort.current?.abort()} className="ml-auto font-medium text-ink underline underline-offset-2">

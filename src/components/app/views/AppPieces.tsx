@@ -52,7 +52,7 @@ export function AppListPick({ sb, wsId, sourceId, owner }: { sb: Sb; wsId: strin
         value={current}
         ariaLabel="List"
         disabled={!owner}
-        className="h-7 rounded-sm px-3 text-[12.5px] shadow-outline"
+        className="h-7 rounded-sm px-3 text-[13px] shadow-outline"
         options={[{ value: NO_LIST, label: "No list" }, ...q.data.lists.map((l) => ({ value: l.id, label: l.name }))]}
         shown={<span className="min-w-0 wrap-break-word">{q.data.lists.find((l) => l.id === current)?.name ?? "Add to a list"}</span>}
         onChange={(v) => void save(v)}
@@ -137,7 +137,7 @@ export function AppTile({ logo, name, line, account, on = false, tag, onOpen, ch
             {account}
           </span>
         ) : line ? (
-          <span className="text-[12.5px] leading-[17px] text-muted">{line}</span>
+          <span className="text-[13px] leading-[17px] text-muted">{line}</span>
         ) : null}
       </span>
       {children ? (
@@ -152,7 +152,7 @@ export function AppTile({ logo, name, line, account, on = false, tag, onOpen, ch
 /** A tag on an app card for a plan the app needs: a lock and the plan's name. */
 export function PlanTag({ plan }: { plan: string }) {
   return (
-    <span className="inline-flex h-5 items-center gap-1 rounded-sm bg-paper-deep px-1.5 text-[11.5px] font-medium whitespace-nowrap text-muted">
+    <span className="inline-flex h-5 items-center gap-1 rounded-sm bg-paper-deep px-1.5 text-[12px] font-medium whitespace-nowrap text-muted">
       <Lock size={11} />
       {plan}
     </span>
@@ -174,14 +174,14 @@ export function ConnectedList({ rows }: { rows: ConnectedRow[] }) {
             <span className="flex shrink-0 overflow-hidden rounded-md shadow-chip">{r.logo}</span>
             <span className="flex min-w-0 flex-[1_1_200px] flex-col">
               <span className="text-[13px] font-medium break-words text-ink">{r.name}</span>
-              <span className="truncate text-[12.5px] text-muted" title={r.line}>
+              <span className="truncate text-[13px] text-muted" title={r.line}>
                 {r.line}
               </span>
             </span>
             <Badge tone={r.tone} dot>
               {r.status}
             </Badge>
-            {r.when ? <span className="w-28 shrink-0 text-[12.5px] text-muted tabular-nums">{r.when}</span> : null}
+            {r.when ? <span className="w-28 shrink-0 text-[13px] text-muted tabular-nums">{r.when}</span> : null}
             <Button variant="ghost" size="sm" onClick={r.onOpen}>
               {r.action}
             </Button>

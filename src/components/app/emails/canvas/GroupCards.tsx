@@ -76,7 +76,7 @@ export function GroupCards({ sb, ws, me, onOpen, show = "all" }: { sb: SupabaseC
                 <span className="min-w-0 font-medium break-words text-ink">{c.name}</span>
                 {c.auto ? <Badge tone="violet">Workflow</Badge> : null}
               </span>
-              <span className="text-[12.5px] text-muted">
+              <span className="text-[13px] text-muted">
                 {n(c.count)} {c.count === 1 ? "email" : "emails"}
                 {c.edited ? `, edited ${timeAgo(c.edited)}${c.by ? (c.by === me ? " by you" : " by a teammate") : ""}` : ""}
               </span>
@@ -91,7 +91,7 @@ export function GroupCards({ sb, ws, me, onOpen, show = "all" }: { sb: SupabaseC
 /** Up to three emails, small and fanned; they spread a little on hover. */
 function Stack({ minis, kits }: { minis: Mini[]; kits: CanvasKit[] }) {
   const htmls = useMemo(() => minis.map((m) => previewHtml(m, kits)), [minis, kits]);
-  if (!minis.length) return <div className="flex h-[150px] items-center justify-center rounded-lg bg-paper-deep text-[12.5px] text-faint">No emails yet</div>;
+  if (!minis.length) return <div className="flex h-[150px] items-center justify-center rounded-lg bg-paper-deep text-[13px] text-faint">No emails yet</div>;
   const k = minis.length;
   return (
     <div className="relative h-[150px] overflow-hidden rounded-lg bg-paper-deep">

@@ -117,6 +117,7 @@
   --shadow-hover: var(--lift-hover);
   --shadow-chip: var(--lift-chip);
   --shadow-tile: var(--lift-tile);
+  --shadow-picked: var(--lift-picked);
   --shadow-pill: var(--lift-pill);
   --shadow-outline: var(--lift-outline);
   --shadow-primary: var(--lift-primary);
@@ -149,6 +150,8 @@
     0 10px 24px -8px rgb(0 0 0 / 0.14);
   --lift-chip: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.06);
   --lift-tile: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.08);
+  /* A chip that is one of several picked: an ink edge */
+  --lift-picked: 0 0 0 1.5px #0a0a0a;
   --lift-pill: 0 0 0 1px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.12);
   --lift-outline: 0 0 0 1px rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.06);
   --lift-primary: 0 0 0 1px #0a0a0a, 0 1px 2px rgb(0 0 0 / 0.3);
@@ -220,6 +223,7 @@
     0 0 0 1px rgb(255 255 255 / 0.18), 0 12px 24px -8px rgb(0 0 0 / 0.6);
   --lift-chip: 0 0 0 1px rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.4);
   --lift-tile: 0 0 0 1px rgb(255 255 255 / 0.12), 0 1px 2px rgb(0 0 0 / 0.5);
+  --lift-picked: 0 0 0 1.5px #fafaf5;
   --lift-pill: 0 0 0 1px rgb(255 255 255 / 0.14), 0 1px 2px rgb(0 0 0 / 0.5);
   --lift-outline: 0 0 0 1px rgb(255 255 255 / 0.2), 0 1px 2px rgb(0 0 0 / 0.5);
   --lift-primary: 0 0 0 1px #fafaf5, 0 1px 2px rgb(0 0 0 / 0.5);
@@ -2203,12 +2207,26 @@ body:has([aria-modal="true"]) [data-tia-dock] {
   }
 }
 
-/* Skills' figures (Hairline's engine, src/lib/hairline): one stroke in four weights, in the brand's own grays. */
+/* Hairline's figures (src/lib/hairline): one stroke in four weights. On a skill's card they stay in the brand's grays. */
 .skill-figure {
   --hairline-plate: var(--color-card);
   --hairline-hi: var(--color-ink);
-  --hairline-edge: var(--color-faint);
+  --hairline-edge: var(--color-muted);
   --hairline-mid: var(--color-line-strong);
   --hairline-lo: var(--color-line);
-  --hairline-stroke: 1;
+  --hairline-stroke: 1.15;
+}
+/* On a first screen (Drawing.tsx) the lines are heavier, and the lit part takes the section's hue, filled with its wash. */
+.drawing {
+  --drawing-hue: var(--color-ink);
+  --drawing-wash: var(--color-card);
+  --hairline-plate: var(--color-card);
+  --hairline-hi: var(--drawing-hue);
+  --hairline-edge: var(--color-body);
+  --hairline-mid: color-mix(in srgb, var(--color-ink) 38%, var(--color-card));
+  --hairline-lo: color-mix(in srgb, var(--color-ink) 20%, var(--color-card));
+  --hairline-stroke: 1.35;
+}
+.drawing svg .hi:not(.nf) {
+  fill: var(--drawing-wash);
 }

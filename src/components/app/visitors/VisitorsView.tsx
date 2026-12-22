@@ -715,11 +715,11 @@ function Setup({
               size={36}
             />
             <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[13.5px] font-medium break-words text-ink">
+              <span className="text-[14px] font-medium break-words text-ink">
                 {shown?.look?.name || typed}
               </span>
               {shown?.look?.name ? (
-                <span className="text-[12.5px] [overflow-wrap:anywhere] text-muted">
+                <span className="text-[13px] [overflow-wrap:anywhere] text-muted">
                   {typed}
                 </span>
               ) : null}
@@ -734,7 +734,7 @@ function Setup({
         {chosen ? (
           <div
             aria-live="polite"
-            className="anim-rise-sm mt-3 flex min-h-12 items-center gap-3 rounded-xl bg-paper px-4 py-3 text-[13.5px]"
+            className="anim-rise-sm mt-3 flex min-h-12 items-center gap-3 rounded-xl bg-paper px-4 py-3 text-[14px]"
           >
             {checking ? (
               <>
@@ -995,7 +995,7 @@ function Setup({
                       onChange={(e) => setRepoQuery(e.target.value)}
                       placeholder={`Search ${shown.repos.length} repositories`}
                       aria-label="Search repositories"
-                      className="min-w-0 flex-1 bg-transparent text-[13.5px] text-ink outline-none placeholder:text-faint"
+                      className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
                     />
                   </label>
                 ) : null}
@@ -1045,10 +1045,10 @@ function Setup({
                   key={p}
                   className="flex items-center gap-3 border-b border-line-light px-4 py-3 last:border-b-0"
                 >
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-chip text-[11.5px] font-medium text-body">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-chip text-[12px] font-medium text-body">
                     {n + 1}
                   </span>
-                  <span className="text-[13.5px] text-text">{p}</span>
+                  <span className="text-[14px] text-text">{p}</span>
                 </li>
               ))}
             </ol>
@@ -1061,7 +1061,7 @@ function Setup({
                     : "app/layout.tsx"}
                   <span className="ml-auto text-[12px] text-faint">+1</span>
                 </div>
-                <pre className="px-4 pt-2 pb-3 font-sans text-[12.5px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                <pre className="px-4 pt-2 pb-3 font-sans text-[13px] leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]">
                   <span className="text-faint">{"<head>\n"}</span>
                   <span className="block rounded-sm bg-chip px-1.5 text-ink">
                     {`+ ${tagFor(saved.key)}`}
@@ -1142,7 +1142,7 @@ function Setup({
           {steps.map((s, n) => (
             <li
               key={s}
-              className={`flex items-center gap-3 border-b border-line-light px-4 py-3 text-[13.5px] last:border-b-0 ${n < done ? "text-text" : n === done ? "text-ink" : "text-faint"}`}
+              className={`flex items-center gap-3 border-b border-line-light px-4 py-3 text-[14px] last:border-b-0 ${n < done ? "text-text" : n === done ? "text-ink" : "text-faint"}`}
             >
               <span className="flex size-5 shrink-0 items-center justify-center">
                 {n < done ? (
@@ -1255,11 +1255,11 @@ function Setup({
     body = (
       <div className="anim-rise-sm grid items-center gap-8 overflow-hidden rounded-2xl bg-paper px-8 py-10 shadow-rest sm:grid-cols-[1fr_auto] sm:px-12 sm:py-14">
         <div className="flex min-w-0 flex-col items-start">
-          <span className="flex items-center gap-2 rounded-sm bg-card px-2.5 py-1 text-[12.5px] font-medium text-ink shadow-chip">
+          <span className="flex items-center gap-2 rounded-sm bg-card px-2.5 py-1 text-[13px] font-medium text-ink shadow-chip">
             <Beacon live={!!look?.found} />
             {site}
           </span>
-          <h2 className="mt-5 text-[30px] leading-9 font-semibold tracking-[-0.025em] text-ink">
+          <h2 className="mt-5 text-[28px] leading-9 font-semibold tracking-[-0.025em] text-ink">
             {look?.found ? "You're live" : "You're on your way"}
           </h2>
           <p className="mt-2 max-w-sm text-[14px] leading-6 text-muted">
@@ -1312,7 +1312,7 @@ function Setup({
           {errLine}
         </div>
         <div className="hidden justify-center sm:flex">
-          <Drawing kind="target" mini="people" size={220} />
+          <Drawing kind="visitors" />
         </div>
       </div>
     );
@@ -1424,7 +1424,7 @@ function Tile({
         {icon}
       </span>
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-[13.5px] font-medium text-ink">{title}</span>
+        <span className="text-[14px] font-medium text-ink">{title}</span>
         {tag ? <Badge>{tag}</Badge> : null}
       </span>
       <span
@@ -1609,7 +1609,7 @@ function Feed({
             visits.length,
             <Eye size={14} className="shrink-0 text-faint" />,
           )}
-          <span className="mt-auto flex items-center gap-2 px-2.5 pt-3 text-[12.5px] text-muted">
+          <span className="mt-auto flex items-center gap-2 px-2.5 pt-3 text-[13px] text-muted">
             <Beacon live={live} />
             <span className="min-w-0 break-words">{site}</span>
           </span>
@@ -1633,7 +1633,7 @@ function Feed({
                     { value: "visits", label: "Visits" },
                   ]}
                   menuWidth={200}
-                  className="h-7 rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+                  className="h-7 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-chip"
                 />
               </span>
               {view === "accounts" ? (
@@ -1866,7 +1866,7 @@ function VisitsTable({
                     >
                       {nameOf(v)}
                     </span>
-                    <span className="text-[12.5px] text-faint">
+                    <span className="text-[13px] text-faint">
                       {v.contact
                         ? [v.contact.title, v.company?.name]
                             .filter(Boolean)
@@ -1961,7 +1961,7 @@ function Listening({ site }: { site: string }) {
         <span className="visitors-scan absolute inset-x-0 top-0 h-px bg-signal" />
       </span>
       <p className="text-[14px] font-medium text-ink">Listening for visits</p>
-      <p className="flex items-center gap-2 text-[12.5px] text-muted">
+      <p className="flex items-center gap-2 text-[13px] text-muted">
         <Radar size={13} />
         {site}
       </p>
@@ -1992,7 +1992,7 @@ function SheetHead({
           {badge}
         </div>
         {sub ? (
-          <span className="text-[12.5px] break-words text-muted">{sub}</span>
+          <span className="text-[13px] break-words text-muted">{sub}</span>
         ) : null}
       </div>
     </div>
@@ -2117,7 +2117,7 @@ function VisitSheet({
                     target="_blank"
                     rel="noreferrer"
                     title="IP Geolocation by DB-IP"
-                    className="text-[11.5px] text-faint hover:text-muted"
+                    className="text-[12px] text-faint hover:text-muted"
                   >
                     DB-IP
                   </a>
@@ -2209,7 +2209,7 @@ function VisitSheet({
                         paths={x.pages.slice(0, 4).map((p) => p.path)}
                       />
                     </span>
-                    <span className="flex flex-col items-end gap-1 text-[12.5px] text-muted tabular-nums">
+                    <span className="flex flex-col items-end gap-1 text-[13px] text-muted tabular-nums">
                       <span>{dayLabel(x.at, now)}</span>
                       <span className="text-faint">{activeTime(x.active)}</span>
                     </span>
@@ -2236,7 +2236,7 @@ function SectionTitle({
   return (
     <h3
       id={id}
-      className="mb-4 flex flex-wrap items-center gap-2 text-[12.5px] font-medium text-muted"
+      className="mb-4 flex flex-wrap items-center gap-2 text-[13px] font-medium text-muted"
     >
       {children}
       {count !== undefined ? (
@@ -2316,7 +2316,7 @@ function PageTrail({ v }: { v: Visit }) {
               >
                 <Refresh size={12} />
               </span>
-              <span className="text-[12.5px] text-muted">
+              <span className="text-[13px] text-muted">
                 Came back {gap(x.after)} later
               </span>
             </li>
@@ -2353,26 +2353,26 @@ function PageTrail({ v }: { v: Visit }) {
             <div className="flex min-w-0 flex-col gap-1 pt-0.5">
               {x.kind === "form" ? (
                 <>
-                  <span className="text-[13.5px] font-medium break-words text-ink">
+                  <span className="text-[14px] font-medium break-words text-ink">
                     {x.name}
                   </span>
                 </>
               ) : (
                 <>
                   <span
-                    className={`text-[13.5px] break-words ${isIntent(x.path) ? "font-medium text-ink" : "text-ink"}`}
+                    className={`text-[14px] break-words ${isIntent(x.path) ? "font-medium text-ink" : "text-ink"}`}
                   >
                     {pageName(x.path)}
                   </span>
                   {x.path === "/" ? null : (
-                    <span className="text-[12.5px] [overflow-wrap:anywhere] text-faint">
+                    <span className="text-[13px] [overflow-wrap:anywhere] text-faint">
                       {x.path}
                     </span>
                   )}
                 </>
               )}
             </div>
-            <div className="flex flex-col items-end gap-1 pt-0.5 text-[12.5px] tabular-nums">
+            <div className="flex flex-col items-end gap-1 pt-0.5 text-[13px] tabular-nums">
               <span className="text-muted">{clock(x.at)}</span>
               {x.kind === "page" && x.stay !== null ? (
                 <span className="text-faint">{activeTime(x.stay)}</span>
@@ -2504,10 +2504,10 @@ function ScoreDonut({
       </svg>
       {big ? (
         <span className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-[30px] leading-none font-semibold tracking-[-0.03em] text-ink tabular-nums">
+          <span className="text-[34px] leading-none font-bold tracking-[-0.04em] text-ink tabular-nums">
             {score}
           </span>
-          <span className="mt-1 text-[11.5px] text-faint tabular-nums">
+          <span className="mt-1 text-[12px] text-faint tabular-nums">
             /100
           </span>
         </span>
@@ -2540,10 +2540,10 @@ function LeadScore({
               <span className="flex min-w-0 items-center gap-3">
                 <CompanyLogo domain={a.domain} name={a.name} size={32} />
                 <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-[15px] font-semibold tracking-[-0.01em] break-words text-ink">
+                  <span className="text-[16px] font-semibold tracking-[-0.01em] break-words text-ink">
                     {a.name}
                   </span>
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12.5px] text-muted">
+                  <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted">
                     <a
                       href={`https://${a.domain}`}
                       target="_blank"
@@ -2611,7 +2611,7 @@ function LeadScore({
             );
           })}
           {a.capped ? (
-            <li className="py-2.5 text-[12.5px] text-muted">Capped at 100</li>
+            <li className="py-2.5 text-[13px] text-muted">Capped at 100</li>
           ) : null}
         </ul>
       </div>
@@ -2693,7 +2693,7 @@ function AccountMark({ size, name }: { size: number; name: string }) {
 
 function People({ a }: { a: Account }) {
   if (!a.people.length)
-    return <span className="text-[12.5px] text-muted">No names yet</span>;
+    return <span className="text-[13px] text-muted">No names yet</span>;
   return (
     <span
       className="flex items-center"
@@ -2704,7 +2704,7 @@ function People({ a }: { a: Account }) {
           <Avatar key={p.name} label={p.name} size={22} />
         ))}
       </span>
-      <span className="ml-2 text-[12.5px] text-text">
+      <span className="ml-2 text-[13px] text-text">
         {a.people.length === 1
           ? a.people[0]!.name
           : `${a.people.length} people`}
@@ -2774,7 +2774,7 @@ function AccountsTable({
                     <span className="font-medium break-words text-ink">
                       {a.name}
                     </span>
-                    <span className="text-[12.5px] text-faint">{a.domain}</span>
+                    <span className="text-[13px] text-faint">{a.domain}</span>
                   </span>
                 </span>
               </Td>
@@ -3052,7 +3052,7 @@ function Journey({ a }: { a: Account }) {
       {rows.map((r) =>
         r.kind === "milestone" ? (
           <tr key={`m-${r.m.label}`} className="bg-paper">
-            <Td className="text-[12.5px] whitespace-nowrap text-muted">
+            <Td className="text-[13px] whitespace-nowrap text-muted">
               {dayLabel(r.m.at, now)}
             </Td>
             <Td className="text-ink">
@@ -3066,7 +3066,7 @@ function Journey({ a }: { a: Account }) {
           </tr>
         ) : (
           <tr key={r.t.id}>
-            <Td className="text-[12.5px] whitespace-nowrap text-muted tabular-nums">
+            <Td className="text-[13px] whitespace-nowrap text-muted tabular-nums">
               <span className="flex flex-col">
                 <span>{dayLabel(r.t.at, now)}</span>
                 <span>{clock(r.t.at)}</span>
@@ -3079,11 +3079,11 @@ function Journey({ a }: { a: Account }) {
               </span>
             </Td>
             <Td
-              className={`text-[12.5px] ${r.t.who ? "text-text" : "text-muted"}`}
+              className={`text-[13px] ${r.t.who ? "text-text" : "text-muted"}`}
             >
               {r.t.who ?? "Unnamed"}
             </Td>
-            <Td className="text-[12.5px]">
+            <Td className="text-[13px]">
               {r.t.pages?.length ? (
                 <span className="flex flex-wrap items-center gap-x-1 gap-y-0.5">
                   {r.t.pages.map((p, i) => (
@@ -3138,11 +3138,11 @@ function PeopleTable({ a }: { a: Account }) {
                 </span>
               </span>
             </Td>
-            <Td className="text-[12.5px] text-text">{p.email}</Td>
+            <Td className="text-[13px] text-text">{p.email}</Td>
             <Td className="text-right text-text tabular-nums">
               {theirs.length}
             </Td>
-            <Td className="text-right text-[12.5px] whitespace-nowrap text-muted">
+            <Td className="text-right text-[13px] whitespace-nowrap text-muted">
               {theirs.length
                 ? timeAgo(new Date(theirs.at(-1)!.at).toISOString())
                 : ""}

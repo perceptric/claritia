@@ -188,7 +188,7 @@ export function DbToolbar<R>({
             </span>
           }
           down
-          className="press h-7 rounded-sm px-3 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink"
+          className="press h-7 rounded-sm px-3 text-[13px] font-medium text-body hover:bg-hover hover:text-ink"
         />
       )}
       <Button variant="plain" size="sm" icon={<Columns size={ICON} />} aria-haspopup="dialog" aria-expanded={open?.what === "props"} onClick={toggle("props")}>

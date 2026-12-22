@@ -158,7 +158,7 @@ export function BrandHead({ look, size = 28 }: { look: Look; size?: number }) {
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       <BrandTile look={look} size={size} />
-      {look.name ? <span className="min-w-0 text-[15px] font-medium tracking-[-0.01em] [overflow-wrap:anywhere] text-ink">{look.name}</span> : <span className="block h-3 w-24 rounded-full bg-line-strong" />}
+      {look.name ? <span className="min-w-0 text-[16px] font-medium tracking-[-0.01em] [overflow-wrap:anywhere] text-ink">{look.name}</span> : <span className="block h-3 w-24 rounded-full bg-line-strong" />}
     </span>
   );
 }

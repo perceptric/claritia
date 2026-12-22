@@ -20,7 +20,7 @@ export function NumbersStrip({ lines, labels }: { lines: StatLine[] | null; labe
       {shown.map((l) => (
         <div key={l.label} className="flex min-w-0 flex-col gap-0.5 bg-card px-4 py-3">
           <dt className="text-[12px] font-medium text-muted">{l.label}</dt>
-          <dd className="text-[20px] leading-7 font-semibold tracking-[-0.02em] break-words text-ink tabular-nums">{lines ? l.value : <span className="anim-shimmer inline-block h-5 w-14 rounded-full bg-paper-deep align-middle" />}</dd>
+          <dd className="text-[22px] leading-7 font-semibold tracking-[-0.02em] break-words text-ink tabular-nums">{lines ? l.value : <span className="anim-shimmer inline-block h-5 w-14 rounded-full bg-paper-deep align-middle" />}</dd>
           <dd className={`min-h-[18px] text-[12px] font-medium break-words tabular-nums ${TONE[l.tone]}`}>{l.note}</dd>
         </div>
       ))}

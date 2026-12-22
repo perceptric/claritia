@@ -47,17 +47,17 @@ export function Versions({ sb, workspaceId, versionRef, onRestore }: { sb: Supab
                   }}
                   className="flex w-full flex-col gap-0.5 rounded-sm px-2 py-1.5 text-left hover:bg-hover"
                 >
-                  <span className="flex items-center gap-1.5 text-[12.5px] text-ink">
+                  <span className="flex items-center gap-1.5 text-[13px] text-ink">
                     {v.by_ai ? <AiTag /> : null}
                     <span className="truncate">{v.note || "Version"}</span>
                   </span>
-                  <span className="text-[11.5px] text-muted">{timeAgo(v.created_at)}</span>
+                  <span className="text-[12px] text-muted">{timeAgo(v.created_at)}</span>
                 </button>
               </li>
             ))}
           </ul>
         ) : versions.loaded ? (
-          <p className="px-3 py-6 text-center text-[12.5px] text-muted">No versions yet</p>
+          <p className="px-3 py-6 text-center text-[13px] text-muted">No versions yet</p>
         ) : (
           <p className="flex justify-center px-3 py-6 text-muted" aria-label="Loading">
             <Spinner size={14} />

@@ -169,7 +169,7 @@ function Describe({ ws, session, navigate, onPick, seed }: Pick<ViewProps, "ws" 
       {picks.length ? (
         <div className="flex flex-wrap items-center gap-[6px]">
           {picks.map((t) => (
-            <button key={t.id} type="button" onClick={() => onPick(t)} className="press inline-flex h-[28px] items-center gap-[6px] rounded-sm bg-card shadow-chip px-[12px] text-[12.5px] text-body hover:shadow-input-hover hover:text-ink">
+            <button key={t.id} type="button" onClick={() => onPick(t)} className="press inline-flex h-[28px] items-center gap-[6px] rounded-sm bg-card shadow-chip px-[12px] text-[13px] text-body hover:shadow-input-hover hover:text-ink">
               Start from {t.name}
             </button>
           ))}
@@ -184,7 +184,7 @@ function KitCard({ k, onOpen }: { k: Kit; onOpen: () => void }) {
   return (
     <button type="button" onClick={onOpen} className={`${CARD} press flex w-[250px] shrink-0 flex-col gap-[8px] p-[14px] text-left transition-colors duration-[120ms] hover:border-ink`}>
       <span className="text-[14px] font-medium text-ink">{k.name}</span>
-      <span className="flex flex-col gap-[2px] text-[12.5px] text-muted">
+      <span className="flex flex-col gap-[2px] text-[13px] text-muted">
         {list.map((t) => (
           <span key={t.id} className="truncate">
             {t.name}
@@ -234,8 +234,8 @@ function KitSheet({ k, pages, ws, session, navigate, onClose, onPick }: Pick<Vie
       <div className="flex flex-col gap-[8px] p-[16px]">
         {list.map((t) => (
           <button key={t.id} type="button" onClick={() => onPick(t)} className={`${CARD} press flex flex-col gap-[2px] p-[12px] text-left hover:border-ink`}>
-            <span className="text-[13.5px] font-medium text-ink">{t.name}</span>
-            <span className="text-[12.5px] text-muted">{t.blurb}</span>
+            <span className="text-[14px] font-medium text-ink">{t.name}</span>
+            <span className="text-[13px] text-muted">{t.blurb}</span>
           </button>
         ))}
       </div>
@@ -267,7 +267,7 @@ function useBrandKits(sb: ViewProps["sb"], ws: string) {
   return kits;
 }
 
-const CHIP = "press inline-flex min-h-[26px] items-center gap-[6px] rounded-sm px-[10px] text-[12.5px]";
+const CHIP = "press inline-flex min-h-[26px] items-center gap-[6px] rounded-sm px-[10px] text-[13px]";
 const chipOn = (on: boolean) => (on ? "bg-card text-ink shadow-focus" : "bg-card text-body shadow-chip hover:text-ink");
 
 /** A style's colors, as a small pill. */
@@ -415,13 +415,13 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                     type="button"
                     onClick={() => setPicks(toggle(picks, x.m, x.v))}
                     aria-label={`Remove ${x.label}`}
-                    className="press inline-flex h-[28px] items-center gap-[6px] rounded-sm border border-ink bg-ink pr-[8px] pl-[12px] text-[12.5px] text-card"
+                    className="press inline-flex h-[28px] items-center gap-[6px] rounded-sm border border-ink bg-ink pr-[8px] pl-[12px] text-[13px] text-card"
                   >
                     {x.label}
                     <Ic n="x" />
                   </button>
                 ))}
-                <button type="button" className="h-[28px] px-[8px] text-[12.5px] text-muted hover:text-ink" onClick={() => setPicks({})}>
+                <button type="button" className="h-[28px] px-[8px] text-[13px] text-muted hover:text-ink" onClick={() => setPicks({})}>
                   Clear all
                 </button>
               </div>
@@ -443,7 +443,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                 <p className={EYEBROW}>In season</p>
                 <div className="flex flex-wrap gap-[6px]">
                   {season.map((t) => (
-                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center rounded-sm bg-card shadow-chip px-[12px] text-[12.5px] text-body hover:shadow-input-hover hover:text-ink">
+                    <button key={t.id} type="button" onClick={() => (setError(""), setOpen(t))} className="press inline-flex h-[28px] items-center rounded-sm bg-card shadow-chip px-[12px] text-[13px] text-body hover:shadow-input-hover hover:text-ink">
                       {t.name}
                     </button>
                   ))}
@@ -451,7 +451,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
               </section>
             ) : null}
             <div className="flex flex-wrap items-center justify-between gap-[8px]">
-              <p className="text-[12.5px] text-muted tabular-nums">{list.length.toLocaleString("en-US")} form templates</p>
+              <p className="text-[13px] text-muted tabular-nums">{list.length.toLocaleString("en-US")} form templates</p>
               <PagesSwitch value={pages} onChange={setPages} />
             </div>
             <style>{cardCss()}</style>
@@ -541,7 +541,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
         >
           <div className="flex flex-col gap-[14px] p-[16px]">
             <p className="text-[13px] text-muted">{open.blurb}</p>
-            <div aria-label="Comes with" className="flex flex-wrap items-center gap-[6px] text-[12.5px] text-body">
+            <div aria-label="Comes with" className="flex flex-wrap items-center gap-[6px] text-[13px] text-body">
               {["Form", ...(kitWorkflows(open).length ? ["Follow-up"] : [])].map((x, i) => (
                 <span key={x} className="flex items-center gap-[6px]">
                   {i ? (
@@ -579,7 +579,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
               </span>
             </div>
             {shown && shown.schema.pages.length > 1 ? (
-              <ol aria-label="Page list" className="flex flex-wrap items-center gap-[6px] text-[12.5px] text-body">
+              <ol aria-label="Page list" className="flex flex-wrap items-center gap-[6px] text-[13px] text-body">
                 {shown.schema.pages.map((p, i) => (
                   <li key={i} className="flex items-center gap-[6px]">
                     {i ? (

@@ -88,7 +88,7 @@ export function Overlay({
                       />
                     ))}
                     {image.tag ? (
-                      <span data-width-tag="" className="absolute rounded-sm bg-signal px-1.5 py-px text-[11.5px] leading-[18px] font-medium whitespace-nowrap text-white tabular-nums" style={{ left: b.left + b.width / 2, top: b.top - 24, transform: "translateX(-50%)" }}>
+                      <span data-width-tag="" className="absolute rounded-sm bg-signal px-1.5 py-px text-[12px] leading-[18px] font-medium whitespace-nowrap text-white tabular-nums" style={{ left: b.left + b.width / 2, top: b.top - 24, transform: "translateX(-50%)" }}>
                         {image.tag.w} px{image.tag.snapped === "column" ? " · Column width" : image.tag.snapped === "own" ? " · Own size" : ""}
                       </span>
                     ) : null}
@@ -122,7 +122,7 @@ export function Overlay({
 
 function Tag({ box, text, soft, inside }: { box: { left: number; top: number }; text: string; soft?: boolean; inside?: boolean }) {
   return (
-    <span data-canvas-tag={soft ? "hover" : "pick"} className={`absolute rounded-sm px-1.5 py-px text-[11.5px] leading-[18px] font-medium whitespace-nowrap ${soft ? "bg-card text-signal-text shadow-chip" : "bg-signal text-white"}`} style={{ left: box.left + (inside ? 4 : 0), top: inside ? box.top + 4 : box.top - 22 }}>
+    <span data-canvas-tag={soft ? "hover" : "pick"} className={`absolute rounded-sm px-1.5 py-px text-[12px] leading-[18px] font-medium whitespace-nowrap ${soft ? "bg-card text-signal-text shadow-chip" : "bg-signal text-white"}`} style={{ left: box.left + (inside ? 4 : 0), top: inside ? box.top + 4 : box.top - 22 }}>
       {text}
     </span>
   );

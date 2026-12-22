@@ -52,7 +52,7 @@ export function EmailStylePanel({
   const id = f ? selected! : "email";
   const kind = f?.block ? f.block.type : f?.column ? "column" : f ? "section" : "email";
   const parts = emailPartsOf(kind);
-  if (!parts.length) return <p className="px-4 py-10 text-center text-[12.5px] text-muted">This block has no styles</p>;
+  if (!parts.length) return <p className="px-4 py-10 text-center text-[13px] text-muted">This block has no styles</p>;
   const p = part && parts.includes(part) ? part : parts[0]!;
   const on = doc.classes?.[id] ?? [];
   const classes = system.email?.classes ?? [];
@@ -78,7 +78,7 @@ export function EmailStylePanel({
     <div className="flex flex-col">
       <div className="flex flex-col gap-2.5 border-b border-line px-3 py-3">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="max-w-[45%] truncate text-[12.5px] font-medium text-ink">{KIND_LABEL[kind] ?? emailPartDef(parts[0]!).label}</span>
+          <span className="max-w-[45%] truncate text-[13px] font-medium text-ink">{KIND_LABEL[kind] ?? emailPartDef(parts[0]!).label}</span>
           <span className="min-w-0 flex-1">
             <Select<EmailPartKey> value={p} options={parts.map((x) => ({ value: x, label: emailPartDef(x).label }))} onChange={onPart} ariaLabel="Part" className={PICK} />
           </span>

@@ -85,7 +85,7 @@ export function ToolSheet({
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             {status}
             {account ? (
-              <span className="min-w-0 truncate font-mono text-[11.5px] text-faint" title={account}>
+              <span className="min-w-0 truncate font-mono text-[12px] text-faint" title={account}>
                 {account}
               </span>
             ) : null}

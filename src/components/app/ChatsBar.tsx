@@ -71,7 +71,7 @@ export function ChatsBar({
               onBlur={() => !q.trim() && setSearching(false)}
               placeholder="Search chats"
               aria-label="Search chats"
-              className="h-full min-w-0 flex-1 bg-transparent text-[13.5px] text-ink outline-none placeholder:text-faint"
+              className="h-full min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
             />
             <button
               type="button"
@@ -138,18 +138,18 @@ function Row({
   on?: boolean;
   onClick: () => void;
 }) {
-  const look = `flex h-8 min-w-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color] duration-[150ms] focus-visible:shadow-focus ${on ? "bg-brand font-medium text-on-brand" : "text-body hover:bg-hover hover:text-ink"}`;
+  const look = `flex h-[32px] min-w-0 items-center gap-2.5 rounded-md px-2 text-[14px] transition-[background-color,color] duration-[150ms] focus-visible:shadow-focus ${on ? "bg-hover font-semibold text-ink" : "font-medium text-body hover:bg-hover hover:text-ink"}`;
   const inner = (
     <>
-      <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center ${on ? "" : "text-ink"}`}>
+      <span aria-hidden="true" className="flex size-[20px] shrink-0 items-center justify-center text-ink">
         {icon}
       </span>
       <span className="min-w-0 flex-1 text-left break-words">{label}</span>
       {keys ? (
-        <kbd className={`font-sans text-[12px] ${on ? "text-on-brand/70" : "text-faint"}`}>{keys}</kbd>
+        <kbd className="font-sans text-[12px] text-faint">{keys}</kbd>
       ) : null}
       {count != null ? (
-        <span className={`text-[12px] tabular-nums ${on ? "text-on-brand/70" : "text-faint"}`}>{count}</span>
+        <span className="text-[13px] text-muted tabular-nums">{count}</span>
       ) : null}
     </>
   );
@@ -201,7 +201,7 @@ function ChatLine({
           e.preventDefault();
           onOpen();
         }}
-        className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-[13.5px] leading-snug break-words focus-visible:shadow-focus"
+        className="min-w-0 flex-1 rounded-md px-2 py-1.5 text-[14px] leading-snug break-words focus-visible:shadow-focus"
       >
         {c.title || "New chat"}
       </a>

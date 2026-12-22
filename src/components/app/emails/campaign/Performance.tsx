@@ -117,7 +117,7 @@ function Strip({ counts }: { counts: Campaign }) {
       {statCells(counts).map((s) => (
         <div key={s.label} className="-mr-px -mb-px flex min-w-0 flex-col gap-1 border-r border-b border-line-light p-4">
           <span className="text-[12px] font-medium text-muted">{s.label}</span>
-          <span className="text-[24px] leading-[30px] font-semibold tracking-[-0.02em] text-ink tabular-nums">{s.value}</span>
+          <span className="text-[34px] leading-none font-bold tracking-[-0.04em] text-ink tabular-nums">{s.value}</span>
           <span className="min-h-[18px] text-[12px] text-muted tabular-nums">{s.note}</span>
         </div>
       ))}

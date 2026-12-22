@@ -188,7 +188,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
         waitingCount={pageData ? pageData.needs.review.length + pageData.needs.approve.length + pageData.needs.late.length : 0}
         items={items.filter((i) => !i.approver)} open={open} social={() => navigate("social")} approve={approve} change={(i) => handTia(tia, `Change "${i.title}": `)} write={(i) => void tia.t.ask(`Write "${i.title}".`)} schedule={() => void tia.t.ask("Schedule every piece that's ready.")} busy={!!tia.t.busy} />
       <section aria-label="Brief" className="flex min-w-0 flex-col gap-2">
-        <h2 className="text-[15px] font-semibold text-ink">Brief</h2>
+        <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Brief</h2>
         {full ? (
           <DocEditor
             docKey={plan.id}
@@ -244,11 +244,11 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
     activity: (
       <div className="flex min-w-0 flex-col gap-8">
         <section aria-label="Comments" className="flex min-w-0 flex-col gap-3">
-          <h2 className="text-[15px] font-semibold text-ink">Comments</h2>
+          <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Comments</h2>
           <Comments sb={sb} ws={ws.id} plan={planId} target="plan" targetId={planId} me={me} team={people} onTia={(text) => void tia.t.ask(text)} />
         </section>
         <section aria-label="Changes" className="flex min-w-0 flex-col gap-2">
-          <h2 className="text-[15px] font-semibold text-ink">Changes</h2>
+          <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Changes</h2>
           <ActivityFeed sb={sb} ws={ws.id} plan={planId} team={people} />
         </section>
       </div>
@@ -317,9 +317,9 @@ function WaitingRows({ data, people, me, items, openTask, open, done, approve, s
         {review.map((t) => (
           <li key={t.id} className={line}>
             <AiAvatar size={18} />
-            <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+            <span className="min-w-[180px] flex-1 text-[14px] break-words text-ink">
               <button type="button" onClick={() => openTask(t.id)} className="text-left font-medium hover:underline">{t.text}</button>
-              {t.tia_note ? <span className="block text-[12.5px] text-muted">{t.tia_note}</span> : null}
+              {t.tia_note ? <span className="block text-[13px] text-muted">{t.tia_note}</span> : null}
             </span>
             <span className="flex shrink-0 flex-wrap gap-1.5">
               <Button size="sm" variant="ghost" onClick={() => openTask(t.id)}>Review</Button>
@@ -332,7 +332,7 @@ function WaitingRows({ data, people, me, items, openTask, open, done, approve, s
           return (
             <li key={i.id} className={line}>
               <span className="shrink-0 text-muted">{KIND_ICON[i.kind]}</span>
-              <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+              <span className="min-w-[180px] flex-1 text-[14px] break-words text-ink">
                 {item && pieceTarget(item) ? <button type="button" onClick={() => open(item)} className="text-left font-medium hover:underline">{i.title}</button> : <span className="font-medium">{i.title}</span>}
                 <span className="mt-0.5 flex flex-wrap items-center gap-1.5"><Badge tone="violet">Approval</Badge>{i.approver === me ? null : <WhoChip name={who(i.approver)} />}</span>
               </span>
@@ -350,7 +350,7 @@ function WaitingRows({ data, people, me, items, openTask, open, done, approve, s
             <span className="shrink-0 text-danger">
               <ListIcon size={14} />
             </span>
-            <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+            <span className="min-w-[180px] flex-1 text-[14px] break-words text-ink">
               <button type="button" onClick={() => openTask(t.id)} className="text-left font-medium hover:underline">{t.text}</button>
               <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 text-[12px] text-danger tabular-nums"><Clock size={11} />{fmtDay(t.due)}</span>
@@ -396,7 +396,7 @@ function ActionItems({ items, waitingRows, waitingCount, open, social, approve, 
   return (
     <section aria-label="Action items" className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <h2 className="text-[15px] font-semibold text-ink">Action items</h2>
+        <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Action items</h2>
         <span className="text-[13px] text-faint tabular-nums">{total}</span>
         <span className="flex-1" />
         {waiting.some(isSocialPost) ? (
@@ -415,7 +415,7 @@ function ActionItems({ items, waitingRows, waitingCount, open, social, approve, 
           {waiting.map((i) => (
             <li key={i.id} className={ROW}>
               <span className="shrink-0 text-muted">{KIND_ICON[i.kind]}</span>
-              <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+              <span className="min-w-[180px] flex-1 text-[14px] break-words text-ink">
                 {pieceTarget(i) ? (
                   <button type="button" onClick={() => open(i)} className="rounded-sm text-left font-medium hover:underline focus-visible:shadow-focus">
                     {i.title}
@@ -446,7 +446,7 @@ function ActionItems({ items, waitingRows, waitingCount, open, social, approve, 
           {ready.length ? (
             <li className={ROW}>
               <span className="shrink-0 text-muted"><CalendarIcon size={14} /></span>
-              <span className="min-w-[180px] flex-1 text-[13.5px] break-words text-ink">
+              <span className="min-w-[180px] flex-1 text-[14px] break-words text-ink">
                 <span className="font-medium">Schedule</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-1.5"><Badge tone="violet">{`${ready.length} ${STATUS_LABEL.ready}`}</Badge></span>
               </span>
@@ -679,16 +679,16 @@ function PlanCalendar({ plan, items, open }: { plan: Plan; items: Item[]; open: 
             <h3 className="border-b border-line px-3 py-2 text-[13px] font-medium text-ink">{new Date(y, m, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" })}</h3>
             <div className="grid min-w-[640px] grid-cols-7">
               {Array.from({ length: WEEK_DAYS }, (_, d) => (
-                <div key={d} className="border-b border-line px-2 py-1 text-[11.5px] text-muted">
+                <div key={d} className="border-b border-line px-2 py-1 text-[12px] text-muted">
                   {new Date(SUNDAY + d * DAY_MS).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })}
                 </div>
               ))}
               {cells.map((d, n) => (
                 <div key={n} className="min-h-[84px] min-w-0 border-b border-l border-line p-1.5 first:border-l-0 [&:nth-child(7n+1)]:border-l-0">
-                  {d ? <span className="text-[11.5px] text-muted tabular-nums">{d}</span> : null}
+                  {d ? <span className="text-[12px] text-muted tabular-nums">{d}</span> : null}
                   <div className="mt-1 flex min-w-0 flex-col gap-1">
                     {(d ? (byDay.get(`${y}-${m}-${d}`) ?? []) : []).map((i) => (
-                      <button key={i.id} type="button" onClick={() => open(i)} title={`${i.title}, ${fmtWhen(i.goes_out)}`} className="flex min-w-0 items-start gap-1 rounded-sm bg-paper px-1.5 py-1 text-left text-[11.5px] leading-snug break-words text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus">
+                      <button key={i.id} type="button" onClick={() => open(i)} title={`${i.title}, ${fmtWhen(i.goes_out)}`} className="flex min-w-0 items-start gap-1 rounded-sm bg-paper px-1.5 py-1 text-left text-[12px] leading-snug break-words text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus">
                         <span className="mt-px shrink-0 text-muted [&_svg]:size-3">{KIND_ICON[i.kind]}</span>
                         <span className="min-w-0 [overflow-wrap:anywhere]">{i.title}</span>
                       </button>
@@ -738,7 +738,7 @@ function AddPiece({ add }: { add: (kind: ItemKind, title: string) => Promise<voi
 function Results({ plan, signups }: { plan: Plan; signups: Signups }) {
   return (
     <section className="flex min-w-0 flex-col gap-3">
-      <h2 className="text-[15px] font-semibold text-ink">Where sign-ups came from</h2>
+      <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Where sign-ups came from</h2>
       {signups.by_source.length ? (
         <div className="min-w-0 overflow-x-auto rounded-xl bg-card shadow-rest">
           <table className="w-full text-[13px]">

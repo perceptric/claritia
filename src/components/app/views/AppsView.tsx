@@ -51,12 +51,12 @@ function AssistantSheet({ a, onClose }: { a: Assistant; onClose: () => void }) {
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex min-w-0 items-center gap-3">
           <BrandLogo domain={a.domain} name={a.name} size={36} />
-          <p className="min-w-0 text-[13.5px] text-muted">{a.line}</p>
+          <p className="min-w-0 text-[14px] text-muted">{a.line}</p>
         </div>
-        <ol className="flex flex-col gap-2 text-[13.5px] text-ink">
+        <ol className="flex flex-col gap-2 text-[14px] text-ink">
           {s.lines.map((l, i) => (
             <li key={l} className="flex min-w-0 gap-2.5">
-              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-paper text-[11.5px] text-muted shadow-chip tabular-nums">{i + 1}</span>
+              <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-paper text-[12px] text-muted shadow-chip tabular-nums">{i + 1}</span>
               <span className="min-w-0">{l}</span>
             </li>
           ))}
@@ -71,7 +71,7 @@ function AssistantSheet({ a, onClose }: { a: Assistant; onClose: () => void }) {
         </Field>
         {s.code ? (
           <div className="flex min-w-0 flex-col gap-2">
-            <pre className="overflow-x-auto rounded-md bg-paper px-3 py-2.5 font-mono text-[11.5px] leading-relaxed whitespace-pre text-ink shadow-input">{s.code}</pre>
+            <pre className="overflow-x-auto rounded-md bg-paper px-3 py-2.5 font-mono text-[12px] leading-relaxed whitespace-pre text-ink shadow-input">{s.code}</pre>
             <div>
               <CopyButton text={s.code} label="Copy" />
             </div>

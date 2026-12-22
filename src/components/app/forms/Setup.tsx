@@ -74,8 +74,8 @@ export function Setup(p: Props) {
   );
 }
 
-const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 text-[15px] font-semibold tracking-[-0.01em] text-ink">{children}</h3>;
-const Sub = ({ children }: { children: React.ReactNode }) => <p className="-mt-[10px] mb-0 text-[12.5px] text-muted">{children}</p>;
+const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 text-[16px] font-bold tracking-[-0.018em] text-ink">{children}</h3>;
+const Sub = ({ children }: { children: React.ReactNode }) => <p className="-mt-[10px] mb-0 text-[13px] text-muted">{children}</p>;
 
 
 
@@ -175,7 +175,7 @@ function Alerts({ form, apply, routing }: Props) {
               <FieldName>Send to</FieldName>
               <div className="flex flex-wrap items-center gap-[6px]">
                 {n.to.map((e) => (
-                  <span key={e} className="inline-flex h-[26px] max-w-full items-center gap-[4px] rounded-sm bg-paper-deep pr-[4px] pl-[10px] text-[12.5px]">
+                  <span key={e} className="inline-flex h-[26px] max-w-full items-center gap-[4px] rounded-sm bg-paper-deep pr-[4px] pl-[10px] text-[13px]">
                     {e}
                     <button type="button" aria-label={`Remove ${e}`} onClick={() => set({ to: n.to.filter((x) => x !== e) })} className="inline-flex size-[18px] items-center justify-center rounded-full text-muted hover:bg-card hover:text-ink">
                       <Ic n="x" s={11} />
@@ -224,7 +224,7 @@ function Tags({ tags, onTag }: { tags: string[]; onTag: (t: string) => void }) {
   return (
     <div className="flex flex-wrap gap-[4px]">
       {tags.map((t) => (
-        <button key={t} type="button" onClick={() => onTag(t)} className="h-[22px] rounded-sm border border-line px-[8px] font-mono text-[11.5px] text-body hover:border-line-strong">
+        <button key={t} type="button" onClick={() => onTag(t)} className="h-[22px] rounded-sm border border-line px-[8px] font-mono text-[12px] text-body hover:border-line-strong">
           {t.split("|")[0]}
         </button>
       ))}
@@ -523,7 +523,7 @@ function IdInput({ label, value, placeholder, ok, onSave, width = "w-[190px]" }:
   return (
     <div className="flex min-w-0 flex-col items-end gap-[4px]">
       <input
-        className={`${IN_FIT} ${width} max-w-full font-mono text-[12.5px]`}
+        className={`${IN_FIT} ${width} max-w-full font-mono text-[13px]`}
         aria-label={label}
         aria-invalid={wrong || undefined}
         spellCheck={false}

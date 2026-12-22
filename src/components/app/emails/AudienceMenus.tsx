@@ -85,7 +85,7 @@ export function FilterMenu({ tags, onPick, onManage }: { tags: TagRow[]; onPick:
         aria-haspopup="menu"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="press inline-flex h-7 items-center gap-1.5 rounded-sm border border-dashed border-line-strong px-2.5 text-[12.5px] font-medium text-body transition-colors duration-[120ms] hover:bg-hover hover:text-ink"
+        className="press inline-flex h-7 items-center gap-1.5 rounded-sm border border-dashed border-line-strong px-2.5 text-[13px] font-medium text-body transition-colors duration-[120ms] hover:bg-hover hover:text-ink"
       >
         <Plus size={13} /> Filter
       </button>

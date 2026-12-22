@@ -44,9 +44,9 @@ export function FillsFrom({ sb, ws, list }: { sb: SupabaseClient; ws: string; li
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="mr-1 text-[12.5px] font-medium text-muted">Fills from</span>
+        <span className="mr-1 text-[13px] font-medium text-muted">Fills from</span>
         {on.map((f) => (
-          <span key={f.id} className="inline-flex min-h-7 items-center gap-1 rounded-sm bg-card py-0.5 pr-1 pl-3 text-[12.5px] font-medium text-ink shadow-chip">
+          <span key={f.id} className="inline-flex min-h-7 items-center gap-1 rounded-sm bg-card py-0.5 pr-1 pl-3 text-[13px] font-medium text-ink shadow-chip">
             <span className="min-w-0 break-words">{f.name}</span>
             <IconButton label={`Stop adding fills of ${f.name}`} onClick={() => void set(f.id, false)} className="size-5">
               <X size={11} />
@@ -62,7 +62,7 @@ export function FillsFrom({ sb, ws, list }: { sb: SupabaseClient; ws: string; li
             onChange={(id) => void set(id, true)}
             options={off.map((f) => ({ value: f.id, label: f.name }))}
             menuWidth={240}
-            className="h-7 rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+            className="h-7 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-chip"
           />
         ) : null}
       </div>
@@ -115,11 +115,11 @@ export function FileRuns({ sb, ws }: { sb: SupabaseClient; ws: string }) {
               <span className="min-w-0 font-medium wrap-anywhere text-ink">{r.file_name}</span>
               <span className="text-muted">{r.list_name}</span>
               {r.status === "failed" ? <Badge tone="red">Failed</Badge> : <Badge tone="gray">{r.status === "queued" ? "Waiting" : `${pct}%`}</Badge>}
-              {r.counts.added ? <span className="text-[12.5px] text-muted">{n(r.counts.added)} added so far</span> : null}
-              <span className="ml-auto text-[12.5px] text-muted">{timeAgo(r.created_at)}</span>
+              {r.counts.added ? <span className="text-[13px] text-muted">{n(r.counts.added)} added so far</span> : null}
+              <span className="ml-auto text-[13px] text-muted">{timeAgo(r.created_at)}</span>
             </div>
             {r.status === "failed" ? (
-              <p className="text-[12.5px] wrap-anywhere text-danger">{r.error}</p>
+              <p className="text-[13px] wrap-anywhere text-danger">{r.error}</p>
             ) : (
               <div role="progressbar" aria-label={`Importing ${r.file_name}`} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={pct} className="h-1.5 overflow-hidden rounded-full bg-hover">
                 <div className="h-full rounded-full bg-signal transition-[width] duration-[240ms] motion-reduce:transition-none" style={{ width: `${pct}%` }} />
@@ -151,9 +151,9 @@ export function ImportHistory({ sb, ws }: { sb: SupabaseClient; ws: string }) {
                 <span className="min-w-0 font-medium wrap-anywhere text-ink">{r.file_name || "Pasted"}</span>
                 <span className="text-muted">{r.list_name}</span>
                 {r.held ? <Badge tone="amber">{n(r.held)} waiting for an owner</Badge> : <Badge tone="green">{n(r.added)} added</Badge>}
-                {left ? <span className="text-[12.5px] text-muted">{n(left)} left out</span> : null}
-                {r.shared ? <span className="text-[12.5px] text-muted">{n(r.shared)} shared {r.shared === 1 ? "inbox" : "inboxes"}</span> : null}
-                <span className="ml-auto text-[12.5px] text-muted">{timeAgo(r.created_at)}</span>
+                {left ? <span className="text-[13px] text-muted">{n(left)} left out</span> : null}
+                {r.shared ? <span className="text-[13px] text-muted">{n(r.shared)} shared {r.shared === 1 ? "inbox" : "inboxes"}</span> : null}
+                <span className="ml-auto text-[13px] text-muted">{timeAgo(r.created_at)}</span>
               </li>
             );
           })}

@@ -164,7 +164,7 @@ function PageSettings({ name, slug, status, visits, signups, onName, onSlug, onD
   };
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4">
-      <h2 className="text-[13.5px] font-medium text-ink">Page</h2>
+      <h2 className="text-[14px] font-medium text-ink">Page</h2>
       <Field label="Name">
         <Input value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} onBlur={() => (title.trim() ? onName(title.trim()) : setTitle(name))} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
       </Field>
@@ -174,7 +174,7 @@ function PageSettings({ name, slug, status, visits, signups, onName, onSlug, onD
             <span className="shrink-0 text-[13px] text-muted">/l/</span>
             <Input value={address} maxLength={60} aria-label="Address" onChange={(e) => setAddress(e.target.value)} onBlur={() => void commitSlug()} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
           </div>
-          {error ? <p className="text-[12.5px] text-rose">{error}</p> : null}
+          {error ? <p className="text-[13px] text-rose">{error}</p> : null}
         </div>
       </Field>
       <div className="grid grid-cols-2 gap-2">
@@ -184,7 +184,7 @@ function PageSettings({ name, slug, status, visits, signups, onName, onSlug, onD
         ].map((s) => (
           <div key={s.label} className="flex min-w-0 flex-col gap-0.5 rounded-lg bg-paper px-3 py-2.5">
             <span className="text-[12px] text-muted">{s.label}</span>
-            <span className="text-[17px] font-medium text-ink tabular-nums">{n(s.value)}</span>
+            <span className="text-[18px] font-medium text-ink tabular-nums">{n(s.value)}</span>
           </div>
         ))}
       </div>
@@ -242,7 +242,7 @@ function TiaBar({ busy, picked, say, onAsk, onUndo }: { busy: boolean; picked: B
           }}
           placeholder={picked ? `Ask Tia to change this ${blockLabel(picked.type).toLowerCase()} block` : "Ask Tia to change the page"}
           aria-label="Ask Tia"
-          className="max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[13.5px] text-ink outline-none placeholder:text-faint"
+          className="max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-1 py-2 text-[14px] text-ink outline-none placeholder:text-faint"
         />
         {busy ? <Dots className="h-9 px-2" /> : null}
         <IconButton label="Send" type="submit" disabled={!text.trim() || busy} className="bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand">
@@ -492,9 +492,9 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
       flush
       actions={
         <>
-          {saving ? <span className="text-[12.5px] text-muted">{saving === "saving" ? "Saving" : "Saved"}</span> : null}
+          {saving ? <span className="text-[13px] text-muted">{saving === "saving" ? "Saving" : "Saved"}</span> : null}
           <span className="flex h-8 min-w-0 items-center gap-0.5 rounded-sm bg-paper-deep pl-3 pr-0.5">
-            <span className="min-w-0 max-w-[260px] truncate text-[12.5px] text-muted" title={address}>
+            <span className="min-w-0 max-w-[260px] truncate text-[13px] text-muted" title={address}>
               {address.replace("https://", "")}
             </span>
             <CopyButton text={address} label="Copy address" />
@@ -525,7 +525,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
           <div className="mx-auto flex w-full max-w-[920px] min-w-0 flex-col gap-4 px-4 pt-8 pb-4 md:px-8">
             <div className={`page-look min-w-0 rounded-2xl bg-card shadow-rest transition-opacity duration-calm ease-calm ${busy === "tia" ? "opacity-60" : ""}`} aria-busy={busy === "tia"}>
               {doc.blocks.length === 0 ? (
-                <p className="px-6 py-16 text-center text-[13.5px] text-muted">Add a block to start.</p>
+                <p className="px-6 py-16 text-center text-[14px] text-muted">Add a block to start.</p>
               ) : (
                 doc.blocks.map((b, i) => {
                   const on = b.id === picked;

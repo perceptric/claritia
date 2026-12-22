@@ -63,7 +63,7 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
           {kpis.map((k) => (
             <div key={k.label} className="flex min-w-0 flex-col gap-1 border-r border-b border-line-light px-4 py-3.5">
               <span className="text-[12px] break-words text-muted">{k.label}</span>
-              <span className="text-[20px] font-semibold tracking-[-0.01em] text-ink tabular-nums">{k.value}</span>
+              <span className="text-[22px] font-semibold tracking-[-0.01em] text-ink tabular-nums">{k.value}</span>
               {k.delta ? <span className="text-[12px] text-muted tabular-nums">{`${k.delta} vs the ${days} days before`}</span> : null}
             </div>
           ))}

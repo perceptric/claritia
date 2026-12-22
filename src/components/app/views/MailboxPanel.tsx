@@ -64,7 +64,7 @@ export function MailboxPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "sessio
       return (
         <div className="flex min-w-0 flex-wrap items-center gap-3 px-5 py-4">
           <BrandLogo domain={p.domain} name={p.name} size={LOGO} />
-          <span className="min-w-0 flex-1 text-[13.5px] text-ink wrap-anywhere">{b.email}</span>
+          <span className="min-w-0 flex-1 text-[14px] text-ink wrap-anywhere">{b.email}</span>
           {b.status === "reconnect" ? <Badge tone="amber">Reconnect</Badge> : <Badge tone="green" dot>Sending</Badge>}
           <div className="flex flex-wrap gap-2">
             {b.status === "reconnect" ? (

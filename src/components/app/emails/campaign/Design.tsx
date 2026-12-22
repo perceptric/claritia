@@ -189,7 +189,7 @@ function Messages({ chat, draft }: { chat: ChatApi; draft: boolean }) {
         </div>
       ) : null}
       {chat.busy ? (
-        <div className="flex items-center gap-2 text-[12.5px] text-muted">
+        <div className="flex items-center gap-2 text-[13px] text-muted">
           <AiAvatar size={24} working />
           <Dots />
           <button type="button" onClick={chat.stop} className="ml-auto rounded-sm font-medium text-ink underline underline-offset-2 focus-visible:shadow-focus focus-visible:outline-none">
@@ -232,7 +232,7 @@ function Suggestions({ items, onPick }: { items: string[]; onPick: (s: string) =
   return (
     <div className="flex min-w-0 flex-wrap gap-1.5">
       {items.map((s) => (
-        <button key={s} type="button" onClick={() => onPick(s)} className="press inline-flex min-h-7 max-w-full items-center rounded-sm bg-card px-2.5 py-1 text-left text-[12.5px] font-medium text-body shadow-chip hover:bg-paper hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
+        <button key={s} type="button" onClick={() => onPick(s)} className="press inline-flex min-h-7 max-w-full items-center rounded-sm bg-card px-2.5 py-1 text-left text-[13px] font-medium text-body shadow-chip hover:bg-paper hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
           {s}
         </button>
       ))}
@@ -323,7 +323,7 @@ function Preview({ draft, doc, subject, preheader, from, kits, device, picked, o
     <div className="flex w-full flex-col items-center gap-3">
       <div className="flex max-w-full min-w-0 flex-col gap-0.5" style={{ width }}>
         <p className="text-[14px] font-medium break-words text-ink">{subject.trim() || <span className="text-faint">No subject</span>}</p>
-        <p className="text-[12.5px] break-words text-muted">{[from.name || from.email, preheader.trim()].filter(Boolean).join(" · ")}</p>
+        <p className="text-[13px] break-words text-muted">{[from.name || from.email, preheader.trim()].filter(Boolean).join(" · ")}</p>
       </div>
       {html ? <Frame html={html} width={width} picked={picked} onPick={draft ? choose : undefined} /> : <ErrorNote message="This email can't be shown." />}
     </div>

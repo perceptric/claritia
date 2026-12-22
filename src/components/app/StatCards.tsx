@@ -48,14 +48,14 @@ export function StatCards({ cards }: { cards: StatCard[] }) {
       {cards.map((c) => {
         const body = (
           <>
-            <span className="text-[12.5px] text-muted">{c.label}</span>
-            <span className={`text-[28px] leading-none font-semibold tracking-[-0.04em] tabular-nums ${c.tone ? TONE_TEXT[c.tone] : "text-ink"}`}>
-              {c.value === null ? <span className="anim-shimmer inline-block h-7 w-16 rounded-full bg-paper-deep align-middle" /> : typeof c.value === "string" ? c.value : <CountUp value={c.value} format={c.format} />}
+            <span className="text-[13px] font-medium text-muted">{c.label}</span>
+            <span className={`text-[34px] leading-none font-bold tracking-[-0.04em] tabular-nums ${c.tone ? TONE_TEXT[c.tone] : "text-ink"}`}>
+              {c.value === null ? <span className="anim-shimmer inline-block h-[34px] w-16 rounded-full bg-paper-deep align-middle" /> : typeof c.value === "string" ? c.value : <CountUp value={c.value} format={c.format} />}
             </span>
-            {c.note ? <span className="text-[12.5px] text-faint">{c.note}</span> : null}
+            {c.note ? <span className="text-[13px] text-faint">{c.note}</span> : null}
           </>
         );
-        const cell = "flex min-w-[180px] flex-1 flex-col gap-2 bg-card px-5 py-4 text-left";
+        const cell = "flex min-w-[180px] flex-1 flex-col gap-2.5 bg-card px-6 py-5 text-left";
         return c.open ? (
           <button key={c.label} type="button" onClick={c.open} className={`${cell} transition-colors duration-[120ms] hover:bg-hover focus-visible:shadow-focus`}>
             {body}
@@ -88,7 +88,7 @@ export function DayBars({ days, label }: { days: { day: string; n: number }[]; l
           </div>
         ))}
       </div>
-      <figcaption className="flex justify-between text-[11.5px] text-faint tabular-nums">
+      <figcaption className="flex justify-between text-[12px] text-faint tabular-nums">
         <span>{days[0] ? words(days[0].day) : ""}</span>
         <span>{days[mid] ? words(days[mid].day) : ""}</span>
         <span>{days.length ? words(days[days.length - 1]!.day) : ""}</span>

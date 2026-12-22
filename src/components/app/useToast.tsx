@@ -32,7 +32,7 @@ export function useToast() {
                 toast.action!.run();
                 hide();
               }}
-              className="press h-7 shrink-0 rounded-full bg-paper px-3 text-[12.5px] font-medium text-ink hover:opacity-85"
+              className="press h-7 shrink-0 rounded-full bg-paper px-3 text-[13px] font-medium text-ink hover:opacity-85"
             >
               {toast.action.label}
             </button>

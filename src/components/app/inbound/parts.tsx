@@ -49,7 +49,7 @@ export function CardRow({ label, children }: { label: string; children: React.Re
 /** The amber note: something a person needs to do before leads can book. */
 export function Alert({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div role="status" className="flex items-center gap-2.5 rounded-[10px] bg-butter-wash px-3 py-2.5 text-[12.5px] text-butter">
+    <div role="status" className="flex items-center gap-2.5 rounded-[10px] bg-butter-wash px-3 py-2.5 text-[13px] text-butter">
       <Warn size={14} />
       <span className="flex-1 font-medium">{children}</span>
       {action}
@@ -57,7 +57,7 @@ export function Alert({ children, action }: { children: React.ReactNode; action?
   );
 }
 
-export const TH = "border-b border-line px-4 py-2 text-left text-[11.5px] font-medium whitespace-nowrap text-muted";
+export const TH = "border-b border-line px-4 py-2 text-left text-[12px] font-medium whitespace-nowrap text-muted";
 export const TD = "border-b border-line px-4 py-2.5 align-middle";
 
 /** A person: their face, their name (with a word after it, like "You" or Next) and a gray line under it. */
@@ -70,14 +70,14 @@ export function Who({ person, name, after, line, size = 28 }: { person?: Person 
           <span className="truncate">{name}</span>
           {after}
         </span>
-        {line ? <span className="truncate text-[11.5px] text-muted">{line}</span> : null}
+        {line ? <span className="truncate text-[12px] text-muted">{line}</span> : null}
       </span>
     </span>
   );
 }
 
 /** The green "Next" tag on whoever gets the next lead. */
-export const NextTag = () => <span className="inline-flex h-[18px] shrink-0 items-center rounded-sm bg-signal-soft px-[7px] text-[10.5px] font-semibold text-signal-text">Next</span>;
+export const NextTag = () => <span className="inline-flex h-[18px] shrink-0 items-center rounded-sm bg-signal-soft px-[7px] text-[11px] font-semibold text-signal-text">Next</span>;
 
 const LOOK = {
   field: "h-[30px] gap-1.5 rounded-md bg-card shadow-input pr-1.5 pl-2.5 text-[13px] text-ink transition-colors duration-[140ms] hover:shadow-input-hover aria-expanded:shadow-focus disabled:opacity-60",

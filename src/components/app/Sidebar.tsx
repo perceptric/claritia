@@ -4,7 +4,7 @@
 // page of Social and Emails from src/lib/nav.ts, each under a row that stays shut until clicked (folded to icons too, the
 // row is one icon), and Settings at the very bottom above
 // the account row. Folded to icons, a thin line stands in for each label. Items can show a count. The
-// open item is a white chip on a ring shadow with a green icon. Folds to icons between 768 and 1,280 px, and on wider
+// open item is a white tile on a ring shadow, raised off the gray shell. Folds to icons between 768 and 1,280 px, and on wider
 // screens when the person folds it (kept on this computer) or while Form Studio is open (docs/studio-v2-plan.md,
 // Part 1: the Studio sends "claritia:studio"; leaving it puts the sidebar back the way it was). Folded, it opens
 // over the page while the pointer is on it and folds again when the pointer leaves.
@@ -258,7 +258,7 @@ export function Sidebar(p: SidebarProps) {
             />
           ) : p.wsName ? (
             <span
-              className={`text-[12px] leading-snug text-faint [overflow-wrap:anywhere] ${md("md:hidden")}`}
+              className={`text-[13px] leading-snug text-muted [overflow-wrap:anywhere] ${md("md:hidden")}`}
             >
               {p.wsName}
             </span>
@@ -315,7 +315,7 @@ export function Sidebar(p: SidebarProps) {
                     className="mx-2 my-2 hidden h-px shrink-0 bg-line md:block"
                   />
                 ) : (
-                  <p className="hidden shrink-0 px-2 pt-3 pb-1 text-[12px] text-faint md:block">
+                  <p className="hidden shrink-0 px-2 pt-3 pb-1 text-[12px] font-medium text-faint md:block">
                     {MAIN_LABEL}
                   </p>
                 )
@@ -348,7 +348,7 @@ export function Sidebar(p: SidebarProps) {
                   aria-label={rail ? SECTION_LABEL[sec] : undefined}
                   title={rail ? SECTION_LABEL[sec] : undefined}
                   onClick={() => toggleSection(sec)}
-                  className={`hidden h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] md:flex ${md("md:justify-center")} ${lit ? "bg-card font-medium text-ink shadow-chip" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
+                  className={`hidden h-[32px] shrink-0 items-center gap-2.5 rounded-md px-2 text-[14px] transition-[background-color,color,box-shadow] duration-[150ms] md:flex ${md("md:justify-center")} ${lit ? "bg-tile font-semibold text-ink shadow-tile" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
                 >
                   <HueTile
                     hue={hueOf({ key: sec, route: "emails", section: sec })}
@@ -484,12 +484,12 @@ function Utility({
   rail: boolean;
 }) {
   const md = (c: string) => (rail ? c : "");
-  const look = `flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-brand font-medium text-on-brand" : "text-body hover:bg-hover hover:text-ink"}`;
+  const look = `flex h-[32px] shrink-0 items-center gap-2.5 rounded-md px-2 text-[14px] transition-[background-color,color,box-shadow] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-tile font-semibold text-ink shadow-tile" : "font-medium text-body hover:bg-hover hover:text-ink"}`;
   const inner = (
     <>
       <span
         aria-hidden="true"
-        className={`flex size-5 shrink-0 items-center justify-center ${on ? "" : "text-ink"}`}
+        className="flex size-[20px] shrink-0 items-center justify-center text-ink"
       >
         {icon}
       </span>
@@ -498,7 +498,7 @@ function Utility({
       </span>
       {keys ? (
         <kbd
-          className={`font-sans text-[12px] ${on ? "text-on-brand/70" : "text-faint"} ${md("md:hidden")}`}
+          className={`font-sans text-[12px] text-faint ${md("md:hidden")}`}
         >
           {keys}
         </kbd>
@@ -568,11 +568,11 @@ function NavLink({
       onFocus={preload ? () => preload(n.route as Route) : undefined}
       aria-current={on ? "page" : undefined}
       title={n.label}
-      className={`flex h-8 shrink-0 items-center gap-2.5 rounded-md px-2 text-[13.5px] transition-[background-color,color,box-shadow] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-brand font-medium text-on-brand" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
+      className={`flex h-[32px] shrink-0 items-center gap-2.5 rounded-md px-2 text-[14px] transition-[background-color,color,box-shadow] duration-[150ms] ${md("md:justify-center")} ${on ? "bg-tile font-semibold text-ink shadow-tile" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
     >
       <span
         aria-hidden="true"
-        className={`relative flex size-5 shrink-0 items-center justify-center ${n.section ? (on ? "text-on-brand" : HUE_TEXT[hueOf(n)]) : ""}`}
+        className={`relative flex size-[20px] shrink-0 items-center justify-center ${n.section ? HUE_TEXT[hueOf(n)] : ""}`}
       >
         {n.section ? glyph : <HueTile hue={hueOf(n)}>{glyph}</HueTile>}
         {dot && rail ? (
@@ -623,7 +623,7 @@ function CreateButton({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="press flex h-8 items-center justify-center gap-1.5 rounded-sm bg-brand px-3.5 text-[13px] font-medium text-on-brand shadow-primary transition-colors duration-[150ms] hover:bg-brand-hover"
+        className="press flex h-[34px] items-center justify-center gap-1.5 rounded-sm bg-tile px-3.5 text-[14px] font-semibold text-ink shadow-outline transition-colors duration-[150ms] hover:bg-paper"
       >
         <Plus size={14} />
         <span className={rail ? "md:hidden" : ""}>Create</span>
@@ -638,7 +638,7 @@ function CreateButton({
           >
             {groups.map((g) => (
               <div key={g} className="flex flex-col py-1">
-                <p className="px-3 pb-1 text-[11.5px] text-faint">{g}</p>
+                <p className="px-3 pb-1 text-[12px] text-faint">{g}</p>
                 {items
                   .filter((i) => i.group === g)
                   .map((i) => (

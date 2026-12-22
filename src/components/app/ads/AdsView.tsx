@@ -306,7 +306,6 @@ function Body({ d, empty, owner, ready, report, onConnect, onPick, onLink, onUnl
     return (
       <ToolIntro
         drawing="ads"
-        mini="target"
         title="Connect an ad account"
         lead="Track spend, leads and cost per lead for every campaign."
         action={owner ? AD_ORDER.map((p) => <ConnectButton key={p} platform={p} ready={ready?.[p] ?? true} onConnect={onConnect} />) : null}
@@ -379,7 +378,7 @@ function AccountRow({ source, d, owner, onConnect, onPick }: { source: Source; d
           {accounts === 1 ? "1 ad account" : `${count(accounts)} ad accounts`}
         </span>
         {lines.map((line) => (
-          <span key={line} className="flex min-w-0 items-start gap-1.5 text-[12.5px] leading-snug text-body">
+          <span key={line} className="flex min-w-0 items-start gap-1.5 text-[13px] leading-snug text-body">
             <Warn size={13} className="mt-0.5 shrink-0 text-butter" />
             <span className="min-w-0 break-words">{line}</span>
           </span>
@@ -403,7 +402,7 @@ function AccountRow({ source, d, owner, onConnect, onPick }: { source: Source; d
 function SyncState({ y }: { y: Sync | undefined }) {
   if (isSyncing(y)) return <Badge tone="sky" dot>Syncing</Badge>;
   if (!y?.synced_at) return null;
-  return <span className="text-[12.5px] text-muted">Synced {timeAgo(y.synced_at)}</span>;
+  return <span className="text-[13px] text-muted">Synced {timeAgo(y.synced_at)}</span>;
 }
 
 const ALL = "";
@@ -506,14 +505,14 @@ function Audiences({ d, owner, onUnlink }: { d: AdsData; owner: boolean; onUnlin
           <li key={a.id} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3">
             <NetworkLogo id={p.short} name={p.name} size={18} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="min-w-0 text-[13.5px] font-medium break-words text-ink">{d.lists.find((l) => l.id === a.list_id)?.name ?? "List"}</span>
-              <span className="min-w-0 text-[12.5px] break-words text-muted">{account?.name || a.account_id}</span>
-              {a.error ? <span className="min-w-0 text-[12.5px] break-words text-body">{a.error}</span> : null}
+              <span className="min-w-0 text-[14px] font-medium break-words text-ink">{d.lists.find((l) => l.id === a.list_id)?.name ?? "List"}</span>
+              <span className="min-w-0 text-[13px] break-words text-muted">{account?.name || a.account_id}</span>
+              {a.error ? <span className="min-w-0 text-[13px] break-words text-body">{a.error}</span> : null}
             </div>
             <Badge tone={s.tone} dot>
               {s.label}
             </Badge>
-            <span className="text-[12.5px] text-muted tabular-nums">{count(a.sent)} sent</span>
+            <span className="text-[13px] text-muted tabular-nums">{count(a.sent)} sent</span>
             {owner ? (
               <Button variant="plain" size="sm" onClick={() => onUnlink(a)}>
                 Unlink
@@ -605,7 +604,7 @@ function PickSheet({ sb, d, source, onClose, onDone }: { sb: ViewProps["sb"]; d:
                 <Checkbox on={picked.has(a.account_id)} onChange={(yes) => toggle(a.account_id, yes)}>
                   <span className="flex min-w-0 flex-col">
                     <span className="min-w-0 text-[13px] font-medium break-words text-ink">{a.name || a.account_id}</span>
-                    <span className="min-w-0 text-[12.5px] text-muted tabular-nums">ID {a.account_id}</span>
+                    <span className="min-w-0 text-[13px] text-muted tabular-nums">ID {a.account_id}</span>
                   </span>
                 </Checkbox>
               </li>
@@ -670,7 +669,7 @@ export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: Vie
             <Checkbox on={terms} onChange={setTerms}>
               I accept Google&apos;s Customer Match policy
             </Checkbox>
-            <a href={CUSTOMER_MATCH_POLICY} target="_blank" rel="noreferrer" className="rounded-sm text-[12.5px] text-muted underline-offset-2 hover:underline focus-visible:shadow-focus">
+            <a href={CUSTOMER_MATCH_POLICY} target="_blank" rel="noreferrer" className="rounded-sm text-[13px] text-muted underline-offset-2 hover:underline focus-visible:shadow-focus">
               Read it
             </a>
           </div>

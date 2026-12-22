@@ -34,7 +34,7 @@ export function WizardScreen({ art, title, sub, foot, children }: { art?: React.
     <div className="flex min-w-0 flex-col">
       {art ? <div className="mb-6">{art}</div> : null}
       <h2 className="text-[28px] leading-[34px] font-medium tracking-[-0.03em] text-balance [overflow-wrap:anywhere] text-ink @[520px]:text-[34px] @[520px]:leading-[40px]">{title}</h2>
-      {sub ? <div className="mt-3 text-[15px] leading-6 whitespace-pre-line [overflow-wrap:anywhere] text-muted">{sub}</div> : null}
+      {sub ? <div className="mt-3 text-[16px] leading-6 whitespace-pre-line [overflow-wrap:anywhere] text-muted">{sub}</div> : null}
       {children ? <div className="mt-8 min-w-0 [&_label>input]:h-11 [&_label>input]:px-3.5 [&_label>input]:text-[14px]">{children}</div> : null}
       {foot ? <div className="mt-9 flex min-w-0 flex-wrap items-center gap-2.5 [&>a]:h-10 [&>a]:rounded-md [&>a]:px-4.5 [&>a]:text-[14px] [&>button]:h-10 [&>button]:rounded-md [&>button]:px-4.5 [&>button]:text-[14px]">{foot}</div> : null}
     </div>
@@ -123,10 +123,10 @@ export function Choice({
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex flex-wrap items-center gap-2">
-          <span className="text-[13.5px] font-medium text-ink">{title}</span>
+          <span className="text-[14px] font-medium text-ink">{title}</span>
           {tag ? <Badge>{tag}</Badge> : null}
         </span>
-        {sub ? <span className="text-[12.5px] text-muted">{sub}</span> : null}
+        {sub ? <span className="text-[13px] text-muted">{sub}</span> : null}
       </span>
       {end}
       <span

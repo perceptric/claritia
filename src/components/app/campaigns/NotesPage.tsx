@@ -32,7 +32,7 @@ export function NotesPage({ sb, ws, navigate }: ViewProps) {
         {q.data.map((n) => (
           <li key={n.id} className="flex min-w-0 items-start gap-3 border-b border-line px-4 py-3 last:border-b-0">
             <span className="w-20 shrink-0 pt-0.5 text-[12px] text-muted">{KIND_LABEL[n.kind]}</span>
-            <span className="min-w-0 flex-1 text-[13.5px] break-words text-ink">{n.text}</span>
+            <span className="min-w-0 flex-1 text-[14px] break-words text-ink">{n.text}</span>
             {n.made_by === "tia" ? <AiTag /> : null}
             <IconButton label="Delete note" onClick={() => void run(() => sb.from("tia_notes").delete().eq("id", n.id))}>
               <Trash size={14} />

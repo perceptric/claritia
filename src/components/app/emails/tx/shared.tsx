@@ -88,7 +88,7 @@ const TONE = { gray: "bg-chip text-text", amber: "bg-butter-wash text-butter", r
 /** This month's sends against the plan's; opens Sending limits. */
 export function UsageTag({ usage, onClick }: { usage: TxUsage; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={`Sending limits: ${num(usage.sends)} of ${num(usage.cap)} this month`} title="Sending limits" className={`press inline-flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[12.5px] whitespace-nowrap tabular-nums ${TONE[usageTone(usage)]}`}>
+    <button type="button" onClick={onClick} aria-label={`Sending limits: ${num(usage.sends)} of ${num(usage.cap)} this month`} title="Sending limits" className={`press inline-flex h-8 items-center gap-1.5 rounded-sm px-2.5 text-[13px] whitespace-nowrap tabular-nums ${TONE[usageTone(usage)]}`}>
       <Gauge size={13} />
       {num(usage.sends)} / {num(usage.cap)}
     </button>

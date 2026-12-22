@@ -8,7 +8,8 @@ import { POST_STATUS_LABEL, type PostChannel, type PostStatus, type PostsView, t
 import { useTiaChat } from "../AgentBar";
 import { NetworkLogo } from "../NetworkLogo";
 import type { DrawingKind } from "../Drawing";
-import { Badge, Button, Empty, getJson, useQuery, type ViewProps } from "../ui";
+import { ToolIntro } from "../ToolIntro";
+import { Badge, Button, getJson, useQuery, type ViewProps } from "../ui";
 import { socialKey } from "./AccountsPage";
 
 export const postsKey = (ws: string, from: string, to: string) => `social-posts:${ws}:${from}:${to}`;
@@ -34,20 +35,18 @@ export const noAccounts = (q: ReturnType<typeof useAccounts>) => !!q.data && q.d
 export function NoAccounts({ q, navigate, drawing, title }: { q: ReturnType<typeof useAccounts>; navigate: ViewProps["navigate"]; drawing: DrawingKind; title: string }) {
   const on = q.data?.on ?? true;
   return (
-    <Empty
+    <ToolIntro
       drawing={drawing}
-      mini="social"
       title={title}
+      lead={on ? "Connect an account to start." : "Social isn't set up on this server yet."}
       action={
         on ? (
-          <Button size="sm" onClick={() => navigate("social", "accounts")}>
+          <Button onClick={() => navigate("social", "accounts")}>
             Connect an account
           </Button>
         ) : null
       }
-    >
-      {on ? "Connect an account to start." : "Social isn't set up on this server yet."}
-    </Empty>
+    />
   );
 }
 

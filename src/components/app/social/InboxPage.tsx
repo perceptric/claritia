@@ -41,13 +41,13 @@ export function InboxPage({ session, ws, navigate }: ViewProps) {
                     <button type="button" aria-current={on ? "true" : undefined} onClick={() => setOpen(t)} className={`flex w-full min-w-0 items-start gap-2.5 px-3.5 py-3 text-left focus-visible:shadow-focus ${on ? "bg-hover" : "hover:bg-hover"}`}>
                       <span aria-hidden="true" className={`mt-1.5 size-1.5 shrink-0 rounded-full ${t.open_count ? "bg-ink" : "bg-transparent"}`} />
                       <span className="min-w-0 flex-1">
-                        <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[12.5px]">
+                        <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px]">
                           <span className="font-medium break-words text-ink">{t.last.author_name ?? t.last.author_handle ?? "Someone"}</span>
                           {chans.get(t.channel_id) ? <span className="self-center"><NetworkLogo id={chans.get(t.channel_id)?.network} name={chans.get(t.channel_id)?.network_name} size={14} /></span> : null}
                           <span className="text-muted">{chans.get(t.channel_id)?.network_name ?? ""}</span>
                           <span className="ml-auto text-[12px] text-faint">{timeAgo(t.last.created_at)}</span>
                         </span>
-                        <span className="line-clamp-2 text-[12.5px] leading-[18px] break-words text-body">{t.last.text}</span>
+                        <span className="line-clamp-2 text-[13px] leading-[18px] break-words text-body">{t.last.text}</span>
                       </span>
                     </button>
                   </li>
@@ -111,12 +111,12 @@ function Conversation({ session, ws, thread, account }: { session: ViewProps["se
   return (
     <section aria-label="Conversation" className="flex min-w-0 flex-1 flex-col gap-4 p-4">
       <div className="flex min-w-0 flex-wrap items-start gap-3 rounded-[10px] bg-paper px-3 py-2.5">
-        <span className="min-w-0 flex-1 text-[12.5px] break-words">
+        <span className="min-w-0 flex-1 text-[13px] break-words">
           <span className="block">{account}</span>
           <span className="line-clamp-2 text-muted">{q.data?.post.text ?? ""}</span>
         </span>
         {q.data?.post.url ? (
-          <a href={q.data.post.url} target="_blank" rel="noreferrer" className="rounded-sm text-[12.5px] text-ink underline underline-offset-2 focus-visible:shadow-focus">
+          <a href={q.data.post.url} target="_blank" rel="noreferrer" className="rounded-sm text-[13px] text-ink underline underline-offset-2 focus-visible:shadow-focus">
             Open post
           </a>
         ) : null}
@@ -132,7 +132,7 @@ function Conversation({ session, ws, thread, account }: { session: ViewProps["se
           <li key={i.id} className={`flex min-w-0 gap-2.5 ${i.from_us ? "pl-8" : ""}`}>
             <Avatar label={i.author_name ?? i.author_handle ?? "?"} size={28} />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[12.5px]">
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-[13px]">
                 <span className="font-medium break-words text-ink">{i.author_name ?? i.author_handle ?? "Someone"}</span>
                 <span className="text-faint">{timeAgo(i.created_at)}</span>
               </span>
@@ -148,7 +148,7 @@ function Conversation({ session, ws, thread, account }: { session: ViewProps["se
       </ol>
       {answerTo ? (
         <div className="flex min-w-0 flex-col gap-2 border-t border-line pt-3">
-          <textarea aria-label="Reply" value={reply} onChange={(e) => setReply(e.target.value)} rows={3} placeholder={`Reply to ${answerTo.author_name ?? answerTo.author_handle ?? "them"}`} className="min-w-0 resize-y rounded-lg bg-paper px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none" />
+          <textarea aria-label="Reply" value={reply} onChange={(e) => setReply(e.target.value)} rows={3} placeholder={`Reply to ${answerTo.author_name ?? answerTo.author_handle ?? "them"}`} className="min-w-0 resize-y rounded-lg bg-paper px-3 py-2 text-[14px] leading-relaxed text-ink shadow-input outline-none" />
           <ErrorNote message={error} onClose={() => setError("")} />
           <div className="flex min-w-0 flex-wrap gap-2">
             <Button size="sm" variant="ghost" busy={busy === "suggest"} onClick={() => void suggest()}>

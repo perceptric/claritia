@@ -1,5 +1,5 @@
 // How AI shows up in the app (docs/brand.md): a sparkle. The mark alone beside AI controls, Tia herself where AI
-// speaks, a lilac "AI" tag on anything it made, and three dots while anything loads.
+// speaks, the sparkle after the name of anything it made, and three dots while anything loads.
 
 import { Sparkle } from "../Icons";
 import { TiaAvatar } from "./Tia";
@@ -49,12 +49,16 @@ export function ClaudeLogo({ size = 16 }: { size?: number }) {
   );
 }
 
-/** A tag on anything AI made. */
+/** On anything Tia made: her sparkle alone, with the words for screen readers and on hover. */
 export function AiTag() {
   return (
-    <span className="inline-flex h-[22px] items-center gap-1 rounded-sm bg-lilac-wash px-2 text-[11.5px] font-medium whitespace-nowrap text-lilac">
-      <Sparkle size={12} />
-      AI
+    <span
+      role="img"
+      aria-label="Made by Tia"
+      title="Made by Tia"
+      className="inline-flex size-[18px] shrink-0 items-center justify-center align-middle text-lilac"
+    >
+      <Sparkle size={15} />
     </span>
   );
 }

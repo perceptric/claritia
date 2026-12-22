@@ -251,7 +251,7 @@ export function LayerTree({
               e.preventDefault();
               setMenu({ anchor: e.currentTarget, row: r });
             }}
-            className={`group flex min-h-7 min-w-0 cursor-default items-start gap-1.5 rounded-md py-1 pr-1 text-[12.5px] outline-none select-none focus-visible:shadow-focus ${on ? "bg-signal-pale text-ink" : "text-body hover:bg-hover"} ${drag?.on && drag.row.key === r.key ? "opacity-50" : ""}`}
+            className={`group flex min-h-7 min-w-0 cursor-default items-start gap-1.5 rounded-md py-1 pr-1 text-[13px] outline-none select-none focus-visible:shadow-focus ${on ? "bg-signal-pale text-ink" : "text-body hover:bg-hover"} ${drag?.on && drag.row.key === r.key ? "opacity-50" : ""}`}
             style={{ paddingLeft: 4 + r.depth * 14 }}
           >
             {l.children.length ? (

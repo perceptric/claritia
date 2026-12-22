@@ -27,8 +27,8 @@ export function NumbersStrip({ stats }: { stats: AudienceStats | null }) {
       {(lines ?? LOADING).map((l) => (
         <div key={l.label} className="flex min-w-0 flex-col gap-0.5 bg-card px-4 py-3">
           <dt className="text-[12px] text-muted">{l.label}</dt>
-          <dd className="text-[20px] leading-7 font-semibold tracking-[-0.02em] text-ink tabular-nums">{lines ? l.value : <span className="anim-shimmer inline-block h-5 w-14 rounded-full bg-paper-deep align-middle" />}</dd>
-          <dd className={`min-h-[18px] text-[12.5px] break-words tabular-nums ${l.up ? "text-sage" : "text-muted"}`}>{lines ? l.note : ""}</dd>
+          <dd className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-ink tabular-nums">{lines ? l.value : <span className="anim-shimmer inline-block h-5 w-14 rounded-full bg-paper-deep align-middle" />}</dd>
+          <dd className={`min-h-[18px] text-[13px] break-words tabular-nums ${l.up ? "text-sage" : "text-muted"}`}>{lines ? l.note : ""}</dd>
         </div>
       ))}
     </dl>

@@ -14,24 +14,24 @@ import { toast } from "../Toaster";
 /** The one primary action: a black pill. */
 export const BTN = "press inline-flex h-[32px] shrink-0 items-center gap-[6px] rounded-sm bg-brand px-[14px] text-[13px] font-medium whitespace-nowrap text-on-brand shadow-primary transition-[background-color,opacity] duration-[150ms] hover:bg-brand-hover disabled:pointer-events-none disabled:opacity-30";
 /** A secondary action: a white pill on a hairline. */
-export const GHOST = "press inline-flex h-[30px] shrink-0 items-center gap-[6px] rounded-sm bg-card px-[12px] text-[12.5px] whitespace-nowrap text-body shadow-outline transition-[color,background-color] duration-[150ms] hover:bg-paper hover:text-ink disabled:pointer-events-none disabled:opacity-45";
+export const GHOST = "press inline-flex h-[30px] shrink-0 items-center gap-[6px] rounded-sm bg-card px-[12px] text-[13px] whitespace-nowrap text-body shadow-outline transition-[color,background-color] duration-[150ms] hover:bg-paper hover:text-ink disabled:pointer-events-none disabled:opacity-45";
 export const GHOST_SM = "press inline-flex h-[26px] shrink-0 items-center gap-[6px] rounded-sm bg-card px-[10px] text-[12px] whitespace-nowrap text-body shadow-chip transition-colors duration-[120ms] hover:shadow-input-hover hover:text-ink disabled:pointer-events-none disabled:opacity-45";
 /** A round icon button. */
 export const IB = "press inline-flex size-[30px] shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35";
 export const IB_SM = "press inline-flex size-[24px] shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35";
 /** A text box: 34 px, 6 px corners. */
 export const IN = "h-[34px] w-full min-w-0 rounded-md bg-card shadow-input px-[10px] text-[13px] text-ink outline-none placeholder:text-faint";
-export const IN_SM = "h-[30px] w-full min-w-0 rounded-md bg-card shadow-input px-[10px] text-[12.5px] text-ink outline-none placeholder:text-faint";
+export const IN_SM = "h-[30px] w-full min-w-0 rounded-md bg-card shadow-input px-[10px] text-[13px] text-ink outline-none placeholder:text-faint";
 /** A small text box with its own width (set beside it). */
 export const IN_FIT = IN_SM.replace("w-full ", "");
 export const AREA = "w-full min-w-0 resize-y rounded-md bg-card shadow-input px-[10px] py-[8px] text-[13px] leading-normal text-ink outline-none placeholder:text-faint";
-export const EYEBROW = "text-[12.5px] font-medium text-muted";
+export const EYEBROW = "text-[13px] font-medium text-muted";
 export const CARD = "rounded-[10px] bg-card shadow-rest";
 /** A row in a card: what it is on the left, the control on the right. */
 export const CROW = "flex min-h-[52px] items-center gap-[12px] border-t border-line px-[16px] py-[12px] first:border-t-0 max-[860px]:flex-wrap";
 /** A stacked row in a card: a small label over the control. */
 export const CSTACK = "flex flex-col gap-[8px] border-t border-line px-[16px] py-[12px] first:border-t-0";
-export const LINK = "inline-flex items-center gap-[5px] self-start text-[12.5px] font-medium text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink";
+export const LINK = "inline-flex items-center gap-[5px] self-start text-[13px] font-medium text-ink underline decoration-line-strong underline-offset-[3px] hover:decoration-ink";
 
 /** A card row's words: a bold line and a gray one under it. */
 export function RowText({ title, sub, tone }: { title: React.ReactNode; sub?: React.ReactNode; tone?: "bad" }) {
@@ -61,7 +61,7 @@ export function Seg<T extends string>({ value, options, onChange, label, icons =
           title={o.title}
           disabled={o.disabled}
           onClick={() => o.value !== value && onChange(o.value)}
-          className={`inline-flex h-[26px] items-center gap-[6px] rounded-sm text-[12.5px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-40 ${icons ? "w-[30px] justify-center" : "px-[12px]"} ${o.value === value ? "bg-ink text-card" : "text-muted hover:text-ink"}`}
+          className={`inline-flex h-[26px] items-center gap-[6px] rounded-sm text-[13px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-40 ${icons ? "w-[30px] justify-center" : "px-[12px]"} ${o.value === value ? "bg-ink text-card" : "text-muted hover:text-ink"}`}
         >
           {o.label}
         </button>
@@ -146,7 +146,7 @@ export function Dd({ label, items, sm = false, search, onSearch, ariaLabel, sear
         aria-expanded={open}
         aria-label={ariaLabel}
         onClick={() => (open ? close() : setOpen(true))}
-        className={`flex w-full min-w-0 items-center justify-between gap-[8px] rounded-sm border bg-card pr-[8px] pl-[10px] text-left font-normal text-ink transition-colors duration-[120ms] hover:border-ink ${sm ? "h-[30px] text-[12.5px]" : "h-[34px] text-[13px]"} ${open ? "border-ink" : "border-line-strong"}`}
+        className={`flex w-full min-w-0 items-center justify-between gap-[8px] rounded-sm border bg-card pr-[8px] pl-[10px] text-left font-normal text-ink transition-colors duration-[120ms] hover:border-ink ${sm ? "h-[30px] text-[13px]" : "h-[34px] text-[13px]"} ${open ? "border-ink" : "border-line-strong"}`}
       >
         <span className="inline-flex min-w-0 items-center gap-[7px] truncate">{label}</span>
         <Ic n="chev" className="text-muted" />
@@ -163,7 +163,7 @@ export function Dd({ label, items, sm = false, search, onSearch, ariaLabel, sear
               {onSearch ? <input autoFocus value={search ?? ""} onChange={(e) => onSearch(e.target.value)} placeholder="Search fields" aria-label={searchLabel} className={`${IN_SM} mb-[4px] shrink-0`} /> : null}
               {list.map((i, n) =>
                 i.kind === "group" ? (
-                  <div key={`g${n}`} className="flex items-center gap-[6px] px-[8px] pt-[8px] pb-[2px] text-[11.5px] text-faint">
+                  <div key={`g${n}`} className="flex items-center gap-[6px] px-[8px] pt-[8px] pb-[2px] text-[12px] text-faint">
                     {i.label}
                   </div>
                 ) : i.kind === "add" ? (
@@ -178,7 +178,7 @@ export function Dd({ label, items, sm = false, search, onSearch, ariaLabel, sear
                   >
                     <Ic n="plus" />
                     <span className="min-w-0 truncate">{i.label}</span>
-                    {i.hint ? <em className="ml-auto text-[11.5px] whitespace-nowrap text-faint not-italic">{i.hint}</em> : null}
+                    {i.hint ? <em className="ml-auto text-[12px] whitespace-nowrap text-faint not-italic">{i.hint}</em> : null}
                   </button>
                 ) : (
                   <button
@@ -195,7 +195,7 @@ export function Dd({ label, items, sm = false, search, onSearch, ariaLabel, sear
                   >
                     <span className="inline-flex min-w-0 items-center gap-[7px] truncate">{i.label}</span>
                     {i.hint ? <span className="ml-auto text-[12px] whitespace-nowrap text-muted">{i.hint}</span> : null}
-                    {i.why ? <em className="text-[11.5px] whitespace-nowrap text-faint not-italic">{i.why}</em> : i.on ? <Ic n="check" /> : null}
+                    {i.why ? <em className="text-[12px] whitespace-nowrap text-faint not-italic">{i.why}</em> : i.on ? <Ic n="check" /> : null}
                   </button>
                 ),
               )}
@@ -214,7 +214,7 @@ export function Dd({ label, items, sm = false, search, onSearch, ariaLabel, sear
 export function Box({ tone, title, children, row = false }: { tone: "warn" | "bad" | "info"; title?: React.ReactNode; children?: React.ReactNode; row?: boolean }) {
   const look = tone === "warn" ? "bg-butter-wash text-butter" : tone === "bad" ? "bg-rose-wash text-rose" : "border border-line bg-paper text-body";
   return (
-    <div className={`flex gap-[6px] rounded-lg px-[12px] py-[10px] text-[12.5px] ${row ? "w-full flex-row items-center gap-[10px]" : "flex-col items-start"} ${look}`}>
+    <div className={`flex gap-[6px] rounded-lg px-[12px] py-[10px] text-[13px] ${row ? "w-full flex-row items-center gap-[10px]" : "flex-col items-start"} ${look}`}>
       {title ? <b className="inline-flex items-center gap-[6px] font-medium">{title}</b> : null}
       {children}
     </div>

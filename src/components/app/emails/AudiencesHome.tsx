@@ -328,7 +328,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
               {isShut ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
             </button>
             <FolderIcon size={14} className="shrink-0 text-muted" />
-            <span className="min-w-0 text-[12.5px] font-medium break-words text-ink">{label}</span>
+            <span className="min-w-0 text-[13px] font-medium break-words text-ink">{label}</span>
             <span className="text-[12px] text-faint tabular-nums">{count}</span>
             <span className="flex-1" />
             {menu ? (
@@ -446,7 +446,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
                 onChange={(fid) => void moveTo([...picked], fid)}
                 options={o.folders.map((f) => ({ value: f.id, label: f.name }))}
                 menuWidth={220}
-                className="h-7 rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+                className="h-7 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-chip"
               />
             ) : (
               <Button size="sm" variant="ghost" onClick={() => void newFolder()}>

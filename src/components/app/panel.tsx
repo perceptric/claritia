@@ -69,5 +69,5 @@ export function PanelFooter({ children }: { children: React.ReactNode }) {
 
 /** The mono eyebrow over a panel's title. */
 export function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <span className="font-mono text-[10.5px] tracking-[0.06em] text-muted uppercase">{children}</span>;
+  return <span className="font-mono text-[11px] tracking-[0.06em] text-muted uppercase">{children}</span>;
 }

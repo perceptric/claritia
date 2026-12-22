@@ -18,7 +18,7 @@ const AREA_ROWS = 4;
 const CELL_ROWS = 3;
 const DATE_LENGTH = 16;
 const MINUTE_MS = 60_000;
-const BOX = "w-full resize-y rounded-md bg-card px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none placeholder:text-faint";
+const BOX = "w-full resize-y rounded-md bg-card px-3 py-2 text-[14px] leading-relaxed text-ink shadow-input outline-none placeholder:text-faint";
 
 // Paragraph breaks in typed words: "a\n\nb" matches; "a\nb" doesn't. https://regex101.com/?regex=%5Cn%5Cs*%5Cn&testString=a%0A%0Ab
 const PARAGRAPHS = /\n\s*\n/;
@@ -185,7 +185,7 @@ function CellsField({ spec, value, onChange }: FieldProps) {
       {cells.map((c, i) => (
         <fieldset key={i} className="flex min-w-0 flex-col gap-2 rounded-lg p-3 shadow-outline">
           <div className="flex items-center justify-between gap-2">
-            <legend className="text-[12.5px] font-medium text-body">Column {i + 1}</legend>
+            <legend className="text-[13px] font-medium text-body">Column {i + 1}</legend>
             {cells.length > spec.min ? (
               <button type="button" aria-label={`Remove column ${i + 1}`} onClick={() => onChange(cells.filter((_, j) => j !== i))} className="press flex size-6 items-center justify-center rounded-full text-muted hover:bg-rose-wash hover:text-rose">
                 <Trash size={11} />

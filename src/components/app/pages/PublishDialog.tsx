@@ -78,7 +78,7 @@ function Choice({ on, pick, hue, icon, title, line, connect, connectLabel = "Con
           </HueTile>
           <span className="flex min-w-0 flex-col">
             <span className="font-medium break-words text-ink">{title}</span>
-            <span className="min-w-0 text-[12.5px] break-words text-muted">{line}</span>
+            <span className="min-w-0 text-[13px] break-words text-muted">{line}</span>
           </span>
         </button>
         {connect ? (
@@ -96,10 +96,10 @@ function Choice({ on, pick, hue, icon, title, line, connect, connectLabel = "Con
 function Prefixed({ prefix, value, onChange, label }: { prefix: string; value: string; onChange: (v: string) => void; label: string }) {
   return (
     <label className="flex h-9 min-w-0 items-center overflow-hidden rounded-md bg-card shadow-input">
-      <span className="max-w-[60%] shrink-0 truncate pl-3 text-[13.5px] text-muted" title={prefix}>
+      <span className="max-w-[60%] shrink-0 truncate pl-3 text-[14px] text-muted" title={prefix}>
         {prefix}
       </span>
-      <input value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} autoComplete="off" className="h-full min-w-0 flex-1 bg-transparent pr-3 text-[13.5px] text-ink outline-none" />
+      <input value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} autoComplete="off" className="h-full min-w-0 flex-1 bg-transparent pr-3 text-[14px] text-ink outline-none" />
     </label>
   );
 }
@@ -264,7 +264,7 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
             </Choice>
           </div>
           {error ? (
-            <p role="alert" className="text-[12.5px] break-words text-rose">
+            <p role="alert" className="text-[13px] break-words text-rose">
               {error}
             </p>
           ) : null}

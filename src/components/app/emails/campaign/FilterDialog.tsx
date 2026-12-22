@@ -301,7 +301,7 @@ function GroupBox({
       </div>
       {group.conds.map((c, ci) => (
         <div key={ci} className="flex min-w-0 flex-wrap items-center gap-1.5 rounded-md bg-card px-2 py-1.5 shadow-input">
-          <span className="inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-sm bg-paper-deep px-2 text-[12.5px] font-medium text-ink">
+          <span className="inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-sm bg-paper-deep px-2 text-[13px] font-medium text-ink">
             <span className="text-muted">{KIND_ICON[c.kind]}</span>
             {kindLabel(c.kind)}
           </span>
@@ -322,7 +322,7 @@ function GroupBox({
           down
           disabled={full}
           ariaLabel="Add condition"
-          className="h-7 rounded-sm px-2 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink"
+          className="h-7 rounded-sm px-2 text-[13px] font-medium text-body hover:bg-hover hover:text-ink"
         />
       </div>
     </section>

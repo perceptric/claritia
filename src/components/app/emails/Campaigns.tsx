@@ -141,7 +141,7 @@ export function Campaigns({ sb, session, ws, navigate }: ViewProps) {
     return (
       <Page title="Emails">
         <ErrorNote message={error} />
-        <ToolIntro drawing="campaigns" mini="people" title="Send your first campaign" lead="Write one email and send it to a list." action={newButton} />
+        <ToolIntro drawing="campaigns" title="Send your first campaign" lead="Write one email and send it to a list." action={newButton} />
       </Page>
     );
 

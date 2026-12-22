@@ -610,7 +610,7 @@ function PostEditor({
               }}
               placeholder="Untitled"
               label="Title"
-              className="mt-4 text-[36px] leading-[1.15] font-semibold tracking-[-0.02em] text-ink"
+              className="mt-4 text-[34px] leading-[1.15] font-semibold tracking-[-0.02em] text-ink"
             />
             <Grow
               value={post.description}
@@ -699,7 +699,7 @@ function PostEditor({
               ) : null}
             </dl>
 
-            <div className="mt-6 flex items-center justify-end border-b border-line pb-2 text-[12.5px] text-muted tabular-nums">
+            <div className="mt-6 flex items-center justify-end border-b border-line pb-2 text-[13px] text-muted tabular-nums">
               {words.toLocaleString()} words · {readMinutes(words)} min read
             </div>
 
@@ -855,7 +855,7 @@ function Authors({
           value.map((id) => (
             <span
               key={id}
-              className="flex h-7 items-center gap-1.5 rounded-sm bg-card px-2 text-[13.5px] text-ink shadow-chip"
+              className="flex h-7 items-center gap-1.5 rounded-sm bg-card px-2 text-[14px] text-ink shadow-chip"
             >
               <Avatar label={nameOf(members, id)} size={18} />
               {nameOf(members, id)}
@@ -879,7 +879,7 @@ function Authors({
                   on ? value.filter((v) => v !== m.id) : [...value, m.id],
                 )
               }
-              className="flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-[13.5px] text-ink hover:bg-hover"
+              className="flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-[14px] text-ink hover:bg-hover"
             >
               <Avatar label={m.label} size={20} />
               <span className="flex-1">{m.label}</span>
@@ -1197,7 +1197,7 @@ function PostTia({
               m.who === "you" ? (
                 <li
                   key={m.id}
-                  className="anim-fade ml-8 rounded-xl bg-paper px-4 py-3 text-[13.5px] leading-[1.6] whitespace-pre-wrap break-words text-ink"
+                  className="anim-fade ml-8 rounded-xl bg-paper px-4 py-3 text-[14px] leading-[1.6] whitespace-pre-wrap break-words text-ink"
                 >
                   {m.text}
                 </li>
@@ -1206,7 +1206,7 @@ function PostTia({
                   {m.steps.map((s) => (
                     <div
                       key={s.verb}
-                      className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13.5px]"
+                      className="flex min-w-0 flex-wrap items-center gap-1.5 text-[14px]"
                     >
                       <span className="text-muted">
                         {s.done ? s.verb : `${s.doing}…`}
@@ -1224,7 +1224,7 @@ function PostTia({
                     </div>
                   ))}
                   {m.working && !m.steps.length ? (
-                    <span className="text-[13.5px] text-muted">
+                    <span className="text-[14px] text-muted">
                       Reading the post…
                     </span>
                   ) : null}
@@ -1287,10 +1287,10 @@ function EditCard({
               ? "Title"
               : "Description")}
       </span>
-      <p className="text-[13.5px] leading-[1.55] break-words text-muted line-through decoration-faint">
+      <p className="text-[14px] leading-[1.55] break-words text-muted line-through decoration-faint">
         {edit.find}
       </p>
-      <p className="text-[13.5px] leading-[1.55] break-words text-ink">
+      <p className="text-[14px] leading-[1.55] break-words text-ink">
         {edit.replace}
       </p>
       {edit.state === "open" ? (
@@ -1308,7 +1308,7 @@ function EditCard({
           </Button>
         </div>
       ) : (
-        <span className="flex items-center gap-1.5 text-[12.5px] text-muted">
+        <span className="flex items-center gap-1.5 text-[13px] text-muted">
           {edit.state === "applied" ? (
             <Check size={13} />
           ) : edit.state === "stale" ? (
@@ -1457,10 +1457,10 @@ function PublishSheet({
                   >
                     <NetworkLogo id={s.kind} size={28} />
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="text-[13.5px] font-medium text-ink">
+                      <span className="text-[14px] font-medium text-ink">
                         {CMS_NAME[s.kind]}
                       </span>
-                      <span className="truncate text-[12.5px] text-muted">
+                      <span className="truncate text-[13px] text-muted">
                         {s.kind === "hubspot" && s.site === "api.hubapi.com"
                           ? "HubSpot blog"
                           : s.site}
@@ -1479,7 +1479,7 @@ function PublishSheet({
               ))}
             </div>
           ) : (
-            <p className="text-[13.5px] text-ink">
+            <p className="text-[14px] text-ink">
               Connect your CMS. Tia&apos;s posts go to your own site.
             </p>
           )}
@@ -1533,7 +1533,7 @@ function PublishSheet({
             {checks.map((c) => (
               <li
                 key={c.label}
-                className="flex min-w-0 items-center gap-2 text-[13.5px] break-words text-ink"
+                className="flex min-w-0 items-center gap-2 text-[14px] break-words text-ink"
               >
                 <span
                   className={`flex size-5 shrink-0 items-center justify-center rounded-full ${c.ok ? "bg-sage-wash text-sage" : c.warn ? "bg-butter-wash text-butter" : "bg-chip text-muted"}`}
@@ -1544,7 +1544,7 @@ function PublishSheet({
               </li>
             ))}
             {post.tags.length ? (
-              <li className="flex flex-wrap items-center gap-2 text-[13.5px] text-ink">
+              <li className="flex flex-wrap items-center gap-2 text-[14px] text-ink">
                 <span className="flex size-5 items-center justify-center rounded-full bg-sage-wash text-sage">
                   <Check size={12} />
                 </span>

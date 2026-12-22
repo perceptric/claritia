@@ -40,7 +40,7 @@ export function PostEditor(props: ViewProps & { postId: string }) {
   if (isNew && noAccounts(accounts))
     return (
       <Page title="New post" trail={[back]}>
-        <NoAccounts q={accounts} navigate={props.navigate} drawing="write" title="No account to post as" />
+        <NoAccounts q={accounts} navigate={props.navigate} drawing="plug" title="No account to post as" />
       </Page>
     );
   if (q.error) return <Page title="Post" trail={[back]}><ErrorNote message={errorText(q.error)} onRetry={q.reload} /></Page>;
@@ -151,7 +151,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
         <div className="flex min-w-0 flex-col gap-6 lg:flex-row">
           <div className="flex min-w-0 flex-1 flex-col gap-5">
             <section aria-label="Post as" className="flex min-w-0 flex-col gap-2">
-              <h2 className="text-[12.5px] font-medium text-muted">Post as</h2>
+              <h2 className="text-[13px] font-medium text-muted">Post as</h2>
               <div className="flex min-w-0 flex-wrap gap-1.5">
                 {channels.map((c) => {
                   const on = ids.includes(c.id);
@@ -162,7 +162,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
                       aria-pressed={on}
                       disabled={!editable || (c.status !== "active" && !on)}
                       onClick={() => flip(c.id)}
-                      className={`press flex min-w-0 items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-[12.5px] focus-visible:shadow-focus disabled:opacity-50 ${on ? "bg-brand text-on-brand" : "bg-card text-ink shadow-chip hover:bg-hover"}`}
+                      className={`press flex min-w-0 items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-[13px] focus-visible:shadow-focus disabled:opacity-50 ${on ? "bg-tile text-ink shadow-picked" : "bg-card text-ink shadow-chip hover:bg-hover"}`}
                     >
                       <NetworkLogo id={c.network} name={c.network_name} size={16} />
                       <span className="font-medium break-words">{c.name}</span>
@@ -200,10 +200,10 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
             </section>
             {threads ? (
               <section aria-label="Thread" className="flex min-w-0 flex-col gap-2">
-                <h2 className="text-[12.5px] font-medium text-muted">Thread</h2>
+                <h2 className="text-[13px] font-medium text-muted">Thread</h2>
                 {thread.map((t, n) => (
                   <div key={n} className="flex min-w-0 items-start gap-2">
-                    <textarea aria-label={`Post ${n + AFTER_FIRST}`} value={t} readOnly={!editable} onChange={(e) => setThread(thread.map((x, k) => (k === n ? e.target.value : x)))} rows={3} className="min-w-0 flex-1 resize-y rounded-lg bg-paper px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none" />
+                    <textarea aria-label={`Post ${n + AFTER_FIRST}`} value={t} readOnly={!editable} onChange={(e) => setThread(thread.map((x, k) => (k === n ? e.target.value : x)))} rows={3} className="min-w-0 flex-1 resize-y rounded-lg bg-paper px-3 py-2 text-[14px] leading-relaxed text-ink shadow-input outline-none" />
                     <IconButton label={`Remove post ${n + AFTER_FIRST}`} onClick={() => setThread(thread.filter((_, k) => k !== n))}>
                       <Trash size={14} />
                     </IconButton>
@@ -219,7 +219,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
             ) : null}
           </div>
           <aside aria-label="Preview" className="flex min-w-0 flex-col gap-2 lg:w-[280px] lg:shrink-0">
-            <h2 className="text-[12.5px] font-medium text-muted">Preview</h2>
+            <h2 className="text-[13px] font-medium text-muted">Preview</h2>
             <div className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-3.5 shadow-rest">
               <div className="flex min-w-0 items-center gap-2">
                 <span className="relative shrink-0">
@@ -237,7 +237,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
               </div>
               <p className="text-[13px] leading-[19px] break-words whitespace-pre-wrap text-body">{shown || " "}</p>
               {thread.filter((t) => t.trim()).map((t, n) => (
-                <p key={n} className="border-t border-line-light pt-2 text-[12.5px] leading-[18px] break-words whitespace-pre-wrap text-body">
+                <p key={n} className="border-t border-line-light pt-2 text-[13px] leading-[18px] break-words whitespace-pre-wrap text-body">
                   {t}
                 </p>
               ))}

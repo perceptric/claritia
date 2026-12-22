@@ -22,7 +22,7 @@ export function LeftPanel({ tab, onTab, onClose, children }: { tab: LeftTab; onT
       <div className="flex shrink-0 items-center gap-1 px-3 pt-3 pb-2">
         <div role="tablist" aria-label="Left panel" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
           {(["tia", "add"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTab(t)} className={`h-7 rounded-sm px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${tab === t ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTab(t)} className={`h-7 rounded-sm px-3 text-[13px] font-medium transition-colors duration-[140ms] ${tab === t ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
               {t === "tia" ? "Tia" : "Add"}
             </button>
           ))}

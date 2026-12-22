@@ -1,54 +1,19 @@
 "use client";
 
-import { Sketch, type SketchName } from "../sketches/Sketch";
 import { Drawing, type DrawingKind } from "./Drawing";
 
 // The first screen of a tool, before there's anything to show. Like Omniscient's (and Twenty's): the page stays blank,
-// with the tool's tile drawing in the middle (`drawing`, docs/redesign-plan.md), a short title, one line under it and
-// the button that makes the first one. The one place in the app that explains; working screens hold labels, buttons
-// and real errors only. `sketch` is the older animated scene, kept for callers not moved yet. `features` is kept for
-// older callers and no longer shown.
+// with a Hairline line drawing in the middle (`drawing`, drawings.ts), a short title, one line under it and the button
+// that makes the first one. The one place in the app that explains; working screens hold labels, buttons
+// and real errors only.
 
-type Feature = { title: string; text: string; visual?: React.ReactNode };
-
-export function ToolIntro({
-  title,
-  lead,
-  action,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  features,
-  sketch = "cards",
-  drawing,
-  mini,
-}: {
-  title: string;
-  lead?: string;
-  action?: React.ReactNode;
-  features?: Feature[];
-  sketch?: SketchName;
-  drawing?: DrawingKind;
-  mini?: DrawingKind;
-}) {
-  if (drawing)
-    return (
-      <section className="anim-rise flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center px-6 py-12 text-center">
-        <Drawing kind={drawing} mini={mini} size={220} />
-        <h2 className="mt-6 max-w-md text-[16px] leading-6 font-medium tracking-[-0.01em] break-words text-ink">{title.replace("\n", " ")}</h2>
-        {lead ? <p className="mt-1 max-w-sm text-[13px] leading-5 break-words text-muted">{lead}</p> : null}
-        {action ? <div className="mt-5 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
-      </section>
-    );
-  // A line break in the title turns the rest gray.
-  const [first, rest = ""] = title.split("\n");
+export function ToolIntro({ title, lead, action, drawing }: { title: string; lead?: string; action?: React.ReactNode; drawing: DrawingKind }) {
   return (
     <section className="anim-rise flex min-h-[calc(100dvh-180px)] flex-col items-center justify-center px-6 py-12 text-center">
-      <Sketch name={sketch} size={300} className="max-w-full" />
-      <h2 className="mt-8 max-w-md text-[22px] leading-[1.15] font-medium tracking-[-0.025em] text-ink text-balance">
-        {first}
-        {rest ? <span className="text-faint"> {rest}</span> : null}
-      </h2>
-      {lead ? <p className="mt-2 max-w-md text-[13.5px] leading-relaxed text-muted text-balance">{lead}</p> : null}
-      {action ? <div className="mt-6 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
+      <Drawing kind={drawing} />
+      <h2 className="mt-3 max-w-md text-[22px] leading-[1.25] font-bold tracking-[-0.028em] text-balance break-words text-ink">{title}</h2>
+      {lead ? <p className="mt-2 max-w-md text-[14px] leading-[1.55] text-pretty break-words text-body">{lead}</p> : null}
+      {action ? <div className="mt-5 flex flex-wrap items-center justify-center gap-2">{action}</div> : null}
     </section>
   );
 }
@@ -73,7 +38,7 @@ export function SampleRows({ rows }: { rows: [string, number, string?][] }) {
   return (
     <span className="flex w-full flex-col gap-1.5" aria-hidden="true">
       {rows.map(([label, v, shown]) => (
-        <span key={label} className="grid grid-cols-[1fr_90px_44px] items-center gap-2 text-[11.5px]">
+        <span key={label} className="grid grid-cols-[1fr_90px_44px] items-center gap-2 text-[12px]">
           <span className="truncate text-ink">{label}</span>
           <span className="h-1.5 rounded-full bg-paper-deep">
             <span className="block h-full rounded-full bg-clay" style={{ width: `${(v / max) * 100}%` }} />
@@ -91,7 +56,7 @@ export function SampleStats({ items }: { items: [string, string][] }) {
     <span className="grid w-full grid-cols-3 gap-4" aria-hidden="true">
       {items.map(([lab, v]) => (
         <span key={lab} className="flex flex-col">
-          <span className="font-semibold text-[21px] leading-none tracking-[-0.03em] whitespace-nowrap text-ink tabular-nums">{v}</span>
+          <span className="font-semibold text-[22px] leading-none tracking-[-0.03em] whitespace-nowrap text-ink tabular-nums">{v}</span>
           <span className="label-mono mt-1">{lab}</span>
         </span>
       ))}

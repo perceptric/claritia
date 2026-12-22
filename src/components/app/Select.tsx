@@ -160,7 +160,7 @@ export function Select<T extends string | number>({
             >
               {options.map((o, i) => [
                 o.group && o.group !== options[i - 1]?.group ? (
-                  <li key={`g-${o.group}`} role="presentation" className="px-2.5 pt-2 pb-1 text-[11.5px] text-muted">
+                  <li key={`g-${o.group}`} role="presentation" className="px-2.5 pt-2 pb-1 text-[12px] text-muted">
                     {o.group}
                   </li>
                 ) : null,
@@ -177,7 +177,7 @@ export function Select<T extends string | number>({
                   {o.icon ? <span className={`flex shrink-0 ${o.hint ? "mt-0.5" : ""}`}>{o.icon}</span> : null}
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="whitespace-nowrap text-ink">{o.label}</span>
-                    {o.hint ? <span className="max-w-[260px] text-[11.5px] leading-snug text-muted">{o.hint}</span> : null}
+                    {o.hint ? <span className="max-w-[260px] text-[12px] leading-snug text-muted">{o.hint}</span> : null}
                   </span>
                   {picked(o.value) ? <Check size={13} className={`shrink-0 text-ink ${o.hint ? "mt-0.5" : ""}`} /> : <span className="w-[13px] shrink-0" />}
                 </li>,

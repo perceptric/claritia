@@ -27,7 +27,7 @@ export function RecordList({ records, campaignsOnly, checked }: { records: DnsRe
         <li key={r.key} className="flex min-w-0 flex-col gap-2 px-4 py-3.5">
           <span className="flex flex-wrap items-center gap-2">
             <Badge>{r.type}</Badge>
-            {campaignsOnly === r.key && r.status !== "verified" ? <span className="text-[12.5px] text-muted">For campaigns</span> : null}
+            {campaignsOnly === r.key && r.status !== "verified" ? <span className="text-[13px] text-muted">For campaigns</span> : null}
             <span className="flex-1" />
             {checked || r.status !== "waiting" ? (
               <Badge tone={RECORD[r.status][1]} dot>
@@ -38,7 +38,7 @@ export function RecordList({ records, campaignsOnly, checked }: { records: DnsRe
           {(["name", "value"] as const).map((k) => (
             <span key={k} className="flex min-w-0 items-start gap-3 text-[13px] leading-5">
               <span className="w-10 shrink-0 text-muted">{k === "name" ? "Name" : "Value"}</span>
-              <span className="min-w-0 flex-1 font-mono text-[12.5px] break-all text-ink">{r[k]}</span>
+              <span className="min-w-0 flex-1 font-mono text-[13px] break-all text-ink">{r[k]}</span>
               <span className="-my-1 shrink-0">
                 <CopyButton text={r[k]} label={`Copy ${k}`} size={14} />
               </span>
@@ -55,7 +55,7 @@ export function RecordList({ records, campaignsOnly, checked }: { records: DnsRe
 export function Records({ records, campaignsOnly }: { records: DnsRecord[]; campaignsOnly?: string }) {
   return (
         <div className="overflow-x-auto rounded-lg bg-card shadow-rest">
-          <table className="w-full text-[12.5px] [&_td]:py-2.5 [&_td]:whitespace-normal [&_tbody_tr:last-child_td]:border-b-0">
+          <table className="w-full text-[13px] [&_td]:py-2.5 [&_td]:whitespace-normal [&_tbody_tr:last-child_td]:border-b-0">
             <thead>
               <tr>
                 <Th>Type</Th>

@@ -368,7 +368,7 @@ export function EmailBuilder({
             options={[{ value: "", label: "Every mail app" }, ...(Object.keys(CLIENT_LABEL) as Client[]).map((c) => ({ value: c, label: CLIENT_LABEL[c] }))]}
             onChange={(v) => setClient(v as Client | "")}
             ariaLabel="Client view"
-            className="h-8 w-full rounded-sm px-2.5 text-[12.5px] font-medium text-ink hover:bg-hover"
+            className="h-8 w-full rounded-sm px-2.5 text-[13px] font-medium text-ink hover:bg-hover"
           />
         </span>
         {stylesChanged ? (
@@ -461,7 +461,7 @@ export function EmailBuilder({
                           apply({ doc: r.doc });
                           setSelected(r.id);
                         }}
-                        className="press flex h-9 items-center gap-2 rounded-lg bg-card shadow-rest px-3 text-left text-[12.5px] text-ink hover:shadow-hover hover:shadow-soft"
+                        className="press flex h-9 items-center gap-2 rounded-lg bg-card shadow-rest px-3 text-left text-[13px] text-ink hover:shadow-hover hover:shadow-soft"
                       >
                         <Layers size={13} className="text-muted" />
                         <span className="truncate">{c.name}</span>
@@ -492,7 +492,7 @@ export function EmailBuilder({
         <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-line bg-card">
           <div role="tablist" aria-label="Inspector" className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-2">
             {(["settings", "style", "ai"] as const).map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={side === k} onClick={() => setSide(k)} className={`press inline-flex h-7 items-center gap-1 rounded-sm px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${side === k ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+              <button key={k} type="button" role="tab" aria-selected={side === k} onClick={() => setSide(k)} className={`press inline-flex h-7 items-center gap-1 rounded-sm px-3 text-[13px] font-medium transition-colors duration-[140ms] ${side === k ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
                 {k === "ai" ? <AiMark size={12} /> : null}
                 {k === "settings" ? "Settings" : k === "style" ? "Style" : "AI"}
               </button>
@@ -564,7 +564,7 @@ function LayerList({
 }) {
   const row = (id: string, label: string, depth: number) => (
     <li key={id} className={`group flex h-8 items-center gap-1 pr-1 ${selected === id ? "bg-ink text-paper" : "text-ink hover:bg-hover"}`} style={{ paddingLeft: 12 + depth * 14 }}>
-      <button type="button" onClick={() => onSelect(id)} className="min-w-0 flex-1 truncate text-left text-[12.5px]">
+      <button type="button" onClick={() => onSelect(id)} className="min-w-0 flex-1 truncate text-left text-[13px]">
         {label}
       </button>
       <span className={`flex items-center ${selected === id ? "" : "opacity-0 group-hover:opacity-100"}`}>

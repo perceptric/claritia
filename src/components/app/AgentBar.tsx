@@ -362,7 +362,7 @@ function MadeLinks({
       {made.map((m, i) => (
         <li
           key={`${i}:${m.href}`}
-          className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px]"
+          className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px]"
         >
           <span className="text-muted">{m.verb}</span>
           <a
@@ -420,7 +420,7 @@ export function TiaThread({
                     <UsedSkill skill={m.skill} onOpen={onOpen} />
                   ) : null}
                   <p
-                    className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap text-body ${big ? "text-[14px]" : "text-[13.5px]"}`}
+                    className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap text-body ${big ? "text-[14px]" : "text-[14px]"}`}
                   >
                     {m.text}
                   </p>
@@ -430,7 +430,7 @@ export function TiaThread({
                 </div>
               ) : (
                 <p
-                  className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap ${big ? "text-[14px]" : "text-[13.5px]"} ${m.role === "user" ? (big ? "max-w-[min(85%,520px)] rounded-xl bg-paper-deep px-3.5 py-2.5 text-ink" : "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 text-ink shadow-chip") : `flex-1 text-body ${big ? "pt-0.5" : ""}`}`}
+                  className={`min-w-0 leading-relaxed break-words whitespace-pre-wrap ${big ? "text-[14px]" : "text-[14px]"} ${m.role === "user" ? (big ? "max-w-[min(85%,520px)] rounded-xl bg-paper-deep px-3.5 py-2.5 text-ink" : "max-w-[85%] rounded-2xl bg-paper px-3.5 py-2 text-ink shadow-chip") : `flex-1 text-body ${big ? "pt-0.5" : ""}`}`}
                 >
                   {m.text}
                 </p>
@@ -457,7 +457,7 @@ export function TiaThread({
               key={q}
               type="button"
               onClick={() => void t.ask(q)}
-              className={`press w-fit max-w-full rounded-sm bg-paper px-3.5 py-1.5 text-left text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus ${big ? "text-[13.5px]" : "text-[13px]"}`}
+              className={`press w-fit max-w-full rounded-sm bg-paper px-3.5 py-1.5 text-left text-ink shadow-chip hover:bg-hover focus-visible:shadow-focus ${big ? "text-[14px]" : "text-[13px]"}`}
             >
               {q}
             </button>
@@ -673,10 +673,10 @@ export function TiaInput({
   // Only a page about one thing (a campaign, a form) shows as a chip.
   const showPage = !!t.page.id && !!t.page.title && t.withPage;
   const picked = TIA_MODELS.find((m) => m.id === t.model) ?? TIA_MODELS[1];
-  const textSize = size === "lg" ? "text-[14px]" : "text-[13.5px]";
+  const textSize = size === "lg" ? "text-[14px]" : "text-[14px]";
   const sendLook = ready
     ? "bg-brand text-on-brand hover:bg-brand-hover hover:text-on-brand"
-    : "bg-faint text-on-brand hover:bg-faint hover:text-on-brand";
+    : "bg-chip text-faint hover:bg-chip hover:text-faint";
 
   // "/" at the very start opens the skill menu (docs/tia-skills-plan.md Part 3.1), and swaps a picked skill; later
   // it's just a slash.

@@ -522,8 +522,8 @@ export function Page({
     return (
       <div className="flex h-full min-h-0 flex-col">
         {actions ? (
-          <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4 md:px-6">
-            <h2 className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">
+          <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2 md:px-6">
+            <h2 className="min-w-0 flex-1 text-[16px] font-bold tracking-[-0.018em] break-words text-ink">
               {title}
             </h2>
             {actions}
@@ -541,13 +541,13 @@ export function Page({
     <div
       className={`flex h-full min-h-0 flex-col ${well ? "bg-paper" : "bg-card"}`}
     >
-      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-1 gap-y-1.5 border-b border-line bg-card px-3 py-2">
+      <header className="flex min-h-[64px] shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-card px-4 py-3 md:px-6">
         <nav
           aria-label="Breadcrumb"
           className="flex min-w-0 flex-wrap items-center gap-1"
         >
           {look ? (
-            <HueTile hue={look.hue} size={22} className="anim-pop mr-1">
+            <HueTile hue={look.hue} size={30} className="anim-pop mr-1.5">
               {icon ?? look.icon}
             </HueTile>
           ) : null}
@@ -556,14 +556,14 @@ export function Page({
               <button
                 type="button"
                 onClick={p.onClick}
-                className="min-w-0 rounded-sm px-1 py-0.5 text-[13px] break-words text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink"
+                className="min-w-0 rounded-sm px-1 py-0.5 text-[14px] font-medium break-words text-muted transition-colors duration-[120ms] hover:bg-hover hover:text-ink"
               >
                 {p.label}
               </button>
               <span className="text-faint">/</span>
             </span>
           ))}
-          <span className="flex min-w-0 items-center gap-1.5 px-1">
+          <span className="flex min-w-0 items-center gap-2 px-1">
             {icon && !look ? (
               <span className="flex shrink-0 items-center text-muted [&_svg]:size-4">
                 {icon}
@@ -574,13 +574,13 @@ export function Page({
             ) : (
               <h1
                 aria-current="page"
-                className="text-[15px] leading-normal font-semibold tracking-[-0.01em] break-words text-ink"
+                className="text-[22px] leading-[1.2] font-bold tracking-[-0.028em] break-words text-ink"
               >
                 {heading}
               </h1>
             )}
             {count != null ? (
-              <span className="text-[13px] text-faint tabular-nums">
+              <span className="text-[16px] font-medium text-muted tabular-nums">
                 {count}
               </span>
             ) : null}
@@ -661,7 +661,7 @@ function TitleInput({
         }
       }}
       style={{ width: `${Math.max(6, text.length + 1)}ch` }}
-      className="h-7 max-w-[60vw] min-w-0 rounded-sm border border-transparent bg-transparent px-1 text-[13px] font-medium text-ink outline-none hover:bg-hover focus:bg-card"
+      className="h-[34px] max-w-[60vw] min-w-0 rounded-sm border border-transparent bg-transparent px-1 text-[22px] font-bold tracking-[-0.028em] text-ink outline-none hover:bg-hover focus:bg-card"
     />
   );
 }
@@ -699,12 +699,12 @@ export function CardHead({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex h-12 items-center gap-2 border-b border-line px-5">
-      <h2 className="truncate text-[14px] font-semibold tracking-[-0.01em] text-ink">
+    <div className="flex min-h-[52px] flex-wrap items-center gap-2 border-b border-line px-5 py-2">
+      <h2 className="min-w-0 text-[16px] font-bold tracking-[-0.018em] break-words text-ink">
         {label}
       </h2>
       {count != null ? (
-        <span className="text-[12px] text-muted tabular-nums">{count}</span>
+        <span className="text-[13px] text-muted tabular-nums">{count}</span>
       ) : null}
       {children ? (
         <div className="ml-auto flex items-center gap-1.5">{children}</div>
@@ -714,14 +714,13 @@ export function CardHead({
 }
 
 /**
- * An empty list: the small tile drawing (`drawing`, as Omniscient's compact Empty) or an older sketch or icon, a
+ * An empty list: a small line drawing (`drawing`) or an older sketch or icon, a
  * title, one line, and what to do (`action`). "No matches" under a filter uses `drawing="nomatch"`.
  */
 export function Empty({
   icon,
   sketch,
   drawing,
-  mini,
   title,
   children,
   action,
@@ -729,7 +728,6 @@ export function Empty({
   icon?: React.ReactNode;
   sketch?: React.ReactNode;
   drawing?: DrawingKind;
-  mini?: DrawingKind;
   title: string;
   children?: React.ReactNode;
   action?: React.ReactNode;
@@ -738,7 +736,7 @@ export function Empty({
     <div className="anim-rise-sm flex flex-col items-center gap-1 px-6 py-12 text-center">
       {drawing ? (
         <div className="mb-5">
-          <Drawing kind={drawing} mini={mini} size={160} />
+          <Drawing kind={drawing} size={200} />
         </div>
       ) : sketch || icon ? (
         <div className="mb-4">
@@ -749,11 +747,11 @@ export function Empty({
           )}
         </div>
       ) : null}
-      <p className="text-[16px] font-medium tracking-[-0.01em] break-words text-ink">
+      <p className="text-[16px] font-bold tracking-[-0.018em] break-words text-ink">
         {title}
       </p>
       {children ? (
-        <div className="max-w-sm text-[13px] break-words text-muted">
+        <div className="max-w-sm text-[14px] break-words text-muted">
           {children}
         </div>
       ) : null}
@@ -929,7 +927,7 @@ export function Button({
       {...props}
       disabled={props.disabled || busy}
       aria-busy={busy || undefined}
-      className={`press inline-flex max-w-full min-w-0 items-center justify-center gap-1.5 rounded-sm font-medium whitespace-nowrap transition-[background-color,box-shadow,transform] duration-[150ms] disabled:pointer-events-none ${busy ? "cursor-progress" : "disabled:opacity-45"} ${size === "sm" ? "h-7 px-3 text-[12.5px]" : "h-8 px-3.5 text-[13px]"} ${look} ${className}`}
+      className={`press inline-flex max-w-full min-w-0 items-center justify-center gap-1.5 rounded-sm font-medium whitespace-nowrap transition-[background-color,box-shadow,transform] duration-[150ms] disabled:pointer-events-none ${busy ? "cursor-progress" : "disabled:opacity-45"} ${size === "sm" ? "h-[30px] px-3 text-[13px]" : "h-[34px] px-3.5 text-[14px]"} ${look} ${className}`}
     >
       {busy ? <Spinner size={size === "sm" ? 12 : 14} /> : lead}
       {children}
@@ -961,7 +959,7 @@ export function Input({
   return (
     <input
       {...props}
-      className={`h-9 w-full rounded-md bg-card px-3 text-[13.5px] text-ink shadow-input outline-none transition-shadow duration-[150ms] placeholder:text-faint focus-visible:outline-none ${className}`}
+      className={`h-[36px] w-full rounded-md bg-card px-3 text-[14px] text-ink shadow-input outline-none transition-shadow duration-[150ms] placeholder:text-faint focus-visible:outline-none ${className}`}
     />
   );
 }
@@ -1099,7 +1097,7 @@ export function NumberField({
           if (t !== "") onChange(clamp(Number(t)));
         }}
         onBlur={() => setText(null)}
-        className="h-full min-w-0 flex-1 bg-transparent text-center text-[13.5px] font-medium text-ink tabular-nums outline-none focus:shadow-none focus-visible:shadow-none focus-visible:outline-none"
+        className="h-full min-w-0 flex-1 bg-transparent text-center text-[14px] font-medium text-ink tabular-nums outline-none focus:shadow-none focus-visible:shadow-none focus-visible:outline-none"
       />
       <button
         type="button"
@@ -1124,7 +1122,7 @@ export function Stat({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <span className="font-medium text-[30px] leading-none tracking-[-0.04em] text-ink tabular-nums">
+      <span className="text-[34px] leading-none font-bold tracking-[-0.04em] text-ink tabular-nums">
         {value}
       </span>
       <span className="label-mono">{label}</span>
@@ -1162,7 +1160,7 @@ export function Badge({
 }) {
   return (
     <span
-      className={`inline-flex h-5 w-fit items-center gap-1.5 rounded-sm px-2 text-[12px] whitespace-nowrap ${TONES[tone].tag}`}
+      className={`inline-flex h-[22px] w-fit items-center gap-1.5 rounded-sm px-2 text-[12px] font-[500] whitespace-nowrap ${TONES[tone].tag}`}
     >
       {dot ? (
         <span className={`size-1.5 rounded-full ${TONES[tone].dot}`} />
@@ -1206,7 +1204,7 @@ export function Th({
 }) {
   return (
     <th
-      className={`sticky top-0 z-[1] h-9 border-b border-line-strong bg-card px-3 text-left text-[12px] font-medium whitespace-nowrap text-muted first:pl-4 ${className}`}
+      className={`sticky top-0 z-[1] h-[40px] border-b border-line-strong bg-card px-3 text-left text-[13px] font-medium whitespace-nowrap text-muted first:pl-4 md:first:pl-6 ${className}`}
     >
       {children}
     </th>
@@ -1222,7 +1220,7 @@ export function Td({
 }) {
   return (
     <td
-      className={`h-11 border-b border-line-light px-3 text-[13px] whitespace-nowrap text-text first:pl-4 ${className}`}
+      className={`h-[52px] border-b border-line-light px-3 text-[14px] whitespace-nowrap text-text first:pl-4 md:first:pl-6 [&_.font-medium]:font-semibold [&>*]:align-middle ${className}`}
     >
       {children}
     </td>
@@ -1264,7 +1262,7 @@ function useSlide(index: number, deps: unknown[]) {
   return { box, at };
 }
 
-/** A row of choices where one is picked: a pill track with a sliding pill thumb. */
+/** A row of choices where one is picked: a gray track with a white thumb that slides to it. */
 export function Segmented<T extends string>({
   value,
   options,
@@ -1293,7 +1291,7 @@ export function Segmented<T extends string>({
       {at ? (
         <span
           aria-hidden="true"
-          className={`absolute rounded-sm bg-brand transition-[transform,width] duration-[320ms] ease-out ${sm ? "top-[3px] bottom-[3px]" : "top-1 bottom-1"}`}
+          className={`absolute rounded-sm bg-tile shadow-tile transition-[transform,width] duration-[320ms] ease-out ${sm ? "top-[3px] bottom-[3px]" : "top-1 bottom-1"}`}
           style={{
             left: 0,
             width: at.width,
@@ -1310,7 +1308,7 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           disabled={o.disabled}
           onClick={() => onChange(o.value)}
-          className={`relative inline-flex items-center rounded-sm px-3 text-[12.5px] font-medium whitespace-nowrap transition-colors duration-[320ms] disabled:cursor-default disabled:opacity-45 ${sm ? "h-[26px]" : "h-7"} ${value === o.value ? "text-on-brand" : "text-muted hover:text-ink"} ${at ? "" : value === o.value ? "bg-brand" : ""}`}
+          className={`relative inline-flex items-center rounded-sm px-3 text-[13px] whitespace-nowrap transition-colors duration-[320ms] disabled:cursor-default disabled:opacity-45 ${sm ? "h-[26px]" : "h-7"} ${value === o.value ? "font-semibold text-ink" : "font-medium text-muted hover:text-ink"} ${at ? "" : value === o.value ? "bg-tile shadow-tile" : ""}`}
         >
           {o.label}
         </button>
@@ -1320,7 +1318,7 @@ export function Segmented<T extends string>({
 }
 
 /**
- * Tabs: a row of small chips, the open one black (docs/redesign-plan.md). Inside a section they sit beside the page title (`inline`);
+ * Tabs: a row of words, the open one in ink over a 2px line (docs/brand.md). Inside a section they sit beside the page title (`inline`);
  * a record's own tabs (a form's Build, Submissions...) use them as a row under its header. `dense` is the tighter row,
  * and a tab's `dot` is an amber point when something there needs a look.
  */
@@ -1349,7 +1347,7 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className={`flex max-w-full min-w-0 shrink items-center overflow-x-auto [scrollbar-width:none] ${inline ? "gap-1.5 p-[2px]" : `shrink-0 gap-1.5 ${dense ? "h-[42px]" : "h-12"} ${bare ? "px-[2px]" : `border-b border-line bg-card ${dense ? "px-[10px]" : "px-3"}`}`}`}
+      className={`flex max-w-full min-w-0 shrink overflow-x-auto [scrollbar-width:none] ${inline ? "items-center gap-1" : `shrink-0 items-stretch gap-1 ${dense ? "h-[42px]" : "h-12"} ${bare ? "px-[2px]" : `border-b border-line bg-card ${dense ? "px-[10px]" : "px-3"}`}`}`}
     >
       {tabs.map((t) => {
         const on = value === t.value;
@@ -1360,11 +1358,11 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(t.value)}
-            className={`flex h-7 shrink-0 items-center gap-1.5 rounded-sm px-2.5 text-[13px] whitespace-nowrap transition-[background-color,box-shadow,color] duration-[150ms] ${on ? "bg-brand font-medium text-on-brand" : "font-medium text-muted hover:bg-hover hover:text-ink"}`}
+            className={`flex shrink-0 items-center gap-1.5 px-2.5 text-[14px] whitespace-nowrap transition-[box-shadow,color] duration-[150ms] ${inline ? "h-[34px]" : ""} ${on ? "font-semibold text-ink shadow-[inset_0_-2px_0_var(--color-ink)]" : "font-medium text-muted hover:text-ink hover:shadow-[inset_0_-2px_0_var(--color-line-strong)]"}`}
           >
             {t.icon ? (
               <span
-                className={`flex shrink-0 items-center [&_svg]:size-3.5 ${on ? "text-on-brand" : "text-muted"}`}
+                className={`flex shrink-0 items-center [&_svg]:size-3.5 ${on ? "text-ink" : "text-muted"}`}
               >
                 {t.icon}
               </span>
@@ -1372,7 +1370,7 @@ export function Tabs<T extends string>({
             {t.label}
             {t.count != null ? (
               <span
-                className={`text-[12px] tabular-nums ${on ? "text-on-brand/70" : "text-faint"}`}
+                className="text-[13px] font-medium text-faint tabular-nums"
               >
                 {t.count}
               </span>
