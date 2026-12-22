@@ -308,7 +308,7 @@ Everything a form needs can be made in Edit without Tia (`src/lib/studio/builder
 - **Start blank**: an email question and a send button in the brand's look, with no AI, and the Add list open on it.
   With no brand or style picked yet, it starts in the first style (Paper), so it can publish and Tia can change it.
 - **Templates on an empty form**: a new form's canvas shows every gallery template (`studioList.ts`), mixed as
-  Forms › Templates mixes them, with the families as chips, search, and Start blank. Each card is drawn in its style's colors. Picking one
+  Forms › Templates mixes them, with the categories in one dropdown, search, and Start blank. Each card is drawn in its style's colors. Picking one
   makes the form the way Forms › Templates does (`/api/forms/templates`), in the chat's brand or style, or the
   template's own style; it opens in its own chat, joins the folder it was started from, and the empty chat goes. No
   brand dialog covers the templates; the brand button opens the look menu. Adding a field to an

@@ -340,11 +340,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .tplact { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; flex: 0 1 auto; }
 .tplq { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--faint); width: 240px; flex: 0 1 240px; min-width: 160px; box-sizing: border-box; }
 .tplq input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 13px var(--sans); }
-.tplfam { display: flex; flex-wrap: wrap; gap: 6px; }
-.tplfam button { height: 28px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--body); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; }
-.tplfam button:hover { border-color: var(--line-strong); color: var(--ink); }
-.tplfam button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
-.tplfam button span { color: inherit; opacity: .6; font-variant-numeric: tabular-nums; }
+.dd.tplfam { width: auto; min-height: 30px; padding: 3px 10px; gap: 8px; }
+.menu.tplfams .mst { font-variant-numeric: tabular-nums; }
 .tplgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 12px; }
 .tpl { display: flex; flex-direction: column; min-width: 0; padding: 0; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); text-align: start; overflow: hidden; transition: border-color .12s var(--ease), box-shadow .12s var(--ease), transform .12s var(--ease); }
 .tpl:hover:not(:disabled) { border-color: var(--line-strong); box-shadow: 0 8px 20px -12px rgb(0 0 0 / .25); transform: translateY(-1px); }
@@ -944,7 +941,7 @@ export const STUDIO_HTML = `
         <div class="cstage" id="stage">
         <div class="frame" id="frame">
           <div id="host"></div>
-          <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form shows here as Tia builds it</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><div class="tplfam" id="tplFam" role="group" aria-label="Category"></div><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
+          <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form shows here as Tia builds it</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="dd tplfam" id="tplFam" aria-label="Category" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
           <div class="ov" id="hov" hidden><span id="hovtag"></span></div>
           <div class="ov" id="sel" hidden><span id="seltag"></span></div>
           <div class="dropl" id="dropl" hidden></div>
@@ -3418,6 +3415,13 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const words = TG.q.toLowerCase().split(/\s+/).filter(Boolean);
     return (TG.list || []).filter((t) => (TG.fam === "all" || t.fams.includes(TG.fam)) && words.every((w) => t.words.includes(w)));
   }
+  /** The categories that have templates, with how many: the dropdown beside the search. */
+  const ALL_FAMS = "All categories";
+  const tplFams = () => [{ id: "all", label: ALL_FAMS, n: TG.list.length }, ...TG.fams.map((f) => ({ ...f, n: TG.list.filter((t) => t.fams.includes(f.id)).length }))].filter((f) => f.n);
+  $("tplFam").onclick = (e) => {
+    if (menuFor === e.currentTarget) return closeMenu();
+    openMenu(e.currentTarget, tplFams().map((f) => h("button", { class: "mi small", role: "menuitemradio", "aria-checked": String(f.id === TG.fam), onclick: () => { closeMenu(); TG.fam = f.id; TG.n = 48; tplUi(); $("tplFam").focus(); } }, h("span", { text: f.label }), h("span", { class: "mst", text: String(f.n) }))), 260, "tplfams");
+  };
   /** A card's picture: the form itself, its title, first questions and button, filling the card in its own colors. */
   function tplCard(t) {
     const f = t.form, r = `border-radius:${f.radius}px`;
@@ -3450,13 +3454,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (!TG.list) return;
     const all = TG.list;
     $("tplQ").placeholder = all.length ? `Search ${all.length} templates` : "Search templates";
-    const fam = $("tplFam"); fam.innerHTML = "";
-    const count = (id) => all.filter((t) => id === "all" || t.fams.includes(id)).length;
-    for (const f of [{ id: "all", label: "All" }, ...TG.fams]) {
-      const n = count(f.id);
-      if (!n) continue;
-      fam.append(h("button", { "aria-pressed": String(TG.fam === f.id), onclick: () => { TG.fam = f.id; TG.n = 48; tplUi(); } }, document.createTextNode(f.label), h("span", { text: String(n) })));
-    }
+    const fam = $("tplFam"), now = tplFams().find((f) => f.id === TG.fam)?.label || ALL_FAMS;
+    fam.hidden = !all.length;
+    fam.firstElementChild.textContent = now;
+    fam.setAttribute("aria-label", `Category: ${now}`);
     const shown = tplShown();
     const grid = $("tplGrid"); grid.innerHTML = "";
     if (!all.length) grid.append(h("div", { class: "tplnone", text: "Loading templates" }));
