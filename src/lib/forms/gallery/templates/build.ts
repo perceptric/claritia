@@ -265,4 +265,19 @@ export const quick = (
   more: Partial<Def> = {},
 ): FormTemplate => tpl(id, industry, name, tags, blurb, { cats, teams, added: "2026-11-08", simple: true, fields, submit, end, ...more });
 
+/** A template with its pages named beside their questions (wave 5): `fresh("faith.x", "faith", "X", ["order"], "…", "order", "volunteers", [["Your order", products(…)]], "Order", ["Thanks", "…"])`. */
+export const fresh = (
+  id: string,
+  industry: Industry,
+  name: string,
+  tags: UseCase[],
+  blurb: string,
+  cats: string,
+  teams: string,
+  parts: NonNullable<Def["parts"]>,
+  submit: string,
+  end: FormEnd | [string, string],
+  more: Partial<Def> = {},
+): FormTemplate => tpl(id, industry, name, tags, blurb, { cats, teams, added: "2026-12-22", parts, submit, end, ...more });
+
 export const THANKS = (when = "within one business day"): [string, string] => ["Thanks, we got it", `We'll get back to you ${when}.`];

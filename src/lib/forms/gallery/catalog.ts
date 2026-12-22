@@ -29,6 +29,9 @@ import { WAVE3_APPLY, WAVE3_EVENTS } from "./templates/wave3-apply.ts";
 import { WAVE3_BOOKING, WAVE3_MONEY } from "./templates/wave3-booking.ts";
 import { WAVE4_CALC_HOME } from "./templates/wave4-calc-home.ts";
 import { WAVE4_CALC_MORE } from "./templates/wave4-calc-more.ts";
+import { WAVE5_EVERYDAY } from "./templates/wave5-everyday.ts";
+import { WAVE5_OFFICE } from "./templates/wave5-office.ts";
+import { WAVE5_TRADES } from "./templates/wave5-trades.ts";
 import { defaultThemes } from "./themes.ts";
 import { INDUSTRIES, type FormTemplate, type Industry, type UseCase } from "./types.ts";
 
@@ -86,6 +89,10 @@ const RAW: FormTemplate[] = [
   // Wave 4: 100 price and savings calculators (docs/form-templates.md).
   ...WAVE4_CALC_HOME,
   ...WAVE4_CALC_MORE,
+  // Wave 5 (docs/diverse-forms-plan.md Part 4): the kinds and industries that had the fewest.
+  ...WAVE5_EVERYDAY,
+  ...WAVE5_TRADES,
+  ...WAVE5_OFFICE,
 ];
 
 /** A template with its menus: the first 150 take theirs from tags.ts unless they set their own. */
