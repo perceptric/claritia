@@ -1,7 +1,7 @@
 "use client";
 
-// Publishing › Website integration (docs/landing-sites-plan.md section 9): "Select your website platform" as a grid
-// of six logos, and Continue with <platform>. WordPress and Shopify connect with their keys (site_connections, through
+// Publishing › Website integration (docs/landing-sites-plan.md section 9): the platform, one of six,
+// then Continue with <platform>. WordPress and Shopify connect with their keys (site_connections, through
 // /api/pages/sites) or show their connection with Remove; Webflow, Framer, Wix and Squarespace show the embed code with
 // where to paste it. Other platform, and Send instructions to your developer, email the setup steps to a developer.
 
@@ -55,13 +55,10 @@ type Props = Pick<ViewProps, "session" | "ws"> & {
   onClose: () => void;
 };
 
-/** "Select your website platform": the six tiles, the picked one ringed in black. */
+/** The six platforms, or another one. */
 function PlatformGrid({ picked, connected, onPick, onOther }: { picked: Platform | null; connected: Builder[]; onPick: (p: Platform) => void; onOther: () => void }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      <span id="platform-label" className="text-[13px] font-medium text-ink">
-        Select your website platform
-      </span>
       <Select<Platform | "">
         ariaLabel="Select your website platform"
         className="w-full h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input"
@@ -270,7 +267,6 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
       label={TITLE}
       step={1}
       of={2}
-      size="wide"
       title="Where's your site?"
       onClose={onClose}
       footer={

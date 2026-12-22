@@ -180,8 +180,8 @@ try {
   // Each sheet, in light and dark: its picture, no page errors and nothing spilling.
   const sheets: [string, string, string, (() => Promise<void>)?][] = [
     ["sheet-domain", "/pages/sites?card=domain", "Connect custom domain", async () => void (await page.getByPlaceholder("go.acme.com").fill("go.namecheap.com"))],
-    ["sheet-integration", "/pages/sites?card=integration", "Select your website platform", async () => (await page.getByRole("button", { name: "Select your website platform" }).click(), void (await page.getByRole("option", { name: /Webflow/ }).click()))],
-    ["sheet-embed", "/pages/sites?card=integration", "Select your website platform", async () => {
+    ["sheet-integration", "/pages/sites?card=integration", "Where's your site?", async () => (await page.getByRole("button", { name: "Select your website platform" }).click(), void (await page.getByRole("option", { name: /Webflow/ }).click()))],
+    ["sheet-embed", "/pages/sites?card=integration", "Where's your site?", async () => {
       await page.getByRole("button", { name: "Select your website platform" }).click();
       await page.getByRole("option", { name: /Framer/ }).click();
       await page.getByRole("button", { name: "Continue with Framer" }).click();
@@ -213,7 +213,7 @@ try {
     });
   });
 
-  // Publish opens the dialog with three choices.
+  // Publish opens its page with three choices.
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
   await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
   await inOrder(["light", "dark"], async (theme) => {
@@ -222,7 +222,7 @@ try {
     await page.getByRole("button", { name: "Publish", exact: true }).first().click();
     await page.waitForTimeout(SETTLE_MS);
     check((await page.getByText("Custom domain").count()) > 0 && (await page.getByText("Website integration").count()) > 0, `Publish shows its choices (${theme})`);
-    check(errors.length === 0, `the Publish dialog has no page errors (${theme})${errors.length ? `: ${errors[0]}` : ""}`);
+    check(errors.length === 0, `the Publish page has no page errors (${theme})${errors.length ? `: ${errors[0]}` : ""}`);
     await shot(`publish-${theme}-1440`);
     if (await tried(() => page.getByRole("radio", { name: "Website integration" }).click(), `Website integration can be picked (${theme})`)) {
       await page.waitForTimeout(SETTLE_MS);
