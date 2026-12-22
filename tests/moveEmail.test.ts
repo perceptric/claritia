@@ -1,5 +1,5 @@
 // The owner email for a domain moving to Amazon SES (docs/ses-plan.md Step 4): every record first, then reminders with
-// only what's missing, the counts in the subject, everything escaped, and the link to Settings › Sending.
+// only what's missing, the counts in the subject, everything escaped, and the link to Emails › Domains.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DnsRecord } from "../src/lib/email/domains.ts";

@@ -456,7 +456,7 @@ function BlockForm({ doc, b, onChange, assets }: { doc: EmailDoc; b: Block; onCh
         return (
           <>
             <AreaIn label="Text" value={b.text ?? ""} rows={2} onChange={(v) => set({ text: v }, "text")} />
-            {text("Address", "address", b.address, { placeholder: "From Settings, Sending" })}
+            {text("Address", "address", b.address, { placeholder: "From Settings, Sender" })}
           </>
         );
       case "html":
