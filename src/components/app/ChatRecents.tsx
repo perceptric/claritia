@@ -1,8 +1,8 @@
 "use client";
 
-// Chats with Tia, kept the way Claude keeps them (docs/tia-everywhere.md): the newest under Recents in the sidebar, every
-// one in Search (⌘K), and Rename and Delete in the open chat's header. One list, read once and shared through the query
-// cache, so the sidebar, Search and the Chat page always agree.
+// Chats with Tia, kept the way Claude keeps them (docs/tia-everywhere.md): every one under Recents in Chat's own sidebar
+// (ChatsBar.tsx) and in Search (⌘K), with Rename and Delete there and in the open chat's header. One list, read once and
+// shared through the query cache, so the chats sidebar, Search and the Chat page always agree.
 
 import { useCallback, useEffect } from "react";
 import type { Session } from "@supabase/supabase-js";
@@ -19,8 +19,6 @@ export type ChatRow = {
   updatedAt: string;
 };
 export const chatsKey = (ws: string) => `tia_chats:${ws}`;
-/** How many chats Recents shows; older ones are a search away. */
-export const RECENTS = 12;
 
 async function send(
   token: string,
@@ -120,44 +118,4 @@ export function useChatList(session: Session | null, ws: string | null) {
   );
 
   return { chats: q.data ?? [], loaded: !!q.data, rename, remove };
-}
-
-/** Recents in the open sidebar: the newest chats, each a link that opens it on the Chat page. */
-export function Recents({
-  chats,
-  current,
-  onOpen,
-}: {
-  chats: ChatRow[];
-  /** The open chat's id, lit while the Chat page shows it. */
-  current: string;
-  onOpen: (id: string) => void;
-}) {
-  if (!chats.length) return null;
-  return (
-    <section aria-label="Recents" className="hidden md:block">
-      <p className="px-2 pt-4 pb-1 text-[12px] text-faint">Recents</p>
-      <ul className="flex flex-col gap-px">
-        {chats.slice(0, RECENTS).map((c) => {
-          const on = c.id === current;
-          return (
-            <li key={c.id}>
-              <a
-                href={`/chat/${c.id}`}
-                aria-current={on ? "page" : undefined}
-                onClick={(e) => {
-                  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-                  e.preventDefault();
-                  onOpen(c.id);
-                }}
-                className={`block rounded-md px-2 py-1.5 text-[13.5px] leading-snug break-words transition-colors duration-[120ms] focus-visible:shadow-focus ${on ? "bg-chip text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
-              >
-                {c.title || "New chat"}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
 }

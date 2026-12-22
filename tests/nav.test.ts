@@ -7,6 +7,7 @@ import {
   emailsPage,
   GROUPS,
   hueOf,
+  inChats,
   NAV,
   pagesPage,
   resolveRoute,
@@ -172,4 +173,19 @@ test("Campaigns opens its list, Tia's notes, one campaign and one piece", () => 
   assert.deepEqual(resolveRoute("campaigns", `${plan}/piece/${piece}`), { route: "campaigns", id: `${plan}/piece/${piece}` });
   assert.deepEqual(resolveRoute("campaigns", "nope/zzz"), { route: "campaigns", id: "" });
   assert.equal(activeItem("campaigns", plan)?.label, "Campaigns");
+});
+
+test("Chat has its own sidebar of chats: New chat, Search, Skills and every chat beside Chat and Skills, not in the main one", async () => {
+  const { readFile } = await import("node:fs/promises");
+  assert.ok(inChats("chat") && inChats("skills"));
+  assert.ok(!inChats("forms") && !inChats("campaigns"));
+  const bar = await readFile(new URL("../src/components/app/ChatsBar.tsx", import.meta.url), "utf8");
+  for (const row of ['label="New chat"', 'label="Search"', 'label="Skills"', "Recents"]) assert.ok(bar.includes(row), row);
+  const side = await readFile(new URL("../src/components/app/Sidebar.tsx", import.meta.url), "utf8");
+  for (const gone of ['label="New chat"', 'label="Search"', "p.recents", "onNewChat"]) assert.ok(!side.includes(gone), gone);
+  // The main sidebar keeps Chat alone at the top, lit on Skills too; phones keep Skills in the top row.
+  assert.match(side, /n\.group === "top" && n\.route === "chat"/);
+  assert.match(side, /on=\{inChats\(/);
+  const app = await readFile(new URL("../src/components/app/ClientApp.tsx", import.meta.url), "utf8");
+  assert.match(app, /<PageAside aside=\{chatsBar\}>/);
 });

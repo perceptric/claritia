@@ -77,6 +77,13 @@ export const START_PATH = "/chat";
 const WORKFLOWS = { route: "emails" as Route, id: "automations" };
 
 /**
+ * Pages that sit beside Chat's own sidebar of chats (ChatsBar.tsx): on wider screens their items live in that
+ * sidebar, and the main sidebar lights Chat for them. Phones have no chats sidebar and keep them in the top row.
+ */
+export const IN_CHATS: readonly Route[] = ["chat", "skills"];
+export const inChats = (route: Route) => IN_CHATS.includes(route);
+
+/**
  * The sidebar item an address belongs to: the route and its page. A workflow and its emails light Workflows, a
  * campaign or a group of campaigns lights Campaigns.
  */

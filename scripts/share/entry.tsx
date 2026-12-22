@@ -131,7 +131,7 @@ function App() {
   if (view === "sidebar")
     return (
       <div style={{ display: "flex", height: "100vh" }} className="bg-paper">
-        <Sidebar route={"forms"} id="" navigate={() => {}} counts={{}} wsName="hoanghy2032002@gmail.com's workspace" email="hoanghy2032002@gmail.com" theme="light" onTheme={() => {}} onSignOut={() => {}} onSearch={() => {}} create={[]} />
+        <Sidebar route={"forms"} id="" navigate={() => {}} counts={{}} wsName="hoanghy2032002@gmail.com's workspace" email="hoanghy2032002@gmail.com" theme="light" onTheme={() => {}} onSignOut={() => {}} create={[]} />
       </div>
     );
   if (view === "domain")

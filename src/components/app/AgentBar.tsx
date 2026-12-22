@@ -117,7 +117,7 @@ const subscribe = (f: () => void) => {
 };
 const readShared = () => shared.state;
 
-/** The open shared chat's id in this workspace, or "" while it's a new chat (the sidebar's Recents lights it). */
+/** The open shared chat's id in this workspace, or "" while it's a new chat (the chats sidebar lights it). */
 export function useOpenChatId(ws: string): string {
   const s = useSyncExternalStore(subscribe, readShared, readShared);
   return s.ws === ws ? (s.chat?.id ?? "") : "";
