@@ -384,7 +384,7 @@ disk, about $10 a month (check).
   picked. **Start blank** makes an email with only the logo and footer.
 - In any email's Tia chat, asking for a new email does the same; replacing an email that has content asks first.
 - A series from one prompt (docs/email-canvas-b5.md) writes each email the same way.
-- Old addresses (`/emails/templates`, `/emails/library`, `/templates`) open Workflows.
+- Old addresses (`/emails/library`) open Workflows. `/templates` and `/emails/templates` are the Templates page now (`docs/templates-page.md`).
 
 **How it works**
 

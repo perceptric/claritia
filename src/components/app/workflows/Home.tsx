@@ -40,8 +40,6 @@ const NONE = "none";
 const ALL = "";
 const FOLDER_PREFIX = "folder/";
 const PER_MILLE = 1000;
-/** Where the email template gallery is: automations/templates, and one template under it (src/lib/nav.ts). */
-const EMAIL_TEMPLATES_AT = "templates";
 const TENTHS = 10;
 const STATS_STALE_MS = 60_000;
 const FLOW_STATUS: Record<string, [string, Tone]> = { live: ["Live", "green"], paused: ["Paused", "amber"], draft: ["Draft", "gray"] };
@@ -85,14 +83,14 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void)
         {data.error ? null : <Loading />}
       </Page>
     );
-  return <WorkflowList {...props} data={data.data} stats={stats.data ?? undefined} reload={data.reload} at={id.startsWith(FOLDER_PREFIX) ? id.slice(FOLDER_PREFIX.length) : null} emails={id === EMAIL_TEMPLATES_AT ? "" : id.startsWith(`${EMAIL_TEMPLATES_AT}/`) ? id.slice(EMAIL_TEMPLATES_AT.length + 1) : null} />;
+  return <WorkflowList {...props} data={data.data} stats={stats.data ?? undefined} reload={data.reload} at={id.startsWith(FOLDER_PREFIX) ? id.slice(FOLDER_PREFIX.length) : null} />;
 }
 
-type ListProps = ViewProps & { describe?: (done: () => void) => React.ReactNode; data: ListData; stats: Stats | undefined; reload: () => void; at: string | null; /** The email template gallery's address: a template, or "" for all of them. */ emails: string | null };
+type ListProps = ViewProps & { describe?: (done: () => void) => React.ReactNode; data: ListData; stats: Stats | undefined; reload: () => void; at: string | null };
 
-function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload, at, emails }: ListProps) {
+function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload, at }: ListProps) {
   const [dialog, setDialog] = useState<"new" | "describe" | "emails" | null>(null);
-  // The email template the gallery opens on: the card that was picked, or the address's (/emails/templates/<template>).
+  // The email template the gallery opens on: the card that was picked.
   const [template, setTemplate] = useState<string | null>(null);
   const brand = useTemplateBrand(sb, ws.id, ws.name);
   const [moving, setMoving] = useState<Item[] | null>(null);
@@ -226,20 +224,18 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           onEmail={(t) => (setTemplate(t), setDialog("emails"))}
         />
       ) : null}
-      {emails !== null || dialog === "emails" ? (
+      {dialog === "emails" ? (
         <TemplateGallery
-          key={emails}
           session={session}
           ws={ws.id}
           brand={brand}
-          start={emails ?? template}
+          start={template}
           onMade={async (e) => {
             const to = await createSend(sb, ws.id, folderId, e);
             navigate(to.route, to.id);
           }}
-          routed={emails !== null}
-          onBack={emails === null ? () => setDialog("new") : undefined}
-          onClose={() => (emails === null ? setDialog(null) : navigate("workflows"))}
+          onBack={() => setDialog("new")}
+          onClose={() => setDialog(null)}
         />
       ) : null}
       {dialog === "describe" && describe ? (

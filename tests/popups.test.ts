@@ -62,7 +62,7 @@ test("the check catches the pop-ups it replaced", () => {
 // Every setup shows what's being made beside its question, as the customer's own (docs/brand.md, Setup pages).
 test("a setup always has a picture beside it", () => {
   const src = readFileSync(join(APP, "Wizard.tsx"), "utf8");
-  assert.match(src, /stage=\{stage \?\? \(over \? undefined : <NamePicture \/>\)\}/, "a page that passes no picture gets their logo and name");
+  assert.match(src, /const picture = stage \?\? \(over \? undefined : <NamePicture \/>\);/, "a page that passes no picture gets their logo and name");
 });
 
 test("every drawn picture wears the customer's logo and name", () => {

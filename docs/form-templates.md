@@ -2,7 +2,7 @@
 
 A gallery of 1,000 ready forms for 38 industries, each one of twelve kinds of form in one of 36 styles, with menus to find them, starter kits, and
 templates that come wired with their meeting and follow-up. It lives on the website (tryclaritia.com/templates,
-`perceptric/claritia-site`) and in the app (Forms › Templates). The plan behind it is
+`perceptric/claritia-site`) and in the app (Templates › Forms). The plan behind it is
 `docs/form-templates-plan.md`.
 
 ## The catalog
@@ -154,15 +154,16 @@ them. Each count is what that pick would show.
 
 ## In the app
 
-- **Forms › Templates** (`src/components/app/forms/templates/TemplatesPage.tsx`, `/forms/templates`): Category, Kind,
-  Industry and Team on the side (a Sheet on small screens), What it does next, Features and Length as dropdowns
-  over the grid (as on the website), picked values as tags, search, a style for every card, and sort. With nothing
-  picked, the first screen shows the starter kits and what's in season. Picks stay in the address
-  (`?category=waiver&team=hr`).
-- A card opens the Form Studio page it becomes (the `<claritia-form>` preview) in a sheet with what it comes with
-  (Form, Meeting, Follow-up) and its Look: the template's own style as its card shows it (a menu changes it), the
-  workspace's brands, or Plain. A template opened from the website (`/forms/templates/<template>?theme=<style>`)
-  starts in the style picked there. **Use template** makes that page and opens it in the Studio.
+- **Templates › Forms** (`src/components/app/templates/FormTemplates.tsx`, `/templates/forms`; the page and what it shares
+  with Emails are in `docs/templates-page.md`): on the left All templates, Starter kits, In season, then each Category
+  and Industry with its count; a picked one opens into its smaller groups. Kind, Team, What it does next, Features and
+  Length are behind Filters. Picks stay in the address (`?family=booking&team=hr`), and the website's links to
+  `/forms/templates` open here with theirs.
+- A card opens the Form Studio page it becomes (the `<claritia-form>` preview, on a computer or a phone) on a page of its own
+  (`FormTemplatePage.tsx`) with what it comes with and its Look: the template's own style as its card shows it (a menu
+  changes it), the workspace's brands, or Plain. A template opened from the website
+  (`/templates/forms/<template>?theme=<style>`) starts in the style picked there. **Use template** makes that page and
+  opens it in the Studio.
 - **Styles are Studio stylesheets** (`src/lib/studio/styleCss.ts`): each of the 36 styles is written by code as the
   same `--brand-*` variables and classes a brand's stylesheet has. Its first line names the style, so the Studio shows
   "Poster style" as the form's look and keeps it until a brand is picked. Half-width questions share a row, as on the
@@ -178,9 +179,9 @@ them. Each count is what that pick would show.
   books the workspace's meeting when it has exactly one, never a guess. Its follow-up is a Workflows template
   (`kit.ts`) made as a draft on the new form with every email unapproved.
 - **Starter kits** (`kits.ts`, `/api/forms/templates/kit`): 3 to 5 forms of one industry from different groups, made
-  in one click, each in its own style. A form that fails is tried once more and never stops the rest. The website's kit pages
-  link to `/forms/templates?kit=<id>`.
-- **Describe the form you need**, under the grid: the words are matched to the catalog first
+  in one click, each in its own style (`KitPage.tsx`). A form that fails is tried once more and never stops the rest.
+  The website's kit pages link to `/forms/templates?kit=<id>`, which opens the kit here.
+- **When nothing fits the search**, its words become a form description: they're matched to the catalog first
   (`/api/forms/templates/match`, `match.ts`). Words that hit a template match for free; the rest go to Claude Haiku
   through the step cache, and only ids in the catalog come back. **Build with AI** opens Form Studio with the words in
   its message box (`/forms/new?ask=`), unsent.
@@ -236,7 +237,7 @@ website carried into the new workspace.
 - `tests/studioStyle.test.ts`: every style survives the page's CSS cleaner whole and is known again by its first
   line, with nothing behind the form; a form saved with an old backdrop comes out plain and a team's own color stays;
   Use template makes the style asked for, the template's own, a brand or plain.
-- `scripts/studio-blocks-check.ts` (browser): Poster's fields and buttons, half-width questions on one row. `scripts/templates-check.ts` (browser): the website's
+- `scripts/studio-blocks-check.ts` (browser): Poster's fields and buttons, half-width questions on one row. `scripts/templates-check.ts` (browser): the whole Templates page, and the website's
   style carried in, the style menu, a brand, Plain, a card's own style, and what Use template asks for.
   `scripts/formpage-check.ts`: a styled form opens in the Studio with its style and its chat keeps it.
 

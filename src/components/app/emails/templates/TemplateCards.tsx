@@ -4,11 +4,12 @@
 // drawn when it comes near the view, with its name and what it's for.
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { industryLabel, suggest, caseLabel } from "@/lib/design/email/gallery/filter";
+import { industryLabel, suggest } from "@/lib/design/email/gallery/filter";
 import { templateDoc } from "@/lib/design/email/gallery/kit";
 import type { EmailTemplate } from "@/lib/design/email/gallery/types";
 import { FieldName } from "../../fieldIcons";
 import { Button } from "../../ui";
+import { TemplateTile } from "../../templates/Tile";
 import { brandHtml, type TemplateBrand } from "./brand";
 
 const EMAIL_WIDTH = 600;
@@ -43,22 +44,7 @@ const EmailThumb = memo(function EmailThumb({ t, brand }: { t: EmailTemplate; br
 });
 
 export function TemplateCard({ t, brand, onPick, small = false }: { t: EmailTemplate; brand: TemplateBrand | null; onPick: () => void; small?: boolean }) {
-  return (
-    <button type="button" onClick={onPick} aria-label={`Preview ${t.name}`} className="press flex min-w-0 flex-col overflow-hidden rounded-[10px] bg-card text-left shadow-rest hover:shadow-input-hover focus-visible:shadow-focus">
-      <EmailThumb t={t} brand={brand} />
-      <span className={`flex flex-1 flex-col gap-1 ${small ? "p-2.5" : "p-3.5"}`}>
-        <span className={`font-medium text-ink ${small ? "text-[13px]" : "text-[14px]"}`}>{t.name}</span>
-        {small ? null : (
-          <>
-            <span className="text-[13px] text-muted">{t.blurb}</span>
-            <span className="mt-auto pt-1.5 text-[12px] text-faint">
-              {caseLabel(t.useCase)}, {t.industry === "general" ? "any business" : industryLabel(t.industry)}
-            </span>
-          </>
-        )}
-      </span>
-    </button>
-  );
+  return <TemplateTile name={t.name} small={small} line={small ? undefined : t.blurb} foot={small ? undefined : industryLabel(t.industry)} picture={<EmailThumb t={t} brand={brand} />} onOpen={onPick} />;
 }
 
 /** "Start from a template": three that suit the business, and the way to all of them. It goes under a setup page's

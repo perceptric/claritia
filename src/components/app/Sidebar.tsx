@@ -34,6 +34,7 @@ import {
   ChevronDown,
   FileText,
   FormIcon,
+  Grid,
   Globe,
   LogOut,
   Mail,
@@ -64,6 +65,7 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   blog: <BookOpen size={14} />,
   ads: <Radar size={14} />,
   visitors: <Radar size={14} />,
+  templates: <Grid size={14} />,
   "emails-campaigns": <Send size={14} />,
   "social-home": <CalendarIcon size={14} />,
   "social-posts": <ListIcon size={14} />,
@@ -80,7 +82,6 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   "emails-automations": <Branch size={14} />,
   "emails-analytics": <BarChart size={14} />,
   "emails-audiences": <Users size={14} />,
-  "emails-templates": <FileText size={14} />,
   "emails-transactional": <Send size={14} />,
   "emails-domains": <Globe size={14} />,
 };

@@ -183,7 +183,7 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
       return (f) => welcomeMail({ name: who.person, workspace: who.name, steps: steps.map(({ title, line, done }) => ({ title, line, done })), url: next }, f);
     }
     case "form":
-      return (f) => formMail({ templates: TEMPLATE_COUNT, url: `${app}/forms/new`, templatesUrl: `${app}/forms/templates` }, f);
+      return (f) => formMail({ templates: TEMPLATE_COUNT, url: `${app}/forms/new`, templatesUrl: `${app}/templates/forms` }, f);
     case "share": {
       const form = await latestForm();
       if (!form || !isUuid(form.id)) return null;

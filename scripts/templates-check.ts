@@ -1,7 +1,9 @@
-// The template gallery in a real browser (docs/form-templates.md), with a fake database and server
-// (scripts/templates/entry.tsx): a template opened from the website keeps the style picked there; a card opens in its
+// Templates in a real browser (docs/templates-page.md), with a fake database and server (scripts/templates/entry.tsx).
+// Forms: a template opened from the website keeps the style picked there, on the old address too; a card opens in its
 // own style; the style menu, a workspace brand and Plain each change the preview; Use template asks for the look
-// shown; and the cards show the form itself, its real questions, with no drawing or page color around it.
+// shown; and the cards show the form itself, its real questions, with no drawing or page color around it. Then the page
+// itself: the two sections, the list on the left with its counts, the starter kits, the filters, the search, more
+// cards as it's scrolled, and a phone.
 //   CHROMIUM_PATH=… node scripts/templates-check.ts   (SHOTS=dir saves screenshots)
 
 import { readFileSync } from "node:fs";
@@ -11,6 +13,8 @@ import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
 import pw from "playwright-core";
 import { templateById, templateSlug, templateTheme, TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
+import { KITS } from "../src/lib/forms/gallery/kits.ts";
+import { EMAIL_TEMPLATES } from "../src/lib/design/email/gallery/catalog.ts";
 import { themeById } from "../src/lib/forms/gallery/themes.ts";
 import { styleColors } from "../src/lib/studio/styleCss.ts";
 import { buildExtras } from "./build-forms.mts";
@@ -68,17 +72,18 @@ try {
   // ── From the website: Poster picked there ──
   await page.goto(`${base}/forms/templates/${templateSlug(inquiry)}?theme=poster`);
   await sheet.waitFor();
+  check(page.url().includes(`/templates/forms/${templateSlug(inquiry)}?theme=poster`), "the website's old address opens in Templates, with its style");
   check((await page.getByRole("button", { name: "Look", exact: true }).textContent())?.includes("Poster style") === true, "the style picked on the website is the look");
   check((await button()) === rgb(styleColors(themeById("poster")).accent), "the preview wears Poster");
   check((await stage()) === rgb(themeById("poster").card), "the form fills the preview in its own color, with no stage color around it");
   await shot("1-poster");
-  await page.getByRole("button", { name: "Use form template" }).click();
+  await page.getByRole("button", { name: "Use template" }).click();
   await page.waitForFunction(() => (window as unknown as { nav: unknown[] }).nav.length > 0);
   const a = await used();
   check(a?.theme === "poster" && !a.kitId && !a.plain, `Use template asks for Poster (${JSON.stringify(a)})`);
 
   // ── The style menu: another style ──
-  await page.goto(`${base}/forms/templates/${templateSlug(inquiry)}?theme=poster`);
+  await page.goto(`${base}/templates/forms/${templateSlug(inquiry)}?theme=poster`);
   await sheet.waitFor();
   await page.getByRole("button", { name: "Look", exact: true }).click();
   await page.getByRole("option", { name: /^Midnight/ }).click();
@@ -88,20 +93,20 @@ try {
   await page.getByRole("button", { name: "Look" }).click();
   await page.getByRole("option", { name: "acme.com" }).click();
   check((await stage()) === "rgb(204, 251, 241)", "a brand changes the preview to the brand's look");
-  await page.getByRole("button", { name: "Use form template" }).click();
+  await page.getByRole("button", { name: "Use template" }).click();
   await page.waitForFunction(() => (window as unknown as { nav: unknown[] }).nav.length > 0);
   const b = await used();
   check(b?.kitId === "11111111-1111-4111-8111-111111111111" && !b.theme, `Use template asks for the brand (${JSON.stringify(b)})`);
-  await page.goto(`${base}/forms/templates/${templateSlug(inquiry)}`);
+  await page.goto(`${base}/templates/forms/${templateSlug(inquiry)}`);
   await sheet.waitFor();
   await page.getByRole("button", { name: "Look" }).click();
   await page.getByRole("option", { name: "Plain" }).click();
   check((await stage()) === "rgb(255, 255, 255)", "Plain shows Claritia's plain look");
-  await page.getByRole("button", { name: "Use form template" }).click();
+  await page.getByRole("button", { name: "Use template" }).click();
   await page.waitForFunction(() => (window as unknown as { nav: unknown[] }).nav.length > 0);
   check((await used())?.plain === true, "Use template asks for plain");
   // Back to the style: one click on its chip.
-  await page.goto(`${base}/forms/templates/${templateSlug(inquiry)}`);
+  await page.goto(`${base}/templates/forms/${templateSlug(inquiry)}`);
   await sheet.waitFor();
   await page.getByRole("button", { name: "Look" }).click();
   await page.getByRole("option", { name: "Plain" }).click();
@@ -110,7 +115,7 @@ try {
   check((await button()) === rgb(styleColors(themeById(templateTheme(inquiry))).accent), "the Look menu brings the style back");
 
   // ── From the gallery: a card opens in its own style ──
-  await page.goto(`${base}/forms/templates`);
+  await page.goto(`${base}/templates/forms`);
   await page.getByPlaceholder(/^Search/).fill(other.name);
   await page.getByRole("button", { name: `Preview ${other.name}`, exact: true }).first().click();
   await page.getByRole("dialog", { name: other.name }).waitFor();
@@ -126,7 +131,7 @@ try {
   check(((await page.getByRole("button", { name: `Preview ${other.name}`, exact: true }).first().textContent()) ?? "").includes(firstQ), `a card shows the form as it opens (${firstQ})`);
   // Forms show no pictures (docs/diverse-forms-plan.md): no card has one, and a template with a welcome screen opens on
   // its words.
-  await page.goto(`${base}/forms/templates`);
+  await page.goto(`${base}/templates/forms`);
   await page.getByRole("button", { name: /^Preview / }).first().waitFor();
   check((await page.locator("button[aria-label^='Preview '] img").count()) === 0, "no card shows a picture");
   const welcome = TEMPLATES.find((x) => x.schema.cover)!;
@@ -137,7 +142,7 @@ try {
   if (shots) await page.screenshot({ path: `${shots}/4-welcome-open.png` });
   // One page or multi-page in the sheet: Multi-page splits the form and Use template asks for it.
   const contact = templateById("general.contact-us")!;
-  await page.goto(`${base}/forms/templates/${templateSlug(contact)}`);
+  await page.goto(`${base}/templates/forms/${templateSlug(contact)}`);
   const pagesSheet = page.getByRole("dialog", { name: contact.name });
   await pagesSheet.waitFor();
   await pagesSheet.getByRole("radio", { name: "Multi-page" }).click();
@@ -150,13 +155,13 @@ try {
     return { name: h.textContent, page: getComputedStyle(h).getPropertyValue("--cl-page"), pages: getComputedStyle(root.querySelector("[data-cl-progress]")!).getPropertyValue("--cl-pages") };
   });
   check(bar.name === "Your details" && bar.page === "1" && bar.pages === "2", `the form names its page and counts them (${JSON.stringify(bar)})`);
-  await pagesSheet.getByRole("button", { name: "Use form template" }).click();
+  await pagesSheet.getByRole("button", { name: "Use template" }).click();
   await page.waitForFunction(() => (window as unknown as { nav: unknown[] }).nav.length > 0);
   check((await used())?.pages === "multi", "Use template asks for the pages shown");
 
   // ── The switch over the cards: every card changes, the pick is kept, and a card opens the way it shows ──
   await page.evaluate(() => localStorage.clear());
-  await page.goto(`${base}/forms/templates`);
+  await page.goto(`${base}/templates/forms`);
   const cards = page.locator("button[aria-label^='Preview ']");
   await cards.first().waitFor();
   /** The cards in view: how many show a progress bar, their heights, and any that spill. */
@@ -172,36 +177,131 @@ try {
   await grid.getByRole("radio", { name: "Multi-page" }).click();
   const multi = await look();
   check(multi.bars === multi.n && multi.heights.length === 1 && !multi.spill, `Multi-page changes every card (${JSON.stringify(multi)})`);
-  check(page.url().endsWith("?pages=multi"), "the address keeps the switch");
+  check(page.url().endsWith("/templates/forms?pages=multi"), "the address keeps the switch");
   await shot("7-multi-page");
   const name = (await cards.first().getAttribute("aria-label"))!.replace("Preview ", "");
   await cards.first().click();
   await page.getByRole("dialog", { name }).waitFor();
   check((await page.getByRole("list", { name: "Page list" }).locator("li").count()) > 1 && page.url().includes("pages=multi"), `a card opens the way it shows (${name})`);
-  await page.goto(`${base}/forms/templates`);
+  await page.goto(`${base}/templates/forms`);
   await cards.first().waitFor();
   check((await look()).bars === multi.n && (await page.getByRole("button", { name: "Layout", exact: true }).count()) === 0, "the pick is kept for next time, and the Layout menu is gone");
   await grid.getByRole("radio", { name: "One page" }).click();
-  // The filters over the grid are dropdowns: a pick narrows the grid and its button counts it.
-  await page.goto(`${base}/forms/templates`);
-  const total = Number(((await page.getByText(/^[\d,]+ form templates$/).textContent()) ?? "").split(" ")[0]!.replace(",", ""));
+  // Behind Filters are dropdowns: a pick narrows the cards and its button counts it.
+  const count = async () => Number((await page.getByRole("status").first().textContent())!.replace(",", ""));
+  const choice = (key: string) => page.locator(`[data-choice="${key}"]`);
+  await page.goto(`${base}/templates/forms`);
+  await cards.first().waitFor();
+  const total = await count();
+  check(total === TEMPLATES.length, `it opens on every template (${total})`);
+  await page.getByRole("button", { name: "Filters", exact: true }).click();
   await page.getByRole("button", { name: "Features", exact: true }).click();
   await page.getByRole("option", { name: "Calculator" }).click();
   await page.keyboard.press("Escape");
-  const after = Number(((await page.getByText(/^[\d,]+ form templates$/).textContent()) ?? "").split(" ")[0]!.replace(",", ""));
-  check(after > 0 && after < total, `a Features pick narrows the grid (${total} to ${after})`);
-  check(((await page.getByRole("button", { name: "Features", exact: true }).textContent()) ?? "").includes("1"), "the Features button counts its pick");
+  const after = await count();
+  check(after > 0 && after < total, `a Features pick narrows the cards (${total} to ${after})`);
+  check(((await page.getByRole("button", { name: "Features", exact: true }).textContent()) ?? "").includes("1") && ((await page.getByRole("button", { name: /^Filters/ }).textContent()) ?? "").includes("1"), "the Features and Filters buttons count the pick");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  check((await count()) === total, "Clear shows them all again");
   // The Kind menu shows one kind of form, in the shape its form has.
-  await page.goto(`${base}/forms/templates`);
   await page.getByRole("button", { name: "Kind", exact: true }).click();
   await page.getByRole("option", { name: "Time grid" }).click();
   await page.keyboard.press("Escape");
   const kinds = await page.evaluate(() => [document.querySelectorAll(".fc").length, document.querySelectorAll(".fc-k-times").length]);
   check(kinds[0]! > 5 && kinds[0] === kinds[1], `a Kind pick shows only that kind (${kinds.join(" of ")})`);
-  if (shots) {
-    await page.getByRole("button", { name: "Length", exact: true }).click();
-    await page.screenshot({ path: `${shots}/5-dropdowns.png`, clip: { x: 300, y: 50, width: 700, height: 330 } });
+
+  // ── The list on the left: a category opens into its smaller groups, beside an industry ──
+  await page.goto(`${base}/templates/forms`);
+  await cards.first().waitFor();
+  const says = async (key: string) => Number((await choice(key).locator("span").last().textContent())!.replace(",", ""));
+  const booking = await says("family:booking");
+  await choice("family:booking").click();
+  check((await count()) === booking && page.url().includes("family=booking"), `a category shows as many as it says (${booking})`);
+  const inside = page.locator('[data-choice^="category:"]');
+  check((await inside.count()) > 1, `the picked category opens into its smaller groups (${await inside.count()})`);
+  const first1 = (await inside.first().getAttribute("data-choice"))!;
+  const says1 = await says(first1);
+  await choice(first1).click();
+  check((await count()) === says1 && says1 < booking, `a smaller group narrows it (${booking} to ${says1})`);
+  await choice(first1).click();
+  check((await count()) === booking, "picked again, it goes back to its category");
+  const estate = await says("industry:real_estate");
+  await choice("industry:real_estate").click();
+  check((await count()) === estate && estate < booking, `an industry narrows the category (${estate})`);
+  check((await page.getByRole("heading", { level: 2 }).textContent())?.startsWith("Booking, Real estate") === true, "the heading says what's shown");
+  await shot("8-list");
+  await choice("all").click();
+  check((await count()) === total && page.url().endsWith("/templates/forms"), "All templates clears the picks and the address");
+
+  // ── Starter kits: all of them, one open, and its forms ──
+  await choice("kits").click();
+  const kitCards = page.locator("button[aria-label^='Open ']");
+  check((await kitCards.count()) === KITS.length, `Starter kits shows every kit (${await kitCards.count()})`);
+  await kitCards.first().click();
+  const kitPage = page.getByRole("dialog", { name: KITS[0]!.name });
+  await kitPage.waitFor();
+  check((await kitPage.getByRole("list", { name: "Forms in it" }).getByRole("button").count()) === KITS[0]!.templates.length, "a kit lists its forms");
+  await shot("9-kit");
+  await kitPage.getByRole("button", { name: /^Preview / }).first().click();
+  await page.getByRole("dialog", { name: templateById(KITS[0]!.templates[0]!)!.name }).waitFor();
+  await page.keyboard.press("Escape");
+  await kitPage.waitFor();
+  await kitPage.getByRole("button", { name: `Add ${KITS[0]!.templates.length} forms` }).click();
+  await page.waitForFunction(() => (window as unknown as { nav: string[][] }).nav.some((n) => n[0] === "forms"));
+  check(await page.evaluate((id) => (window as unknown as { calls: { path: string; body: { kit?: string } }[] }).calls.some((c) => c.path === "/api/forms/templates/kit" && c.body.kit === id), KITS[0]!.id), "Add makes the whole kit");
+
+  // ── The search, and no match ──
+  await page.goto(`${base}/templates/forms`);
+  await cards.first().waitFor();
+  await page.getByPlaceholder("Search form templates").fill("zebra crossing permit");
+  await page.getByText("No matches").waitFor();
+  await page.getByRole("button", { name: "Contact us", exact: true }).waitFor({ timeout: 5000 });
+  check((await page.getByLabel("Form description").inputValue()) === "zebra crossing permit", "with no match, the words become a description to build from, with the closest template beside it");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  check((await count()) === total, "Clear filters brings them all back");
+
+  // ── More cards as it's scrolled ──
+  const before = await cards.count();
+  await page.locator("[data-page-body]").evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await page.waitForFunction((n) => document.querySelectorAll("button[aria-label^='Preview ']").length > n, before);
+  check(before < total, `the cards come in as it's scrolled (${before}, then ${await cards.count()})`);
+
+  // ── The two sections ──
+  await page.getByRole("tab", { name: "Emails" }).click();
+  await page.getByRole("button", { name: "Preview Monthly newsletter", exact: true }).waitFor();
+  check(page.url().endsWith("/templates/emails") && (await count()) === EMAIL_TEMPLATES.length, `Emails shows every email (${EMAIL_TEMPLATES.length})`);
+  const offers = await says("use:offers");
+  await choice("use:offers").click();
+  check((await count()) === offers && page.url().endsWith("?use=offers"), `a use case shows as many as it says (${offers})`);
+  await page.locator("iframe").first().waitFor();
+  await shot("10-emails");
+  await cards.first().click();
+  const email = page.getByRole("dialog");
+  await email.getByRole("button", { name: "Use template" }).waitFor();
+  check(/\/templates\/emails\/[a-z0-9-]+$/.test(page.url()), "an open email has its own address");
+  await page.keyboard.press("Escape");
+  await email.waitFor({ state: "detached" });
+  check((await count()) === offers, "Escape goes back to the picks");
+  await page.goto(`${base}/emails/templates/open-house`);
+  await page.getByRole("dialog", { name: "Open house" }).waitFor();
+  check(page.url().endsWith("/templates/emails/open-house"), "the old address of an email opens it here");
+  await page.goBack();
+
+  // ── A phone: the list becomes two menus, and nothing runs off the side ──
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const at of ["forms", "emails", "forms?view=kits", `forms/${templateSlug(inquiry)}`, "emails/open-house"]) {
+    await page.goto(`${base}/templates/${at}`);
+    await page.getByRole(at.includes("/") ? "dialog" : "tab").first().waitFor();
+    await page.waitForTimeout(300);
+    const wide = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-page-body], [data-wizard] *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && ["auto", "scroll"].includes(getComputedStyle(e).overflowX)).length);
+    check(wide === 0, `nothing runs off the side at 390 px (${at})`);
+    if (shots) await page.screenshot({ path: `${shots}/phone-${at.replace(/\W+/g, "-")}.png` });
   }
+  await page.goto(`${base}/templates/forms`);
+  await cards.first().waitFor();
+  await page.getByRole("button", { name: "Category", exact: true }).click();
+  await page.getByRole("option", { name: /^Events/ }).click();
+  check(page.url().includes("family=events") && ((await page.getByRole("button", { name: "Category", exact: true }).textContent()) ?? "").includes("Events"), "on a phone the Category menu picks a category");
 } finally {
   await browser.close();
   server.close();
