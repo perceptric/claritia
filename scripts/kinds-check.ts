@@ -135,7 +135,7 @@ async function send(page: Page, i: number): Promise<string[]> {
   bad.push(...errors);
   const s = sent.get(i);
   if (!s) return [...bad, `didn't send: ${(await f.locator(".error:visible").evaluateAll((xs) => xs.filter((x) => x.textContent).map((x) => `${x.getAttribute("data-cl-error-for") ?? ""} ${x.textContent}`))).slice(0, 3).join(" ")}`];
-  if (!(await thanks.waitFor({ timeout: 3000 }).then(() => true, () => false)) && draft.after?.kind !== "redirect") bad.push("no thank-you");
+  if (!(await thanks.waitFor({ timeout: 3000 }).then(() => true, () => false)) && draft.after?.end.kind !== "redirect") bad.push("no thank-you");
   const r = checkAnswers(draft, s.answers, { today: new Date().toISOString().slice(0, 10) });
   for (const [id, why] of Object.entries(r.errors)) bad.push(`the server refuses ${id}: ${why}`);
   const cols = fillColumns([{ version: 1, body: draft }]);
