@@ -6,10 +6,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
-import { templateForm } from "../src/lib/forms/gallery/convert.ts";
+import { templateForm, templateParts } from "../src/lib/forms/gallery/convert.ts";
 import { checkForm, isContent, withCalcs, type Field, type Form } from "../src/lib/forms/schema.ts";
 import { checkAnswers } from "../src/lib/forms/values.ts";
 import { formToPage } from "../src/lib/studio/fromForm.ts";
+import type { Shape } from "../src/lib/studio/kinds.ts";
 import { pageForm } from "../src/lib/studio/page.ts";
 
 const checked = (raw: unknown): Form => {
@@ -17,8 +18,8 @@ const checked = (raw: unknown): Form => {
   assert.ok("form" in r, "errors" in r ? r.errors.join("; ") : "");
   return (r as { form: Form }).form;
 };
-const asPage = (form: Form): Form => {
-  const c = formToPage(form);
+const asPage = (form: Form, shape?: Shape): Form => {
+  const c = formToPage(form, shape);
   return checked(pageForm({ html: c.html, css: c.css, brand: "", after: c.after, title: c.title }).form);
 };
 const fieldsOf = (f: Form) => f.steps.flatMap((s) => s.fields);
@@ -75,8 +76,10 @@ const byId = (form: Form, values: Record<string, unknown>) => {
 test("every template turns into a page that keeps its questions, choices, points, formulas and payments", () => {
   assert.equal(TEMPLATES.length, 840);
   for (const t of TEMPLATES) {
-    const before = checked(templateForm(t));
-    const after = asPage(before);
+    // In the layout of its kind, as the template is used.
+    const { form, shape } = templateParts(t);
+    const before = checked(form);
+    const after = asPage(before, shape);
     const cond = conditional(before);
     const got = new Map(asked(after).map((f) => [f.id, f]));
     for (const f of asked(before)) {
@@ -100,8 +103,10 @@ test("every template turns into a page that keeps its questions, choices, points
 test("every template's page works out the same numbers and takes the same answers", () => {
   let priced = 0;
   for (const t of TEMPLATES) {
-    const before = checked(templateForm(t));
-    const after = asPage(before);
+    // In the layout of its kind, as the template is used.
+    const { form, shape } = templateParts(t);
+    const before = checked(form);
+    const after = asPage(before, shape);
     // Only questions every visitor sees are answered: the live page drops an answer its show-if hides, as the old
     // form did (checked in the browser by scripts/studio-check.ts).
     const cond = conditional(before);

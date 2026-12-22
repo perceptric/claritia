@@ -32,7 +32,9 @@ test("each card shows the form's real title, first questions and button, in its 
     const real = templateById(t.id)!;
     const asked = real.schema.pages.flatMap((p) => p.fields).filter((f) => f.kind !== "hidden" && !(f.kind === "calc" && f.visible === false) && !(f.kind === "name" && f.map === "name"));
     assert.ok(t.card.includes(`fc-h1">${esc(real.schema.title)}<`), t.id);
-    assert.ok(t.card.includes(esc(asked[0]!.label)), `${t.id} shows its own first question`);
+    // A sentence starts with its own words; every other kind with its first question.
+    const starts = real.schema.say ? real.schema.say[0]!.split("{")[0]!.trim() : asked[0]!.label;
+    assert.ok(t.card.includes(esc(starts)), `${t.id} shows its own first question`);
     assert.ok(t.card.includes(`fc-o">${esc(real.schema.submit)}<`), `${t.id} has its button`);
     const style = /data-s="([a-z]+)"/.exec(t.card)![1]!;
     assert.equal(style, templateTheme(real), t.id);

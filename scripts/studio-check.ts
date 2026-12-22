@@ -133,6 +133,13 @@ try {
   check((await $("#tplFam").textContent())!.trim() === "Booking" && booking > 4 && (await $("#tplGrid .tpl").count()) === Math.min(48, booking), "a category picks its templates, and the dropdown shows its name");
   await $("#tplFam").click();
   await famRow(/^All categories/).click();
+  // The Kind menu beside it: one kind of form, each card in that kind's own shape.
+  await $("#tplKind").click();
+  await famRow(/^Checklist/).click();
+  const kindCards = await $("#tplGrid").evaluate((g) => [g.querySelectorAll(".tpl").length, g.querySelectorAll(".tpl .fc-k-checklist .fc-marks").length]);
+  check((await $("#tplKind").textContent())!.trim() === "Checklist" && kindCards[0]! > 9 && kindCards[1]! > 5, `a kind picks its forms (${kindCards.join(", ")})`);
+  await $("#tplKind").click();
+  await famRow(/^All kinds/).click();
   await $("#tplQ").fill("patient intake");
   const hits = await $("#tplGrid .tpl .t-nm").allTextContents();
   check(hits.length > 0 && hits.length < 40, `search narrows the templates (${hits.length})`);

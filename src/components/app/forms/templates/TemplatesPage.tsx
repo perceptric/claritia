@@ -68,8 +68,8 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: "new", label: "Newest" },
   { value: "az", label: "A to Z" },
 ];
-/** Every menu is a dropdown over the grid: category, industry, team, what it does next, features and length. */
-const DROPS: Menu[] = ["family", "industry", "team", "does", "feature", "length"];
+/** Every menu is a dropdown over the grid: category, the kind of form, industry, team, what it does next, features and length. */
+const DROPS: Menu[] = ["family", "kind", "industry", "team", "does", "feature", "length"];
 
 /** The dropdown menus over the grid: each picks several values, and its button counts the picks. */
 function Drops({ picks, setPicks, counts }: { picks: Picks; setPicks: (p: Picks) => void; counts: ReturnType<typeof menuCounts> }) {

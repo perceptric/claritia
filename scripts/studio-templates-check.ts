@@ -9,7 +9,7 @@ import { createServer } from "node:http";
 import { build } from "esbuild";
 import pw from "playwright-core";
 import { templateTheme, TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
-import { templateForm } from "../src/lib/forms/gallery/convert.ts";
+import { templateParts } from "../src/lib/forms/gallery/convert.ts";
 import { withPages } from "../src/lib/forms/gallery/pages.ts";
 import { checkForm } from "../src/lib/forms/schema.ts";
 import { formToPage } from "../src/lib/studio/fromForm.ts";
@@ -22,9 +22,10 @@ const pages: { id: string; html: string; css: string; brand: string }[] = [];
 const skipped: string[] = [];
 for (const t of TEMPLATES.slice(0, limit).filter((_, i) => i % parts === part - 1)) {
   for (const way of ["one", "multi"] as const) {
-    const checked = checkForm(templateForm(withPages(t, way)));
+    const { form, shape } = templateParts(withPages(t, way));
+    const checked = checkForm(form);
     if ("errors" in checked) { skipped.push(`${t.id} ${way}`); continue; }
-    const page = formToPage(checked.form);
+    const page = formToPage(checked.form, shape);
     pages.push({ id: `${t.id} ${way}`, html: page.html, css: page.css, brand: styleCssById(templateTheme(t)) });
   }
 }

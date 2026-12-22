@@ -191,6 +191,13 @@ try {
   const after = Number(((await page.getByText(/^\d+ form templates$/).textContent()) ?? "").split(" ")[0]);
   check(after > 0 && after < total, `a Features pick narrows the grid (${total} to ${after})`);
   check(((await page.getByRole("button", { name: "Features", exact: true }).textContent()) ?? "").includes("1"), "the Features button counts its pick");
+  // The Kind menu shows one kind of form, in the shape its form has.
+  await page.goto(`${base}/forms/templates`);
+  await page.getByRole("button", { name: "Kind", exact: true }).click();
+  await page.getByRole("option", { name: "Time grid" }).click();
+  await page.keyboard.press("Escape");
+  const kinds = await page.evaluate(() => [document.querySelectorAll(".fc").length, document.querySelectorAll(".fc-k-times").length]);
+  check(kinds[0]! > 5 && kinds[0] === kinds[1], `a Kind pick shows only that kind (${kinds.join(" of ")})`);
   if (shots) {
     await page.getByRole("button", { name: "Length", exact: true }).click();
     await page.screenshot({ path: `${shots}/5-dropdowns.png`, clip: { x: 300, y: 50, width: 700, height: 330 } });

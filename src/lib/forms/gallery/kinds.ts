@@ -32,8 +32,15 @@ const isWho = (f: FormField) => !!f.map && !f.map.startsWith("f.");
 /** Two or three short answers a line is marked with, like Pass and Fail, in place of a scale of opinion. */
 const isMarks = (f: FormField) => f.kind === "matrix" && (f.options?.length ?? 9) <= 3 && (f.rows?.length ?? 0) >= 3;
 
-/** What kind of form a template is. */
+const KNOWN = new WeakMap<FormTemplate, TemplateKind>();
+/** What kind of form a template is. Worked out once per template: the galleries sort by it. */
 export function kindOf(t: FormTemplate): TemplateKind {
+  let k = KNOWN.get(t);
+  if (!k) KNOWN.set(t, (k = work(t)));
+  return k;
+}
+
+function work(t: FormTemplate): TemplateKind {
   if (t.kind) return t.kind;
   const s = t.schema;
   const all = s.pages.flatMap((p) => p.fields);

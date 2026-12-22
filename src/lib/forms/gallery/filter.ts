@@ -4,9 +4,10 @@
 
 import { TEMPLATES, industryLabel, templateTheme } from "./catalog.ts";
 import { CATEGORIES, DOES, FAMILIES, FEATURES, LENGTHS, MIN_SHOWN, SUBS, TEAMS, categoryLabel, facetsOf, familyLabel, subLabel, teamLabel, type Facets } from "./taxonomy.ts";
+import { kindOf, TEMPLATE_KINDS } from "./kinds.ts";
 import { INDUSTRIES, type FormTemplate } from "./types.ts";
 
-export type Menu = "family" | "category" | "industry" | "sub" | "team" | "does" | "feature" | "length";
+export type Menu = "family" | "category" | "kind" | "industry" | "sub" | "team" | "does" | "feature" | "length";
 export type Picks = Partial<Record<Menu, string[]>>;
 export type Sort = "popular" | "new" | "az";
 
@@ -34,6 +35,11 @@ export const MENUS: MenuDef[] = [
       label: c.label,
       parent: c.family,
     })),
+  },
+  {
+    id: "kind",
+    label: "Kind",
+    values: TEMPLATE_KINDS.map((k) => ({ id: k.id, label: k.label })),
   },
   {
     id: "industry",
@@ -85,6 +91,8 @@ export function valuesIn(t: FormTemplate, m: Menu): string[] {
       return f.families;
     case "category":
       return f.categories;
+    case "kind":
+      return [kindOf(t)];
     case "industry":
       return f.industries;
     case "sub":
@@ -150,6 +158,7 @@ function hay(t: FormTemplate): string {
     ...f.categories.map(categoryLabel),
     ...f.families.map(familyLabel),
     ...f.teams.map(teamLabel),
+    valueLabel("kind", kindOf(t)),
     ...t.schema.pages.flatMap((p) => p.fields.map((x) => x.label)),
   ];
   h = flat(parts.join(" "));
@@ -228,8 +237,8 @@ const MIX_WINDOW = 160;
 const MIX_BACK = 6;
 
 /**
- * The same templates in an order where neighbors differ: a different group, style and industry, and features not shown just before
- * (a calculator, a payment, a score, a signature). Earlier templates still come first when they fit. Same input, same order.
+ * The same templates in an order where neighbors differ: a different kind of form, group, style and industry, and
+ * features not shown just before (a payment, a file, a signature). Earlier templates still come first when they fit. Same input, same order.
  */
 export function mixTemplates(list: FormTemplate[]): FormTemplate[] {
   const left = [...list];
@@ -245,6 +254,7 @@ export function mixTemplates(list: FormTemplate[]): FormTemplate[] {
       back.forEach((p, k) => {
         const g = facets(p);
         const near = MIX_BACK - (back.length - 1 - k); // the last card weighs most
+        if (kindOf(p) === kindOf(t)) s -= 1.4 * near;
         if (g.families[0] === f.families[0]) s -= 1.2 * near;
         if (g.industries[0] === f.industries[0]) s -= 0.6 * near;
         if (templateTheme(p) === templateTheme(t)) s -= 0.5 * near;

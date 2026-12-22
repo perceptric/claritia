@@ -4,6 +4,7 @@
 import { industryLabel, questionCount, templateTheme } from "./catalog.ts";
 import { cardCss, cardHtml, cardPages, CARD_FONTS } from "./card.ts";
 import { filterTemplates, valuesIn } from "./filter.ts";
+import { kindOf, TEMPLATE_KINDS, templateKindLabel } from "./kinds.ts";
 import type { PagesMode } from "./pages.ts";
 import { categoryLabel, FAMILIES } from "./taxonomy.ts";
 import { fontsUrl } from "./themes.ts";
@@ -15,6 +16,8 @@ export type StudioTemplate = {
   name: string;
   blurb: string;
   fams: string[];
+  /** What kind of form it is (kinds.ts). */
+  kind: string;
   n: number;
   /** How many pages it has when it's multi-page. */
   pages: number;
@@ -22,10 +25,10 @@ export type StudioTemplate = {
   /** The card's picture, both versions in one (card.ts). */
   card: string;
 };
-export type StudioTemplates = { list: StudioTemplate[]; families: { id: string; label: string }[]; css: string; fonts: string };
+export type StudioTemplates = { list: StudioTemplate[]; families: { id: string; label: string }[]; kinds: { id: string; label: string }[]; css: string; fonts: string };
 
-/** The words search looks in: the template's name, line, industry and categories. */
-export const templateWords = (t: FormTemplate): string => [t.name, t.blurb, industryLabel(t.industry), ...(t.categories ?? []).map(categoryLabel)].join(" ").toLowerCase();
+/** The words search looks in: the template's name, line, industry, categories and kind. */
+export const templateWords = (t: FormTemplate): string => [t.name, t.blurb, industryLabel(t.industry), ...(t.categories ?? []).map(categoryLabel), templateKindLabel(kindOf(t))].join(" ").toLowerCase();
 
 export function studioTemplate(t: FormTemplate): StudioTemplate {
   return {
@@ -33,6 +36,7 @@ export function studioTemplate(t: FormTemplate): StudioTemplate {
     name: t.name,
     blurb: t.blurb,
     fams: valuesIn(t, "family"),
+    kind: kindOf(t),
     n: questionCount(t),
     pages: cardPages(t),
     words: templateWords(t),
@@ -41,7 +45,7 @@ export function studioTemplate(t: FormTemplate): StudioTemplate {
 }
 
 export function studioTemplates(): StudioTemplates {
-  return { list: filterTemplates({}, "", "popular").map(studioTemplate), families: FAMILIES.map((f) => ({ id: f.id, label: f.label })), css: cardCss(), fonts: fontsUrl(CARD_FONTS) };
+  return { list: filterTemplates({}, "", "popular").map(studioTemplate), families: FAMILIES.map((f) => ({ id: f.id, label: f.label })), kinds: TEMPLATE_KINDS.map((k) => ({ id: k.id, label: k.label })), css: cardCss(), fonts: fontsUrl(CARD_FONTS) };
 }
 
 /**

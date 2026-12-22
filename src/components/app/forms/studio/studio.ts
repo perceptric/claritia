@@ -906,7 +906,7 @@ export const STUDIO_HTML = `
         <div class="cstage" id="stage">
         <div class="frame" id="frame">
           <div id="host"></div>
-          <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form shows here as Tia builds it</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="dd tplfam" id="tplFam" aria-label="Category" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><div class="seg" id="tplPages" role="group" aria-label="Pages"><button type="button" data-v="one">One page</button><button type="button" data-v="multi">Multi-page</button></div><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><style id="tplCss"></style><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
+          <div class="empty" id="empty" hidden><div class="wait" id="tplWait"><div class="sk" aria-hidden="true"><span style="width:55%;height:16px"></span><span style="width:80%"></span><span class="b2"></span><span style="width:30%"></span><span class="b2"></span><span class="bt2"></span></div><span id="emptyText">Your form shows here as Tia builds it</span></div><div class="tpls" id="tpls" hidden><div class="tplhead"><h2 id="tplTitle">Start from a template</h2><div class="tplact"><label class="tplq">${SVG(P.search, 14)}<input id="tplQ" type="search" placeholder="Search templates" aria-label="Search templates" autocomplete="off"></label><button class="dd tplfam" id="tplFam" aria-label="Category" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><button class="dd tplfam" id="tplKind" aria-label="Kind" aria-haspopup="menu" aria-expanded="false" hidden><span></span>${SVG(P.chev, 12)}</button><div class="seg" id="tplPages" role="group" aria-label="Pages"><button type="button" data-v="one">One page</button><button type="button" data-v="multi">Multi-page</button></div><button class="pill" id="blankBtn">${SVG(P.plus, 13)}Start blank</button></div></div><style id="tplCss"></style><div class="tplgrid" id="tplGrid"></div><div class="tplfoot"><button class="pill" id="tplMore" hidden>Show more</button></div></div></div>
           <div class="ov" id="hov" hidden><span id="hovtag"></span></div>
           <div class="ov" id="sel" hidden><span id="seltag"></span></div>
           <div class="dropl" id="dropl" hidden></div>
@@ -1003,7 +1003,7 @@ export type StudioApi = {
   crmLink?(formId: string): Promise<{ source_id: string | null; link: { campaign_id: string; campaign_name: string } | null }>;
   crmCampaigns?(sourceId: string): Promise<{ id: string; name: string }[]>;
   setCrmCampaign?(sourceId: string, formId: string, c: { id: string; name: string } | null): Promise<boolean>;
-  /** The gallery's templates, most used first, its families with labels, and the cards' stylesheet and fonts. */
+  /** The gallery's templates, most used first, its families and kinds with labels, and the cards' stylesheet and fonts. */
   templates(): Promise<StudioTemplates>;
   /** A template's page, on one page or in pages, as it will look in `css` (the chat's brand or style; else its own style), before it's made. */
   templatePage(id: string, css?: string, pages?: PagesMode): Promise<{ html: string; css: string; brand: string }>;
@@ -1084,7 +1084,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const looking = new Set();
   const S = { state: "", open: new Set(), view: 0, hold: "", lang: "", translating: "", mode: "preview", device: "desk", sel: null, about: null, busy: false, ptab: "settings", scope: "class", nav: false, adds: true, file: "html", publishing: false, pubMsg: "", folds: new Set(), marks: null, addAt: null, addAll: false };
   const hist = {};
-  const TG = { list: null, fams: [], fam: "all", q: "", n: 48, making: "", pages: pickedPages() };
+  const TG = { list: null, fams: [], fam: "all", kinds: [], kind: "all", q: "", n: 48, making: "", pages: pickedPages() };
   // A template open for a look before it's used: its page in the canvas, in Preview, with nothing saved.
   let PK = null;
   const H = () => (hist[cur?.id || "-"] ||= { past: [], future: [] });
@@ -3251,23 +3251,30 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     try {
       const r = await api.templates();
       TG.fams = r.families;
+      TG.kinds = r.kinds;
       $("tplCss").textContent = r.css;
       fontsLink(r.fonts);
       TG.list = r.list;
     } catch { TG.list = null; }
     emptyUi();
   }
+  const inFam = (t, id) => id === "all" || t.fams.includes(id);
+  const inKind = (t, id) => id === "all" || t.kind === id;
   function tplShown() {
     const words = TG.q.toLowerCase().split(/\s+/).filter(Boolean);
-    return (TG.list || []).filter((t) => (TG.fam === "all" || t.fams.includes(TG.fam)) && words.every((w) => t.words.includes(w)));
+    return (TG.list || []).filter((t) => inFam(t, TG.fam) && inKind(t, TG.kind) && words.every((w) => t.words.includes(w)));
   }
-  /** The categories that have templates, with how many: the dropdown beside the search. */
-  const ALL_FAMS = "All categories";
-  const tplFams = () => [{ id: "all", label: ALL_FAMS, n: TG.list.length }, ...TG.fams.map((f) => ({ ...f, n: TG.list.filter((t) => t.fams.includes(f.id)).length }))].filter((f) => f.n);
-  $("tplFam").onclick = (e) => {
-    if (menuFor === e.currentTarget) return closeMenu();
-    openMenu(e.currentTarget, tplFams().map((f) => h("button", { class: "mi small", role: "menuitemradio", "aria-checked": String(f.id === TG.fam), onclick: () => { closeMenu(); TG.fam = f.id; TG.n = 48; tplUi(); $("tplFam").focus(); } }, h("span", { text: f.label }), h("span", { class: "mst", text: String(f.n) }))), 260, "tplfams");
-  };
+  /** The dropdowns beside the search: category and kind, each value with how many templates it shows given the other pick. */
+  const TPL_MENUS = [
+    { btn: "tplFam", pick: "fam", label: "Category", all: "All categories", list: () => TG.fams, has: (t, id) => inKind(t, TG.kind) && inFam(t, id) },
+    { btn: "tplKind", pick: "kind", label: "Kind", all: "All kinds", list: () => TG.kinds, has: (t, id) => inFam(t, TG.fam) && inKind(t, id) },
+  ];
+  const tplPicks = (m) => [{ id: "all", label: m.all }, ...m.list()].map((x) => ({ ...x, n: TG.list.filter((t) => m.has(t, x.id)).length })).filter((x) => x.n || x.id === TG[m.pick]);
+  for (const m of TPL_MENUS)
+    $(m.btn).onclick = (e) => {
+      if (menuFor === e.currentTarget) return closeMenu();
+      openMenu(e.currentTarget, tplPicks(m).map((x) => h("button", { class: "mi small", role: "menuitemradio", "aria-checked": String(x.id === TG[m.pick]), onclick: () => { closeMenu(); TG[m.pick] = x.id; TG.n = 48; tplUi(); $(m.btn).focus(); } }, h("span", { text: x.label }), h("span", { class: "mst", text: String(x.n) }))), 260, "tplfams");
+    };
   // One page or multi-page: every card holds both, so a pick changes them all at once, and opening one keeps it.
   $("tplPages").querySelectorAll("button").forEach((b) => (b.onclick = () => { TG.pages = b.getAttribute("data-v"); pickPages(TG.pages); tplPagesUi(); }));
   function tplPagesUi() {
@@ -3280,10 +3287,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (!TG.list) return;
     const all = TG.list;
     $("tplQ").placeholder = all.length ? `Search ${all.length} templates` : "Search templates";
-    const fam = $("tplFam"), now = tplFams().find((f) => f.id === TG.fam)?.label || ALL_FAMS;
-    fam.hidden = !all.length;
-    fam.firstElementChild.textContent = now;
-    fam.setAttribute("aria-label", `Category: ${now}`);
+    for (const m of TPL_MENUS) {
+      const btn = $(m.btn), now = m.list().find((x) => x.id === TG[m.pick])?.label || m.all;
+      btn.hidden = !all.length;
+      btn.firstElementChild.textContent = now;
+      btn.setAttribute("aria-label", `${m.label}: ${now}`);
+    }
     tplPagesUi();
     const shown = tplShown();
     const grid = $("tplGrid"); grid.innerHTML = "";

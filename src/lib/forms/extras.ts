@@ -5,6 +5,7 @@
 
 import { track, trackInfo } from "./track.ts";
 import { ONE_CSS, oneKeys, pickers, PICK_CSS, splitOne } from "../studio/pageParts.ts";
+import { face, FACE_NAMES, THUMB } from "./faces.ts";
 import { ADDRESS_PARTS, type Choice, type Field } from "./schema.ts";
 
 type El = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Record<string, string | boolean | undefined>, ...kids: (Node | string | null | false)[]) => HTMLElementTagNameMap[K];
@@ -35,18 +36,6 @@ const CSS = `.xr{display:flex;flex-direction:column;gap:8px}.xw{display:flex;fle
 .xcrop{position:relative;width:min(280px,100%);aspect-ratio:1;overflow:hidden;border-radius:8px;touch-action:none;cursor:grab;background:#0001}.xcrop img{position:absolute;left:50%;top:50%;transform-origin:center;user-select:none;pointer-events:none;max-width:none}
 .xcv{width:100%;height:220px;border:1px dashed currentColor;border-radius:8px;touch-action:none;background:#fff}.xvid{width:100%;max-height:260px;border-radius:8px;background:#000}
 .xg{position:relative;height:28px}.xg input{position:absolute;inset:0;width:100%;pointer-events:none;background:none;-webkit-appearance:none;appearance:none}.xg input::-webkit-slider-thumb{pointer-events:auto}.xg input::-moz-range-thumb{pointer-events:auto}`;
-
-const FACES = [
-  "M8 15c1-1.6 2.4-2.4 4-2.4s3 .8 4 2.4", // 1: sad (drawn upside down below)
-  "M8.5 15.5h7",
-  "M8 15h8",
-  "M8 14c1 1.4 2.4 2 4 2s3-.6 4-2",
-  "M7.5 13.5c1.2 2 2.7 3 4.5 3s3.3-1 4.5-3",
-];
-const FACE_NAMES = ["Very unhappy", "Unhappy", "Neutral", "Happy", "Very happy"];
-const face = (i: number) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><circle cx="9" cy="10" r=".9" fill="currentColor"/><circle cx="15" cy="10" r=".9" fill="currentColor"/><path d="${i === 0 ? "M8 16.5c1-1.6 2.4-2.4 4-2.4s3 .8 4 2.4" : i === 1 ? "M8.5 16c1-.9 2.2-1.3 3.5-1.3s2.5.4 3.5 1.3" : FACES[i]}"/></svg>`;
-const THUMB = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 11v9H4v-9zM7 11l4-7c1.4 0 2.2 1 2 2.4L12.5 10H18a2 2 0 0 1 2 2.3l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>`;
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const money = (n: number, cur = "USD") => {

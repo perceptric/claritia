@@ -2,9 +2,11 @@
 // kind's page holds what makes it that kind: a sentence to finish, a price beside the questions, terms to sign, a score.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { cardHtml } from "../src/lib/forms/gallery/card.ts";
 import { TEMPLATES, templateById } from "../src/lib/forms/gallery/catalog.ts";
 import { templateParts } from "../src/lib/forms/gallery/convert.ts";
 import { kindOf, TEMPLATE_KINDS } from "../src/lib/forms/gallery/kinds.ts";
+import { filterTemplates, menuCounts, valuesIn } from "../src/lib/forms/gallery/filter.ts";
 import { withPages } from "../src/lib/forms/gallery/pages.ts";
 import { THEMES } from "../src/lib/forms/gallery/themes.ts";
 import { checkForm, type Form } from "../src/lib/forms/schema.ts";
@@ -109,4 +111,44 @@ test("every kind's rules read in every style, and a checklist's two marks never 
       assert.equal(readableCssText(css), css, `${th.id} with ${k.id} passes the source pass`);
     }
   }
+});
+
+/** What a card draws that no other kind does. */
+const MARK: Partial<Record<string, RegExp>> = {
+  order: /fc-price.*fc-step/,
+  sentence: /fc-say-line.*fc-gap/,
+  times: /fc-times/,
+  table: /fc-table|fc-group/,
+  checklist: /fc-marks.*is-good/,
+  sign: /fc-doc.*fc-term/,
+  quiz: /data-cl-n="1"/,
+};
+
+test("a card draws its form's kind, and its price adds up from the answers it shows", () => {
+  for (const [k, re] of Object.entries(MARK)) {
+    const list = of(k);
+    const drawn = list.filter((t) => re!.test(cardHtml(t)));
+    // What makes the kind can sit past the card's edge, behind a few questions, on a few.
+    assert.ok(drawn.length >= list.length * 0.7, `${k}: ${drawn.length} of ${list.length} (${list.filter((t) => !drawn.includes(t)).map((t) => t.id).join(" ")})`);
+  }
+  // One T-shirt ($12) and one hoodie ($28).
+  assert.match(cardHtml(templateById("ecommerce.custom-merch-order")!), /fc-price"><span><span>Total before printing<\/span><b>\$40\.00<\/b>/);
+  for (const t of TEMPLATES) {
+    const html = cardHtml(t);
+    assert.ok(!/undefined|NaN|\[object/.test(html), `${t.id} draws every part`);
+    assert.ok(!/fc-price.*<b>-/.test(html), `${t.id} never shows a price under zero`);
+    assert.ok(html.length < 4500, `${t.id}'s card is small (${html.length})`);
+  }
+});
+
+test("the Kind menu: every template in one kind, counts that match, and kinds spread over the grid", () => {
+  const counts = menuCounts({}).kind;
+  assert.equal(Object.values(counts).reduce((a, n) => a + n, 0), TEMPLATES.length);
+  for (const k of TEMPLATE_KINDS) {
+    const list = filterTemplates({ kind: [k.id] });
+    assert.equal(list.length, counts[k.id], k.id);
+    assert.ok(list.every((t) => valuesIn(t, "kind")[0] === k.id));
+  }
+  const first = filterTemplates({}).slice(0, 48).map(kindOf);
+  for (let i = 0; i < 48; i += 12) assert.ok(new Set(first.slice(i, i + 12)).size >= 6, `cards ${i + 1} to ${i + 12} show 6 kinds: ${first.slice(i, i + 12).join(" ")}`);
 });
