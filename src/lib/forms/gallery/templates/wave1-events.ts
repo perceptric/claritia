@@ -1,5 +1,5 @@
 // Wave 1: events. Weddings, conferences, venues, parties, webinars, speakers and exhibitors, across industries.
-import { agree, company, CONTACT_PREF, date, drop, email, email2, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, phone2, range, scale, statement, TEAM_SIZE, text, tpl, url, website, when, yesno, products, rows, amount, pay } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, text, long, num, money, url, email2, phone2, one, many, drop, rank, yesno, agree, scale, date, range, file, files, statement, products, rows, slider, between, amount, pay, when, HEARD, CONTACT_PREF, go, tpl } from "./build.ts";
 import { calc } from "./calcKit.ts";
 
 const DIET = ["None", "Vegetarian", "Vegan", "Gluten free", "Dairy free", "Halal", "Kosher", "Other"];
@@ -148,41 +148,20 @@ export const WAVE1_EVENTS = [
     end: ["Application received", "We review applications each week and send an invoice to approved vendors."],
   }),
   // Events: venues
-  tpl("events.venue-inquiry", "events", "Venue availability inquiry", ["lead", "request"], "Dates, guest counts and spaces for weddings and private events.", {
-    cats: "wedding party quote",
-    teams: "sales events",
-    subs: "venues weddings",
-    added: ADDED,
-    pages: [
-      {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-        ],
-      },
-      {
-        title: "Your event",
-        fields: [
-          one("Type of event", ["Wedding", "Rehearsal dinner", "Birthday or anniversary", "Shower", "Corporate event", "Other"], { required: true, save: "event_type" }),
-          date("Preferred date", { required: true, half: true, save: "event_date" }),
-          date("Second choice date", { half: true }),
-          num("Expected guests", { required: true, min: 1, save: "guest_count" }),
-        ],
-      },
-      {
-        title: "The venue",
-        fields: [
-          many("Spaces you'd like to see", ["Ballroom", "Garden", "Terrace", "Private dining room", "The whole venue"]),
-          one("Catering", ["Your in-house catering", "We'll bring our own caterer", "Not sure yet"]),
-          one("Budget for the venue", ["Under $5,000", "$5,000 to $10,000", "$10,000 to $25,000", "Over $25,000"], { save: "budget" }),
-          long("Anything else we should know?"),
-        ],
-      },
+  tpl("events.venue-inquiry", "events", "Venue availability inquiry", ["lead", "request"], "Slide the guests, hours and budget, then pick the rooms.", {
+    cats: "wedding party quote", teams: "sales events", subs: "venues weddings", added: ADDED, comes: "multi",
+    parts: [
+      ["Your event",
+        one("Kind of event", ["Wedding", "Birthday", "Conference", "Dinner", "Other"], { required: true }), date("Best date", { required: true, half: true }),
+        date("Second choice", { half: true }),
+      ],
+      ["Size and budget",
+        slider("How many guests?", 10, 600, { required: true, step: 10 }), slider("Hours you need", 2, 14, { required: true, unit: "hours" }),
+        between("Venue budget ($ thousands)", 1, 60),
+      ],
+      ["The rooms", many("Rooms you'd like", ["Main hall", "Garden", "Rooftop", "Small rooms"]), fullName(), email("Email"), phone()],
     ],
-    submit: "Check availability",
-    end: { title: "Thanks for your inquiry", text: "We'll reach out to walk you through open dates." },
+    submit: "Check availability", end: { title: "Thanks for your inquiry", text: "We'll reach out to walk you through open dates." },
   }),
   // Events: conferences
   tpl("events.conference-registration", "events", "Conference registration with tickets", ["registration", "order"], "Passes, add-ons and payment for a paid conference.", {
@@ -766,23 +745,19 @@ export const WAVE1_EVENTS = [
   }),
 
   // SaaS
-  tpl("saas.product-webinar", "saas", "Product webinar registration", ["registration", "lead"], "Register people for a product webinar and learn what to cover.", {
-    cats: "webinar lead-generation",
-    teams: "marketing product",
-    added: ADDED,
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      jobTitle(undefined, { half: true }),
-      one("Team size", TEAM_SIZE, { save: "team_size" }),
-      one("Are you a customer?", ["Yes, we use it today", "We're on a trial", "Not yet"], { required: true, save: "customer_status" }),
-      many("What should we cover?", ["New features", "Setup tips", "Integrations", "Reporting", "Plans and pricing"]),
-      yesno("Send me the recording if I miss it"),
-      long("Your question for the live Q&A"),
+  tpl("saas.product-webinar", "saas", "Product webinar registration", ["registration", "lead"], "Rank what the webinar should cover, and ask your question early.", {
+    cats: "webinar lead-generation", teams: "marketing product", added: ADDED,
+    parts: [
+      ["The webinar",
+        rank("What should we cover first?", ["New features", "Setup tips", "Integrations", "Reporting", "Plans and pricing"], { required: true }),
+        slider("How well do you know the product?", 0, 10, { required: true, help: "0 is brand new, 10 is every day." }), long("Your question for the live Q&A"),
+      ],
+      ["Your seat",
+        one("Are you a customer?", ["Yes, we use it today", "We're on a trial", "Not yet"], { required: true, save: "customer_status" }),
+        yesno("Send me the recording if I miss it"), fullName(), email(), company(undefined, { required: true }),
+      ],
     ],
-    submit: "Save my seat",
-    end: ["You're registered", "Check your inbox for the link and a calendar invite."],
+    submit: "Save my seat", end: ["You're registered", "Check your inbox for the link and a calendar invite."],
   }),
 
   // Coaching

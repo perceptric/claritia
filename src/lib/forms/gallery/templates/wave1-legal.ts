@@ -13,7 +13,7 @@ export const WAVE1_LEGAL = [
     fields: [
     terms("Session rules", ["Sessions last 60 minutes.", "Cancel at least 24 hours ahead, or the session counts as used.", "Packages expire 6 months after purchase and can't be refunded once started.", "Exercise carries a risk of injury. You take part by choice and release the trainer and gym from claims for injuries they didn't cause through their own carelessness."]),
     one("Package", ["Single session", "5 sessions", "10 sessions", "20 sessions"], { required: true }),
-    fullName(), email("Email"), phone("Phone", { required: true }), text("Emergency contact name and phone", { required: true, key: "emergency" }),
+    date("First session"), fullName(), email("Email"), text("Emergency contact name and phone", { required: true, key: "emergency" }),
     agree("I agree to the session rules above."), sign("Signature"),
   ],
     submit: "Sign and start",

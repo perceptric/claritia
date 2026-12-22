@@ -1,6 +1,6 @@
 // Wave 1, leads: contact, demo, quote, consultation, qualification, waitlist, referral, partner, download, newsletter
 // and estimate forms across industries. Every one is a lead form: a name and a required email.
-import { address, company, CONTACT_PREF, date, drop, email, email2, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, range, statement, TEAM_SIZE, text, THANKS, TIMELINE, tpl, website, when, yesno } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, address, text, long, num, money, email2, one, many, drop, rank, yesno, matrix, stars, scale, date, range, files, statement, DAYS, times, slider, between, when, TIMELINE, HEARD, CONTACT_PREF, go, tpl, THANKS } from "./build.ts";
 
 const INDUSTRY = ["Software", "Professional services", "Healthcare", "Finance", "Retail and ecommerce", "Manufacturing", "Education", "Nonprofit", "Other"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -23,22 +23,16 @@ export const WAVE1_LEADS = [
     submit: "Subscribe",
     end: ["You're subscribed", "Your first issue arrives soon."],
   }),
-  tpl("general.report-download", "general", "Report download", ["lead"], "Gate a research report and learn who is reading it.", {
-    cats: "content-download lead-generation",
-    teams: "marketing",
-    added: "2026-11-03",
-    intro: "Fill in a few details and we'll send the full report.",
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      jobTitle(undefined, { half: true }),
-      one("Company size", TEAM_SIZE, { save: "team_size" }),
-      drop("Industry", INDUSTRY, { save: "industry" }),
-      one("What will you use the report for?", ["Planning next year", "Building a business case", "Comparing with peers", "Learning about the topic"], { save: "report_use" }),
+  tpl("general.report-download", "general", "Report download", ["lead"], "Three taps, then the report comes by email.", {
+    cats: "content-download lead-generation", teams: "marketing", added: "2026-11-03", kind: "tap",
+    parts: [
+      ["About you",
+        one("What do you do?", ["Lead a team", "Do the work", "Advise others", "Study"], { required: true }),
+        one("Company size", ["1 to 10", "11 to 50", "51 to 500", "Over 500"]),
+      ],
+      ["Your copy", one("What will you use the report for?", ["A plan", "A talk", "A purchase", "Curiosity"]), fullName(), email("Email")],
     ],
-    submit: "Get the report",
-    end: ["The report is on its way", "Check your inbox for your download link."],
+    submit: "Get the report", end: ["The report is on its way", "Check your inbox for your download link."],
   }),
 
   // SaaS
@@ -103,66 +97,41 @@ export const WAVE1_LEADS = [
     submit: "Continue",
     end: { title: "Thanks, we got it", text: "A solutions specialist will reach out to meet with you." },
   }),
-  tpl("saas.quick-demo", "saas", "Quick demo request", ["lead", "booking"], "Five short questions, then straight to the calendar.", {
-    cats: "demo-request lead-generation",
-    teams: "sales marketing",
-    added: "2026-11-03",
-    mode: "screens",
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true }),
-      one("Team size", TEAM_SIZE, { required: true, save: "team_size" }),
-      one("What would you like to see first?", ["The main workflow", "Reports", "Integrations", "Admin and security", "Plans and pricing"], { save: "demo_focus" }),
+  tpl("saas.quick-demo", "saas", "Quick demo request", ["lead", "booking"], "Tap a time for a 15 minute demo.", {
+    cats: "demo-request lead-generation", teams: "sales marketing", added: "2026-11-03",
+    parts: [
+      ["The time", times("Pick times for a 15 minute demo", DAYS, ["9:30", "11:30", "2:30", "4:30"], { required: true })],
+      ["The demo",
+        many("What should we show you?", ["The basics", "Reports", "Integrations", "Admin tools"]), one("Who'll join?", ["Just me", "A few of us", "The whole team"]),
+        fullName(), email(), company(),
+      ],
     ],
-    submit: "See times",
-    end: { title: "Thanks, we got it", text: "We'll reach out to set up a 20-minute demo, shaped around what you picked." },
+    submit: "See times", end: { title: "Thanks, we got it", text: "We'll reach out to set up a 20-minute demo, shaped around what you picked." },
   }),
-  tpl("saas.partner-program", "saas", "Partner program application", ["lead", "application"], "Sign up referral, reseller and service partners in one form.", {
-    cats: "partner referral",
-    teams: "sales founders",
-    added: "2026-11-03",
-    pages: [
-      {
-        title: "About you",
-        fields: [
-          fullName(),
-          email(),
-          company(undefined, { required: true, half: true }),
-          website(undefined, { required: true, half: true }),
-        ],
-      },
-      {
-        title: "Partnering",
-        fields: [
-          one("How would you like to partner?", ["Refer clients", "Resell the product", "Offer setup and services", "Build an integration"], { required: true, save: "partner_type" }),
-          num("About how many clients could you refer in a year?", { min: 0, show: when("How would you like to partner?", "is", "Refer clients") }),
-          many("Services you offer", ["Setup and onboarding", "Training", "Custom builds", "Ongoing support", "Strategy"], { show: when("How would you like to partner?", "is", "Offer setup and services") }),
-          one("How many clients do you work with now?", ["1–10", "11–50", "51–200", "200+"], { save: "client_count" }),
-          text("Regions you serve"),
-          long("Why do you want to partner with us?"),
-        ],
-      },
+  tpl("saas.partner-program", "saas", "Partner program application", ["lead", "application"], "Say what you could do as a partner, line by line.", {
+    cats: "partner referral", teams: "sales founders", added: "2026-11-03", comes: "multi",
+    parts: [
+      ["What you'd do",
+        matrix("Which of these could you do?", ["Refer customers", "Resell licenses", "Set up new customers", "Build integrations"], ["Yes", "Later", "No"], { required: true }),
+        slider("New customers you could bring in a year", 0, 100),
+      ],
+      ["Your company",
+        text("Where do you work?", { placeholder: "Countries or states" }), long("Tell us about your clients", { required: true }), company("Company", { required: true }),
+        website(), fullName(), email(),
+      ],
     ],
     end: { title: "Application received", text: "Our partner team replies within a week." },
   }),
-  tpl("saas.early-access", "saas", "Early access waitlist", ["lead", "registration"], "Line up early users and learn who to invite first.", {
-    cats: "waitlist signup",
-    teams: "product marketing founders",
-    added: "2026-11-03",
-    intro: "We're letting people in a few at a time. Save your spot.",
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { half: true }),
-      jobTitle("Role", { half: true }),
-      one("Team size", TEAM_SIZE, { save: "team_size" }),
-      drop("What do you use today?", ["Spreadsheets", "Email", "Another app", "Nothing yet"], { save: "current_tool" }),
-      long("What problem do you hope it solves?"),
-      yesno("Can we call you for 20 minutes to learn more?"),
+  tpl("saas.early-access", "saas", "Early access waitlist", ["lead", "registration"], "Rate the problem, and tell us what you use now.", {
+    cats: "waitlist signup", teams: "product marketing founders", added: "2026-11-03",
+    parts: [
+      ["The problem",
+        scale("How much does this problem slow you down?", "A little", "All the time", { required: true }), stars("How well does your tool today handle it?", { required: true }),
+        text("The tool you use today"),
+      ],
+      ["You", yesno("May we call you for 20 minutes?"), fullName(), email(), company()],
     ],
-    submit: "Join the waitlist",
-    end: ["You're on the waitlist", "We invite people in small groups and will email you when it's your turn."],
+    submit: "Join the waitlist", end: ["You're on the waitlist", "We invite people in small groups and will email you when it's your turn."],
   }),
 
   // Agencies
@@ -225,22 +194,16 @@ export const WAVE1_LEADS = [
     submit: "Send the introduction",
     end: ["Thank you for the introduction", "We'll reach out within two business days and let you know how it goes."],
   }),
-  tpl("consulting.benchmark-report", "consulting", "Benchmark report download", ["lead"], "Trade an industry benchmark for a qualified contact.", {
-    cats: "content-download lead-generation",
-    teams: "marketing sales",
-    added: "2026-11-03",
-    intro: "See how companies like yours compare on cost, growth and staffing.",
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      jobTitle(undefined, { half: true }),
-      drop("Industry", INDUSTRY, { required: true, save: "industry" }),
-      one("Annual revenue", ["Under $1M", "$1M–$10M", "$10M–$50M", "$50M–$250M", "Over $250M"], { save: "revenue" }),
-      yesno("Would you like a call to walk through how you compare?"),
+  tpl("consulting.benchmark-report", "consulting", "Benchmark report download", ["lead"], "Slide in your numbers, and get the report with your place in it.", {
+    cats: "content-download lead-generation", teams: "marketing sales", added: "2026-11-03",
+    parts: [
+      ["Your numbers",
+        slider("Yearly revenue ($ thousands)", 100, 50000, { required: true, step: 100 }), slider("People on the team", 1, 1000, { required: true }),
+        rank("What would you like to improve?", ["Margins", "Sales", "Hiring", "Speed"]),
+      ],
+      ["Your copy", drop("Your field", ["Services", "Retail", "Software", "Manufacturing", "Other"], { required: true }), fullName(), email(), company()],
     ],
-    submit: "Get the report",
-    end: ["Your report is on its way", "If you asked for a walkthrough, we'll email you to set a time."],
+    submit: "Get the report", end: ["Your report is on its way", "If you asked for a walkthrough, we'll email you to set a time."],
   }),
 
   // IT services
@@ -283,21 +246,16 @@ export const WAVE1_LEADS = [
     submit: "Continue",
     end: { title: "Thanks, we got it", text: "We'll reach out to set up your discovery call." },
   }),
-  tpl("coaching.program-waitlist", "coaching", "Group program waitlist", ["lead", "registration"], "Fill your next group program before enrollment opens.", {
-    cats: "waitlist",
-    teams: "founders marketing",
-    added: "2026-11-03",
-    intro: "The next group starts soon. Join the list to hear first.",
-    fields: [
-      fullName(),
-      email("Email"),
-      one("Which best describes you?", ["New manager", "Experienced manager", "Business owner", "Changing careers", "Other"], { required: true, save: "persona" }),
-      many("What do you want to work on?", ["Confidence", "Time management", "Leading a team", "Hard conversations", "Career direction"], { save: "interests" }),
-      one("Which session time suits you best?", ["Weekday mornings", "Weekday evenings", "Weekends"], { save: "preferred_time" }),
-      yesno("Would you like to hear about one-to-one coaching while you wait?"),
+  tpl("coaching.program-waitlist", "coaching", "Group program waitlist", ["lead", "registration"], "Tap the group sessions you could make.", {
+    cats: "waitlist", teams: "founders marketing", added: "2026-11-03",
+    parts: [
+      ["The sessions",
+        times("Group sessions you could make", ["Mon", "Tue", "Wed", "Thu"], ["Noon", "6 pm", "8 pm"], { required: true }),
+        one("Where are you now?", ["Just starting", "Stuck", "Growing"]),
+      ],
+      ["You", text("One thing you'd like to change"), fullName(), email("Email")],
     ],
-    submit: "Join the waitlist",
-    end: ["You're on the waitlist", "We'll email you as soon as enrollment opens for the next group."],
+    submit: "Join the waitlist", end: ["You're on the waitlist", "We'll email you as soon as enrollment opens for the next group."],
   }),
 
   // Creative
@@ -355,28 +313,17 @@ export const WAVE1_LEADS = [
   }),
 
   // Architecture
-  tpl("architecture.project-consultation", "architecture", "New project consultation", ["lead", "booking"], "Learn the site, size and budget before a first meeting.", {
-    cats: "consultation lead-generation",
-    teams: "sales founders",
-    added: "2026-11-03",
-    pages: [
-      {
-        title: "The project",
-        fields: [
-          one("Project type", ["New home", "Addition", "Renovation", "Commercial building", "Interior fit-out", "Other"], { required: true, save: "project_type" }),
-          one("Do you own the site?", ["Yes", "Under contract", "Still looking"]),
-          address("Site address", { show: when("Do you own the site?", "not", "Still looking") }),
-          num("Rough size in square feet", { min: 0 }),
-          one("Construction budget", ["Under $250,000", "$250,000–$750,000", "$750,000–$2M", "Over $2M", "Not sure yet"], { save: "budget" }),
-          one("When would you like to start building?", ["Within 6 months", "In 6 to 12 months", "In 1 to 2 years", "Not sure yet"], { save: "timeline" }),
-          long("Tell us about the project", { placeholder: "Rooms, style, must-haves" }),
-          files("Site photos or existing plans"),
-        ],
-      },
-      { title: "About you", fields: [fullName(), email("Email"), phone()] },
+  tpl("architecture.project-consultation", "architecture", "New project consultation", ["lead", "booking"], "Slide the size and budget, and rank what matters.", {
+    cats: "consultation lead-generation", teams: "sales founders", added: "2026-11-03", comes: "multi",
+    parts: [
+      ["The project",
+        one("What kind of project?", ["New home", "Extension", "Remodel", "Office or shop"], { required: true }),
+        slider("Size (square feet)", 200, 10000, { required: true, step: 100 }), between("Budget to build ($ thousands)", 50, 3000, { step: 50 }),
+      ],
+      ["What matters", rank("What matters most to you?", ["Natural light", "Space to gather", "Low energy bills", "Quiet", "The view"]), files("Photos or plans")],
+      ["You", address("Site address"), fullName(), email("Email"), phone()],
     ],
-    submit: "Continue",
-    end: { title: "Thanks, we got it", text: "We'll reach out to set up a first meeting with one of our architects." },
+    submit: "Continue", end: { title: "Thanks, we got it", text: "We'll reach out to set up a first meeting with one of our architects." },
   }),
   tpl("architecture.fee-estimate", "architecture", "Design fee estimate", ["lead", "request"], "Show a rough design fee from budget, services and complexity.", {
     cats: "estimate calculator",
@@ -651,21 +598,15 @@ export const WAVE1_LEADS = [
   }),
 
   // Faith
-  tpl("faith.contact-us", "faith", "Contact us", ["lead"], "Welcome questions from visitors, members and neighbors.", {
-    cats: "contact",
-    teams: "volunteers operations",
-    added: "2026-11-03",
-    intro: "Send a note and someone from our team will reply.",
-    fields: [
-      fullName(),
-      email("Email"),
-      phone(),
-      one("What would you like to talk about?", ["Planning a first visit", "Joining a group", "Volunteering", "Care and support", "Weddings and ceremonies", "Something else"], { required: true, save: "topic" }),
-      long("Message", { required: true }),
-      one("Best way to reach you", CONTACT_PREF, { save: "contact_pref" }),
+  tpl("faith.contact-us", "faith", "Contact us", ["lead"], "One tap for what you need, and a note.", {
+    cats: "contact", teams: "volunteers operations", added: "2026-11-03", kind: "tap",
+    parts: [
+      ["How we can help",
+        one("How can we help?", ["Visiting a service", "Prayer", "A wedding or baptism", "Care for someone", "Something else"], { required: true }), long("Tell us a little more"),
+      ],
+      ["You", one("How should we reach you?", ["Call", "Text", "Email"]), fullName(), email("Email"), phone()],
     ],
-    submit: "Send",
-    end: THANKS("within two days"),
+    submit: "Send", end: THANKS("within two days"),
   }),
 
   // Food

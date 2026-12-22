@@ -1,5 +1,6 @@
 // Agencies, consulting, legal, accounting.
-import { address, agree, BUDGET, company, CONTACT_PREF, date, drop, email, file, files, fullName, go, HEARD, jobTitle, long, many, matrix, money, nps, num, one, phone, scale, sign, stars, text, THANKS, TIMELINE, tpl, when, website, yesno, times, DAYS } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, address, text, long, num, money, one, many, drop, yesno, agree, matrix, stars, nps, scale, date, file, files, sign, products, rows, DAYS, times, between, terms, when, TIMELINE, BUDGET, HEARD, CONTACT_PREF, go, tpl, THANKS } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 const SERVICES = ["Brand and design", "Website", "SEO", "Paid ads", "Content", "Social media", "Email marketing", "Strategy"];
 
@@ -170,8 +171,14 @@ export const CONSULTING = [
     ],
     end: { title: "Thanks for the detail", text: "We'll reach out to set up your discovery call." },
   }),
-  tpl("consulting.proposal-request", "consulting", "Proposal request", ["request"], "Collect scope, budget and timing for a proposal.", {
-    fields: [fullName(), email(), company(undefined, { required: true }), long("Scope of work", { required: true }), one("Budget", BUDGET, { save: "budget" }), date("Decision date"), file("RFP or brief")],
+  tpl("consulting.proposal-request", "consulting", "Proposal request", ["request"], "List the pieces of work, then a budget and a decision date.", {
+    parts: [
+      ["The work",
+        rows("What should the proposal cover?", ["Piece of work", "What it should achieve", "Needed by:date"], "Add a piece of work", { required: true }), files("RFP or brief"),
+      ],
+      ["Budget and dates", between("Budget ($ thousands)", 5, 250, { step: 5 }), date("When will you decide?")],
+      ["You", fullName(), email(), company("Company", { required: true })],
+    ],
     end: THANKS("with a proposal or questions within three business days"),
   }),
   tpl("consulting.engagement-feedback", "consulting", "Engagement feedback", ["feedback", "survey"], "Close every engagement with a score and a quote.", {
@@ -185,10 +192,15 @@ export const CONSULTING = [
     ],
     end: ["Thank you", "It was a pleasure working with you."],
   }),
-  tpl("consulting.workshop-registration", "consulting", "Workshop registration", ["registration"], "Sign people up for a workshop or training day.", {
-    fields: [fullName(), email(), company(undefined, { half: true }), jobTitle("Role", { half: true }), one("Session", ["Morning session", "Afternoon session", "Online"], { required: true }), text("Dietary needs")],
-    submit: "Register",
-    end: ["You're registered", "We'll send the details a week before."],
+  tpl("consulting.workshop-registration", "consulting", "Workshop registration", ["registration"], "Book seats for the team and see the total.", {
+    parts: [
+      ["Your seats",
+        products("Workshop seats", { "Morning session": 95, "Afternoon session": 95, "Full day with lunch": 170 }, { required: true, key: "seats" }),
+        many("Lunch needs", ["Vegetarian", "Vegan", "Gluten free", "Halal", "Nut free"]), calc("Seats total", "total", "ifempty({seats}, 0)"),
+      ],
+      ["Your details", text("Names of the people coming"), fullName(), email(), company()],
+    ],
+    submit: "Register", end: ["You're registered", "We'll send the details a week before."],
   }),
   tpl("consulting.speaker-request", "consulting", "Speaker request", ["request"], "Take requests for talks and keynotes.", {
     fields: [fullName(), email(), text("Event name", { required: true }), date("Event date", { required: true }), num("Audience size", { min: 1 }), text("Topic"), one("Format", ["Keynote", "Panel", "Workshop", "Podcast or interview"]), text("Budget")],
@@ -277,10 +289,19 @@ export const LEGAL = [
     fields: [text("Prospective client", { required: true }), long("Other parties", { required: true }), text("Related companies"), text("Opposing counsel"), email("Your email", { required: false, map: undefined, key: "submitter" })],
     end: ["Submitted", "The conflicts team will reply by email."],
   }),
-  tpl("legal.consultation-booking", "legal", "Consultation booking", ["booking"], "Book paid or free consultations.", {
-    fields: [fullName(), email("Email"), phone(), drop("Practice area", PRACTICE, { required: true, save: "practice_area" }), long("Short summary", { required: true })],
-    submit: "Continue",
-    end: { title: "Thanks, we got it", text: "We'll reach out to set up your consultation." },
+  tpl("legal.consultation-booking", "legal", "Consultation booking", ["booking"], "What a first call covers, then your matter in a few lines.", {
+    parts: [
+      ["Before we talk",
+        terms("Good to know before we talk", ["The first call is 30 minutes and free.", "It doesn't make us your lawyers yet.", "Please keep private papers until we've checked for conflicts.", "What you tell us stays between us."]),
+        agree("I've read this."),
+      ],
+      ["Your matter",
+        drop("Practice area", ["Family", "Business", "Property", "Employment", "Wills and estates", "Something else"], { required: true }),
+        text("Anyone on the other side?", { help: "We check that we don't already work for them." }), long("What's going on, in a few lines", { required: true }),
+      ],
+      ["Your details", fullName(), email("Email"), phone()],
+    ],
+    submit: "Continue", end: { title: "Thanks, we got it", text: "We'll reach out to set up your consultation." },
   }),
   tpl("legal.document-request", "legal", "Document request", ["request"], "Ask clients for the files you need.", {
     fields: [fullName(), email("Email"), text("Matter or case number", { required: true }), drop("Document type", ["ID", "Contract", "Financial records", "Correspondence", "Court papers", "Other"], { required: true }), files("Upload", { required: true }), long("Notes")],

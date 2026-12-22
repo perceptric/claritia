@@ -1,7 +1,7 @@
 // Wave 3, plain multi-page forms (docs/template-wave3-plan.md Part 3): 3 to 6 titled pages, no welcome screen or
 // photo, opening on page 1 with a progress bar. Leads, Booking, Orders, Apply and Events.
 import type { FormTemplate } from "../types.ts";
-import { address, agree, BUDGET, company, CONTACT_PREF, DAYPART, date, email, email2, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, range, sign, TEAM_SIZE, text, time, TIMELINE, tpl, url, website, when, yesno, times, WEEK, products } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, address, text, long, num, money, url, email2, one, many, yesno, agree, matrix, date, time, range, file, files, sign, products, WEEK, times, slider, when, TEAM_SIZE, TIMELINE, BUDGET, HEARD, CONTACT_PREF, DAYPART, go, tpl } from "./build.ts";
 import { calc } from "./calcKit.ts";
 
 const ADDED = "2026-11-08";
@@ -305,19 +305,18 @@ export const WAVE3_MULTIPAGE_A: FormTemplate[] = [
     submit: "Save my seats",
     end: ["You're registered", "We'll email a link before each session."],
   }),
-  tpl("events.speaker-submission-abstract", "events", "Speaker submission with abstract", ["application"], "Talk, abstract, bio and needs for a call for talks.", {
-    cats: "speaker application",
-    teams: "events",
-    added: ADDED,
-    also: ["education", "saas"],
-    pages: [
-      { title: "About you", fields: [fullName(), email("Email"), company(), jobTitle(), url("LinkedIn or website")] },
-      { title: "Your talk", fields: [text("Talk title", { required: true }), one("Format", ["Talk, 30 minutes", "Workshop, 90 minutes", "Panel", "Lightning, 5 minutes"], { required: true }), one("Level", ["Beginner", "Intermediate", "Advanced"])] },
-      { title: "Abstract", fields: [long("Abstract", { required: true }), long("What will people take away?")] },
-      { title: "Bio and needs", fields: [long("Short bio", { required: true }), file("Headshot"), many("Needs", ["Travel help", "Hotel", "Captions", "Step-free access"])] },
+  tpl("events.speaker-submission-abstract", "events", "Speaker submission with abstract", ["application"], "Your abstract, with sliders for length, level and demo time.", {
+    cats: "speaker application", teams: "events", also: ["education", "saas"], added: ADDED, comes: "multi",
+    parts: [
+      ["The talk", text("Title of the talk", { required: true }), long("Abstract", { required: true }), slider("Minutes you need", 10, 60, { required: true, step: 5, unit: "minutes" })],
+      ["The room",
+        slider("How technical is it?", 1, 10, { help: "1 is for everyone, 10 is for experts." }), slider("How much of it is a live demo?", 0, 100, { step: 10, unit: "%" }),
+        text("What will people take home?"),
+      ],
+      ["About you", long("Your bio", { required: true }), file("A photo of you"), url("LinkedIn or website")],
+      ["Your details", fullName(), email(), company(), jobTitle()],
     ],
-    submit: "Submit talk",
-    end: ["Talk submitted", "We'll email you when the program is set."],
+    submit: "Submit talk", end: ["Talk submitted", "We'll email you when the program is set."],
   }),
   tpl("events.exhibitor-booth-extras", "events", "Exhibitor booking with booth and extras", ["order", "application"], "Booth, furniture and power on one order.", {
     cats: "exhibitor order",
@@ -339,19 +338,17 @@ export const WAVE3_MULTIPAGE_A: FormTemplate[] = [
     submit: "Book booth",
     end: ["Booking received", "We'll email your invoice and floor plan."],
   }),
-  tpl("personal.party-planning-brief", "personal", "Party planning brief", ["request", "intake"], "Date, guests, theme and budget for a party planner.", {
-    cats: "party brief",
-    teams: "personal events",
-    added: ADDED,
-    also: ["events"],
-    pages: [
-      { title: "About you", fields: [fullName(), email("Email"), phone()] },
-      { title: "The party", fields: [one("Occasion", ["Birthday", "Anniversary", "Graduation", "Holiday", "Other"], { required: true }), date("Date", { required: true }), num("Guests"), one("Where?", ["At home", "A venue", "Outdoors", "Not sure yet"])] },
-      { title: "Style", fields: [text("Theme or colors"), many("Help with", ["Food", "Decor", "Music", "Games", "Cake"]), text("Allergies or needs")] },
-      { title: "Budget", fields: [one("Budget", ["Under $500", "$500 to $2,000", "$2,000 to $5,000", "Over $5,000"], { required: true }), long("Anything else?")] },
+  tpl("personal.party-planning-brief", "personal", "Party planning brief", ["request", "intake"], "Mark what you want help with, then the basics.", {
+    cats: "party brief", teams: "personal events", also: ["events"], added: ADDED, comes: "multi",
+    parts: [
+      ["The party",
+        text("What are we celebrating?", { required: true }), date("Party date", { required: true, half: true }), text("Where?", { half: true }),
+        slider("How many are coming?", 5, 200, { required: true }),
+      ],
+      ["What you need", matrix("What do you want help with?", ["Food", "Cake", "Music", "Decorations", "Games", "Photos"], ["Yes please", "We've got it", "Skip it"], { required: true })],
+      ["The details", text("Colors or a theme"), money("Party budget"), fullName(), email("Email"), phone()],
     ],
-    submit: "Send brief",
-    end: ["Thanks, we got it", "We'll email ideas and a quote."],
+    submit: "Send brief", end: ["Thanks, we got it", "We'll email ideas and a quote."],
   }),
 ];
 

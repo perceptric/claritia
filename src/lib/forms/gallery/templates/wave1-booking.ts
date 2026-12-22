@@ -1,7 +1,8 @@
 // Wave 1, booking: appointments, bookings, reservations, rentals, classes and callbacks for salons, spas, tattoo
 // studios, pets, hotels, vacation rentals, restaurants, studios, tutors, courts, photographers, car rental, venues and
 // advisors. Prices in options are examples the business edits.
-import { address, agree, company, date, DAYPART, drop, email, email2, file, files, fullName, long, many, num, one, phone, range, sign, text, time, tpl, when, yesno, times } from "./build.ts";
+import { fullName, email, phone, company, address, text, long, num, email2, one, many, drop, yesno, agree, date, time, range, file, files, sign, products, times, slider, when, DAYPART, tpl } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 const ADDED = "2026-11-03";
 const DIET = ["Vegetarian", "Vegan", "Gluten free", "Dairy free", "Nut allergy", "None"];
@@ -69,24 +70,19 @@ export const WAVE1_BOOKING = [
   }),
 
   // Beauty: spas
-  tpl("beauty.spa-day", "beauty", "Spa day booking", ["booking", "order"], "Book spa packages for one guest or a group, with a live price.", {
-    cats: "reservation booking",
-    teams: "operations sales",
-    subs: "spas",
-    added: ADDED,
-    fields: [
-      one("Package", ["Relax: massage and facial, $180", "Renew: massage, facial and body scrub, $260", "Half day: four treatments and lunch, $340"], { required: true, key: "package", points: [180, 260, 340], save: "service_type" }),
-      num("Guests", { required: true, min: 1, max: 12, key: "guests" }),
-      many("Add-ons for each guest", ["Scalp massage, $30", "Hot stones, $25", "Manicure, $40", "Glass of champagne, $20"], { key: "addons", points: [30, 25, 40, 20] }),
-      { kind: "calc", label: "Estimated total", key: "total", formula: "({package} + ifempty({addons}, 0)) * {guests}", format: "money", currency: "USD" },
-      date("Date", { required: true }),
-      drop("Occasion", ["Just because", "Birthday", "Bridal party", "Anniversary", "Team outing", "Gift"]),
-      fullName(),
-      email("Email"),
-      phone("Phone", { required: true }),
+  tpl("beauty.spa-day", "beauty", "Spa day booking", ["booking", "order"], "Build a spa day from treatments with prices.", {
+    cats: "reservation booking", teams: "operations sales", subs: "spas", added: ADDED,
+    parts: [
+      ["Your treatments",
+        products("Treatments", { "Massage, 60 minutes": 95, "Facial": 80, "Manicure": 40, "Pool and sauna": 30, "Lunch": 22 }, { required: true, key: "picks" }),
+        calc("Your spa day", "day_total", "ifempty({picks}, 0)"),
+      ],
+      ["The day",
+        date("Date", { required: true, half: true }), drop("Is it for something special?", ["A birthday", "An anniversary", "A bridal party", "Just because"], { half: true }),
+        fullName(), email("Email"), phone(),
+      ],
     ],
-    submit: "Check availability",
-    end: { title: "Choose your arrival time", text: "We'll reach out to set a time and hold your treatment rooms." },
+    submit: "Check availability", end: { title: "Choose your arrival time", text: "We'll reach out to set a time and hold your treatment rooms." },
   }),
   tpl("beauty.massage-appointment", "beauty", "Massage appointment", ["booking", "intake"], "Book massages with the type, pressure and health notes therapists need.", {
     phi: true,
@@ -727,24 +723,17 @@ export const WAVE1_BOOKING = [
   }),
 
   // Events: venues and party rentals
-  tpl("events.venue-tour", "events", "Venue tour booking", ["booking", "lead"], "Qualify event inquiries and book a walk-through of the venue.", {
-    cats: "appointment lead-generation",
-    teams: "sales events",
-    subs: "venues",
-    added: ADDED,
-    fields: [
-      drop("Type of event", ["Wedding", "Corporate event", "Birthday or anniversary", "Fundraiser", "Other"], { required: true, save: "event_type" }),
-      date("Event date, if you have one"),
-      num("Expected guests", { min: 1, save: "guests" }),
-      one("Budget for the venue", ["Under $5,000", "$5,000–$10,000", "$10,000–$25,000", "Over $25,000"], { save: "budget" }),
-      many("Spaces you'd like to see", ["Ballroom", "Garden", "Rooftop", "Private dining room"]),
-      num("How many people will join the tour?", { min: 1, max: 10 }),
-      fullName(),
-      email("Email"),
-      phone("Phone", { required: true }),
+  tpl("events.venue-tour", "events", "Venue tour booking", ["booking", "lead"], "Tap the times you could see the venue.", {
+    cats: "appointment lead-generation", teams: "sales events", subs: "venues", added: ADDED,
+    parts: [
+      ["The tour", times("When could you visit?", ["Wed", "Thu", "Fri", "Sat"], ["10 am", "1 pm", "4 pm", "6 pm"], { required: true })],
+      ["Your event",
+        one("What are you planning?", ["A wedding", "A party", "A work event", "Something else"], { required: true }), slider("Guests you expect", 10, 500, { step: 10 }),
+        date("Event date, if you have one"),
+      ],
+      ["You", fullName(), email("Email"), phone()],
     ],
-    submit: "Continue",
-    end: { title: "Pick a tour time", text: "Our events team will reach out to walk the space with you." },
+    submit: "Continue", end: { title: "Pick a tour time", text: "Our events team will reach out to walk the space with you." },
   }),
   tpl("events.party-rental", "events", "Party rental order", ["order", "request"], "Rent tables, chairs and tents with a live total and deposit.", {
     cats: "rental order deposit",

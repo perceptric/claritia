@@ -1,6 +1,7 @@
 // Healthcare, dental and wellness, fitness and beauty. Forms that collect health details carry phi and stay drafts
 // until the workspace confirms a BAA (docs/form-templates.md, Healthcare).
-import { address, agree, date, DAYPART, drop, email, file, fullName, go, long, many, matrix, one, phone, phone2, scale, sign, stars, text, tpl, when, yesno, times, DAYS, terms, WEEK } from "./build.ts";
+import { fullName, email, phone, address, text, long, phone2, one, many, drop, rank, yesno, agree, matrix, stars, scale, date, time, file, sign, products, DAYS, WEEK, times, slider, terms, when, go, tpl } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 export const HEALTHCARE = [
   tpl("healthcare.appointment", "healthcare", "Appointment request", ["booking", "request"], "New or returning, the reason, and your free times.", {
@@ -101,9 +102,16 @@ export const HEALTHCARE = [
 ];
 
 export const WELLNESS = [
-  tpl("wellness.new-patient", "wellness", "New patient booking", ["booking", "lead"], "Book new dental or wellness patients.", {
+  tpl("wellness.new-patient", "wellness", "New patient booking", ["booking", "lead"], "Four taps and we'll find you a time.", {
     featured: true,
-    fields: [fullName(), email("Email"), phone("Phone", { required: true }), drop("Reason for visit", ["Cleaning and checkup", "Tooth pain", "Cosmetic", "Second opinion", "Other"], { required: true }), text("Insurance provider"), one("Preferred time", DAYPART)],
+    parts: [
+      ["Your visit",
+        one("What brings you in?", ["Checkup and cleaning", "Toothache", "Whitening", "Something else"], { required: true }),
+        one("How soon?", ["Today if you can", "This week", "This month"], { required: true }),
+      ],
+      ["Paying and calling", one("How will you pay?", ["Insurance", "Card or cash", "Not sure yet"]), one("Time of day that suits you", ["Morning", "Lunchtime", "Afternoon"])],
+      ["Your details", fullName(), email("Email"), phone("Phone", { required: true })],
+    ],
     end: { title: "Thanks", text: "We'll reach out to set up your first visit." },
   }),
   tpl("wellness.therapy-consultation", "wellness", "Therapy consultation", ["booking", "intake"], "A gentle first step for new therapy clients.", {
@@ -151,9 +159,19 @@ export const FITNESS = [
     submit: "Claim my free class",
     end: ["You're booked in", "We'll confirm your class by email."],
   }),
-  tpl("fitness.pt-intake", "fitness", "Personal training intake", ["intake", "lead"], "Goals, injuries and schedule for new clients.", {
+  tpl("fitness.pt-intake", "fitness", "Personal training intake", ["intake", "lead"], "Put your goals in order and slide in the rest.", {
     phi: true,
-    fields: [fullName(), email("Email"), phone(), many("Goals", ["Lose weight", "Build strength", "Improve fitness", "Train for an event", "Recover from injury"], { required: true }), yesno("Any injuries?"), long("Tell us about them", { show: when("Any injuries?", "is", true) }), one("Experience", ["New to training", "Some", "A lot"]), many("Days you can train", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])],
+    parts: [
+      ["Your goals",
+        rank("Goals, most important first", ["Lose weight", "Build muscle", "Have more energy", "Move without pain", "Get ready for an event"], { required: true }),
+        slider("Days a week you can train", 1, 7, { required: true }),
+      ],
+      ["Your body",
+        slider("How fit do you feel today?", 1, 10, { required: true, help: "1 is just starting, 10 is race ready." }), yesno("Any injuries?", { required: true }),
+        long("Tell us about them", { show: when("Any injuries?", "is", true) }),
+      ],
+      ["Your details", fullName(), email("Email"), phone()],
+    ],
     end: { title: "Thanks", text: "We'll reach out to set up your first session." },
   }),
   tpl("fitness.membership", "fitness", "Membership sign-up", ["registration", "order"], "Sign up members with a plan and signature.", {
@@ -208,10 +226,16 @@ export const FITNESS = [
     submit: "Join",
     end: ["Welcome", "Your membership starts on the date you picked."],
   }),
-  tpl("fitness.salon-booking", "beauty", "Salon booking", ["booking"], "Book services with a stylist.", {
-    fields: [drop("Service", ["Haircut", "Color", "Blowout", "Nails", "Facial", "Waxing"], { required: true }), text("Stylist (optional)"), date("Date", { required: true }), one("Time", DAYPART, { required: true }), fullName(), phone("Phone", { required: true }), email("Email")],
-    submit: "Request booking",
-    end: ["Request received", "We'll confirm your time by text."],
+  tpl("fitness.salon-booking", "beauty", "Salon booking", ["booking"], "Pick services with prices, a day and a time.", {
+    parts: [
+      ["Your services",
+        products("What would you like?", { "Cut and style": 55, "Color": 95, "Blowout": 40, "Beard trim": 20 }, { required: true, key: "services" }),
+        calc("Your visit", "visit", "ifempty({services}, 0)"),
+      ],
+      ["When", date("Day", { required: true, half: true }), time("Time", { required: true, half: true }), text("Stylist, if you have a favorite")],
+      ["Your details", fullName(), phone("Phone", { required: true }), email("Email")],
+    ],
+    submit: "Request booking", end: ["Request received", "We'll confirm your time by text."],
   }),
   tpl("fitness.waiver", "fitness", "Liability waiver", ["intake"], "The risks, plainly put, and a signature.", {
     fields: [

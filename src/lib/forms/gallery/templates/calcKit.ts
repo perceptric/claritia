@@ -1,6 +1,7 @@
 // Wave 4, calculators (docs/form-templates.md): 100 price and savings calculators for jobs people ask "how much?"
 // about first. Each is two pages: the questions that set the price with the price worked out live at the end, then
 // where to send it, and most end with the team reaching out to confirm the exact price. No pictures.
+import type { TemplateKind } from "../kinds.ts";
 import type { FormTemplate, Industry, UseCase } from "../types.ts";
 import { address, email, fullName, phone, tpl } from "./build.ts";
 
@@ -27,6 +28,8 @@ type C = {
   who?: Field[];
   submit?: string;
   end?: [string, string];
+  /** The kind of form, when it's more than a calculator (one that's mostly sliders). */
+  kind?: TemplateKind;
   /** Months (1 to 12) when the template is in season. */
   seasons?: number[];
 };
@@ -37,6 +40,7 @@ export function calcForm(id: string, industry: Industry, name: string, blurb: st
     teams: c.teams ?? "sales",
     ...(c.subs ? { subs: c.subs } : {}),
     ...(c.also ? { also: c.also } : {}),
+    ...(c.kind ? { kind: c.kind } : {}),
     ...(c.seasons ? { seasons: c.seasons } : {}),
     added: ADDED,
     intro: c.intro,

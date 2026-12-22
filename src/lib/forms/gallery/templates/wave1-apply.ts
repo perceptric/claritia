@@ -1,7 +1,8 @@
 // Wave 1, apply and join: memberships, enrollment, volunteers, grants, tenants, vendors, job applications, patient
 // intake, project briefs and client onboarding, across coaching, creative, architecture, media, education, health,
 // legal, faith, sports, government, security, agriculture and real estate.
-import { address, agree, BUDGET, company, CONTACT_PREF, country, DAYPART, date, drop, email, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, phone2, range, rank, scale, sign, text, time, TIMELINE, tpl, url, website, when, yesno } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, address, country, text, long, num, money, url, phone2, one, many, drop, rank, yesno, agree, matrix, scale, date, time, range, file, files, sign, products, pay, when, BUDGET, HEARD, CONTACT_PREF, DAYPART, go, tpl } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 const ADDED = "2026-11-03";
 
@@ -116,25 +117,17 @@ export const WAVE1_APPLY = [
     ],
     end: ["Brief received", "Your architect will review it before your first design meeting."],
   }),
-  tpl("architecture.project-intake", "architecture", "Architecture project intake", ["lead", "intake"], "Qualify new projects by site, scope, budget and timing.", {
-    cats: "intake client-onboarding brief",
-    teams: "sales founders",
-    added: ADDED,
-    pages: [
-      { title: "Contact", fields: [fullName(), email("Email"), phone(), company("Company (if any)")] },
-      {
-        title: "Project",
-        fields: [
-          one("Project type", ["Residential", "Commercial", "Mixed use", "Interior only", "Landscape"], { required: true, save: "project_type" }),
-          address("Site address"),
-          yesno("Do you own the site?"),
-          num("Approximate size (square feet)", { min: 0 }),
-          many("Services needed", ["Design", "Permit drawings", "Interior design", "Construction oversight", "Feasibility study"], { save: "services" }),
-          one("Construction budget", ["Under $250,000", "$250,000–$750,000", "$750,000–$2 million", "Over $2 million", "Not sure yet"], { save: "budget" }),
-          one("When do you want to start building?", TIMELINE, { save: "timeline" }),
-          long("Tell us about the project"),
-        ],
-      },
+  tpl("architecture.project-intake", "architecture", "Architecture project intake", ["lead", "intake"], "Mark the services you need, then the site and the budget.", {
+    cats: "intake client-onboarding brief", teams: "sales founders", added: ADDED, comes: "multi",
+    parts: [
+      ["Services",
+        matrix("Which services do you need?", ["Concept drawings", "Permit drawings", "Interior design", "Finding a builder", "Visits during the build"], ["Yes", "No", "Let's talk"], { required: true }),
+      ],
+      ["The project",
+        text("What are you building?", { required: true }), num("Rough size (square feet)", { half: true }), money("Construction budget", { half: true }),
+        date("When should work start?"),
+      ],
+      ["You", address("Site address", { required: true }), fullName(), email("Email"), phone(), company()],
     ],
     end: { title: "Thanks", text: "We'll reach out to set up a first call with our team." },
   }),
@@ -645,36 +638,17 @@ export const WAVE1_APPLY = [
   }),
 
   // Sports clubs
-  tpl("sports.club-membership", "sports", "Club membership", ["registration", "order"], "Sign up club members, pick a plan and pay dues online.", {
-    cats: "membership registration payment",
-    teams: "operations volunteers",
-    added: ADDED,
-    pages: [
-      {
-        title: "Member",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone("Phone", { required: true }),
-          date("Date of birth", { required: true }),
-          one("Playing level", ["New to the sport", "Recreational", "Competitive"]),
-          text("Emergency contact name and phone", { required: true }),
-        ],
-      },
-      {
-        title: "Plan and dues",
-        fields: [
-          one("Membership", ["Adult ($180 a year)", "Junior under 18 ($90 a year)", "Family ($320 a year)", "Social ($60 a year)"], { required: true, key: "plan", points: [180, 90, 320, 60], save: "membership_plan" }),
-          text("Family members to include", { show: when("plan", "is", "Family ($320 a year)") }),
-          many("Add-ons", ["Locker ($40)", "Club shirt ($25)", "Coaching clinic pass ($60)"], { key: "addons", points: [40, 25, 60] }),
-          { kind: "calc", label: "Total due", key: "total", formula: "ifempty({plan}, 0) + ifempty({addons}, 0)", format: "money", currency: "USD" },
-          agree("I agree to the club rules and code of conduct."),
-          { kind: "payment", label: "Pay your dues", from: "total", currency: "USD" },
-        ],
-      },
+  tpl("sports.club-membership", "sports", "Club membership", ["registration", "order"], "Pick memberships and extras, and pay your dues.", {
+    cats: "membership registration payment", teams: "operations volunteers", added: ADDED, comes: "multi",
+    parts: [
+      ["Your membership",
+        products("Memberships", { "Adult": 180, "Junior": 90, "Family": 320 }, { required: true, key: "plan" }),
+        products("Extras", { "Locker for the season": 40, "Team shirt": 28 }, { key: "extras" }), calc("Dues", "dues", "ifempty({plan}, 0) + ifempty({extras}, 0)", "money"),
+      ],
+      ["The player", date("Date of birth", { required: true }), text("Emergency contact and phone", { required: true }), one("Playing level", ["New", "Social", "League"])],
+      ["Pay your dues", fullName(), email("Email"), phone(), agree("I'll follow the club rules."), pay("Pay your dues", "dues")],
     ],
-    submit: "Join and pay",
-    end: ["Welcome to the club", "Your receipt and member details are on the way by email."],
+    submit: "Join and pay", end: ["Welcome to the club", "Your receipt and member details are on the way by email."],
   }),
   tpl("sports.coach-application", "sports", "Coach application", ["application"], "Recruit paid and volunteer coaches with experience and checks.", {
     cats: "job-application volunteer application",

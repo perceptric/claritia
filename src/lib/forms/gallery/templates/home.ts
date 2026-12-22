@@ -1,5 +1,5 @@
 // Construction and home services, solar and energy.
-import { address, agree, company, CONTACT_PREF, date, drop, email, files, fullName, long, many, money, one, phone, sign, stars, text, TIMELINE, tpl, yesno, matrix, slider } from "./build.ts";
+import { fullName, email, phone, company, address, text, long, money, one, many, drop, yesno, agree, matrix, stars, date, files, sign, slider, TIMELINE, CONTACT_PREF, tpl } from "./build.ts";
 import { calc } from "./calcKit.ts";
 
 const TRADES = ["Roofing", "Plumbing", "Electrical", "Heating and cooling", "Remodeling", "Landscaping", "Painting", "Flooring", "Other"];
@@ -84,8 +84,15 @@ export const SOLAR = [
     fields: [company("Business name", { required: true }), address("Site address", { required: true }), text("Building size (square feet)"), money("Monthly energy spend", { required: true }), fullName(), email(), phone()],
     end: { title: "Thanks", text: "We'll reach out to set up your site audit." },
   }),
-  tpl("solar.ev-charger", "solar", "EV charger install", ["request", "booking"], "Quote home EV charger installs.", {
-    fields: [address("Home address", { required: true }), one("Electrical panel", ["100 amp", "200 amp", "Not sure"], { required: true }), text("Vehicle make and model"), one("Parking", ["Garage", "Driveway", "Street"], { required: true }), files("Photo of your panel"), fullName(), email("Email"), phone()],
+  tpl("solar.ev-charger", "solar", "EV charger install", ["request", "booking"], "Four quick checks on your home, then a photo of the panel.", {
+    parts: [
+      ["Your home",
+        matrix("Is this true of your home?", ["I own it", "I park in a garage or driveway", "The panel has room for a breaker", "The panel is near the car"], ["Yes", "No", "Not sure"], { required: true }),
+        files("Photo of your electrical panel"),
+      ],
+      ["Your car", text("Car you'll charge"), one("When would you like it in?", ["This month", "In a few months", "Just looking"])],
+      ["Your details", address("Home address", { required: true }), fullName(), email("Email"), phone()],
+    ],
     end: { title: "Thanks", text: "We'll reach out to set up an install visit." },
   }),
 ];

@@ -314,6 +314,9 @@ export const USE_CASES: { value: UseCase; label: string }[] = [
   { value: "order", label: "Order" },
 ];
 
+/** A page's name, then the key of the question it starts on (the first page starts the form). */
+export type PageBreak = [name: string, from?: string];
+
 export type FormTemplate = {
   id: string;
   version: number;
@@ -343,6 +346,8 @@ export type FormTemplate = {
   added?: string;
   /** The kind of form, for a template that could be two (kinds.ts works out the rest). */
   kind?: TemplateKind;
+  /** A one-page template's pages when it's used multi-page: each one's name, then the key of the question it starts on. */
+  breaks?: PageBreak[];
   schema: FormSchema;
 };
 

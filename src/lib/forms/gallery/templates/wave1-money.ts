@@ -1,7 +1,7 @@
 // Wave 1, orders and payments: orders, price calculators, payments, deposits, donations, subscriptions and
 // sponsorships across food, retail, ecommerce, nonprofits, home services, solar, SaaS, farms, sports, faith and media.
 import type { Cond } from "../types.ts";
-import { address, agree, company, date, drop, email, email2, file, fullName, go, jobTitle, long, many, money, num, one, phone, phone2, range, sign, text, TIMELINE, tpl, website, when, yesno, products } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, address, text, long, num, money, email2, phone2, one, many, drop, yesno, agree, date, range, file, sign, products, amount, when, TIMELINE, go, tpl } from "./build.ts";
 
 /** A calculation that reads earlier answers by key. Money in USD unless the format says otherwise. */
 const calc = (label: string, key: string, formula: string, format: "money" | "number" | "percent" = "money", o: { visible?: boolean } = {}) => ({
@@ -220,36 +220,19 @@ export const WAVE1_MONEY = [
   }),
 
   // Nonprofits
-  tpl("nonprofit.online-donation", "nonprofit", "Online donation", ["order"], "Take one-time and monthly gifts with an option to cover fees.", {
-    cats: "donation payment",
-    teams: "marketing finance founders",
-    added: ADDED,
-    intro: "Your gift goes straight to our programs.",
-    pages: [
-      {
-        title: "Your gift",
-        fields: [
-          one("How often?", ["One time", "Every month"], { required: true, save: "gift_frequency" }),
-          one("Amount", ["$25", "$50", "$100", "$250", "Other amount"], { required: true, key: "amount", points: [25, 50, 100, 250, 0] }),
-          money("Other amount", { required: true, min: 5, key: "other_amount", show: when("amount", "is", "Other amount") }),
-          yesno("Add $3 to cover card fees?", { key: "fees", points: [3, 0] }),
-          yesno("Is this gift in honor or memory of someone?", { key: "tribute" }),
-          text("Their name", { required: true, show: when("tribute", "is", "Yes") }),
-        ],
-      },
-      {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          address("Address for your tax receipt"),
-          calc("Total", "total", "round({amount} + ifempty({other_amount}, 0) + ifempty({fees}, 0), 2)", "number", { visible: false }),
-          pay("Your gift", "total"),
-        ],
-      },
+  tpl("nonprofit.online-donation", "nonprofit", "Online donation", ["order"], "Tap an amount, choose how often, and pay.", {
+    cats: "donation payment", teams: "marketing finance founders", added: ADDED, kind: "tap", comes: "multi",
+    parts: [
+      ["Your gift",
+        one("How often would you like to give?", ["Once", "Every month"], { required: true }), amount("Your gift", [25, 50, 100, 250], { required: true, key: "gift" }),
+        one("Cover the card fee, so all of it reaches us?", ["Yes, add 3%", "No"], { required: true, key: "fee", points: [1.03, 1] }),
+      ],
+      ["Your details",
+        yesno("Is it in honor of someone?"), text("Who should we honor?", { show: when("Is it in honor of someone?", "is", true) }), fullName(), email("Email"),
+        calc("Your gift today", "total", "round(ifempty({gift}, 0) * ifempty({fee}, 1) * 100) / 100"), pay("Give", "total"),
+      ],
     ],
-    submit: "Give",
-    end: ["Thank you for your gift", "Your receipt is on its way by email."],
+    submit: "Give", end: ["Thank you for your gift", "Your receipt is on its way by email."],
   }),
   tpl("nonprofit.student-sponsorship", "nonprofit", "Student sponsorship", ["order", "registration"], "Sign up monthly sponsors who cover a student's school costs.", {
     cats: "sponsorship donation subscription",
