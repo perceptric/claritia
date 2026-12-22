@@ -4,7 +4,7 @@ import { BillingSettings } from "./BillingSettings";
 import { BrandSettings, BrandVoice } from "./BrandSettings";
 import { LinkDomainSettings } from "./LinkDomainSettings";
 import { useEffect, useState, type ComponentType } from "react";
-import { Building, Card, Columns, Hash, Key, Link, LogOut, Mail, Palette, Send, User, Users, Webhook } from "../../Icons";
+import { Building, Card, Columns, Hash, Key, Link, LogOut, Mail, Palette, User, Users, Webhook } from "../../Icons";
 import { FieldsPage, TagsPage } from "../emails/AudienceSetup";
 import { askText } from "../Dialogs";
 import { SendingSettings } from "./SendingSettings";
@@ -104,7 +104,6 @@ const ICONS: Record<SettingsTab, ComponentType<{ size?: number }>> = {
   team: Users,
   fields: Columns,
   tags: Hash,
-  sending: Send,
   sender: Mail,
   brand: Palette,
   link_domain: Link,
@@ -169,14 +168,12 @@ export function SettingsView(props: ViewProps) {
       />
     ),
     webhooks: <WebhooksPage session={session} ws={ws} />,
-    sending: <SendingSettings sb={sb} session={session} ws={ws} role={role} />,
     sender: (
       <SendingSettings
         sb={sb}
         session={session}
         ws={ws}
         role={role}
-        part="sender"
       />
     ),
     team: <TeamPanel sb={sb} ws={ws} role={role} session={session} />,

@@ -277,7 +277,7 @@ function ToolsStep({ sb, session, ws, next }: StepProps) {
 
 type SetupDomain = { id: string; domain: string; status: string; records: Parameters<typeof Records>[0]["records"] };
 
-/** Send from your own domain: the domain, then its DNS records once they're made. Checking happens in Settings › Sending too. */
+/** Send from your own domain: the domain, then its DNS records once they're made. Checking happens in Emails › Domains too. */
 function DomainStep({ sb, ws, next }: StepProps) {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);

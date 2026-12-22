@@ -1,7 +1,7 @@
 "use client";
 
 // Emails (docs/email-studio-plan.md Part 1, docs/redesign-plan.md): routes Campaigns (Campaigns.tsx), Performance
-// (Analytics.tsx), Workflows (../workflows), Audiences (AudiencesView.tsx), the campaign canvas and a campaign's own
+// (Analytics.tsx), Workflows (../workflows), Audiences (AudiencesView.tsx), Transactional (tx), Domains (domains), the campaign canvas and a campaign's own
 // page (campaign/CampaignPage.tsx).
 
 import { useState } from "react";
@@ -13,6 +13,8 @@ import { Campaigns } from "./Campaigns";
 import { WorkflowsView } from "../workflows/WorkflowsView";
 import { CampaignPage } from "./campaign/CampaignPage";
 import { AnalyticsPage } from "./Analytics";
+import { Domains } from "./domains/Domains";
+import { Transactional } from "./tx/Transactional";
 import { Button, ErrorNote, errorText, invalidate, must, postJson, Section, type ViewProps } from "../ui";
 
 export function EmailsView(props: ViewProps) {
@@ -28,6 +30,10 @@ export function EmailsView(props: ViewProps) {
         <AudiencesPage {...props} />
       ) : p.page === "analytics" ? (
         <AnalyticsPage {...props} />
+      ) : p.page === "transactional" ? (
+        <Transactional {...props} open={p.open} logs={p.logs} send={p.send} />
+      ) : p.page === "domains" ? (
+        <Domains {...props} open={p.open} />
       ) : p.group ? (
         <EmailCanvasPage key={p.group} {...props} groupId={p.group} pick={typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("pick")} />
       ) : p.open ? (

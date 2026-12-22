@@ -5,7 +5,7 @@ All email goes through Resend (docs/enrich-workflows-reports.md Part 0):
 - Meeting and routing email goes through its SMTP relay, because calendar invites need their own MIME part.
 - Resend's signed webhook reports deliveries, bounces and complaints.
 
-Everything here is done once by us. Customers only add their domain in Settings › Sending and add the DNS records it
+Everything here is done once by us. Customers only add their domain in Emails › Domains and add the DNS records it
 shows.
 
 The app is assumed to live at `https://app.tryclaritia.com`. If it doesn't, set `APP_URL` on `claritia-web` and
@@ -87,11 +87,11 @@ fly secrets unset --app claritia-web SES_SNS_TOPIC_ARN
 
 1. `fly logs --app claritia-intel` shows `intel started` with `"resend": true`, and the kinds include `send`,
    `domain_check` and `domain_remove`.
-2. Settings › Sending → add a domain you control (for example `news.tryclaritia.com`). Within a minute the records
+2. Emails › Domains → add a domain you control (for example `news.tryclaritia.com`). Within a minute the records
    table fills in with Resend's DKIM TXT, the MX and SPF TXT on `send.`, and DMARC.
 3. Add the records at your DNS host. Each turns from Waiting to Verified as Resend sees it (minutes to a few hours).
    Wrong means the record holds a different value, shown under it.
-4. Fill in the Sender form: From address on the verified domain, and a physical address. Save.
+4. Fill in Settings › Sender: From address on the verified domain, and a physical address. Save.
 5. Recent sends → **Send test**. The email reaches your sign-in address within a minute. The row goes Sent, then
    Delivered once Resend reports it.
 6. In Gmail, the email shows an "Unsubscribe" button next to the sender. Pressing it marks the row's unsubscribe
@@ -113,7 +113,7 @@ fly secrets unset --app claritia-web SES_SNS_TOPIC_ARN
 | Footer, preheader, one-click unsubscribe headers (RFC 8058) | `src/lib/email/render.ts` |
 | Unsubscribe page and one-click endpoint; click redirect | `src/app/u/[token]/route.ts`, `src/app/c/[token]/route.ts` |
 | `send`, `domain_check`, `domain_remove` jobs | `worker-intel/jobs/email.ts` |
-| Settings › Sending | `src/components/app/views/SendingSettings.tsx` |
+| Emails › Domains, Settings › Sender | `src/components/app/emails/domains/Domains.tsx`, `src/components/app/views/SendingSettings.tsx` |
 | Tests | `tests/email.test.ts`, `tests/pg/email.pg.ts`, `tests/pg/meetingLifecycle.pg.ts`, sending block in `tests/db/leaks.sql` |
 
 **Flaky and hostile cases tested:**

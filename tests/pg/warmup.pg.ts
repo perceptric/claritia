@@ -65,7 +65,7 @@ test("a new domain sends 500 campaign emails today, even with five claims at onc
 test("meeting and workflow emails go first and are never held, and they count", async () => {
   const s = await setup(1, 510);
   const other = (await one<{ id: string }>(`insert into emails (workspace_id, name, kind, subject, html, text, status, marketing) values ($1, 'Reminder', 'one_to_one', 'Your meeting', '<p>x</p>', 'x', 'sent', false) returning id`, [s.ws])).id;
-  const contact = (await one<{ id: string }>(`select id from contacts where workspace_id = $1 limit 1`, [s.ws])).id;
+  const contact = (await one<{ id: string }>(`select id from contacts where workspace_id = $1 and email_clean = $2`, [s.ws, `p1@${s.ws.slice(0, 8)}.io`])).id;
   const reminders = (n: number, tag: string) =>
     Promise.all(Array.from({ length: n }, (_, i) => q(`insert into email_messages (workspace_id, email_id, contact_id, to_email, status, send_after, dedupe) values ($1, $2, $3, $4, 'queued', now(), $5)`, [s.ws, other, contact, `p1@${s.ws.slice(0, 8)}.io`, `${tag}${i}`])));
   await reminders(20, "a");

@@ -89,6 +89,35 @@ test("the bucket keeps sends under the account's rate, with no burst above one s
   assert.ok(n >= 1900, `11 at 5 a second take about 2 seconds (${n} ms)`);
 });
 
+test("a sign-in code goes at once while a campaign fills the send speed, and the campaign still gets all of it", async () => {
+  let t = 0;
+  let alarms: { at: number; go: () => void }[] = [];
+  const b = rateBucket({ rate: () => 14, now: () => t, sleep: (ms) => new Promise<void>((go) => void alarms.push({ at: t + ms, go })) });
+  const tick = async (until: number) => {
+    for (;;) {
+      await new Promise((r) => setImmediate(r));
+      const next = alarms.sort((x, y) => x.at - y.at)[0];
+      if (!next || next.at > until) return void (t = until);
+      t = next.at;
+      const due = alarms.filter((a) => a.at <= t);
+      alarms = alarms.filter((a) => a.at > t);
+      due.forEach((a) => a.go());
+    }
+  };
+  let bulk = 0;
+  for (let i = 0; i < 400; i++) void b.take(true).then(() => void bulk++);
+  await tick(10_000);
+  assert.ok(bulk >= 135 && bulk <= 145, `a campaign alone gets about 14 a second (${bulk} in 10 s)`);
+  // Two sign-in codes while 260 campaign emails wait.
+  const waits: number[] = [];
+  for (let i = 0; i < 2; i++) {
+    const from = t;
+    void b.take().then(() => void waits.push(t - from));
+  }
+  await tick(t + 1);
+  assert.deepEqual(waits, [0, 0], "they don't wait their turn behind the campaign");
+});
+
 test("customer domains on SES: on by default with SES keys, off without them, and EMAIL_SES_MOVE=off turns it off", () => {
   const keys = { AWS_ACCESS_KEY_ID: "AKID", AWS_SECRET_ACCESS_KEY: "secret" };
   assert.equal(sesMoveOn(keys), true, "unset: on");
@@ -305,4 +334,22 @@ test("Claritia's own domains can't be added for sending; SES records check again
   const ok = await checkSesRecords("acme.com", "bounce.acme.com", { ...pending, dkimStatus: "SUCCESS", mailFromStatus: "SUCCESS", verified: true }, "us-east-2", { ...r, txt: async (n) => (n.startsWith("_dmarc.") ? [["v=DMARC1; p=none"]] : [["v=spf1 include:amazonses.com ~all"]]) });
   assert.equal(ok.status, "verified");
   assert.equal((await checkSesRecords("acme.com", "bounce.acme.com", { ...pending, dkimStatus: "FAILED" }, "us-east-2", r)).status, "failed");
+});
+
+// The daily check (231_domain_grace.sql): a DNS server that doesn't answer says nothing about the records, so what was
+// known stays. Before this, one timeout on the DMARC lookup turned a verified domain off for an hour.
+test("a DNS timeout keeps what was known: a verified domain stays verified", async () => {
+  const identity = { dkimStatus: "SUCCESS", dkimTokens: ["a", "b", "c"], mailFrom: "bounce.acme.com", mailFromStatus: "SUCCESS", verified: true };
+  const timeout = () => Promise.reject(Object.assign(new Error("queryTxt ETIMEOUT"), { code: "ETIMEOUT" }));
+  const gone = () => Promise.reject(Object.assign(new Error("not found"), { code: "ENOTFOUND" }));
+  const answers = (txt: Resolver["txt"]): Resolver => ({ cname: gone, mx: gone, txt });
+  const good = await checkSesRecords("acme.com", "bounce.acme.com", identity, "us-east-2", answers(async (n) => (n.startsWith("_dmarc.") ? [["v=DMARC1; p=none"]] : [["v=spf1 include:amazonses.com ~all"]])));
+  assert.deepEqual([good.status, good.tx], ["verified", true]);
+  const slow = await checkSesRecords("acme.com", "bounce.acme.com", identity, "us-east-2", answers(timeout), good.records);
+  assert.deepEqual([slow.status, slow.tx], ["verified", true], "no answer changes nothing");
+  assert.ok(slow.records.every((r) => r.status === "verified"));
+  const first = await checkSesRecords("acme.com", "bounce.acme.com", identity, "us-east-2", answers(timeout));
+  assert.deepEqual([first.status, first.tx], ["pending", true], "never seen, so a timeout can't open campaigns");
+  const removed = await checkSesRecords("acme.com", "bounce.acme.com", identity, "us-east-2", answers(gone), good.records);
+  assert.deepEqual([removed.status, removed.tx], ["pending", true], "no DMARC closes campaigns only");
 });
