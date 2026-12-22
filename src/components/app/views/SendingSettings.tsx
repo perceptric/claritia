@@ -1,31 +1,17 @@
 "use client";
 
-// Settings › Sending (docs/conversion-weeks.md week 9): sending domains with their DNS records, the sender and
-// physical address, frequency cap and quiet hours, topics, recent sends, and a test email to yourself.
+// Settings › Sender (docs/conversion-weeks.md week 9): the sender and physical address, frequency cap and quiet hours,
+// link tracking, topics, recent sends, and a test email to yourself. The sending domains are Emails › Domains
+// (../emails/domains/Domains.tsx).
 
 import { useState } from "react";
-import { Plus, Refresh, Trash } from "../../Icons";
+import { Plus, Trash } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
-import { SampleTags, ToolIntro } from "../ToolIntro";
-import { Badge, Button, CardHead, ErrorNote, errorText, Field, IconButton, Input, Loading, must, Panel, postJson, Segmented, Spinner, Td, Th, timeAgo, Toggle, type Tone, useLoad, usePoll, type ViewProps } from "../ui";
+import { Badge, Button, CardHead, ErrorNote, errorText, Field, IconButton, Input, Loading, must, Panel, postJson, Segmented, Td, Th, timeAgo, Toggle, type Tone, useLoad, usePoll, type ViewProps } from "../ui";
+import { SKIP_WORDS } from "@/lib/email/skipWords";
 import { toast } from "../Toaster";
-import { Records, type DnsRecord } from "./DnsRecords";
 import { InboxHealth, TrackingDomain } from "./Deliverability";
-type Domain = {
-  id: string;
-  domain: string;
-  status: "pending" | "verified" | "failed";
-  records: DnsRecord[];
-  error: string | null;
-  checked_at: string | null;
-  /** Amazon SES (145_ses_domains.sql, docs/ses-plan.md); absent before it. */
-  provider_id?: string | null;
-  provider?: "resend" | "ses";
-  ses_status?: "pending" | "verified" | "failed" | null;
-  ses_records?: DnsRecord[];
-  ses_error?: string | null;
-};
 type Settings = {
   from_name: string | null;
   from_email: string | null;
@@ -52,7 +38,6 @@ const UTM_SCOPES: { value: UtmScope; label: string }[] = [
 type Topic = { id: string; name: string; default_on: boolean };
 type Sent = { id: string; to_email: string; status: string; skip_reason: string | null; error: string | null; created_at: string; sent_at: string | null; emails: { subject: string; kind: string } | null };
 
-const DOMAIN: Record<Domain["status"], [string, Tone]> = { verified: ["Verified", "green"], pending: ["Waiting", "amber"], failed: ["Failed", "red"] };
 const MESSAGE: Record<string, [string, Tone]> = {
   queued: ["Queued", "gray"],
   sending: ["Sending", "brand"],
@@ -65,54 +50,17 @@ const MESSAGE: Record<string, [string, Tone]> = {
   failed: ["Failed", "red"],
   unknown: ["Unknown", "amber"],
 };
-const SKIP: Record<string, string> = {
-  suppressed: "Suppressed",
-  erased: "Erased",
-  no_basis: "No consent",
-  withdrawn: "Consent withdrawn",
-  not_subscribed: "Not subscribed",
-  invalid_address: "Invalid address",
-  cap: "Frequency cap",
-  no_domain: "Domain not verified",
-  no_address: "No address",
-  not_member: "Not a member",
-  no_contact: "No contact",
-  email_changed: "Email changed",
-  paused: "Paused",
-  no_settings: "Not set up",
-};
-/**
- * The worker's note on a domain (worker-intel/jobs/email.ts) in plain words: its own sentences name the email
- * service and the rest is the service's raw answer, so each becomes one calm line.
- */
-const domainNote = (e: string | null | undefined) => {
-  if (!e) return "";
-  if (/belongs to Claritia/i.test(e)) return e;
-  if (/couldn't find the (dkim )?records/i.test(e)) return "The records aren't showing yet. Check them, then check again.";
-  if (/couldn't reach your DNS/i.test(e)) return "Your DNS couldn't be reached just now. It will look again.";
-  return "This domain couldn't be checked just now. It will look again.";
-};
 /** A send's state in plain words: the email service's raw answer isn't for people. */
 const SEND_NOTE: Record<string, string> = { failed: "Not sent", unknown: "May have gone out" };
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: h, label: `${String(h).padStart(2, "0")}:00` }));
 
-export function SendingSettings({ sb, session, ws, role , part = "domains" }: Pick<ViewProps, "sb" | "session" | "ws" | "role"> & { part?: "domains" | "sender" }) {
+export function SendingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" | "session" | "ws" | "role">) {
   const owner = role === "owner";
-  const domains = useLoad(async () => must(await sb.from("sending_domains").select("*").eq("workspace_id", ws.id).order("created_at")) as Domain[], `${ws.id}:domains`);
-  // Whether the server offers the move to Amazon SES (on with SES set up, unless EMAIL_SES_MOVE=off). A failed read
-  // only hides the move.
-  const sesMove = useLoad(async () => ((await fetch("/api/email/ses-move").then((r) => r.json()).catch(() => null)) as { on?: boolean } | null)?.on === true, "ses-move");
   const settings = useLoad(
     async () => must(await sb.from("send_settings").select("*").eq("workspace_id", ws.id).maybeSingle()) as Settings | null,
     `${ws.id}:send_settings`,
   );
   const [error, setError] = useState("");
-  const waiting = domains.data?.some((d) => d.status !== "verified" || d.ses_status === "pending") ?? false;
-  const reloadDomains = domains.reload;
-
-  // A domain waiting on DNS: check every 10 seconds, then less often, and stop after 15 minutes (Verify checks again).
-  usePoll(reloadDomains, waiting, { every: 10_000, backoff: 1.5, max: 60_000, stopAfter: 15 * 60_000 });
-
   const run = async (fn: () => Promise<unknown>, after?: () => void) => {
     setError("");
     try {
@@ -123,7 +71,7 @@ export function SendingSettings({ sb, session, ws, role , part = "domains" }: Pi
     }
   };
 
-  if (!domains.data) return domains.error ? <ErrorNote message={domains.error} onRetry={reloadDomains} /> : <Loading />;
+  if (!settings.loaded && !settings.error) return <Loading />;
   const s = settings.data;
 
   return (
@@ -153,167 +101,15 @@ export function SendingSettings({ sb, session, ws, role , part = "domains" }: Pi
         </Panel>
       ) : null}
 
-      {part === "sender" ? (
-        <>
-          <SenderForm key={JSON.stringify(s)} sb={sb} ws={ws} owner={owner} saved={s} onSaved={settings.reload} />
-          <LinkTracking key={`utm:${JSON.stringify(s)}`} sb={sb} ws={ws} owner={owner} saved={s} onSaved={settings.reload} />
-          <Topics sb={sb} ws={ws} owner={owner} onError={setError} />
-          <TrackingDomain session={session} ws={ws} role={role} />
-          <InboxHealth sb={sb} ws={ws} />
-        </>
-      ) : !domains.data.length ? (
-        <ToolIntro
-          sketch="domain"
-          title={"Send from\nyour own domain"}
-          lead="Add the domain, then the DNS records it shows. Sending opens once DKIM, SPF and DMARC check out."
-          action={owner ? <AddDomain sb={sb} ws={ws} onAdded={domains.reload} onError={setError} /> : undefined}
-          features={[
-            { title: "Records checked for you", text: "Each DNS record shows Verified, Waiting or Wrong, checked every few minutes until it's right.", visual: <SampleTags rows={[["DKIM", "Verified"], ["SPF", "Waiting"], ["DMARC", "Wrong"]]} /> },
-            { title: "Every guard on", text: "Consent by region, unsubscribes, bounces, a frequency cap and quiet hours in each contact's time zone, checked the moment each email leaves." },
-            { title: "Complaints watched", text: "Bounces and spam complaints suppress the address at once. Sending pauses if complaints pass 0.2%." },
-          ]}
-        />
-      ) : (
-        <Panel className="overflow-hidden">
-          <CardHead label="Domains" count={domains.data.length} />
-          <div className="divide-y divide-line">
-            {domains.data.map((d) => (
-              <DomainCard key={d.id} d={d} owner={owner} canMove={sesMove.data === true} sb={sb} onChange={domains.reload} onError={setError} />
-            ))}
-          </div>
-          {owner ? (
-            <div className="border-t border-line px-5 py-3.5">
-              <AddDomain sb={sb} ws={ws} onAdded={domains.reload} onError={setError} />
-            </div>
-          ) : null}
-        </Panel>
-      )}
-
-      {part === "domains" ? <Recent sb={sb} session={session} ws={ws} canTest={!!s?.from_email && domains.data.some((d) => d.status === "verified")} /> : null}
+      <SenderForm key={JSON.stringify(s)} sb={sb} ws={ws} owner={owner} saved={s} onSaved={settings.reload} />
+      <LinkTracking key={`utm:${JSON.stringify(s)}`} sb={sb} ws={ws} owner={owner} saved={s} onSaved={settings.reload} />
+      <Topics sb={sb} ws={ws} owner={owner} onError={setError} />
+      <TrackingDomain session={session} ws={ws} role={role} />
+      <InboxHealth sb={sb} ws={ws} />
+      <Recent sb={sb} session={session} ws={ws} canTest={!!s?.from_email} />
     </div>
   );
 }
-
-function AddDomain({ sb, ws, onAdded, onError }: Pick<ViewProps, "sb" | "ws"> & { onAdded: () => void; onError: (m: string) => void }) {
-  const [domain, setDomain] = useState("");
-  const [busy, setBusy] = useState(false);
-  const add = async () => {
-    if (!domain.trim()) return;
-    setBusy(true);
-    onError("");
-    try {
-      must(await sb.rpc("sending_domain_add", { p_ws: ws.id, p_domain: domain.trim() }));
-      setDomain("");
-      onAdded();
-    } catch (e) {
-      onError(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <form
-      className="flex flex-wrap items-center gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void add();
-      }}
-    >
-      <div className="w-64">
-        <Input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="mail.yourcompany.com" aria-label="Sending domain" />
-      </div>
-      <Button type="submit" disabled={busy || !domain.trim()} busy={busy}>
-        {busy ? null : <Plus size={14} />} {busy ? "Adding…" : "Add domain"}
-      </Button>
-    </form>
-  );
-}
-
-function DomainCard({ d, owner, canMove, sb, onChange, onError }: { d: Domain; owner: boolean; canMove: boolean; sb: ViewProps["sb"]; onChange: () => void; onError: (m: string) => void }) {
-  const [label, tone] = DOMAIN[d.status];
-  // On Resend and moving to SES: the new records beside the current ones, until SES verifies them.
-  const moving = !!d.provider_id && d.provider !== "ses" && !!d.ses_status;
-  const onSes = d.provider === "ses" && d.ses_status === "verified";
-  const [checking, setChecking] = useState(false);
-  const act = async (fn: () => Promise<unknown>) => {
-    onError("");
-    try {
-      await fn();
-      onChange();
-    } catch (e) {
-      onError(errorText(e));
-    }
-  };
-  return (
-    <div className="flex flex-col gap-3 px-5 py-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[13px] font-medium">{d.domain}</span>
-        <Badge tone={tone}>{label}</Badge>
-        {onSes && d.provider_id ? <Badge tone="brand">New sending</Badge> : null}
-        <span className="ml-auto flex flex-wrap items-center gap-2">
-          {d.checked_at ? <span className="text-[12px] text-faint">{timeAgo(d.checked_at)}</span> : null}
-          <IconButton
-            label="Check now"
-            disabled={checking}
-            onClick={() => {
-              setChecking(true);
-              void act(async () => must(await sb.rpc("sending_domain_check_now", { p_id: d.id }))).finally(() => setChecking(false));
-            }}
-          >
-            {checking ? <Spinner size={13} /> : <Refresh size={14} />}
-          </IconButton>
-          {owner && canMove && d.status === "verified" && d.provider_id && d.provider !== "ses" && !d.ses_status ? (
-            <Button
-              size="sm"
-              variant="plain"
-              onClick={() =>
-                act(async () => {
-                  if (!(await askConfirm(`Move ${d.domain} to the new sending?`, { body: "Add the five records it shows. Emails keep going as now until they check out.", ok: "Move" }))) return;
-                  must(await sb.rpc("sending_domain_move", { p_id: d.id }));
-                })
-              }
-            >
-              Move to new sending
-            </Button>
-          ) : null}
-          {owner ? (
-            <IconButton
-              label="Remove domain"
-              onClick={() =>
-                act(async () => {
-                  if (!(await askConfirm(`Remove ${d.domain}?`, { body: "Emails from this domain stop at once.", ok: "Remove", danger: true }))) return;
-                  must(await sb.rpc("sending_domain_remove", { p_id: d.id }));
-                })
-              }
-            >
-              <Trash size={14} />
-            </IconButton>
-          ) : null}
-        </span>
-      </div>
-      <ErrorNote message={domainNote(d.error)} />
-      {moving ? (
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-medium">New sending</span>
-            <Badge tone={DOMAIN[d.ses_status!][1]}>{DOMAIN[d.ses_status!][0]}</Badge>
-          </div>
-          <ErrorNote message={domainNote(d.ses_error)} />
-          {d.ses_records?.length ? <Records records={d.ses_records} /> : d.ses_error ? null : <Loading />}
-        </div>
-      ) : null}
-      {d.records.length ? (
-        <Records records={d.records} />
-      ) : d.error ? null : (
-        <Loading />
-      )}
-    </div>
-  );
-}
-
-/** A domain's DNS records with their state, each name and value ready to copy. */
-
-/** A DNS value to copy: the value, and the shared copy button. */
 
 function SenderForm({ sb, ws, owner, saved, onSaved }: Pick<ViewProps, "sb" | "ws"> & { owner: boolean; saved: Settings | null; onSaved: () => void }) {
   const [v, setV] = useState({
@@ -595,7 +391,7 @@ function Recent({ sb, session, ws, canTest }: Pick<ViewProps, "sb" | "session" |
                     <Td>
                       <span className="flex items-center gap-2">
                         <Badge tone={tone}>{label}</Badge>
-                        {m.skip_reason ? <span className="text-[12px] text-muted">{SKIP[m.skip_reason] ?? m.skip_reason}</span> : null}
+                        {m.skip_reason ? <span className="text-[12px] text-muted">{SKIP_WORDS[m.skip_reason] ?? m.skip_reason}</span> : null}
                         {m.error && SEND_NOTE[m.status] ? <span className="text-[12px] text-muted">{SEND_NOTE[m.status]}</span> : null}
                       </span>
                     </Td>

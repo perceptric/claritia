@@ -8,12 +8,19 @@ import { designFonts, fontUrl } from "@/lib/design/fonts";
 import { readSystem, type DesignSystem } from "@/lib/design/model";
 import type { Tokens } from "@/lib/forms/brand";
 import { emailTokens } from "@/lib/design/email/look";
+import { fillData } from "@/lib/workflows/merge";
 
 export type CanvasKit = { id: string; tokens: Partial<Tokens> | null; logo_url: string | null; design: unknown };
-export type CanvasRow = { id: string; name: string; subject: string; preheader: string | null; status: string; doc: unknown; html: string; group_id: string | null; group_position: number; updated_at: string; /** An automation's email (163): its step. */ step_id?: string | null; /** The draft's revision (177). */ draft_rev?: number };
+export type CanvasRow = { id: string; name: string; subject: string; preheader: string | null; status: string; doc: unknown; html: string; group_id: string | null; group_position: number; updated_at: string; /** An automation's email (163): its step. */ step_id?: string | null; /** The draft's revision (177). */ draft_rev?: number; /** A transactional email's sample data. */ sample_data?: Record<string, unknown> | null };
 
 /** Merge tags as a reader sees them: the fallback, a sample address, a dead unsubscribe link. */
 export const filled = (html: string) => html.replace(/\{\{\s*([a-z_]+)\s*(?:\|([^}]*))?\}\}/g, (_m, k: string, f?: string) => (k === "company_address" ? "" : k === "unsubscribe_url" ? "#" : (f ?? "")));
+
+/** A transactional email as its sample data fills it: {{order}} and {{event.order}} take the sample, the rest their fallback. */
+export function sampleFilled(html: string, sample: Record<string, unknown> | null): string {
+  const vars = Object.fromEntries(Object.entries(sample ?? {}).flatMap(([k, v]) => (v === null || typeof v === "object" ? [] : [[k, String(v)]])));
+  return fillData(html, { ...vars, unsubscribe_url: "#" });
+}
 
 export const docOf = (row: Pick<CanvasRow, "doc">): EmailDoc => readEmailDoc(row.doc ?? {}, { allowHtml: true });
 
@@ -38,8 +45,9 @@ export function sourceHtml(row: Pick<CanvasRow, "doc" | "status" | "html">, kits
  * What the canvas shows: a sent email as sent; a draft built with the canvas's marks (so a click finds its parts),
  * from its live document and styles while it's being edited. Merge tags show their fallback.
  */
-export function previewHtml(row: Pick<CanvasRow, "doc" | "status" | "html">, kits: CanvasKit[], live?: { doc: EmailDoc; system: DesignSystem; tokens: Partial<Tokens>; dark?: boolean }): string {
-  const fill = filled;
+export function previewHtml(row: Pick<CanvasRow, "doc" | "status" | "html" | "sample_data">, kits: CanvasKit[], live?: { doc: EmailDoc; system: DesignSystem; tokens: Partial<Tokens>; dark?: boolean }): string {
+  // A transactional email shows its sample data's values.
+  const fill = row.sample_data !== undefined ? (h: string) => sampleFilled(h, row.sample_data ?? null) : filled;
   try {
     if (row.status !== "draft" && row.html) return fill(row.html);
     return fill(live ? buildDoc(live.doc, kits, { system: live.system, tokens: live.tokens, marks: true, dark: live.dark }) : buildDoc(docOf(row), kits, { marks: true }));

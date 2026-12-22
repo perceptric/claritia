@@ -11,7 +11,7 @@ export function moveEmail(o: { domain: string; records: DnsRecord[]; step: 0 | 1
   const n = list.length;
   const what = `${n} DNS ${n === 1 ? "record" : "records"}`;
   const subject = o.step === 0 ? `Add ${what} for ${o.domain}` : `Reminder: ${what} left for ${o.domain}`;
-  const link = `${o.base}/settings/sending`;
+  const link = `${o.base}/emails/domains`;
   const lead =
     o.step === 0
       ? `Claritia is moving email sending to a new provider. Add these records where ${o.domain}'s DNS is managed. Your emails keep going as they do now, and once the records check out, sending switches over on its own.`
@@ -24,8 +24,8 @@ export function moveEmail(o: { domain: string; records: DnsRecord[]; step: 0 | 1
     `<h1 style="font:600 20px/1.3 Inter,system-ui,sans-serif;margin:0 0 12px">${esc(subject)}</h1>` +
     `<p style="margin:0 0 20px">${esc(lead)}</p>` +
     `<table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;background:#fff;border-radius:10px;box-shadow:0 0 0 1px #e6e6e6"><thead><tr><th style="${head}">Type</th><th style="${head}">Name</th><th style="${head}">Value</th></tr></thead><tbody>${rows}</tbody></table>` +
-    `<p style="margin:24px 0"><a href="${esc(link)}" style="display:inline-block;background:#333;color:#fff;text-decoration:none;font:600 14px/1 Inter,system-ui,sans-serif;padding:12px 18px;border-radius:999px">Open Settings › Sending</a></p>` +
+    `<p style="margin:24px 0"><a href="${esc(link)}" style="display:inline-block;background:#333;color:#fff;text-decoration:none;font:600 14px/1 Inter,system-ui,sans-serif;padding:12px 18px;border-radius:999px">Open Emails › Domains</a></p>` +
     `<p style="margin:0;color:#777;font-size:13px">Claritia</p></div></body></html>`;
-  const text = [subject, "", lead, "", ...list.map((r) => `${r.type}  ${r.name}\n      ${r.value}`), "", `Settings › Sending: ${link}`, "", "Claritia"].join("\n");
+  const text = [subject, "", lead, "", ...list.map((r) => `${r.type}  ${r.name}\n      ${r.value}`), "", `Emails › Domains: ${link}`, "", "Claritia"].join("\n");
   return { subject, html, text };
 }

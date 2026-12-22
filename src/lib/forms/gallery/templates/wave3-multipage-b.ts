@@ -160,11 +160,11 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
     added: ADDED,
     also: ["creative", "media"],
     pages: [
-      { title: "About you", fields: [fullName(), email(), company(), website()] },
       { title: "Goals", fields: [long("What is this project for?", { required: true }), text("How will you measure success?")] },
       { title: "Audience", fields: [long("Who is it for?", { required: true }), text("Brands or work you like")] },
       { title: "Scope", fields: [many("What do you need?", ["Strategy", "Design", "Writing", "Video", "Website", "Ads"], { required: true }), files("Files or examples")] },
       { title: "Timing and budget", fields: [date("Launch date"), one("Budget", ["Under $5,000", "$5,000 to $15,000", "$15,000 to $50,000", "Over $50,000"], { required: true }), text("Who signs off?")] },
+      { title: "About you", fields: [fullName(), email(), company(), website()] },
     ],
     submit: "Send brief",
     end: ["Thanks, we got it", "We'll reply with questions or a proposal."],

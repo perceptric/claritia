@@ -1,4 +1,4 @@
-import { agree, BUDGET, company, DAYPART, drop, email, email2, file, fullName, HEARD, jobTitle, long, many, nps, one, phone, scale, stars, TEAM_SIZE, text, THANKS, TIMELINE, tpl, website, when, yesno } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, text, long, one, many, drop, yesno, agree, matrix, stars, nps, scale, file, rows, DAYS, times, slider, points, when, TIMELINE, BUDGET, tpl, THANKS } from "./build.ts";
 
 export const GENERAL = [
   tpl("general.contact-us", "general", "Contact us", ["lead"], "A simple way for anyone to reach your team.", {
@@ -21,18 +21,15 @@ export const GENERAL = [
     submit: "Subscribe",
     end: ["You're on the list", "Look out for our next email."],
   }),
-  tpl("general.book-a-call", "general", "Book a call", ["booking", "lead"], "Qualify the visitor, then follow up.", {
+  tpl("general.book-a-call", "general", "Book a call", ["booking", "lead"], "Tap the times you're free and say what the call is about.", {
     featured: true,
-    intro: "Tell us a little about you and we'll reach out.",
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      one("Team size", TEAM_SIZE, { save: "team_size", required: true, half: true }),
-      long("What would you like to cover?", { placeholder: "A sentence or two is plenty." }),
+    parts: [
+      ["Your times",
+        times("When are you free this week?", DAYS, ["9 am", "11 am", "1 pm", "3 pm"], { required: true }), drop("How long do you need?", ["15 minutes", "30 minutes", "An hour"]),
+      ],
+      ["The call", long("What would you like to cover?"), fullName(), email(), company()],
     ],
-    submit: "Continue",
-    end: { title: "Thanks, we got it", text: "We'll reach out to set a time that suits you." },
+    submit: "Continue", end: { title: "Thanks, we got it", text: "We'll reach out to set a time that suits you." },
   }),
   tpl("general.customer-feedback", "general", "Customer feedback", ["feedback", "survey"], "Learn what customers love and what to fix.", {
     featured: true,
@@ -55,72 +52,78 @@ export const GENERAL = [
     ],
     end: ["Thanks for your score", "We read every answer."],
   }),
-  tpl("general.waitlist", "general", "Waitlist", ["lead", "registration"], "Collect early interest before you launch.", {
+  tpl("general.waitlist", "general", "Waitlist", ["lead", "registration"], "Join in three sentences, with no boxes to work through.", {
     featured: true,
-    intro: "Be first in line when we open the doors.",
-    fields: [email(), company(undefined, { half: true }), jobTitle("Role", { half: true }), long("What would you use it for?"), one("How did you hear about us?", HEARD)],
-    submit: "Join the waitlist",
-    end: ["You're on the list", "We'll email you as soon as your spot opens."],
+    parts: [
+      ["What you're after",
+        text("What you'd use it for", { required: true, key: "use", placeholder: "plan my week" }),
+        drop("Where you heard about us", ["a friend", "a search", "social media", "an event", "somewhere else"], { key: "heard", placeholder: "where" }),
+      ],
+      ["Your details", fullName(), email("Email")],
+    ],
+    say: ["I'd use it to {use}.", "I heard about you from {heard}.", "I'm {name}. Write to {email} when it's my turn."],
+    submit: "Join the waitlist", end: ["You're on the list", "We'll email you as soon as your spot opens."],
   }),
-  tpl("general.referral", "general", "Referral", ["lead"], "Let happy customers send friends your way.", {
-    pages: [
-      { title: "About you", fields: [fullName("Your name"), email("Your email", { key: "email" })] },
-      {
-        title: "Who are you referring?",
-        fields: [text("Friend's name", { required: true }), email2("Friend's email", { required: true }), text("Friend's company"), long("Anything we should know?")],
-      },
+  tpl("general.referral", "general", "Referral", ["lead"], "Introduce several people at once, one line for each.", {
+    comes: "multi",
+    parts: [
+      ["Who you know", rows("People to introduce", ["Name", "Email:email", "Company"], "Add a person", { required: true }), text("How do you know them?"), yesno("May we mention your name?")],
+      ["About you", fullName(), email("Email")],
     ],
     end: ["Thanks for the referral", "We'll reach out to your friend and keep you posted."],
   }),
-  tpl("general.partner-application", "general", "Partner application", ["application", "lead"], "Screen agencies, resellers and tech partners.", {
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      website(undefined, { required: true, half: true }),
-      one("Partner type", ["Agency or consultant", "Reseller", "Technology partner", "Affiliate"], { required: true, save: "partner_type" }),
-      text("Regions you serve"),
-      one("How many clients do you work with?", ["1–10", "11–50", "51–200", "200+"]),
-      long("Why do you want to partner with us?"),
+  tpl("general.partner-application", "general", "Partner application", ["application", "lead"], "Spread points over how you'd partner, and slide your numbers.", {
+    parts: [
+      ["How you'd partner",
+        points("Where would most of our work together come from?", ["Referring clients", "Reselling", "Building something together", "Training"], { required: true }),
+        slider("Clients you work with in a year", 0, 200), slider("Years in business", 0, 40, { unit: "years" }),
+      ],
+      ["Your company", company("Company", { required: true }), website(), text("Regions you serve")],
+      ["You", long("Why do you want to partner with us?"), fullName(), email()],
     ],
     end: { title: "Application received", text: "Our partner team reviews applications every week." },
   }),
   tpl("general.quote-request", "general", "Quote request", ["request", "lead"], "Get the details you need to price a job.", {
     fields: [
-      fullName(),
-      email("Email"),
-      company(undefined, { half: true }),
-      phone(undefined, { half: true }),
       text("Service you need", { required: true }),
       one("Budget", BUDGET, { save: "budget" }),
       one("When do you need it?", TIMELINE, { save: "timeline" }),
       long("Details", { placeholder: "Size, scope, anything special" }),
       file("Attach a file"),
+      fullName(),
+      email("Email"),
+      company(undefined, { half: true }),
+      phone(undefined, { half: true }),
     ],
     end: THANKS("with a quote within two business days"),
   }),
-  tpl("general.callback-request", "general", "Callback request", ["request"], "Let people ask for a call at a good time.", {
-    fields: [fullName(), phone("Phone", { required: true }), email("Email", { required: false }), one("Best time to call", DAYPART, { required: true }), text("What's it about?")],
-    submit: "Request a call",
-    end: ["We'll call you", "Expect a call at the time you picked."],
-  }),
-  tpl("general.email-preferences", "general", "Email preferences", ["survey"], "Let subscribers choose what they get and how often.", {
-    fields: [
-      email("Email"),
-      many("Topics", ["Product news", "Guides and tips", "Events and webinars", "Offers"], { save: "email_topics" }),
-      one("How often?", ["Every email", "Weekly digest", "Monthly digest"], { save: "email_frequency" }),
+  tpl("general.callback-request", "general", "Callback request", ["request"], "Three taps and a number to call.", {
+    kind: "tap",
+    parts: [
+      ["The call",
+        one("When should we call?", ["In the next hour", "This afternoon", "This evening", "Tomorrow"], { required: true }),
+        one("What's it about?", ["A new project", "Something I bought", "A bill", "Something else"], { required: true }),
+        one("Language", ["English", "Spanish", "French", "Another"]),
+      ],
+      ["Your number", fullName(), phone("Phone", { required: true }), email("Email")],
     ],
-    submit: "Save preferences",
-    end: ["Preferences saved", "You'll only get what you picked."],
+    submit: "Request a call", end: ["We'll call you", "Expect a call at the time you picked."],
+  }),
+  tpl("general.email-preferences", "general", "Email preferences", ["survey"], "Yes or no to each kind of email, and how often.", {
+    parts: [
+      ["What you'd like", matrix("What should we send you?", ["Product news", "Tips and guides", "Events near you", "Offers"], ["Yes please", "No thanks"], { required: true })],
+      ["How often", one("How often is right?", ["Every week", "Once a month", "Only big news"], { required: true }), email("Email")],
+    ],
+    submit: "Save preferences", end: ["Preferences saved", "You'll only get what you picked."],
   }),
   tpl("general.testimonial-request", "general", "Testimonial request", ["feedback"], "Collect quotes you can use on your site.", {
     fields: [
+      long("What would you tell a friend about us?", { required: true }),
+      file("Your photo (optional)"),
       fullName(),
       email("Email"),
       jobTitle("Role", { half: true }),
       company(undefined, { half: true }),
-      long("What would you tell a friend about us?", { required: true }),
-      file("Your photo (optional)"),
       agree("You may use my words, name and photo in your marketing."),
     ],
     end: ["Thank you", "We'll send you the final version before it goes live."],
@@ -145,15 +148,23 @@ export const GENERAL = [
     ],
     end: ["Thanks for the idea", "Our product team reads every one."],
   }),
-  tpl("general.content-download", "general", "Content download", ["lead"], "Gate a guide or report behind a short form.", {
-    intro: "Get the guide in your inbox.",
-    fields: [fullName(), email(), company(undefined, { required: true, half: true }), jobTitle("Role", { half: true })],
-    submit: "Get the guide",
-    end: ["It's on its way", "Check your inbox in the next few minutes."],
+  tpl("general.content-download", "general", "Content download", ["lead"], "Ask for a guide in two sentences.", {
+    parts: [
+      ["The guide",
+        drop("Guide", ["the starter guide", "the buyer's checklist", "the pricing report", "the case studies"], { required: true, key: "guide", placeholder: "which guide" }),
+        drop("What you do", ["a founder", "a marketer", "in sales", "in operations", "a student"], { key: "role", placeholder: "what you do" }),
+      ],
+      ["Where to send it", fullName(), company(), email()],
+    ],
+    say: ["Please send me {guide}.", "I'm {name}, {role} at {company}.", "My email is {email}."],
+    submit: "Get the guide", end: ["It's on its way", "Check your inbox in the next few minutes."],
   }),
-  tpl("general.webinar-registration", "general", "Webinar registration", ["registration", "lead"], "Sign people up for a live session.", {
-    fields: [fullName(), email(), company(undefined, { half: true }), jobTitle("Role", { half: true }), long("A question for the speaker (optional)")],
-    submit: "Save my seat",
-    end: ["You're registered", "We'll email the link and a reminder before we start."],
+  tpl("general.webinar-registration", "general", "Webinar registration", ["registration", "lead"], "Tap every session you could join, and leave a question.", {
+    parts: [
+      ["The session", times("Sessions you could join live", ["Tuesday", "Wednesday", "Thursday"], ["10 am", "1 pm", "5 pm"], { required: true }), yesno("Send me the recording too?")],
+      ["Your question", long("A question for the speaker")],
+      ["Your details", fullName(), email(), company()],
+    ],
+    submit: "Save my seat", end: ["You're registered", "We'll email the link and a reminder before we start."],
   }),
 ];

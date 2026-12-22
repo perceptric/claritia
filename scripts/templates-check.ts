@@ -184,11 +184,11 @@ try {
   await grid.getByRole("radio", { name: "One page" }).click();
   // The filters over the grid are dropdowns: a pick narrows the grid and its button counts it.
   await page.goto(`${base}/forms/templates`);
-  const total = Number(((await page.getByText(/^\d+ form templates$/).textContent()) ?? "").split(" ")[0]);
+  const total = Number(((await page.getByText(/^[\d,]+ form templates$/).textContent()) ?? "").split(" ")[0]!.replace(",", ""));
   await page.getByRole("button", { name: "Features", exact: true }).click();
   await page.getByRole("option", { name: "Calculator" }).click();
   await page.keyboard.press("Escape");
-  const after = Number(((await page.getByText(/^\d+ form templates$/).textContent()) ?? "").split(" ")[0]);
+  const after = Number(((await page.getByText(/^[\d,]+ form templates$/).textContent()) ?? "").split(" ")[0]!.replace(",", ""));
   check(after > 0 && after < total, `a Features pick narrows the grid (${total} to ${after})`);
   check(((await page.getByRole("button", { name: "Features", exact: true }).textContent()) ?? "").includes("1"), "the Features button counts its pick");
   // The Kind menu shows one kind of form, in the shape its form has.

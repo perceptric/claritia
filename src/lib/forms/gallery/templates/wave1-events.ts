@@ -1,5 +1,5 @@
 // Wave 1: events. Weddings, conferences, venues, parties, webinars, speakers and exhibitors, across industries.
-import { agree, company, CONTACT_PREF, date, drop, email, email2, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, phone2, range, scale, statement, TEAM_SIZE, text, tpl, url, website, when, yesno, products, rows, amount, pay } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, text, long, num, money, url, email2, phone2, one, many, drop, rank, yesno, agree, scale, date, range, file, files, statement, products, rows, slider, between, amount, pay, when, HEARD, CONTACT_PREF, go, tpl } from "./build.ts";
 import { calc } from "./calcKit.ts";
 
 const DIET = ["None", "Vegetarian", "Vegan", "Gluten free", "Dairy free", "Halal", "Kosher", "Other"];
@@ -27,13 +27,6 @@ export const WAVE1_EVENTS = [
     intro: "Please reply by the date on your invitation.",
     pages: [
       {
-        title: "Your details",
-        fields: [
-          fullName("Your name"),
-          email("Email"),
-        ],
-      },
-      {
         title: "Your RSVP",
         fields: [
           one("Will you join us?", [ACCEPT, "Regretfully declines"], { required: true, save: "rsvp" }),
@@ -49,6 +42,13 @@ export const WAVE1_EVENTS = [
           drop("Dietary needs", DIET, { show: when("Will you join us?", "is", ACCEPT) }),
           text("A song that will get you dancing", { show: when("Will you join us?", "is", ACCEPT) }),
           long("A note for the couple"),
+        ],
+      },
+      {
+        title: "Your details",
+        fields: [
+          fullName("Your name"),
+          email("Email"),
         ],
       },
     ],
@@ -148,41 +148,20 @@ export const WAVE1_EVENTS = [
     end: ["Application received", "We review applications each week and send an invoice to approved vendors."],
   }),
   // Events: venues
-  tpl("events.venue-inquiry", "events", "Venue availability inquiry", ["lead", "request"], "Dates, guest counts and spaces for weddings and private events.", {
-    cats: "wedding party quote",
-    teams: "sales events",
-    subs: "venues weddings",
-    added: ADDED,
-    pages: [
-      {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-        ],
-      },
-      {
-        title: "Your event",
-        fields: [
-          one("Type of event", ["Wedding", "Rehearsal dinner", "Birthday or anniversary", "Shower", "Corporate event", "Other"], { required: true, save: "event_type" }),
-          date("Preferred date", { required: true, half: true, save: "event_date" }),
-          date("Second choice date", { half: true }),
-          num("Expected guests", { required: true, min: 1, save: "guest_count" }),
-        ],
-      },
-      {
-        title: "The venue",
-        fields: [
-          many("Spaces you'd like to see", ["Ballroom", "Garden", "Terrace", "Private dining room", "The whole venue"]),
-          one("Catering", ["Your in-house catering", "We'll bring our own caterer", "Not sure yet"]),
-          one("Budget for the venue", ["Under $5,000", "$5,000 to $10,000", "$10,000 to $25,000", "Over $25,000"], { save: "budget" }),
-          long("Anything else we should know?"),
-        ],
-      },
+  tpl("events.venue-inquiry", "events", "Venue availability inquiry", ["lead", "request"], "Slide the guests, hours and budget, then pick the rooms.", {
+    cats: "wedding party quote", teams: "sales events", subs: "venues weddings", added: ADDED, comes: "multi",
+    parts: [
+      ["Your event",
+        one("Kind of event", ["Wedding", "Birthday", "Conference", "Dinner", "Other"], { required: true }), date("Best date", { required: true, half: true }),
+        date("Second choice", { half: true }),
+      ],
+      ["Size and budget",
+        slider("How many guests?", 10, 600, { required: true, step: 10 }), slider("Hours you need", 2, 14, { required: true, unit: "hours" }),
+        between("Venue budget ($ thousands)", 1, 60),
+      ],
+      ["The rooms", many("Rooms you'd like", ["Main hall", "Garden", "Rooftop", "Small rooms"]), fullName(), email("Email"), phone()],
     ],
-    submit: "Check availability",
-    end: { title: "Thanks for your inquiry", text: "We'll reach out to walk you through open dates." },
+    submit: "Check availability", end: { title: "Thanks for your inquiry", text: "We'll reach out to walk you through open dates." },
   }),
   // Events: conferences
   tpl("events.conference-registration", "events", "Conference registration with tickets", ["registration", "order"], "Passes, add-ons and payment for a paid conference.", {
@@ -374,15 +353,15 @@ export const WAVE1_EVENTS = [
     subs: "conferences",
     added: ADDED,
     fields: [
-      fullName(),
-      email(),
-      company(undefined, { half: true }),
-      jobTitle(undefined, { half: true }),
       drop("Your time zone", ["Pacific", "Mountain", "Central", "Eastern", "UK and Ireland", "Central Europe", "India", "Australia", "Other"]),
       many("Sessions you plan to join", ["Opening keynote", "Customer panel", "Product deep dive", "Hands-on workshop", "Closing fireside chat"], { required: true }),
       one("How will you watch?", ["Live", "On demand later", "Both"]),
       one("How did you hear about the summit?", HEARD, { save: "heard_from" }),
       long("A question for the speakers"),
+      fullName(),
+      email(),
+      company(undefined, { half: true }),
+      jobTitle(undefined, { half: true }),
     ],
     submit: "Save my spot",
     end: ["You're in", "We'll email your access link and a reminder the day before."],
@@ -395,13 +374,13 @@ export const WAVE1_EVENTS = [
     added: ADDED,
     mode: "screens",
     fields: [
-      fullName("Your name"),
-      email("Email"),
       one("Can you come?", [BIRTHDAY_YES, "Sorry, I can't make it"], { required: true }),
       num("How many adults?", { min: 0, max: 10, show: when("Can you come?", "is", BIRTHDAY_YES) }),
       num("How many kids?", { min: 0, max: 10, show: when("Can you come?", "is", BIRTHDAY_YES) }),
       text("Any foods your group avoids?", { show: when("Can you come?", "is", BIRTHDAY_YES) }),
       long("A message for the birthday star"),
+      fullName("Your name"),
+      email("Email"),
     ],
     submit: "Send RSVP",
     end: ["Thanks for letting us know", "We'll email any updates before the party."],
@@ -459,14 +438,6 @@ export const WAVE1_EVENTS = [
     added: ADDED,
     pages: [
       {
-        title: "Your details",
-        fields: [
-          fullName("Your name"),
-          email("Email"),
-          phone(),
-        ],
-      },
-      {
         title: "The weekend",
         fields: [
           one("Are you in?", ["Yes, count me in", "Maybe", NOT_IN], { required: true }),
@@ -476,6 +447,14 @@ export const WAVE1_EVENTS = [
           one("Budget you're comfortable with, not counting travel", ["Under $300", "$300 to $600", "$600 to $1,000", "Over $1,000"], { show: when("Are you in?", "not", NOT_IN) }),
           drop("Dietary needs", DIET, { show: when("Are you in?", "not", NOT_IN) }),
           long("Ideas or anything the planner should know"),
+        ],
+      },
+      {
+        title: "Your details",
+        fields: [
+          fullName("Your name"),
+          email("Email"),
+          phone(),
         ],
       },
     ],
@@ -550,14 +529,6 @@ export const WAVE1_EVENTS = [
     seasons: [9, 10, 11],
     pages: [
       {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-        ],
-      },
-      {
         title: "Your table",
         fields: [
           text("Business or table name"),
@@ -567,6 +538,14 @@ export const WAVE1_EVENTS = [
           yesno("Will you donate an item to the raffle?"),
           files("Photos of your items"),
           agree("I agree to stay set up until the fair closes."),
+        ],
+      },
+      {
+        title: "Your details",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(),
         ],
       },
     ],
@@ -580,7 +559,6 @@ export const WAVE1_EVENTS = [
     teams: "events volunteers",
     added: ADDED,
     pages: [
-      { title: "Coach", fields: [fullName("Coach or team manager"), email("Email"), phone(undefined, { required: true })] },
       {
         title: "Team",
         fields: [
@@ -592,6 +570,7 @@ export const WAVE1_EVENTS = [
           file("Roster"),
         ],
       },
+      { title: "Coach", fields: [fullName("Coach or team manager"), email("Email"), phone(undefined, { required: true })] },
       {
         title: "Entry fee",
         fields: [
@@ -632,14 +611,14 @@ export const WAVE1_EVENTS = [
     subs: "schools online-courses",
     added: ADDED,
     fields: [
-      fullName(),
-      email("Email"),
-      phone(),
       one("I am a", ["Future student", "Parent or guardian", "School counselor", "Other"], { required: true, save: "persona" }),
       drop("Program you're interested in", ["Undergraduate", "Graduate", "Certificate", "Online courses", "Not sure yet"], { required: true, save: "program" }),
       one("Session", ["Tuesday 6:00 pm", "Thursday 12:00 pm", "Saturday 10:00 am"], { required: true }),
       one("When do you plan to start?", ["This term", "Next term", "Next year", "Just exploring"], { save: "timeline" }),
       long("Questions for our admissions team"),
+      fullName(),
+      email("Email"),
+      phone(),
     ],
     submit: "Save my seat",
     end: ["You're registered", "We'll email the link and a reminder before the session."],
@@ -651,16 +630,6 @@ export const WAVE1_EVENTS = [
     added: ADDED,
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-          company("Employer"),
-          jobTitle("What you do"),
-        ],
-      },
-      {
         title: "Your visit",
         fields: [
           many("Grades you'd like to speak to", ["Kindergarten to grade 2", "Grades 3 to 5", "Grades 6 to 8", "Grades 9 to 12"], { required: true }),
@@ -669,6 +638,16 @@ export const WAVE1_EVENTS = [
           long("What would you share with students?", { required: true }),
           yesno("Can you bring something hands-on to show?"),
           agree("I agree to a school visitor check.", { show: when("Format", "not", "Video call") }),
+        ],
+      },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(),
+          company("Employer"),
+          jobTitle("What you do"),
         ],
       },
     ],
@@ -766,23 +745,19 @@ export const WAVE1_EVENTS = [
   }),
 
   // SaaS
-  tpl("saas.product-webinar", "saas", "Product webinar registration", ["registration", "lead"], "Register people for a product webinar and learn what to cover.", {
-    cats: "webinar lead-generation",
-    teams: "marketing product",
-    added: ADDED,
-    fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      jobTitle(undefined, { half: true }),
-      one("Team size", TEAM_SIZE, { save: "team_size" }),
-      one("Are you a customer?", ["Yes, we use it today", "We're on a trial", "Not yet"], { required: true, save: "customer_status" }),
-      many("What should we cover?", ["New features", "Setup tips", "Integrations", "Reporting", "Plans and pricing"]),
-      yesno("Send me the recording if I miss it"),
-      long("Your question for the live Q&A"),
+  tpl("saas.product-webinar", "saas", "Product webinar registration", ["registration", "lead"], "Rank what the webinar should cover, and ask your question early.", {
+    cats: "webinar lead-generation", teams: "marketing product", added: ADDED,
+    parts: [
+      ["The webinar",
+        rank("What should we cover first?", ["New features", "Setup tips", "Integrations", "Reporting", "Plans and pricing"], { required: true }),
+        slider("How well do you know the product?", 0, 10, { required: true, help: "0 is brand new, 10 is every day." }), long("Your question for the live Q&A"),
+      ],
+      ["Your seat",
+        one("Are you a customer?", ["Yes, we use it today", "We're on a trial", "Not yet"], { required: true, save: "customer_status" }),
+        yesno("Send me the recording if I miss it"), fullName(), email(), company(undefined, { required: true }),
+      ],
     ],
-    submit: "Save my seat",
-    end: ["You're registered", "Check your inbox for the link and a calendar invite."],
+    submit: "Save my seat", end: ["You're registered", "Check your inbox for the link and a calendar invite."],
   }),
 
   // Coaching
@@ -792,12 +767,12 @@ export const WAVE1_EVENTS = [
     added: ADDED,
     mode: "screens",
     fields: [
-      fullName(),
-      email("Email"),
       one("Where are you today?", ["Planning to start a business", "In business under 2 years", "In business 2 years or more", "Leading a team at work"], { required: true, save: "stage" }),
       one("Your biggest goal for the next 90 days", ["Get more clients", "Raise my prices", "Save time each week", "Build a team", "Find more balance"], { required: true, save: "goal" }),
       one("Which time works best?", ["Wednesday 12:00 pm ET", "Thursday 7:00 pm ET", "Send me the replay"], { required: true }),
       scale("How ready are you to make a change?", "Just curious", "Ready now", { save: "readiness" }),
+      fullName(),
+      email("Email"),
     ],
     submit: "Save my seat",
     end: ["Your seat is saved", "Watch your inbox for the link and a short workbook."],
@@ -812,14 +787,6 @@ export const WAVE1_EVENTS = [
     intro: "A seven course dinner from our chef. Dinner is $120 per seat.",
     pages: [
       {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(undefined, { required: true }),
-        ],
-      },
-      {
         title: "Your table",
         fields: [
           one("Seating", ["6:00 pm", "8:30 pm"], { required: true }),
@@ -829,6 +796,14 @@ export const WAVE1_EVENTS = [
           text("Celebrating anything?"),
           { kind: "calc", label: "Total", key: "total", formula: "{seats} * (120 + {pairing})", format: "money", currency: "USD" },
           { kind: "payment", label: "Pay for your seats", from: "total", currency: "USD" },
+        ],
+      },
+      {
+        title: "Your details",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(undefined, { required: true }),
         ],
       },
     ],
@@ -861,15 +836,6 @@ export const WAVE1_EVENTS = [
     added: ADDED,
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email("Email"),
-          company(undefined, { half: true }),
-          jobTitle(undefined, { half: true }),
-        ],
-      },
-      {
         title: "Your episode",
         fields: [
           url("Website or LinkedIn profile"),
@@ -879,6 +845,15 @@ export const WAVE1_EVENTS = [
           yesno("Have you been a guest on other shows?"),
           url("Link to a past episode", { show: when("Have you been a guest on other shows?", "is", "Yes") }),
           one("Recording setup", ["I have a good mic", "I'll use my laptop or headset mic", "I'd like to record in your studio"]),
+        ],
+      },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email("Email"),
+          company(undefined, { half: true }),
+          jobTitle(undefined, { half: true }),
         ],
       },
     ],

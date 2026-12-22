@@ -219,7 +219,11 @@ export const MIN_USES = 25;
 export function filterTemplates(picks: Picks, text = "", sort: Sort = "popular", usage: Usage = {}, list: FormTemplate[] = TEMPLATES): FormTemplate[] {
   const out = list.filter((t) => fits(t, picks) && matchesText(t, text));
   if (sort === "az") return [...out].sort((a, b) => a.name.localeCompare(b.name));
-  if (sort === "new") return [...out].sort((a, b) => (b.added ?? "").localeCompare(a.added ?? ""));
+  if (sort === "new") {
+    // Newest first, mixed among the ones added the same day.
+    const days = [...new Set(out.map((t) => t.added ?? ""))].sort((a, b) => b.localeCompare(a));
+    return days.flatMap((d) => ((same) => (text.trim() ? same : mixTemplates(same)))(out.filter((t) => (t.added ?? "") === d)));
+  }
   const used = (t: FormTemplate) => ((usage[t.id] ?? 0) >= MIN_USES ? usage[t.id]! : 0);
   const ranked = out
     .map((t, i) => ({ t, i }))
@@ -231,44 +235,58 @@ export function filterTemplates(picks: Picks, text = "", sort: Sort = "popular",
   return text.trim() || n < 0 ? ranked : [...ranked.slice(0, n), ...mixTemplates(ranked.slice(n))];
 }
 
-/** How far ahead the mix looks for a template unlike the last few. */
-const MIX_WINDOW = 160;
+/** How many of each kind the mix chooses from at a time. */
+const MIX_AHEAD = 10;
 /** How many cards back the mix compares against. */
 const MIX_BACK = 6;
 
 /**
  * The same templates in an order where neighbors differ: a different kind of form, group, style and industry, and
- * features not shown just before (a payment, a file, a signature). Earlier templates still come first when they fit. Same input, same order.
+ * features not shown just before (a payment, a file, a signature). Each kind is spread evenly from the first card to
+ * the last, so the plain forms don't pile up at the end. Earlier templates of a kind still come first when they fit.
+ * Same input, same order.
  */
 export function mixTemplates(list: FormTemplate[]): FormTemplate[] {
-  const left = [...list];
+  const kinds = new Map<string, { left: FormTemplate[]; share: number; shown: number }>();
+  for (const t of list) {
+    const k = kindOf(t);
+    const q = kinds.get(k) ?? { left: [], share: 0, shown: 0 };
+    q.left.push(t);
+    q.share += 1 / list.length;
+    kinds.set(k, q);
+  }
   const out: FormTemplate[] = [];
-  while (left.length) {
-    const back = out.slice(-MIX_BACK);
-    let best = 0;
+  while (out.length < list.length) {
+    const back = out.slice(-MIX_BACK).map((t) => ({ kind: kindOf(t), theme: templateTheme(t), f: facets(t) }));
+    const dozen = new Set(out.slice(-12).flatMap((t) => facets(t).families));
+    const seen = new Set(back.flatMap((p) => p.f.features));
+    let best: { q: { left: FormTemplate[]; shown: number }; i: number } | null = null;
     let bestScore = -Infinity;
-    for (let i = 0; i < Math.min(left.length, MIX_WINDOW); i++) {
-      const t = left[i]!;
-      const f = facets(t);
-      let s = -0.03 * i;
-      back.forEach((p, k) => {
-        const g = facets(p);
-        const near = MIX_BACK - (back.length - 1 - k); // the last card weighs most
-        if (kindOf(p) === kindOf(t)) s -= 1.4 * near;
-        if (g.families[0] === f.families[0]) s -= 1.2 * near;
-        if (g.industries[0] === f.industries[0]) s -= 0.6 * near;
-        if (templateTheme(p) === templateTheme(t)) s -= 0.5 * near;
-      });
-      // A group missing from the last dozen cards comes back sooner.
-      if (!out.slice(-12).some((p) => facets(p).families.includes(f.families[0]!))) s += 3;
-      const seen = new Set(back.flatMap((p) => facets(p).features));
-      s += Math.min(3, f.features.filter((x) => !seen.has(x)).length) * 0.8;
-      if (s > bestScore) {
-        bestScore = s;
-        best = i;
+    for (const [kind, q] of kinds) {
+      // How far this kind is behind its even share of the cards so far.
+      const due = 12 * (q.share * (out.length + 1) - q.shown);
+      for (let i = 0; i < Math.min(q.left.length, MIX_AHEAD); i++) {
+        const t = q.left[i]!;
+        const f = facets(t);
+        let s = due - 0.2 * i;
+        back.forEach((p, k) => {
+          const near = MIX_BACK - (back.length - 1 - k); // the last card weighs most
+          if (p.kind === kind) s -= 0.7 * near;
+          if (p.f.families[0] === f.families[0]) s -= 1.2 * near;
+          if (p.f.industries[0] === f.industries[0]) s -= 0.6 * near;
+          if (p.theme === templateTheme(t)) s -= 0.5 * near;
+        });
+        // A group missing from the last dozen cards comes back sooner.
+        if (!dozen.has(f.families[0]!)) s += 3;
+        s += Math.min(3, f.features.filter((x) => !seen.has(x)).length) * 0.8;
+        if (s > bestScore) {
+          bestScore = s;
+          best = { q, i };
+        }
       }
     }
-    out.push(left.splice(best, 1)[0]!);
+    out.push(best!.q.left.splice(best!.i, 1)[0]!);
+    best!.q.shown++;
   }
   return out;
 }

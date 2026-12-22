@@ -8,7 +8,7 @@ import { SITE_HOST } from "@/lib/site";
 import { isUuid } from "@/lib/uuid";
 import { bad, fail } from "@/lib/http";
 
-// Settings › Sending › Tracking domain (docs/transactional-newsletter-v4-plan.md K20, Pro): the links and open pixel in
+// Settings › Sender › Tracking domain (docs/transactional-newsletter-v4-plan.md K20, Pro): the links and open pixel in
 // the workspace's emails use t.acme.com once its CNAME points at Claritia and its certificate is ready. Claritia
 // counts opens and clicks itself (/o and /c), so the CNAME goes to Claritia, the same target as link domains.
 //   GET ?workspaceId=                               the domain, its state and the CNAME target

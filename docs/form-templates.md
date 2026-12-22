@@ -1,6 +1,6 @@
 # Form templates and styles
 
-A gallery of 840 ready forms for 38 industries, each one of twelve kinds of form in one of 36 styles, with menus to find them, starter kits, and
+A gallery of 1,000 ready forms for 38 industries, each one of twelve kinds of form in one of 36 styles, with menus to find them, starter kits, and
 templates that come wired with their meeting and follow-up. It lives on the website (tryclaritia.com/templates,
 `perceptric/claritia-site`) and in the app (Forms › Templates). The plan behind it is
 `docs/form-templates-plan.md`.
@@ -17,6 +17,21 @@ templates that come wired with their meeting and follow-up. It lives on the webs
   then where to send it; most end on a booking to confirm the exact price. Prices are ballpark US numbers a business
   tunes to its own. No pictures. Loans and refinancing use `pow` in the formula. `tests/formCalculators.test.ts` runs
   every one with real answers and checks the loan math against a bank's.
+- Wave 5 (160 more) fills the kinds and industries that had the fewest, in `wave5-everyday.ts` (homes, friends, clubs,
+  schools, faith groups), `wave5-trades.ts` (farms, architects, solar, makers, movers, shops, security) and
+  `wave5-office.ts` (money, law, insurance, city halls, coaches, creators, software teams), built with `fresh`. The
+  same step rewrote 161 older templates as other kinds of form, gave 38 calculators their own wording and sliders, and
+  moved contact details to the end of 122 more. Each kept its name and web address.
+- `parts` names a template's pages beside their questions: `parts: [["Your order", products(…)], ["Your details",
+  fullName()]]`. It comes on one page unless `comes: "multi"`, and its other version uses the same names.
+- **What the catalog holds to** (`tests/formGallery.test.ts`): every kind has at least 40 templates and every category
+  at least 4 kinds; no two templates share more than 40% of their questions; at most 15% open with a name, then an
+  email (8% do); any 12 cards in a row show at least 6 kinds. So ask what the form is about first and contact details
+  last, unless the person is the point of the form (a patient, an applicant, a camper).
+- A form offers news by email only when it asks for an email, and never when it's for friends and family (`asksNews` in
+  `convert.ts`). An order's total adds up from the first item, before the delivery is picked.
+- **The browse order** (`mixTemplates` in `filter.ts`) spreads each kind evenly from the first card to the last, and
+  keeps the same group, industry and style apart. "Newest" does the same among templates added on the same day.
 - Every template has 1 to 3 categories and teams, set by hand: in `tpl()` (`cats`, `teams`, `subs`) or, for the first
   150, in `tags.ts`.
 - New templates are checked before they join: `node scripts/check-templates.ts <file> <EXPORT>` runs the form check in
@@ -86,15 +101,15 @@ first question, or on a welcome screen with its own words (22 of them). Style dr
 
 ## Pages: one page or multi-page
 
-Every one of the 840 templates can be used on one page or in pages (`src/lib/forms/gallery/pages.ts`). A **One page |
+Every one of the 1,000 templates can be used on one page or in pages (`src/lib/forms/gallery/pages.ts`). A **One page |
 Multi-page** switch over the cards picks for the whole gallery, in the Studio's Start from a template, in Forms ›
 Templates and on the website:
 
 - **One page:** every question on one screen. Page titles become headings over their questions. A page skip or a
   path by answer becomes a hide rule on the questions it jumped past, so the same people see the same questions; the
   email never hides. One question at a time is turned off.
-- **Multi-page:** a one-page form is cut where its pages were written to break (`pageNames.ts`: each page's name and
-  the question it starts at), in the same order. Every page has a name. A heading or a hidden value stays with the
+- **Multi-page:** a one-page form is cut where its pages were written to break (`pageNames.ts`, or the template's own
+  `parts`: each page's name and the question it starts at), in the same order. Every page has a name. A heading or a hidden value stays with the
   question after it. The 21 forms that ask one question at a time stay as they are, one question a screen.
 - **What a multi-page form shows:** a bar in parts at the top, one part a page, then the page's name with "1 / 4" beside
   it. The form script sets `--cl-page` and `--cl-pages` from the pages this person sees (`pageCounts` in

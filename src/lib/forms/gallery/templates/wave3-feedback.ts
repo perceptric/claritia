@@ -1,5 +1,5 @@
 // Wave 3, simple forms: Feedback and surveys, and Quizzes and assessments (docs/template-wave3-plan.md Part 2).
-import { AGREE5, email, email2, file, fullName, long, many, nps, one, quick, scale, stars, text, url, yesno, rank, slider, points, matrix, table } from "./build.ts";
+import { fullName, email, text, long, url, email2, one, many, rank, yesno, matrix, stars, nps, scale, file, table, slider, points, AGREE5, tpl, quick } from "./build.ts";
 
 const OPT_EMAIL = () => email2("Email, if you'd like a reply");
 
@@ -32,9 +32,19 @@ export const WAVE3_FEEDBACK = [
   ], "Send", ["Thank you", "We'll use this to improve the next one."], { kind: "checklist", internal: true }),
 
   // Questionnaire
-  quick("general.three-question-questionnaire", "general", "Three-question questionnaire", ["survey"], "Who, what and why in three answers.", "questionnaire", "marketing operations", [fullName(), email("Email"), long("What brought you to us?", { required: true })], "Send", ["Thank you", "We got your answers."], { also: ["consulting"] }),
+  tpl("general.three-question-questionnaire", "general", "Three-question questionnaire", ["survey"], "Three taps about how you found us and what's next.", {
+    cats: "questionnaire", teams: "marketing operations", also: ["consulting"], added: "2026-11-08",
+    parts: [
+      ["Your visit",
+        one("What brought you here today?", ["A friend", "A search", "An ad", "I was passing by"], { required: true }),
+        one("Did you find what you came for?", ["Yes", "Part of it", "No"], { required: true }),
+      ],
+      ["What's next", one("What should we do more of?", ["More choice", "Lower prices", "Faster help", "Keep it as it is"]), email("Email")],
+    ],
+    submit: "Send", end: ["Thank you", "We got your answers."],
+  }),
   quick("wellness.lifestyle-check", "wellness", "Lifestyle check", ["survey"], "Sleep, stress and activity at a glance.", "questionnaire", "care", [scale("How well do you sleep?", "Poorly", "Very well", { required: true }), scale("How stressed do you feel?", "Not at all", "Very", { required: true }), one("Days a week you exercise", ["0", "1 to 2", "3 to 4", "5 or more"]), email("Email")], "Send", ["Thank you", "We'll email you a few ideas."], { also: ["fitness"] }),
-  quick("creative.style-questionnaire", "creative", "Style questionnaire", ["survey"], "Three questions about the look a client wants.", "questionnaire", "sales", [fullName(), email("Email"), many("Words that fit your style", ["Clean", "Warm", "Bold", "Classic", "Playful"], { required: true }), url("A link you like")], "Send", ["Thank you", "We'll use this to plan your project."], { also: ["agency"] }),
+  quick("creative.style-questionnaire", "creative", "Style questionnaire", ["survey"], "Three questions about the look a client wants.", "questionnaire", "sales", [many("Words that fit your style", ["Clean", "Warm", "Bold", "Classic", "Playful"], { required: true }), url("A link you like"), fullName(), email("Email")], "Send", ["Thank you", "We'll use this to plan your project."], { also: ["agency"] }),
 
   // NPS
   quick("general.nps-with-one-reason", "general", "NPS with one reason", ["feedback"], "The 0 to 10 question and why.", "nps", "success", [nps("How likely are you to recommend us to a friend?", { required: true }), text("What's the main reason for your score?"), OPT_EMAIL()], "Send", ["Thank you", "We read every answer."], { also: ["saas", "retail"] }),
@@ -67,7 +77,14 @@ export const WAVE3_FEEDBACK = [
 
   // Exit and cancel
   quick("saas.why-you-left", "saas", "Why you left", ["feedback"], "One reason and one note when someone cancels.", "exit", "success product", [one("Main reason", ["Too expensive", "Missing a feature", "Hard to use", "Switched to another tool", "No longer needed"], { required: true }), text("What would bring you back?"), OPT_EMAIL()], "Send", ["Thank you", "We're sorry to see you go."], { also: ["general"] }),
-  quick("fitness.cancel-reason", "fitness", "Membership cancel reason", ["feedback"], "Why a member is leaving.", "exit", "operations", [email("Email"), one("Reason", ["Moving", "Cost", "Not using it", "Health", "Other"], { required: true }), text("Anything we could do better?")], "Send", ["Thank you", "We'll email to confirm your cancellation."]),
+  tpl("fitness.cancel-reason", "fitness", "Membership cancel reason", ["feedback"], "Rate your time with us on the way out.", {
+    cats: "exit", teams: "operations", added: "2026-11-08",
+    parts: [
+      ["Your time here", stars("Classes", { required: true }), stars("Staff", { required: true }), stars("Value for money", { required: true })],
+      ["Why you're leaving", one("Main reason", ["I'm moving", "Too busy", "Price", "An injury", "Something else"], { required: true }), email("Email")],
+    ],
+    submit: "Send", end: ["Thank you", "We'll email to confirm your cancellation."],
+  }),
   quick("hr.short-exit-survey", "hr", "Short exit survey", ["feedback"], "Three questions for someone leaving the team.", "exit", "hr", [one("Main reason for leaving", ["Pay", "Growth", "Manager", "Work-life balance", "Other"], { required: true }), scale("Would you work here again?", "No", "Yes"), long("Anything else?")], "Send", ["Thank you", "Your answers are anonymous."], { internal: true }),
 
   // Employee engagement
@@ -89,12 +106,22 @@ export const WAVE3_FEEDBACK = [
   // Voting and polls
   quick("general.two-question-poll", "general", "Two-question poll", ["survey"], "Day and format for the next get-together.", "poll", "marketing operations", [one("Which day works best?", ["Weekday evening", "Saturday", "Sunday"], { required: true }), one("Which format?", ["In person", "Online", "Either"], { required: true }), OPT_EMAIL()], "Vote", ["Thanks for voting", "Results are shared soon."], { also: ["events"] }),
   quick("education.class-vote", "education", "Class vote", ["survey"], "Students vote on the next field trip.", "poll", "teachers", [text("Your name", { required: true }), one("Field trip pick", ["Science museum", "Zoo", "Aquarium"], { required: true }), text("Why?")], "Vote", ["Thanks for voting", "Your teacher will share the results."]),
-  quick("faith.event-date-poll", "faith", "Event date poll", ["survey"], "Pick the best date for a gathering.", "poll", "volunteers events", [fullName(), many("Dates that work", ["First Saturday", "Second Saturday", "Third Sunday", "Fourth Sunday"], { required: true }), email("Email")], "Vote", ["Thanks", "We'll email the date we pick."], { also: ["nonprofit", "personal"] }),
+  tpl("faith.event-date-poll", "faith", "Event date poll", ["survey"], "Tap every date that works for your family.", {
+    cats: "poll", teams: "volunteers events", also: ["nonprofit", "personal"], added: "2026-11-08",
+    parts: [
+      ["The dates",
+        many("Which dates work?", ["First Sunday", "Second Sunday", "Third Sunday", "A Saturday"], { required: true }),
+        one("How many of you would come?", ["1 or 2", "3 or 4", "5 or more"], { required: true }),
+      ],
+      ["You", one("Could you bring a dish?", ["Yes", "Not this time"]), fullName(), email("Email")],
+    ],
+    submit: "Vote", end: ["Thanks", "We'll email the date we pick."],
+  }),
 
   // Testimonial and review
   quick("general.leave-a-short-review", "general", "Leave a short review", ["feedback"], "Stars, a few words and your name.", "testimonial", "marketing success", [stars("Rating", { required: true }), long("Your review", { required: true }), text("Name to show"), email("Email")], "Send review", ["Thank you", "We may share your review on our site."], { also: ["retail", "beauty"] }),
   quick("consulting.one-line-testimonial", "consulting", "One-line testimonial", ["feedback"], "One sentence a client is happy to share.", "testimonial", "marketing founders", [fullName(), email(), text("Company and title"), text("Your testimonial in one line", { required: true })], "Send", ["Thank you", "We'll check with you before we share it."], { also: ["agency", "coaching"] }),
-  quick("pets.happy-pet-story", "pets", "Happy pet story", ["feedback"], "Owners share a photo and a line.", "testimonial", "marketing", [fullName(), email("Email"), text("Pet's name"), file("Photo"), text("A line about your visit", { required: true })], "Send", ["Thank you", "Watch for your pet on our page."]),
+  quick("pets.happy-pet-story", "pets", "Happy pet story", ["feedback"], "Owners share a photo and a line.", "testimonial", "marketing", [text("Pet's name"), file("Photo"), text("A line about your visit", { required: true }), fullName(), email("Email")], "Send", ["Thank you", "Watch for your pet on our page."]),
 ];
 
 export const WAVE3_QUIZZES = [

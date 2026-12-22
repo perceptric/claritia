@@ -399,7 +399,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
                 <input
                   value={text}
                   onChange={(e) => setText(e.target.value)}
-                  placeholder={`Search ${TEMPLATES.length} form templates`}
+                  placeholder={`Search ${TEMPLATES.length.toLocaleString("en-US")} form templates`}
                   aria-label="Search form templates"
                   className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted"
                 />
@@ -451,7 +451,7 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
               </section>
             ) : null}
             <div className="flex flex-wrap items-center justify-between gap-[8px]">
-              <p className="text-[12.5px] text-muted tabular-nums">{list.length} form templates</p>
+              <p className="text-[12.5px] text-muted tabular-nums">{list.length.toLocaleString("en-US")} form templates</p>
               <PagesSwitch value={pages} onChange={setPages} />
             </div>
             <style>{cardCss()}</style>

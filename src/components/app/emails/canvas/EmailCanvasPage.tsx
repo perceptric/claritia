@@ -119,14 +119,19 @@ async function withRevs(sb: SupabaseClient, ws: string, list: CanvasRow[]): Prom
   return list.map((r) => (revs.has(r.id) ? { ...r, draft_rev: revs.get(r.id) } : r));
 }
 
-export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick }: ViewProps & { groupId: string; pick?: string | null }) {
+/** One transactional email's canvas (docs/transactional-build.md): its buttons, the line when it can't send, and whether it follows the marketing rules. */
+export type TxHead = { actions: React.ReactNode; notice: React.ReactNode; marketing: boolean };
+
+export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick, tx }: ViewProps & { groupId: string; pick?: string | null; tx?: TxHead }) {
   const ungrouped = groupId === UNGROUPED;
   // An automation's emails (docs/email-unify-plan.md, E3): "wf:<workflow id>". They come and go with their steps and
   // are sent by the automation, so this canvas has no Send, Add email, Duplicate, Delete or moving between groups.
   const wfId = groupId.startsWith("wf:") ? groupId.slice(3) : null;
   const auto = !!wfId;
-  const fixed = auto;
-  const FIXED_NOTE = "Workflow emails come and go with their steps. Change them in the workflow.";
+  // One transactional email: "tx:<id>". It's added and removed on Emails › Transactional; its words change here.
+  const txId = groupId.startsWith("tx:") ? groupId.slice(3) : null;
+  const fixed = auto || !!txId;
+  const FIXED_NOTE = txId ? "Add or remove emails on the Transactional page." : "Workflow emails come and go with their steps. Change them in the workflow.";
   const group = useQuery(
     `email_group:${groupId}`,
     async () =>
@@ -134,6 +139,11 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         ? { id: UNGROUPED, name: "Ungrouped" }
         : groupId === OLD_SYSTEM_GROUP
           ? null
+          : txId
+          ? await (async () => {
+              const e = must(await sb.from("emails").select("id, name").eq("id", txId).eq("workspace_id", ws.id).eq("kind", "transactional").neq("status", "archived").maybeSingle()) as { id: string; name: string } | null;
+              return e ? { id: groupId, name: e.name } : null;
+            })()
           : wfId
           ? await (async () => {
               const w = must(await sb.from("workflows").select("id, name").eq("id", wfId).eq("workspace_id", ws.id).maybeSingle()) as { id: string; name: string } | null;
@@ -145,8 +155,11 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   async function loadRows(): Promise<CanvasRow[]> {
     const base = "id, name, subject, preheader, status, doc, html, group_id, group_position, updated_at, step_id";
     if (groupId === OLD_SYSTEM_GROUP) return [];
-    const q = sb.from("emails").select(base).eq("workspace_id", ws.id);
-    const r = wfId
+    // A transactional email's sample data fills its preview and its Data menu.
+    const q = sb.from("emails").select(txId ? `${base}, sample_data` : base).eq("workspace_id", ws.id);
+    const r = txId
+      ? await q.eq("id", txId).eq("kind", "transactional").neq("status", "archived")
+      : wfId
       ? await q.eq("kind", "journey").eq("workflow_id", wfId).order("group_position")
       : ungrouped
         ? await q.eq("kind", "broadcast").neq("status", "archived").is("group_id", null).is("ab_of", null).order("updated_at", { ascending: false }).limit(300)
@@ -341,7 +354,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     [rects],
   );
   // A workflow's emails go back to the workflow; any other group to Workflows.
-  const back = () => (wfId ? navigate("emails", `automations/${wfId}`) : navigate("emails"));
+  const back = () => (txId ? navigate("emails", "transactional") : wfId ? navigate("emails", `automations/${wfId}`) : navigate("emails"));
+  const backLabel = txId ? "Transactional" : wfId ? "Workflow" : "Workflows";
   const say = useCallback((t: string, ms = 2600) => {
     setNotice(t);
     window.setTimeout(() => setNotice((n) => (n === t ? "" : n)), ms);
@@ -405,8 +419,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     else frames.current.delete(id);
     setFrameTick((t) => t + 1);
   }, []);
+  // Typing { in a transactional email opens its Data menu.
+  const [dataMenu, setDataMenu] = useState(false);
+  const dataFields = txId ? Object.keys(list[0]?.sample_data ?? {}).map((k) => ({ tag: k, label: k })) : undefined;
   // Typing in place (B3): the frame's HTML is held while typing, so the caret stays.
   const typer = useTyping({
+    onTrigger: txId ? () => setDataMenu(true) : undefined,
     frames,
     doc: () => draftRef.current.latest(),
     apply: (d, merge) => draftRef.current.apply({ doc: d }, merge),
@@ -534,14 +552,17 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       () => addClick(item),
     );
   // Check (B5e): what's wrong with the picked email, as the Email Studio's check list shows it; a note picks its part.
+  const plainTx = !!tx && !tx.marketing;
   const checks = useMemo(() => {
     if (!editDoc || draft.readOnly) return [];
     const seen = new Set<string>();
     const notes = compileEmail(draft.system, editDoc, { tokens: draft.tokens })
       .notes.map((n) => ({ text: n.text, id: n.id ?? null }))
+      // A transactional email needs the footer only when it follows the marketing rules.
+      .filter((n) => !plainTx || !n.text.includes("Footer block"))
       .filter((n) => !seen.has(`${n.id}:${n.text}`) && !!seen.add(`${n.id}:${n.text}`));
     return draft.subject.trim() ? notes : [{ text: "The subject is empty.", id: null }, ...notes];
-  }, [editDoc, draft.system, draft.tokens, draft.subject, draft.readOnly]);
+  }, [editDoc, draft.system, draft.tokens, draft.subject, draft.readOnly, plainTx]);
   const checkMenu = (anchor: HTMLElement) =>
     setMenu({
       anchor,
@@ -985,12 +1006,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     const draft = status(r) === "draft";
     setMenu({
       anchor,
-      items: auto
+      items: fixed
         ? [
             { label: "Open in the classic editor", run: () => void saved(id).then(() => setClassic(id)) },
             { label: "Code", run: () => setCode({ html: sourceHtml(r, kits.data ?? []), name: r.name }) },
             { label: showResolved ? "Hide resolved comments" : "Show resolved comments", run: () => setShowResolved((v) => !v) },
-            { label: "Open the workflow", run: () => navigate("emails", `automations/${wfId}`) },
+            ...(wfId ? [{ label: "Open the workflow", run: () => navigate("emails", `automations/${wfId}`) }] : []),
           ]
         : [
             ...(draft ? [{ label: "Rename", run: () => void rename(id) }] : []),
@@ -1412,8 +1433,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   if (!group.loaded || !rows.data || !kits.data) return <Loading />;
   if (!group.data)
     return (
-      <Page title="Emails" back={{ label: wfId ? "Workflow" : "Workflows", onClick: back }}>
-        <ErrorNote message="This group is gone." />
+      <Page title="Emails" back={{ label: backLabel, onClick: back }}>
+        <ErrorNote message={txId ? "This email is gone." : "This group is gone."} />
       </Page>
     );
   const g = group.data;
@@ -1445,7 +1466,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   <span className="min-w-0 break-words">{row.name}</span>
                   {auto ? (
                     changedSinceLive(row) ? <Badge tone="violet">Changed since publish</Badge> : null
-                  ) : (
+                  ) : txId ? null : (
                     <Badge tone={TONE[st] ?? "gray"}>{LABEL[st] ?? st}</Badge>
                   )}
                   {row.doc ? <VersionPill sb={sb} ws={ws.id} email={r.id} viewing={viewing?.email === r.id ? viewing.v : null} onHover={(v) => hoverVersion(r.id, v)} onPick={(v) => pickVersion(r.id, v)} /> : null}
@@ -1589,7 +1610,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               const r = rects.find((x) => x.id === editId);
               if (!r) return null;
               const a = toScreen(c, r.x + boxes.picked.x, r.y + boxes.picked.y);
-              return <FormatBar box={{ left: a.x, top: a.y, width: boxes.picked.w * z, height: boxes.picked.h * z }} below={boxes.picked.y * z < 48} mode={typingHere.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} />;
+              return <FormatBar box={{ left: a.x, top: a.y, width: boxes.picked.w * z, height: boxes.picked.h * z }} below={boxes.picked.y * z < 48} mode={typingHere.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} dataFields={dataFields} menu={dataMenu} onMenuDone={() => setDataMenu(false)} />;
             })()
           : null}
         {pickedBox && !drag?.on && !resize ? toolbarFor(pickedBox, c, view) : null}
@@ -1644,9 +1665,11 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             <button type="button" aria-label={look === "dark" && r!.id === editId ? "Light" : "Dark"} aria-pressed={look === "dark" && r!.id === editId} title={look === "dark" && r!.id === editId ? "Show light" : "Show dark"} onClick={() => (r!.id === editId ? setLook(look === "dark" ? undefined : "dark") : (setPicked([r!.id]), setLook("dark")))} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
               {look === "dark" && r!.id === editId ? <Sun size={14} /> : <Moon size={14} />}
             </button>
-            <Button size="sm" variant="plain" onClick={() => void test(r!.id)}>
-              Test
-            </Button>
+            {txId ? null : (
+              <Button size="sm" variant="plain" onClick={() => void test(r!.id)}>
+                Test
+              </Button>
+            )}
             {fixed ? null : (
               <Button size="sm" onClick={() => void run(async () => (await saved(r!.id), setSending(rowsNow().find((x) => x.id === r!.id) ?? r!)))}>
                 <Send size={13} /> Send
@@ -1728,10 +1751,10 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   return (
     <Page
       title={g.name}
-      count={list.length}
+      count={tx ? undefined : list.length}
       flush
-      back={{ label: wfId ? "Workflow" : "Workflows", onClick: back }}
-      onRename={ungrouped || fixed ? undefined : (name) => void run(async () => (must(await sb.rpc("email_group_save", { p_ws: ws.id, p_id: groupId, p_name: name })), void group.reload(), invalidate(`email_groups:${ws.id}`), void groups.reload()))}
+      back={{ label: backLabel, onClick: back }}
+      onRename={txId ? (name) => void run(async () => (await editor.flush(), must(await sb.rpc("transactional_update", { p_ws: ws.id, p_id: txId, p_name: name, p_slug: null, p_archive: false })), void group.reload(), rows.reload(), invalidate(`tx_emails:${ws.id}`))) : ungrouped || fixed ? undefined : (name) => void run(async () => (must(await sb.rpc("email_group_save", { p_ws: ws.id, p_id: groupId, p_name: name })), void group.reload(), invalidate(`email_groups:${ws.id}`), void groups.reload()))}
       actions={
         <span className="flex min-w-0 flex-wrap items-center gap-2">
           <Avatars peers={collab.peers} />
@@ -1780,7 +1803,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               </button>
             ))}
           </div>
-          {auto ? (
+          {txId ? (
+            tx?.actions
+          ) : auto ? (
             <>
               <Badge tone="violet">Workflow</Badge>
               <Button onClick={() => navigate("emails", `automations/${wfId}`)}>Back to workflow</Button>
@@ -1793,7 +1818,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         </span>
       }
     >
-      <div data-email-canvas="" className="relative flex h-full min-h-0 min-w-0 flex-wrap lg:flex-nowrap">
+      <div className="flex h-full min-h-0 min-w-0 flex-col">
+      {tx?.notice}
+      <div data-email-canvas="" className="relative flex min-h-0 min-w-0 flex-1 flex-wrap lg:flex-nowrap">
         <div aria-live="polite" className="sr-only">
           {announce}
         </div>
@@ -1833,7 +1860,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   panTo(email);
                 }}
                 onFlash={flashEmails}
-                onWrite={auto ? () => say("New emails in a workflow are new steps. Add them in the workflow.") : writeSeries}
+                onWrite={txId ? () => say(FIXED_NOTE) : auto ? () => say("New emails in a workflow are new steps. Add them in the workflow.") : writeSeries}
               />
             )}
           </LeftPanel>
@@ -1971,6 +1998,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             </ErrorBoundary>
           </div>
         ) : null}
+      </div>
       </div>
       <span ref={menuPoint} aria-hidden="true" className="pointer-events-none fixed size-0" style={{ left: menuAt.x, top: menuAt.y }} />
       <span ref={setComposerAnchor} aria-hidden="true" className="pointer-events-none fixed size-0" style={{ left: composer?.x ?? 0, top: composer?.y ?? 0 }} />

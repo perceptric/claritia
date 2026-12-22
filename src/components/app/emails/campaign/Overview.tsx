@@ -81,7 +81,7 @@ export function Overview(props: CampaignProps) {
             <Row title="Preview text" note="Shown after the subject">
               <MergeField value={props.preheader} onChange={(preheader) => edit({ preheader })} what="Preview text" counter />
             </Row>
-            <FromRow from={from} sender={sender} saveSetup={saveSetup} onSettings={() => navigate("settings", "sending")} />
+            <FromRow from={from} sender={sender} saveSetup={saveSetup} onSettings={() => navigate("emails", "domains")} />
             <ReplyRow from={from} saveSetup={saveSetup} />
           </Card>
           <Card>
@@ -321,7 +321,7 @@ function FromRow({ from, sender, saveSetup, onSettings }: { from: From; sender: 
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <span className="text-[13px] text-muted">No verified domain</span>
           <Button variant="ghost" size="sm" onClick={onSettings}>
-            Open Settings › Sending
+            Open Domains
           </Button>
         </div>
       ) : null}

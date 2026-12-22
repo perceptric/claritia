@@ -3,7 +3,7 @@
 
 import { keyFrom } from "../key.ts";
 import type { TemplateKind } from "../kinds.ts";
-import type { Cond, FieldKind, FormEnd, FormField, FormPage, FormSchema, FormTemplate, Industry, PageJump, RowCol, TemplateKit, UseCase } from "../types.ts";
+import type { Cond, FieldKind, FormEnd, FormField, FormPage, FormSchema, FormTemplate, Industry, PageBreak, PageJump, RowCol, TemplateKit, UseCase } from "../types.ts";
 
 type Draft = Omit<FormField, "key" | "show"> & { key?: string; save?: string; show?: Cond };
 type Opts = Partial<Omit<Draft, "kind" | "label">>;
@@ -124,6 +124,12 @@ type Def = {
   intro?: string;
   fields?: Draft[];
   pages?: (Draft[] | PageDef)[];
+  /**
+   * Named pages, each a name then its questions: `parts: [["Your order", products(…)], ["Your details", fullName()]]`.
+   * The template comes on one page unless `comes` is "multi"; its other version uses the same names (../pages.ts).
+   */
+  parts?: [name: string, ...questions: Draft[]][];
+  comes?: "one" | "multi";
   /** A first screen with a title, a line and a Start button. */
   cover?: FormSchema["cover"];
   /** "Save and finish later". */
@@ -154,7 +160,8 @@ type Def = {
 export function tpl(id: string, industry: Industry, name: string, tags: UseCase[], blurb: string, d: Def): FormTemplate {
   const taken = new Set<string>();
   const done: FormField[] = [];
-  const raw = d.pages ?? [d.fields ?? []];
+  const split = d.comes === "multi" ? d.parts?.map(([title, ...fields]) => ({ title, fields })) : d.parts && [d.parts.flatMap(([, ...fields]) => fields)];
+  const raw: (Draft[] | PageDef)[] = split ?? d.pages ?? [d.fields ?? []];
   const pages: FormPage[] = raw.map((p) => {
     const list = Array.isArray(p) ? p : p.fields;
     const fields = list.map((x) => {
@@ -196,6 +203,13 @@ export function tpl(id: string, industry: Industry, name: string, tags: UseCase[
       return `{${f.key}}`;
     }),
   );
+  // One page: where each named part starts, for the multi-page version.
+  let at = 0;
+  const breaks = d.parts?.map(([title, ...list], i): PageBreak => {
+    const first = done.slice(at, (at += list.length)).find((x) => x.kind !== "statement" && x.kind !== "hidden");
+    if (!first) throw new Error(`${id}: "${title}" asks nothing`);
+    return i ? [title, first.key] : [title];
+  });
   const end: FormEnd = Array.isArray(d.end) ? { title: d.end[0], text: d.end[1] } : d.end;
   return {
     id,
@@ -216,6 +230,7 @@ export function tpl(id: string, industry: Industry, name: string, tags: UseCase[
     ...(d.seasons?.length ? { seasons: d.seasons } : {}),
     ...(d.added ? { added: d.added } : {}),
     ...(d.kind ? { kind: d.kind } : {}),
+    ...(breaks && d.comes !== "multi" ? { breaks } : {}),
     schema: {
       v: 1,
       title: name,
@@ -249,5 +264,20 @@ export const quick = (
   end: FormEnd | [string, string],
   more: Partial<Def> = {},
 ): FormTemplate => tpl(id, industry, name, tags, blurb, { cats, teams, added: "2026-11-08", simple: true, fields, submit, end, ...more });
+
+/** A template with its pages named beside their questions (wave 5): `fresh("faith.x", "faith", "X", ["order"], "…", "order", "volunteers", [["Your order", products(…)]], "Order", ["Thanks", "…"])`. */
+export const fresh = (
+  id: string,
+  industry: Industry,
+  name: string,
+  tags: UseCase[],
+  blurb: string,
+  cats: string,
+  teams: string,
+  parts: NonNullable<Def["parts"]>,
+  submit: string,
+  end: FormEnd | [string, string],
+  more: Partial<Def> = {},
+): FormTemplate => tpl(id, industry, name, tags, blurb, { cats, teams, added: "2026-12-22", parts, submit, end, ...more });
 
 export const THANKS = (when = "within one business day"): [string, string] => ["Thanks, we got it", `We'll get back to you ${when}.`];

@@ -4,14 +4,15 @@
 Multi-page switch) and 3 (the kinds and the 36 styles) are built. The Studio's Edit and
 Preview draw every question with the live form's own code (`ClaritiaForm.still`), so a
 table or an order looks and adds up there as it will live. Step 4 (the templates) is
-next. Builds on `docs/form-templates.md` (840 templates, 18 styles). Replaces
+built: 1,000 templates, and the rules in Part 4 are tests. Builds on
+`docs/form-templates.md`. Replaces
 `docs/template-pictures-plan.md` and the picture parts of `docs/forms-media-plan.md`.
 
 ## Where we are
 
-Measured on the catalog on `main`:
+Measured on the catalog before this plan:
 
-| | Today |
+| | Before |
 | --- | --- |
 | Templates | 840: 481 on one page, 359 multi-page |
 | Open with name, then email | 385 (46%) |
@@ -106,6 +107,28 @@ claude-design-styles (53 styles, no license file, so nothing is taken from it).
 - **160 new ones** fill the thin spots: the 4 categories with no multi-page form, the industries with 10 or fewer, and
   everyday jobs we don't cover (game nights, clubs, school trips, creators, shared houses).
 - **Contact details move to the end** where the job allows it, so a form opens on something easy to answer.
+
+**Built.** All 203 near-copies are gone: 161 templates became another kind of form, 38 calculators got their own
+wording, sliders and shorter contact details, and the few they had copied stayed as they were. 122 more ask for contact
+details last, so 8% of templates open with a name, then an email. The 160 new ones went to orders, agreements, time
+grids, tables, checklists, ratings, sliders and sentences, and to architecture, farming, government, coaching,
+security, accounting, legal and everyday life. The browse order now spreads each kind evenly, so any 12 cards show at
+least 6.
+
+| Kind | Before step 4 | Now |
+| --- | --- | --- |
+| Classic | 447 | 312 |
+| Calculator | 158 | 156 |
+| Big tap answers | 57 | 79 |
+| Quiz | 46 | 52 |
+| Ratings | 21 | 50 |
+| Read and sign | 20 | 46 |
+| Table | 19 | 49 |
+| Fill in the sentence | 18 | 50 |
+| Time grid | 15 | 49 |
+| Checklist | 15 | 54 |
+| Order form | 13 | 48 |
+| Sliders and ranking | 11 | 55 |
 
 **Rules the tests hold** (`tests/formGallery.test.ts`):
 - At most 15% of templates open with name, then email (46% today).

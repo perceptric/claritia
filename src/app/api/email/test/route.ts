@@ -11,7 +11,7 @@ import { fail } from "@/lib/http";
 
 type Db = NonNullable<ReturnType<typeof serviceClient>>;
 
-// Settings › Sending › Send test: one email to the member who asked, through the whole pipeline (guard, tracked
+// Settings › Sender › Send test: one email to the member who asked, through the whole pipeline (guard, tracked
 // link, footer, one-click unsubscribe). POST { workspaceId }. The email builder's Test sends the email being built:
 // POST { workspaceId, subject, doc }, compiled with its brand kit's draft styles.
 //
