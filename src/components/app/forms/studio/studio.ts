@@ -701,7 +701,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .ptabs .pt:hover { color: var(--ink); }
 .ptabs .pt[aria-selected="true"] { background: var(--paper-deep); color: var(--ink); font-weight: 500; }
 .ptabs .pt .spark { display: inline-flex; }
-.slbl { font-size: 12.5px; color: var(--muted); }
+.slbl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--body); }
+.slbl svg { flex: none; color: var(--muted); }
 .stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .shead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .lnk { border: 0; background: transparent; padding: 0; color: var(--ink); font: 500 12.5px var(--sans); }
@@ -726,8 +727,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .frow i { display: inline-flex; flex: none; color: var(--muted); }
 .frow .fl { flex: none; font-weight: 500; }
 .frow .fv { flex: 1; min-width: 0; text-align: end; color: var(--muted); overflow-wrap: anywhere; }
-.frow .fc { display: inline-flex; flex: none; color: var(--faint); transform: rotate(-90deg); transition: transform .15s var(--ease); }
-.frow[aria-expanded="true"] .fc { transform: none; }
+.frow .fchev { display: inline-flex; flex: none; color: var(--faint); transform: rotate(-90deg); transition: transform .15s var(--ease); }
+.frow[aria-expanded="true"] .fchev { transform: none; }
 .fbody { display: flex; flex-direction: column; }
 .fbody > .sec:last-child, .fbody > .sec.qs:last-child { border-bottom: 0; }
 .fbody > .row2, .fbody > .rulew, .fbody > div:not(.sec) { margin: 0 14px 10px; }
@@ -802,7 +803,7 @@ button.lrule:hover { background: var(--paper-deep); }
 .lpath { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--body); font-size: 13px; line-height: 1.45; }
 .lpath svg { flex: none; margin-top: 3px; color: var(--muted); }
 .lpath span { min-width: 0; overflow-wrap: anywhere; }
-@media (prefers-reduced-motion: reduce) { .frow .fc, .gap, .gapline::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .frow .fchev, .gap, .gapline::before { transition: none; } }
 
 @container studio (max-width: 900px) {
   /* One column that scrolls: the pages, the bar, the form in a box of its own height with Tia's bar under it, then the
@@ -2766,13 +2767,15 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
    */
   function fold(p, id, icon, label, value, build) {
     const open = S.folds.has(id);
-    const head = h("button", { type: "button", class: "frow", "aria-expanded": String(open), "data-fold": id, onclick: () => { if (open) S.folds.delete(id); else S.folds.add(id); panel(); } }, h("i", { html: SVG(icon, 14) }), h("span", { class: "fl", text: label }), h("span", { class: "fv", text: value || "" }), h("span", { class: "fc", html: SVG(P.chev, 12) }));
+    const head = h("button", { type: "button", class: "frow", "aria-expanded": String(open), "data-fold": id, onclick: () => { if (open) S.folds.delete(id); else S.folds.add(id); panel(); } }, h("i", { html: SVG(icon, 14) }), h("span", { class: "fl", text: label }), h("span", { class: "fv", text: value || "" }), h("span", { class: "fchev", html: SVG(P.chev, 12) }));
     const box = h("div", { class: `fx${open ? " open" : ""}` }, head);
     if (open) { const b = h("div", { class: "fbody" }); build(b); box.append(b); }
     p.append(box);
   }
   /** A setting with its name over it, full width (the question's words, its type). */
-  const stackRow = (label, ctl) => h("div", { class: "stack" }, h("span", { class: "slbl", text: label }), ctl);
+  /** The icon beside each stacked heading. */
+  const STACK_ICON = { Question: P.qtext, Text: P.qtext, Type: P.grid };
+  const stackRow = (label, ctl) => h("div", { class: "stack" }, h("span", { class: "slbl", html: SVG(STACK_ICON[label] || P.al, 14) }, label), ctl);
   const textBox = (label, value, set) => { const i = h("input", { class: "in", "aria-label": label }); i.value = value || ""; i.addEventListener("change", () => { snap(); set(i.value.trim()); commit(); }); i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }); return i; };
   /** A list kept in one setting ("Value::Words|Other"): a ranking's options, a grid's rows and columns. */
   function listSec(p, bl, attr, title) {
