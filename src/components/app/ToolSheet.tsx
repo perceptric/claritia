@@ -34,7 +34,7 @@ const Lines = ({ items }: { items: string[] }) => (
 export function ToolAbout({ detail }: { detail: ToolDetail }) {
   return (
     <>
-      <Part title="What it is">
+      <Part title="About">
         <p className="text-[13px] leading-[1.55] text-body wrap-break-word">{detail.about}</p>
       </Part>
       <Part title="Use cases">
@@ -94,7 +94,7 @@ export function ToolSheet({
           {buttons ? <div className="flex min-w-0 flex-wrap items-center gap-2">{buttons}</div> : null}
           {form}
         </div>
-        <Part title="What it is">
+        <Part title="About">
           <p className="text-[13px] leading-[1.55] text-body wrap-break-word">{detail.about}</p>
         </Part>
         <Part title="Permissions">

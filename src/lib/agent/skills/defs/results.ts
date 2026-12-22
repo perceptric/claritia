@@ -5,7 +5,7 @@ import type { Def } from "./shared.ts";
 export const RESULTS: Def[] = [
   {
     slug: "how-did-it-do",
-    title: "How did it do",
+    title: "Check results",
     group: "results",
     speed: "quick",
     result: "Report",
@@ -65,7 +65,7 @@ Three lines (the number, the sources, the next step), then a small table when th
       "social_results",
     ],
     description:
-      'One short read of the last 7 days against the 7 before: sign-ups, emails sent and opened, the best form and email, new companies on the site, and campaigns that need someone. Use it when someone says "weekly report", "this week", "digest", "how are we doing" or "Monday update". Do not use it for one campaign (use How did it do).',
+      'One short read of the last 7 days against the 7 before: sign-ups, emails sent and opened, the best form and email, new companies on the site, and campaigns that need someone. Use it when someone says "weekly report", "this week", "digest", "how are we doing" or "Monday update". Do not use it for one campaign (use Check results).',
     starter: "How did this week go?",
     body: `Five numbers with their change, and what needs someone.
 
@@ -73,7 +73,7 @@ Three lines (the number, the sources, the next step), then a small table when th
 - The start of the week, or any time someone asks how things are going overall.
 
 ## When not to use
-- One campaign or email: use How did it do.
+- One campaign or email: use Check results.
 
 ## What you have
 - workspace_numbers, form_overview, visitor_feed, list_campaigns, social_results.
@@ -125,7 +125,7 @@ The worst step with numbers, and the change.`,
   },
   {
     slug: "which-source-brings-sign-ups",
-    title: "Which source brings sign-ups",
+    title: "Best sign-up sources",
     group: "results",
     speed: "quick",
     result: "Answer",
@@ -137,7 +137,7 @@ The worst step with numbers, and the change.`,
       "workspace_numbers",
     ],
     description:
-      'Ranks where sign-ups come from (each campaign tag, social network, search, AI answers, direct) over 30 or 90 days, and says where to put more effort. Use it when someone says "where do leads come from", "best channel", "attribution" or "is LinkedIn working". Do not use it for one campaign\'s results (use How did it do).',
+      'Ranks where sign-ups come from (each campaign tag, social network, search, AI answers, direct) over 30 or 90 days, and says where to put more effort. Use it when someone says "where do leads come from", "best channel", "attribution" or "is LinkedIn working". Do not use it for one campaign\'s results (use Check results).',
     starter: "Where do my sign-ups come from?",
     body: `Sources ranked by sign-ups, with one place to put more effort.
 
@@ -145,7 +145,7 @@ The worst step with numbers, and the change.`,
 - Deciding where to spend time next.
 
 ## When not to use
-- One campaign: use How did it do.
+- One campaign: use Check results.
 
 ## What you have
 - form_results by utm_source and utm_campaign, get_campaign, visitor_feed, workspace_numbers.

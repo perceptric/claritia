@@ -220,7 +220,7 @@ const FIELDS: [string, IconT][] = [
   ["name", TypeIcon],
   ["text", AlignLeft],
   ["description", AlignLeft],
-  ["what it is", Info],
+  ["about", Info],
   ["use cases", Star],
   ["as", Eye],
 ];
