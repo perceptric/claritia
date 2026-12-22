@@ -41,12 +41,16 @@ function typical(min = 1, max = 0, money = false): number {
 }
 /** Kinds whose card shows a price, so the numbers people type are filled in too. */
 const PRICED = new Set(["order", "calculator"]);
+/** What a card's totals add up: the questions in the sum, and each total's own words by its label. */
+type Sums = { of: Set<string>; says: Map<string, string> };
+const inSums = (t: FormTemplate): Set<string> =>
+  new Set(t.schema.pages.flatMap((p) => p.fields).flatMap((f) => [...(f.formula ?? "").matchAll(/\{(\w+)\}/g)].map((m) => m[1]!)));
 const amountOf = (f: FormField, n: number) => `${f.format === "money" ? "$" : ""}${n.toLocaleString("en-US")}${f.unit ? `${f.unit === "%" ? "" : " "}${f.unit}` : ""}`;
 /** Which box of a time grid's row is picked, so the picks spread out. */
 const PICKED = [1, 2, 0, 1, 2, 0, 2];
 
 /** The answer part of a question, as its form draws it. */
-function answer(f: FormField, kind: string): string {
+function answer(f: FormField, kind: string, sums: Sums): string {
   // The first one picked.
   const choices = (xs: string[], mark = "") =>
     `<span class="fc-choices">${xs.slice(0, CARD_CHOICES).map((o, i) => `<span class="fc-choice${i ? "" : " on"}"><i class="${[mark, i ? "" : "on"].filter(Boolean).join(" ")}"></i><span>${esc(o)}</span></span>`).join("")}</span>`;
@@ -116,30 +120,30 @@ function answer(f: FormField, kind: string): string {
       return `<span class="fc-sign"></span>`;
     case "number":
     case "money":
-      if (PRICED.has(kind) && f.required) return box(`${f.kind === "money" ? "$" : ""}${typical(f.min, f.max, f.kind === "money").toLocaleString("en-US")}`, " fc-full");
+      if (PRICED.has(kind) && (f.required || sums.of.has(f.key))) return box(`${f.kind === "money" ? "$" : ""}${typical(f.min, f.max, f.kind === "money").toLocaleString("en-US")}`, " fc-full");
       return box(f.placeholder);
     default:
       return box(f.placeholder);
   }
 }
 
-function question(f: FormField, cls: string, kind: string, n: number): string {
+function question(f: FormField, cls: string, kind: string, n: number, sums: Sums): string {
   const at = `fc-q${f.half ? " fc-half" : ""}${cls}`;
   const star = f.required ? "<i>*</i>" : "";
   if (f.title) return `<span class="fc-h fc-h2 fc-q${cls}">${esc(f.label)}</span>`;
   if (f.kind === "terms") return `<span class="${at} fc-doc"><span class="fc-h">${esc(f.label)}</span>${(f.lines ?? []).slice(0, 4).map((x, i) => `<span class="fc-term"><b>${i + 1}.</b><span>${esc(x)}</span></span>`).join("")}</span>`;
-  if (f.kind === "slider") return `<span class="${at}"><span class="fc-slide"><span class="fc-label">${esc(f.label)}${star}</span><b>${esc(amountOf(f, middle(f)))}</b></span>${answer(f, kind)}</span>`;
-  if (n) return `<span class="${at} fc-ask"><span class="fc-label" data-cl-n="${n}">${esc(f.label)}</span>${answer(f, kind)}</span>`;
+  if (f.kind === "slider") return `<span class="${at}"><span class="fc-slide"><span class="fc-label">${esc(f.label)}${star}</span><b>${esc(amountOf(f, middle(f)))}</b></span>${answer(f, kind, sums)}</span>`;
+  if (n) return `<span class="${at} fc-ask"><span class="fc-label" data-cl-n="${n}">${esc(f.label)}</span>${answer(f, kind, sums)}</span>`;
   if (f.kind === "statement") return `<span class="${at} fc-text">${esc([f.label, f.help].filter(Boolean).join(" "))}</span>`;
   if (f.kind === "agree") return `<span class="${at} fc-check"><i class="fc-sq"></i><span>${esc(f.label)}</span></span>`;
-  if (f.kind === "calc" || f.kind === "payment") return `<span class="${at} fc-calc"><span>${esc(f.label)}</span><b>${f.kind === "calc" && f.format !== "money" ? "0" : `${MONEY[f.currency ?? "USD"] ?? ""}${f.amount ?? 0}`}</b></span>`;
+  if (f.kind === "calc" || f.kind === "payment") return `<span class="${at} fc-calc"><span>${esc(f.label)}</span><b>${esc(sums.says.get(f.label) ?? (f.kind === "calc" && f.format !== "money" ? "0" : `${MONEY[f.currency ?? "USD"] ?? ""}${f.amount ?? 0}`))}</b></span>`;
   if (f.kind === "name" && f.map === "name") return `<span class="fc-q fc-half${cls}"><span class="fc-label">First name${star}</span>${box()}</span><span class="fc-q fc-half${cls}"><span class="fc-label">Last name</span>${box()}</span>`;
   const side = kind === "ratings" && ((f.kind === "rating" && (f.max ?? 5) <= 5) || (f.kind === "scale" && (f.max ?? 5) <= 5) || f.kind === "smileys" || f.kind === "thumbs");
-  return `<span class="${at}${side ? " fc-beside" : ""}"><span class="fc-label">${esc(f.label)}${star}</span>${answer(f, kind)}</span>`;
+  return `<span class="${at}${side ? " fc-beside" : ""}"><span class="fc-label">${esc(f.label)}${star}</span>${answer(f, kind, sums)}</span>`;
 }
 
 /** The answers a card draws, as its form would hold them: the first choice, one each of two products, a likely number. */
-function drawnAnswers(form: Form): Record<string, unknown> {
+function drawnAnswers(form: Form, sum: Set<string>): Record<string, unknown> {
   const a: Record<string, unknown> = {};
   for (const f of form.steps.flatMap((s) => s.fields)) {
     if (f.type === "choice" || f.type === "dropdown") a[f.id] = f.options?.[0]?.value ?? "";
@@ -147,18 +151,18 @@ function drawnAnswers(form: Form): Record<string, unknown> {
     else if (f.type === "products") a[f.id] = Object.fromEntries((f.options ?? []).slice(0, 2).map((o) => [o.value, 1]));
     else if (f.type === "number" && f.slider) a[f.id] = middle({ min: f.valid?.min, max: f.valid?.max, step: f.valid?.step } as FormField);
     else if (f.type === "number" && f.ui === "amounts") a[f.id] = (f.amounts?.[1] ?? f.amounts?.[0] ?? 0);
-    else if (f.type === "number" && f.required) a[f.id] = typical(f.valid?.min, f.valid?.max, f.unit === "money");
+    else if (f.type === "number" && (f.required || sum.has(f.key.replace(/^q\./, "")))) a[f.id] = typical(f.valid?.min, f.valid?.max, f.unit === "money");
   }
   return a;
 }
 
 /** What a form shows as its price, worked out from the answers its card draws ("$0" when they can't give one). */
-function prices(t: FormTemplate): { label: string; text: string }[] {
+function prices(t: FormTemplate, sum: Set<string>): { label: string; text: string; n: number }[] {
   const shows = t.schema.pages.flatMap((p) => p.fields).filter((f) => (f.kind === "calc" && f.visible !== false) || f.kind === "payment");
   if (!shows.length) return [];
   const checked = checkForm(templateForm(t));
   const form = "form" in checked ? checked.form : null;
-  const answers = form ? drawnAnswers(form) : {};
+  const answers = form ? drawnAnswers(form, sum) : {};
   const all = form ? form.steps.flatMap((s) => s.fields) : [];
   const vals = form ? withCalcs(form, answers) : {};
   const at = (key: string) => all.find((f) => f.key === `q.${key}`);
@@ -200,7 +204,13 @@ export function cardHtml(t: FormTemplate, style: string = templateTheme(t)): str
   const first = multi.schema.pages[0]!;
   const kind = kindOf(t);
   // A price sits over the questions, as on the form.
-  const top = PRICED.has(kind) ? prices(t).slice(0, 2) : [];
+  // Amounts nobody has to give are filled in only when the price is nothing without them (a travel claim).
+  let of = new Set<string>();
+  let priced = PRICED.has(kind) || kind === "sliders" ? prices(t, of) : [];
+  if (priced.length && !priced.some((x) => x.n > 0)) priced = prices(t, (of = inSums(t)));
+  const top = PRICED.has(kind) ? priced.slice(0, 2) : [];
+  // On a form of sliders the total sits among them, worked out from where they're drawn.
+  const sums: Sums = { of, says: new Map(top.length ? [] : priced.filter((x) => x.n > 0).map((x) => [x.label, x.text])) };
   const said = new Set((t.schema.say ?? []).flatMap((x) => [...x.matchAll(/\{([a-z][a-z0-9_]*)\}/g)].map((m) => m[1]!)));
   const here = (f: FormField) => drawn(f) && !said.has(f.key) && !(top.length && (f.kind === "calc" || f.kind === "payment"));
   const all = withPages(t, "one").schema.pages[0]!.fields.filter(here);
@@ -212,7 +222,7 @@ export function cardHtml(t: FormTemplate, style: string = templateTheme(t)): str
   // A heading whose questions didn't fit says nothing on its own.
   while (shown.at(-1)?.title) shown.pop();
   let ask = 0;
-  const qs = shown.map((f, i) => question(f, i < upTo ? "" : " fc-o", kind, kind === "quiz" && f.points?.length ? ++ask : 0));
+  const qs = shown.map((f, i) => question(f, i < upTo ? "" : " fc-o", kind, kind === "quiz" && f.points?.length ? ++ask : 0, sums));
   return (
     `<span class="fc" data-s="${themeById(style).id}" aria-hidden="true"><span class="fc-in">` +
     `<span class="fc-bar fc-m" style="--n:${n}"><i></i></span>` +

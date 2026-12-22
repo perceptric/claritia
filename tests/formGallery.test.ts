@@ -220,6 +220,12 @@ test("an order's total adds up from the first item, before the delivery is picke
       }
 });
 
+test("a card of sliders shows its total from where the sliders sit", () => {
+  assert.match(cardHtml(templateById("nonprofit.donation-pledge")!), /Your pledge in all<\/span><b>\$4,845\.00</);
+  // An optional extra isn't added on, and a claim made only of optional amounts still shows one.
+  assert.match(cardHtml(templateById("government.travel-reimbursement")!), /Total costs<\/span><b>\$[1-9]/);
+});
+
 test("any 12 cards in a row show at least 6 kinds of form", () => {
   const kinds = filterTemplates({}).map(kindOf);
   for (let i = 0; i + 12 <= kinds.length; i++) assert.ok(new Set(kinds.slice(i, i + 12)).size >= 6, `cards ${i + 1} to ${i + 12}`);
