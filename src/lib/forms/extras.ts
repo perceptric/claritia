@@ -27,7 +27,8 @@ export type XCtx = {
   redraw(): void;
 };
 
-const CSS = `${QUESTION_CSS}
+/** What these questions wear before a style dresses them. */
+export const EXTRAS_CSS = `${QUESTION_CSS}
 .xmap{position:relative;height:260px;overflow:hidden;border-radius:8px;touch-action:none;background:#e9eef2;cursor:grab}.xmap img{position:absolute;width:256px;height:256px;user-select:none;-webkit-user-drag:none;pointer-events:none}.xmap .xpin{position:absolute;width:18px;height:18px;margin:-18px 0 0 -9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d93025;box-shadow:0 0 0 2px #fff}.xmap .xz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}.xmap .xz button{width:30px;height:30px;border-radius:6px;border:0;background:#fff;color:#222;font-size:18px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3)}.xmap .xc{position:absolute;left:6px;bottom:4px;font-size:10px;color:#333;background:rgba(255,255,255,.7);padding:0 4px;border-radius:3px}
 .xcrop{position:relative;width:min(280px,100%);aspect-ratio:1;overflow:hidden;border-radius:8px;touch-action:none;cursor:grab;background:#0001}.xcrop img{position:absolute;left:50%;top:50%;transform-origin:center;user-select:none;pointer-events:none;max-width:none}
 .xcv{width:100%;height:220px;border:1px dashed currentColor;border-radius:8px;touch-action:none;background:#fff}.xvid{width:100%;max-height:260px;border-radius:8px;background:#000}
@@ -786,4 +787,5 @@ function address(c: XCtx): HTMLElement {
 
 /** A studio page's parts: its dropdowns and one question at a time, with their look (src/lib/studio/pageParts.ts). */
 const page = { pickers, split: splitOne, keys: oneKeys, css: PICK_CSS + ONE_CSS };
-(window as unknown as { __clrX?: { draw: (c: XCtx) => HTMLElement; css: string; track: typeof track; info: typeof trackInfo; page: typeof page } }).__clrX = { draw, css: CSS, track, info: trackInfo, page };
+// The Studio takes this file with its own code, and the app reads that on the server too, where there's no window.
+if (typeof window !== "undefined") (window as unknown as { __clrX?: { draw: (c: XCtx) => HTMLElement; css: string; track: typeof track; info: typeof trackInfo; page: typeof page } }).__clrX = { draw, css: EXTRAS_CSS, track, info: trackInfo, page };

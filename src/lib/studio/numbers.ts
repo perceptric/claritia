@@ -3,7 +3,7 @@
 // numbers as the live form and the charge. Plain functions, no DOM: the Studio's preview and the tests both use them.
 
 import { calcText } from "../forms/formula.ts";
-import { numOf, withCalcs, type Field, type Form } from "../forms/schema.ts";
+import { numOf, productsTotal, withCalcs, type Field, type Form } from "../forms/schema.ts";
 import type { Vals } from "./runtime.ts";
 import { pageForm } from "./page.ts";
 
@@ -38,7 +38,8 @@ export function pageNumbers(html: string, v: Vals): Record<string, PageNumber> {
       const n = numOf(vals[f.id]);
       out[name] = { value: n, text: calcText(f.calc, n) };
     } else if (f.type === "payment" && f.pay) {
-      const n = f.pay.field ? numOf(vals[f.pay.field]) : (f.pay.amount ?? null);
+      const from = f.pay.field ? byId.get(f.pay.field) : undefined;
+      const n = from?.type === "products" ? productsTotal(from, answers[from.id]) : f.pay.field ? numOf(vals[f.pay.field]) : (f.pay.amount ?? null);
       out[name] = { value: n, text: n === null ? "—" : money(n, f.pay.currency) };
     } else if (f.type === "result" && f.result) {
       const src = f.result.field ? byId.get(f.result.field) : undefined;

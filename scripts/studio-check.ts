@@ -162,6 +162,19 @@ try {
   if (shots) await p.screenshot({ path: `${shots}/0c-peek-multi.png` });
   await $("#peekBack").click();
   await $("#tplPages button").filter({ hasText: "One page" }).click();
+  // An order open for a look works as it will live: an item picked shows in the total beside the questions
+  await $("#tplQ").fill("gala tickets");
+  await p.waitForTimeout(250);
+  await $("#tplGrid .tpl[data-tpl='nonprofit.gala-tickets']").click();
+  await $("#peekBar").waitFor();
+  const paid = form.locator(".price [data-cl-num]");
+  const before = await paid.first().textContent();
+  await form.getByLabel("One more One seat").click();
+  await form.getByLabel("One more Pair of seats").click();
+  check(before === "$0.00" && (await paid.first().textContent()) === "$725.00" && (await form.locator(".xt, .xq").count()) > 0, `an order adds up as its items are picked (${before}, ${await paid.first().textContent()})`);
+  await $("#peekBack").click();
+  await $("#tplQ").fill("");
+  await p.waitForTimeout(250);
   // A click opens the template itself, before anything is made
   const peekName = (await $("#tplGrid .tpl .t-nm").first().textContent())!;
   await $("#tplGrid .tpl").first().click();
@@ -231,7 +244,7 @@ try {
   check(opts1.brand.includes("[Industry: Hospitality and events, US. Write the form in English"), "Tia gets the industry's recipe in the brand block");
   check(opts1.brand.includes("<brand_css>") && !first.at(-1)!.content.includes("<brand_css>"), "the brand's CSS goes once in the cached brand block, not in each message");
   check(await form.locator("#title").isVisible(), "the form draws in the preview");
-  check((await form.locator("#photo .cl-drop").count()) === 1 && (await form.locator("#photo .label").textContent())!.includes("A photo of your day"), "a Claritia block shows in the preview with its label, as a drop zone");
+  check((await form.locator("#photo input[type=file]").count()) === 1 && (await form.locator("#photo .label").textContent())!.includes("A photo of your day"), "a Claritia block shows in the preview with its label, as the live form draws it");
   const logo = await p.evaluate(() => (document.querySelector("#studio")!.shadowRoot!.getElementById("host")!.shadowRoot!.querySelector("img[data-cl-logo]") as HTMLImageElement | null)?.src ?? "");
   check(logo.startsWith("data:image/png"), "the form shows the brand's real logo");
   check((await p.evaluate(() => (window as unknown as { studioState: { name: string } }).studioState.name)) === "Daily check-in", "the chat takes the form's name");
@@ -964,9 +977,9 @@ try {
   await addType("website");
   await addType("matrix");
   await addType("slider");
-  const npsNums = await form.locator(".cl-rate .cl-num").allTextContents();
-  check(npsNums[0] === "0" && npsNums.at(-1) === "10" && (await form.locator(".cl-ends").textContent())!.includes("Not likely"), "Net Promoter Score runs 0 to 10 with words at each end");
-  check((await form.locator("input[type='url']").count()) === 1 && (await form.locator(".cl-grid tr").count()) === 4 && (await form.locator("input[type='range']").count()) === 1, "Website, Matrix and Slider add in one click");
+  const npsNums = await form.locator("[data-cl-field='rating'] .rn label").allTextContents();
+  check(npsNums[0] === "0" && npsNums.at(-1) === "10" && (await form.locator("[data-cl-field='rating']").textContent())!.includes("Not likely"), "Net Promoter Score runs 0 to 10 with words at each end");
+  check((await form.locator("input[type='url']").count()) === 1 && (await form.locator("[data-cl-field='grid'] .gd tr").count()) === 4 && (await form.locator("input[type='range']").count()) === 1, "Website, Matrix and Slider add in one click");
   // A dependent dropdown comes with the list it follows; a quiz's score adds up its questions
   await addType("dependent");
   check((await form.locator("select[name='category']").count()) === 1 && (await form.locator("[data-cl-field='list'][data-cl-by='category']").count()) === 1, "a dependent dropdown adds the list it follows");

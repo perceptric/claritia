@@ -2,9 +2,11 @@
 // @ts-nocheck
 import { checkForm, DEFAULT_CONSENT, emptyForm } from "../../../../lib/forms/schema";
 import { userMessage } from "../../../../lib/errors";
+import { LIVE_CSS } from "../../../../lib/forms/element";
+import { EXTRAS_CSS } from "../../../../lib/forms/extras";
 import { formToPage } from "../../../../lib/studio/fromForm";
 import { checkStudioPage } from "../../../../lib/studio/check";
-import { cleanPage } from "../../../../lib/studio/page";
+import { cleanPage, pageForm } from "../../../../lib/studio/page";
 import { guardSheet } from "../../../../lib/studio/guard";
 import { guardCss } from "../../../../lib/studio/guardCss";
 import { allowedFonts, brandFonts, readableCssText, readBlock, writeBlock } from "../../../../lib/studio/readable";
@@ -1039,9 +1041,9 @@ export type StudioControl = {
 };
 
 /** What every page wears in the Studio before its brand: Claritia's own parts, as the form script draws them. */
-export const PAGE_BASE = `${ACCESS_CSS}${PICK_CSS}${ONE_CSS}.cl-edit [data-cl-step],.cl-edit [data-cl-thanks]{animation:none!important}.cl-edit select{cursor:pointer}.cl-rdr{display:flex;flex-direction:column;min-height:560px;background:#fff;color:#171717;font:14px system-ui,sans-serif}.cl-rdr-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#fafafa}.cl-rdr-url{flex:1;min-width:0;overflow-wrap:anywhere;color:#525252;font-size:13px}.cl-rdr-bar a{color:#086444;font-weight:500;text-decoration:none}.cl-rdr-win{position:relative;overflow:hidden;flex:1;min-height:360px}.cl-rdr-win iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}.cl-rdr-shot{display:block;width:100%;height:auto}.cl-rdr-msg{margin:auto;padding:48px 24px;text-align:center;color:#525252}.cl-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:96px;border-style:dashed!important;text-align:center;opacity:.85}.cl-divider{font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a7a7a;border-top:1px dashed rgba(127,127,127,.55);padding:10px 0 0;margin:20px 0 10px}.cl-edit [data-cl-if]{outline:1px dashed rgba(109,40,217,.55);outline-offset:3px}.cl-edit [data-cl-if]::before{content:attr(data-cl-if);display:block;width:max-content;max-width:100%;font:500 11px/1.7 system-ui,sans-serif;color:#6d28d9;background:rgba(109,40,217,.08);border-radius:4px;padding:0 6px;margin-bottom:6px;white-space:normal}.cl-block{display:flex;flex-direction:column;gap:8px}.cl-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cl-addr{display:flex;flex-direction:column;gap:8px}.cl-rate{display:flex;flex-wrap:wrap;gap:6px;font-size:26px;line-height:1;opacity:.6}.cl-ends{display:flex;justify-content:space-between;gap:12px;font-size:12px;opacity:.6}.cl-num{font-size:14px;border:1px solid currentColor;border-radius:8px;padding:8px 12px}.cl-sign{min-height:110px}.cl-calc{display:block;font-variant-numeric:tabular-nums}.cl-pay{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.cl-pay b,.cl-res b{font-size:1.4em;font-variant-numeric:tabular-nums}.cl-res{display:flex;flex-direction:column;gap:4px}.cl-grid{width:100%;border-collapse:collapse}.cl-grid th,.cl-grid td{padding:6px;text-align:center}.cl-grid th:first-child,.cl-grid td:first-child{text-align:start}.cl-rank{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}.cl-hid{font:500 11px/1.8 system-ui,sans-serif;opacity:.6;border:1px dashed currentColor;border-radius:6px;padding:0 8px;width:max-content}
+export const PAGE_BASE = `${LIVE_CSS}${ACCESS_CSS}${PICK_CSS}${ONE_CSS}.cl-edit [data-cl-step],.cl-edit [data-cl-thanks]{animation:none!important}.cl-edit select{cursor:pointer}.cl-rdr{display:flex;flex-direction:column;min-height:560px;background:#fff;color:#171717;font:14px system-ui,sans-serif}.cl-rdr-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#fafafa}.cl-rdr-url{flex:1;min-width:0;overflow-wrap:anywhere;color:#525252;font-size:13px}.cl-rdr-bar a{color:#086444;font-weight:500;text-decoration:none}.cl-rdr-win{position:relative;overflow:hidden;flex:1;min-height:360px}.cl-rdr-win iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}.cl-rdr-shot{display:block;width:100%;height:auto}.cl-rdr-msg{margin:auto;padding:48px 24px;text-align:center;color:#525252}.cl-divider{font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a7a7a;border-top:1px dashed rgba(127,127,127,.55);padding:10px 0 0;margin:20px 0 10px}.cl-edit [data-cl-if]{outline:1px dashed rgba(109,40,217,.55);outline-offset:3px}.cl-edit [data-cl-if]::before{content:attr(data-cl-if);display:block;width:max-content;max-width:100%;font:500 11px/1.7 system-ui,sans-serif;color:#6d28d9;background:rgba(109,40,217,.08);border-radius:4px;padding:0 6px;margin-bottom:6px;white-space:normal}.cl-res b{font-size:1.4em;font-variant-numeric:tabular-nums}.cl-res{display:flex;flex-direction:column;gap:4px}.cl-hid{font:500 11px/1.8 system-ui,sans-serif;opacity:.6;border:1px dashed currentColor;border-radius:6px;padding:0 8px;width:max-content}
 .cl-consent{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;opacity:.85}.cl-consent input{margin:2px 0 0}
-.cl-pick{display:flex;justify-content:space-between;align-items:center;gap:8px;opacity:.75}.cl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cl-row>input{flex:1 1 120px;min-width:0}.cl-btn2{display:inline-flex;width:max-content;font:500 12px/1 system-ui,sans-serif;border:1px solid currentColor;border-radius:999px;padding:7px 12px;opacity:.7}.cl-qty{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}.cl-step{display:inline-flex;gap:12px;align-items:center;border:1px solid rgba(127,127,127,.5);border-radius:999px;padding:4px 12px}.cl-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cl-chip{display:inline-flex;align-items:center;padding:6px 12px;height:auto;width:auto;border-radius:999px;border:1px solid rgba(127,127,127,.5);font-size:13px}.cl-map{height:160px;position:relative;background:repeating-linear-gradient(45deg,rgba(127,127,127,.08) 0 12px,rgba(127,127,127,.14) 12px 24px)}.cl-pin{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-16px 0 0 -8px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d93025}.cl-crop{width:160px;aspect-ratio:1;height:auto}.cl-media{border:1px dashed rgba(127,127,127,.6);border-radius:10px;padding:22px;text-align:center;font:500 12px system-ui,sans-serif;opacity:.7;overflow-wrap:anywhere}.cl-edit [data-cl-review]:empty::before{content:"Answer review: the answers show here before sending";display:block;font:500 12px system-ui,sans-serif;opacity:.6;border:1px dashed rgba(127,127,127,.6);border-radius:8px;padding:14px}.cl-edit .cl-section{outline:1px dashed rgba(127,127,127,.45);outline-offset:6px;border-radius:4px}
+.cl-pick{display:flex;justify-content:space-between;align-items:center;gap:8px;opacity:.75}.cl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cl-row>input{flex:1 1 120px;min-width:0}.cl-btn2{display:inline-flex;width:max-content;font:500 12px/1 system-ui,sans-serif;border:1px solid currentColor;border-radius:999px;padding:7px 12px;opacity:.7}.cl-map{height:160px;position:relative;background:repeating-linear-gradient(45deg,rgba(127,127,127,.08) 0 12px,rgba(127,127,127,.14) 12px 24px)}.cl-pin{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-16px 0 0 -8px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d93025}.cl-crop{width:160px;aspect-ratio:1;height:auto}.cl-media{border:1px dashed rgba(127,127,127,.6);border-radius:10px;padding:22px;text-align:center;font:500 12px system-ui,sans-serif;opacity:.7;overflow-wrap:anywhere}.cl-edit [data-cl-review]:empty::before{content:"Answer review: the answers show here before sending";display:block;font:500 12px system-ui,sans-serif;opacity:.6;border:1px dashed rgba(127,127,127,.6);border-radius:8px;padding:14px}.cl-edit .cl-section{outline:1px dashed rgba(127,127,127,.45);outline-offset:6px;border-radius:4px}
 :host{all:initial;display:flex;flex-direction:column;flex:1 0 auto}*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}.cl-root{flex:1 0 auto;min-height:560px;display:flex;flex-direction:column}.cl-root>*{flex:1 0 auto}
 .cl-edit [data-k]{cursor:default}.cl-edit [contenteditable]{outline:none;cursor:text}`;
 
@@ -1171,7 +1173,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const root = host.attachShadow({ mode: "open" });
   const BASE = PAGE_BASE;
   /** The page's styles as every form wears them: Claritia's base, the brand's, the form's own, and the guard last. */
-  const pageCss = (brand, form) => `${BASE}\n/* brand */\n${cssFor(guardCss(brand || ""))}\n/* form */\n${cssFor(guardCss(form || ""))}\n/* guard */\n${guardSheet(brand || "", form || "")}`;
+  const pageCss = (brand, form) => `${BASE}\n/* brand */\n${cssFor(guardCss(brand || ""))}\n/* form */\n${cssFor(guardCss(form || ""))}\n/* questions */\n${EXTRAS_CSS}\n/* guard */\n${guardSheet(brand || "", form || "")}`;
   let stepAt = 0, done = false, coverOn = true;
   // One question at a time in Preview: each screen's page in Edit (oneMap), and the page Preview was opened on.
   let oneMap = [], previewFrom = null;
@@ -1195,7 +1197,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const logos = PK ? (PK.logo ? [PK.logo] : []) : logoList(brandOf(cur));
     wrap.querySelectorAll("img[data-cl-logo]").forEach((img) => { if (logos.length) tryLogo(img, logos, () => { img.hidden = true; }); else img.hidden = true; });
     // Claritia blocks, as the live form draws them (the form script fills them with its own inputs).
-    wrap.querySelectorAll("[data-cl-field]").forEach((hd) => hd.replaceChildren(blockPreview(hd)));
+    wrap.querySelectorAll("[data-cl-field]").forEach((hd) => fillBlock(hd, wrap));
     // The consent line every form shows where the law asks for it, as the live form draws it.
     const sendBtn = [...wrap.querySelectorAll("[type=submit]")].find((b) => !b.closest("[data-cl-thanks]"));
     if (sendBtn) consentSpot(sendBtn, wrap).before(h("label", { class: "check cl-consent" }, h("input", { type: "checkbox", tabindex: "-1" }), h("span", { text: DEFAULT_CONSENT })));
@@ -1219,56 +1221,53 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   const live = (k) => root.querySelector(`[data-k="${k}"]`);
   const BLOCK_NAMES = { file: "File upload", phone: "Phone", address: "Address", date: "Date", time: "Time", daterange: "Date range", rating: "Rating", signature: "Signature", country: "Country", calc: "Calculation", payment: "Payment", result: "Result", grid: "Grid", ranking: "Ranking", hidden: "Hidden value", list: "Searchable list", group: "Repeating group", sum: "Points to spread", range: "Range slider", table: "Table input", slots: "Availability grid", products: "Product picker", amount: "Amount picker", duration: "Duration", rich: "Rich text", draw: "Drawing", location: "Current location", map: "Map pin", record: "Audio or video answer", crop: "Image with crop", video: "Video" };
-  const listOf = (raw) => String(raw || "").split("|").map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf("::"); return i > 0 ? x.slice(i + 2) : x; });
+  // The live form draws its own questions here (ClaritiaForm.still), so Edit and Preview show what visitors get: Edit
+  // only picks them, Preview answers them. A few are drawn below: what's worked out or shown, and what needs the
+  // visitor's device.
+  const DRAWN_HERE = new Set(["hidden", "calc", "payment", "result", "video", "location", "map", "record", "crop"]);
+  const asField = new Map();
+  function fieldOf(hd) {
+    const html = hd.outerHTML.replace(/ data-k="\d+"/g, "");
+    if (!asField.has(html)) {
+      if (asField.size > 400) asField.clear();
+      let f = null;
+      try {
+        const raw = pageForm({ html, css: "", brand: "", after: { kind: "thanks" } }).form;
+        const r = checkForm(raw);
+        f = ("form" in r ? r.form : raw).steps[0].fields[0] || null;
+      } catch { f = null; }
+      asField.set(html, f);
+    }
+    return asField.get(html);
+  }
+  function fillBlock(hd, wrap) {
+    const f = DRAWN_HERE.has(hd.getAttribute("data-cl-field")) || hd.hasAttribute("data-cl-by") ? null : fieldOf(hd);
+    const form = f ? document.createElement("claritia-form") : null;
+    if (!form?.still) return hd.replaceChildren(blockPreview(hd));
+    const name = hd.getAttribute("data-cl-name") || "";
+    form.still(f, hd, (v) => { (wrap.given ||= {})[name] = v; hd.dispatchEvent(new Event("change", { bubbles: true })); });
+    if (S.mode === "edit") for (const x of hd.children) x.inert = true;
+  }
   function blockPreview(hd) {
     const type = hd.getAttribute("data-cl-field");
     const label = hd.getAttribute("data-cl-label") || hd.getAttribute("data-cl-name") || BLOCK_NAMES[type] || "";
-    const inp = (a) => h("input", { class: "field", tabindex: "-1", ...a });
-    const box = h("div", { class: "cl-block" }, h("label", { class: "label", text: `${label}${hd.hasAttribute("data-cl-required") ? " *" : ""}` }));
-    if (type === "file") box.append(h("div", { class: "field cl-drop", html: `${SVG(P.imgUp, 18)}<span>Drop a file or click to upload</span>` }));
-    else if (type === "phone") box.append(inp({ type: "tel", placeholder: "+1 555 123 4567" }));
-    else if (type === "date") box.append(inp({ type: "date" }));
-    else if (type === "time") box.append(inp({ type: "time" }));
-    else if (type === "daterange") box.append(h("div", { class: "cl-two" }, inp({ type: "date" }), inp({ type: "date" })));
-    else if (type === "address") box.append(h("div", { class: "cl-addr" }, inp({ placeholder: "Street address" }), h("div", { class: "cl-two" }, inp({ placeholder: "City" }), inp({ placeholder: "Postcode" })), inp({ placeholder: "Country" })));
-    else if (type === "country") box.append(inp({ placeholder: "Country" }));
-    else if (type === "rating" && /^(faces|thumbs)$/.test(hd.getAttribute("data-cl-style") || "")) {
-      const th = hd.getAttribute("data-cl-style") === "thumbs";
-      box.append(h("div", { class: "cl-rate" }, ...(th ? [180, 0] : [0, 1, 2, 3, 4]).map((x) => h("span", { html: SVG(th ? P.thumb : P.face, 30), style: th && x ? "" : th ? "transform:rotate(180deg);display:inline-flex" : "display:inline-flex" }))));
-    }
-    else if (type === "rating") {
-      const n = Math.min(10, Math.max(3, Number(hd.getAttribute("data-cl-scale")) || 5)); const nums = hd.getAttribute("data-cl-style") === "numbers";
-      const low = nums && hd.hasAttribute("data-cl-zero") ? 0 : 1;
-      box.append(h("div", { class: "cl-rate" }, ...Array.from({ length: n - low + 1 }, (_, i) => h("span", { class: nums ? "cl-num" : "", text: nums ? String(i + low) : "\u2605" }))));
-      const lo = hd.getAttribute("data-cl-low"), hi = hd.getAttribute("data-cl-high");
-      if (lo || hi) box.append(h("div", { class: "cl-ends" }, h("span", { text: lo || "" }), h("span", { text: hi || "" })));
-    }
-    else if (type === "signature") box.append(h("div", { class: "field cl-sign" }));
-    else if (type === "calc") { if (hd.hasAttribute("data-cl-hide")) return S.mode === "edit" ? h("span", { class: "cl-hid", text: `${label} (worked out, not shown)` }) : h("span"); box.append(h("output", { class: "field cl-calc", "data-cl-num": hd.getAttribute("data-cl-name") || "", text: "—" })); }
-    else if (type === "payment") return h("div", { class: "text cl-pay" }, h("span", { text: hd.getAttribute("data-cl-label") || "Total" }), h("b", { "data-cl-num": hd.getAttribute("data-cl-name") || "", text: "—" }));
-    else if (type === "result") return h("div", { class: "card cl-res" }, h("span", { class: "label", text: hd.getAttribute("data-cl-label") || "Your result" }), h("b", { "data-cl-num": hd.getAttribute("data-cl-name") || "", text: "—" }));
-    else if (type === "grid") { const cols = listOf(hd.getAttribute("data-cl-cols")); box.append(h("table", { class: "cl-grid" }, h("tr", {}, h("th", {}), ...cols.map((c) => h("th", { class: "label", text: c }))), ...listOf(hd.getAttribute("data-cl-rows")).map((r) => h("tr", {}, h("td", { class: "text", text: r }), ...cols.map(() => h("td", {}, h("input", { type: "radio", tabindex: "-1" }))))))); }
-    else if (type === "ranking") box.append(h("ol", { class: "cl-rank" }, ...listOf(hd.getAttribute("data-cl-options")).map((o) => h("li", { class: "field", text: o }))));
-    else if (type === "list") {
-      const opts = listOf(hd.getAttribute("data-cl-options"));
-      const by = hd.getAttribute("data-cl-by");
-      box.append(h("div", { class: "field cl-pick" }, h("span", { text: by ? `Options follow ${by}` : hd.hasAttribute("data-cl-multi") ? "Choose any" : opts.length > 8 ? `Search ${opts.length} options` : "Choose one" }), h("span", { text: "\u25be" })));
-    }
-    else if (type === "group") { const fs = String(hd.getAttribute("data-cl-fields") || "").split("|").filter(Boolean).map((x) => x.split("::")[0]); box.append(h("div", { class: "cl-row" }, ...fs.map((x) => inp({ placeholder: x }))), h("span", { class: "cl-btn2", text: `+ ${hd.getAttribute("data-cl-add") || "Add another"}` })); }
-    else if (type === "sum") { const t = hd.getAttribute("data-cl-total") || "100"; box.append(h("div", { class: "cl-qty" }, ...listOf(hd.getAttribute("data-cl-options")).flatMap((o) => [h("span", { class: "text", text: o }), inp({ placeholder: "0", style: "width:72px" })])), h("span", { class: "cl-ends", text: `${t} points left` })); }
-    else if (type === "range") box.append(h("div", { class: "cl-two" }, inp({ value: hd.getAttribute("data-cl-min") || "0" }), inp({ value: hd.getAttribute("data-cl-max") || "100" })));
-    else if (type === "table" || type === "slots") { const cols = listOf(hd.getAttribute("data-cl-cols")); box.append(h("table", { class: "cl-grid" }, h("tr", {}, h("th", {}), ...cols.map((c) => h("th", { class: "label", text: c }))), ...listOf(hd.getAttribute("data-cl-rows")).map((r) => h("tr", {}, h("td", { class: "text", text: r }), ...cols.map(() => h("td", {}, type === "slots" ? h("input", { type: "checkbox", tabindex: "-1" }) : inp({}))))))); }
-    else if (type === "products") { const pr = String(hd.getAttribute("data-cl-prices") || "").split("|"); const cur = hd.getAttribute("data-cl-currency") || "USD"; const fmt = (n) => { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur }).format(Number(n) || 0); } catch { return String(n); } }; box.append(h("div", { class: "cl-qty" }, ...listOf(hd.getAttribute("data-cl-options")).flatMap((o, i) => [h("span", { class: "text", text: `${o}  ${fmt(pr[i])}` }), h("span", { class: "cl-step" }, h("span", { text: "\u2212" }), h("b", { text: "0" }), h("span", { text: "+" }))]))); }
-    else if (type === "amount") box.append(h("div", { class: "cl-chips" }, ...String(hd.getAttribute("data-cl-amounts") || "").split("|").filter(Boolean).map((a) => h("span", { class: "field cl-chip", text: a })), inp({ placeholder: "Other amount" })));
-    else if (type === "duration") box.append(h("div", { class: "cl-two" }, inp({ placeholder: "Hours" }), inp({ placeholder: "Minutes" })));
-    else if (type === "rich") box.append(h("div", { class: "cl-chips" }, ...["B", "I", "\u2022", "1.", "Link"].map((x) => h("span", { class: "cl-chip", text: x }))), h("textarea", { class: "field", rows: "4", tabindex: "-1" }));
-    else if (type === "draw") box.append(h("div", { class: "field cl-sign", style: "min-height:180px" }));
+    const num = hd.getAttribute("data-cl-name") || "";
+    if (type === "hidden") return S.mode === "edit" ? h("span", { class: "cl-hid", text: `Hidden value: ${hd.getAttribute("data-cl-param") || num}` }) : h("span");
+    if (type === "calc" && hd.hasAttribute("data-cl-hide")) return S.mode === "edit" ? h("span", { class: "cl-hid", text: `${label} (worked out, not shown)` }) : h("span");
+    if (type === "video") { const src = hd.getAttribute("data-cl-src") || ""; return h("div", { class: "cl-media", text: src ? `Video: ${src}` : "Video: add a YouTube, Vimeo or Loom link in Settings" }); }
+    if (type === "result") return h("div", { class: "card cl-res" }, h("span", { class: "label", text: hd.getAttribute("data-cl-label") || "Your result" }), h("b", { "data-cl-num": num, text: "—" }));
+    // The parts the live form draws, with the number the Studio works out (nums, below).
+    if (type === "payment") return h("div", { class: "fl w6" }, h("div", { class: "py text" }, h("span", { text: hd.getAttribute("data-cl-label") || "Total" }), h("b", { "data-cl-num": num, text: "—" })));
+    const star = hd.hasAttribute("data-cl-required") ? h("span", { class: "rq", "aria-hidden": "true", text: "*" }) : "";
+    const box = h("div", { class: "fl w6" }, h("label", { class: "lb label" }, label, star));
+    const inp = (a) => h("input", { class: "in field", tabindex: "-1", ...a });
+    if (type === "calc") box.append(h("output", { class: "in field", "data-cl-num": num, text: "—" }));
+    else if (type === "list") box.append(h("div", { class: "field cl-pick" }, h("span", { text: `Options follow ${hd.getAttribute("data-cl-by") || ""}` }), h("span", { text: "\u25be" })));
     else if (type === "location") box.append(h("div", { class: "cl-row" }, inp({ placeholder: "City, address or coordinates" }), h("span", { class: "cl-btn2", text: "Use my location" })));
     else if (type === "map") box.append(h("div", { class: "field cl-map" }, h("span", { class: "cl-pin" })), h("span", { class: "cl-btn2", text: "Use my location" }));
     else if (type === "record") box.append(h("span", { class: "cl-btn2", text: "Start recording" }));
     else if (type === "crop") box.append(inp({ type: "file" }), h("div", { class: "field cl-crop" }));
-    else if (type === "video") { const src = hd.getAttribute("data-cl-src") || ""; return h("div", { class: "cl-media", text: src ? `Video: ${src}` : "Video: add a YouTube, Vimeo or Loom link in Settings" }); }
-    else if (type === "hidden") return S.mode === "edit" ? h("span", { class: "cl-hid", text: `Hidden value: ${hd.getAttribute("data-cl-param") || hd.getAttribute("data-cl-name") || ""}` }) : h("span");
+    else box.append(inp({}));
     return box;
   }
 
@@ -1290,7 +1289,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const nums = () => {
       if (!w.querySelector("[data-cl-num]")) return {};
       let n = {};
-      try { n = pageNumbers(body().html, values(w)); } catch { n = {}; }
+      try { n = pageNumbers(PK ? PK.html : body().html, { ...values(w), ...w.given }); } catch { n = {}; }
       w.querySelectorAll("[data-cl-num]").forEach((x) => { const k = x.getAttribute("data-cl-num"); if (n[k]) x.textContent = n[k].text; });
       return Object.fromEntries(Object.entries(n).map(([k, x]) => [k, x.value === null ? "" : String(x.value)]));
     };

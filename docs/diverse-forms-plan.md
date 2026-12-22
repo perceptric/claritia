@@ -1,8 +1,11 @@
 # Diverse forms: no pictures, every template in one page and multi-page
 
 **22 December 2026.** Status: approved. Steps 1 (pictures out), 2 (the One page |
-Multi-page switch) and 3 (the kinds and the 36 styles) are built. Step 4 (the templates) is next. Builds on `docs/form-templates.md` (840 templates, 18
-styles). Replaces `docs/template-pictures-plan.md` and the picture parts of `docs/forms-media-plan.md`.
+Multi-page switch) and 3 (the kinds and the 36 styles) are built. The Studio's Edit and
+Preview draw every question with the live form's own code (`ClaritiaForm.still`), so a
+table or an order looks and adds up there as it will live. Step 4 (the templates) is
+next. Builds on `docs/form-templates.md` (840 templates, 18 styles). Replaces
+`docs/template-pictures-plan.md` and the picture parts of `docs/forms-media-plan.md`.
 
 ## Where we are
 

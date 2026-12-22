@@ -600,6 +600,9 @@ function affects(form: Form, id: string): boolean {
 // Node (the tests) has no HTMLElement; the helpers above still load there.
 const Base = (typeof HTMLElement === "undefined" ? class {} : HTMLElement) as typeof HTMLElement;
 
+/** What every form wears under its own styles; the Studio's canvas wears it too, so its questions match the live ones. */
+export const LIVE_CSS = `:host{${BLOCK_VARS}}\n@layer base{${STYLES}}\n`;
+
 export class ClaritiaForm extends Base {
   static observedAttributes = ["form-id"];
   private root: ShadowRoot;
@@ -869,8 +872,25 @@ export class ClaritiaForm extends Base {
     });
   }
 
+  /** One question drawn by itself (still): what draws it, and who hears its answer. */
+  private alone: (() => void) | null = null;
+  private heard: ((answer: unknown) => void) | null = null;
+  /**
+   * One question of a studio page, drawn in its place the way this form draws it live, so the Studio's Edit and
+   * Preview show what visitors get. It works and keeps its own answer; nothing is sent.
+   */
+  still(f: Field, holder: HTMLElement, heard: (answer: unknown) => void) {
+    this.isPreview = true;
+    const form = { title: "", steps: [{ id: "s", fields: [f] }], rules: [], layout: {}, page: { ids: {} } } as unknown as Form;
+    this.data = { id: "preview", version: 0, status: "live", body: form, logo_url: null, strict: true };
+    this.alone = () => this.drawBlock(holder, f, form);
+    this.heard = heard;
+    this.render();
+  }
+
   /** Draws the form; a form that can't be drawn says so in place of a blank box. */
   private render() {
+    if (this.alone) return this.alone();
     try {
       this.draw();
     } catch (e) {
@@ -1206,7 +1226,7 @@ export class ClaritiaForm extends Base {
     if (!d) return;
     const form = d.body;
     const width = form.layout.maxWidth ? `${form.layout.maxWidth}px` : form.layout.width === "wide" ? "720px" : "480px";
-    const style = el("style", { text: `:host{${BLOCK_VARS}--clr-width:${width}}\n@layer base{${STYLES}}` });
+    const style = el("style", { text: `${LIVE_CSS}:host{--clr-width:${width}}` });
     if (d.status === "paused") return this.put(style, el("div", { class: "f" }, el("p", { class: "i", text: d.closed || "This form is closed." })));
     if (form.page) return this.drawPage(form, style);
     if (this.done) {
@@ -1513,6 +1533,7 @@ export class ClaritiaForm extends Base {
     const common = { id, "aria-invalid": err ? "true" : undefined, "aria-describedby": err ? `${id}-e` : f.help ? `${id}-h` : undefined, "aria-required": req ? "true" : undefined };
     const set = (v: unknown, picked = false) => {
       this.answers[f.id] = v;
+      this.heard?.(v);
       // A list that follows this field drops a pick its new list doesn't have.
       for (const g of allFields(form))
         if (g.optionsBy?.field === f.id && this.answers[g.id] !== undefined) {
