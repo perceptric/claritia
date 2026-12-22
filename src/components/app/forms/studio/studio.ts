@@ -4122,7 +4122,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const b = brandOf(cur);
     if (!b?.profile) return;
     if (menuEl && menuFor === anchor) return closeMenu();
-    openMenu(anchor, INDUSTRIES.map((i) => h("button", { class: "mi small", role: "menuitemradio", "aria-checked": String(i.key === b.profile.industry), text: i.name, onclick: () => { closeMenu(); b.profile = { ...b.profile, industry: i.key }; api.keepProfile(b.id, b.profile); brandUi(); renderLog(); runCheck(); } })), 260);
+    openMenu(anchor, INDUSTRIES.map((i) => h("button", { class: "mi small", role: "menuitemradio", "aria-checked": String(i.key === b.profile.industry), text: i.name, onclick: () => { closeMenu(); b.profile = { ...b.profile, industry: i.key, sector: undefined }; api.keepProfile(b.id, b.profile); brandUi(); renderLog(); runCheck(); } })), 260);
   }
   function useBrand(id) {
     const b = brands.find((x) => x.id === id); if (!b || !cur) return;

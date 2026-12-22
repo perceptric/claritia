@@ -93,7 +93,8 @@ Numbers are US Google searches a month from DataForSEO, checked 22 December 2026
 
 ## In the app
 
-**New email** keeps the prompt first:
+New one-time emails start in Workflows, so **Send once** there shows the same three templates, See all and Start blank.
+On the canvas, **New email** keeps the prompt first:
 
 ```
 New email
@@ -112,8 +113,9 @@ Start blank                     Cancel   Write it
 - **See all** opens the gallery: search, a Use case menu and an Industry menu. Each menu takes several picks and shows
   counts, as in Forms.
 - A card opens a preview with Desktop, Phone and Dark, in the person's own brand.
-- **Use template** makes a draft and Tia rewrites the words. If that fails, the sample words stay and it can be tried
-  again. Nothing sends by itself.
+- **Use template** has Tia rewrite the words, then makes a draft. What she isn't told stays a blank like `[date]`, which
+  stops the email from sending. If she can't write it, the person can try again or use the sample words. Nothing sends
+  by itself.
 - An email step inside a workflow gets the same gallery.
 - Tia can suggest a template in chat when one fits.
 

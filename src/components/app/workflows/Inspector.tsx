@@ -6,6 +6,9 @@
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { docFromBody, newBlock, newSection } from "@/lib/design/email/doc";
 import { EmailBuilder } from "../email/EmailBuilder";
+import { useTemplateBrand } from "../emails/templates/brand";
+import { TemplateGallery } from "../emails/templates/lazy";
+import type { MadeEmail } from "../emails/templates/TemplateGallery";
 import { useEffect, useState } from "react";
 import { BASE_FIELDS, isPast, needsValue, opsFor } from "@/lib/router/conditions";
 import { OPS, type Cond } from "@/lib/router/types";
@@ -498,6 +501,12 @@ function ChatStep(p: { step: Extract<Step, { kind: "chat" }>; names: Names; sess
   );
 }
 
+/** The email template gallery, for the step's email (docs/email-templates-plan.md). */
+function StepTemplates({ sb, session, ws, onMade, onClose }: { sb: SupabaseClient; session: Session; ws: string; onMade: (e: MadeEmail) => void; onClose: () => void }) {
+  const brand = useTemplateBrand(sb, ws, "");
+  return <TemplateGallery session={session} ws={ws} brand={brand} onMade={onMade} onClose={onClose} />;
+}
+
 export function StepPanel(p: {
   step: Step;
   names: Names;
@@ -521,6 +530,7 @@ export function StepPanel(p: {
   const s = p.step;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [templates, setTemplates] = useState(false);
   const probs = stepProblems(s);
   const people = [{ value: "owner", label: "Their owner" }, ...p.names.members.map((m) => ({ value: m.id, label: m.name || m.email }))];
 
@@ -622,6 +632,23 @@ export function StepPanel(p: {
               <Button variant="ghost" onClick={() => void draft()} busy={busy}>
                 <AiMark size={13} /> Rewrite with Tia
               </Button>
+              {p.sb ? (
+                <Button variant="ghost" onClick={() => setTemplates(true)} disabled={busy}>
+                  Templates
+                </Button>
+              ) : null}
+              {templates && p.sb ? (
+                <StepTemplates
+                  sb={p.sb}
+                  session={p.session}
+                  ws={p.ws}
+                  onMade={(e) => {
+                    p.onPatch({ email: { ...s.email, subject: e.subject, preheader: e.preheader, doc: e.doc } } as Partial<Step>);
+                    setTemplates(false);
+                  }}
+                  onClose={() => setTemplates(false)}
+                />
+              ) : null}
             </div>
           ) : null}
           {s.notes?.length ? (

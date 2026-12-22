@@ -2,6 +2,7 @@
 // build; Make live refuses while any is left. `cleanBody` makes stored or sent JSON safe to use.
 
 import { mergeGaps } from "./merge.ts";
+import { linksWork, placeholdersIn } from "../emails/sendCheck.ts";
 import { isContentSid, TEXT_MAX } from "../texts/words.ts";
 import { emailText } from "../design/email/compile.ts";
 import { readEmailDoc, type EmailDoc } from "../design/email/doc.ts";
@@ -61,6 +62,7 @@ export function docProblems(doc: EmailDoc): string[] {
   if (!blocks.some((b) => b.type !== "footer" && b.type !== "divider" && b.type !== "spacer")) out.push("Write the email");
   for (const b of blocks) {
     if ((b.type === "button" || b.type === "product" || b.type === "event") && !https(b.url)) out.push("The button needs an https:// link");
+    if (b.type === "text" && !linksWork(b.html)) out.push("A link in the text has no working address");
     if ((b.type === "image" || b.type === "video") && !(b.type === "image" ? b.src : b.thumb)) out.push("Add the image or remove its block");
   }
   // The Footer block is added for you when there's none (withFooter in stepEmails.ts).
@@ -80,6 +82,9 @@ export function stepProblems(s: Step): string[] {
       }
       const gaps = [e.subject, e.preheader, ...(e.doc ? [e.doc.settings.preheader, emailText(e.doc)] : [...e.paragraphs, e.cta_label])].flatMap(mergeGaps).filter((g) => !/\{\{\s*(unsubscribe_url|company_address)\s*\}\}/.test(g));
       if (gaps.length) out.push(`Give ${gaps[0]} a fallback, like {{first_name|there}}`);
+      // A blank a template or Tia left, like "[date]": the same stop a one-time send has.
+      const left = placeholdersIn([e.subject, e.preheader, ...(e.doc ? [emailText(e.doc)] : [...e.paragraphs, e.cta_label])].join("\n"));
+      if (left.length) out.push(`Fill in ${left.slice(0, 3).join(", ")}${left.length > 3 ? ` and ${left.length - 3} more` : ""}`);
       // No Approve: Publish shows every email once, and that's the look before anything goes.
       break;
     }

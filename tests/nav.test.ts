@@ -69,7 +69,10 @@ test("old addresses open their new home", () => {
   assert.deepEqual(resolveRoute("emails", ""), { route: "emails", id: "automations" });
   assert.deepEqual(resolveRoute("emails", "audiences"), { route: "emails", id: "audiences" });
   assert.deepEqual(resolveRoute("emails", "library"), { route: "emails", id: "automations" });
-  assert.deepEqual(resolveRoute("emails", "templates"), { route: "emails", id: "automations" }, "Templates is gone: Tia writes each new email");
+  assert.deepEqual(resolveRoute("emails", "templates"), { route: "emails", id: "automations/templates" }, "the email template gallery opens over Workflows");
+  assert.deepEqual(resolveRoute("emails", "templates/open-house"), { route: "emails", id: "automations/templates/open-house" });
+  assert.deepEqual(resolveRoute("emails", "automations/templates/open-house"), { route: "emails", id: "automations/templates/open-house" });
+  assert.deepEqual(resolveRoute("emails", "templates/<b>"), { route: "emails", id: "automations/templates" });
   assert.deepEqual(resolveRoute("emails", "journeys"), { route: "emails", id: "automations" });
   assert.deepEqual(resolveRoute("emails", "nope"), { route: "emails", id: "automations" });
   assert.deepEqual(resolveRoute("emails", "campaigns/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "campaigns/11111111-1111-4111-8111-111111111111" });

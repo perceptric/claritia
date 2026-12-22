@@ -21,6 +21,10 @@ export function linkWorks(raw: string): boolean {
   return /\{\{/.test(host) || /^([a-z0-9-]+\.)+[a-z]{2,63}$/i.test(host);
 }
 
+const hrefs = (html: string) => [...html.matchAll(/<a\b[^>]*\bhref\s*=\s*("([^"]*)"|'([^']*)')/gi)].map((m) => (m[2] ?? m[3] ?? "").replace(/&amp;/g, "&"));
+/** Whether every link in some HTML can go somewhere. */
+export const linksWork = (html: string): boolean => hrefs(html).every(linkWorks);
+
 /** The placeholders left in some text: "[date]", "[Your name]". Merge tags and links in brackets don't count. */
 export function placeholdersIn(text: string): string[] {
   const out = new Set<string>();
@@ -32,7 +36,6 @@ export function placeholdersIn(text: string): string[] {
 }
 
 const blocksOf = (doc: EmailDoc): Block[] => doc.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));
-const hrefs = (html: string) => [...html.matchAll(/<a\b[^>]*\bhref\s*=\s*("([^"]*)"|'([^']*)')/gi)].map((m) => (m[2] ?? m[3] ?? "").replace(/&amp;/g, "&"));
 const words = (s: string) => (s.match(/[a-z]{2,}/gi) ?? []).length;
 
 export function sendCheck(doc: EmailDoc, subject: string): SendCheck {
@@ -54,7 +57,7 @@ export function sendCheck(doc: EmailDoc, subject: string): SendCheck {
       if (b.links.some((l) => !linkWorks(l.url))) stops.push("A social link has no working address.");
     } else if (b.type === "video" && b.url.trim() && !linkWorks(b.url)) {
       stops.push("A video links to a broken address.");
-    } else if ((b.type === "text" || b.type === "html") && hrefs(b.html).some((h) => !linkWorks(h))) {
+    } else if ((b.type === "text" || b.type === "html") && !linksWork(b.html)) {
       brokenText = true;
     }
   }

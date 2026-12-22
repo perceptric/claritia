@@ -3,6 +3,8 @@
 // (with its language and country) once; the owner can change it with one click. A new industry is a few lines here.
 // Runs in the browser and on the server.
 
+import { INDUSTRIES as SECTORS, type Industry as Sector } from "../forms/gallery/types.ts";
+
 export type IndustryKey =
   | "saas"
   | "agency"
@@ -50,7 +52,7 @@ export const INDUSTRIES: Industry[] = [
 export const industryOf = (key: string | null | undefined): Industry => INDUSTRIES.find((i) => i.key === key) ?? INDUSTRIES.at(-1)!;
 
 /** What the site told Tia about the brand. */
-export type BrandProfile = { industry: IndustryKey; language: string; country: string; languages: string[] };
+export type BrandProfile = { industry: IndustryKey; /** The closer pick, from the 38 industries both template galleries use; left out on brands read before it, and when the owner picks an industry by hand. */ sector?: Sector; language: string; country: string; languages: string[] };
 
 const LANG = /^[a-z]{2}(-[A-Z]{2})?$/;
 const COUNTRY = /^[A-Z]{2}$/;
@@ -71,7 +73,8 @@ export function readProfile(raw: unknown): BrandProfile | null {
   const language = typeof r.language === "string" && LANG.test(r.language) ? r.language : "en";
   const country = typeof r.country === "string" && COUNTRY.test(r.country.toUpperCase()) ? r.country.toUpperCase() : "";
   const languages = [...new Set([language, ...(Array.isArray(r.languages) ? r.languages.filter((l): l is string => typeof l === "string" && LANG.test(l)) : [])])].slice(0, 6);
-  return { industry, language, country, languages };
+  const sector = SECTORS.find((s) => s.value === r.sector)?.value;
+  return { industry, ...(sector ? { sector } : {}), language, country, languages };
 }
 
 const LANG_NAMES: Record<string, string> = { en: "English", fr: "French", es: "Spanish", de: "German", it: "Italian", pt: "Portuguese", nl: "Dutch", sv: "Swedish", da: "Danish", nb: "Norwegian", fi: "Finnish", pl: "Polish", ar: "Arabic", he: "Hebrew", ja: "Japanese", zh: "Chinese", ko: "Korean", hi: "Hindi", tr: "Turkish", vi: "Vietnamese" };

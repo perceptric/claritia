@@ -171,7 +171,8 @@ export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
 /**
  * Emails' page from its address: "" or "campaigns" is Campaigns, "campaigns/<id>" one email in the studio,
  * "campaigns/group/<id>" a group, "automations/<id>" one workflow open beside its folders, "automations/new" the
- * templates, the rest by name. The old tabs forward: Journeys to Automations. Templates and Library are gone (Tia writes each new email): they open Workflows, as does anything else.
+ * templates, the rest by name. The old tabs forward: Journeys to Automations. "templates" and "templates/<template>" open
+ * the email template gallery over Workflows. Library is gone: it opens Workflows, as does anything else.
  */
 /** A campaign's tabs (docs/campaign-page-plan.md): campaigns/<id>/<tab>. */
 export const CAMPAIGN_TABS = ["overview", "design", "performance", "recipients"] as const;
@@ -206,10 +207,18 @@ function audiencesPage(b: string, c: string): { page: "audiences"; id: string; v
   return { page: "audiences", id: audienceViewId(view), view };
 }
 
+const TEMPLATE_SLUG = /^[a-z0-9-]{3,80}$/;
 export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; tab?: CampaignTab; view?: AudienceView } {
   const [raw = "", b = "", c = ""] = id.split("/");
   if (raw === "audiences") return audiencesPage(b, c);
   if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
+  // The email template gallery (docs/email-templates-plan.md), over Workflows: emails/templates, one template's
+  // preview under it (the website links there), and the same inside automations.
+  const at = raw === "templates" ? b : raw === "automations" && b === "templates" ? c : null;
+  if (at !== null) {
+    const wf = TEMPLATE_SLUG.test(at) ? `templates/${at}` : "templates";
+    return { page: "automations", id: `automations/${wf}`, wf };
+  }
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.
   if (raw === "automations" && b === "folder" && (isUuid(c) || c === "none")) return { page: "automations", id: `automations/folder/${c}`, wf: `folder/${c}` };
   // An automation's emails open as their own group: campaigns/group/wf:<workflow id> (docs/email-unify-plan.md, E3);
