@@ -49,7 +49,7 @@ Someone asks ChatGPT or Claude for a form, and it goes live at once, before they
 | Tool | Does |
 |---|---|
 | `find_form_template` | Searches the 740 templates; rare words count most ("yoga" over "class") |
-| `create_form` | From a template id or the page the app wrote, in one of the 18 styles. Returns the live link, the claim link, the embed code and a key |
+| `create_form` | From a template id or the page the app wrote, in one of the 36 styles. Returns the live link, the claim link, the embed code and a key |
 | `update_form` | Changes it by its key, until it's claimed |
 | `list_forms`, `get_answers` | Listed so apps know they exist; calling one answers 401, which starts the sign-in |
 

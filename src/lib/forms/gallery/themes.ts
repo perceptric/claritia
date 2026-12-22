@@ -1,88 +1,145 @@
-// Form styles (docs/form-templates.md, Styles). Each style sets the form's colors, fonts, corners, field look and
-// layout. A form is only the form: every style sits on plain white (`card`), and a team that wants a color behind its
-// form picks one in the Studio (Design › Background). The app's forms, the editor and the website's template pages all read these,
-// so a style picked on the website is the style the form goes live with. Browser and server.
+// The 36 form styles (docs/form-templates.md, Styles): each one's name, fonts and colors. How it draws a form (its
+// heading, labels, fields, choices and button) is its look, in src/lib/studio/looks.ts; src/lib/studio/styleCss.ts puts
+// the two together. A form is only the form: every style sits on plain white, and a team that wants a color behind its
+// form picks one in the Studio (Design › Background). The app's forms, the cards and the website's template pages all
+// read these, so a style picked anywhere is the style the form goes live with. Browser and server.
+//
+// Ideas for the named aesthetics come from the written guides in github.com/chrislemke/website_designs (MIT license,
+// Copyright (c) 2026 Chris Lemke, kept in docs/licenses/website_designs.txt); the styles are our own.
 
-export type FontKey = "inter" | "dm" | "bricolage" | "fraunces" | "instrument" | "mono" | "nunito" | "outfit" | "space" | "playfair" | "lora";
+const G = (family: string, axes = "") => ({ family, google: `${family.replace(/ /g, "+")}${axes ? `:${axes}` : ""}` });
+const sans = (family: string, axes?: string) => ({ ...G(family, axes), css: `"${family}", ui-sans-serif, system-ui, sans-serif` });
+const serif = (family: string, axes?: string) => ({ ...G(family, axes), css: `"${family}", ui-serif, Georgia, serif` });
+const mono = (family: string, axes?: string) => ({ ...G(family, axes), css: `"${family}", ui-monospace, Menlo, monospace` });
+const round = (family: string, axes?: string) => ({ ...G(family, axes), css: `"${family}", ui-rounded, system-ui, sans-serif` });
 
-export const FONTS: Record<FontKey, { family: string; css: string; google: string }> = {
-  inter: { family: "Inter", css: '"Inter", ui-sans-serif, system-ui, sans-serif', google: "Inter:wght@400;500;600;700" },
-  dm: { family: "DM Sans", css: '"DM Sans", ui-sans-serif, system-ui, sans-serif', google: "DM+Sans:wght@400;500;700" },
-  bricolage: { family: "Bricolage Grotesque", css: '"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif', google: "Bricolage+Grotesque:wght@400;600;800" },
-  fraunces: { family: "Fraunces", css: '"Fraunces", ui-serif, Georgia, serif', google: "Fraunces:wght@400;600" },
-  instrument: { family: "Instrument Serif", css: '"Instrument Serif", ui-serif, Georgia, serif', google: "Instrument+Serif:ital@0;1" },
-  mono: { family: "JetBrains Mono", css: '"JetBrains Mono", ui-monospace, Menlo, monospace', google: "JetBrains+Mono:wght@400;600" },
-  nunito: { family: "Nunito", css: '"Nunito", ui-rounded, system-ui, sans-serif', google: "Nunito:wght@400;600;800" },
-  outfit: { family: "Outfit", css: '"Outfit", ui-sans-serif, system-ui, sans-serif', google: "Outfit:wght@400;500;700" },
-  space: { family: "Space Grotesk", css: '"Space Grotesk", ui-sans-serif, system-ui, sans-serif', google: "Space+Grotesk:wght@400;500;700" },
-  playfair: { family: "Playfair Display", css: '"Playfair Display", ui-serif, Georgia, serif', google: "Playfair+Display:wght@400;600" },
-  lora: { family: "Lora", css: '"Lora", ui-serif, Georgia, serif', google: "Lora:wght@400;600" },
-};
+/** Every font a style uses, all from Google Fonts (open licenses). A form loads only its own one or two. */
+export const FONTS = {
+  inter: sans("Inter", "wght@400;500;600;700"),
+  dm: sans("DM Sans", "wght@400;500;700"),
+  bricolage: sans("Bricolage Grotesque", "wght@400;600;800"),
+  fraunces: serif("Fraunces", "wght@400;600"),
+  instrument: serif("Instrument Serif", "ital@0;1"),
+  mono: mono("JetBrains Mono", "wght@400;600"),
+  nunito: round("Nunito", "wght@400;600;800"),
+  outfit: sans("Outfit", "wght@400;500;700"),
+  space: sans("Space Grotesk", "wght@400;500;700"),
+  playfair: serif("Playfair Display", "wght@400;600"),
+  lora: serif("Lora", "wght@400;600"),
+  sora: sans("Sora", "wght@400;600;700"),
+  source: sans("Source Sans 3", "wght@400;600"),
+  playfairItalic: serif("Playfair Display", "ital,wght@0,500;1,500"),
+  plexMono: mono("IBM Plex Mono", "wght@400;500;600"),
+  anton: sans("Anton"),
+  archivo: sans("Archivo", "wght@400;500;700;800"),
+  archivoBlack: sans("Archivo Black"),
+  cinzel: serif("Cinzel", "wght@500;700"),
+  garamond: serif("EB Garamond", "ital,wght@0,400;0,500;1,500"),
+  quicksand: round("Quicksand", "wght@500;700"),
+  plex: sans("IBM Plex Sans", "wght@400;500;600"),
+  pixelify: mono("Pixelify Sans", "wght@400;600"),
+  vt: mono("VT323"),
+  limelight: serif("Limelight"),
+  josefin: sans("Josefin Sans", "wght@400;600"),
+  jost: sans("Jost", "wght@400;500;800"),
+  abril: serif("Abril Fatface"),
+  work: sans("Work Sans", "wght@400;500;600"),
+  cormorant: serif("Cormorant Garamond", "wght@500;600"),
+  caprasimo: serif("Caprasimo"),
+  baskerville: serif("Libre Baskerville", "wght@400;700"),
+  syne: sans("Syne", "wght@700;800"),
+  bebas: sans("Bebas Neue"),
+  fredoka: round("Fredoka", "wght@400;500;600"),
+  caveat: round("Caveat", "wght@700"),
+  patrick: round("Patrick Hand"),
+  paytone: sans("Paytone One"),
+  rubik: sans("Rubik", "wght@400;500;700"),
+  elsie: serif("Elsie Swash Caps", "wght@400;900"),
+  quattrocento: serif("Quattrocento", "wght@400;700"),
+  bowlby: sans("Bowlby One"),
+  oldStandard: serif("Old Standard TT", "ital,wght@0,400;0,700;1,400"),
+  zilla: serif("Zilla Slab", "wght@400;500;700"),
+} as const satisfies Record<string, { family: string; css: string; google: string }>;
+
+export type FontKey = keyof typeof FONTS;
 
 /** A Google Fonts address for these fonts. */
 export const fontsUrl = (keys: FontKey[]) => `https://fonts.googleapis.com/css2?${[...new Set(keys)].map((k) => `family=${FONTS[k].google}`).join("&")}&display=swap`;
-
-export type ArtKind = "orbs" | "waves" | "grid" | "blocks" | "leaves" | "confetti" | "arches" | "rays" | "stripes";
 
 export type Theme = {
   id: string;
   name: string;
   /** A few words for the style menu. */
   mood: string;
-  /** card: the form on a colored page. cover: a drawing across the top. split: a drawing beside the form. plain: no card. */
-  layout: "card" | "cover" | "split" | "plain";
+  /** Words and fields. */
   font: FontKey;
+  /** The title and section headings. */
   head: FontKey;
   headWeight: number;
   headItalic?: boolean;
-  /** The page color the style had once. Nothing draws it: it tells a sheet saved back then (styleCss.ts freshStyle). */
-  bg: string;
-  pattern: "none" | "dots" | "grid" | "lines";
-  patternColor: string;
-  card: string;
+  /** The title's size in px on a wide form. */
+  h1: number;
+  /** Behind the form: white, in every style. */
+  card: "#ffffff";
   text: string;
   muted: string;
+  /** Placeholders and stars not picked. */
   faint: string;
   border: string;
   /** A field's border on hover. */
   hover: string;
   field: string;
-  /** Picked options and the score box. */
+  /** Picked options and totals. */
   soft: string;
   accent: string;
   accentInk: string;
+  /** More colors its look draws with, as --brand-2, --brand-3 and --brand-4. */
+  more?: string[];
   radius: number;
   btnRadius: number;
-  cardRadius: number;
-  /** Border width of fields and the card. */
+  /** Border width of fields and choices. */
   bw: number;
-  input: "box" | "line" | "fill";
-  shadow: "none" | "soft" | "hard";
-  dark?: boolean;
-  art?: { kind: ArtKind; colors: string[] };
 };
 
-const t = (x: Theme) => x;
+const t = (x: Omit<Theme, "card">): Theme => ({ ...x, card: "#ffffff" });
 
 export const THEMES: Theme[] = [
-  t({ id: "paper", name: "Paper", mood: "Clean and quiet", layout: "card", font: "inter", head: "inter", headWeight: 600, bg: "#f4f4f2", pattern: "dots", patternColor: "#d9d9d4", card: "#ffffff", text: "#0a0a0a", muted: "#5f5f5b", faint: "#a3a3a0", border: "#d4d4d0", hover: "#a8a8a4", field: "#ffffff", soft: "#f2f2f0", accent: "#0a0a0a", accentInk: "#ffffff", radius: 6, btnRadius: 6, cardRadius: 6, bw: 1, input: "box", shadow: "soft" }),
-  t({ id: "midnight", name: "Midnight", mood: "Navy and calm", layout: "card", font: "dm", head: "dm", headWeight: 700, bg: "#070b1a", pattern: "grid", patternColor: "#141c3a", card: "#ffffff", text: "#0f1630", muted: "#535d83", faint: "#98a1c0", border: "#d2d8ea", hover: "#8c9bd0", field: "#ffffff", soft: "#e9effe", accent: "#3b6cf0", accentInk: "#ffffff", radius: 10, btnRadius: 10, cardRadius: 18, bw: 1, input: "box", shadow: "soft" }),
-  t({ id: "coral", name: "Coral", mood: "Warm and bold", layout: "cover", font: "bricolage", head: "bricolage", headWeight: 800, bg: "#ffe5da", pattern: "none", patternColor: "#ffd3c2", card: "#ffffff", text: "#2b1610", muted: "#7a5a4f", faint: "#b8998e", border: "#f0cfc3", hover: "#e2a693", field: "#fff8f5", soft: "#ffefe8", accent: "#ff5a36", accentInk: "#ffffff", radius: 12, btnRadius: 999, cardRadius: 22, bw: 1, input: "box", shadow: "soft", art: { kind: "orbs", colors: ["#ff7a59", "#ffb199", "#ffd166", "#ff5a36"] } }),
-  t({ id: "grove", name: "Grove", mood: "Natural and calm", layout: "split", font: "inter", head: "fraunces", headWeight: 600, bg: "#1f3a2e", pattern: "none", patternColor: "#264a3a", card: "#ffffff", text: "#1c2a21", muted: "#5d6b60", faint: "#9aa69c", border: "#d3dbd2", hover: "#8fa895", field: "#ffffff", soft: "#e9f1eb", accent: "#2f6b4f", accentInk: "#ffffff", radius: 8, btnRadius: 8, cardRadius: 14, bw: 1, input: "box", shadow: "soft", art: { kind: "leaves", colors: ["#2f6b4f", "#7fb38e", "#c9dfb0", "#1f3a2e"] } }),
-  t({ id: "editorial", name: "Editorial", mood: "Big type, few lines", layout: "plain", font: "inter", head: "instrument", headWeight: 400, headItalic: true, bg: "#f3eee4", pattern: "none", patternColor: "#e6dfd1", card: "#ffffff", text: "#141210", muted: "#6b655c", faint: "#a39c90", border: "#c8c3ba", hover: "#141210", field: "transparent", soft: "#f3f0ea", accent: "#141210", accentInk: "#ffffff", radius: 0, btnRadius: 0, cardRadius: 0, bw: 1, input: "line", shadow: "none" }),
-  t({ id: "terminal", name: "Terminal", mood: "Code and green", layout: "card", font: "mono", head: "mono", headWeight: 600, bg: "#030504", pattern: "grid", patternColor: "#0d1f12", card: "#ffffff", text: "#0b1f12", muted: "#3f6a4b", faint: "#8dab97", border: "#bfd6c6", hover: "#0f8a3c", field: "#ffffff", soft: "#e4f7ea", accent: "#0f8a3c", accentInk: "#ffffff", radius: 0, btnRadius: 0, cardRadius: 0, bw: 1, input: "box", shadow: "none" }),
-  t({ id: "bubblegum", name: "Bubblegum", mood: "Playful and round", layout: "cover", font: "nunito", head: "nunito", headWeight: 800, bg: "#ffd7ee", pattern: "dots", patternColor: "#ffc0e2", card: "#ffffff", text: "#3a0b45", muted: "#7d5288", faint: "#b897c0", border: "#ecd0f2", hover: "#c58ed4", field: "#fdf6ff", soft: "#f6e8ff", accent: "#8b3dff", accentInk: "#ffffff", radius: 16, btnRadius: 999, cardRadius: 28, bw: 1, input: "fill", shadow: "soft", art: { kind: "confetti", colors: ["#ff8fd0", "#8b3dff", "#ffd166", "#3ddcff", "#ffe8f6"] } }),
-  t({ id: "tide", name: "Tide", mood: "Fresh and light", layout: "cover", font: "outfit", head: "outfit", headWeight: 700, bg: "#e1f1ff", pattern: "none", patternColor: "#cfe6fb", card: "#ffffff", text: "#0b2540", muted: "#4e6a86", faint: "#93a9bf", border: "#cfdeee", hover: "#86aedb", field: "#ffffff", soft: "#e8f3ff", accent: "#0a72ef", accentInk: "#ffffff", radius: 10, btnRadius: 10, cardRadius: 18, bw: 1, input: "box", shadow: "soft", art: { kind: "waves", colors: ["#bfe0ff", "#7fbfff", "#3a95f5", "#0a72ef"] } }),
-  t({ id: "poster", name: "Poster", mood: "Loud and graphic", layout: "card", font: "space", head: "space", headWeight: 700, bg: "#ffdf3d", pattern: "none", patternColor: "#f5d22a", card: "#ffffff", text: "#000000", muted: "#333333", faint: "#777777", border: "#000000", hover: "#000000", field: "#ffffff", soft: "#fff3a8", accent: "#000000", accentInk: "#ffdf3d", radius: 0, btnRadius: 0, cardRadius: 0, bw: 2, input: "box", shadow: "hard" }),
-  t({ id: "gilded", name: "Gilded", mood: "Classic and gold", layout: "split", font: "inter", head: "playfair", headWeight: 600, bg: "#0c0b09", pattern: "none", patternColor: "#16140f", card: "#ffffff", text: "#1f1a10", muted: "#6a5f45", faint: "#aba183", border: "#ddd4bb", hover: "#b8922a", field: "#ffffff", soft: "#f8f2df", accent: "#b8922a", accentInk: "#14120e", radius: 2, btnRadius: 2, cardRadius: 4, bw: 1, input: "box", shadow: "none", art: { kind: "rays", colors: ["#14120e", "#d4af37", "#8a6f22", "#f6edd8"] } }),
-  t({ id: "lilac", name: "Lilac", mood: "Soft and friendly", layout: "card", font: "dm", head: "dm", headWeight: 700, bg: "#efeaff", pattern: "dots", patternColor: "#ddd3ff", card: "#ffffff", text: "#251c3d", muted: "#6b6188", faint: "#a59cc0", border: "#e2dbf5", hover: "#b9a8f0", field: "#f5f2ff", soft: "#efe9ff", accent: "#7c5cff", accentInk: "#ffffff", radius: 12, btnRadius: 12, cardRadius: 22, bw: 1, input: "fill", shadow: "soft" }),
-  t({ id: "clay", name: "Clay", mood: "Earthy and warm", layout: "split", font: "inter", head: "lora", headWeight: 600, bg: "#e7d4bd", pattern: "none", patternColor: "#dcc6ab", card: "#ffffff", text: "#3b2719", muted: "#7a6352", faint: "#b39f8e", border: "#e2d3c1", hover: "#c79f80", field: "#ffffff", soft: "#f3e8da", accent: "#c0582f", accentInk: "#ffffff", radius: 6, btnRadius: 6, cardRadius: 10, bw: 1, input: "box", shadow: "soft", art: { kind: "arches", colors: ["#e7d4bd", "#c0582f", "#e39b6b", "#7d4a2d"] } }),
-  t({ id: "studio", name: "Studio", mood: "Shapes and primary colors", layout: "split", font: "space", head: "space", headWeight: 700, bg: "#ffffff", pattern: "none", patternColor: "#eeeeee", card: "#ffffff", text: "#111111", muted: "#555555", faint: "#999999", border: "#d6d6d6", hover: "#111111", field: "#ffffff", soft: "#fff0e8", accent: "#ff4d00", accentInk: "#ffffff", radius: 4, btnRadius: 4, cardRadius: 0, bw: 1, input: "box", shadow: "none", art: { kind: "blocks", colors: ["#f2ede4", "#ff4d00", "#1d4ed8", "#ffc400", "#111111"] } }),
-  t({ id: "harbor", name: "Harbor", mood: "Trusted and clear", layout: "cover", font: "inter", head: "inter", headWeight: 700, bg: "#eef3fb", pattern: "none", patternColor: "#dfe8f6", card: "#ffffff", text: "#0f1f3d", muted: "#4f5f7c", faint: "#94a1b8", border: "#d3dceb", hover: "#8ea6cf", field: "#ffffff", soft: "#e9f0fd", accent: "#1e4fd8", accentInk: "#ffffff", radius: 6, btnRadius: 6, cardRadius: 10, bw: 1, input: "box", shadow: "soft", art: { kind: "grid", colors: ["#1e4fd8", "#3f6fe8", "#8fb0ff", "#ffffff"] } }),
-  t({ id: "mint", name: "Mint", mood: "Bright and easy", layout: "card", font: "outfit", head: "outfit", headWeight: 700, bg: "#d9f6ea", pattern: "dots", patternColor: "#bfeeda", card: "#ffffff", text: "#0b3326", muted: "#4b6d61", faint: "#94b3a8", border: "#cfe9de", hover: "#7cc9a8", field: "#f6fffb", soft: "#e4f8ef", accent: "#0c8c5e", accentInk: "#ffffff", radius: 999, btnRadius: 999, cardRadius: 26, bw: 1, input: "box", shadow: "soft" }),
-  t({ id: "retro", name: "Retro", mood: "Chunky and sunny", layout: "cover", font: "inter", head: "bricolage", headWeight: 800, bg: "#f6ead3", pattern: "none", patternColor: "#eddcbd", card: "#ffffff", text: "#2d1b0e", muted: "#6d5442", faint: "#a99280", border: "#2d1b0e", hover: "#2d1b0e", field: "#ffffff", soft: "#fde3cf", accent: "#e4572e", accentInk: "#ffffff", radius: 10, btnRadius: 10, cardRadius: 16, bw: 2, input: "box", shadow: "hard", art: { kind: "stripes", colors: ["#f6ead3", "#e4572e", "#f3a712", "#2a9d8f", "#2d1b0e"] } }),
-  t({ id: "noir", name: "Noir", mood: "Black and elegant", layout: "plain", font: "inter", head: "instrument", headWeight: 400, bg: "#0e0e0e", pattern: "none", patternColor: "#151515", card: "#ffffff", text: "#0e0e0e", muted: "#5f5f5f", faint: "#a0a0a0", border: "#cfcfcf", hover: "#0e0e0e", field: "transparent", soft: "#f1f1f1", accent: "#0e0e0e", accentInk: "#ffffff", radius: 0, btnRadius: 999, cardRadius: 0, bw: 1, input: "line", shadow: "none" }),
-  t({ id: "sunrise", name: "Sunrise", mood: "Golden and upbeat", layout: "cover", font: "nunito", head: "nunito", headWeight: 800, bg: "#fff3d1", pattern: "none", patternColor: "#ffe9ad", card: "#ffffff", text: "#3a2700", muted: "#7b6431", faint: "#b8a477", border: "#f1e2bb", hover: "#e2b85a", field: "#fffcf2", soft: "#fff3cc", accent: "#e88a00", accentInk: "#ffffff", radius: 12, btnRadius: 12, cardRadius: 20, bw: 1, input: "box", shadow: "soft", art: { kind: "rays", colors: ["#fff3d1", "#ffb627", "#ff8a00", "#ffd76a"] } }),
+  t({ id: "paper", name: "Paper", mood: "Clean and quiet", font: "inter", head: "inter", headWeight: 600, h1: 30, text: "#0a0a0a", muted: "#5f5f5b", faint: "#a3a3a0", border: "#d4d4d0", hover: "#8f8f8b", field: "#ffffff", soft: "#f4f4f2", accent: "#0a0a0a", accentInk: "#ffffff", radius: 8, btnRadius: 8, bw: 1 }),
+  t({ id: "swiss", name: "Swiss", mood: "Strict grid, big type", font: "archivo", head: "archivo", headWeight: 800, h1: 58, text: "#111111", muted: "#5a5a5a", faint: "#9a9a9a", border: "#111111", hover: "#111111", field: "#ffffff", soft: "#f6f6f6", accent: "#d9000f", accentInk: "#ffffff", radius: 0, btnRadius: 0, bw: 1 }),
+  t({ id: "neubrutalist", name: "Neubrutalist", mood: "Thick lines, loud yellow", font: "space", head: "archivoBlack", headWeight: 400, h1: 36, text: "#000000", muted: "#333333", faint: "#767676", border: "#000000", hover: "#000000", field: "#ffffff", soft: "#ff9fbd", accent: "#ffe600", accentInk: "#000000", more: ["#ff9fbd"], radius: 0, btnRadius: 0, bw: 3 }),
+  t({ id: "deco", name: "Art Deco", mood: "Gold lines, 1920s", font: "josefin", head: "limelight", headWeight: 400, h1: 40, text: "#1d1a14", muted: "#6d5412", faint: "#a3997f", border: "#b08d2e", hover: "#7a5f17", field: "#ffffff", soft: "#fbf5e3", accent: "#1d1a14", accentInk: "#ecd68c", radius: 0, btnRadius: 0, bw: 1 }),
+  t({ id: "pastel", name: "Soft pastel", mood: "Sweet and rounded", font: "fredoka", head: "fredoka", headWeight: 600, h1: 36, text: "#3b3350", muted: "#665d80", faint: "#8b83a1", border: "#e3dcf7", hover: "#6b4fc8", field: "#f4f0ff", soft: "#e2dbff", accent: "#6b4fc8", accentInk: "#ffffff", more: ["#ffe9b8", "#d9efff", "#ffdce6"], radius: 16, btnRadius: 18, bw: 2 }),
+  t({ id: "midnight", name: "Midnight", mood: "Navy, labels inside", font: "sora", head: "sora", headWeight: 700, h1: 32, text: "#0d1433", muted: "#535d83", faint: "#8f98b8", border: "#c3cbe6", hover: "#7f8ec4", field: "#ffffff", soft: "#edf1ff", accent: "#2447d8", accentInk: "#ffffff", radius: 12, btnRadius: 12, bw: 1 }),
+  t({ id: "coral", name: "Coral", mood: "Warm and bold", font: "bricolage", head: "bricolage", headWeight: 800, h1: 40, text: "#2b1610", muted: "#7a4f42", faint: "#a4796c", border: "#ffe6dd", hover: "#e2a693", field: "#ffeae2", soft: "#ffd9cc", accent: "#d63a14", accentInk: "#ffffff", radius: 14, btnRadius: 999, bw: 2 }),
+  t({ id: "japandi", name: "Japandi", mood: "Calm, thin lines", font: "work", head: "cormorant", headWeight: 500, h1: 44, text: "#3a372f", muted: "#6b6555", faint: "#a29a86", border: "#b9b09d", hover: "#5d5a3c", field: "#ffffff", soft: "#f4f2ea", accent: "#5d5a3c", accentInk: "#ffffff", radius: 0, btnRadius: 2, bw: 1 }),
+  t({ id: "editorial", name: "Editorial", mood: "Numbered, like an interview", font: "source", head: "playfairItalic", headWeight: 500, headItalic: true, h1: 46, text: "#141210", muted: "#615c54", faint: "#9a948a", border: "#cfcac0", hover: "#141210", field: "#ffffff", soft: "#faf1f1", accent: "#a8202b", accentInk: "#ffffff", radius: 0, btnRadius: 0, bw: 1 }),
+  t({ id: "bauhaus", name: "Bauhaus", mood: "Circle, square, triangle", font: "jost", head: "jost", headWeight: 800, h1: 48, text: "#111111", muted: "#4d4d4d", faint: "#8f8f8f", border: "#111111", hover: "#111111", field: "#ffffff", soft: "#fff3c4", accent: "#d6000b", accentInk: "#ffffff", more: ["#003da5", "#ffd100"], radius: 0, btnRadius: 0, bw: 5 }),
+  t({ id: "terminal", name: "Terminal", mood: "Prompts and check boxes", font: "plexMono", head: "plexMono", headWeight: 600, h1: 26, text: "#111111", muted: "#5b5b5b", faint: "#8a8a8a", border: "#0b7a33", hover: "#0b7a33", field: "#ffffff", soft: "#e9f7ee", accent: "#0b7a33", accentInk: "#ffffff", radius: 0, btnRadius: 0, bw: 1 }),
+  t({ id: "seventies", name: "70s", mood: "Rainbow rings", font: "baskerville", head: "caprasimo", headWeight: 400, h1: 44, text: "#3e2723", muted: "#76564b", faint: "#a98a7d", border: "#b7410e", hover: "#b7410e", field: "#ffffff", soft: "#fbeccb", accent: "#b7410e", accentInk: "#ffffff", more: ["#e4a010", "#5c3a21"], radius: 999, btnRadius: 999, bw: 0 }),
+  t({ id: "handdrawn", name: "Hand drawn", mood: "Pen and wobbly boxes", font: "patrick", head: "caveat", headWeight: 700, h1: 52, text: "#26323f", muted: "#566371", faint: "#8b96a2", border: "#26323f", hover: "#26323f", field: "#ffffff", soft: "#fff3cc", accent: "#c93a26", accentInk: "#ffffff", more: ["#ffe38a"], radius: 12, btnRadius: 20, bw: 2 }),
+  t({ id: "tide", name: "Tide", mood: "Fresh and light", font: "outfit", head: "outfit", headWeight: 700, h1: 34, text: "#0b2540", muted: "#46627e", faint: "#7f97ae", border: "#0a66d6", hover: "#0b2540", field: "#eaf4ff", soft: "#d6e9ff", accent: "#0a66d6", accentInk: "#ffffff", radius: 12, btnRadius: 12, bw: 2 }),
+  t({ id: "risograph", name: "Risograph", mood: "Two inks, off by a bit", font: "space", head: "syne", headWeight: 800, h1: 42, text: "#1f2a7a", muted: "#4a5396", faint: "#8b91bd", border: "#1f2a7a", hover: "#1f2a7a", field: "#ffffff", soft: "#ffe3e6", accent: "#1f2a7a", accentInk: "#ffffff", more: ["#ff7f8a"], radius: 0, btnRadius: 0, bw: 2 }),
+  t({ id: "destijl", name: "De Stijl", mood: "Black grid, bold blocks", font: "work", head: "bebas", headWeight: 400, h1: 58, text: "#0a0a0a", muted: "#444444", faint: "#8a8a8a", border: "#000000", hover: "#000000", field: "#ffffff", soft: "#e8f0ff", accent: "#d40000", accentInk: "#ffffff", more: ["#ffd200", "#0047ab"], radius: 0, btnRadius: 0, bw: 6 }),
+  t({ id: "lilac", name: "Lilac", mood: "Soft glow, friendly", font: "quicksand", head: "quicksand", headWeight: 700, h1: 34, text: "#251c3d", muted: "#62587f", faint: "#978db4", border: "#c9bdf5", hover: "#7c5cff", field: "#ffffff", soft: "#efe9ff", accent: "#6a48f0", accentInk: "#ffffff", radius: 14, btnRadius: 14, bw: 1.5 }),
+  t({ id: "poster", name: "Poster", mood: "Loud and graphic", font: "archivo", head: "anton", headWeight: 400, h1: 60, text: "#000000", muted: "#333333", faint: "#6b6011", border: "#ffe14d", hover: "#000000", field: "#ffe14d", soft: "#fff3a8", accent: "#000000", accentInk: "#ffe14d", radius: 0, btnRadius: 0, bw: 3 }),
+  t({ id: "botanical", name: "Botanical", mood: "A field guide, fig. 1", font: "garamond", head: "garamond", headWeight: 500, headItalic: true, h1: 44, text: "#28331f", muted: "#5a6650", faint: "#93a085", border: "#7f916f", hover: "#3f5434", field: "#ffffff", soft: "#eef3e8", accent: "#47603a", accentInk: "#ffffff", radius: 0, btnRadius: 2, bw: 1.5 }),
+  t({ id: "memphis", name: "Memphis", mood: "80s stripes and shapes", font: "rubik", head: "bowlby", headWeight: 400, h1: 38, text: "#17121f", muted: "#4e465c", faint: "#8d8699", border: "#17121f", hover: "#17121f", field: "#ffffff", soft: "#ffe066", accent: "#f7259f", accentInk: "#17121f", more: ["#0cb2c0", "#fad141", "#ffb3dc"], radius: 0, btnRadius: 0, bw: 3 }),
+  t({ id: "clay", name: "Clay", mood: "Earthy, bowl shapes", font: "lora", head: "lora", headWeight: 600, h1: 36, text: "#3b2719", muted: "#755c4a", faint: "#a48c78", border: "#b9532b", hover: "#3b2719", field: "#f8eee2", soft: "#f0dcc6", accent: "#b24a22", accentInk: "#ffffff", radius: 20, btnRadius: 24, bw: 2 }),
+  t({ id: "magazine", name: "Magazine", mood: "Masthead and A, B, C", font: "work", head: "abril", headWeight: 400, h1: 52, text: "#111111", muted: "#57534e", faint: "#918b83", border: "#111111", hover: "#c8102e", field: "#f4f2ee", soft: "#fdebee", accent: "#111111", accentInk: "#ffffff", more: ["#c8102e"], radius: 0, btnRadius: 0, bw: 2 }),
+  t({ id: "grove", name: "Grove", mood: "Natural, leaf corners", font: "inter", head: "fraunces", headWeight: 600, h1: 36, text: "#1c2a21", muted: "#55645a", faint: "#8a988d", border: "#bcccbd", hover: "#2f6b4f", field: "#f6faf6", soft: "#e2efe5", accent: "#2f6b4f", accentInk: "#ffffff", radius: 16, btnRadius: 18, bw: 1 }),
+  t({ id: "retro", name: "Retro", mood: "Pixels and arcade orange", font: "vt", head: "pixelify", headWeight: 600, h1: 38, text: "#2d1b0e", muted: "#6d5442", faint: "#9c8471", border: "#2d1b0e", hover: "#2d1b0e", field: "#ffffff", soft: "#ffd98a", accent: "#e4572e", accentInk: "#ffffff", more: ["#a83a17"], radius: 0, btnRadius: 0, bw: 3 }),
+  t({ id: "commandline", name: "Command line", mood: "Dark fields, lime text", font: "mono", head: "mono", headWeight: 600, h1: 28, text: "#14161a", muted: "#555b66", faint: "#8d949f", border: "#14161a", hover: "#5f8f1c", field: "#ffffff", soft: "#eef7dd", accent: "#14161a", accentInk: "#b8f397", more: ["#9a5b00"], radius: 6, btnRadius: 6, bw: 1 }),
+  t({ id: "gilded", name: "Gilded", mood: "Classic, framed in gold", font: "garamond", head: "cinzel", headWeight: 700, h1: 34, text: "#1f1a10", muted: "#6a5626", faint: "#a3976f", border: "#c6a03c", hover: "#8a6f22", field: "#ffffff", soft: "#faf4e1", accent: "#d0a63a", accentInk: "#1f1a10", radius: 0, btnRadius: 0, bw: 4 }),
+  t({ id: "mint", name: "Mint", mood: "Bright, all pills", font: "outfit", head: "outfit", headWeight: 700, h1: 34, text: "#0b3326", muted: "#436457", faint: "#7fa294", border: "#a9dfc6", hover: "#0b7d53", field: "#f1fbf6", soft: "#d3f3e3", accent: "#0b7d53", accentInk: "#ffffff", radius: 999, btnRadius: 999, bw: 1.5 }),
+  t({ id: "midcentury", name: "Mid-century", mood: "Folder tabs, 1950s color", font: "rubik", head: "paytone", headWeight: 400, h1: 38, text: "#2c2c2c", muted: "#5d5e58", faint: "#93948d", border: "#00776c", hover: "#2c2c2c", field: "#ffffff", soft: "#fdf1d5", accent: "#c2470f", accentInk: "#ffffff", more: ["#00776c", "#e8ab18"], radius: 10, btnRadius: 10, bw: 2 }),
+  t({ id: "studio", name: "Studio", mood: "Viewfinder brackets", font: "space", head: "space", headWeight: 700, h1: 34, text: "#111111", muted: "#555555", faint: "#8d8d8d", border: "#111111", hover: "#d23c00", field: "#ffffff", soft: "#fff0e8", accent: "#d23c00", accentInk: "#ffffff", radius: 0, btnRadius: 0, bw: 2 }),
+  t({ id: "bubblegum", name: "Bubblegum", mood: "Pink, thick and bouncy", font: "nunito", head: "nunito", headWeight: 800, h1: 38, text: "#3a0b45", muted: "#7a4a86", faint: "#a47fae", border: "#ff9ad5", hover: "#c01f8f", field: "#ffffff", soft: "#ffe0f3", accent: "#c01f8f", accentInk: "#ffffff", more: ["#ffc9e8"], radius: 22, btnRadius: 999, bw: 3 }),
+  t({ id: "oldprint", name: "Old print", mood: "A ballot from 1890", font: "oldStandard", head: "oldStandard", headWeight: 700, h1: 38, text: "#1c1a17", muted: "#5a554c", faint: "#918b7f", border: "#1c1a17", hover: "#6b1d2a", field: "#ffffff", soft: "#f3f0e9", accent: "#1c1a17", accentInk: "#ffffff", radius: 0, btnRadius: 0, bw: 1 }),
+  t({ id: "nouveau", name: "Art Nouveau", mood: "Curved tops, olive and plum", font: "quattrocento", head: "elsie", headWeight: 900, h1: 42, text: "#33381f", muted: "#646a45", faint: "#979c7c", border: "#6b7b3a", hover: "#6a3d7c", field: "#fbfaf3", soft: "#efe6f4", accent: "#6a3d7c", accentInk: "#ffffff", radius: 10, btnRadius: 10, bw: 1.5 }),
+  t({ id: "harbor", name: "Harbor", mood: "Trusted and clear", font: "plex", head: "plex", headWeight: 600, h1: 32, text: "#0f1f3d", muted: "#4f5f7c", faint: "#8592ab", border: "#ced7e8", hover: "#1a48c4", field: "#f7f9fd", soft: "#e6edfc", accent: "#1a48c4", accentInk: "#ffffff", radius: 3, btnRadius: 3, bw: 1 }),
+  t({ id: "matinee", name: "Matinee", mood: "Pastel tickets, all centered", font: "zilla", head: "zilla", headWeight: 700, h1: 32, text: "#4a3728", muted: "#7a5d49", faint: "#8d7461", border: "#c45c4c", hover: "#a8432f", field: "#f9dcd6", soft: "#f4e3b8", accent: "#a8432f", accentInk: "#ffffff", more: ["#f4e3b8", "#d4e5ee"], radius: 0, btnRadius: 0, bw: 2 }),
+  t({ id: "noir", name: "Noir", mood: "Black and elegant", font: "inter", head: "instrument", headWeight: 400, h1: 54, text: "#0e0e0e", muted: "#5a5a5a", faint: "#9a9a9a", border: "#0e0e0e", hover: "#0e0e0e", field: "#ffffff", soft: "#f1f1f1", accent: "#0e0e0e", accentInk: "#ffffff", radius: 0, btnRadius: 0, bw: 1 }),
+  t({ id: "sunrise", name: "Sunrise", mood: "Golden, chunky keys", font: "nunito", head: "nunito", headWeight: 800, h1: 36, text: "#3a2700", muted: "#75592a", faint: "#a98f5a", border: "#e9c46a", hover: "#c77700", field: "#ffffff", soft: "#fff0c2", accent: "#ffb627", accentInk: "#3a2700", more: ["#c77700"], radius: 14, btnRadius: 14, bw: 2 }),
 ];
 
 export const DEFAULT_THEME = "paper";
@@ -92,44 +149,44 @@ export const isTheme = (id: unknown): id is string => typeof id === "string" && 
 
 /** Styles that suit each industry, in turn, so a gallery of one industry still looks varied. */
 const BY_INDUSTRY: Record<string, string[]> = {
-  general: ["coral", "paper", "lilac", "tide", "mint", "retro", "sunrise", "bubblegum"],
-  saas: ["midnight", "studio", "terminal", "harbor", "lilac", "tide"],
-  agency: ["poster", "studio", "editorial", "coral", "noir"],
-  consulting: ["editorial", "harbor", "noir", "clay"],
-  legal: ["gilded", "editorial", "harbor", "noir"],
-  accounting: ["harbor", "mint", "paper", "editorial"],
-  finance: ["gilded", "midnight", "harbor", "editorial"],
-  insurance: ["harbor", "tide", "mint", "paper"],
-  real_estate: ["clay", "editorial", "grove", "gilded", "studio", "sunrise"],
-  construction: ["poster", "retro", "clay", "studio"],
-  solar: ["sunrise", "mint", "grove"],
-  healthcare: ["tide", "mint", "lilac", "paper"],
-  wellness: ["grove", "lilac", "clay", "sunrise"],
-  fitness: ["bubblegum", "poster", "sunrise", "midnight"],
-  education: ["retro", "sunrise", "lilac", "tide"],
-  ecommerce: ["coral", "bubblegum", "studio", "editorial"],
-  manufacturing: ["studio", "harbor", "terminal", "poster"],
-  logistics: ["harbor", "midnight", "poster", "tide"],
-  automotive: ["noir", "midnight", "studio", "poster"],
-  hospitality: ["clay", "gilded", "coral", "grove", "sunrise"],
-  events: ["bubblegum", "noir", "coral", "retro", "midnight"],
-  nonprofit: ["grove", "sunrise", "coral", "tide"],
-  hr: ["lilac", "mint", "paper", "tide"],
-  it: ["terminal", "midnight", "harbor", "studio"],
-  beauty: ["bubblegum", "lilac", "clay", "noir", "coral"],
-  food: ["clay", "retro", "coral", "sunrise", "gilded"],
-  creative: ["editorial", "noir", "poster", "studio"],
-  coaching: ["sunrise", "grove", "lilac", "editorial"],
-  pets: ["mint", "sunrise", "bubblegum", "grove"],
-  faith: ["grove", "paper", "sunrise", "tide"],
-  sports: ["poster", "midnight", "retro", "coral"],
-  government: ["harbor", "paper", "tide", "editorial"],
-  media: ["editorial", "noir", "studio", "poster"],
-  retail: ["coral", "bubblegum", "studio", "retro"],
-  architecture: ["studio", "editorial", "noir", "clay"],
-  security: ["terminal", "midnight", "harbor", "noir"],
-  agriculture: ["grove", "clay", "sunrise", "mint"],
-  personal: ["lilac", "sunrise", "bubblegum", "paper", "coral"],
+  general: ["coral", "swiss", "pastel", "japandi", "neubrutalist", "tide", "seventies", "editorial", "paper", "handdrawn", "midnight", "deco", "bauhaus", "mint", "risograph", "harbor"],
+  saas: ["midnight", "swiss", "terminal", "lilac", "neubrutalist", "tide", "studio", "commandline", "harbor", "destijl"],
+  agency: ["neubrutalist", "studio", "editorial", "bauhaus", "poster", "risograph", "noir", "swiss"],
+  consulting: ["editorial", "harbor", "swiss", "japandi", "noir", "midnight"],
+  legal: ["gilded", "oldprint", "harbor", "editorial", "deco", "noir"],
+  accounting: ["harbor", "mint", "swiss", "oldprint", "paper", "midnight"],
+  finance: ["deco", "midnight", "gilded", "harbor", "swiss", "editorial"],
+  insurance: ["harbor", "tide", "midnight", "mint", "paper", "lilac"],
+  real_estate: ["midcentury", "japandi", "destijl", "gilded", "clay", "editorial", "studio", "deco"],
+  construction: ["poster", "studio", "destijl", "retro", "harbor", "bauhaus", "clay"],
+  solar: ["sunrise", "mint", "midcentury", "grove", "swiss"],
+  healthcare: ["tide", "mint", "lilac", "paper", "midnight", "pastel"],
+  wellness: ["japandi", "botanical", "lilac", "clay", "nouveau", "grove"],
+  fitness: ["poster", "neubrutalist", "midnight", "sunrise", "bubblegum", "swiss"],
+  education: ["handdrawn", "sunrise", "bauhaus", "retro", "pastel", "tide", "midcentury"],
+  ecommerce: ["coral", "risograph", "bubblegum", "magazine", "studio", "memphis", "mint"],
+  manufacturing: ["studio", "harbor", "commandline", "destijl", "swiss", "poster"],
+  logistics: ["harbor", "midnight", "poster", "swiss", "terminal", "tide"],
+  automotive: ["noir", "poster", "midcentury", "studio", "midnight", "seventies"],
+  hospitality: ["matinee", "deco", "clay", "midcentury", "gilded", "nouveau", "japandi"],
+  events: ["deco", "memphis", "matinee", "risograph", "noir", "seventies", "neubrutalist", "bubblegum"],
+  nonprofit: ["grove", "handdrawn", "sunrise", "coral", "botanical", "editorial", "tide"],
+  hr: ["lilac", "mint", "swiss", "pastel", "paper", "midcentury", "tide"],
+  it: ["terminal", "commandline", "midnight", "retro", "harbor", "studio"],
+  beauty: ["nouveau", "bubblegum", "noir", "lilac", "magazine", "coral", "clay"],
+  food: ["matinee", "clay", "seventies", "coral", "oldprint", "midcentury", "sunrise", "handdrawn"],
+  creative: ["risograph", "bauhaus", "magazine", "memphis", "editorial", "studio", "noir", "poster"],
+  coaching: ["sunrise", "editorial", "lilac", "japandi", "grove", "coral"],
+  pets: ["pastel", "handdrawn", "mint", "sunrise", "bubblegum", "grove"],
+  faith: ["botanical", "oldprint", "grove", "paper", "japandi", "gilded", "tide"],
+  sports: ["poster", "neubrutalist", "midnight", "seventies", "retro", "coral"],
+  government: ["harbor", "swiss", "oldprint", "paper", "tide"],
+  media: ["magazine", "editorial", "noir", "risograph", "oldprint", "studio", "poster"],
+  retail: ["memphis", "coral", "seventies", "bubblegum", "studio", "neubrutalist", "mint"],
+  architecture: ["destijl", "swiss", "studio", "japandi", "bauhaus", "midcentury", "noir"],
+  security: ["commandline", "midnight", "terminal", "harbor", "noir"],
+  agriculture: ["botanical", "grove", "clay", "oldprint", "sunrise", "mint"],
+  personal: ["handdrawn", "pastel", "matinee", "nouveau", "bubblegum", "lilac", "seventies", "coral", "deco"],
 };
 
 /** Each template's own style: the industry's styles in turn, in the order its templates appear. */
@@ -143,132 +200,4 @@ export function defaultThemes(templates: { id: string; industry: string }[]): Re
     out[x.id] = list[n % list.length]!;
   }
   return out;
-}
-
-/** The CSS variables a form reads. */
-export function themeVars(th: Theme, accent?: string): Record<string, string> {
-  const a = accent && /^#[0-9a-f]{6}$/i.test(accent) ? accent : th.accent;
-  return {
-    "--f-bg": th.bg,
-    "--f-pattern": th.patternColor,
-    "--f-card": th.card,
-    "--f-text": th.text,
-    "--f-muted": th.muted,
-    "--f-faint": th.faint,
-    "--f-border": th.border,
-    "--f-hover": th.hover,
-    "--f-field": th.field,
-    "--f-soft": th.soft,
-    "--f-accent": a,
-    "--f-accent-ink": accent && a !== th.accent ? inkOn(a) : th.accentInk,
-    "--f-radius": `${th.radius}px`,
-    "--f-btn-radius": `${th.btnRadius}px`,
-    "--f-card-radius": `${th.cardRadius}px`,
-    "--f-bw": `${th.bw}px`,
-    "--f-font": FONTS[th.font].css,
-    "--f-head": FONTS[th.head].css,
-    "--f-head-weight": String(th.headWeight),
-    "--f-head-style": th.headItalic ? "italic" : "normal",
-    "--f-shadow-hard": th.shadow === "hard" ? `3px 3px 0 ${th.text}` : "none",
-    "--f-art-bg": artBg(th),
-  };
-}
-
-/** The color behind a style's drawing, to fill a panel taller than the drawing. */
-export function artBg(th: Theme): string {
-  if (!th.art) return th.accent;
-  const c = th.art.colors;
-  return ({ orbs: c[1], leaves: c[2], confetti: c[4] } as Partial<Record<ArtKind, string>>)[th.art.kind] ?? c[0]!;
-}
-
-/** Black or white text on a color, whichever reads. */
-export function inkOn(hex: string): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return "#ffffff";
-  const n = parseInt(m[1]!, 16);
-  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b! > 0.45 ? "#0c0c0b" : "#ffffff";
-}
-
-// Drawings for cover and split styles: flat shapes only, drawn from the style's colors. ---------------------------
-
-function rand(seed: number) {
-  let s = seed;
-  return () => {
-    s = (s * 1103515245 + 12345) % 2147483648;
-    return s / 2147483648;
-  };
-}
-
-/** An SVG drawing for a style, sized to fill whatever box it sits in. */
-export function themeArt(th: Theme): string {
-  if (!th.art) return "";
-  const c = th.art.colors;
-  const open = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">';
-  const bg = (x: string) => `<rect width="400" height="300" fill="${x}"/>`;
-  let body = "";
-  switch (th.art.kind) {
-    case "orbs":
-      body = `${bg(c[1]!)}<circle cx="330" cy="40" r="120" fill="${c[0]}"/><circle cx="60" cy="260" r="130" fill="${c[2]}"/><circle cx="220" cy="190" r="56" fill="${c[3]}"/><circle cx="130" cy="70" r="22" fill="${c[2]}"/><circle cx="360" cy="250" r="14" fill="${c[3]}"/>`;
-      break;
-    case "waves":
-      body = `${bg(c[0]!)}<path d="M0 120 C80 90 160 150 240 120 S360 90 400 110 V300 H0Z" fill="${c[1]}"/><path d="M0 170 C90 140 170 200 260 170 S370 140 400 160 V300 H0Z" fill="${c[2]}"/><path d="M0 225 C100 195 180 255 280 225 S380 200 400 215 V300 H0Z" fill="${c[3]}"/><circle cx="320" cy="60" r="26" fill="#ffffff" opacity=".85"/>`;
-      break;
-    case "grid": {
-      let lines = "";
-      for (let x = 0; x <= 400; x += 40) lines += `<path d="M${x} 0V300" stroke="${c[1]}" stroke-width="1"/>`;
-      for (let y = 0; y <= 300; y += 40) lines += `<path d="M0 ${y}H400" stroke="${c[1]}" stroke-width="1"/>`;
-      body = `${bg(c[0]!)}${lines}<rect x="240" y="40" width="80" height="80" fill="${c[2]}"/><rect x="80" y="160" width="40" height="40" fill="${c[3]}"/><rect x="320" y="200" width="40" height="40" fill="${c[3]}" opacity=".5"/><circle cx="160" cy="80" r="40" fill="none" stroke="${c[3]}" stroke-width="2"/>`;
-      break;
-    }
-    case "blocks":
-      body = `${bg(c[0]!)}<circle cx="110" cy="105" r="70" fill="${c[1]}"/><rect x="200" y="40" width="130" height="130" fill="${c[2]}"/><path d="M40 300 A110 110 0 0 1 260 300Z" fill="${c[3]}"/><path d="M290 300 L360 180 L400 260 V300Z" fill="${c[4]}"/><rect x="250" y="200" width="36" height="36" fill="${c[4]}"/>`;
-      break;
-    case "leaves": {
-      const leaf = (x: number, y: number, r: number, s: number, col: string) =>
-        `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0 C40 -60 120 -60 160 0 C120 60 40 60 0 0Z" fill="${col}"/><path d="M8 0H150" stroke="${c[3]}" stroke-width="2" opacity=".35"/></g>`;
-      body = `${bg(c[2]!)}${leaf(-20, 80, 20, 1.3, c[0]!)}${leaf(150, 210, -30, 1.1, c[1]!)}${leaf(210, 40, 35, 0.9, c[0]!)}${leaf(40, 250, -10, 0.8, c[1]!)}${leaf(280, 160, 70, 0.7, c[3]!)}`;
-      break;
-    }
-    case "confetti": {
-      const r = rand(7);
-      let bits = "";
-      for (let i = 0; i < 46; i++) {
-        const x = Math.round(r() * 400);
-        const y = Math.round(r() * 300);
-        const col = c[i % 4]!;
-        const k = i % 3;
-        bits +=
-          k === 0
-            ? `<circle cx="${x}" cy="${y}" r="${4 + Math.round(r() * 7)}" fill="${col}"/>`
-            : k === 1
-              ? `<rect x="${x}" y="${y}" width="${8 + Math.round(r() * 10)}" height="${5 + Math.round(r() * 5)}" rx="2" fill="${col}" transform="rotate(${Math.round(r() * 90)} ${x} ${y})"/>`
-              : `<path d="M${x} ${y} l9 16 h-18z" fill="${col}" transform="rotate(${Math.round(r() * 120)} ${x} ${y})"/>`;
-      }
-      body = `${bg(c[4]!)}${bits}`;
-      break;
-    }
-    case "arches":
-      body = `${bg(c[0]!)}<path d="M60 300 V180 A90 90 0 0 1 240 180 V300Z" fill="${c[1]}"/><path d="M95 300 V185 A55 55 0 0 1 205 185 V300Z" fill="${c[2]}"/><path d="M250 300 V120 A70 70 0 0 1 390 120 V300Z" fill="${c[3]}"/><path d="M280 300 V125 A40 40 0 0 1 360 125 V300Z" fill="${c[0]}"/><circle cx="330" cy="50" r="22" fill="${c[1]}"/>`;
-      break;
-    case "rays": {
-      let rays = "";
-      for (let i = 0; i < 16; i++) {
-        const a1 = (Math.PI * i) / 16;
-        const a2 = (Math.PI * (i + 0.5)) / 16;
-        if (i % 2) continue;
-        const p = (a: number) => `${200 + Math.cos(Math.PI + a) * 420} ${300 + Math.sin(Math.PI + a) * 420}`;
-        rays += `<path d="M200 300 L${p(a1)} L${p(a2)}Z" fill="${c[3]}" opacity=".55"/>`;
-      }
-      body = `${bg(c[0]!)}${rays}<circle cx="200" cy="300" r="120" fill="${c[1]}"/><circle cx="200" cy="300" r="80" fill="${c[2]}"/>`;
-      break;
-    }
-    case "stripes":
-      body = `${bg(c[0]!)}<g transform="rotate(-18 200 150)"><rect x="-100" y="170" width="600" height="34" fill="${c[1]}"/><rect x="-100" y="214" width="600" height="34" fill="${c[2]}"/><rect x="-100" y="258" width="600" height="34" fill="${c[3]}"/></g><circle cx="300" cy="90" r="52" fill="${c[2]}"/><circle cx="300" cy="90" r="52" fill="none" stroke="${c[4]}" stroke-width="3"/>`;
-      break;
-  }
-  return `${open}${body}</svg>`;
 }

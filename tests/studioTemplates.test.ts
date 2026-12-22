@@ -36,7 +36,7 @@ test("each card shows the form's real title, first questions and button, in its 
     assert.ok(t.card.includes(`fc-o">${esc(real.schema.submit)}<`), `${t.id} has its button`);
     const style = /data-s="([a-z]+)"/.exec(t.card)![1]!;
     assert.equal(style, templateTheme(real), t.id);
-    assert.ok(css.includes(`.fc[data-s="${style}"]{--brand-primary:`), `${t.id} has its style's colors`);
+    assert.ok(css.includes(`[data-s="${style}"]{--brand-primary:`), `${t.id} has its style's colors`);
     assert.ok(!/<(script|img|a|button)|url\(/.test(t.card), t.id);
   }
 });

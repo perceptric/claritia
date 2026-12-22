@@ -10,7 +10,7 @@
 import { campaignLink, setCampaign, sfCampaigns } from "../../crmCampaign";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { logoOf, logosOf, type KitLite } from "./brandKit";
-import { freshStyle, styleCssById, styleOf } from "@/lib/studio/styleCss";
+import { freshStyle, styleOf } from "@/lib/studio/styleCss";
 import { brandName } from "@/lib/brand/name";
 import { readProfile } from "@/lib/studio/industries";
 import { alwaysOf } from "@/lib/studio/page";
@@ -149,11 +149,10 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         const row = must(await sb.from("forms").select("id, name, status, draft, brand_kit_id").eq("id", id).maybeSingle()) as { id: string; name: string; status: string; draft: { page?: { html: string; css: string; brand: string; after?: Record<string, unknown> } } | null; brand_kit_id: string | null } | null;
         const pg = row?.draft?.page;
         if (!row || !pg) return null;
-        // A form in one of the website's styles keeps it (src/lib/studio/styleCss.ts), with its own edits to the CSS.
+        // A form in one of the website's styles keeps it (src/lib/studio/styleCss.ts), with the stylesheet it was made with.
         const style = styleOf(pg.brand);
         if (row.brand_kit_id && pg.brand && !style && !read<string>(cssKey(row.brand_kit_id), "")) write(cssKey(row.brand_kit_id), pg.brand);
-        const sheet = freshStyle(pg.brand);
-        const look = style ? { style, ...(sheet !== styleCssById(style) ? { styleCss: sheet } : {}) } : {};
+        const look = style ? { style, styleCss: freshStyle(pg.brand) } : {};
         return { id: crypto.randomUUID(), name: row.name, state: row.status === "live" ? "live" : "draft", brandId: row.brand_kit_id ?? "", formId: row.id, brandCss: style ? "" : pg.brand, body: { ...look, html: pg.html, css: pg.css, after: { kind: "thanks", url: "", meeting: "", routes: [], ...(pg.after ?? {}), ...((row.draft as { notify?: unknown }).notify ? { always: alwaysOf((row.draft as { notify?: unknown }).notify) } : {}) }, turns: [], log: [] } };
       },
       saveChat: async (c) => {

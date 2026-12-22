@@ -173,7 +173,7 @@ try {
   await $("#ownSite").waitFor();
   check(!(await $("#thread").isVisible()), "with no look yet, a click on the bar opens the theme gallery itself");
   check((await $("#chat #msgs").count()) === 0 && (await $("#work > #thread").count()) === 1 && (await $("#chat").getAttribute("aria-label")) === "Pages", "Tia's chat is a column beside the form, in the panel's place");
-  check((await $("#themeDlg .tsec").first().textContent()) === "Your brands" && (await $("#themeDlg .tcard").count()) >= 18, "the theme gallery puts your brands first, then every style");
+  check((await $("#themeDlg .tsec").first().textContent()) === "Your brands" && (await $("#themeDlg .tcard").count()) >= 36, "the theme gallery puts your brands first, then every style");
   if (shots) await p.screenshot({ path: `${shots}/0-look-menu.png` });
 
   // 2. Use your own brand: the site is learned on its own screen, its name and logo confirmed before the look
@@ -582,7 +582,7 @@ try {
   await $("#designBtn").click();
   check((await $("#designBtn").getAttribute("aria-selected")) === "true" && (await $("#pscroll #themeCard").count()) === 1, "Design opens in the right panel, with the looks on top");
   const cardText = (await $("#themeCard").textContent()) ?? "";
-  check(cardText.includes("Finch") && (await $("#themeCard .lkt").count()) === 6 && (await $("#themeCard .lkt").first().getAttribute("aria-pressed")) === "true" && (await $("#themeChange").textContent()) === "All 18", "Look shows your brand first and picked, five styles, and All 18");
+  check(cardText.includes("Finch") && (await $("#themeCard .lkt").count()) === 6 && (await $("#themeCard .lkt").first().getAttribute("aria-pressed")) === "true" && (await $("#themeChange").textContent()) === "All 36", "Look shows your brand first and picked, five styles, and All 36");
   check((await $("#pscroll h4").filter({ hasText: /^Design$/ }).count()) === 0 && !((await $("#pscroll").textContent()) ?? "").includes("Open theme gallery") && (await $("#pscroll .brandbtn").count()) === 0, "no second Design heading, no Theme row, no style menu: the looks are the one place");
   check(((await $("#themeProfile").textContent()) ?? "").startsWith("Hospitality and events"), "the industry sits under the looks");
   if (shots) await p.screenshot({ path: `${shots}/2d0-theme-card.png` });
@@ -591,14 +591,14 @@ try {
   const basic = (await $("#pscroll .dsec").textContent())!;
   check(["Button and accent", "Font", "Corners", "Logo"].every((x) => basic.includes(x)) && (await $("#pscroll .lays .lay").count()) === 2 && ["dbg", "dcss", "dmore"].length === (await $("#pscroll [data-fold]").count()), "Design holds Layout as two pictures, the button color, Font, Corners and Logo, then Background, Custom CSS and More styling folded");
   await $("#themeChange").click();
-  check((await $("#themeDlg .tcard").count()) >= 18 && (await $("#themeDlg .tsec").allTextContents()).join(",") === "Your brands,Styles", "All 18 opens one gallery: your brands, then every style");
+  check((await $("#themeDlg .tcard").count()) >= 36 && (await $("#themeDlg .tsec").allTextContents()).join(",") === "Your brands,Styles", "All 36 opens one gallery: your brands, then every style");
   if (shots) await p.screenshot({ path: `${shots}/2d-theme.png` });
   const styleBefore = await p.evaluate(() => Object.values((window as unknown as { saved: Record<string, { body?: { style?: string } }> }).saved).map((c) => c.body?.style ?? "").join(","));
   await $("#themeDlg .tcard").filter({ hasText: "Midnight" }).click();
   check((await $("#themeDlg").count()) === 0, "picking a theme closes the gallery");
   await p.waitForFunction(() => Object.values((window as unknown as { saved: Record<string, { body?: { style?: string } }> }).saved).some((c) => c.body?.style === "midnight"));
   check(!styleBefore.includes("midnight"), "the picked theme is the form's style");
-  check((await $("#themeCard .lkt[aria-pressed='true']").textContent()) === "Midnight", "the look picked shows among the pictures");
+  check((await $("#themeCard .lkt[aria-pressed='true'] .lkn").textContent()) === "Midnight", "the look picked shows among the pictures");
   await p.locator("#undo").click();
   await $("#themeCard .lkt").nth(1).click();
   await p.waitForFunction(() => Object.values((window as unknown as { saved: Record<string, { body?: { style?: string } }> }).saved).some((c) => !!c.body?.style));

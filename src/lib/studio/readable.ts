@@ -1,7 +1,7 @@
 // Readable by construction (docs/studio-v2-plan.md Part 16): text that fails 4.5 to 1 (3 to 1 when large) against
 // what's behind it is moved to the nearest color of its own hue that passes, darker on light backgrounds and lighter
 // on dark ones; a font that isn't the brand's is put back to the brand's. Deterministic, never a model call. Three
-// places use it: the 18 styles and a brand's stylesheet at the source (their color variables), the form's own CSS when
+// places use it: the 36 styles and a brand's stylesheet at the source (their color variables), the form's own CSS when
 // a change lands in the Studio (rules that set a color on their own background, fonts), and the Studio's measure of
 // the drawn form (studio.ts), which writes what's left as one marked block in the form's CSS, so the published page
 // carries it and Undo takes it back. The form check measures with the same code, so what this fixes it never reports.

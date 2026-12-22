@@ -10,8 +10,9 @@ import { guardCss } from "../../../../lib/studio/guardCss";
 import { allowedFonts, brandFonts, readableCssText, readBlock, writeBlock } from "../../../../lib/studio/readable";
 import { AT_REST, measureWidth } from "../../../../lib/studio/measure";
 import { pageNumbers } from "../../../../lib/studio/numbers";
-import { freshStyle, styleCssById, styleName } from "../../../../lib/studio/styleCss";
-import { THEMES } from "../../../../lib/forms/gallery/themes";
+import { freshStyle, styleCssById, styleCssThen, styleName } from "../../../../lib/studio/styleCss";
+import { CARD_FONTS, cardCss, styleSample } from "../../../../lib/forms/gallery/cardLook";
+import { fontsUrl, THEMES } from "../../../../lib/forms/gallery/themes";
 import { INDUSTRIES, industryOf, isRtl, languageName, profileWords, recipeText } from "../../../../lib/studio/industries";
 import { ACCESS_CSS, around, confetti, consentSpot, endsHere, holds, limitMsg, linkErrors, pageBox, pageCounts, pipes, showCover, shuffle } from "../../../../lib/studio/runtime";
 import { splitIf } from "../../../../lib/studio/showIf";
@@ -71,7 +72,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .brandbtn:hover { border-color: var(--line-strong); }
 .brandbtn .nm { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; text-align: start; }
 .bstatus { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
-.profile { align-self: flex-start; max-width: 100%; height: 24px; padding: 0 10px; border-radius: 999px; border: 0; background: var(--paper-deep); color: var(--body); font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+.profile { align-self: flex-start; max-width: 100%; min-height: 24px; padding: 3px 10px; border-radius: 12px; border: 0; background: var(--paper-deep); color: var(--body); font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
 .profile span { min-width: 0; overflow-wrap: anywhere; text-align: start; }
 .profile:hover { color: var(--ink); }
 .bstatus.err { color: var(--warn); }
@@ -150,20 +151,13 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .tcard .tsw { height: 104px; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 10px; padding: 0 20px; transition: transform .15s var(--ease); }
 .tcard:hover .tsw { transform: translateY(-2px); }
 .tcard[aria-pressed="true"] .tsw { box-shadow: 0 0 0 2px var(--ink); }
-.tcard .tsw b { font-size: 15px; font-weight: 600; }
-.tcard .tsw i { font-style: normal; font-size: 13px; font-weight: 500; padding: 7px 14px; }
+.tcard .tsw > b { font-size: 15px; font-weight: 600; }
+.tcard .tsw > i { font-style: normal; font-size: 13px; font-weight: 500; padding: 7px 14px; }
+/* A style is shown by a small form that wears it (gallery/cardLook.ts). */
+.tcard .tsw.tsf { display: block; height: auto; padding: 0; overflow: hidden; --fc-height: 184px; }
+.tsf .fc-in { zoom: .52; gap: 14px; padding: 22px 24px; }
 .tcard .nm { font-size: 13px; color: var(--body); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .tcard .tsw { transition: none; } }
-.themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.themes .th { border: 0; background: transparent; padding: 0; display: flex; flex-direction: column; gap: 4px; text-align: left; min-width: 0; }
-.themes .sw2 { height: 40px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.themes .sw2 i { width: 62%; height: 58%; border-radius: 4px; display: flex; align-items: flex-end; padding: 3px; }
-.themes .sw2 u { width: 40%; height: 5px; border-radius: 3px; }
-.themes .sw2.brand { background: var(--paper); }
-.themes .sw2.brand img { max-width: 80%; max-height: 26px; object-fit: contain; }
-.themes .sw2.brand b { font-size: 14px; color: var(--ink); }
-.themes .th[aria-pressed="true"] .sw2 { box-shadow: 0 0 0 2px var(--ink); }
-.themes .nm { font-size: 11.5px; color: var(--body); overflow-wrap: anywhere; }
 .navi { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .navi .ptitle { display: none; }
 .adds { min-height: 0; display: flex; flex-direction: column; padding-top: 10px; }
@@ -517,8 +511,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .ownsite .mh { color: var(--ink); font-size: 13px; padding: 6px 4px 8px; }
 .ownsite .siteform .in { flex: 1; min-width: 0; height: 34px; }
 .ownsite .siteform .pill { height: 34px; }
-.lookmenu .themes { padding: 2px 6px 6px; }
-.lookmenu .themes .nm { white-space: normal; overflow: visible; }
 
 /* Learning a website's look: a sketch of the site that Tia's corners move over, then paint in the brand's colors */
 .dlgbox.learnbox { width: min(560px, 100%); padding: 0; gap: 0; }
@@ -725,10 +717,12 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .lkt { min-width: 0; display: flex; flex-direction: column; border: 0; padding: 0; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); overflow: hidden; text-align: start; }
 .lkt:hover { box-shadow: 0 0 0 1px var(--line-strong); }
 .lkt[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--brand); }
-.lkp { height: 48px; display: flex; align-items: center; justify-content: center; padding: 6px; }
-.lkc { width: 100%; height: 100%; border-radius: 4px; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 8px; }
+.lkp { height: 84px; display: flex; align-items: center; justify-content: center; padding: 6px; }
+.lkc { width: 100%; height: 48px; border-radius: 4px; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 8px; }
 .lkc i { display: block; height: 3px; width: 60%; border-radius: 2px; }
 .lkc u { display: block; height: 7px; width: 46%; margin-top: 2px; }
+.lkf { --fc-height: 84px; }
+.lkf .fc-in { zoom: .3; gap: 16px; padding: 20px; }
 .lkn { padding: 5px 8px 6px; font-size: 12px; color: var(--body); overflow-wrap: anywhere; }
 .lays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .lay { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 0; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); color: var(--muted); font-size: 12px; }
@@ -1095,13 +1089,13 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   let PK = null;
   const H = () => (hist[cur?.id || "-"] ||= { past: [], future: [] });
   // A form in one of the website's styles (src/lib/studio/styleCss.ts) has the style as its look, kept on its chat
-  // (body.style, and body.styleCss once its CSS is edited), until a brand is picked.
+  // (body.style, and its stylesheet as it was picked in body.styleCss), until a brand is picked.
   const styled = new WeakMap();
   const styleBrand = (c) => {
     const id = c?.body?.style;
     if (!id) return null;
     let b = styled.get(c);
-    if (!b || b.style !== id) { b = { id: "", style: id, name: styleName(id), site: "", logo: null, css: c.body.styleCss ? readableCssText(freshStyle(c.body.styleCss)) : styleCssById(id), profile: null, lookErr: "" }; styled.set(c, b); }
+    if (!b || b.style !== id) { b = { id: "", style: id, name: styleName(id), site: "", logo: null, css: c.body.styleCss ? readableCssText(freshStyle(c.body.styleCss)) : styleCssThen(id), profile: null, lookErr: "" }; styled.set(c, b); }
     return b;
   };
   const brandOf = (c) => brands.find((b) => b.id === c?.brandId) || styleBrand(c) || null;
@@ -2927,12 +2921,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     changed(); brandUi(); draw(); refresh(); renderLog();
     toast(`${styleName(id)} applied. Undo with Cmd+Z.`);
   }
-  // The styles grid: the look menu under the brand button shows it (the Theme tab keeps the changes on top of it).
-  function stylesGrid(after) {
-    const grid = h("div", { class: "themes", role: "group", "aria-label": "Styles" });
-    for (const th of THEMES) grid.append(h("button", { class: "th", "aria-pressed": String(body().style === th.id), "aria-label": `${th.name} style`, onclick: () => { after?.(); useStyle(th.id); } }, h("span", { class: "sw2", style: `background:${th.soft}` }, h("i", { style: `background:${th.card}` }, h("u", { style: `background:${th.accent}` }))), h("span", { class: "nm", text: th.name })));
-    return grid;
-  }
   /** Welcome screen (Add page's first item): a first screen with the title, a line and Start, before the questions. */
   function addCover() {
     if (src.querySelector("[data-cl-cover]")) return;
@@ -3112,10 +3100,18 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       pic("all", "All at once", "All questions at once", bars(3)),
       pic("one", "One at a time", "One question at a time", "<i></i><u></u>"))));
   }
-  /** A look's colors for its preview: a style's own, or what a brand's CSS sets. */
+  /** Fonts load for the whole page, so their link goes in its head, once. */
+  function fontsLink(href) {
+    if (![...document.head.querySelectorAll("link")].some((l) => l.href === href)) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href }));
+  }
+  /** The styles' small forms (gallery/cardLook.ts): their rules, the cards' own, and their fonts, put on the page once. */
+  function stylesOn() {
+    if (!$("tplCss").textContent) $("tplCss").textContent = cardCss();
+    fontsLink(fontsUrl(CARD_FONTS));
+  }
+  /** A brand's colors for its preview, from what its CSS sets. */
   const varOf = (css, k) => (new RegExp(`--brand-${k}\\s*:\\s*([^;}]+)`).exec(css || "") || [])[1]?.trim();
   function lookOf(b) {
-    if (b?.style) { const th = THEMES.find((t) => t.id === b.style) || THEMES[0]; return { bg: th.card, page: th.card, text: th.text, accent: th.accent, ink: th.accentInk, r: Math.min(th.btnRadius, 18) }; }
     return { bg: varOf(b?.css, "bg") || "#ffffff", page: varOf(b?.css, "bg") || "#ffffff", text: varOf(b?.css, "text") || "#111111", accent: varOf(b?.css, "primary") || "#111111", ink: varOf(b?.css, "on-primary") || "#ffffff", r: 8 };
   }
   /**
@@ -3126,15 +3122,17 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (!cur) return;
     const b = brandOf(cur);
     const pic = (lk) => h("span", { class: "lkp", "aria-hidden": "true", style: `background:${lk.page}` }, h("span", { class: "lkc", style: `background:${lk.bg}` }, h("i", { style: `background:${lk.text}` }), h("i", { style: `background:${lk.text};opacity:.35` }), h("u", { style: `background:${lk.accent};border-radius:${Math.min(lk.r, 6)}px` })));
-    const tile = (name, on, lk, fn) => h("button", { type: "button", class: "lkt", "aria-pressed": String(on), "aria-label": `${name} theme`, onclick: fn }, pic(lk), h("span", { class: "lkn", text: name }));
+    const tile = (name, on, look, fn) => h("button", { type: "button", class: "lkt", "aria-pressed": String(on), "aria-label": `${name} theme`, onclick: fn }, look, h("span", { class: "lkn", text: name }));
+    const formPic = (id) => h("span", { class: "lkf", "aria-hidden": "true", html: styleSample(id) });
+    stylesOn();
     const grid = h("div", { class: "lks", id: "themeCard" });
     // Your brand first (the one in use, else the workspace's first), then five styles, the one in use among them.
     const mine = (b && !b.style && b) || brands[0];
-    if (mine) grid.append(tile(mine.name, !body().style && cur.brandId === mine.id, lookOf(mine), () => useBrand(mine.id)));
+    if (mine) grid.append(tile(mine.name, !body().style && cur.brandId === mine.id, pic(lookOf(mine)), () => useBrand(mine.id)));
     const using = THEMES.find((t) => t.id === body().style);
     const five = THEMES.slice(0, LOOKS_SHOWN);
     if (using && !five.includes(using)) five[LOOKS_SHOWN - 1] = using;
-    five.forEach((th) => grid.append(tile(th.name, body().style === th.id, lookOf({ style: th.id }), () => useStyle(th.id))));
+    five.forEach((th) => grid.append(tile(th.name, body().style === th.id, formPic(th.id), () => useStyle(th.id))));
     const sec = h("div", { class: "sec themesec" }, h("div", { class: "shead" }, h("span", { class: "slbl", text: "Look" }), h("button", { type: "button", class: "lnk", id: "themeChange", text: `All ${THEMES.length}`, onclick: themeGallery })), grid);
     if (b?.profile) {
       const pb = h("button", { class: "profile", id: "themeProfile", "aria-haspopup": "menu", "aria-label": "Industry, country and language" }, h("span", { text: profileWords(b.profile) }), h("span", { html: SVG(P.chev, 12), style: "display:inline-flex;color:var(--muted)" }));
@@ -3158,7 +3156,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const close = () => { galleryDel = ""; dlg.remove(); };
     dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
     dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
-    const card = (name, on, look, fn) => h("button", { class: "tcard", "aria-pressed": String(on), "aria-label": `${name} theme`, onclick: () => { fn(); close(); } }, h("span", { class: "tsw", style: `background:${look.bg};color:${look.text}` }, h("b", { text: "Question" }), h("i", { style: `background:${look.accent};color:${look.ink};border-radius:${look.r}px`, text: "Button" })), h("span", { class: "nm", text: name }));
+    const card = (name, on, pic, fn) => h("button", { class: "tcard", "aria-pressed": String(on), "aria-label": `${name} theme`, onclick: () => { fn(); close(); } }, pic, h("span", { class: "nm", text: name }));
+    const brandPic = (look) => h("span", { class: "tsw", style: `background:${look.bg};color:${look.text}` }, h("b", { text: "Question" }), h("i", { style: `background:${look.accent};color:${look.ink};border-radius:${look.r}px`, text: "Button" }));
+    stylesOn();
     const fill = () => {
       grids.replaceChildren();
       // Your own brand: type the website and Tia learns its look.
@@ -3177,13 +3177,13 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
             } }), h("button", { class: "pill", text: "Keep", onclick: () => { galleryDel = ""; fill(); } })))));
             continue;
           }
-          g.append(h("div", { class: "tcell" }, card(x.name, !body().style && cur?.brandId === x.id, lookOf(x), () => useBrand(x.id)), h("button", { class: "ib", "aria-label": `Delete ${x.name}`, html: SVG(P.del, 14), onclick: (e) => { e.stopPropagation(); galleryDel = x.id; fill(); } })));
+          g.append(h("div", { class: "tcell" }, card(x.name, !body().style && cur?.brandId === x.id, brandPic(lookOf(x)), () => useBrand(x.id)), h("button", { class: "ib", "aria-label": `Delete ${x.name}`, html: SVG(P.del, 14), onclick: (e) => { e.stopPropagation(); galleryDel = x.id; fill(); } })));
         }
         grids.append(g);
       }
       grids.append(h("h3", { class: "tsec", text: "Styles" }));
       const sg = h("div", { class: "tgrid" });
-      for (const th of THEMES) sg.append(card(th.name, body().style === th.id, { bg: th.card, text: th.text, accent: th.accent, ink: th.accentInk, r: Math.min(th.btnRadius, 18) }, () => useStyle(th.id)));
+      for (const th of THEMES) sg.append(card(th.name, body().style === th.id, h("span", { class: "tsw tsf", html: styleSample(th.id) }), () => useStyle(th.id)));
       grids.append(sg);
     };
     dlg.append(h("div", { class: "dlgbox tbox", role: "dialog", "aria-modal": "true", "aria-label": "Themes" }, h("div", { class: "thead" }, h("h2", { text: "Themes" }), h("button", { class: "ib", "aria-label": "Close", html: SVG(P.x, 16), onclick: close })), grids));
@@ -3251,8 +3251,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const r = await api.templates();
       TG.fams = r.families;
       $("tplCss").textContent = r.css;
-      // Fonts load for the whole page, so their link goes in its head, once.
-      if (![...document.head.querySelectorAll("link")].some((l) => l.href === r.fonts)) document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: r.fonts }));
+      fontsLink(r.fonts);
       TG.list = r.list;
     } catch { TG.list = null; }
     emptyUi();

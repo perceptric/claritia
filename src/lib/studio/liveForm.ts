@@ -12,7 +12,7 @@ import type { PublicForm } from "../forms/submit.ts";
 import { DEFAULT_BRAND_CSS } from "./brandDefault.ts";
 import { formToPage } from "./fromForm.ts";
 import { pageForm } from "./page.ts";
-import { styleCssById } from "./styleCss.ts";
+import { styleCssThen } from "./styleCss.ts";
 
 /** What an older form's brand kit says about its look. */
 export type KitLook = { studio_css?: string | null; notes?: string[] | null } | null | undefined;
@@ -21,7 +21,7 @@ export type KitLook = { studio_css?: string | null; notes?: string[] | null } | 
 export function lookCss(kit: KitLook): string {
   if (kit?.studio_css?.trim()) return kit.studio_css;
   const style = (kit?.notes ?? []).find((n) => typeof n === "string" && n.startsWith("style:"))?.slice(6);
-  return isTheme(style) ? styleCssById(style) : DEFAULT_BRAND_CSS;
+  return isTheme(style) ? styleCssThen(style) : DEFAULT_BRAND_CSS;
 }
 
 /** Settings a page doesn't hold, kept from the older form as they were. */

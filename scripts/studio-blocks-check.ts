@@ -179,8 +179,8 @@ try {
   });
   check(look.stage === "rgb(255, 255, 255)", `Poster: the form's own white fills the box, no yellow stage (${look.stage})`);
   check(look.card === "0px" && look.shadow === "none", `Poster: no card frame or shadow inside the box (${look.card}, ${look.shadow})`);
-  check(look.btn === "rgb(0, 0, 0)" && look.btnInk === "rgb(255, 223, 61)", `Poster: black buttons with yellow words (${look.btn}, ${look.btnInk})`);
-  check(look.field === "2px" && look.font.includes("Space Grotesk"), `Poster: 2px fields in Space Grotesk (${look.field}, ${look.font})`);
+  check(look.btn === "rgb(0, 0, 0)" && look.btnInk === "rgb(255, 225, 77)", `Poster: black buttons with yellow words (${look.btn}, ${look.btnInk})`);
+  check(look.field === "3px" && look.font.includes("Archivo"), `Poster: 3px fields in Archivo (${look.field}, ${look.font})`);
   check(look.names.length === 2 && look.names[0] === look.names[1], `half-width fields share a row (${look.names})`);
   // Grove: no drawing on a wide screen or a phone; plain white behind the form.
   await page.goto(`${origin}/${GROVE}`);

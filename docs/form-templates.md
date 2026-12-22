@@ -1,6 +1,6 @@
 # Form templates and styles
 
-A gallery of 840 ready forms for 38 industries, each in one of 18 styles, with menus to find them, starter kits, and
+A gallery of 840 ready forms for 38 industries, each in one of 36 styles, with menus to find them, starter kits, and
 templates that come wired with their meeting and follow-up. It lives on the website (tryclaritia.com/templates,
 `dev-arrowsterr/claritia-site`) and in the app (Forms › Templates). The plan behind it is
 `docs/form-templates-plan.md`.
@@ -23,6 +23,29 @@ templates that come wired with their meeting and follow-up. It lives on the webs
   several styles, the menus, the lead email rule, quiz bands, payments and repeated question lists.
 - Question kinds include calculations and payments: a `calc` field works out a price from the answers (choices carry
   prices as points) and a `payment` field charges a calc or a fixed amount through the form's Stripe step.
+
+## Styles
+
+36 styles, each a design of its own: Art Deco rules and centered capitals, Bauhaus shapes for marks, a De Stijl grid,
+a terminal, a 70s stripe, a cinema ticket. What makes one is in three places:
+
+- `src/lib/forms/gallery/themes.ts`: its name, colors, fonts (all from Google Fonts), corners and line width, and
+  `BY_INDUSTRY`, which styles an industry's templates wear.
+- `src/lib/studio/styleCss.ts`: the rules every style shares (`SHARED`).
+- `src/lib/studio/looks.ts`: its look, the rules only it has: how its title, fields, choices and button are drawn.
+
+A style is written once. The template cards and the Studio's style picker wear the same rules through a translator
+(`wear.ts`, with the card's class names in `cardLook.ts`), and so does the website, from the export
+(`scripts/export-templates.ts`). To add one: a line in `themes.ts`, a look in `looks.ts`, then
+`node scripts/styles-check.ts`, which loads every style with every kind of question on a phone and on a wide page and
+checks that words read, nothing sticks out, what's tapped is 44px or more, focus shows and no two look alike.
+
+**A form keeps the look it was made with.** Its stylesheet is saved whole with it, so redrawing a style changes new forms
+only. `stylesBefore.ts` holds the 18 styles from before these, for the few forms and Studio chats that name a style and
+hold no stylesheet. A test keeps those bytes the same.
+
+Ideas for some named styles came from an MIT-licensed set, credited in `docs/licenses/website_designs.txt`. The CSS is
+our own. Running cost: $0 at Beta and at Growth (static CSS, fonts from Google Fonts, no AI call).
 
 ## No pictures
 
@@ -77,7 +100,7 @@ A value shows once 4 templates have it (`MIN_SHOWN`).
 **The mix.** Browsing with no words typed, the grid is mixed (`mixTemplates` in `filter.ts`): neighbors come from
 different groups and industries, styles and layouts vary, and a form with a feature not shown just before (a calculator, a payment, a score, a
 signature) comes up sooner. Templates with real use keep their place first, and earlier templates still win when
-they fit. The first 30 cards cover 9 of the 10 groups and 16 styles. A search keeps its best match first. Two values in one menu widen the results; two menus narrow
+they fit. The first 30 cards cover most groups and styles. A search keeps its best match first. Two values in one menu widen the results; two menus narrow
 them. Each count is what that pick would show.
 
 ## In the app
@@ -91,12 +114,12 @@ them. Each count is what that pick would show.
   (Form, Meeting, Follow-up) and its Look: the template's own style as its card shows it (a menu changes it), the
   workspace's brands, or Plain. A template opened from the website (`/forms/templates/<template>?theme=<style>`)
   starts in the style picked there. **Use template** makes that page and opens it in the Studio.
-- **Styles are Studio stylesheets** (`src/lib/studio/styleCss.ts`): each of the 18 styles is written by code as the
-  same `--brand-*` variables and classes a brand's stylesheet has, drawn as the website draws it (fields, choices, buttons,
-  type and corners). Its first line names the style, so the Studio shows "Poster style" as the form's look and keeps it
-  until a brand is picked. Half-width questions share a row, as on the website.
+- **Styles are Studio stylesheets** (`src/lib/studio/styleCss.ts`): each of the 36 styles is written by code as the
+  same `--brand-*` variables and classes a brand's stylesheet has. Its first line names the style, so the Studio shows
+  "Poster style" as the form's look and keeps it until a brand is picked. Half-width questions share a row, as on the
+  website. More under Styles, below.
 - **A form is only the form.** Every style sits on plain white: no page color, pattern, drawing, card or shadow behind
-  it, and dark words in all 18. A team that wants a color picks one in the Studio (Design › Background), and Tia adds
+  it, and dark words in all 36. A team that wants a color picks one in the Studio (Design › Background), and Tia adds
   one only when asked. A form saved when its style still had something behind it shows plain as it's served and when it
   opens in the Studio (`freshStyle`), with nothing stored changed; a color a team chose stays. A form in a workspace's
   own brand keeps that brand's page color.
@@ -135,13 +158,15 @@ website carried into the new workspace.
 ## Tests
 
 - `tests/formGallery.test.ts`: the mix (every template once, the same order each time, groups
-  side by side, a search's order kept); every template passes `checkForm` in its own style and the demo request in all 18,
+  side by side, a search's order kept); every template passes `checkForm` in its own style and the demo request in all 36,
   show-if logic runs in `visibility`, question kinds map to the app's types, styles pass `cleanTokens` whole, menus use
   real ids, menus worked out from the form match its fields, filters widen and narrow with counts that match the
   results, no repeated question lists in a category, and wired templates (the meeting only when there's one, follow-ups
   as drafts on the form, every email unapproved).
 - `tests/formGalleryMore.test.ts`: the brand peek (the button color, never white or gray; text that reads; a Google
   font only; nothing it can't see), the catalog match (only catalog ids), starter kits and seasons.
+- `tests/studioStyle.test.ts`: every style passes the page cleaner whole, sits on plain white with no picture, and forms
+  saved in the styles before these keep them. `scripts/styles-check.ts`: every style on a real form in a browser.
 - `tests/formPages.test.ts`: every template both ways (same keys and order, the form check passes), a skip on one
   page hides what the pages skipped, every page of every multi-page version has its own name and asks something, the
   written breaks match the questions, and every card holds both versions.

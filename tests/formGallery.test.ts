@@ -1,7 +1,6 @@
 // The template gallery (docs/form-templates.md): every template becomes a form the form checker passes, its logic
 // runs in the live form's own engine, and neighboring cards differ in style.
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { findTemplates, industryCounts, templateById, templateBySlug, templateSlug, templateTheme, TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
 import { templateForm } from "../src/lib/forms/gallery/convert.ts";
@@ -80,10 +79,9 @@ test("question kinds map onto the app's types", () => {
   assert.equal(demo.find((f) => f.key === "email")!.check, "work_email");
 });
 
-test("card styles: 18, a drawing served for the split ones, and varied neighbors", () => {
-  assert.equal(THEMES.length, 18);
-  for (const th of THEMES) if (th.art) assert.ok(existsSync(`public/form-art/${th.id}.svg`), `${th.id} drawing is served`);
-  assert.equal(new Set(TEMPLATES.map(templateTheme)).size, 18);
+test("card styles: 36, all in use, and varied neighbors", () => {
+  assert.equal(THEMES.length, 36);
+  assert.equal(new Set(TEMPLATES.map(templateTheme)).size, 36);
   for (const t of TEMPLATES) assert.ok(isTheme(templateTheme(t)));
   for (let i = 1; i < TEMPLATES.length; i++) if (TEMPLATES[i - 1]!.industry === TEMPLATES[i]!.industry) assert.notEqual(templateTheme(TEMPLATES[i - 1]!), templateTheme(TEMPLATES[i]!));
   assert.ok(findTemplates({ text: "solar roof" }).some((t) => t.id === "solar.savings-check"));

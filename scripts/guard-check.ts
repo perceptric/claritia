@@ -148,7 +148,9 @@ try {
   // One line on a focused field and a focused dropdown, in each brand.
   const ring = (pg: typeof ep, sel: string) =>
     pg.locator(`claritia-form ${sel}`).evaluate((el) => {
-      const cs = getComputedStyle(el);
+      // Midnight's frame is around the question, label and all, so the line is the question's.
+      const q = el.closest(".q");
+      const cs = getComputedStyle(q && getComputedStyle(q).borderTopWidth !== "0px" ? q : el);
       const outline = cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0;
       const shadow = cs.boxShadow !== "none";
       return { outline, offset: parseFloat(cs.outlineOffset) || 0, shadow, border: cs.borderTopColor, focused: el.matches(":focus-visible") };
