@@ -526,11 +526,13 @@ export function ClientApp({
   // The open page's hue and icon (docs/brand.md, Color by section), shown beside its title.
   const lit = activeItem(route, loc.id ?? "");
   const look = lit
-    ? { hue: hueOf(lit), icon: NAV_ICONS[lit.key] ?? NAV_ICONS[lit.route] }
+    ? { hue: hueOf(lit), icon: NAV_ICONS[lit.key] ?? NAV_ICONS[lit.route], name: lit.label }
     : null;
   return (
     <div className="flex h-screen min-h-0 flex-col bg-shell md:flex-row">
-      <DialogHost />
+      <PageLookProvider look={look}>
+        <DialogHost />
+      </PageLookProvider>
       {searching ? (
         <CommandBar onClose={() => setSearching(false)} commands={commands} />
       ) : null}

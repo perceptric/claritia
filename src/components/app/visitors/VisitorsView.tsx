@@ -82,7 +82,9 @@ import * as installApi from "./installApi";
 import { CopyButton } from "../CopyButton";
 import { Drawing } from "../Drawing";
 import { Sheet } from "../Sheet";
-import { Choice, Progress, WizardScreen } from "../Wizard";
+import { Choice, WizardFrame, WizardScreen } from "../Wizard";
+import { BrowserPicture } from "../WizardPictures";
+import { typedHost } from "@/lib/pages/siteWords";
 import { ListBar, PickedBar, SearchBox } from "../emails/ListBar";
 import { PageLookProvider } from "../Hue";
 import { Select } from "../Select";
@@ -327,33 +329,19 @@ export function VisitorsView({ ws, session, navigate }: ViewProps) {
           }}
         />
       ) : (
-        <Page
-          title="Visitors"
-          actions={
-            adding ? (
-              <Button
-                variant="ghost"
-                icon={<ArrowLeft size={14} />}
-                onClick={() => setAdding(false)}
-              >
-                Back to visits
-              </Button>
-            ) : null
-          }
-        >
-          <Setup
-            saved={saved}
-            save={save}
-            session={session}
-            wsId={ws.id}
-            navigate={navigate}
-            onLive={() => {
-              setWatching(true);
-              setAdding(false);
-              void load();
-            }}
-          />
-        </Page>
+        <Setup
+          saved={saved}
+          save={save}
+          session={session}
+          wsId={ws.id}
+          navigate={navigate}
+          onLeave={adding ? () => setAdding(false) : undefined}
+          onLive={() => {
+            setWatching(true);
+            setAdding(false);
+            void load();
+          }}
+        />
       )}
     </PageLookProvider>
   );
@@ -379,17 +367,18 @@ type Method = "tia" | "developer" | "copy";
 
 const WORK_STEP_MS = 700;
 const okEmail = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e.trim());
-// How far along the bar is on each screen, and where the back arrow goes.
-const PROGRESS: Record<Screen, number> = {
-  site: 1 / 6,
-  built: 2 / 6,
-  how: 3 / 6,
-  connect: 4 / 6,
-  developer: 4 / 6,
-  copy: 4 / 6,
-  review: 5 / 6,
-  working: 1,
-  live: 1,
+// The step each screen is, and where the back arrow goes.
+const STEPS = 6;
+const STEP: Record<Screen, number> = {
+  site: 1,
+  built: 2,
+  how: 3,
+  connect: 4,
+  developer: 4,
+  copy: 4,
+  review: 5,
+  working: STEPS,
+  live: STEPS,
 };
 const BACK: Record<Screen, Screen | null> = {
   site: null,
@@ -409,6 +398,7 @@ function Setup({
   session,
   wsId,
   navigate,
+  onLeave,
   onLive,
 }: {
   saved: Saved;
@@ -416,6 +406,8 @@ function Setup({
   session: ViewProps["session"];
   wsId: string;
   navigate: ViewProps["navigate"];
+  /** Back to the visits, while adding another site. */
+  onLeave?: () => void;
   onLive: () => void;
 }) {
   // Back from a sign-in on Composio (/api/visitors/install/back): straight to Tia's change.
@@ -626,7 +618,7 @@ function Setup({
   };
 
   const errLine = err ? (
-    <p role="alert" className="mt-4 text-center text-[13px] text-danger">
+    <p role="alert" className="mt-4 text-[13px] text-danger">
       {err}
     </p>
   ) : null;
@@ -635,7 +627,6 @@ function Setup({
   if (screen === "site")
     body = (
       <WizardScreen
-        art={<Drawing kind="target" mini="people" size={150} />}
         title="Which site should we watch?"
         sub="See each visit as it happens, with the company behind it."
         foot={
@@ -1325,60 +1316,41 @@ function Setup({
     );
 
   const backTo = BACK[screen];
-  const wide = screen === "live";
-  return (
-    <section className="flex flex-col items-center px-6 pt-6 pb-16">
-      <div className="w-full max-w-[760px]">
-        {wide ? null : (
-          <>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[13px] font-medium text-ink">
-                Set up Visitors
-              </span>
-              {site && screen !== "site" ? (
-                <span className="flex items-center gap-2 text-[12.5px] text-muted">
-                  {look?.icon ? (
-                    <SiteIcon key={look.icon} src={look.icon} size={20} />
-                  ) : null}
-                  {look?.name || site}
-                </span>
-              ) : null}
-            </div>
-            <Progress value={PROGRESS[screen]} />
-          </>
-        )}
-        <div className={wide ? "h-8" : "mt-4 h-8"}>
-          {backTo ? (
-            <button
-              type="button"
-              aria-label="Back"
-              onClick={() => {
-                setErr("");
-                setCheckNote("");
-                if (screen === "live") {
-                  save({ ...saved, tagged: false });
-                  if (!look) void readSite(site);
-                }
-                setScreen(backTo);
-              }}
-              className="flex size-8 items-center justify-center rounded-full text-body transition-colors duration-[var(--duration-quick)] hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none"
-            >
+  const goBack = () => {
+    setErr("");
+    setCheckNote("");
+    if (screen === "live") {
+      save({ ...saved, tagged: false });
+      if (!look) void readSite(site);
+    }
+    if (backTo) setScreen(backTo);
+  };
+  if (screen === "live")
+    return (
+      <section className="flex h-full flex-col items-center overflow-y-auto px-6 pt-6 pb-16">
+        <div className="w-full max-w-[760px]">
+          <div className="h-8">
+            <button type="button" aria-label="Back" onClick={goBack} className="flex size-8 items-center justify-center rounded-full text-body transition-colors duration-[var(--duration-quick)] hover:bg-hover hover:text-ink focus-visible:shadow-focus focus-visible:outline-none">
               <ArrowLeft size={16} />
             </button>
-          ) : null}
+          </div>
+          <div className="mt-2 w-full">{body}</div>
         </div>
-        <div
-          key={screen}
-          className={
-            wide
-              ? "mt-2 w-full"
-              : "anim-rise-sm mx-auto mt-2 w-full max-w-[520px]"
-          }
-        >
-          {body}
-        </div>
-      </div>
-    </section>
+      </section>
+    );
+  const address = screen === "site" ? typedHost(domain) : site;
+  return (
+    <WizardFrame
+      name="Set up Visitors"
+      about={screen === "site" ? undefined : look?.name || site}
+      step={STEP[screen]}
+      of={STEPS}
+      onBack={backTo ? goBack : onLeave}
+      stepKey={screen}
+      stage={<BrowserPicture url={address || "yoursite.com"} blank={!address} icon={look?.icon ? <SiteIcon key={look.icon} src={look.icon} size={20} /> : undefined} title={look?.name} />}
+    >
+      {body}
+    </WizardFrame>
   );
 }
 

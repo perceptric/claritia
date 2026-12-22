@@ -11,6 +11,7 @@ import { Check, ExternalLink, Mail } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { NetworkLogo } from "../NetworkLogo";
 import { Wizard } from "../Wizard";
+import { BrowserPicture } from "../WizardPictures";
 import { Badge, Button, ErrorNote, errorText, Field, Input, invalidate, type Role, type ViewProps } from "../ui";
 import { DeveloperSheet } from "./DeveloperSheet";
 import { DnsRecord, ICON } from "./SiteParts";
@@ -162,7 +163,7 @@ export function DomainSheet({ session, ws, role, state, onState, onClose }: Prop
   );
 
   return (
-    <Wizard name={TITLE} step={active ? 3 : d ? 2 : 1} of={3} title={active ? `${d.hostname} is ready` : d ? `Waiting for ${d.hostname}` : "Which domain?"} label={TITLE} onClose={onClose} footer={footer}>
+    <Wizard name={TITLE} step={active ? 3 : d ? 2 : 1} of={3} title={active ? `${d.hostname} is ready` : d ? `Waiting for ${d.hostname}` : "Which domain?"} label={TITLE} onClose={onClose} footer={footer} stage={<BrowserPicture url={d?.hostname ?? (host || "go.yourcompany.com")} blank={!d && !host} live={active} />}>
       <form
         id={FORM_ID}
         className="flex min-w-0 flex-col gap-4"

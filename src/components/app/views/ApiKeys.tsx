@@ -8,7 +8,8 @@ import { ArrowRight, Clock, Key, Lock, Plus } from "../../Icons";
 import { APP_URL } from "@/lib/site";
 import { SCOPE_GROUPS, type Scope } from "@/lib/apiScopes";
 import { askConfirm } from "../Dialogs";
-import { Wizard } from "../Wizard";
+import { SELECT, Wizard } from "../Wizard";
+import { KeyPicture } from "../WizardPictures";
 import { Select } from "../Select";
 import { Badge, Button, CardHead, Checkbox, ErrorNote, errorText, Field, Input, Loading, must, Panel, postJson, Segmented, timeAgo, Toggle, useQuery, type Query, type ViewProps } from "../ui";
 import { CopyButton } from "../CopyButton";
@@ -71,6 +72,12 @@ function NewKey({ onClose, onMade, session, ws }: { onClose: () => void; onMade:
       of={2}
       title={step === 1 ? "What's the key for?" : "What can it do?"}
       about={step === 2 ? name.trim() : undefined}
+      stage={
+        <KeyPicture
+          name={name.trim()}
+          lines={[expires === "never" ? "Never expires" : `Expires in ${EXPIRY.find((e) => e.value === expires)!.label}`, ...(step === 1 ? [] : [access === "full" ? "Full access" : `${scopes.length} ${scopes.length === 1 ? "scope" : "scopes"}`]), ...(test ? ["Test"] : [])]}
+        />
+      }
       onBack={step === 2 ? () => (setError(""), setStep(1)) : undefined}
       onClose={onClose}
       footer={
@@ -91,12 +98,13 @@ function NewKey({ onClose, onMade, session, ws }: { onClose: () => void; onMade:
           <Input autoFocus value={name} maxLength={60} placeholder="Checkout server" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && next()} />
         </Field>
         <Field label="Expires">
-          <Select value={expires} options={EXPIRY} onChange={setExpires} ariaLabel="Expires" />
+          <Select value={expires} options={EXPIRY} onChange={setExpires} ariaLabel="Expires" className={SELECT} />
         </Field>
         </div>
       ) : (
         <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
+          <span className="self-start">
           <Segmented
             value={access}
             onChange={setAccess}
@@ -106,6 +114,7 @@ function NewKey({ onClose, onMade, session, ws }: { onClose: () => void; onMade:
               { value: "choose", label: "Choose" },
             ]}
           />
+          </span>
           {access === "choose" ? (
             <div className="anim-rise-sm mt-1 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
               {SCOPE_GROUPS.map((g) => (
@@ -122,7 +131,7 @@ function NewKey({ onClose, onMade, session, ws }: { onClose: () => void; onMade:
           ) : null}
         </div>
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[13px] text-ink">Test key</span>
+          <span className="text-[14px] text-ink">Test key</span>
           <Toggle on={test} onChange={setTest} label="Test key" />
         </div>
         </div>

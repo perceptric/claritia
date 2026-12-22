@@ -10,7 +10,9 @@ import { Mail } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { NetworkLogo } from "../NetworkLogo";
 import { Select } from "../Select";
-import { Wizard } from "../Wizard";
+import { SELECT, Wizard } from "../Wizard";
+import { typedHost } from "@/lib/pages/siteWords";
+import { BrowserPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { Badge, Button, ErrorNote, errorText, Field, Input, type ViewProps } from "../ui";
 import { appOrigin, type PageRow } from "./data";
@@ -22,7 +24,6 @@ import { BUILDER_NAME, embedSnippet, type Builder, type EmbedPlatform, type Inte
 const TITLE = "Website integration";
 const OPTION_LOGO = 16;
 const ROW_LOGO = 24;
-const SELECT = "h-9 w-full min-w-0 rounded-md bg-card px-3 text-[13.5px] text-ink shadow-input";
 
 type Platform = Builder | EmbedPlatform;
 const PLATFORMS: { id: Platform; name: string }[] = [
@@ -61,7 +62,7 @@ function PlatformGrid({ picked, connected, onPick, onOther }: { picked: Platform
     <div className="flex min-w-0 flex-col gap-3">
       <Select<Platform | "">
         ariaLabel="Select your website platform"
-        className="w-full h-9 rounded-sm bg-card px-3.5 text-[13px] text-ink shadow-input"
+        className={SELECT}
         placeholder="Choose a platform"
         value={picked ?? ""}
         options={PLATFORMS.map((p) => ({ value: p.id, label: p.name, hint: connected.some((b) => b === p.id) ? "Connected" : undefined, icon: <NetworkLogo id={p.id} name={p.name} size={OPTION_LOGO} /> }))}
@@ -229,7 +230,7 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
       </Button>
     );
     return (
-      <Wizard name={TITLE} step={2} of={2} title={`Connect ${BUILDER_NAME[kind]}`} onBack={back} onClose={onClose} footer={footer}>
+      <Wizard name={TITLE} step={2} of={2} title={`Connect ${BUILDER_NAME[kind]}`} onBack={back} onClose={onClose} footer={footer} stage={<BrowserPicture url={mine?.site || typedHost(site) || "yoursite.com"} blank={!mine && !typedHost(site)} live={!!mine} />}>
         <form
           id="connect-site"
           className="min-w-0"
@@ -251,6 +252,7 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
         step={2}
         of={2}
         title={`Add to ${nameOf(step)}`}
+        stage={<BrowserPicture url="yoursite.com" blank />}
         onBack={back}
         onClose={onClose}
         footer={
@@ -268,6 +270,7 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
       step={1}
       of={2}
       title="Where's your site?"
+      stage={<BrowserPicture url="yoursite.com" blank />}
       onClose={onClose}
       footer={
         <>

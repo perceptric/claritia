@@ -21,7 +21,8 @@ import { useNow } from "../people";
 import { Select } from "../Select";
 import { AbTest, abBody, abProblem, abStart, type AbState } from "./AbTest";
 import { Button, ErrorNote, errorText, must, postJson, useQuery } from "../ui";
-import { Wizard } from "../Wizard";
+import { SELECT, Wizard } from "../Wizard";
+import { InboxPicture } from "../WizardPictures";
 
 type List = { id: string; name: string; members: number };
 type Topic = { id: string; name: string };
@@ -43,7 +44,7 @@ const VARS: { key: string; label: string; tag: string }[] = [
   { key: "title", label: "Job title", tag: "{{title}}" },
 ];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const inputCls = "h-9 w-full min-w-0 rounded-md bg-card px-3 text-[13px] text-ink shadow-input outline-none";
+const inputCls = "h-11 w-full min-w-0 rounded-md bg-card px-3.5 text-[14px] text-ink shadow-input outline-none";
 const label = "text-[12.5px] font-medium text-muted";
 
 export function SendPanel({
@@ -201,6 +202,7 @@ export function SendPanel({
       of={3}
       title={step === 1 ? "Who gets it?" : step === 2 ? "What do they see in the inbox?" : "When should it go?"}
       about={step > 1 && p ? `${n(p.ready)} ${p.ready === 1 ? "person" : "people"}` : undefined}
+      stage={<InboxPicture name={fromName.trim() || fromEmail} subject={fillMerge(subject, {})} preview={fillMerge(preheader, {})} when={sendAt ? sendAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Now"} />}
       onBack={step > 1 ? () => (setError(""), setStep(step === 3 ? 2 : 1)) : undefined}
       onClose={onClose}
       footer={
@@ -222,7 +224,7 @@ export function SendPanel({
                 value={who}
                 onChange={setWho}
                 options={[{ value: "everyone", label: "Everyone" }, ...(lists.data ?? []).map((l) => ({ value: l.id, label: l.name, hint: `${n(l.members)} ${l.members === 1 ? "person" : "people"}`, group: "Lists" }))]}
-                className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+                className={SELECT}
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -232,7 +234,7 @@ export function SendPanel({
                 value={topic}
                 onChange={setTopic}
                 options={[{ value: "", label: "No topic" }, ...(topics.data ?? []).map((t) => ({ value: t.id, label: t.name }))]}
-                className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+                className={SELECT}
               />
             </label>
             <ErrorNote
@@ -271,7 +273,7 @@ export function SendPanel({
                   placeholder={s ? "No verified domain" : "Loading"}
                   onChange={(v) => setPicked((x) => ({ ...x, domain: v }))}
                   options={domains.map((d) => ({ value: d.domain, label: d.domain, hint: d.left_today !== null ? `Warming up, ${n(d.left_today)} left today` : undefined }))}
-                  className="h-9 w-full rounded-md bg-card px-3 text-[13px] text-ink shadow-input"
+                  className={SELECT}
                 />
               )}
             </div>
@@ -282,8 +284,8 @@ export function SendPanel({
               </label>
               <label className="flex min-w-0 flex-col gap-1.5">
                 <span className={label}>From address</span>
-                <span className="flex h-9 min-w-0 items-center rounded-md bg-card shadow-input">
-                  <input value={local} maxLength={64} onChange={(e) => setPicked((x) => ({ ...x, local: e.target.value.replace(/[^a-z0-9._+-]/gi, "").toLowerCase() }))} className="h-full w-0 min-w-[64px] flex-1 bg-transparent px-3 text-[13px] text-ink outline-none" />
+                <span className="flex h-11 min-w-0 items-center rounded-md bg-card shadow-input">
+                  <input value={local} maxLength={64} onChange={(e) => setPicked((x) => ({ ...x, local: e.target.value.replace(/[^a-z0-9._+-]/gi, "").toLowerCase() }))} className="h-full w-0 min-w-[64px] flex-1 bg-transparent px-3.5 text-[14px] text-ink outline-none" />
                   <span className="shrink-0 pr-3 text-[13px] wrap-anywhere text-muted">@{domain || "domain"}</span>
                 </span>
               </label>
@@ -294,20 +296,20 @@ export function SendPanel({
             </label>
             <div className="flex flex-col gap-1.5">
               <span className={label}>Subject</span>
-              <span className="flex h-9 min-w-0 items-center gap-1 rounded-md bg-card pr-1 shadow-input">
-                <input ref={subjectRef} aria-label="Subject" value={subject} maxLength={200} onChange={(e) => onSubject(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-3 text-[13px] text-ink outline-none" />
+              <span className="flex h-11 min-w-0 items-center gap-1 rounded-md bg-card pr-1 shadow-input">
+                <input ref={subjectRef} aria-label="Subject" value={subject} maxLength={200} onChange={(e) => onSubject(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[14px] text-ink outline-none" />
                 {vars(subjectRef, subject, onSubject, "subject")}
               </span>
             </div>
             <div className="flex flex-col gap-1.5">
               <span className={label}>Preview text</span>
-              <span className="flex h-9 min-w-0 items-center gap-1 rounded-md bg-card pr-1 shadow-input">
-                <input ref={previewRef} aria-label="Preview text" value={preheader} maxLength={200} onChange={(e) => onPreheader(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-3 text-[13px] text-ink outline-none" />
+              <span className="flex h-11 min-w-0 items-center gap-1 rounded-md bg-card pr-1 shadow-input">
+                <input ref={previewRef} aria-label="Preview text" value={preheader} maxLength={200} onChange={(e) => onPreheader(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[14px] text-ink outline-none" />
                 <span className="shrink-0 text-[12px] text-faint tabular-nums">{preheader.length}/200</span>
                 {vars(previewRef, preheader, onPreheader, "preview text")}
               </span>
             </div>
-            <div aria-label="In the inbox" className="flex items-start gap-2.5 rounded-[10px] bg-card px-3 py-2.5 shadow-rest">
+            <div aria-label="In the inbox" className="flex items-start gap-2.5 rounded-[10px] bg-card px-3 py-2.5 shadow-rest @[880px]:hidden">
               <span aria-hidden="true" className="grid size-7 shrink-0 place-items-center rounded-full bg-paper-deep text-[12px] font-semibold text-body">
                 {(fromName.trim()[0] ?? "?").toUpperCase()}
               </span>

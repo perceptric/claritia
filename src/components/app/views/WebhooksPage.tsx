@@ -33,6 +33,8 @@ import {
 } from "../ui";
 import { CopyButton } from "../CopyButton";
 import { Wizard } from "../Wizard";
+import { typedHost } from "@/lib/pages/siteWords";
+import { EventsPicture } from "../WizardPictures";
 
 type Endpoint = {
   id: string;
@@ -551,6 +553,7 @@ function EndpointDialog({
       step={step}
       of={2}
       title={step === 1 ? "Where should events go?" : "Which events?"}
+      stage={<EventsPicture events={picked.map((e) => ({ label: EVENT_LABEL[e], group: EVENT_GROUPS.find((g) => g.events.includes(e))?.label ?? "" }))} host={typedHost(url) || (endpoint?.host ?? "")} name={description.trim()} />}
       onBack={step === 2 ? () => (setError(""), setStep(1)) : undefined}
       onClose={onClose}
       footer={
@@ -611,15 +614,15 @@ function EndpointDialog({
           <button type="submit" hidden />
         </form>
       ) : (
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-6">
           {EVENT_GROUPS.map((g) => {
             const shown = g.events.filter((ev) => events.includes(ev));
             if (!shown.length) return null;
             const all = shown.every((ev) => picked.includes(ev));
             return (
-              <div key={g.id} className="flex flex-col gap-1">
-                <div className="flex min-w-0 items-center justify-between gap-3 px-1 pt-1">
-                  <span className="text-[12.5px] font-medium text-ink">
+              <div key={g.id} className="flex flex-col gap-2.5">
+                <div className="flex min-w-0 items-center justify-between gap-3 px-4">
+                  <span className="text-[14px] font-medium text-ink">
                     {g.label}
                   </span>
                   <Toggle
@@ -636,13 +639,13 @@ function EndpointDialog({
                     }
                   />
                 </div>
-                <ul className="divide-y divide-line rounded-sm border border-line">
+                <ul className="divide-y divide-line rounded-xl bg-card shadow-rest">
                   {shown.map((ev) => (
                     <li
                       key={ev}
-                      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2"
+                      className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3"
                     >
-                      <span className="min-w-0 flex-1 text-[13px] text-ink">
+                      <span className="min-w-0 flex-1 text-[14px] text-ink">
                         {EVENT_LABEL[ev]}
                       </span>
                       <span className="font-mono text-[11.5px] text-faint">
@@ -687,6 +690,7 @@ function SecretDialog({
       label="Signing secret"
       title="Copy your signing secret"
       sub="It isn't shown again."
+      size="wide"
       onClose={onClose}
       footer={<Button onClick={onClose}>Done</Button>}
     >

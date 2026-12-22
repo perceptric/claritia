@@ -12,6 +12,7 @@ import { AiMark } from "../Ai";
 import { blankDoc } from "../emails/Campaigns";
 import { Button, ErrorNote, errorText, invalidate, must } from "../ui";
 import { Choice, Wizard } from "../Wizard";
+import { FlowPicture } from "../WizardPictures";
 
 export type StartKey = "send" | "form" | "list" | "clicked" | "event";
 
@@ -67,6 +68,8 @@ export function NewWorkflowDialog({
   const [pick, setPick] = useState<StartKey>("send");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const s = STARTS.find((x) => x.key === pick)!;
+  const begins = pick === "send" ? null : { icon: <s.icon size={18} />, label: s.label };
   const go = async () => {
     setBusy(true);
     setError("");
@@ -81,6 +84,7 @@ export function NewWorkflowDialog({
     <Wizard
       name="New workflow"
       title="What starts it?"
+      stage={<FlowPicture start={begins} />}
       onClose={onClose}
       footer={
         <>

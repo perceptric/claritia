@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { Columns, Search, Settings } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { Wizard } from "../Wizard";
+import { PersonPicture } from "../WizardPictures";
 import {
   Button,
   Checkbox,
@@ -378,6 +379,17 @@ export function PersonSheet({
   return (
     <Wizard
       title={sheetTitle(person, list)}
+      stage={
+        <PersonPicture
+          name={`${f.first_name} ${f.last_name}`.trim()}
+          lines={[
+            { label: "Email", value: person?.email ?? f.email },
+            { label: "Phone", value: f.phone },
+            { label: "Title", value: f.title },
+            { label: "Country", value: f.country },
+          ]}
+        />
+      }
       onClose={onClose}
       footer={
         <>

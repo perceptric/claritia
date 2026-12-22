@@ -146,7 +146,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .abody { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
 .throw { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .thname { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
-.dlgbox.tbox { max-width: 760px; padding: 0; background: transparent; }
+.dlgbox.tbox { max-width: 960px; margin-top: 16px; padding: 0; background: transparent; }
 .tbox .seg { align-self: center; }
 .tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
 .tcard { border: 0; background: transparent; padding: 0; display: flex; flex-direction: column; gap: 6px; text-align: center; min-width: 0; }
@@ -493,14 +493,15 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .mdel .q { flex: 1; }
 .toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; font-weight: 500; z-index: 80; }
 /* A question from the editor: a page over the page panel, laid out like Wizard.tsx (CLAUDE.md, Rule: no pop-ups) */
-.dlg { position: fixed; z-index: 75; background: var(--bg); overflow: hidden auto; padding: 24px 20px 64px; outline: none; animation: dlgin var(--duration-calm) var(--ease); }
+.dlg { position: fixed; z-index: 75; background: var(--bg); overflow: hidden auto; padding: 10px 20px 64px; outline: none; animation: dlgin var(--duration-calm) var(--ease); }
 .dlg.inpanel { border-radius: 12px; box-shadow: var(--shadow-rest); }
 @keyframes dlgin { from { opacity: 0; } }
-.dlgin { width: 100%; max-width: 760px; margin: 0 auto; }
-.dlgback { width: 32px; height: 32px; border-radius: 999px; }
-.dlgbox { width: 100%; max-width: 520px; margin: 8px auto 0; display: flex; flex-direction: column; gap: 16px; }
-.dlgbox h2, .llower h2 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -.025em; overflow-wrap: anywhere; }
-.dlgbox .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.dlgin { width: 100%; }
+.dlgback { position: sticky; top: 0; z-index: 1; width: 36px; height: 36px; border-radius: 999px; background: var(--bg); }
+.dlgbox { width: 100%; max-width: 480px; margin: clamp(16px, 7vh, 72px) auto 0; display: flex; flex-direction: column; gap: 20px; }
+.dlgbox h2, .llower h2 { margin: 0; font-size: clamp(28px, 3vw, 34px); line-height: 1.18; font-weight: 500; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
+.dlgbox .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.dlgbox .acts .pill { height: 40px; padding: 0 18px; font-size: 14px; border-radius: 8px; }
 .dlgbox .in { height: 36px; font-size: 13.5px; padding: 0 10px; }
 .dlgbox .in.big { width: 100%; height: 48px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
 .siteask { display: flex; flex-direction: column; gap: 12px; }

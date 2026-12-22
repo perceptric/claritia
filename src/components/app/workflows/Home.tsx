@@ -20,6 +20,7 @@ import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, Checkbox, Empty, ErrorNote, Loading, Page, postJson, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { useToast } from "../useToast";
 import { Wizard } from "../Wizard";
+import { DrawnPicture } from "../WizardPictures";
 import { CAMPAIGN_LABEL, CAMPAIGN_TONE } from "../emails/Campaigns";
 import { dayWords, ListBar, PickedBar, SearchBox } from "../emails/ListBar";
 import { loadWorkflow } from "./data";
@@ -217,7 +218,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         />
       ) : null}
       {dialog === "describe" && describe ? (
-        <Wizard name="New workflow" title="Describe a workflow" onBack={() => setDialog("new")} onClose={() => setDialog(null)}>
+        <Wizard name="New workflow" title="Describe a workflow" stage={<DrawnPicture kind="workflow" mini="chat" />} onBack={() => setDialog("new")} onClose={() => setDialog(null)}>
           {describe(() => setDialog(null))}
         </Wizard>
       ) : null}

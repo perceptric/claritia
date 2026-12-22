@@ -71,7 +71,7 @@ Inter for every word. Mono only for code, keys and ids; numbers use Inter with t
 | `rounded-sm` | 6px | Buttons, chips, segmented controls, status tags (`Badge`) |
 | `rounded-md` | 8px | Inputs, tabs, small controls |
 | `rounded-lg`, `rounded-xl` | 10px, 12px | Cards, tables, menus |
-| `rounded-2xl` | 16px | Dialogs and first-screen frames |
+| `rounded-2xl` | 16px | Setup pictures and first-screen frames |
 
 ### Depth
 
@@ -119,6 +119,25 @@ Things arrive with a short rise (opacity and 6px). Everything stops under `prefe
 | `Th`, `Td` | 36px gray 12px headers over a strong underline; 44px rows on hairlines, no column lines. |
 | `Page` | The white page with a 48px header (title in full, actions on the right). `well` puts a report on `paper`. |
 | `Empty`, `ToolIntro` | With `drawing`, the tile drawing (`Drawing.tsx`): `ToolIntro` on a tool's first screen, `Empty drawing="nomatch"` when a search or filter finds nothing. |
+
+### Setup pages (`src/components/app/Wizard.tsx`)
+
+Everything the app asks is a page of its own (CLAUDE.md, Rule: no pop-ups), always laid out the same way:
+
+- **On top:** Back, the section's icon, what's being set up, then one short bar a step on the right.
+- **On the left:** one question at 34px (28px on phones), weight 500, -0.03em, up to 480px wide. Inputs and pickers are
+  44px (`SELECT`), buttons 40px, the next step first.
+- **On the right, the stage:** a panel in the section's own wash (`--stage-tint`: 52% light, 100% dark; gray outside a
+  section) holding a picture of what's being made. It shows from 880px of room and is hidden from screen readers.
+- **The pictures** (`WizardPictures.tsx`) are drawn from the answers so far, so a typed domain lands in an email's From
+  line. Parts still to come are gray bars. Never put made-up names or numbers in one. A window (`MailPicture`,
+  `InboxPicture`, `BrowserPicture`, `PeoplePicture`) runs off the right and bottom edges; an object (`KeyPicture`,
+  `PersonPicture`, `EventsPicture`, `FlowPicture`) sits in the middle. `DrawnPicture` is for setups with nothing of
+  their own to show.
+- **Wide work** (a table to match, code to copy, a page with a real preview) takes the whole page, with no stage.
+- **Small questions** (a name, a delete) sit in the middle of the page under the section's icon.
+
+This is the one place a wash fills more than an icon tile.
 
 ## 3. Shell
 

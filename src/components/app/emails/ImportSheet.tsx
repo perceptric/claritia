@@ -18,6 +18,7 @@ import { tell } from "../Dialogs";
 import { toast } from "../Toaster";
 import { Select } from "../Select";
 import { Wizard } from "../Wizard";
+import { PeoplePicture } from "../WizardPictures";
 import { Button, Checkbox, ErrorNote, errorText, Field as Labeled, Input, must, postJson } from "../ui";
 
 type Result = { added: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
@@ -34,6 +35,15 @@ const size = (b: number) => `${(b / MB).toLocaleString("en-US", { maximumFractio
 type Picked = { name: string; csv: Csv; fields: Field[]; size: number; rows: number | null; blob: File };
 
 /** With `sb`, a list import takes big files. */
+/** What's typed so far, for the picture: "ana@example.com, Ana, Diaz" a line. */
+const pasted = (text: string) =>
+  text
+    .split("\n")
+    .map((l) => l.split(",").map((c) => c.trim()))
+    .filter(([email]) => email?.includes("@"))
+    .slice(0, 6)
+    .map(([email, ...names]) => ({ name: names.slice(0, 2).join(" ").trim(), line: email }));
+
 export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { session: Session; sb?: SupabaseClient; ws: string; list: { id: string; name: string }; onClose: () => void; onDone: () => void }) {
   const [mode, setMode] = useState<"file" | "paste">("file");
   const [file, setFile] = useState<Picked | null>(null);
@@ -129,11 +139,14 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
     }
   };
 
+  // Matching columns needs the whole page.
+  const mapping = mode === "file" && !!file;
   return (
     <Wizard
       title={`Import to ${list.name}`}
       onClose={onClose}
-      size={file ? "wide" : "md"}
+      size={mapping ? "wide" : "md"}
+      stage={mapping ? undefined : <PeoplePicture title={list.name} rows={mode === "paste" ? pasted(text) : []} />}
       footer={
         <>
           <Button onClick={() => void go()} busy={busy} disabled={!ready}>

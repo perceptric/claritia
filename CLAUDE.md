@@ -19,6 +19,7 @@ Everything runs on the OVH server: the web app (`claritia-web`), the runner (`cl
 ## Rule: no pop-ups
 - Nothing opens as a box in the middle of the screen. Every question, setup and "are you sure" is a page of its own in the page panel: `Wizard` (`src/components/app/Wizard.tsx`), laid out like Visitors' setup, with what's being set up and how far along on top, Back, one question in large type, then the next step bottom left. No Cancel button: Back, Escape and the sidebar leave it.
 - Setup with several questions asks one a step (`step`, `of`). Quick questions go through `askText`, `askLines`, `askConfirm` and `tell` (`Dialogs.tsx`), which use the same page.
+- A setup shows what's being made beside its question: pass `stage` a picture from `WizardPictures.tsx`, drawn from the answers so far (docs/brand.md, Setup pages). Wide work and small questions go without.
 - Side sheets (`Sheet.tsx`) are for looking at one thing beside its list. Menus, pickers, ⌘K search and the full-screen email editors stay. `tests/popups.test.ts` fails on any other covering box.
 
 ## Rule: no browser pop-ups or browser dropdowns

@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Mail } from "../../Icons";
 import { Wizard } from "../Wizard";
+import { MailPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, Field, Input, type ViewProps } from "../ui";
 import { ICON } from "./SiteParts";
@@ -44,6 +45,7 @@ export function DeveloperSheet({ session, ws, title, ask, onBack, onClose }: Pro
       name={title}
       title="Send setup instructions to your developer"
       sub="Setup takes about 5 minutes."
+      stage={<MailPicture name="Claritia" from={null} to={email.trim() || "your developer"} subject={title} />}
       onBack={onBack}
       onClose={onClose}
       footer={

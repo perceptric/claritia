@@ -7,13 +7,14 @@
 import { useEffect, useState } from "react";
 import { domainNote, domainTags, missing, missingLine, recordsText, type DomainView } from "@/lib/email/domainWords";
 import { typedHost } from "@/lib/pages/siteWords";
-import { ArrowRight, Check, Clock, Copy, ExternalLink } from "../../../Icons";
+import { ArrowRight, Copy, ExternalLink } from "../../../Icons";
 import { copyText } from "../../CopyButton";
 import { RegistrarRow, useRegistrar } from "../../pages/DomainCard";
 import { toast } from "../../Toaster";
 import { Badge, Button, ErrorNote, errorText, invalidate, Loading, must, usePoll, type ViewProps } from "../../ui";
-import { Records } from "../../views/DnsRecords";
+import { RecordList } from "../../views/DnsRecords";
 import { Wizard } from "../../Wizard";
+import { MailPicture } from "../../WizardPictures";
 import { CARD, Line } from "../tx/shared";
 
 const NAME = "Add domain";
@@ -40,7 +41,7 @@ function Gone({ onClose }: { onClose: () => void }) {
   }, []);
   if (!late)
     return (
-      <Wizard routed name={NAME} label={NAME} step={2} of={STEPS} size="wide" title="Add these records to your DNS" onClose={onClose}>
+      <Wizard routed name={NAME} label={NAME} step={2} of={STEPS} size="lg" stage={<MailPicture from={null} />} title="Add these records to your DNS" onClose={onClose}>
         <Loading />
       </Wizard>
     );
@@ -74,6 +75,7 @@ function Which({ sb, session, ws, navigate }: Props) {
       step={1}
       of={STEPS}
       title="Which domain will you send from?"
+      stage={<MailPicture name={ws.name} from={`hello@${host || "yourcompany.com"}`} blank={!host} />}
       onClose={() => navigate("emails", "domains")}
       footer={
         <Button type="submit" form={FORM} busy={busy} disabled={!host} icon={<ArrowRight size={14} />}>
@@ -145,11 +147,7 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
         about={d.domain}
         step={3}
         of={STEPS}
-        art={
-          <span className={`flex size-12 items-center justify-center rounded-full ${ready ? "anim-pop bg-ink text-on-brand" : "bg-card text-ink shadow-rest"}`}>
-            {ready ? <Check size={22} /> : <Clock size={22} />}
-          </span>
-        }
+        stage={<MailPicture name={ws.name} from={`hello@${d.domain}`} state={ready ? "ready" : "waiting"} />}
         title={ready ? `${d.domain} is ready` : checking ? "Checking your records" : "Waiting for DNS"}
         sub={ready ? undefined : checking ? "This takes a few seconds." : `${missingLine(d)} DNS changes can take a few hours. We keep checking.`}
         onBack={ready ? undefined : () => setChecked(false)}
@@ -187,7 +185,8 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
       about={d.domain}
       step={2}
       of={STEPS}
-      size="wide"
+      size="lg"
+      stage={<MailPicture name={ws.name} from={`hello@${d.domain}`} state="waiting" />}
       title={registrar?.dnsUrl ? `Add these records in ${registrar.name}` : "Add these records to your DNS"}
       onClose={leave}
       footer={
@@ -215,7 +214,7 @@ function SetUp({ sb, session, ws, navigate, d, reload }: Props & { d: DomainView
           ) : null}
         </span>
         <ErrorNote message={error || (missing(d).length ? domainNote(d.error) : "")} />
-        {records.length ? <Records records={records} campaignsOnly="dmarc" /> : d.error ? null : <Loading />}
+        {records.length ? <RecordList records={records} campaignsOnly="dmarc" checked={!!d.checked_at} /> : d.error ? null : <Loading />}
       </div>
     </Wizard>
   );

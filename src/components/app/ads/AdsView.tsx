@@ -16,7 +16,8 @@ import { NetworkLogo } from "../NetworkLogo";
 import { askConfirm } from "../Dialogs";
 import { Popover } from "../FilterBar";
 import { Select } from "../Select";
-import { Wizard } from "../Wizard";
+import { SELECT, Wizard } from "../Wizard";
+import { DrawnPicture } from "../WizardPictures";
 import { StatCards, type StatCard } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, CardHead, Checkbox, ErrorNote, Field, Loading, must, Page, Panel, postJson, Segmented, Td, Th, errorText, getJson, timeAgo, useQuery, usePoll, type Tone, type ViewProps } from "../ui";
@@ -569,6 +570,7 @@ function PickSheet({ sb, d, source, onClose, onDone }: { sb: ViewProps["sb"]; d:
   return (
     <Wizard
       title="Select ad accounts"
+      stage={<DrawnPicture kind="ads" mini="target" />}
       onClose={onClose}
       footer={
         <>
@@ -641,6 +643,7 @@ export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: Vie
   return (
     <Wizard
       title={fixed ? "Send to an ad account" : "Link a list"}
+      stage={<DrawnPicture kind="audience" mini="ads" />}
       onClose={onClose}
       footer={
         <>
@@ -654,11 +657,11 @@ export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: Vie
         <ErrorNote message={error || lack} />
         {fixed ? null : (
           <Field label="List">
-            <Select ariaLabel="List" value={list} onChange={setList} options={d.lists.map((l) => ({ value: l.id, label: l.name }))} />
+            <Select ariaLabel="List" className={SELECT} value={list} onChange={setList} options={d.lists.map((l) => ({ value: l.id, label: l.name }))} />
           </Field>
         )}
         <Field label="Ad account">
-          <Select ariaLabel="Ad account" value={pick} onChange={setPick} options={options} />
+          <Select ariaLabel="Ad account" className={SELECT} value={pick} onChange={setPick} options={options} />
         </Field>
         {google ? (
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">

@@ -7,6 +7,7 @@ import { useState } from "react";
 import { AiAvatar } from "../../Ai";
 import { Button, ErrorNote } from "../../ui";
 import { Wizard } from "../../Wizard";
+import { MailPicture } from "../../WizardPictures";
 
 export function ComposeDialog({ busy, error, onWrite, onBlank, onClose }: { busy: boolean; error: string | null; onWrite: (about: string) => void; onBlank: () => void; onClose: () => void }) {
   const [about, setAbout] = useState("");
@@ -16,6 +17,7 @@ export function ComposeDialog({ busy, error, onWrite, onBlank, onClose }: { busy
       name="New email"
       label="New email"
       title="What's the email about?"
+      stage={<MailPicture from={null} subject={about.trim().split("\n")[0].slice(0, 90)} />}
       art={<AiAvatar size={48} working={busy} />}
       onClose={close}
       footer={

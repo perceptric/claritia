@@ -12,6 +12,7 @@ import { Code, ExternalLink, FileText, Globe, Link, Monitor } from "../../Icons"
 import { CopyButton } from "../CopyButton";
 import { HueTile } from "../Hue";
 import { Wizard } from "../Wizard";
+import { BrowserPicture } from "../WizardPictures";
 import { NetworkLogo } from "../NetworkLogo";
 import { Select } from "../Select";
 import { Badge, Button, errorText, Input, useQuery, type ViewProps } from "../ui";
@@ -216,13 +217,14 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
       Publish
     </Button>
   );
+  const address = choice === "domain" && domain ? `${domain.hostname}/${ending}` : choice === "site" ? (way === "embed" ? embedUrl : way === "path" ? pathUrl : "") || "yoursite.com" : `${appHost()}/l/${ending}`;
   const siteField: Record<"embed" | "path", React.ReactNode> = {
     embed: <Input value={embedUrl} onChange={(e) => setEmbedUrl(e.target.value)} placeholder="acme.com/pricing" aria-label="Address of the page it's on" autoComplete="off" />,
     path: <Input value={pathUrl} onChange={(e) => setPathUrl(e.target.value)} placeholder={`acme.com/${page.slug}`} aria-label="Address on your site" autoComplete="off" />,
   };
 
   return (
-    <Wizard name="Publish" about={page.name} step={result ? 2 : 1} of={2} title={result ? `${page.name} is live` : "Where should it go?"} label={result ? undefined : `Publish ${page.name}`} onClose={onClose} footer={footer}>
+    <Wizard name="Publish" about={page.name} step={result ? 2 : 1} of={2} title={result ? `${page.name} is live` : "Where should it go?"} label={result ? undefined : `Publish ${page.name}`} onClose={onClose} footer={footer} stage={<BrowserPicture title={page.name} url={address} live={!!result} />}>
       {result ? (
         <Done result={result} slug={page.slug} />
       ) : (

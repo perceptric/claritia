@@ -30,6 +30,8 @@
   --color-scrim: rgb(23 23 23 / 0.24);
   /* The shell under the sidebar and the page panel: white, like Omniscient (docs/redesign-plan.md) */
   --color-shell: #ffffff;
+  /* How much of its section's wash a setup page's stage takes (Wizard.tsx) */
+  --stage-tint: 52%;
 
   /* Older names, kept so every screen follows along */
   --color-panel: var(--color-card);
@@ -210,6 +212,7 @@
     0 0 0 1px rgb(255 255 255 / 0.24), 0 1px 3px rgb(0 0 0 / 0.5);
   --shadow-focus: 0 0 0 1px #f5f5f0, 0 0 0 3px rgb(245 245 240 / 0.25);
   --color-shell: #161614;
+  --stage-tint: 100%;
   --shadow-error:
     0 0 0 1px rgb(248 113 113 / 0.7), 0 0 0 3px rgb(248 113 113 / 0.18);
   --shadow-menu:

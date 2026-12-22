@@ -50,6 +50,8 @@ import { askConfirm } from "../Dialogs";
 import { DocEditor } from "../editor/DocEditor";
 import { NetworkLogo } from "../NetworkLogo";
 import { Wizard } from "../Wizard";
+import { typedHost } from "@/lib/pages/siteWords";
+import { BrowserPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { ToolIntro } from "../ToolIntro";
 import { shortName } from "../campaigns/Thread";
@@ -1418,6 +1420,7 @@ function PublishSheet({
   return (
     <Wizard
       title={post.published ? "Update post" : "Publish"}
+      stage={<BrowserPicture url={site?.site || "yourblog.com"} blank={!site?.site} title={post.title} shows="post" />}
       onClose={onClose}
       footer={
         <>
@@ -1609,6 +1612,7 @@ function ConnectSheet({
     <Wizard
       title={`Connect ${CMS_NAME[kind]}`}
       art={<NetworkLogo id={kind} size={40} />}
+      stage={<BrowserPicture url={typedHost(site) || "yourblog.com"} blank={!typedHost(site)} shows="post" />}
       onClose={onClose}
       footer={
         <>

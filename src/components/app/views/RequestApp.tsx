@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import { Wizard } from "../Wizard";
+import { DrawnPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, Field, Input, postJson, type ViewProps } from "../ui";
 
@@ -31,6 +32,7 @@ export function RequestApp({ session, wsId, onClose, initial = "" }: { session: 
   return (
     <Wizard
       title="Request app"
+      stage={<DrawnPicture kind="apps" mini="chat" />}
       onClose={onClose}
       footer={
         <>

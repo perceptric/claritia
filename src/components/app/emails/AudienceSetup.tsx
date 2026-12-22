@@ -13,7 +13,8 @@ import { EXPORT_NOW_MAX, exportCsv, type ExportField, type ExportRow } from "@/l
 import { Pencil, Plus, Trash, X } from "../../Icons";
 import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
-import { Wizard } from "../Wizard";
+import { SELECT, Wizard } from "../Wizard";
+import { PeoplePicture, PersonPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { Badge, Button, Checkbox, ErrorNote, errorText, IconButton, Input, invalidate, Loading, must, NumberField, Segmented, Td, Th, useQuery } from "../ui";
 
@@ -184,6 +185,7 @@ function NewField({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => void
   return (
     <Wizard
       title="New field"
+      stage={<PersonPicture name="" lines={[{ label: "Email", value: "" }, { label: label.trim(), value: type === "select" ? (opts(options)[0] ?? "") : "", strong: true }, { label: "", value: "" }]} />}
       onClose={onClose}
       footer={
         <>
@@ -200,7 +202,7 @@ function NewField({ sb, ws, onClose }: { sb: Sb; ws: string; onClose: () => void
         </label>
         <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-[12px] font-medium text-muted">Type</span>
-          <Select<string> value={type} options={TYPES} onChange={setType} ariaLabel="Type" />
+          <Select<string> value={type} options={TYPES} onChange={setType} ariaLabel="Type" className={SELECT} />
         </div>
         {type === "select" ? (
           <label className="flex min-w-0 flex-col gap-1.5">
@@ -344,7 +346,8 @@ export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws:
     <Wizard
       title={start.id ? "Edit segment" : "New segment"}
       onClose={onClose}
-      size="wide"
+      size="lg"
+      stage={<PeoplePicture title={name} count={preview.data ? people(preview.data.count) : undefined} rows={(preview.data?.rows ?? []).map((r) => ({ name: r.name ?? "", line: r.email }))} />}
       footer={
         <>
           <Button onClick={() => void save()} busy={busy} disabled={!name.trim() || !!problem}>
@@ -355,7 +358,7 @@ export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws:
       }
     >
       <div className="flex flex-col gap-4">
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Segment name" aria-label="Segment name" />
+        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Segment name" aria-label="Segment name" className="h-11 px-3.5 text-[14px]" />
         {rule.groups.map((g, gi) => (
           <section key={gi} className="flex min-w-0 flex-col gap-2.5 rounded-xl bg-card p-4 shadow-rest">
             <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -385,7 +388,7 @@ export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws:
           <Plus size={14} /> Add group
         </Button>
         {preview.data?.rows.length ? (
-          <ul className="flex flex-col gap-1 text-[12.5px] text-muted">
+          <ul className="flex flex-col gap-1 text-[12.5px] text-muted @[880px]:hidden">
             {preview.data.rows.map((r) => (
               <li key={r.id} className="break-all">
                 {r.name ? `${r.name}, ${r.email}` : r.email}

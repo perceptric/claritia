@@ -15,6 +15,7 @@ import { askConfirm, tell } from "../Dialogs";
 import { Button, cache, ErrorNote, errorText, IconButton, invalidate, Loading, must, postJson, setLeaveGuard, useQuery, type ViewProps } from "../ui";
 import { useLiveBody } from "../shared";
 import { Wizard } from "../Wizard";
+import { BrowserPicture } from "../WizardPictures";
 import { FormHome } from "./FormHome";
 import { confirmPause } from "./pause";
 import { publishChecks } from "./formModel";
@@ -609,7 +610,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
         )}
       </div>
       {sharing ? <ShareDialog {...props} form={form} row={row} apply={apply} kit={kit} site={data.site} onClose={() => setSharing(false)} /> : null}
-      {dialog === "publish" ? <PublishDialog checks={checks} live={!!row.version} onClose={() => setDialog(null)} onPublish={publish} onGo={goto} error={error} /> : null}
+      {dialog === "publish" ? <PublishDialog name={row.name} checks={checks} live={!!row.version} onClose={() => setDialog(null)} onPublish={publish} onGo={goto} error={error} /> : null}
       {checkAt && isStudio && studio ? <FormCheck anchor={checkAt} issues={studio.issues} onGo={(w) => control.current?.go(w)} onClose={() => setCheckAt(null)} /> : null}
       {note.node}
     </div>
@@ -617,7 +618,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
 }
 
 /** Publish: what to look at first. A missing email or a form the checker refuses can't go live; the rest can. */
-function PublishDialog({ checks, live, onClose, onPublish, onGo, error }: { checks: ReturnType<typeof publishChecks>; live: boolean; onClose: () => void; onPublish: () => Promise<void>; onGo: (q: string) => void; error: string }) {
+function PublishDialog({ name, checks, live, onClose, onPublish, onGo, error }: { name: string; checks: ReturnType<typeof publishChecks>; live: boolean; onClose: () => void; onPublish: () => Promise<void>; onGo: (q: string) => void; error: string }) {
   const [busy, setBusy] = useState(false);
   const bad = checks.filter((c) => c.lvl !== "ok");
   const blocks = checks.some((c) => c.blocks);
@@ -626,6 +627,7 @@ function PublishDialog({ checks, live, onClose, onPublish, onGo, error }: { chec
       name={live ? "Publish changes" : "Go live"}
       title={bad.length ? `${bad.length} ${bad.length === 1 ? "thing" : "things"} to look at` : "Ready to go live"}
       label={live ? "Publish changes" : "Go live"}
+      stage={<BrowserPicture url={typeof window === "undefined" ? "" : window.location.host} title={name} shows="form" />}
       onClose={onClose}
       footer={
         <Button
