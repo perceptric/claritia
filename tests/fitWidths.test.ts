@@ -21,8 +21,8 @@ test("a row that nearly fits shrinks to fit", () => {
   assert.deepEqual(w, { name: 270, status: 90, owner: 90 });
 });
 
-test("columns stop shrinking at 78%, and the table scrolls", () => {
-  assert.deepEqual(fitWidths(COLS, {}, 200), { name: 234, status: 78, owner: 78 });
+test("columns stop shrinking at 75%, and the table scrolls", () => {
+  assert.deepEqual(fitWidths(COLS, {}, 200), { name: 225, status: 75, owner: 75 });
 });
 
 test("a width set by hand stays, and only the others give way", () => {

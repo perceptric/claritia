@@ -47,7 +47,7 @@ export function PanelSection({
   return (
     <section ref={box} className="scroll-my-2 border-b border-line">
       <button type="button" aria-expanded={open} onClick={onToggle} className="flex min-h-[58px] w-full items-center gap-[12px] px-[16px] py-[9px] text-left transition-colors duration-[120ms] hover:bg-paper">
-        <span className={`flex size-[30px] shrink-0 items-center justify-center rounded-lg transition-colors duration-[120ms] [&_svg]:size-[14px] ${open ? "bg-ink text-paper" : "bg-paper-deep text-body"}`}>{icon}</span>
+        <span className={`flex size-[30px] shrink-0 items-center justify-center rounded-lg transition-colors duration-[120ms] [&_svg]:size-[14px] ${open ? "bg-tile text-ink shadow-tile" : "bg-paper-deep text-body"}`}>{icon}</span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="flex items-center gap-[6px] text-[13px] font-medium text-ink">
             {title}

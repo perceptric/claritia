@@ -301,7 +301,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           </span>
         </Td>
         <Td className="py-2 whitespace-normal">
-          <span className={`flex min-w-[200px] flex-wrap items-center gap-x-2 gap-y-0.5`}>
+          <span className={`flex min-w-[160px] flex-wrap items-center gap-x-2 gap-y-0.5`}>
             <a
               href={it.kind === "send" ? `/emails/campaigns/${it.id}` : `/emails/automations/${it.id}`}
               onClick={(e) => {
@@ -342,7 +342,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
 
   const table = (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[900px] border-collapse">
+      <table className="w-full min-w-[860px] border-collapse">
         <thead>
           <tr>
             <Th className="w-10">

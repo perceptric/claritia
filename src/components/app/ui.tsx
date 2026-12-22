@@ -660,8 +660,8 @@ function TitleInput({
           requestAnimationFrame(() => (e.target as HTMLInputElement).blur());
         }
       }}
-      style={{ width: `${Math.max(6, text.length + 1)}ch` }}
-      className="h-[34px] max-w-[60vw] min-w-0 rounded-sm border border-transparent bg-transparent px-1 text-[22px] font-bold tracking-[-0.028em] text-ink outline-none hover:bg-hover focus:bg-card"
+      size={Math.max(6, text.length)}
+      className="[field-sizing:content] h-[34px] max-w-[60vw] min-w-0 rounded-sm border border-transparent bg-transparent px-1 text-[22px] font-bold tracking-[-0.028em] text-ink outline-none hover:bg-hover focus:bg-card"
     />
   );
 }

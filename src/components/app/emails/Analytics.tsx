@@ -137,7 +137,7 @@ export function AnalyticsPage(props: ViewProps) {
         <Strip report={r.data!} label={label} />
         <Panel>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-light px-4 py-3">
-            <h2 className="flex-1 text-[13px] font-semibold text-ink">People on your lists</h2>
+            <h2 className="flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">People on your lists</h2>
             <span className="flex items-center gap-1.5 text-[12px] text-muted">
               <span aria-hidden="true" className="h-0.5 w-3 bg-ink" />
               This period
@@ -168,7 +168,7 @@ export function AnalyticsPage(props: ViewProps) {
                     <Row key={e.id} onOpen={open}>
                       <Td className="whitespace-normal">
                         <span className="flex flex-wrap items-center gap-2">
-                          <span className="break-words text-ink">{e.name || e.subject}</span>
+                          <span className="font-medium break-words text-ink">{e.name || e.subject}</span>
                           {e.kind === "journey" ? <Badge>Workflow</Badge> : null}
                         </span>
                       </Td>
@@ -195,7 +195,7 @@ export function AnalyticsPage(props: ViewProps) {
                 <Table heads={["Workflow", "Started", "Finished"]}>
                   {d.workflows.map((w) => (
                     <Row key={w.id} onOpen={() => navigate("workflows", w.id)}>
-                      <Td className="break-words whitespace-normal text-ink">{w.name}</Td>
+                      <Td className="font-semibold break-words whitespace-normal text-ink">{w.name}</Td>
                       <Td className="text-right tabular-nums">{num(w.started)}</Td>
                       <Td className="text-right tabular-nums">{num(w.finished)}</Td>
                     </Row>
@@ -211,7 +211,7 @@ export function AnalyticsPage(props: ViewProps) {
                     .filter((f) => f.fills)
                     .map((f) => (
                       <Row key={f.id} onOpen={() => navigate("forms", f.id)}>
-                        <Td className="break-words whitespace-normal text-ink">{f.name}</Td>
+                        <Td className="font-semibold break-words whitespace-normal text-ink">{f.name}</Td>
                         <Td className="text-right tabular-nums">{num(f.fills)}</Td>
                       </Row>
                     ))}
@@ -292,7 +292,7 @@ function Strip({ report, label }: { report: Report; label: string }) {
 function Head({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-line-light px-4 py-3">
-      <h2 className="flex-1 text-[13px] font-semibold text-ink">{title}</h2>
+      <h2 className="flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">{title}</h2>
       {children}
     </div>
   );

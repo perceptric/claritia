@@ -362,7 +362,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
         typeof v === "string" &&
         v.trim() &&
         void setPlan(r, { name: v.trim() }),
-      width: 300,
+      width: 285,
       lead: (r) => (
         <button
           type="button"
@@ -397,7 +397,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
       key: "dates",
       label: "Dates",
       kind: "dates",
-      width: 210,
+      width: 225,
       get: (r) => r.starts_on,
       getEnd: (r) => r.ends_on,
     },
@@ -414,6 +414,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
       key: "open_tasks",
       label: "Open tasks",
       kind: "number",
+      width: 118,
       get: (r) => r.open_tasks,
       render: (r) => (
         <span className="tabular-nums">
@@ -428,18 +429,18 @@ function CampaignsList(props: ViewProps & { view: string }) {
       key: "pieces",
       label: "Pieces",
       kind: "custom",
-      width: 130,
+      width: 180,
       filterable: false,
       get: (r) => r.items,
       render: (r) => (
-        <span className="flex min-w-0 flex-wrap gap-1">
+        <span className="flex min-w-0 flex-wrap gap-x-2.5 gap-y-0.5">
           {kindsOf(byPlan[r.id] ?? []).map((k) => (
             <span
               key={k.kind}
               title={KIND_LABEL[k.kind as ItemKind]}
-              className="inline-flex h-[22px] items-center gap-1 rounded-sm bg-card px-1.5 text-[12px] text-ink tabular-nums shadow-chip"
+              className="inline-flex items-center gap-1 text-[13px] text-ink tabular-nums"
             >
-              <span className="text-muted [&_svg]:size-3">
+              <span className="text-muted [&_svg]:size-3.5">
                 {KIND_ICON[k.kind as ItemKind]}
               </span>
               {k.n}
@@ -457,8 +458,10 @@ function CampaignsList(props: ViewProps & { view: string }) {
       get: (r) => r.next?.title ?? null,
       render: (r) =>
         r.next ? (
-          <span className="text-body">
-            {r.next.title}
+          <span className="block min-w-0 text-body">
+            <span title={r.next.title} className="block truncate">
+              {r.next.title}
+            </span>
             <span className="block text-[12px] text-muted">
               {fmtWhen(r.next.at)}
             </span>
@@ -484,7 +487,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
         return (
           <span className="flex min-w-0 items-center gap-2">
             <span
-              className="h-1.5 min-w-[50px] flex-1 overflow-hidden rounded-full bg-paper-deep"
+              className="h-1.5 min-w-[24px] flex-1 overflow-hidden rounded-full bg-paper-deep"
               role="progressbar"
               aria-valuenow={share}
               aria-valuemin={0}

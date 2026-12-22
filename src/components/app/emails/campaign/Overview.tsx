@@ -467,7 +467,7 @@ function ReadyCard({ checks, problem, subject, preheader, fromName, onDesign }: 
   return (
     <aside aria-label="Ready to send" className="w-full shrink-0 min-[1100px]:sticky min-[1100px]:top-5 min-[1100px]:w-[300px]">
       <section className="rounded-xl bg-card px-4 py-3 shadow-rest">
-        <h2 className="text-[13px] font-semibold text-ink">Ready to send</h2>
+        <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Ready to send</h2>
         <div aria-hidden="true" className="mt-3 flex justify-center rounded-lg bg-paper-deep p-3">
           <div className="flex w-[170px] max-w-full flex-col gap-1 rounded-[4px] bg-card p-2.5 shadow-rest">
             <span className="text-[10px] break-words text-muted">{fromName}</span>

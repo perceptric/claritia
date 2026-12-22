@@ -27,8 +27,8 @@ The app's text and boxes read as weak. Measured on the running app with sample d
 ## The look (brand guide version 6)
 | Part | Now | New |
 |---|---|---|
-| Page title | 15px semibold | 22px, weight 650, in a 64px header |
-| Card title | 14px | 16px, weight 650 |
+| Page title | 15px semibold | 22px bold, in a 64px header |
+| Card title | 14px | 16px bold |
 | Text sizes | 24 | 12, 13, 14, 16, 18, 22, 34 (tiny marks inside pictures aside) |
 | Key number | 28px | 34px |
 | Table row | 44px, 13px | 52px, 14px, names in semibold |

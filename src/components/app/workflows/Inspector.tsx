@@ -115,7 +115,7 @@ function Pills({ options, value, onChange, disabled }: { options: { value: strin
             aria-pressed={on}
             disabled={disabled}
             onClick={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])}
-            className={`press inline-flex h-7 items-center rounded-sm border px-2.5 text-[12px] font-medium transition-colors duration-[140ms] disabled:opacity-60 ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-body hover:text-ink"}`}
+            className={`press inline-flex h-7 items-center rounded-sm px-2.5 text-[12px] font-medium transition-[box-shadow,color] duration-[140ms] disabled:opacity-60 ${on ? "bg-tile text-ink shadow-picked" : "bg-card text-body shadow-chip hover:text-ink"}`}
           >
             {o.label}
           </button>

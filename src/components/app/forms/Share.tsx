@@ -57,7 +57,7 @@ export function Share(props: Props) {
 export function LeftItem({ on, onClick, icon, title, sub, sub2, right, subTone }: { on: boolean; onClick: () => void; icon: React.ReactNode; title: string; sub?: string; sub2?: string; right?: React.ReactNode; subTone?: "bad" }) {
   return (
     <button type="button" onClick={onClick} aria-current={on ? "true" : undefined} className={`flex w-full items-center gap-[10px] rounded-[10px] px-[10px] text-left transition-colors duration-[120ms] max-[860px]:min-h-[40px] max-[860px]:w-auto max-[860px]:shrink-0 ${sub || sub2 ? "min-h-[52px] py-[8px]" : "min-h-[44px] py-[6px]"} ${on ? "bg-paper-deep" : "hover:bg-paper"}`}>
-      <span className={`inline-flex size-[28px] shrink-0 items-center justify-center rounded-lg transition-colors duration-[120ms] ${on ? "bg-ink text-card" : "bg-paper-deep text-body"}`}>{icon}</span>
+      <span className={`inline-flex size-[28px] shrink-0 items-center justify-center rounded-lg transition-colors duration-[120ms] ${on ? "bg-tile text-ink shadow-tile" : "bg-paper-deep text-body"}`}>{icon}</span>
       <span className="min-w-0 flex-1">
         <b className="block font-medium whitespace-nowrap text-ink">{title}</b>
         {sub ? <span className={`block truncate text-[12px] max-[860px]:hidden ${subTone === "bad" ? "text-rose" : "text-muted"}`}>{sub}</span> : null}

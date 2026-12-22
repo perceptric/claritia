@@ -1,7 +1,7 @@
 // Column widths for the table view: a column the person sized keeps its width, and the rest shrink together, down to a
 // limit, so the whole row shows without scrolling sideways when it nearly fits.
 
-const NARROWEST = 0.78;
+const NARROWEST = 0.75;
 
 export type FitColumn = { key: string; width: number };
 

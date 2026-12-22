@@ -25,7 +25,7 @@ export type MenuItem = { label: string; icon?: React.ReactNode; run: () => void;
 const MENU_WIDTH = 220;
 
 /** A button with a ▾ that opens its menu: New on the table, Add people on a list. */
-export function ButtonMenu({ label, icon, items, variant = "primary" }: { label: string; icon?: React.ReactNode; items: (MenuItem | null)[]; variant?: "primary" | "ghost" }) {
+export function ButtonMenu({ label, icon, items, variant = "primary" }: { label: string; icon?: React.ReactNode; items: (MenuItem | null)[]; variant?: "primary" | "ghost" | "plain" }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const rows = items.filter((i): i is MenuItem => !!i);
   return (

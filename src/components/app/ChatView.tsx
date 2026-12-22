@@ -96,7 +96,7 @@ export function ChatView({ session, ws, id, navigate }: ViewProps) {
             {t.loaded || id ? (
               <>
                 <TiaAvatar size={112} />
-                <h2 className="text-[28px] leading-[34px] font-semibold tracking-[-0.025em] break-words text-ink">
+                <h2 className="text-[28px] leading-[34px] font-bold tracking-[-0.035em] break-words text-ink">
                   Give Tia a task
                 </h2>
                 <TiaInput

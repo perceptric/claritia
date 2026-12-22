@@ -383,7 +383,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
     return (
       <Frame>
         <div className="space-y-2">
-          <h1 className="font-semibold tracking-[-0.02em] text-[28px] leading-tight">Check your inbox</h1>
+          <h1 className="font-bold tracking-[-0.035em] text-[28px] leading-tight">Check your inbox</h1>
           <p className="text-sm text-muted">
             We sent a sign-in link and code to <span className="font-medium wrap-anywhere text-ink">{sentTo}</span>. Click the link, or type the code here.
           </p>
@@ -436,7 +436,7 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
       <div>
         {invite ? (
           <>
-            <h1 className="font-semibold tracking-[-0.02em] text-[28px] leading-[1.05] wrap-break-word">
+            <h1 className="font-bold tracking-[-0.035em] text-[28px] leading-[1.05] wrap-break-word">
               Join {invite.workspace}
               <span className="text-muted"> on Claritia</span>
             </h1>
@@ -445,12 +445,12 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
             </p>
           </>
         ) : mode === "signup" ? (
-          <h1 className="font-semibold tracking-[-0.02em] text-[28px] leading-[1.05]">
+          <h1 className="font-bold tracking-[-0.035em] text-[28px] leading-[1.05]">
             Create
             <span className="text-muted"> your account</span>
           </h1>
         ) : (
-          <h1 className="font-semibold tracking-[-0.02em] text-[28px] leading-[1.05]">
+          <h1 className="font-bold tracking-[-0.035em] text-[28px] leading-[1.05]">
             Welcome
             <span className="text-muted"> back</span>
           </h1>

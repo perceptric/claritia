@@ -481,7 +481,7 @@ function FormRowView({ r, days, on, onPick, menuOpen, onOpen, onShare, onMenu }:
           <Checkbox on={on} label={`Select ${r.name}`} onChange={onPick} />
         </span>
       </Td>
-      <Td className="min-w-[180px] py-2 whitespace-normal">
+      <Td className="min-w-[150px] py-2 whitespace-normal">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <button type="button" onClick={(e) => (stop(e), onOpen())} className="text-left font-medium break-words text-ink hover:underline">
             {r.name}

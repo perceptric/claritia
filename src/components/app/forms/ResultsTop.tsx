@@ -15,7 +15,7 @@ import { NumbersStrip } from "./Numbers";
 const LABELS = ["Views", "Started", "Fills", "Time to fill"];
 const PERCENT = 100;
 const CARD = "flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 shadow-rest";
-const TITLE = "text-[13px] font-semibold text-ink";
+const TITLE = "text-[16px] font-bold tracking-[-0.018em] text-ink";
 
 /**
  * A Form Studio page's pages, in order, by name: each step's heading, else its first question's label. Its body holds

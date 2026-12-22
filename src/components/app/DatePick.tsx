@@ -66,7 +66,7 @@ export function DatePick({
         className={
           plain
             ? `${LINE_FIELD} inline-flex shrink-0 items-center tabular-nums ${value ? "" : "text-faint"} ${className}`
-            : `press inline-flex h-9 shrink-0 items-center gap-2 rounded-sm border px-3.5 text-[13px] font-medium tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"} ${className}`
+            : `press inline-flex h-9 shrink-0 items-center gap-2 rounded-sm px-3.5 text-[13px] font-medium tabular-nums transition-shadow duration-[140ms] ${on ? "bg-tile text-ink shadow-picked" : "bg-card text-ink shadow-input hover:shadow-input-hover"} ${className}`
         }
       >
         {plain ? null : <CalendarIcon size={13} />}

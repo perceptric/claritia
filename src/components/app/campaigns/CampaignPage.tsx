@@ -68,6 +68,9 @@ const DAY_MS = 86_400_000;
 export const planKey = (id: string) => `campaign_plan:${id}`;
 
 /** Where a piece opens: its own page in Claritia, or its editor here for social posts and Arrowsterr. */
+/** A property or table cell changed where it stands: plain text until the pointer is on it. */
+const IN_PLACE = "-mx-1.5 rounded-sm px-1.5 py-0.5 text-[14px] text-ink hover:bg-hover";
+
 export function pieceTarget(i: Item): { route: "emails" | "forms" | "pages" | "campaigns" | "social"; id: string } | null {
   // A social post opens in Social's editor (docs/social-plan.md); one not made yet keeps the piece editor.
   if (i.app === "capybaroar" && i.ref) return { route: "social", id: `post/${i.ref}` };
@@ -549,10 +552,10 @@ function Props({ plan, items, signups, setPlan, people }: { plan: Plan; items: I
   return (
     <dl className="grid min-w-0 grid-cols-[minmax(110px,140px)_minmax(0,1fr)] gap-x-4">
       <Prop icon={<ListIcon size={14} />} label="Status">
-        <Select<PlanStatus> ariaLabel="Status" value={plan.status} onChange={(status) => setPlan({ status })} options={PLAN_STATUSES.map((s) => ({ value: s, label: PLAN_STATUS_LABEL[s] }))} shown={<Badge tone={STATUS_TONE[plan.status]}>{PLAN_STATUS_LABEL[plan.status]}</Badge>} down />
+        <Select<PlanStatus> ariaLabel="Status" value={plan.status} onChange={(status) => setPlan({ status })} options={PLAN_STATUSES.map((s) => ({ value: s, label: PLAN_STATUS_LABEL[s] }))} shown={<Badge tone={STATUS_TONE[plan.status]}>{PLAN_STATUS_LABEL[plan.status]}</Badge>} down className={IN_PLACE} />
       </Prop>
       <Prop icon={<User size={14} />} label="Owner">
-        <Select<string> ariaLabel="Owner" value={plan.owner_id ?? ""} onChange={(v) => setPlan({ owner_id: v || null })} options={[{ value: "", label: "Nobody" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]} down />
+        <Select<string> ariaLabel="Owner" value={plan.owner_id ?? ""} onChange={(v) => setPlan({ owner_id: v || null })} options={[{ value: "", label: "Nobody" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]} down className={IN_PLACE} />
       </Prop>
       <Prop icon={<CalendarIcon size={14} />} label="Dates">
         <DatePick plain label="Starts" value={plan.starts_on ?? ""} onChange={(v) => setPlan({ starts_on: v || null })} placeholder={plan.starts_on ? undefined : "Start"} />
@@ -617,7 +620,7 @@ function PlanTable({ items, open, setItem, remove, people, setApprover }: { item
                 <DatePick label="Goes out" value={i.goes_out?.slice(0, DAY_CHARS) ?? ""} onChange={(v) => setItem(i, { goes_out: v ? new Date(`${v}T${i.goes_out?.slice(TIME_FROM, TIME_TO) || "09:00"}:00`).toISOString() : null })} placeholder={i.goes_out ? undefined : "Pick a day"} />
               </Td>
               <Td>
-                <Select<ItemStatus> ariaLabel="Status" value={i.status} onChange={(status) => setItem(i, { status })} options={(Object.keys(STATUS_LABEL) as ItemStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} shown={<Badge tone={ITEM_TONE[i.status]}>{STATUS_LABEL[i.status]}</Badge>} down />
+                <Select<ItemStatus> ariaLabel="Status" value={i.status} onChange={(status) => setItem(i, { status })} options={(Object.keys(STATUS_LABEL) as ItemStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} shown={<Badge tone={ITEM_TONE[i.status]}>{STATUS_LABEL[i.status]}</Badge>} down className={IN_PLACE} />
               </Td>
               <Td>
                 <Select<string>
@@ -627,6 +630,7 @@ function PlanTable({ items, open, setItem, remove, people, setApprover }: { item
                   options={[{ value: "", label: "Nobody" }, ...people.map((m) => ({ value: m.user_id, label: shortName(m.email) }))]}
                   shown={i.approver ? <span className="inline-flex items-center gap-1.5">{shortName(people.find((m) => m.user_id === i.approver)?.email ?? "")}{i.approved_at ? <Check size={12} /> : null}</span> : <span className="text-faint">Nobody</span>}
                   down
+                  className={IN_PLACE}
                 />
               </Td>
               <Td className="hidden xl:table-cell">{i.made_by === "tia" ? <AiTag /> : <span className="text-muted">Person</span>}</Td>

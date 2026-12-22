@@ -328,7 +328,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .tplq { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--faint); width: 240px; flex: 0 1 240px; min-width: 160px; box-sizing: border-box; }
 .tplq input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: 13px var(--sans); }
 .tplact .seg button { height: 26px; white-space: nowrap; }
-.tplact .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
 .dd.tplfam { width: auto; min-height: 30px; padding: 3px 10px; gap: 8px; }
 .menu.tplfams .mst { font-variant-numeric: tabular-nums; }
 .tplgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 12px; }
@@ -355,7 +354,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .code textarea { width: 100%; height: 100%; resize: none; border: 1px solid var(--line-strong); border-radius: 8px; padding: 12px; background: var(--bg); color: var(--ink); font: 12px/1.55 var(--mono); }
 .seg { display: inline-flex; padding: 2px; border-radius: 6px; background: var(--paper-deep); justify-self: start; }
 .seg button { height: 26px; padding: 0 12px; border-radius: 5px; border: 0; background: transparent; color: var(--muted); font-size: 12px; }
-.seg button[aria-pressed="true"] { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.seg button[aria-pressed="true"] { background: var(--color-tile); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-tile); }
 .pill { height: 30px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--body); font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .pill:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }
 .pill.primary { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
@@ -615,8 +614,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .subfoot { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); background: var(--bg); color: var(--ink); font-size: 13px; text-align: start; }
 .subfoot:hover { background: var(--hover); }
 .subfoot svg { flex: none; color: var(--muted); }
-.subfoot .sfw { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.subfoot .cnt { flex: none; color: var(--faint); font-size: 12px; }
+.subfoot .sfw { flex: 1 0 auto; }
+.subfoot .cnt { flex: 0 1 auto; min-width: 0; color: var(--faint); font-size: 12px; text-align: end; overflow-wrap: anywhere; }
 .subfoot[aria-pressed="true"] { background: var(--paper-deep); }
 
 /* Above the form: the pages as steps, then the devices and Languages. */

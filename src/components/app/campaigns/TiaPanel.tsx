@@ -111,7 +111,7 @@ export function TiaPanel({
   const { t } = h;
   if (!h.open)
     return box ? (
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 md:px-4 md:pb-4">
+      <div data-tia-foot="" className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 md:px-4 md:pb-4">
         <div className="anim-rise-sm pointer-events-auto w-full max-w-[600px]">
           <TiaInput
             t={askOpens(h)}

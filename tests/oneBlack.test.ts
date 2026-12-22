@@ -13,10 +13,10 @@ const files = readdirSync(APP, { recursive: true, encoding: "utf8" }).filter(
 
 // A class list picked by state: 'on ? "bg-brand font-medium text-on-brand"' and 'value === t ? "bg-brand …"' match;
 // '"press bg-brand text-on-brand"' (a button) and 'variant === "primary" ? "bg-brand …"' don't.
-// https://regex101.com/?regex=(on%7C%3D%3D%3D%5Cs*%5B%5Cw.%5D%2B)%5Cs*%5C%3F%5Cs*%22bg-brand%5Cb%5B%5E%22%5D*text-on-brand&testString=on%20%3F%20%22bg-brand%20text-on-brand%22
-const PICKED = /(\bon|===\s*[\w.]+)\s*\?\s*"bg-brand\b[^"]*text-on-brand/;
-/** Checks, which are on or off like a switch, and stay black. */
-const CHECKS = new Set(["ui.tsx", "Welcome.tsx"]);
+// https://regex101.com/?regex=(on%7C%3D%3D%3D%5Cs*%5B%5Cw.%5D%2B)%5Cs*%5C%3F%5Cs*%22%5B%5E%22%5D*%5Cbbg-(%3F%3Abrand%7Cink)%5Cb%5B%5E%22%5D*text-(%3F%3Aon-brand%7Cpaper%7Ccard)&testString=on%20%3F%20%22bg-brand%20text-on-brand%22
+const PICKED = /(\bon|===\s*[\w.]+)\s*\?\s*"[^"]*\bbg-(?:brand|ink)\b[^"]*text-(?:on-brand|paper|card)/;
+/** Checks and the picked day of a calendar, which are on or off like a switch, and stay black. */
+const CHECK = /\bsize-(?:4|5|\[18px\])|\baspect-square\b/;
 
 test("nothing picked wears black: open links, tabs, segments and filters", () => {
   const bad: string[] = [];
@@ -25,8 +25,7 @@ test("nothing picked wears black: open links, tabs, segments and filters", () =>
       .split("\n")
       .forEach((line, i) => {
         if (!PICKED.test(line)) return;
-        // The checkbox (18px or 20px, rounded) in these two files.
-        if (CHECKS.has(f) && /size-\[18px\]|size-5/.test(line)) return;
+        if (CHECK.test(line)) return;
         bad.push(`${f}:${i + 1}`);
       });
   assert.deepEqual(bad, []);

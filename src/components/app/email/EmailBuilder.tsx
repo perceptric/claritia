@@ -345,7 +345,7 @@ export function EmailBuilder({
               ["phone", "Phone", <Phone key="p" size={14} />],
             ] as const
           ).map(([d, label, icon]) => (
-            <button key={d} type="button" role="radio" aria-checked={device === d} aria-label={label} title={label} onClick={() => setDevice(d)} className={`flex size-7 items-center justify-center rounded-full transition-colors duration-[140ms] ${device === d ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+            <button key={d} type="button" role="radio" aria-checked={device === d} aria-label={label} title={label} onClick={() => setDevice(d)} className={`flex size-7 items-center justify-center rounded-full transition-colors duration-[140ms] ${device === d ? "bg-tile text-ink shadow-tile" : "text-muted hover:text-ink"}`}>
               {icon}
             </button>
           ))}
@@ -357,7 +357,7 @@ export function EmailBuilder({
               [true, "Dark", <Moon key="k" size={14} />],
             ] as const
           ).map(([d, label, icon]) => (
-            <button key={label} type="button" role="radio" aria-checked={dark === d} aria-label={label} title={label} onClick={() => setDark(d)} className={`flex size-7 items-center justify-center rounded-full transition-colors duration-[140ms] ${dark === d ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+            <button key={label} type="button" role="radio" aria-checked={dark === d} aria-label={label} title={label} onClick={() => setDark(d)} className={`flex size-7 items-center justify-center rounded-full transition-colors duration-[140ms] ${dark === d ? "bg-tile text-ink shadow-tile" : "text-muted hover:text-ink"}`}>
               {icon}
             </button>
           ))}
@@ -422,7 +422,7 @@ export function EmailBuilder({
       <div className="grid min-h-0 flex-1 grid-cols-[44px_248px_minmax(0,1fr)_300px]">
         <nav aria-label="Panels" className="flex flex-col items-center gap-1 border-r border-line bg-card py-2">
           {rails.map((r) => (
-            <button key={r.id} type="button" aria-label={r.label} title={r.label} aria-pressed={rail === r.id} onClick={() => setRail(r.id)} className={`press relative flex size-8 items-center justify-center rounded-full transition-colors duration-[140ms] ${rail === r.id ? "bg-ink text-paper" : "text-muted hover:bg-hover hover:text-ink"}`}>
+            <button key={r.id} type="button" aria-label={r.label} title={r.label} aria-pressed={rail === r.id} onClick={() => setRail(r.id)} className={`press relative flex size-8 items-center justify-center rounded-full transition-colors duration-[140ms] ${rail === r.id ? "bg-tile text-ink shadow-tile" : "text-muted hover:bg-hover hover:text-ink"}`}>
               {r.icon}
             </button>
           ))}
@@ -492,7 +492,7 @@ export function EmailBuilder({
         <aside aria-label="Inspector" className="flex min-h-0 flex-col border-l border-line bg-card">
           <div role="tablist" aria-label="Inspector" className="flex h-11 shrink-0 items-center gap-1 border-b border-line px-2">
             {(["settings", "style", "ai"] as const).map((k) => (
-              <button key={k} type="button" role="tab" aria-selected={side === k} onClick={() => setSide(k)} className={`press inline-flex h-7 items-center gap-1 rounded-sm px-3 text-[13px] font-medium transition-colors duration-[140ms] ${side === k ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
+              <button key={k} type="button" role="tab" aria-selected={side === k} onClick={() => setSide(k)} className={`press inline-flex h-7 items-center gap-1 rounded-sm px-3 text-[13px] font-medium transition-colors duration-[140ms] ${side === k ? "bg-tile text-ink shadow-tile" : "text-muted hover:text-ink"}`}>
                 {k === "ai" ? <AiMark size={12} /> : null}
                 {k === "settings" ? "Settings" : k === "style" ? "Style" : "AI"}
               </button>
@@ -563,7 +563,7 @@ function LayerList({
   onRemove: (id: string) => void;
 }) {
   const row = (id: string, label: string, depth: number) => (
-    <li key={id} className={`group flex h-8 items-center gap-1 pr-1 ${selected === id ? "bg-ink text-paper" : "text-ink hover:bg-hover"}`} style={{ paddingLeft: 12 + depth * 14 }}>
+    <li key={id} className={`group flex h-8 items-center gap-1 pr-1 ${selected === id ? "bg-hover font-semibold text-ink" : "text-ink hover:bg-hover"}`} style={{ paddingLeft: 12 + depth * 14 }}>
       <button type="button" onClick={() => onSelect(id)} className="min-w-0 flex-1 truncate text-left text-[13px]">
         {label}
       </button>

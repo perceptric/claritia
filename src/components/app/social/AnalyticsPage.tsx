@@ -69,7 +69,7 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
           ))}
         </div>
         <section aria-label="Sign-ups from social" className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4 shadow-rest">
-          <h2 className="text-[14px] font-semibold text-ink">Sign-ups from social</h2>
+          <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Sign-ups from social</h2>
           <SubscriberChart series={series} period={`the last ${days} days`} summary={`${nf(signups.total)} sign-ups from social in the last ${days} days.`} />
           {signups.by_source.length ? (
             <ul className="flex min-w-0 flex-wrap gap-x-5 gap-y-1 pt-2 text-[13px]">
@@ -84,7 +84,7 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
         </section>
         <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-3">
           <section aria-label="Best times to post" className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4 shadow-rest">
-            <h2 className="text-[14px] font-semibold text-ink">Best times to post</h2>
+            <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Best times to post</h2>
             {best_times.length ? (
               <ol className="flex min-w-0 flex-col gap-1.5 text-[13px]">
                 {best_times.map((t) => (
@@ -98,7 +98,7 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
             )}
           </section>
           <section aria-label="Top posts" className="flex min-w-0 flex-col gap-2 overflow-hidden rounded-xl bg-card shadow-rest lg:col-span-2">
-            <h2 className="px-4 pt-4 text-[14px] font-semibold text-ink">Top posts</h2>
+            <h2 className="px-4 pt-4 text-[16px] font-bold tracking-[-0.018em] text-ink">Top posts</h2>
             {top_posts.length ? (
               <div className="min-w-0 overflow-x-auto">
                 <table className="w-full min-w-[420px] border-collapse">

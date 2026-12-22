@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const APP = fileURLToPath(new URL("../src/components/app", import.meta.url));
-/** 11 is for round counters and code tags; 28 is a setup page's or a first screen's title. */
+/** 11 is for round counters and code tags; 28 is a setup page's title, or the numbers over a table. */
 const SCALE = new Set(["11", "12", "13", "14", "16", "18", "22", "28", "34"]);
 /** Small pictures drawn in HTML, and the published landing page's own blocks. */
 const PICTURES = new Set([

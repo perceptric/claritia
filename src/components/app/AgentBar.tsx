@@ -723,7 +723,7 @@ export function TiaInput({
     >
       <SlashMenu menu={menu} onPick={(s) => t.pickSkill(s, s.starter)} />
       {showPage || t.file || t.skill ? (
-        <div className="flex min-w-0 flex-wrap gap-1.5">
+        <div data-chips="" className="flex min-w-0 flex-wrap gap-1.5">
           {t.skill ? (
             <BoxChip
               label={t.skill.title}

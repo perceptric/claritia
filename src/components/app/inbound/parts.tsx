@@ -30,7 +30,7 @@ export function Card({ children, className = "" }: { children: React.ReactNode; 
 export function CardTitle({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <header className="flex items-center gap-2.5 border-b border-line px-4 py-3">
-      <h3 className="flex-1 text-[13px] font-semibold text-ink">{title}</h3>
+      <h3 className="flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">{title}</h3>
       {children}
     </header>
   );

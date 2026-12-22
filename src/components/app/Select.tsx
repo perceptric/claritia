@@ -8,6 +8,13 @@ import { Check, ChevronDown, ChevronsUpDown } from "../Icons";
 /** `icon`: drawn before the label (a model's logo). */
 export type Option<T extends string | number> = { value: T; label: string; hint?: string; group?: string; icon?: React.ReactNode };
 
+/** The box of a picker that was given nothing but its size, so none ever shows as loose text. */
+const BOX = "rounded-md bg-card px-3 text-[14px] text-ink shadow-input transition-shadow duration-[var(--duration-quick)] hover:shadow-input-hover";
+// "", "w-24" and "h-9 w-full" are only sizes; "h-8 rounded-md bg-card" isn't.
+// https://regex101.com/?regex=%5E(%3F%3A(%3F%3Ah%7Cw%7Cmin-w%7Cmax-w%7Cflex)-%5CS%2B%7C%5Cs)*%24&testString=h-9%20w-full
+const ONLY_SIZE = /^(?:(?:h|w|min-w|max-w|flex)-\S+|\s)*$/;
+export const pickerLook = (className: string) => (ONLY_SIZE.test(className) ? `${BOX} ${className.includes("h-") ? "" : "h-[36px]"} ${className}` : className);
+
 /**
  * The app's own dropdown, so menus look the same on every computer. The menu opens in a layer above the
  * page, so tables and scrolling panels never cut it off.
@@ -143,7 +150,7 @@ export function Select<T extends string | number>({
             }
           }
         }}
-        className={`inline-flex items-center justify-between gap-2 text-left ${className}`}
+        className={`inline-flex items-center justify-between gap-2 text-left ${pickerLook(className)}`}
       >
         <span className={`truncate ${(many ? manyLabel : current) || plainPlaceholder || shown ? "" : "text-faint"}`}>{shown ?? (many ? manyLabel : current?.label) ?? placeholder}</span>
         {down ? <ChevronDown size={12} className="shrink-0 text-muted" /> : <ChevronsUpDown size={13} className="shrink-0 text-faint" />}

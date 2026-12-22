@@ -47,7 +47,7 @@ export function RowText({ title, sub, tone }: { title: React.ReactNode; sub?: Re
 
 export type SegOption<T extends string> = { value: T; label: React.ReactNode; title?: string; disabled?: boolean };
 
-/** One of a few, as pills in a gray track: the picked one is black. `icons` makes square-ish icon pills. */
+/** One of a few, as pills in a gray track: the picked one is a white tile. `icons` makes square-ish icon pills. */
 export function Seg<T extends string>({ value, options, onChange, label, icons = false }: { value: T; options: SegOption<T>[]; onChange: (v: T) => void; label: string; icons?: boolean }) {
   return (
     <div role="radiogroup" aria-label={label} className="inline-flex max-w-full shrink-0 gap-[2px] overflow-x-auto rounded-sm bg-paper-deep p-[3px] [scrollbar-width:none]">
@@ -61,7 +61,7 @@ export function Seg<T extends string>({ value, options, onChange, label, icons =
           title={o.title}
           disabled={o.disabled}
           onClick={() => o.value !== value && onChange(o.value)}
-          className={`inline-flex h-[26px] items-center gap-[6px] rounded-sm text-[13px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-40 ${icons ? "w-[30px] justify-center" : "px-[12px]"} ${o.value === value ? "bg-ink text-card" : "text-muted hover:text-ink"}`}
+          className={`inline-flex h-[26px] items-center gap-[6px] rounded-sm text-[13px] whitespace-nowrap transition-colors duration-[120ms] disabled:cursor-default disabled:opacity-40 ${icons ? "w-[30px] justify-center" : "px-[12px]"} ${o.value === value ? "bg-tile text-ink shadow-tile font-semibold" : "text-muted hover:text-ink"}`}
         >
           {o.label}
         </button>

@@ -27,7 +27,7 @@
 ### Task 1: Tokens and type
 **Files:** `src/app/globals.css`, new `tests/contrast.test.ts`
 - [ ] Test: read the tokens from `globals.css` for both themes; `ink`, `text`, `body`, `muted` and `faint` are each at least 4.5:1 on `card`, `paper`, `paper-deep` and `shell`; `html, body` doesn't set `tabular-nums`. See it fail.
-- [ ] Set the new values for both themes; add `--color-tile`, `--shadow-tile`, `--font-weight-strong: 650`; tabular numbers only on `td`, `.num`, `.tabular-nums`. See it pass. Commit.
+- [ ] Set the new values for both themes; add `--color-tile`, `--shadow-tile`; tabular numbers only on `td`, `.num`, `.tabular-nums`. See it pass. Commit.
 
 ### Task 2: Shared parts
 **Files:** `src/components/app/{ui,Sidebar,ChatsBar,StatCards,Ai}.tsx`, `src/components/app/campaigns/CampaignsView.tsx`, `src/components/app/skills/parts.tsx`, new `tests/oneBlack.test.ts`

@@ -378,12 +378,12 @@ export function TemplatesPage({ sb, ws, session, navigate, id }: ViewProps) {
   };
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-[48px] shrink-0 items-center gap-[8px] border-b border-line pr-[12px] pl-[16px] text-[14px] font-medium">
+      <div className="flex min-h-[64px] shrink-0 flex-wrap items-center gap-[8px] border-b border-line px-[16px] py-[12px] text-[14px] font-medium md:px-[24px]">
         <button type="button" className="text-muted hover:text-ink" onClick={() => navigate("forms")}>
           Forms
         </button>
         <span className="text-faint">/</span>
-        <h1 className="text-ink">Form templates</h1>
+        <h1 className="text-[22px] leading-[1.25] font-bold tracking-[-0.028em] text-ink">Form templates</h1>
         <span className="flex-1" />
         <button type="button" className={GHOST} onClick={() => navigate("forms", "new")}>
           <Ic n="wand" />

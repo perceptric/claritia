@@ -1825,7 +1825,7 @@ function VisitsTable({
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[960px] border-collapse">
+      <table className="w-full min-w-[860px] border-collapse">
         <thead>
           <tr>
             <Th className="w-10">
@@ -2734,7 +2734,7 @@ function AccountsTable({
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[980px] border-collapse">
+      <table className="w-full min-w-[860px] border-collapse">
         <thead>
           <tr>
             <Th className="w-10">

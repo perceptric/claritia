@@ -25,9 +25,9 @@ export function NumbersStrip({ stats }: { stats: AudienceStats | null }) {
   return (
     <dl aria-label="Numbers" className="grid grid-cols-2 gap-px border-b border-line bg-line-light lg:grid-cols-4">
       {(lines ?? LOADING).map((l) => (
-        <div key={l.label} className="flex min-w-0 flex-col gap-0.5 bg-card px-4 py-3">
-          <dt className="text-[12px] text-muted">{l.label}</dt>
-          <dd className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-ink tabular-nums">{lines ? l.value : <span className="anim-shimmer inline-block h-5 w-14 rounded-full bg-paper-deep align-middle" />}</dd>
+        <div key={l.label} className="flex min-w-0 flex-col gap-0.5 bg-card px-4 py-3.5 md:px-6">
+          <dt className="text-[13px] font-medium text-muted">{l.label}</dt>
+          <dd className="text-[28px] leading-[34px] font-bold tracking-[-0.035em] text-ink tabular-nums">{lines ? l.value : <span className="anim-shimmer inline-block h-5 w-14 rounded-full bg-paper-deep align-middle" />}</dd>
           <dd className={`min-h-[18px] text-[13px] break-words tabular-nums ${l.up ? "text-sage" : "text-muted"}`}>{lines ? l.note : ""}</dd>
         </div>
       ))}

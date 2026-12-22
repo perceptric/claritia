@@ -211,7 +211,7 @@ export function Seg<T extends string>({ value, options, onChange, label }: { val
           aria-label={o.title}
           title={o.title}
           onClick={() => onChange(o.value)}
-          className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-sm px-1.5 text-[12px] font-medium whitespace-nowrap transition-colors duration-[140ms] ${value === o.value ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
+          className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-sm px-1.5 text-[12px] font-medium whitespace-nowrap transition-colors duration-[140ms] ${value === o.value ? "bg-tile text-ink shadow-tile" : "text-muted hover:text-ink"}`}
         >
           {o.label}
         </button>

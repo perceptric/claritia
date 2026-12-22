@@ -128,7 +128,7 @@ function Strip({ counts }: { counts: Campaign }) {
 function Head({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-line-light px-4 py-3">
-      <h2 className="min-w-0 flex-1 text-[13px] font-semibold text-ink">{title}</h2>
+      <h2 className="min-w-0 flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">{title}</h2>
       {children}
     </div>
   );

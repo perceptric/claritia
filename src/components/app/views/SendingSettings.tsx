@@ -166,9 +166,9 @@ function SenderForm({ sb, ws, owner, saved, onSaved }: Pick<ViewProps, "sb" | "w
         </Field>
         <Field label="Quiet hours">
           <div className="flex items-center gap-2">
-            <Select value={v.quiet_start} options={HOURS} onChange={(h) => setV({ ...v, quiet_start: h })} ariaLabel="Quiet from" className="w-24" disabled={!owner} />
+            <Select value={v.quiet_start} options={HOURS} onChange={(h) => setV({ ...v, quiet_start: h })} ariaLabel="Quiet from" className="w-28" disabled={!owner} />
             <span className="text-[13px] text-muted">to</span>
-            <Select value={v.quiet_end} options={HOURS} onChange={(h) => setV({ ...v, quiet_end: h })} ariaLabel="Quiet until" className="w-24" disabled={!owner} />
+            <Select value={v.quiet_end} options={HOURS} onChange={(h) => setV({ ...v, quiet_end: h })} ariaLabel="Quiet until" className="w-28" disabled={!owner} />
           </div>
         </Field>
         <Field label="Default time zone">

@@ -2135,8 +2135,14 @@ input[type="radio"] {
 }
 
 /* Ask Tia's box has a foot of its own under the page (docs/tia-everywhere.md), so it never covers a row. */
-main[data-dock] {
+main[data-dock],
+main:has([data-tia-foot]) {
   padding-bottom: 68px;
+}
+/* With the page's tag, a file or a skill on it, the box is a line taller. */
+main[data-dock]:has(> [data-tia-dock] [data-chips]),
+main:has([data-tia-foot] [data-chips]) {
+  padding-bottom: 94px;
 }
 /* A sheet docked beside the page (Sheet.tsx): the page moves over by the sheet's width, so the sheet covers nothing. */
 [data-sheet-docked] main[data-page] {
