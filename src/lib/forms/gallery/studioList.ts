@@ -49,7 +49,7 @@ export function studioTemplates(): StudioTemplates {
  * and its look (`css`, the chat's brand or style; else the template's own style).
  */
 export async function templatePreview(id: string, css?: string, pages?: PagesMode): Promise<{ html: string; css: string; brand: string }> {
-  const [{ templateById }, { templateForm }, { checkForm }, { formToPage }, { styleCssById }, { withPages }] = await Promise.all([
+  const [{ templateById }, { templateParts }, { checkForm }, { formToPage }, { styleCssById }, { withPages }] = await Promise.all([
     import("./catalog.ts"),
     import("./convert.ts"),
     import("../schema.ts"),
@@ -59,8 +59,9 @@ export async function templatePreview(id: string, css?: string, pages?: PagesMod
   ]);
   const t = templateById(id);
   if (!t) throw new UserError("Template not found.");
-  const checked = checkForm(templateForm(withPages(t, pages)));
+  const { form, shape } = templateParts(withPages(t, pages));
+  const checked = checkForm(form);
   if ("errors" in checked) throw new UserError("This template can't be shown right now.");
-  const page = formToPage(checked.form);
+  const page = formToPage(checked.form, shape);
   return { html: page.html, css: page.css, brand: css || styleCssById(templateTheme(t)) };
 }

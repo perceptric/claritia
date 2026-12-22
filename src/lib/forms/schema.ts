@@ -326,7 +326,7 @@ export function opsFor(type: FieldType): Op[] {
 }
 
 /** Field types a formula can read. */
-export const CALC_INPUTS: FieldType[] = ["number", "rating", "choice", "multi", "dropdown", "checkbox", "calc"];
+export const CALC_INPUTS: FieldType[] = ["number", "rating", "choice", "multi", "dropdown", "checkbox", "calc", "products"];
 
 export type After = {
   end: { kind: "message"; title: string; text?: string } | { kind: "redirect"; url: string };

@@ -2,6 +2,8 @@
 // (src/lib/studio/templatePage.ts). Every template converts to a form checkForm passes (tests/formGallery.test.ts).
 
 import { DEFAULT_CONSENT, type Choice, type Cond, type Field, type FieldKey, type Form, type Op, type Rule, type Step } from "../schema.ts";
+import type { Shape } from "../../studio/kinds.ts";
+import { kindOf } from "./kinds.ts";
 import type { Cond as GCond, FormField, FormTemplate } from "./types.ts";
 
 const BUILTIN: Record<string, FieldKey> = { email: "email", phone: "phone", title: "title", company: "company", website: "website", country: "country", region: "region" };
@@ -78,6 +80,29 @@ function fieldsFor(f: FormField, id: () => string): Field[] {
       return [{ ...base, key: q, type: "calc", required: false, calc: { formula: f.formula ?? "0", ...(f.format ? { format: f.format } : {}), ...(f.format === "money" ? { currency: f.currency ?? "USD" } : {}), ...(f.visible === false ? { show: false as const } : {}) } }];
     case "payment":
       return [{ id: base.id, key: `c.${base.id}` as FieldKey, type: "payment", label: f.label, required: false, pay: { currency: f.currency ?? "USD", ...(f.amount ? { amount: f.amount } : { field: f.from ?? "" }) } }];
+    case "products":
+      return [{ ...base, key: q, type: "products", options: opts(f.options, f.prices), currency: f.currency ?? "USD" }];
+    case "amount":
+      return [{ ...base, key: q, type: "number", ui: "amounts", amounts: f.prices ?? [], unit: "money" }];
+    case "table":
+      return [{ ...base, key: q, type: "table", grid: { rows: opts(f.rows), cols: opts(f.options) } }];
+    case "times":
+      return [{ ...base, key: q, type: "slots", grid: { rows: opts(f.rows), cols: opts(f.options) } }];
+    case "rows":
+      return [{ ...base, key: q, type: "group", group: { fields: (f.cols ?? []).map((c, i) => ({ id: `${base.id}r${i}`, key: `q.${base.id}r${i}` as FieldKey, type: c.type ?? "text", label: c.label, required: i === 0 })), max: f.max ?? 10, ...(f.add ? { add: f.add } : {}) } }];
+    case "smileys":
+      return [{ ...base, key: q, type: "rating", rating: { scale: 5, style: "faces" } }];
+    case "thumbs":
+      return [{ ...base, key: q, type: "rating", rating: { scale: 2, style: "thumbs" } }];
+    case "slider":
+      return [{ ...base, key: q, type: "number", slider: true, ...(f.format === "money" ? { unit: "money" as const } : {}), valid: { min: f.min ?? 0, max: f.max ?? 100, ...(f.step ? { step: f.step } : {}) } }];
+    case "range":
+      return [{ ...base, key: q, type: "range", ...(f.format === "money" ? { unit: "money" as const } : {}), valid: { min: f.min ?? 0, max: f.max ?? 100, ...(f.step ? { step: f.step } : {}) } }];
+    case "points":
+      return [{ ...base, key: q, type: "sum", options: opts(f.options), total: f.total ?? 100 }];
+    case "terms":
+      // A clause a line: the page numbers them (src/lib/studio/kinds.ts).
+      return [{ id: base.id, key: `c.${base.id}` as FieldKey, type: "paragraph", label: "Text", required: false, content: { text: (f.lines ?? []).join("\n").slice(0, 1000) } }];
     default:
       return [];
   }
@@ -95,7 +120,10 @@ function condFor(c: GCond, target: Field | undefined, source: FormField | undefi
 }
 
 /** The template as a form: its pages as steps, its show-if logic as rules, its end screen and consent. */
-export function templateForm(t: FormTemplate): Form {
+export const templateForm = (t: FormTemplate): Form => templateParts(t).form;
+
+/** The form, and what its page needs to know beside it: its kind, its sentence, its agreement and its quiz's results. */
+export function templateParts(t: FormTemplate): { form: Form; shape: Shape } {
   let n = 0;
   const id = () => `t${(n++).toString(36)}`;
   const byKey = new Map<string, { app: Field; src: FormField }>();
@@ -155,8 +183,31 @@ export function templateForm(t: FormTemplate): Form {
     if (jumps.length) steps[i]!.jumps = jumps;
   });
   const end = t.schema.end;
+  const all = t.schema.pages.flatMap((p) => p.fields);
+  const shape: Shape = { kind: kindOf(t) };
+  // The sentence names questions by key: the page looks them up by id (a full name is two, first and last).
+  if (t.schema.say) {
+    const ids = (k: string) => {
+      const at = byKey.get(k);
+      const two = at?.src.kind === "name" && at.src.map === "name" ? steps.flatMap((s) => s.fields).find((f) => f.key === "last_name")?.id : undefined;
+      return at ? `{${at.app.id}}${two ? ` {${two}}` : ""}` : "";
+    };
+    shape.say = t.schema.say.map((line) => line.replace(/\{([a-z][a-z0-9_]*)\}/g, (_, k: string) => ids(k)));
+  }
+  const terms = all.filter((f) => f.kind === "terms");
+  if (terms.length) shape.terms = Object.fromEntries(terms.map((f) => [byKey.get(f.key)!.app.id, f.label]));
+  const units = all.filter((f) => f.kind === "slider" && f.unit);
+  if (units.length) shape.units = Object.fromEntries(units.map((f) => [byKey.get(f.key)!.app.id, f.unit!]));
+  // A quiz adds up its answers' points, out of sight: the thank-you shows the score and the words for it.
   const bands = end.score?.length ? [...end.score].sort((a, b) => b.min - a.min) : [];
-  return {
+  const scored = all.filter((f) => f.points?.length && (f.options?.length || f.kind === "yes_no"));
+  if (bands.length && scored.length) {
+    const top = scored.reduce((a, f) => a + (f.kind === "multi" ? f.points!.reduce((x, p) => x + Math.max(0, p), 0) : Math.max(0, ...f.points!)), 0);
+    const score = id();
+    steps[steps.length - 1]!.fields.push({ id: score, key: "q.score" as FieldKey, type: "calc", label: "Score", required: false, calc: { formula: `sum(${scored.map((f) => `{${byKey.get(f.key)!.app.id}}`).join(", ")})`, show: false } });
+    shape.result = { id: score, top, bands };
+  }
+  const form: Form = {
     steps,
     rules,
     layout: {
@@ -178,7 +229,8 @@ export function templateForm(t: FormTemplate): Form {
     after: {
       end: end.redirect
         ? { kind: "redirect", url: end.redirect }
-        : { kind: "message", title: end.title.slice(0, 300), ...(end.text || bands.length ? { text: (end.text || bands.map((b) => `${b.title}: ${b.text}`).join("\n")).slice(0, 1000) } : {}) },
+        : { kind: "message", title: end.title.slice(0, 300), ...(end.text || (bands.length && !shape.result) ? { text: (end.text || bands.map((b) => `${b.title}: ${b.text}`).join("\n")).slice(0, 1000) } : {}) },
     },
   };
+  return { form, shape };
 }

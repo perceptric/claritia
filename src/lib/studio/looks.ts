@@ -25,6 +25,7 @@ export const LOOKS: Record<string, string> = {
     .q>legend.label{float:left;width:100%;margin:0}
     .page .mn .field{border-bottom:1px solid #d9d9d9}
     .field{border:0;padding-inline:0;background:transparent}
+    .page :is(.xq>.in,.xg+* .in){border:1px solid var(--brand-line);padding-inline:8px}
     .field:focus{box-shadow:0 2px 0 var(--brand-primary)}
     .page .choices{gap:0}
     .choice{border:0;padding:4px 0;background:transparent}
@@ -288,6 +289,7 @@ export const LOOKS: Record<string, string> = {
     .page .mn .field{border-bottom:3px solid var(--brand-line)}
     .field{border:0;padding:0;min-height:44px;background:transparent;font-family:var(--brand-head);font-size:28px;letter-spacing:.02em}
     .field:focus{box-shadow:0 3px 0 var(--brand-3)}
+    .page :is(.xq>.in,.xg+* .in){border:3px solid var(--brand-line);padding:0 8px;font-size:22px}
     textarea.field{padding:4px 0;min-height:96px;line-height:1.15}
     .page .choices{display:flex;flex-flow:row wrap;gap:8px}
     .choice{width:auto;border-width:3px;background:#fff;padding:4px 14px;font-weight:600}

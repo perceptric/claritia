@@ -1,5 +1,5 @@
 // Education and training, ecommerce and retail, manufacturing, logistics, automotive.
-import { address, agree, company, date, drop, email, email2, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, phone2, scale, sign, stars, text, TIMELINE, tpl, url, website, when, yesno } from "./build.ts";
+import { address, agree, company, date, drop, email, email2, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, phone2, scale, sign, stars, text, TIMELINE, tpl, url, website, when, yesno, times, WEEK, rows } from "./build.ts";
 
 export const EDUCATION = [
   tpl("education.course-inquiry", "education", "Course inquiry", ["lead"], "Capture prospective students by program and term.", {
@@ -87,8 +87,13 @@ export const EDUCATION = [
     fields: [text("Course", { required: true }), stars("Overall rating", { required: true }), scale("The instructor explained things clearly", "Disagree", "Agree"), one("Pace", ["Too slow", "About right", "Too fast"]), long("What was most useful?"), long("What should change?")],
     end: ["Thank you", "Your feedback improves the next course."],
   }),
-  tpl("education.tutoring", "education", "Tutoring request", ["request", "booking"], "Match students with the right tutor.", {
-    fields: [fullName("Parent or student name"), email("Email"), phone(), drop("Subject", ["Math", "Reading and writing", "Science", "Languages", "Test prep", "Other"], { required: true }), drop("Grade", ["Elementary", "Middle school", "High school", "College", "Adult"], { required: true }), long("Goals"), many("Available days", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])],
+  tpl("education.tutoring", "education", "Tutoring request", ["request", "booking"], "Subject, grade and the weekly times that work.", {
+    fields: [
+    drop("Subject", ["Math", "Reading and writing", "Science", "Languages", "Test prep", "Other"], { required: true, half: true }),
+    drop("Grade", ["Elementary", "Middle school", "High school", "College", "Adult"], { required: true, half: true }),
+    times("Weekly times that work", WEEK, ["Morning", "After school", "Evening"], { required: true, key: "weekly_times" }),
+    long("Goals"), fullName("Parent or student name"), email("Email"), phone(),
+  ],
     end: { title: "Thanks", text: "We'll reach out to set up a free first session." },
   }),
   tpl("education.corporate-training", "education", "Corporate training request", ["request", "lead"], "Scope training for a team.", {
@@ -240,30 +245,15 @@ export const ECOMMERCE = [
 ];
 
 export const MANUFACTURING = [
-  tpl("manufacturing.rfq", "manufacturing", "RFQ (request for quote)", ["request", "lead"], "Quotes with drawings, materials and volumes.", {
+  tpl("manufacturing.rfq", "manufacturing", "RFQ (request for quote)", ["request", "lead"], "Quote several parts at once, with drawings.", {
     featured: true,
     pages: [
-      {
-        title: "About you",
-        fields: [
-          fullName(),
-          email(),
-          company(undefined, { required: true }),
-          phone(),
-        ],
-      },
-      {
-        title: "The part",
-        fields: [
-          text("Part name or number", { required: true }),
-          drop("Material", ["Aluminum", "Steel", "Stainless steel", "Plastic", "Other"], { required: true }),
-          num("Quantity", { required: true, min: 1 }),
-          files("Drawings (PDF, STEP, DWG)", { required: true }),
-          date("Quote needed by"),
-          long("Notes"),
-        ],
-      },
-    ],
+    { title: "The parts", fields: [
+      rows("Parts", ["Part name or number", "Material", "Quantity:number", "Finish"], "Add a part", { required: true, max: 20 }),
+      files("Drawings (PDF, STEP, DWG)", { required: true }), date("Quote needed by"), long("Notes"),
+    ] },
+    { title: "About you", fields: [company("Company", { required: true }), fullName(), email(), phone()] },
+  ],
     submit: "Request quote",
     end: ["RFQ received", "Our estimators will reply within two business days."],
   }),

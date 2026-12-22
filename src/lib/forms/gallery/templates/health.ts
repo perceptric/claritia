@@ -1,19 +1,16 @@
 // Healthcare, dental and wellness, fitness and beauty. Forms that collect health details carry phi and stay drafts
 // until the workspace confirms a BAA (docs/form-templates.md, Healthcare).
-import { address, agree, date, DAYPART, drop, email, file, fullName, go, long, many, matrix, one, phone, phone2, scale, sign, stars, text, tpl, when, yesno } from "./build.ts";
+import { address, agree, date, DAYPART, drop, email, file, fullName, go, long, many, matrix, one, phone, phone2, scale, sign, stars, text, tpl, when, yesno, times, DAYS, terms, WEEK } from "./build.ts";
 
 export const HEALTHCARE = [
-  tpl("healthcare.appointment", "healthcare", "Appointment request", ["booking", "request"], "Let patients ask for an appointment.", {
+  tpl("healthcare.appointment", "healthcare", "Appointment request", ["booking", "request"], "New or returning, the reason, and your free times.", {
     featured: true,
     fields: [
-      fullName(),
-      phone("Phone", { required: true }),
-      email("Email"),
-      one("Are you a new or returning patient?", ["New", "Returning"], { required: true }),
-      drop("Reason for visit", ["Checkup", "New problem", "Follow-up", "Vaccine", "Other"], { required: true }),
-      date("Preferred date"),
-      one("Preferred time", DAYPART),
-    ],
+    one("Are you a new or returning patient?", ["New", "Returning"], { required: true, key: "patient" }),
+    drop("Reason for visit", ["Checkup", "New problem", "Follow-up", "Vaccine", "Other"], { required: true, key: "reason" }),
+    times("When could you come in?", DAYS, ["8 to 10", "10 to 12", "1 to 3", "3 to 5"], { required: true, key: "free_times" }),
+    fullName(), phone("Phone", { required: true }), email("Email"),
+  ],
     submit: "Request appointment",
     end: ["Request received", "Our front desk will confirm your time."],
   }),
@@ -133,16 +130,24 @@ export const WELLNESS = [
       ],
     },
   }),
-  tpl("wellness.consent-waiver", "wellness", "Consent and waiver", ["intake"], "Signed consent before treatment.", {
-    fields: [fullName(), email("Email"), date("Date", { required: true }), long("Terms", { required: false, placeholder: "Paste or summarize your terms here" }), agree("I have read and accept the terms."), sign("Signature")],
+  tpl("wellness.consent-waiver", "wellness", "Consent and waiver", ["intake"], "Treatment terms, one tick and a signature.", {
+    fields: [
+    terms("What you're agreeing to", ["You've told us about injuries, allergies, pregnancy and medicines.", "Treatment can leave you sore or tired for a day or two.", "Tell us right away if something hurts, and we'll stop.", "This care doesn't replace your doctor's advice."]),
+    fullName(), email("Email"), date("Date", { required: true, half: true }), long("Anything we should know today?"),
+    agree("I have read and accept the terms."), sign("Signature"),
+  ],
     end: ["Signed", "A copy is on file. Thank you."],
   }),
 ];
 
 export const FITNESS = [
-  tpl("fitness.trial-class", "fitness", "Free trial class", ["booking", "lead"], "Turn curious visitors into first-time members.", {
+  tpl("fitness.trial-class", "fitness", "Free trial class", ["booking", "lead"], "Try a class at a time that suits you.", {
     featured: true,
-    fields: [fullName(), email("Email"), phone(), drop("Class", ["Strength", "Yoga", "HIIT", "Spin", "Pilates", "Not sure"], { required: true }), drop("Preferred day", ["Weekday morning", "Weekday evening", "Weekend"], { required: true }), one("Fitness level", ["Beginner", "Some experience", "Advanced"])],
+    fields: [
+    times("Classes you could make", WEEK, ["6 am", "Noon", "6 pm"], { required: true, key: "class_times" }),
+    many("I'd like to try", ["Strength", "Yoga", "HIIT", "Spin", "Pilates"], { required: true, key: "like_to_try" }),
+    fullName(), email("Email"), phone(),
+  ],
     submit: "Claim my free class",
     end: ["You're booked in", "We'll confirm your class by email."],
   }),
@@ -208,8 +213,12 @@ export const FITNESS = [
     submit: "Request booking",
     end: ["Request received", "We'll confirm your time by text."],
   }),
-  tpl("fitness.waiver", "fitness", "Liability waiver", ["intake"], "Signed waivers before anyone trains.", {
-    fields: [fullName(), email("Email"), date("Date of birth", { required: true }), text("Emergency contact name and phone", { required: true }), agree("I understand the risks and release the gym from liability."), sign("Signature")],
+  tpl("fitness.waiver", "fitness", "Liability waiver", ["intake"], "The risks, plainly put, and a signature.", {
+    fields: [
+    terms("Before you train", ["Exercise and gym equipment carry a risk of injury.", "You're fit to take part, or a doctor has said you can.", "You'll follow staff instructions and the gym's rules.", "You release the gym from liability for injuries that happen during normal use."]),
+    fullName(), date("Date of birth", { required: true, half: true }), email("Email"), text("Emergency contact name and phone", { required: true }),
+    agree("I understand the risks and release the gym from liability."), sign("Signature"),
+  ],
     end: ["Signed", "You're ready to train."],
   }),
 ];

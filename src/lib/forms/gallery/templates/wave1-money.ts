@@ -1,7 +1,7 @@
 // Wave 1, orders and payments: orders, price calculators, payments, deposits, donations, subscriptions and
 // sponsorships across food, retail, ecommerce, nonprofits, home services, solar, SaaS, farms, sports, faith and media.
 import type { Cond } from "../types.ts";
-import { address, agree, company, date, drop, email, email2, file, fullName, go, jobTitle, long, many, money, num, one, phone, phone2, range, sign, text, TIMELINE, tpl, website, when, yesno } from "./build.ts";
+import { address, agree, company, date, drop, email, email2, file, fullName, go, jobTitle, long, many, money, num, one, phone, phone2, range, sign, text, TIMELINE, tpl, website, when, yesno, products } from "./build.ts";
 
 /** A calculation that reads earlier answers by key. Money in USD unless the format says otherwise. */
 const calc = (label: string, key: string, formula: string, format: "money" | "number" | "percent" = "money", o: { visible?: boolean } = {}) => ({
@@ -101,39 +101,24 @@ export const WAVE1_MONEY = [
     submit: "Hold my date",
     end: ["Your date is on hold", "We'll send your menu and final quote within one business day."],
   }),
-  tpl("food.gift-card-order", "food", "Gift card order", ["order"], "Sell restaurant gift cards by email or mail.", {
+  tpl("food.gift-card-order", "food", "Gift card order", ["order"], "Pick the cards, write a note and pay.", {
     cats: "order payment",
     teams: "sales marketing",
     subs: "restaurants",
     added: ADDED,
     pages: [
-      {
-        title: "Your gift card",
-        fields: [
-          one("Card amount", ["$25", "$50", "$100", "$150"], { required: true, key: "amount", points: [25, 50, 100, 150] }),
-          num("How many cards?", { required: true, min: 1, max: 20, key: "qty" }),
-          one("How should we send it?", ["Email it to them", "Mail a printed card, $3"], { required: true, key: "send", points: [0, 3] }),
-        ],
-      },
-      {
-        title: "The recipient",
-        fields: [
-          text("Recipient name", { required: true }),
-          email2("Recipient email", { required: true, show: when("send", "is", "Email it to them") }),
-          address("Mailing address", { required: true, show: when("send", "is", "Mail a printed card, $3") }),
-          long("Gift message"),
-        ],
-      },
-      {
-        title: "Your details",
-        fields: [
-          fullName("Your name"),
-          email("Your email"),
-          calc("Total", "total", "{amount} * {qty} + {send}"),
-          pay("Pay now", "total"),
-        ],
-      },
-    ],
+    { title: "Your cards", fields: [
+      products("Gift cards", { "$25 card": 25, "$50 card": 50, "$100 card": 100, "$150 card": 150 }, { required: true, key: "cards" }),
+      one("How should we send it?", ["Email it to them", "Mail a printed card, $3"], { required: true, key: "delivery", points: [0, 3] }),
+    ] },
+    { title: "Who it's for", fields: [
+      text("Recipient name", { required: true }),
+      email2("Recipient email", { required: true, show: { key: "delivery", op: "is", value: "Email it to them" } }),
+      address("Mailing address", { required: true, show: { key: "delivery", op: "is", value: "Mail a printed card, $3" } }),
+      long("Gift message"),
+    ] },
+    { title: "Your details", fields: [fullName("Your name"), email("Your email"), { ...calc("Total", "total", "ifempty({cards}, 0) + {delivery}"), visible: false }, pay("Pay now", "total")] },
+  ],
     submit: "Buy gift card",
     end: ["Thanks for your order", "The gift card goes out within one business day. Your receipt is in your inbox."],
   }),
@@ -169,40 +154,27 @@ export const WAVE1_MONEY = [
     submit: "Hold my item",
     end: ["Your item is on hold", "We'll email your payment schedule and remind you before each payment."],
   }),
-  tpl("retail.flower-subscription", "retail", "Flower subscription", ["order", "registration"], "Sign up flower club members and take the first month.", {
+  tpl("retail.flower-subscription", "retail", "Flower subscription", ["order", "registration"], "Bouquets, how often, and the price of each delivery.", {
     cats: "subscription order payment",
     teams: "sales operations",
     added: ADDED,
     intro: "Fresh flowers on your schedule. Change or pause anytime.",
     pages: [
-      {
-        title: "Your bouquet",
-        fields: [
-          one("Bouquet size", ["Petite, $35", "Classic, $55", "Grand, $85"], { required: true, key: "bouquet", points: [35, 55, 85], save: "bouquet_size" }),
-          one("How often?", ["Every week", "Every two weeks", "Every month"], { required: true, key: "often", points: [4, 2, 1], save: "frequency" }),
-          one("Pickup or delivery", ["Pickup in store", "Delivery, $8 each time"], { required: true, key: "handoff", points: [0, 8] }),
-          address("Delivery address", { required: true, show: when("handoff", "is", "Delivery, $8 each time") }),
-        ],
-      },
-      {
-        title: "Your flowers",
-        fields: [
-          many("Flowers you love", ["Roses", "Tulips", "Peonies", "Lilies", "Seasonal mix"]),
-          text("Anything to leave out?", { placeholder: "Allergies or flowers you don't like" }),
-          date("First delivery date", { required: true }),
-        ],
-      },
-      {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-          calc("Monthly price", "monthly", "({bouquet} + {handoff}) * {often}"),
-          pay("Pay the first month", "monthly"),
-        ],
-      },
-    ],
+    { title: "Your flowers", fields: [
+      products("Bouquets in each delivery", { "Petite": 35, "Classic": 55, "Grand": 85 }, { required: true, key: "bouquets" }),
+      products("Send along", { "Glass vase": 18, "Box of chocolates": 14, "Handwritten card": 4 }, { key: "extras" }),
+      one("How often?", ["Every week", "Every two weeks", "Every month"], { required: true, key: "how_often" }),
+      many("Flowers you love", ["Roses", "Tulips", "Peonies", "Lilies", "Seasonal mix"]),
+    ] },
+    { title: "Delivery", fields: [
+      one("Pickup or delivery", ["Pick up in store", "Delivery, $8 each time"], { required: true, key: "delivery", points: [0, 8] }),
+      address("Delivery address", { required: true, show: { key: "delivery", op: "is", value: "Delivery, $8 each time" } }),
+      date("First delivery date", { required: true }),
+      fullName(), email("Email"), phone(),
+      { ...calc("Each delivery", "total", "ifempty({bouquets}, 0) + ifempty({extras}, 0) + {delivery}"), visible: false },
+      pay("Pay for the first one", "total"),
+    ] },
+  ],
     submit: "Start my subscription",
     end: ["You're subscribed", "We'll confirm your first delivery by email."],
   }),
@@ -227,27 +199,22 @@ export const WAVE1_MONEY = [
     submit: "Start my subscription",
     end: ["Your subscription has started", "Your first box ships within three business days."],
   }),
-  tpl("ecommerce.custom-merch-order", "ecommerce", "Custom merch order", ["order", "request", "lead"], "Price printed merch by item, quantity and colors.", {
+  tpl("ecommerce.custom-merch-order", "ecommerce", "Custom merch order", ["order", "request", "lead"], "Shirts, hoodies and mugs with your logo, priced as you add.", {
     cats: "order calculator",
     teams: "sales operations",
     added: ADDED,
     intro: "See your price as you go. Bigger orders cost less per item.",
     pages: [
-      {
-        title: "Your order",
-        fields: [
-          one("Product", ["T-shirt, $12", "Hoodie, $28", "Cap, $14", "Tote bag, $9", "Mug, $8"], { required: true, key: "item", points: [12, 28, 14, 9, 8], save: "product" }),
-          num("Quantity", { required: true, min: 12, max: 5000, key: "qty", help: "12 or more. 50 or more saves 8%, 100 or more saves 15%." }),
-          one("Print", ["Front only", "Front and back, $4 more each"], { required: true, key: "print", points: [0, 4] }),
-          num("Colors in the design", { required: true, min: 1, max: 6, key: "colors", help: "Setup is $25 per color." }),
-          many("Sizes needed", ["XS", "S", "M", "L", "XL", "XXL"], { show: when("item", "any", ["T-shirt, $12", "Hoodie, $28"]) }),
-          file("Artwork"),
-          date("Date you need it by", { required: true }),
-          calc("Estimated total", "total", "round(({item} + {print}) * {qty} * if({qty} >= 100, 0.85, if({qty} >= 50, 0.92, 1)) + {colors} * 25)"),
-        ],
-      },
-      { title: "Your details", fields: [fullName(), email("Email"), company("Team or company"), phone()] },
-    ],
+    { title: "Your order", fields: [
+      products("What should we make?", { "T-shirt": 12, "Hoodie": 28, "Cap": 14, "Tote bag": 9, "Mug": 8 }, { required: true, key: "items" }),
+      one("Print", ["Front only", "Front and back, $4 more each"], { required: true }),
+      many("Sizes you'll need", ["XS", "S", "M", "L", "XL", "XXL"]),
+      file("Your artwork"),
+      date("Date you need it by", { required: true }),
+      calc("Total before printing", "total", "ifempty({items}, 0)"),
+    ] },
+    { title: "Your details", fields: [fullName(), email("Email"), text("Team or company"), phone()] },
+  ],
     submit: "Request my order",
     end: ["Order request received", "We'll send a proof and final price within one business day."],
   }),
@@ -453,29 +420,23 @@ export const WAVE1_MONEY = [
     submit: "Approve and pay",
     end: ["You're on the schedule", "We'll confirm your start date and order materials within two business days."],
   }),
-  tpl("construction.mulch-stone-order", "construction", "Mulch and stone order", ["order"], "Work out cubic yards from the area and sell mulch, soil and stone.", {
+  tpl("construction.mulch-stone-order", "construction", "Mulch and stone order", ["order"], "Yards of mulch, soil and stone, delivered or picked up.", {
     cats: "order calculator payment",
     teams: "sales operations",
     subs: "landscaping",
     added: ADDED,
     intro: "Tell us the area and we'll work out how much you need.",
     pages: [
-      {
-        title: "Your order",
-        fields: [
-          one("Material", ["Brown mulch, $38 a yard", "Black mulch, $40 a yard", "Topsoil, $32 a yard", "Pea gravel, $55 a yard", "River rock, $85 a yard"], { required: true, key: "material", points: [38, 40, 32, 55, 85], save: "material" }),
-          num("Area to cover in square feet", { required: true, min: 10, max: 50000, key: "area" }),
-          one("Depth", ["2 inches", "3 inches", "4 inches"], { required: true, key: "depth", points: [2, 3, 4] }),
-          calc("Cubic yards you need", "yards", "ceil({area} * {depth} / 324)", "number"),
-          one("Pickup or delivery", ["Pickup at our yard", "Delivery, $65"], { required: true, key: "handoff", points: [0, 65] }),
-          address("Delivery address", { required: true, show: when("handoff", "is", "Delivery, $65") }),
-          text("Where should we leave it?", { placeholder: "Left side of the driveway", show: when("handoff", "is", "Delivery, $65") }),
-          date("Date you'd like it", { required: true }),
-          calc("Total", "total", "{yards} * {material} + {handoff}"),
-        ],
-      },
-      { title: "Your details", fields: [fullName(), email("Email"), phone("Phone", { required: true }), pay("Pay now", "total")] },
-    ],
+    { title: "Your order", fields: [
+      products("Cubic yards of each", { "Brown mulch": 38, "Black mulch": 40, "Topsoil": 32, "Pea gravel": 52, "River rock": 68 }, { required: true, key: "yards", help: "One yard covers about 100 square feet, 3 inches deep." }),
+      one("Pickup or delivery", ["Pick up at our yard", "Delivery, $65"], { required: true, key: "delivery", points: [0, 65] }),
+      address("Delivery address", { required: true, show: { key: "delivery", op: "is", value: "Delivery, $65" } }),
+      text("Where should we leave it?", { show: { key: "delivery", op: "is", value: "Delivery, $65" } }),
+      date("Date you'd like it", { required: true }),
+      { ...calc("Total", "total", "ifempty({yards}, 0) + {delivery}"), visible: false },
+    ] },
+    { title: "Your details", fields: [fullName(), email("Email"), phone("Phone", { required: true }), pay("Pay now", "total")] },
+  ],
     submit: "Place my order",
     end: ["Your order is in", "We'll confirm the delivery window by text the day before."],
   }),
@@ -569,35 +530,21 @@ export const WAVE1_MONEY = [
   }),
 
   // Agriculture
-  tpl("agriculture.csa-share", "agriculture", "CSA farm share", ["order", "registration"], "Sell farm shares for the season with add-ons and pay plans.", {
+  tpl("agriculture.csa-share", "agriculture", "CSA farm share", ["order", "registration"], "Shares, weekly add-ons and the season's price.", {
     cats: "subscription order payment",
     teams: "sales operations founders",
     added: ADDED,
     intro: "Fresh produce from our farm every week of the season.",
     pages: [
-      {
-        title: "Your share",
-        fields: [
-          one("Share size", ["Half share, $22 a week", "Full share, $38 a week"], { required: true, key: "share", points: [22, 38], save: "share_size" }),
-          one("Season", ["Summer, 20 weeks", "Fall, 10 weeks", "Summer and fall, 30 weeks"], { required: true, key: "weeks", points: [20, 10, 30], save: "season" }),
-          many("Weekly add-ons", ["Eggs, $6", "Bread, $7", "Flowers, $8", "Cheese, $9"], { key: "addons", points: [6, 7, 8, 9] }),
-          drop("Pickup spot", ["At the farm, Saturday", "Farmers market, Sunday", "Downtown, Wednesday", "Home delivery, $5 a week"], { required: true, key: "pickup", points: [0, 0, 0, 5] }),
-          address("Delivery address", { required: true, show: when("pickup", "is", "Home delivery, $5 a week") }),
-          one("Payment plan", ["Pay in full", "Pay half now and half at midseason"], { required: true, key: "plan", points: [1, 0.5] }),
-        ],
-      },
-      {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-          calc("Season total", "season_total", "({share} + ifempty({addons}, 0) + {pickup}) * {weeks}"),
-          calc("Due today", "due", "round({season_total} * {plan})"),
-          pay("Pay now", "due"),
-        ],
-      },
-    ],
+    { title: "Your share", fields: [
+      products("Each week, bring me", { "Half share of vegetables": 22, "Full share of vegetables": 38, "Dozen eggs": 6, "Loaf of bread": 7, "Bunch of flowers": 8 }, { required: true, key: "weekly" }),
+      one("Season", ["Summer, 20 weeks", "Fall, 10 weeks", "Summer and fall, 30 weeks"], { required: true, key: "season", points: [20, 10, 30] }),
+      drop("Pickup spot", ["At the farm, Saturday", "Farmers market, Sunday", "Downtown, Wednesday"], { required: true }),
+      calc("Each week", "week", "ifempty({weekly}, 0)"),
+      calc("The whole season", "total", "ifempty({weekly}, 0) * {season}"),
+    ] },
+    { title: "Your details", fields: [fullName(), email("Email"), phone(), pay("Pay for the season", "total")] },
+  ],
     submit: "Join the farm",
     end: ["Welcome to the farm", "We'll email your pickup details before the first week."],
   }),

@@ -324,15 +324,26 @@ const SECONDS: Record<FieldKind, number> = {
   hidden: 0,
   calc: 3,
   payment: 20,
+  products: 15,
+  table: 6,
+  rows: 30,
+  times: 12,
+  smileys: 3,
+  thumbs: 2,
+  slider: 5,
+  range: 6,
+  points: 15,
+  amount: 4,
+  terms: 30,
 };
 
-/** About how long the form takes, in seconds (a grid counts each row). */
+/** About how long the form takes, in seconds (a grid or a table counts each row). */
 export function seconds(t: FormTemplate): number {
   let s = 0;
   for (const p of t.schema.pages)
     for (const f of p.fields) {
       const one = SECONDS[f.kind] ?? 5;
-      s += f.kind === "matrix" ? one * Math.max(f.rows?.length ?? 1, 1) : f.show ? one / 2 : one;
+      s += f.kind === "matrix" || f.kind === "table" ? one * Math.max(f.rows?.length ?? 1, 1) : f.show ? one / 2 : one;
     }
   return Math.round(s + (t.schema.pages.length - 1) * 2);
 }

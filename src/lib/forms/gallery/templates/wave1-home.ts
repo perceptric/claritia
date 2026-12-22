@@ -1,6 +1,6 @@
 // Wave 1: construction and home services by trade (cleaning, HVAC, plumbing, roofing, landscaping, electrical, pest
 // control, moving). Each trade has a booking or appointment form, an estimate or quote, and one more.
-import { address, agree, company, DAYPART, date, email, file, files, fullName, hidden, long, many, matrix, nps, num, one, phone, stars, statement, text, TIMELINE, tpl, when, yesno } from "./build.ts";
+import { address, agree, company, DAYPART, date, email, file, files, fullName, hidden, long, many, matrix, nps, num, one, phone, stars, statement, text, TIMELINE, tpl, when, yesno, times } from "./build.ts";
 
 const added = "2026-11-03";
 const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -34,26 +34,20 @@ export const WAVE1_HOME = [
     submit: "Request a cleaning",
     end: { title: "Your price is saved", text: "We'll reach out to set up your first cleaning." },
   }),
-  tpl("construction.cleaning-appointment", "construction", "Cleaning appointment", ["booking", "lead"], "Book a home cleaning with access, pets and timing up front.", {
+  tpl("construction.cleaning-appointment", "construction", "Cleaning appointment", ["booking", "lead"], "Your home, and the mornings or afternoons that work.", {
     cats: "booking appointment",
     teams: "operations",
     subs: "cleaning",
     added,
     pages: [
-      { title: "Your details", fields: [fullName(), email("Email"), phone("Phone", { required: true }), address("Home address", { required: true })] },
-      {
-        title: "Your visit",
-        fields: [
-          one("Home type", ["Apartment or condo", "House", "Townhouse"], { required: true }),
-          date("Preferred date", { required: true }),
-          one("Preferred time", DAYPART),
-          yesno("Any pets at home?"),
-          text("Tell us about your pets", { show: when("Any pets at home?", "is", "Yes") }),
-          one("How will we get in?", ["Someone will be home", "Key or lockbox", "Door or gate code", "Front desk or building staff"], { required: true }),
-          long("Anything we should know?"),
-        ],
-      },
-    ],
+    { title: "Your visit", fields: [
+      one("Home type", ["Apartment or condo", "House", "Townhouse"], { required: true }),
+      times("When could we clean?", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], ["Morning", "Afternoon"], { required: true, key: "clean_times" }),
+      one("How will we get in?", ["Someone will be home", "Key or lockbox", "Door or gate code", "Front desk or building manager"], { required: true }),
+      yesno("Any pets at home?", { key: "pets" }), text("Tell us about your pets", { show: { key: "pets", op: "is", value: true } }),
+    ] },
+    { title: "Your details", fields: [address("Home address", { required: true }), fullName(), email("Email"), phone("Phone", { required: true }), long("Anything we should know?")] },
+  ],
     submit: "Request my cleaning",
     end: ["Request received", "We'll confirm your date and time by text within one business day."],
   }),

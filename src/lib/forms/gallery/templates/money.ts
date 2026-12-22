@@ -1,5 +1,5 @@
 // Financial services, insurance, real estate.
-import { address, agree, company, CONTACT_PREF, date, DAYPART, drop, email, file, files, fullName, long, many, money, num, one, phone, phone2, sign, text, THANKS, TIMELINE, tpl, when, yesno } from "./build.ts";
+import { address, agree, company, CONTACT_PREF, date, DAYPART, drop, email, file, files, fullName, long, many, money, num, one, phone, phone2, sign, text, THANKS, TIMELINE, tpl, when, yesno, slider, rank, between } from "./build.ts";
 
 const ASSETS = ["Under $100,000", "$100,000–$500,000", "$500,000–$1M", "$1M–$5M", "Over $5M"];
 
@@ -37,17 +37,12 @@ export const FINANCE = [
       ],
     },
   }),
-  tpl("finance.loan-prequal", "finance", "Loan pre-qualification", ["application", "lead"], "Pre-qualify borrowers before a full application.", {
+  tpl("finance.loan-prequal", "finance", "Loan pre-qualification", ["application", "lead"], "Slide to your numbers, then leave your details.", {
     fields: [
-      drop("Loan type", ["Home purchase", "Refinance", "Business", "Auto", "Personal"], { required: true, save: "loan_type" }),
-      money("Amount", { required: true, min: 1000 }),
-      money("Yearly income", { required: true, min: 0 }),
-      one("Credit score", ["Excellent (740+)", "Good (670–739)", "Fair (580–669)", "Below 580", "Not sure"], { required: true }),
-      fullName(),
-      email("Email"),
-      phone("Phone", { required: true }),
-      agree("You may contact me about this request."),
-    ],
+    one("Loan type", ["Home purchase", "Refinance", "Business", "Auto", "Personal"], { required: true }),
+    slider("Amount", 5000, 1000000, { required: true, format: "money", step: 5000 }), slider("Yearly income", 20000, 400000, { required: true, format: "money", step: 5000 }), slider("Credit score, roughly", 500, 850, { required: true, step: 10, key: "credit" }),
+    fullName(), email("Email"), phone("Phone", { required: true }), agree("You may contact me about this request."),
+  ],
     end: ["Thanks, we're reviewing", "A loan officer will call within one business day."],
   }),
   tpl("finance.business-funding", "finance", "Business funding application", ["application"], "Collect revenue, history and need for funding.", {
@@ -175,18 +170,12 @@ export const REAL_ESTATE = [
     submit: "Get my valuation",
     end: ["Your valuation is on its way", "A local agent will send it within one business day."],
   }),
-  tpl("real_estate.buyer-inquiry", "real_estate", "Buyer inquiry", ["lead", "booking"], "Qualify buyers by budget, area and timing.", {
+  tpl("real_estate.buyer-inquiry", "real_estate", "Buyer inquiry", ["lead", "booking"], "Price range, beds and what matters in a home.", {
     featured: true,
     fields: [
-      fullName(),
-      email("Email"),
-      phone(),
-      one("Budget", ["Under $300k", "$300k–$500k", "$500k–$800k", "$800k–$1.5M", "Over $1.5M"], { required: true, save: "budget" }),
-      text("Areas you like", { required: true }),
-      one("Bedrooms", ["1+", "2+", "3+", "4+"]),
-      one("Pre-approved for a mortgage?", ["Yes", "Not yet", "Paying cash"], { required: true }),
-      date("Ideal move date"),
-    ],
+    between("Price range ($ thousands)", 100, 2000, { required: true, step: 25, key: "price" }), between("Bedrooms", 1, 6, { key: "beds" }), rank("What matters most?", ["Location", "Space", "Schools", "Garden", "Low upkeep"], { key: "matters" }),
+    text("Areas you like", { required: true }), one("Pre-approved for a mortgage?", ["Yes", "Not yet", "Paying cash"], { required: true, key: "approved" }), fullName(), email("Email"), phone(),
+  ],
     end: { title: "Thanks, let's find your home", text: "We'll reach out to set up a time with an agent." },
   }),
   tpl("real_estate.showing-request", "real_estate", "Showing request", ["booking", "request"], "Let buyers request a viewing.", {

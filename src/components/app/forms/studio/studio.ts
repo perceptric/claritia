@@ -2677,6 +2677,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       src.querySelectorAll(`[data-cl-error-for="${CSS.escape(name)}"]`).forEach((e) => e.setAttribute("data-cl-error-for", v));
       for (const a of ["data-cl-show-if", "data-cl-own"]) src.querySelectorAll(`[${a}]`).forEach((e) => e.setAttribute(a, e.getAttribute(a).replace(new RegExp(`\\b${name}\\b`, "g"), v)));
       src.querySelectorAll("[data-cl-pipe]").forEach((e) => { const t = e.textContent.replace(new RegExp(`\\{${name}\\}`, "g"), `{${v}}`); e.textContent = t; });
+      src.querySelectorAll("output[data-cl-pipe]").forEach((e) => e.setAttribute("data-cl-pipe", e.getAttribute("data-cl-pipe").replace(new RegExp(`\\{${name}(?=:n\\}|\\})`, "g"), `{${v}`)));
       if (body().ids?.[name]) { body().ids[v] = body().ids[name]; delete body().ids[name]; }
       commit();
     });

@@ -74,9 +74,11 @@ test("prices add up the way the questions say", () => {
   // Pressure washing: only the surfaces filled in count, with a $200 minimum.
   assert.equal(run("construction.pressure-washing-calculator", { drive: 600, roof: "No" })("total"), 200);
   assert.equal(run("construction.pressure-washing-calculator", { drive: 1000, deck: 400, roof: "Yes" })("total"), 900);
-  // Wholesale: 10 cases of 24 standard is 240 units, 10% off, ground shipping 6%.
-  const w = run("ecommerce.wholesale-order-calculator", { unit: "Standard size, $6 each", pack: "Case of 24", cases: 10, ship: "Ground" });
-  assert.deepEqual([w("units"), w("off"), w("total")], [240, 10, 1373.76]);
+  // Wholesale: 10 standard cases at $144 is $1,440, 5% off, $25 ground shipping.
+  const w = run("ecommerce.wholesale-order-calculator", { cases: { "Standard, case of 24": 10 }, shipping: "Ground, $25" });
+  assert.deepEqual([w("discount"), w("total")], [72, 1393]);
+  // A loan by its sliders: $200,000 over 30 years at 6% is $1,199.10 a month.
+  assert.equal(Math.round(Number(run("finance.loan-payment-check", { amount: 200000, years: 30, rate: 6 })("month")) * 100) / 100, 1199.1);
   // Seller net sheet: $500,000, 5% commission, 2% closing, $280,000 owed.
   const net = run("real_estate.seller-net-sheet", { price: 500000, owed: 280000, comm: "5%", close: "About 2%" });
   assert.deepEqual([net("costs"), net("total")], [35000, 185000]);

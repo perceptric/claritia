@@ -1,5 +1,5 @@
 // Wave 3, simple forms: Leads and sales (docs/template-wave3-plan.md Part 2). One page, a few questions, one job.
-import { BUDGET, company, email, fullName, jobTitle, long, many, one, phone, phone2, quick, TEAM_SIZE, text, TIMELINE, website, yesno } from "./build.ts";
+import { BUDGET, company, email, fullName, jobTitle, long, many, one, phone, phone2, quick, TEAM_SIZE, text, TIMELINE, website, yesno, num, email2 } from "./build.ts";
 
 export const WAVE3_LEADS = [
   // Contact
@@ -14,7 +14,10 @@ export const WAVE3_LEADS = [
   quick("real_estate.home-value-request", "real_estate", "Home value request", ["lead"], "Ask what a home is worth: address and email.", "lead-generation", "sales", [fullName(), email("Email"), text("Home address", { required: true }), one("Thinking of selling?", ["Within 3 months", "This year", "Just curious"])], "Get my estimate", ["Thanks, we got it", "We'll send your home value by email."]),
 
   // Demo request
-  quick("saas.short-demo-request", "saas", "Short demo request", ["lead"], "Work email, company and one line about what you need.", "demo-request", "sales", [fullName(), email(), company("Company", { required: true }), text("What do you want to see?")], "Request a demo", ["Thanks, we got it", "We'll email you times for a demo."]),
+  quick("saas.short-demo-request", "saas", "Short demo request", ["lead"], "A demo request that reads like a note.", "demo-request", "sales", [
+    fullName(), company("Company", { required: true, placeholder: "your company" }), num("Team size", { min: 1, key: "team", placeholder: "12" }),
+    text("What do you want to see?", { required: true, key: "see", placeholder: "what you want to see" }), text("What you use now", { key: "now", placeholder: "what you use today" }), email(),
+  ], "Request a demo", ["Thanks, we got it", "We'll email you times for a demo."], { say: ["I'm {name} from {company}, a team of {team}.","I'd like to see {see}.","Today we use {now}.","Send times to {email}."] }),
   quick("it.product-tour-request", "it", "Product tour request", ["lead"], "Ask for a live tour of a product in three questions.", "demo-request", "sales", [fullName(), email(), one("Team size", TEAM_SIZE)], "Request a tour", ["Thanks, we got it", "We'll email you to set up the tour."], { also: ["saas"] }),
   quick("manufacturing.see-it-run", "manufacturing", "See it run", ["lead"], "Ask to see a machine or line run, live or on video.", "demo-request", "sales", [fullName(), email(), company(), one("How would you like to see it?", ["Live at our plant", "At your site", "On a video call"], { required: true })], "Request a demo", ["Thanks, we got it", "A sales engineer will reach out within two business days."], { also: ["agriculture"] }),
 
@@ -46,7 +49,11 @@ export const WAVE3_LEADS = [
   quick("retail.back-in-stock", "retail", "Back in stock alert", ["lead"], "Email me when this item is back.", "waitlist", "marketing", [email("Email"), text("Item", { required: true }), text("Size or color")], "Notify me", ["You're on the list", "We'll email you when it's back."], { also: ["ecommerce"] }),
 
   // Referral
-  quick("general.refer-a-friend", "general", "Refer a friend", ["lead"], "Two emails: yours and your friend's.", "referral", "marketing sales", [fullName("Your name"), email("Your email"), text("Friend's name", { required: true }), { kind: "email", label: "Friend's email", required: true }], "Send referral", ["Thanks for the referral", "We'll reach out to your friend."], { also: ["fitness", "finance"] }),
+  quick("general.refer-a-friend", "general", "Refer a friend", ["lead"], "Introduce a friend in three lines.", "referral", "marketing sales", [
+    text("Friend's name", { required: true, key: "friend", placeholder: "their name" }), email2("Friend's email", { required: true, key: "friend_email", placeholder: "their email" }),
+    text("Why they'd like it", { key: "why", placeholder: "why you thought of them" }),
+    fullName("Your name"), email("Your email"),
+  ], "Send referral", ["Thanks for the referral", "We'll reach out to your friend."], { say: ["Meet {friend}. You can reach them at {friend_email}.","I thought of them because {why}.","I'm {name}, and I'm at {email}."], also: ["fitness", "finance"] }),
   quick("real_estate.send-a-referral", "real_estate", "Send a referral", ["lead"], "Pass along a buyer or seller in a few questions.", "referral", "sales", [fullName("Your name"), email("Your email"), text("Their name", { required: true }), phone2("Their phone"), one("Are they buying or selling?", ["Buying", "Selling", "Both"])], "Send referral", ["Thanks for the referral", "We'll reach out and keep you posted."]),
   quick("healthcare.patient-referral-short", "healthcare", "Short patient referral", ["lead"], "A provider's quick referral of a new patient.", "referral", "care", [fullName("Your name"), email("Your email"), text("Patient's name", { required: true }), long("Reason for referral", { required: true })], "Send referral", ["Thanks, we got it", "We'll contact the patient within two business days."]),
 

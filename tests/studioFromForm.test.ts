@@ -31,7 +31,6 @@ function conditional(form: Form): Set<string> {
   });
   return out;
 }
-const TYPE: Partial<Record<Field["type"], Field["type"]>> = { group: "textarea" };
 
 /** An answer of the right shape for each question, so both forms can take it. */
 function sample(f: Field): unknown {
@@ -84,7 +83,7 @@ test("every template turns into a page that keeps its questions, choices, points
       const g = got.get(f.id);
       const at = `${t.id}: ${f.label} (${f.id})`;
       assert.ok(g, `${at} is missing`);
-      assert.equal(g.type, TYPE[f.type] ?? f.type, `${at} type`);
+      assert.equal(g.type, f.type, `${at} type`);
       // Every answer saves where it did, so a converted form's new submissions line up with its old ones.
       if (!isContent(f.type)) assert.equal(g.key, f.key, `${at} saves where it did`);
       if (!cond.has(f.id) && f.type !== "calc") assert.equal(g.required, f.required, `${at} required`);

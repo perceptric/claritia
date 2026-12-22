@@ -1,5 +1,5 @@
 // Agencies, consulting, legal, accounting.
-import { address, agree, BUDGET, company, CONTACT_PREF, date, drop, email, file, files, fullName, go, HEARD, jobTitle, long, many, matrix, money, nps, num, one, phone, scale, sign, stars, text, THANKS, TIMELINE, tpl, when, website, yesno } from "./build.ts";
+import { address, agree, BUDGET, company, CONTACT_PREF, date, drop, email, file, files, fullName, go, HEARD, jobTitle, long, many, matrix, money, nps, num, one, phone, scale, sign, stars, text, THANKS, TIMELINE, tpl, when, website, yesno, times, DAYS } from "./build.ts";
 
 const SERVICES = ["Brand and design", "Website", "SEO", "Paid ads", "Content", "Social media", "Email marketing", "Strategy"];
 
@@ -152,9 +152,13 @@ export const AGENCY = [
 ];
 
 export const CONSULTING = [
-  tpl("consulting.consultation", "consulting", "Consultation request", ["lead", "booking"], "Book first calls with a little context.", {
+  tpl("consulting.consultation", "consulting", "Consultation request", ["lead", "booking"], "Your challenge, and the times you could talk.", {
     featured: true,
-    fields: [fullName(), email(), company(), jobTitle(), long("What challenge are you facing?", { required: true }), one("How urgent is it?", ["This week", "This month", "This quarter", "No rush"], { required: true, save: "urgency" })],
+    fields: [
+    long("What challenge are you facing?", { required: true, key: "challenge" }),
+    times("Times you could talk", DAYS, ["9 am", "11 am", "1 pm", "3 pm", "5 pm"], { required: true, key: "talk_times" }),
+    fullName(), email(), company(), jobTitle(),
+  ],
     end: { title: "Thanks, we got it", text: "We'll reach out to set up your consultation." },
   }),
   tpl("consulting.discovery", "consulting", "Discovery questionnaire", ["intake"], "Go into the first meeting already informed.", {

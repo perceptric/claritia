@@ -1,7 +1,7 @@
 // Wave 1, booking: appointments, bookings, reservations, rentals, classes and callbacks for salons, spas, tattoo
 // studios, pets, hotels, vacation rentals, restaurants, studios, tutors, courts, photographers, car rental, venues and
 // advisors. Prices in options are examples the business edits.
-import { address, agree, company, date, DAYPART, drop, email, email2, file, files, fullName, long, many, num, one, phone, range, sign, text, time, tpl, when, yesno } from "./build.ts";
+import { address, agree, company, date, DAYPART, drop, email, email2, file, files, fullName, long, many, num, one, phone, range, sign, text, time, tpl, when, yesno, times } from "./build.ts";
 
 const ADDED = "2026-11-03";
 const DIET = ["Vegetarian", "Vegan", "Gluten free", "Dairy free", "Nut allergy", "None"];
@@ -292,32 +292,19 @@ export const WAVE1_BOOKING = [
     submit: "Reserve the stay",
     end: ["Your stay is requested", "We'll confirm your dates within one business day. The deposit goes toward your bill."],
   }),
-  tpl("pets.pet-sitting", "pets", "Pet sitting booking", ["booking", "lead"], "Book in-home pet sitting and set up a meet and greet.", {
+  tpl("pets.pet-sitting", "pets", "Pet sitting booking", ["booking", "lead"], "Dates, pets and when they need a visit each day.", {
     cats: "booking",
     teams: "sales operations",
     added: ADDED,
     pages: [
-      {
-        title: "Your pets",
-        fields: [
-          range("Dates you need care", { required: true }),
-          many("Pets at home", ["Dogs", "Cats", "Birds", "Fish", "Small animals", "Reptiles"], { required: true }),
-          num("How many pets?", { min: 1 }),
-          one("Visits a day", ["1 visit", "2 visits", "3 visits", "Overnight stays"], { required: true, save: "service_type" }),
-          many("What should we help with?", ["Feeding", "Walks", "Litter box", "Medicine", "Mail and plants", "Play time"]),
-          one("How will we get in?", ["I'll hand over a key", "Lockbox", "Door code", "Someone will be home"]),
-        ],
-      },
-      {
-        title: "Your details",
-        fields: [
-          address("Home address", { required: true }),
-          fullName(),
-          email("Email"),
-          phone("Phone", { required: true }),
-        ],
-      },
-    ],
+    { title: "Your pets", fields: [
+      range("Dates you need care", { required: true }),
+      many("Pets at home", ["Dogs", "Cats", "Birds", "Fish", "Small animals", "Reptiles"], { required: true }),
+      times("Visits each day", ["Feeding", "Walk", "Medicine", "Play time"], ["Morning", "Midday", "Evening", "Overnight"], { required: true, key: "visits" }),
+      one("How will we get in?", ["I'll hand over a key", "Lockbox", "Door code", "Someone will be home"]),
+    ] },
+    { title: "Your details", fields: [address("Home address", { required: true }), fullName(), email("Email"), phone("Phone", { required: true })] },
+  ],
     submit: "Continue",
     end: { title: "Thanks, we got it", text: "We'll reach out to meet your pets before the first visit." },
   }),

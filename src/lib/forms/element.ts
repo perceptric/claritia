@@ -199,11 +199,11 @@ textarea.in{min-height:calc(var(--clr-input-h)*2.4);padding:10px 12px;resize:ver
 .lk{border:0;background:none;color:var(--clr-muted);text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rk{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--clr-border);border-radius:var(--clr-radius)}
-.rk b{width:20px;color:var(--clr-muted);font-weight:600}.rk span{flex:1}
+.hd{align-self:stretch;width:32px;cursor:grab;touch-action:none;background:radial-gradient(circle,var(--clr-muted) 1.2px,transparent 1.6px) center/6px 6px;background-clip:content-box;padding:12px 10px}.rk b{width:20px;color:var(--clr-muted);font-weight:600}.rk span{flex:1}
 .mv{width:28px;height:28px;border:1px solid var(--clr-border);border-radius:50%;background:var(--clr-bg);color:var(--clr-text);cursor:pointer;font:inherit}
 .mv:disabled{opacity:.35;cursor:default}
 .gw{overflow-x:auto}.gd{border-collapse:collapse;width:100%}.gd th,.gd td{padding:8px;text-align:center;border-bottom:1px solid var(--clr-border);font-weight:400}.gd th[scope=row]{text-align:left}
-.gr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1px solid var(--clr-border);border-radius:var(--clr-radius)}.gr>.in{flex:1 1 140px}.gf{display:flex;flex-direction:column;gap:4px}
+.gr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1px solid var(--clr-border);border-radius:var(--clr-radius)}.gr>.gf[data-l]{flex:1 1 140px}.gf{display:flex;flex-direction:column;gap:4px}
 .pk{padding:6px 12px;border:1px solid var(--clr-border);border-radius:99px;background:var(--clr-bg);color:var(--clr-text);cursor:pointer;font:inherit}.pk.on{background:var(--clr-btn-bg);color:var(--clr-btn-text);border-color:var(--clr-btn-bg)}
 .sg{width:100%;height:auto;aspect-ratio:10/3;border:1px dashed var(--clr-border);border-radius:var(--clr-radius);background:#fff;touch-action:none}
 .sp>.f{align-self:center;padding:clamp(20px,4vw,48px)}
@@ -1014,6 +1014,8 @@ export class ClaritiaForm extends Base {
     const { wrap, run, blocks } = this.pg;
     // Drawn again each time, so an upload, an error or a picked day shows; the brand's classes style them.
     for (const { holder, f } of blocks) this.drawBlock(holder, f, form);
+    // A slider always shows a number, so the prices that read it are right from the start.
+    if (wrap.querySelector("input[type=range]")) this.pageLive(form);
     const names = Object.fromEntries(Object.entries(p.ids).map(([n, id]) => [id, n]));
     run.busy(this.sending);
     run.alert(this.alert);
@@ -1835,7 +1837,32 @@ export class ClaritiaForm extends Base {
         const dn = el("button", { type: "button", class: "mv", "aria-label": "Move down", text: "↓", disabled: i === order.length - 1 });
         up.addEventListener("click", () => move(i, -1));
         dn.addEventListener("click", () => move(i, 1));
-        box.append(el("div", { class: "rk" }, el("b", { text: String(i + 1) }), el("span", { text: all.find((x) => x.value === v)?.label ?? v }), up, dn));
+        // Dragged by its handle, a row moves among the others as it goes; the order is saved when it's let go.
+        const hd = el("i", { class: "hd", "aria-hidden": "true" });
+        const row = el("div", { class: "rk", "data-v": v }, hd, el("b", { text: String(i + 1) }), el("span", { text: all.find((x) => x.value === v)?.label ?? v }), up, dn);
+        hd.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          row.classList.add("up");
+          const rows = () => [...box.querySelectorAll<HTMLElement>(".rk")];
+          const go = (m: PointerEvent) => {
+            const over = rows().find((x) => x !== row && m.clientY > x.getBoundingClientRect().top && m.clientY < x.getBoundingClientRect().bottom);
+            if (!over) return;
+            if (rows().indexOf(over) > rows().indexOf(row)) over.after(row);
+            else over.before(row);
+            rows().forEach((x, j) => (x.querySelector("b")!.textContent = String(j + 1)));
+          };
+          const end = () => {
+            removeEventListener("pointermove", go);
+            removeEventListener("pointerup", end);
+            removeEventListener("pointercancel", end);
+            set(rows().map((x) => x.dataset.v!), true);
+            this.render();
+          };
+          addEventListener("pointermove", go);
+          addEventListener("pointerup", end);
+          addEventListener("pointercancel", end);
+        });
+        box.append(row);
       });
     } else if (f.type === "address") {
       const part = (k: string) => (v: string) => set({ ...((this.answers[f.id] as Record<string, string>) ?? {}), [k]: v });
@@ -1846,12 +1873,12 @@ export class ClaritiaForm extends Base {
         el("div", { class: "r2" }, text("Postcode", o.postal ?? "", part("postal"), "text", "postal-code"), text("Country", o.country ?? "", part("country"), "text", "country-name")),
       );
     } else if (f.type === "grid" && f.grid) {
-      const t = el("table", { class: "gd" });
+      const t = el("table", { class: "gd", style: `--n:${f.grid.cols.length}` });
       t.append(el("tr", {}, el("th", {}), ...f.grid.cols.map((c) => el("th", { scope: "col", text: c.label }))));
       f.grid.rows.forEach((r, ri) => {
         const tr = el("tr", {}, el("th", { scope: "row", text: r.label }));
         for (const c of f.grid!.cols) {
-          const x = el("input", { type: "radio", name: `${id}-${ri}`, value: c.value, "aria-label": `${r.label}: ${c.label}` }) as HTMLInputElement;
+          const x = el("input", { type: "radio", name: `${id}-${ri}`, value: c.value, "aria-label": `${r.label}: ${c.label}`, "data-l": c.label }) as HTMLInputElement;
           x.checked = o[r.value] === c.value;
           x.addEventListener("change", () => set({ ...((this.answers[f.id] as Record<string, string>) ?? {}), [r.value]: c.value }, Object.keys((this.answers[f.id] as object) ?? {}).length + 1 >= f.grid!.rows.length));
           tr.append(el("td", {}, x));
@@ -1881,7 +1908,10 @@ export class ClaritiaForm extends Base {
               sel.append(b);
             }
             line.append(el("div", { class: "gf" }, el("span", { class: "hp", text: sf.label }), sel));
-          } else line.append(text(sf.label + (sf.required ? " *" : ""), row[sf.id] ?? "", on, { email: "email", phone: "tel", number: "text", date: "date" }[sf.type as string] ?? "text"));
+          } else {
+            const lab = sf.label + (sf.required ? " *" : "");
+            line.append(el("div", { class: "gf", "data-l": lab }, text(lab, row[sf.id] ?? "", on, { email: "email", phone: "tel", number: "text", date: "date" }[sf.type as string] ?? "text")));
+          }
         }
         if (rows.length > 1) {
           const x = el("button", { type: "button", class: "mv", "aria-label": `Remove row ${ri + 1}`, text: "×" });

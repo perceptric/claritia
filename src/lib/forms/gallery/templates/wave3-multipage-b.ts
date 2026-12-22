@@ -1,7 +1,7 @@
 // Wave 3, plain multi-page forms (docs/template-wave3-plan.md Part 3): 3 to 6 titled pages, no welcome screen or
 // photo. Feedback, Quizzes, Intake, Operations and Consent.
 import type { FormTemplate } from "../types.ts";
-import { address, AGREE5, agree, company, date, email, email2, file, files, fullName, go, jobTitle, long, many, matrix, nps, one, phone, range, scale, sign, stars, TEAM_SIZE, text, time, tpl, url, website, when, yesno } from "./build.ts";
+import { address, AGREE5, agree, company, date, email, email2, file, files, fullName, go, jobTitle, long, many, matrix, nps, one, phone, range, scale, sign, stars, TEAM_SIZE, text, time, tpl, url, website, when, yesno, terms } from "./build.ts";
 
 const ADDED = "2026-11-08";
 const OPT_EMAIL = () => email2("Email, if you'd like a reply");
@@ -229,19 +229,23 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
     submit: "Request",
     end: ["Request sent", "IT will email when everything is ready."],
   }),
-  tpl("manufacturing.equipment-inspection-area", "manufacturing", "Equipment inspection by area", ["request"], "Check guards, power, fluids and safety one area at a time.", {
+  tpl("manufacturing.equipment-inspection-area", "manufacturing", "Equipment inspection by area", ["request"], "Guards, power and wear, checked area by area.", {
     cats: "inspection checklist",
     teams: "operations",
     added: ADDED,
     internal: true,
     also: ["construction", "logistics"],
     pages: [
-      { title: "Machine", fields: [text("Machine or asset tag", { required: true }), text("Inspector", { required: true }), date("Date", { required: true })] },
-      { title: "Guards and safety", fields: [one("Guards in place", ["Pass", "Fail"], { required: true }), one("Emergency stop works", ["Pass", "Fail"], { required: true }), one("Labels readable", ["Pass", "Fail"])] },
-      { title: "Power and controls", fields: [one("Cords and plugs", ["Pass", "Fail"], { required: true }), one("Controls respond", ["Pass", "Fail"], { required: true })] },
-      { title: "Fluids and wear", fields: [one("Leaks", ["None", "Small", "Large"], { required: true }), one("Belts and parts", ["Good", "Worn", "Replace now"])] },
-      { title: "Result", fields: [one("Overall", ["OK to run", "Run with care", "Tag out"], { required: true }), files("Photos"), long("Notes")] },
-    ],
+    { title: "The machine", fields: [text("Machine or asset tag", { required: true }), text("Inspector", { required: true, half: true }), date("Date", { required: true, half: true })] },
+    { title: "Guards and power", fields: [
+      matrix("Guards and safety", ["Guards in place", "Emergency stop works", "Labels readable"], ["Pass", "Fail", "N/A"], { required: true }),
+      matrix("Power and controls", ["Cords and plugs", "Controls respond", "Warning lights"], ["Pass", "Fail", "N/A"], { required: true }),
+    ] },
+    { title: "Fluids and wear", fields: [
+      matrix("Fluids and wear", ["Oil level", "No leaks", "Belts and chains", "Bearings"], ["Pass", "Fail", "N/A"], { required: true }),
+    ] },
+    { title: "The result", fields: [one("Overall", ["OK to run", "Run with care", "Tag out"], { required: true }), files("Photos"), long("Notes")] },
+  ],
     submit: "Save",
     end: ["Saved", "The inspection is logged."],
   }),
@@ -261,18 +265,17 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
     submit: "Send request",
     end: ["Request received", "We'll email you within 30 days."],
   }),
-  tpl("general.terms-acceptance-clauses", "general", "Terms acceptance with clauses by section", ["intake"], "Read and accept each part of an agreement on its own page.", {
+  tpl("general.terms-acceptance-clauses", "general", "Terms acceptance with clauses by section", ["intake"], "Service, payment and privacy, each with its own clauses.", {
     cats: "terms consent",
     teams: "operations sales",
     added: ADDED,
     also: ["saas", "agency"],
     pages: [
-      { title: "About you", fields: [fullName(), email("Email"), company(), jobTitle()] },
-      { title: "Service", fields: [{ kind: "statement", label: "What we provide, when, and how changes are agreed." }, agree("I accept the service terms.")] },
-      { title: "Payment", fields: [{ kind: "statement", label: "Fees, due dates and late payments." }, agree("I accept the payment terms.")] },
-      { title: "Privacy", fields: [{ kind: "statement", label: "What data we keep and how we protect it." }, agree("I accept the privacy terms.")] },
-      { title: "Sign", fields: [date("Date", { required: true }), sign("Signature")] },
-    ],
+    { title: "Service", fields: [terms("Service", ["What we provide is written in your order.", "We'll agree on changes in writing before we start them.", "We'll tell you ahead of planned downtime."]), agree("I accept the service terms.")] },
+    { title: "Payment", fields: [terms("Payment", ["Invoices are due within 30 days.", "Late payments may pause the service.", "Prices can change with 60 days' notice."]), agree("I accept the payment terms.")] },
+    { title: "Privacy", fields: [terms("Privacy", ["We keep only the data we need to run the service.", "We never sell your data.", "You can ask for a copy or have it deleted."]), agree("I accept the privacy terms.")] },
+    { title: "Sign", fields: [fullName(), email("Email"), company(), date("Date", { required: true }), sign("Signature")] },
+  ],
     submit: "Accept and sign",
     end: ["Thank you", "We'll email a copy of what you signed."],
   }),

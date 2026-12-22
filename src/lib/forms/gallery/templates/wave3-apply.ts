@@ -1,5 +1,5 @@
 // Wave 3, simple forms: Apply and join, and Events (docs/template-wave3-plan.md Part 2).
-import { date, DAYPART, email, file, fullName, long, many, money, num, one, phone, quick, text, url, yesno } from "./build.ts";
+import { date, DAYPART, email, file, fullName, long, many, money, num, one, phone, quick, text, url, yesno, times, DAYS, slider, between, drop, rows } from "./build.ts";
 
 export const WAVE3_APPLY = [
   // Application
@@ -35,8 +35,16 @@ export const WAVE3_APPLY = [
 
   // Volunteer
   quick("nonprofit.volunteer-interest", "nonprofit", "Volunteer interest", ["application"], "Name, email and what you'd like to help with.", "volunteer", "volunteers", [fullName(), email("Email"), many("I'd like to help with", ["Events", "Office work", "Driving", "Teaching", "Anything"], { required: true })], "Send", ["Thank you", "Our volunteer lead will email you."], { also: ["faith"] }),
-  quick("events.event-day-helper", "events", "Event day helper", ["application"], "Sign up to help on the day.", "volunteer", "volunteers events", [fullName(), email("Email"), phone("Phone", { required: true }), one("Shift", ["Morning", "Afternoon", "All day"], { required: true })], "Sign up", ["Thanks for helping", "We'll email your shift details."]),
-  quick("education.classroom-helper", "education", "Classroom helper", ["application"], "Parents offer to help in class.", "volunteer", "teachers volunteers", [fullName(), email("Email"), text("Student's class", { required: true }), many("I can help", ["Reading", "Field trips", "Parties", "Copies"])], "Send", ["Thank you", "The teacher will email you."]),
+  quick("events.event-day-helper", "events", "Event day helper", ["application"], "Choose the shifts you can cover on the day.", "volunteer", "volunteers events", [
+    times("Shifts you can cover", ["Set-up", "Welcome desk", "Food and drinks", "Pack-down"], ["8 to 11", "11 to 2", "2 to 5", "5 to 8"], { required: true, key: "shifts" }),
+    one("T-shirt size", ["S", "M", "L", "XL"]),
+    fullName(), email("Email"), phone("Phone", { required: true }),
+  ], "Sign up", ["Thanks for helping", "We'll email your shift details."]),
+  quick("education.classroom-helper", "education", "Classroom helper", ["application"], "The days you could help in class, and how.", "volunteer", "teachers volunteers", [
+    times("I could come in", DAYS, ["Morning", "Lunch", "Afternoon"], { required: true, key: "could_come" }),
+    many("I can help with", ["Reading", "Field trips", "Parties", "Copies"], { key: "help_with" }),
+    text("Student's class", { required: true, half: true }), fullName(), email("Email"),
+  ], "Send", ["Thank you", "The teacher will email you."]),
 
   // Grant and scholarship
   quick("nonprofit.grant-interest", "nonprofit", "Grant interest", ["application"], "A short letter of interest before a full grant.", "grant", "finance founders", [fullName(), email(), text("Organization", { required: true, map: "company" }), money("Amount you'd ask for"), text("Project in one line", { required: true })], "Send", ["Thanks, we got it", "We'll email if you're invited to apply."]),
@@ -44,8 +52,15 @@ export const WAVE3_APPLY = [
   quick("creative.artist-grant-interest", "creative", "Artist grant interest", ["application"], "Artists sign up for grant news.", "grant", "operations", [fullName(), email("Email"), url("Website or portfolio"), one("Discipline", ["Visual", "Music", "Writing", "Film", "Dance"])], "Send", ["Thanks, we got it", "We'll email you when the next round opens."], { also: ["nonprofit"] }),
 
   // Tenant
-  quick("real_estate.viewing-request", "real_estate", "Viewing request for a rental", ["application", "booking"], "Ask to see a rental.", "tenant", "sales", [fullName(), email("Email"), phone(), text("Which unit?", { required: true }), date("Day you'd like to see it")], "Request", ["Thanks, we got it", "We'll email to confirm a viewing."]),
-  quick("real_estate.renter-prequalify", "real_estate", "Renter pre-check", ["application"], "Move-in date, income and pets before applying.", "tenant", "sales operations", [fullName(), email("Email"), date("Move-in date", { required: true }), one("Monthly income", ["Under $3,000", "$3,000 to $6,000", "Over $6,000"]), yesno("Any pets?")], "Send", ["Thanks, we got it", "We'll email if it's a match."]),
+  quick("real_estate.viewing-request", "real_estate", "Viewing request for a rental", ["application", "booking"], "Ask to see a rental in a short note.", "tenant", "sales", [
+    text("Which unit?", { required: true, key: "unit", placeholder: "the unit or address" }), date("Day you'd like to see it", { required: true, key: "day" }),
+    date("Move-in date", { key: "move_in" }), num("People moving in", { min: 1, key: "people", placeholder: "2" }),
+    fullName(), email("Email"), phone(),
+  ], "Request", ["Thanks, we got it", "We'll email to confirm a viewing."], { say: ["I'd like to see {unit} on {day}.","There are {people} of us, and we'd move in around {move_in}.","I'm {name}. Write to {email} or call {phone}."] }),
+  quick("real_estate.renter-prequalify", "real_estate", "Renter pre-check", ["application"], "Rent, income and beds on sliders.", "tenant", "sales operations", [
+    slider("Rent you're aiming for", 500, 6000, { required: true, format: "money", step: 50, key: "rent" }), slider("Monthly income", 1000, 20000, { required: true, format: "money", step: 250, key: "income" }), between("Bedrooms", 1, 5, { key: "beds" }),
+    date("Move-in date", { required: true, half: true }), yesno("Any pets?"), fullName(), email("Email"),
+  ], "Send", ["Thanks, we got it", "We'll email if it's a match."]),
   quick("real_estate.tenant-contact-update", "real_estate", "Tenant contact update", ["request"], "Tenants update their phone and email.", "tenant", "operations", [fullName(), email("Email"), phone("Phone", { required: true }), text("Unit", { required: true })], "Update", ["Thanks, we got it", "Your details are up to date."]),
 
   // Vendor
@@ -62,19 +77,34 @@ export const WAVE3_EVENTS = [
   quick("sports.fun-run-signup", "sports", "Fun run sign-up", ["registration"], "Runner name, distance and shirt size.", "event-registration", "events volunteers", [fullName(), email("Email"), one("Distance", ["1 mile", "5K", "10K"], { required: true }), one("Shirt size", ["S", "M", "L", "XL"])], "Sign up", ["You're signed up", "We'll email your bib pickup time."], { also: ["nonprofit"] }),
 
   // RSVP
-  quick("events.quick-rsvp", "events", "Quick RSVP", ["registration"], "Yes, no and how many guests.", "rsvp", "events personal", [fullName(), email("Email"), one("Coming?", ["Yes", "No", "Maybe"], { required: true }), num("Guests")], "Send RSVP", ["Thanks for your RSVP", "We've saved your answer."], { also: ["personal"] }),
+  quick("events.quick-rsvp", "events", "Quick RSVP", ["registration"], "Say yes or no, and who's with you.", "rsvp", "events personal", [
+    fullName(), drop("Coming?", ["will be there", "can't make it", "might make it"], { required: true, key: "coming", placeholder: "will I be there" }),
+    num("Guests", { min: 0, max: 10, key: "guests", placeholder: "0" }), email("Email"), long("Dietary needs or a note"),
+  ], "Send RSVP", ["Thanks for your RSVP", "We've saved your answer."], { say: ["It's {name}, and I {coming}.","Guests coming with me: {guests}.","Send the details to {email}."], also: ["personal"] }),
   quick("general.team-lunch-rsvp", "general", "Team lunch RSVP", ["registration"], "Coming or not, and a lunch pick.", "rsvp", "operations hr", [fullName(), email(), one("Coming?", ["Yes", "No"], { required: true }), one("Lunch", ["Meat", "Vegetarian", "Vegan"])], "Send", ["Thanks", "See you at lunch."], { internal: true }),
   quick("nonprofit.gala-rsvp", "nonprofit", "Gala RSVP", ["registration"], "Accept or decline, with a guest name.", "rsvp", "events", [fullName(), email("Email"), one("Will you attend?", ["Yes", "No"], { required: true }), text("Guest name")], "Send RSVP", ["Thank you", "We'll email your seat details."]),
 
   // Party
-  quick("personal.party-headcount", "personal", "Party headcount", ["registration"], "Who's coming and how many.", "party", "personal", [fullName(), email("Email"), num("How many in your group?", { required: true }), text("Any allergies?")], "Count me in", ["Thanks", "See you at the party."], { also: ["events"] }),
-  quick("personal.potluck-signup", "personal", "Potluck sign-up", ["registration"], "Say what dish you'll bring.", "party", "personal", [fullName(), email("Email"), one("Bringing", ["Main", "Side", "Dessert", "Drinks"], { required: true }), text("Dish")], "Sign up", ["Thanks", "We've added your dish."]),
+  quick("personal.party-headcount", "personal", "Party headcount", ["registration"], "A line for each person coming.", "party", "personal", [
+    rows("Who's coming", ["Name", "Age, if under 12:number", "Allergies"], "Add a person", { required: true }),
+    one("Getting there", ["Driving", "Need a ride", "Walking"]),
+    fullName("Your name"), email("Email"),
+  ], "Count me in", ["Thanks", "See you at the party."], { also: ["events"] }),
+  quick("personal.potluck-signup", "personal", "Potluck sign-up", ["registration"], "Who's bringing what, in one line.", "party", "personal", [
+    text("Dish", { required: true, key: "dish", placeholder: "your dish" }), num("Serves", { min: 1, key: "serves", placeholder: "8" }),
+    drop("Kind of dish", ["main", "side", "salad", "dessert", "drink"], { required: true, key: "course", placeholder: "kind" }),
+    many("It has", ["Nuts", "Dairy", "Gluten", "Meat", "None of these"]), fullName(), email("Email"),
+  ], "Sign up", ["Thanks", "We've added your dish."], { say: ["I'm bringing {dish}. It's a {course} and serves {serves}.","I'm {name}, at {email}."] }),
   quick("food.birthday-party-booking", "food", "Birthday party request", ["booking"], "Book a kids' party at a restaurant or play space.", "party", "sales operations", [fullName(), email("Email"), date("Party date", { required: true }), num("Number of kids", { required: true })], "Request", ["Thanks, we got it", "We'll email to confirm the party."], { also: ["events"] }),
 
   // Wedding
   quick("events.wedding-song-request", "events", "Wedding song request", ["feedback"], "Guests ask for a song.", "wedding", "personal events", [fullName(), email("Email"), text("Song and artist", { required: true })], "Send", ["Thanks", "We'll pass it to the DJ."], { also: ["personal"] }),
   quick("personal.wedding-address-collector", "personal", "Wedding address collector", ["registration"], "Collect mailing addresses for invites.", "wedding", "personal", [fullName(), email("Email"), { kind: "address", label: "Mailing address", required: true, map: "address", key: "address" }], "Send", ["Thank you", "Watch your mailbox."]),
-  quick("creative.wedding-date-check", "creative", "Wedding date check", ["lead"], "Ask if a photographer or band is free on your date.", "wedding", "sales", [fullName(), email("Email"), date("Wedding date", { required: true }), text("Venue or city")], "Check my date", ["Thanks, we got it", "We'll email you if your date is open."], { also: ["events"] }),
+  quick("creative.wedding-date-check", "creative", "Wedding date check", ["lead"], "Date, place and names, and you'll hear back.", "wedding", "sales", [
+    text("Your names", { required: true, key: "couple", placeholder: "both your names" }), date("Wedding date", { required: true, key: "date" }),
+    text("Venue or city", { key: "place", placeholder: "venue or city" }), num("Guests", { min: 1, key: "guests", placeholder: "80" }),
+    fullName("Your name"), email("Email"),
+  ], "Check my date", ["Thanks, we got it", "We'll email you if your date is open."], { say: ["We're {couple}, and we're getting married on {date}.","It's at {place} with about {guests} guests.","Tell {name} at {email} if you're free."], also: ["events"] }),
 
   // Webinar
   quick("saas.webinar-signup-short", "saas", "Webinar sign-up", ["registration", "lead"], "Name and email to join a webinar.", "webinar", "marketing", [fullName(), email(), text("Company", { map: "company" })], "Save my seat", ["You're registered", "We'll email the link before it starts."], { also: ["general"] }),
@@ -83,8 +113,16 @@ export const WAVE3_EVENTS = [
 
   // Speaker and call for talks
   quick("events.speaker-interest", "events", "Speaker interest", ["application"], "Name, email and a talk idea.", "speaker", "events", [fullName(), email("Email"), text("Talk idea", { required: true }), url("Link to a past talk")], "Send", ["Thanks, we got it", "We'll email when the call for talks opens."]),
-  quick("media.podcast-pitch", "media", "Podcast pitch", ["application"], "Pitch yourself as a guest in a minute.", "speaker", "marketing", [fullName(), email("Email"), text("Topic", { required: true }), url("Your website")], "Pitch", ["Thanks, we got it", "We'll reply if it's a fit."]),
-  quick("education.guest-lecture-offer", "education", "Guest lecture offer", ["application"], "Experts offer to speak to a class.", "speaker", "teachers", [fullName(), email("Email"), text("Topic", { required: true }), one("Format", ["In person", "Online"])], "Send", ["Thanks, we got it", "A teacher will email you."]),
+  quick("media.podcast-pitch", "media", "Podcast pitch", ["application"], "Pitch an episode the way you'd say it.", "speaker", "marketing", [
+    text("Topic", { required: true, key: "topic", placeholder: "your topic" }), text("Who it helps", { required: true, key: "listeners", placeholder: "which listeners" }),
+    text("Why you", { required: true, key: "why_you", placeholder: "your experience" }), url("A talk or episode you've done", { key: "sample" }),
+    fullName(), email("Email"),
+  ], "Pitch", ["Thanks, we got it", "We'll reply if it's a fit."], { say: ["Your listeners who {listeners} would enjoy an episode on {topic}.","I can speak to it because {why_you}.","I'm {name}, at {email}."] }),
+  quick("education.guest-lecture-offer", "education", "Guest lecture offer", ["application"], "Offer a talk to a class in a few words.", "speaker", "teachers", [
+    fullName(), text("What you do", { required: true, key: "job", placeholder: "what you do" }), text("Topic", { required: true, key: "topic", placeholder: "your topic" }),
+    drop("Format", ["in person", "online", "either way"], { required: true, key: "format", placeholder: "how" }),
+    drop("Length", ["20 minutes", "45 minutes", "a full class"], { key: "length", placeholder: "how long" }), email("Email"),
+  ], "Send", ["Thanks, we got it", "A teacher will email you."], { say: ["I'm {name}, and I work as {job}.","I'd love to talk to your students about {topic}, {format}, for {length}.","Reach me at {email}."] }),
 
   // Exhibitor
   quick("events.booth-interest", "events", "Booth interest", ["lead"], "Ask about a booth at a show.", "exhibitor", "events sales", [fullName(), email(), text("Company", { required: true, map: "company" }), one("Booth size", ["Small", "Medium", "Large"])], "Send", ["Thanks for your interest", "We'll email the exhibitor packet."]),

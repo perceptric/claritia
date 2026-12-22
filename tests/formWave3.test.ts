@@ -4,13 +4,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { questionCount, templateSlug, TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
+import { kindOf } from "../src/lib/forms/gallery/kinds.ts";
 import { lengthOf } from "../src/lib/forms/gallery/taxonomy.ts";
 
 const WAVE3 = "2026-11-08";
 const keysBefore = JSON.parse(readFileSync(new URL("./fixtures/template-keys.json", import.meta.url), "utf8")) as Record<string, string[]>;
 
 test("simple forms: one page, 3 to 6 questions, no welcome screen, logic, calculation or payment, under a minute", () => {
-  const simple = TEMPLATES.filter((t) => t.simple);
+  // A short form that became an order, a time grid or an agreement follows its kind's rules instead (templateKinds.test.ts).
+  const simple = TEMPLATES.filter((t) => t.simple && ["classic", "tap", "ratings"].includes(kindOf(t)));
+  assert.ok(simple.length > 150);
   for (const t of simple) {
     const fields = t.schema.pages.flatMap((p) => p.fields);
     assert.equal(t.schema.pages.length, 1, `${t.id} is one page`);
@@ -24,7 +27,7 @@ test("simple forms: one page, 3 to 6 questions, no welcome screen, logic, calcul
 });
 
 test("new multi-page forms: 3 to 6 titled pages, opening on page 1", () => {
-  for (const t of TEMPLATES.filter((x) => x.added === WAVE3 && x.schema.pages.length > 1 && !keysBefore[x.id])) {
+  for (const t of TEMPLATES.filter((x) => x.added === WAVE3 && x.schema.pages.length > 1 && !keysBefore[x.id] && ["classic", "tap", "ratings"].includes(kindOf(x)))) {
     assert.ok(t.schema.pages.length >= 3 && t.schema.pages.length <= 6, `${t.id} has 3 to 6 pages`);
     assert.ok(t.schema.pages.every((p) => p.title?.trim()), `${t.id} titles every page`);
     assert.ok(!t.schema.cover, `${t.id} opens on page 1, no welcome screen`);
@@ -34,6 +37,7 @@ test("new multi-page forms: 3 to 6 titled pages, opening on page 1", () => {
   }
 });
 
+// Forms rebuilt as a new kind left the list: their questions changed on purpose (docs/diverse-forms-plan.md, step 3).
 test("a form split into pages, like every template before wave 3, keeps its questions in the same order", () => {
   for (const [id, keys] of Object.entries(keysBefore)) {
     const t = TEMPLATES.find((x) => x.id === id);

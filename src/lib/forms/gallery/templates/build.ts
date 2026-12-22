@@ -2,7 +2,8 @@
 // refers to an earlier field by its label or key. tpl() turns a draft into a FormTemplate and checks it.
 
 import { keyFrom } from "../key.ts";
-import type { Cond, FieldKind, FormEnd, FormField, FormPage, FormSchema, FormTemplate, Industry, PageJump, TemplateKit, UseCase } from "../types.ts";
+import type { TemplateKind } from "../kinds.ts";
+import type { Cond, FieldKind, FormEnd, FormField, FormPage, FormSchema, FormTemplate, Industry, PageJump, RowCol, TemplateKit, UseCase } from "../types.ts";
 
 type Draft = Omit<FormField, "key" | "show"> & { key?: string; save?: string; show?: Cond };
 type Opts = Partial<Omit<Draft, "kind" | "label">>;
@@ -59,6 +60,43 @@ export const sign = f("signature", { required: true });
 export const statement = f("statement");
 export const hidden = f("hidden");
 
+// The parts the twelve kinds are made of (docs/diverse-forms-plan.md Part 3)
+/** Products and their prices: `products("Your order", { "Sourdough loaf": 8, "Baguette": 4 })`. */
+export const products = (label: string, items: Record<string, number>, o: Opts = {}): Draft => ({ kind: "products", label, options: Object.keys(items), prices: Object.values(items), currency: "USD", ...o });
+/** A table with a box in every cell. */
+export const table = (label: string, rows: string[], cols: string[], o: Opts = {}): Draft => ({ kind: "table", label, rows, options: cols, ...o });
+/** Rows people add: `rows("Expenses", ["What for", "Date:date", "Amount:number"], "Add an expense")`. */
+export const rows = (label: string, cols: string[], add: string, o: Opts = {}): Draft => ({
+  kind: "rows",
+  label,
+  cols: cols.map((c) => {
+    const [name, type] = c.split(":") as [string, RowCol["type"]?];
+    return { label: name, ...(type ? { type } : {}) };
+  }),
+  add,
+  max: 10,
+  ...o,
+});
+export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+export const WEEK = [...DAYS, "Sat", "Sun"];
+/** The times that work, picked on a grid of days and times. */
+export const times = (label: string, days: string[] = DAYS, hours: string[] = DAYPART, o: Opts = {}): Draft => ({ kind: "times", label, rows: days, options: hours, ...o });
+export const smileys = f("smileys");
+export const thumbs = f("thumbs");
+/** A slider: `slider("Team size", 1, 200)`, with a `unit` ("hours") or `format: "money"`. */
+export const slider = (label: string, min: number, max: number, o: Opts = {}): Draft => ({ kind: "slider", label, min, max, ...o });
+/** A lowest and a highest number on one line. */
+export const between = (label: string, min: number, max: number, o: Opts = {}): Draft => ({ kind: "range", label, min, max, ...o });
+/** Points to spread over the options (100 unless `total` says so). */
+export const points = (label: string, options: string[], o: Opts = {}): Draft => ({ kind: "points", label, options, total: 100, ...o });
+/** Amounts to pick, or any other amount. */
+export const amount = (label: string, prices: number[], o: Opts = {}): Draft => ({ kind: "amount", label, prices, currency: "USD", ...o });
+/** An agreement: its title, then its clauses, numbered. */
+export const terms = (label: string, lines: string[], o: Opts = {}): Draft => ({ kind: "terms", label, lines, ...o });
+
+/** What's paid, from a calculation's key. */
+export const pay = (label: string, from: string): Draft => ({ kind: "payment", label, from, currency: "USD" });
+
 /** Show a field only when an earlier one (by label or key) matches. */
 export const when = (ref: string, op: Cond["op"], value?: Cond["value"]): Cond => ({ key: ref, op, value });
 
@@ -69,6 +107,7 @@ export const BUDGET = ["Under $5,000", "$5,000–$15,000", "$15,000–$50,000", 
 export const HEARD = ["Search engine", "AI assistant", "Social media", "A friend or colleague", "Event", "Podcast or video", "Other"];
 export const CONTACT_PREF = ["Email", "Phone", "Text message"];
 export const DAYPART = ["Morning", "Afternoon", "Evening"];
+export const DEPARTMENT = ["Operations", "Sales", "Marketing", "Finance", "HR", "IT", "Customer support", "Other"];
 export const AGREE5 = ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"];
 
 /**
@@ -104,6 +143,9 @@ type Def = {
   subs?: string;
   also?: Industry[];
   mode?: "screens";
+  /** Fill in the sentence: the form's words, with questions by label or key: "Hi, I'm {Name} from {Company}." */
+  say?: string[];
+  kind?: TemplateKind;
   kit?: TemplateKit;
   seasons?: number[];
   added?: string;
@@ -146,6 +188,14 @@ export function tpl(id: string, industry: Industry, name: string, tags: UseCase[
     if (p.skip) pages[i]!.skip = path(p.skip, "skip");
     if (p.jumps?.length) pages[i]!.jumps = p.jumps.map((j) => path(j, "path"));
   });
+  // A sentence names its questions by label or key; saved by key.
+  const say = d.say?.map((line) =>
+    line.replace(/\{([^}]+)\}/g, (_, ref: string) => {
+      const f = done.find((y) => y.key === ref) ?? done.find((y) => y.label === ref);
+      if (!f) throw new Error(`${id}: a sentence names "${ref}", which isn't a question on it`);
+      return `{${f.key}}`;
+    }),
+  );
   const end: FormEnd = Array.isArray(d.end) ? { title: d.end[0], text: d.end[1] } : d.end;
   return {
     id,
@@ -165,6 +215,7 @@ export function tpl(id: string, industry: Industry, name: string, tags: UseCase[
     ...(d.kit ? { kit: d.kit } : {}),
     ...(d.seasons?.length ? { seasons: d.seasons } : {}),
     ...(d.added ? { added: d.added } : {}),
+    ...(d.kind ? { kind: d.kind } : {}),
     schema: {
       v: 1,
       title: name,
@@ -173,6 +224,7 @@ export function tpl(id: string, industry: Industry, name: string, tags: UseCase[
       submit: d.submit ?? "Submit",
       end,
       ...(d.cover ? { cover: d.cover } : {}),
+      ...(say ? { say } : {}),
       ...(d.mode === "screens" ? { one: true as const } : {}),
       ...(d.resume ? { resume: true as const } : {}),
       ...(d.copy ? { copy: true as const } : {}),

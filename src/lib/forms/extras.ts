@@ -166,14 +166,17 @@ function range(c: XCtx): HTMLElement {
     }
     a.value = na.value = String(from);
     b.value = nb.value = String(to);
+    line.style.cssText = `--a:${((from - lo) / (hi - lo)) * 100}%;--b:${((to - lo) / (hi - lo)) * 100}%`;
   };
+  const line = el("div", { class: "xg" }, a, b);
+  sync("a");
   const save = () => c.set({ from: String(from), to: String(to) });
   a.addEventListener("input", () => ((from = Number(a.value)), sync("a")));
   b.addEventListener("input", () => ((to = Number(b.value)), sync("b")));
   na.addEventListener("input", () => ((from = Number(na.value) || lo), sync("a")));
   nb.addEventListener("input", () => ((to = Number(nb.value) || hi), sync("b")));
   for (const x of [a, b, na, nb]) x.addEventListener("change", save);
-  return el("div", { class: "xr", role: "group", "aria-labelledby": `${c.id}-l` }, el("div", { class: "xg" }, a, b), el("div", { class: "xw" }, na, el("span", { text: "to" }), nb));
+  return el("div", { class: "xr", role: "group", "aria-labelledby": `${c.id}-l` }, line, el("div", { class: "xw" }, na, el("span", { text: "to" }), nb));
 }
 
 /** A table to fill in (a text box per cell) or the times that work (a box to tick per cell, many per row). */
@@ -209,7 +212,7 @@ function table(c: XCtx): HTMLElement {
           else delete v[k];
           c.set({ ...v });
         });
-        tr.append(el("td", {}, i));
+        tr.append(el("td", { "data-l": col.label }, i));
       }
     }
     t.append(tr);
@@ -258,7 +261,7 @@ function amounts(c: XCtx): HTMLElement {
   const i = el("input", { class: "in", type: "number", min: "0", step: "0.01", inputmode: "decimal", placeholder: "Other amount", "aria-label": "Other amount", value: other ? String(cur) : "" }) as HTMLInputElement;
   const row = el("div", { class: "xb", role: "radiogroup", "aria-labelledby": `${c.id}-l` });
   for (const a of list) {
-    const b = el("button", { type: "button", class: "pl", role: "radio", "aria-checked": cur === a ? "true" : "false", "aria-pressed": cur === a ? "true" : "false", text: f.unit === "money" ? money(a) : String(a) });
+    const b = el("button", { type: "button", class: "pl", role: "radio", "aria-checked": cur === a ? "true" : "false", "aria-pressed": cur === a ? "true" : "false", text: f.unit === "money" ? money(a).replace(/[.,]00(?=\D*$)/, "") : String(a) });
     b.addEventListener("click", () => {
       row.querySelectorAll("button").forEach((x) => {
         x.setAttribute("aria-checked", x === b ? "true" : "false");

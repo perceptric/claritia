@@ -1,5 +1,6 @@
 // The template gallery's own small format (docs/form-templates.md): pages of fields with show-if logic and an end
 // screen. convert.ts turns a template into the app's saved form (../schema.ts), which is what gets stored and run.
+import type { TemplateKind } from "./kinds.ts";
 
 export type FieldKind =
   | "short_text"
@@ -29,7 +30,21 @@ export type FieldKind =
   | "statement"
   | "hidden"
   | "calc"
-  | "payment";
+  | "payment"
+  // docs/diverse-forms-plan.md Part 3: products with how many of each; a table to fill in; rows people add; the times
+  // that work; smileys; thumbs; a slider; a lowest and highest number; points to spread; amounts to pick; and the words
+  // of an agreement.
+  | "products"
+  | "table"
+  | "rows"
+  | "times"
+  | "smileys"
+  | "thumbs"
+  | "slider"
+  | "range"
+  | "points"
+  | "amount"
+  | "terms";
 
 export const KINDS: { value: FieldKind; label: string; group: string }[] = [
   { value: "short_text", label: "Short text", group: "Text" },
@@ -60,16 +75,27 @@ export const KINDS: { value: FieldKind; label: string; group: string }[] = [
   { value: "hidden", label: "Hidden", group: "Layout" },
   { value: "calc", label: "Calculation", group: "Money" },
   { value: "payment", label: "Payment", group: "Money" },
+  { value: "products", label: "Products", group: "Money" },
+  { value: "amount", label: "Amounts to pick", group: "Money" },
+  { value: "table", label: "Table", group: "Rows" },
+  { value: "rows", label: "Rows to add", group: "Rows" },
+  { value: "times", label: "Time grid", group: "Date" },
+  { value: "smileys", label: "Smileys", group: "Scale" },
+  { value: "thumbs", label: "Thumbs", group: "Scale" },
+  { value: "slider", label: "Slider", group: "Scale" },
+  { value: "range", label: "Range slider", group: "Scale" },
+  { value: "points", label: "Points to spread", group: "Scale" },
+  { value: "terms", label: "Agreement", group: "Layout" },
 ];
 
 export const KIND_LABEL = Object.fromEntries(KINDS.map((k) => [k.value, k.label])) as Record<FieldKind, string>;
 
 /** Kinds that take a list of options. */
-export const CHOICE_KINDS = new Set<FieldKind>(["single", "multi", "dropdown", "ranking", "matrix"]);
+export const CHOICE_KINDS = new Set<FieldKind>(["single", "multi", "dropdown", "ranking", "matrix", "products", "table", "times", "points"]);
 /** Kinds small enough to sit two to a row; the rest always take the full width. */
 export const HALF_KINDS = new Set<FieldKind>(["short_text", "email", "phone", "url", "number", "money", "date", "time", "dropdown"]);
 /** Kinds that show something but take no answer. */
-export const NO_ANSWER = new Set<FieldKind>(["statement", "calc", "payment"]);
+export const NO_ANSWER = new Set<FieldKind>(["statement", "terms", "calc", "payment"]);
 
 /** When a field shows: compared with an earlier field's answer. */
 export type Cond = {
@@ -77,6 +103,9 @@ export type Cond = {
   op: "is" | "not" | "any" | "answered" | "empty" | "gte" | "lte";
   value?: string | number | boolean | string[];
 };
+
+/** One small question in a row people add. */
+export type RowCol = { label: string; type?: "text" | "email" | "phone" | "number" | "date" };
 
 export type FormField = {
   key: string;
@@ -87,10 +116,22 @@ export type FormField = {
   help?: string;
   placeholder?: string;
   required?: boolean;
-  /** single, multi, dropdown, ranking; the columns of a matrix. */
+  /** single, multi, dropdown, ranking, products, points; the columns of a matrix, a table or a time grid. */
   options?: string[];
-  /** A matrix's rows. */
+  /** The rows of a matrix, a table or a time grid (its days). */
   rows?: string[];
+  /** products: each one's price, in order. amount: the amounts offered. */
+  prices?: number[];
+  /** rows: the small questions in each row. `max` is the most rows, `add` the words on the button that adds one. */
+  cols?: RowCol[];
+  add?: string;
+  /** terms: the agreement's clauses, numbered under its label. */
+  lines?: string[];
+  /** points: what the points add up to (100). */
+  total?: number;
+  /** slider and range: how far one step goes, and the word after the number ("hours"). */
+  step?: number;
+  unit?: string;
   /** Points per option, for quizzes. Same length as options. */
   points?: number[];
   /** Adds an "Other" choice with a text box. */
@@ -148,6 +189,11 @@ export type FormSchema = {
   end: FormEnd;
   /** A first screen with a title, a line and a Start button. */
   cover?: { title: string; text?: string; button?: string };
+  /**
+   * Fill in the sentence: the form's words, one sentence each, with a question's key where its answer goes:
+   * "Hi, I'm {name} from {company}." A question no sentence names sits under them as usual.
+   */
+  say?: string[];
   /** One question at a time. */
   one?: true;
   /** "Save and finish later": a link by email that opens the form where they stopped. */
@@ -295,6 +341,8 @@ export type FormTemplate = {
   seasons?: number[];
   /** When it joined the catalog, yyyy-mm-dd. */
   added?: string;
+  /** The kind of form, for a template that could be two (kinds.ts works out the rest). */
+  kind?: TemplateKind;
   schema: FormSchema;
 };
 

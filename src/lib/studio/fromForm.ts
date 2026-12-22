@@ -7,6 +7,7 @@
 
 import type { Cond, Field, Form, Rule, Step } from "../forms/schema.ts";
 import type { PageAfter } from "./page.ts";
+import { kindCss, type Shape } from "./kinds.ts";
 import { writeList } from "./page.ts";
 
 export type Converted = { html: string; css: string; after: PageAfter; title: string; lost: string[] };
@@ -127,7 +128,7 @@ function names(form: Form): Map<string, string> {
 
 const listItems = (xs: { value: string; label: string }[] | undefined) => writeList((xs ?? []).map((o) => ({ value: o.value, label: o.label || o.value })));
 
-function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) => string | undefined; lost: Set<string> }): string {
+function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) => string | undefined; lost: Set<string>; shape: Shape; asked: { n: number } }): string {
   const id = `q_${f.id}`;
   const show = ifs ? ` data-cl-show-if="${esc(ifs)}"` : "";
   const req = f.required ? " required" : "";
@@ -148,6 +149,8 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
     case "heading":
       return `<h2 class="heading"${show}>${esc(f.content?.text)}</h2>`;
     case "paragraph":
+      // An agreement: its title and its clauses, numbered, on a sheet of their own.
+      if (ctx.shape.terms?.[f.id]) return `<div class="doc"${show}><h2 class="heading">${esc(ctx.shape.terms[f.id])}</h2><ol class="terms">${String(f.content?.text ?? "").split("\n").filter((x) => x.trim()).map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>`;
       return `<p class="text"${show}>${esc(f.content?.text)}</p>`;
     case "divider":
       return `<hr${show}>`;
@@ -159,6 +162,8 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
     case "email":
     case "url":
     case "number": {
+      if (f.type === "number" && f.slider) return sliderHtml(f, n, show, `${cid}${req}`, help, ctx.shape.units?.[f.id]);
+      if (f.type === "number" && f.ui === "amounts") return block("amount", ` data-cl-amounts="${(f.amounts ?? []).join("|")}"`);
       const t = f.type === "text" ? "text" : f.type;
       const mm = f.type === "number" && f.valid ? `${(f.valid as { min?: number }).min !== undefined ? ` min="${(f.valid as { min?: number }).min}"` : ""}${(f.valid as { max?: number }).max !== undefined ? ` max="${(f.valid as { max?: number }).max}"` : ""}` : "";
       const work = f.type === "email" && f.check === "work_email" ? ` data-cl-check="work_email"` : "";
@@ -175,8 +180,21 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
     case "signature":
     case "country":
       return block(f.type);
-    case "rating":
-      return block("rating", ` data-cl-scale="${f.rating?.scale ?? 5}" data-cl-style="${f.rating?.style ?? "stars"}"`);
+    case "rating": {
+      const r = f.rating;
+      const box = block("rating", ` data-cl-scale="${r?.scale ?? 5}" data-cl-style="${r?.style ?? "stars"}"${r?.zero ? " data-cl-zero" : ""}${r?.low ? ` data-cl-low="${esc(r.low)}"` : ""}${r?.high ? ` data-cl-high="${esc(r.high)}"` : ""}`);
+      // Short ones sit beside their question, a row each.
+      return ctx.shape.kind === "ratings" && (r?.scale ?? 5) <= 5 ? box.replace('class="q"', 'class="q row"') : box;
+    }
+    case "products":
+      return block("products", ` data-cl-options="${esc(listItems(opts))}" data-cl-prices="${opts.map((o) => o.score ?? 0).join("|")}" data-cl-currency="${f.currency ?? "USD"}"`);
+    case "table":
+    case "slots":
+      return block(f.type, ` data-cl-rows="${esc(listItems(f.grid?.rows))}" data-cl-cols="${esc(listItems(f.grid?.cols))}"`);
+    case "sum":
+      return block("sum", ` data-cl-options="${esc(listItems(opts))}" data-cl-total="${f.total ?? 100}"`);
+    case "range":
+      return block("range", ` data-cl-min="${f.valid?.min ?? 0}" data-cl-max="${f.valid?.max ?? 100}"${f.valid?.step ? ` data-cl-step="${f.valid.step}"` : ""}`);
     case "file":
       return block("file", ` data-cl-kinds="${(f.file?.kinds ?? ["pdf", "image", "office"]).join(" ")}" data-cl-max="${f.file?.maxMb ?? 10}"`);
     case "hidden": {
@@ -211,18 +229,21 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
     case "multi": {
       const t = f.type === "choice" ? "radio" : "checkbox";
       const items = opts.map((o, i) => `<label class="choice"><input type="${t}" name="${n}" value="${esc(o.value)}"${i === 0 ? `${req}${cid} data-cl-label="${esc(f.label)}"` : ""}${score(o)}> ${esc(o.label || o.value)}</label>`);
+      const quiz = ctx.shape.kind === "quiz" && opts.some((o) => o.score !== undefined);
       const other = f.other ? `<label class="choice"><input type="${t}" name="${n}" value="Other"${score({})}> Other</label>` : "";
       const otherBox = f.other ? `<div class="q" data-cl-show-if="${n} == 'Other'"><label class="label" for="${id}_other">Tell us more</label><input class="field" id="${id}_other" name="${n}_other" type="text"></div>` : "";
       if (f.shuffle) ctx.lost.add(`${f.label}: choices show in the same order for everyone`);
-      return `<fieldset class="q"${show}><legend class="label">${esc(f.label)}</legend>${help}<div class="choices">${items.join("")}${other}</div>${otherBox}${err}</fieldset>`;
+      return `<fieldset class="q${quiz ? " ask" : ""}"${show}><legend class="label"${quiz ? ` data-cl-n="${++ctx.asked.n}"` : ""}>${esc(f.label)}</legend>${help}<div class="choices">${items.join("")}${other}</div>${otherBox}${err}</fieldset>`;
     }
     case "dropdown":
       // A list that followed another answer (regions by country) has no list of its own: a box to type in.
       if (!opts.length) return `<div class="q"${show}>${label}${help}<input class="field" id="${id}" name="${n}" type="text"${ph}${req}${cid}${save}>${err}</div>`;
-      return `<div class="q"${show}>${label}${help}<select class="field" id="${id}" name="${n}"${req}${cid}${save}><option value="">Choose one</option>${opts.map((o) => `<option value="${esc(o.value)}"${score(o)}>${esc(o.label || o.value)}</option>`).join("")}</select>${err}</div>`;
+      return `<div class="q"${show}>${label}${help}<select class="field" id="${id}" name="${n}"${req}${cid}${save}><option value="">${esc(f.placeholder || "Choose one")}</option>${opts.map((o) => `<option value="${esc(o.value)}"${score(o)}>${esc(o.label || o.value)}</option>`).join("")}</select>${err}</div>`;
     case "checkbox":
       return `<div class="q"${show}><label class="check"><input type="checkbox" name="${n}" id="${id}"${req}${cid} data-cl-label="${esc(f.label)}"> ${esc(f.label)}</label>${help}${err}</div>`;
     case "group":
+      // Rows whose questions the page can ask, under the ids it gives them; an older form's own keep their answers.
+      if (f.group?.fields.every((x, i) => x.id === `${f.id}r${i}` && x.type !== "dropdown")) return block("group", ` data-cl-fields="${esc(f.group.fields.map((x) => `${x.label.replace(/[|]|::/g, " ")}::${x.type}`).join("|"))}" data-cl-max="${f.group.max}"${f.group.add ? ` data-cl-add="${esc(f.group.add)}"` : ""}`);
       ctx.lost.add(`${f.label}: its "add another" rows are one box to write in`);
       return `<div class="q"${show}>${label}${help}<textarea class="field" id="${id}" name="${n}" rows="4"${req}${cid}></textarea>${err}</div>`;
     default:
@@ -230,10 +251,19 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
   }
 }
 
+/** A slider: its number beside the question, and the two ends under the line. It starts in the middle. */
+function sliderHtml(f: Field, n: string, show: string, attrs: string, help: string, unit = ""): string {
+  const { min = 0, max = 100, step = 1 } = f.valid ?? {};
+  const mid = min + Math.round((max - min) / 2 / step) * step;
+  const money = f.unit === "money" ? "$" : "";
+  const words = (x: number | string) => `${money}${typeof x === "number" ? x.toLocaleString("en-US") : x}`;
+  return `<div class="q slide"${show}><div class="slide-top"><label class="label" for="q_${f.id}">${esc(f.label)}</label><output class="val" data-cl-pipe="${esc(`${words(`{${n}:n}`)}${unit ? ` ${unit}` : ""}`)}">${words(mid)}${unit ? ` ${esc(unit)}` : ""}</output></div>${help}<input class="range" id="q_${f.id}" name="${n}" type="range" min="${min}" max="${max}" step="${step}" value="${mid}"${attrs}><div class="slide-ends" aria-hidden="true"><span>${words(min)}</span><span>${words(max)}</span></div><p class="error" data-cl-error-for="${n}"></p></div>`;
+}
+
 // The page ----------------------------------------------------------------------------------------------------------
 
 /** The form's look, kept to layout: everything else comes from the brand's classes and variables. */
-function pageCss(form: Form): string {
+function pageCss(form: Form, shape: Shape): string {
   const w = form.layout?.width === "wide" ? 720 : 600;
   return `.page{min-height:100%;padding-block:40px;padding-inline:16px;background:var(--brand-bg,#fff);box-sizing:border-box;container-type:inline-size}
 .form-card{max-width:${w}px;margin-inline:auto;display:flex;flex-direction:column;gap:22px}
@@ -253,6 +283,7 @@ function pageCss(form: Form): string {
 [data-cl-step]>h2.heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 [data-cl-step]>h2.heading::after{counter-reset:page var(--cl-page,1) pages var(--cl-pages,1);content:counter(page) " / " counter(pages);flex:none;font-weight:400;letter-spacing:0;font-variant-numeric:tabular-nums}
 .nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+:where(form)>:where(*)+:where(.nav:not(:has(.cl-consent,.cl-notice))){margin-block-start:22px}
 .nav [data-cl-back]{margin-inline-end:auto}
 .bar{height:4px;border-radius:2px;background:var(--brand-line,rgba(127,127,127,.25));overflow:hidden;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 6px),transparent 0) 0 0/calc((100% + 6px)/var(--cl-pages,1)) 100%;mask:linear-gradient(90deg,#000 calc(100% - 6px),transparent 0) 0 0/calc((100% + 6px)/var(--cl-pages,1)) 100%}
 .bar i{display:block;height:100%;width:calc(var(--cl-progress,0) * 100%);background:var(--brand-primary,currentColor);transition:width .3s}
@@ -261,11 +292,15 @@ function pageCss(form: Form): string {
 .thanks-mark{width:56px;height:56px;border-radius:999px;background:var(--brand-primary,#111);color:var(--brand-on-primary,#fff);display:flex;align-items:center;justify-content:center;flex:none}
 .thanks-mark::after{content:"";width:20px;height:10px;border-left:3px solid currentColor;border-bottom:3px solid currentColor;transform:translateY(-3px) rotate(-45deg)}
 .thanks:has([data-cl-book]){justify-content:flex-start;min-height:0}
-.thanks [data-cl-book]{align-self:stretch;text-align:start}`;
+.thanks [data-cl-book]{align-self:stretch;text-align:start}
+${kindCss(shape.kind)}`.trim();
 }
 
-/** The page for a form: one card, its pages as steps with Back and Next, and the thanks. */
-export function formToPage(form: Form): Converted {
+/** Questions about who someone is, which can sit beside the rest. */
+const WHO = new Set(["email", "first_name", "last_name", "name", "phone", "company", "title", "website", "country"]);
+
+/** The page for a form: one card, its pages as steps with Back and Next, and the thanks, laid out as its kind. */
+export function formToPage(form: Form, shape: Shape = { kind: "classic" }): Converted {
   const lost = new Set<string>();
   const nm = names(form);
   const name = (id: string) => nm.get(id);
@@ -304,13 +339,43 @@ export function formToPage(form: Form): Converted {
   });
   const many = form.steps.length > 1;
   const submit = esc(form.submit?.label || "Submit");
+  const asked = { n: 0 };
+  // What sits beside the questions on a wide page: a calculator's or an order's price, there from the first page on; or,
+  // on a one-page form with enough to ask, who's asking.
+  const screens = form.layout?.mode === "screens";
+  const priced = (f: Field) => f.type === "payment" || (f.type === "calc" && f.calc?.show !== false);
+  const asks = (f: Field) => !priced(f) && !["heading", "paragraph", "divider", "hidden", "calc"].includes(f.type);
+  const beside = new Set<string>();
+  if (!screens && (shape.kind === "calculator" || shape.kind === "order")) for (const s of form.steps) if (s.fields.some(asks)) for (const f of s.fields) if (priced(f)) beside.add(f.id);
+  if (!screens && !many && shape.kind === "classic" && !shape.say) {
+    const list = form.steps[0]!.fields;
+    const who = list.filter((f) => WHO.has(f.key ?? ""));
+    const from = list.indexOf(who[0]!);
+    // Three or more in a row, at the start or the end, with four or more questions to sit beside.
+    if (who.length >= 3 && list.lastIndexOf(who[who.length - 1]!) - from === who.length - 1 && (from === 0 || from + who.length === list.length) && list.filter(asks).length - who.length >= 4) for (const f of who) beside.add(f.id);
+  }
   const stepHtml = (s: Step, i: number) => {
     // Fields sit in a grid: a half-width one shares its row with the next, as on the website's template pages.
     const one = (f: Field) => {
-      const html = fieldHtml(f, nm.get(f.id) ?? f.id, ifFor.get(f.id) ?? "", { name, lost });
+      const html = fieldHtml(f, nm.get(f.id) ?? f.id, ifFor.get(f.id) ?? "", { name, lost, shape, asked });
       return f.width && f.width !== "full" ? html.replace(/^<(div|fieldset) class="q"/, '<$1 class="q half"') : html;
     };
-    const body = `<div class="fields">\n${s.fields.map(one).filter(Boolean).join("\n")}\n</div>`;
+    // The sentences that name this page's questions, each question where its word goes; the rest sit under them.
+    const lines = (shape.say ?? []).filter((x) => s.fields.some((f) => x.includes(`{${f.id}}`)));
+    const inline = new Set(s.fields.filter((f) => lines.some((x) => x.includes(`{${f.id}}`))).map((f) => f.id));
+    const word = (f: Field) => {
+      const ph = f.placeholder || f.label.toLowerCase();
+      // A phone number is typed in place too, so it can say what goes there.
+      const html = one({ ...f, width: "full", placeholder: ph, ...(f.type === "phone" ? { type: "text" as const } : {}) });
+      return (f.type === "phone" ? html.replace('type="text"', 'type="tel"') : html).replace('class="q"', `class="q" style="--w:${f.type === "date" ? 8.6 : f.type === "dropdown" ? Math.max(5, ph.length * 0.55 + 2.4) : Math.min(14, Math.max(3.2, +(ph.length * 0.55 + 1).toFixed(1)))}em"`);
+    };
+    const say = lines.length ? `<div class="say">\n${lines.map((x) => `<div class="line">${x.split(/(\{[a-z0-9]{1,24}\})/).map((p) => (p[0] === "{" ? ((f) => (f ? word(f) : ""))(s.fields.find((f) => `{${f.id}}` === p)) : esc(p))).join("")}</div>`).join("\n")}\n</div>\n` : "";
+    const rest = s.fields.filter((f) => !inline.has(f.id));
+    const side = many ? [] : rest.filter((f) => beside.has(f.id) && !priced(f));
+    const main = rest.filter((f) => !beside.has(f.id)).map(one).filter(Boolean).join("\n");
+    const who = side.length ? `<div class="side who fields">\n${side.map(one).join("\n")}\n</div>` : "";
+    const first = side.length > 0 && s.fields[0] === side[0];
+    const body = `${say}${first ? `${who}\n` : ""}${main ? `<div class="fields">\n${main}\n</div>` : ""}${who && !first ? `\n${who}` : ""}`;
     if (!many) return `${body}\n<div class="nav"><button class="btn" type="submit">${submit}</button></div>`;
     const last = i === form.steps.length - 1;
     const now = text(sendNow[i]!.length ? sendNow[i]! : null);
@@ -325,22 +390,38 @@ export function formToPage(form: Form): Converted {
   const end = form.after?.end;
   const thanksText = end?.kind === "message" ? (end.text ?? "").split("\n").filter((x) => x.trim()).map((x) => `<p class="text">${esc(x)}</p>`).join("") : "";
   // The thank-you: centred, a round check in the brand's color, the heading and its words.
-  const thanks = `<section data-cl-thanks hidden id="thanks" class="thanks"><span class="thanks-mark" aria-hidden="true"></span><h2 class="heading">${esc(end?.kind === "message" ? end.title : "Thanks, we got it")}</h2>${thanksText}</section>`;
+  const thanks = `<section data-cl-thanks hidden id="thanks" class="thanks"><span class="thanks-mark" aria-hidden="true"></span><h2 class="heading">${esc(end?.kind === "message" ? end.title : "Thanks, we got it")}</h2>${scoreHtml(shape, name)}${thanksText}</section>`;
+  // The price is drawn once, from the first page on.
+  const price = form.steps.flatMap((s) => s.fields).filter((f) => beside.has(f.id) && priced(f)).map((f) => fieldHtml(f, nm.get(f.id) ?? f.id, ifFor.get(f.id) ?? "", { name, lost, shape, asked })).join("\n");
   const intro = form.intro ? `<p class="text">${esc(form.intro)}</p>` : "";
   const bar = (many || form.layout?.mode === "screens") && form.layout?.progress !== "none" ? `<div class="bar" data-cl-progress aria-hidden="true"><i></i></div>` : "";
   // The welcome screen, first on the page; one question at a time when the form showed screens.
   const cv = form.layout?.cover;
   const cover = cv ? `<section data-cl-cover id="cover"><img data-cl-logo alt="Brand logo" class="logo"><h1 class="heading">${esc(cv.title)}</h1>${cv.text ? `<p class="text">${esc(cv.text)}</p>` : ""}<button class="btn" type="button" data-cl-start>${esc(cv.button || "Start")}</button></section>\n` : "";
-  const html = `<div class="page" id="page">${cover}<div class="form-card" id="card">
+  const html = `<div class="page" id="page">${cover}<div class="form-card${shape.kind === "classic" ? "" : ` k-${shape.kind}`}${beside.size ? " beside" : ""}" id="card">
 <header><img data-cl-logo alt="Brand logo" class="logo">${bar}${form.title ? `<h1 class="heading">${esc(form.title)}</h1>` : ""}${intro}</header>
 <form id="form"${form.layout?.mode === "screens" ? " data-cl-one" : ""}>
-${form.steps.map(stepHtml).join("\n")}
+${price ? `<div class="side price">\n${price}\n</div>\n` : ""}${form.steps.map(stepHtml).join("\n")}
 </form>
 ${thanks}
 </div></div>`;
   if (form.copy) lost.add("A copy of the answers emailed to the person");
   if ((form.constants ?? []).length) lost.add("Settings formulas read are now numbers in the formulas");
-  return { html, css: pageCss(form), after: afterOf(form), title: form.title ?? "", lost: [...lost] };
+  return { html, css: pageCss(form, shape), after: afterOf(form), title: form.title ?? "", lost: [...lost] };
+}
+
+/** A quiz's result on the thank-you: the score out of the most there is, and the words for it. */
+function scoreHtml({ result }: Shape, name: (id: string) => string | undefined): string {
+  const n = result && name(result.id);
+  if (!result || !n) return "";
+  // Best first: each shows from its own least up to the one above it, and the last one shows for anything lower.
+  const bands = result.bands.map((b, i, all) => {
+    const from = i < all.length - 1 ? `${n} >= ${b.min}` : "";
+    const to = i > 0 ? `${n} < ${all[i - 1]!.min}` : "";
+    const when = [from, to].filter(Boolean).join(" and ");
+    return `<div class="band"${when ? ` data-cl-show-if="${esc(when)}"` : ""}><h3 class="heading">${esc(b.title)}</h3><p class="text">${esc(b.text)}</p></div>`;
+  });
+  return `<div class="score"><b data-cl-pipe="{${n}} / ${result.top}">{${n}} / ${result.top}</b><span class="text">Your score</span></div>${bands.join("")}`;
 }
 
 /** The page after the send, as the page's after-send. */

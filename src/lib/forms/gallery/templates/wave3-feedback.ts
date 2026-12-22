@@ -1,5 +1,5 @@
 // Wave 3, simple forms: Feedback and surveys, and Quizzes and assessments (docs/template-wave3-plan.md Part 2).
-import { AGREE5, email, email2, file, fullName, long, many, nps, one, quick, scale, stars, text, url, yesno } from "./build.ts";
+import { AGREE5, email, email2, file, fullName, long, many, nps, one, quick, scale, stars, text, url, yesno, rank, slider, points, matrix, table } from "./build.ts";
 
 const OPT_EMAIL = () => email2("Email, if you'd like a reply");
 
@@ -12,14 +12,24 @@ export const WAVE3_FEEDBACK = [
 
   // Survey
   quick("general.short-survey", "general", "Short survey", ["survey"], "Four questions people answer in under a minute.", "survey", "marketing product", [one("How often do you use us?", ["Daily", "Weekly", "Monthly", "Rarely"], { required: true }), scale("How easy are we to work with?", "Hard", "Easy", { required: true }), text("What should we add?"), OPT_EMAIL()], "Send", ["Thank you", "Your answers help us plan what's next."], { also: ["saas"] }),
-  quick("education.parent-pulse-survey", "education", "Parent pulse survey", ["survey"], "Three quick questions for families.", "survey", "teachers", [scale("How well does the school keep you informed?", "Not well", "Very well", { required: true }), one("Best way to reach you", ["Email", "Text", "App", "Paper notes"]), long("One thing we could do better")], "Send", ["Thank you", "Your answers are anonymous."]),
+  quick("education.parent-pulse-survey", "education", "Parent pulse survey", ["survey"], "Sliders on news, safety and learning.", "survey", "teachers", [
+    slider("How well do we keep you informed?", 0, 10, { required: true, key: "informed" }), slider("How safe does school feel?", 0, 10, { required: true, key: "safe" }), slider("How happy is your child to go?", 0, 10, { required: true, key: "happy" }),
+    rank("Best ways to reach you", ["Email", "Text", "App", "Paper notes"], { key: "reach" }), long("One thing we could do better"),
+  ], "Send", ["Thank you", "Your answers are anonymous."]),
   quick("hospitality.guest-pulse", "hospitality", "Guest pulse", ["survey"], "A mid-stay check on how things are going.", "survey", "operations", [stars("How is your stay so far?", { required: true }), text("Anything we can fix right now?"), text("Room number")], "Send", ["Thank you", "We'll take care of it."]),
-  quick("nonprofit.community-needs-survey", "nonprofit", "Community needs survey", ["survey"], "Ask neighbors what they need most.", "survey", "volunteers", [many("What does our area need most?", ["Food", "Housing help", "Youth programs", "Job training", "Health care"], { required: true }), text("ZIP code"), long("Anything else?")], "Send", ["Thank you", "Your answers shape what we do next."], { also: ["government", "faith"] }),
+  quick("nonprofit.community-needs-survey", "nonprofit", "Community needs survey", ["survey"], "Neighbors share out points for what's needed most.", "survey", "volunteers", [
+    points("What does our area need most?", ["Food", "Housing help", "Youth programs", "Job training", "Health care"], { required: true, key: "needs", help: "Share out 100 points." }),
+    slider("Miles you'd travel for help", 0, 30, { unit: "miles", key: "miles" }), text("ZIP code", { half: true }), long("Anything else?"),
+  ], "Send", ["Thank you", "Your answers shape what we do next."], { also: ["government", "faith"] }),
 
   // Evaluation
   quick("education.quick-course-evaluation", "education", "Quick course evaluation", ["feedback"], "Rate a course and its teacher.", "evaluation", "teachers", [text("Course", { required: true }), stars("The course", { required: true }), stars("The teacher", { required: true }), long("What should change?")], "Send", ["Thank you", "Your answers are anonymous."]),
   quick("events.session-rating", "events", "Session rating", ["feedback"], "Rate one talk or session.", "evaluation", "events", [text("Session", { required: true }), stars("Rating", { required: true }), text("One takeaway")], "Send", ["Thank you", "The speaker will see your rating."]),
-  quick("hr.training-check", "hr", "Training check", ["feedback"], "Did the training help? Three questions.", "evaluation", "hr teachers", [text("Training", { required: true }), scale("How useful was it?", "Not useful", "Very useful", { required: true }), long("What was missing?")], "Send", ["Thank you", "We'll use this to improve the next one."], { internal: true }),
+  quick("hr.training-check", "hr", "Training check", ["feedback"], "What stuck from the training, topic by topic.", "evaluation", "hr teachers", [
+    text("Training", { required: true }),
+    matrix("After it, I can", ["Do the task on my own", "Explain it to a teammate", "Find help when I'm stuck", "Spot a mistake"], ["Yes", "Nearly", "No"], { required: true, key: "after" }),
+    long("What was missing?"),
+  ], "Send", ["Thank you", "We'll use this to improve the next one."], { kind: "checklist", internal: true }),
 
   // Questionnaire
   quick("general.three-question-questionnaire", "general", "Three-question questionnaire", ["survey"], "Who, what and why in three answers.", "questionnaire", "marketing operations", [fullName(), email("Email"), long("What brought you to us?", { required: true })], "Send", ["Thank you", "We got your answers."], { also: ["consulting"] }),
@@ -44,7 +54,11 @@ export const WAVE3_FEEDBACK = [
   // Feature request
   quick("saas.suggest-a-feature", "saas", "Suggest a feature", ["feedback", "request"], "What it is and why you need it.", "feature-request", "product", [text("Feature", { required: true }), long("Why do you need it?"), email()], "Send", ["Thanks for the idea", "We'll email if we build it."], { also: ["it"] }),
   quick("general.idea-box", "general", "Idea box", ["feedback", "request"], "Share an idea, with or without your name.", "feature-request", "operations hr", [text("Your idea", { required: true }), long("How would it help?"), text("Your name, if you'd like")], "Send", ["Thanks for the idea", "We review ideas every month."], { internal: true }),
-  quick("education.app-wishlist", "education", "School app wishlist", ["feedback", "request"], "Families ask for features in a school app.", "feature-request", "teachers it", [text("What should the app do?", { required: true }), one("Who are you?", ["Parent", "Student", "Teacher"]), OPT_EMAIL()], "Send", ["Thank you", "We'll share what we add."]),
+  quick("education.app-wishlist", "education", "School app wishlist", ["feedback", "request"], "Families rank what the school app should do.", "feature-request", "teachers it", [
+    rank("Put these in order", ["See grades", "Message a teacher", "Pay for lunch", "Report an absence", "School calendar"], { required: true, key: "order" }),
+    slider("Times a week you'd open it", 0, 20, { key: "times" }), text("What else should the app do?"),
+    one("Who are you?", ["Parent", "Student", "Teacher"], { key: "who" }), email2("Email, if you'd like a reply"),
+  ], "Send", ["Thank you", "We'll share what we add."]),
 
   // Bug report
   quick("saas.report-a-problem", "saas", "Report a problem", ["request"], "What happened, where and your email.", "bug-report", "support product", [text("What went wrong?", { required: true }), url("Page where it happened"), email(), file("Screenshot")], "Send report", ["Thanks for the report", "We'll email you when it's fixed."], { also: ["it"] }),
@@ -57,9 +71,15 @@ export const WAVE3_FEEDBACK = [
   quick("hr.short-exit-survey", "hr", "Short exit survey", ["feedback"], "Three questions for someone leaving the team.", "exit", "hr", [one("Main reason for leaving", ["Pay", "Growth", "Manager", "Work-life balance", "Other"], { required: true }), scale("Would you work here again?", "No", "Yes"), long("Anything else?")], "Send", ["Thank you", "Your answers are anonymous."], { internal: true }),
 
   // Employee engagement
-  quick("hr.pulse-check", "hr", "Pulse check", ["survey"], "Three questions every few weeks.", "engagement", "hr", [scale("How was your week?", "Rough", "Great", { required: true }), one("I have what I need to do my job", AGREE5, { required: true }), text("One thing that would help")], "Send", ["Thank you", "Your answers are anonymous."], { internal: true, also: ["general"] }),
+  quick("hr.pulse-check", "hr", "Pulse check", ["survey"], "Three sliders on how the week went.", "engagement", "hr", [
+    slider("Energy this week", 0, 10, { required: true, key: "energy" }), slider("Workload", 0, 10, { required: true, key: "workload", help: "0 is too little, 10 is too much." }), slider("Support from my team", 0, 10, { required: true, key: "support" }),
+    text("One thing that would help"),
+  ], "Send", ["Thank you", "Your answers are anonymous."], { internal: true, also: ["general"] }),
   quick("hr.manager-check-in", "hr", "Manager check-in", ["survey"], "How people feel about their manager.", "engagement", "hr", [one("My manager gives me useful feedback", AGREE5, { required: true }), one("I feel heard in my team", AGREE5, { required: true }), long("What should your manager keep doing?")], "Send", ["Thank you", "Your answers are anonymous."], { internal: true }),
-  quick("healthcare.staff-burnout-check", "healthcare", "Staff burnout check", ["survey"], "A short check on stress for care teams.", "engagement", "hr care", [scale("How drained do you feel after a shift?", "Not at all", "Very", { required: true }), one("Do you get your breaks?", ["Always", "Usually", "Rarely", "Never"], { required: true }), text("What would help most?")], "Send", ["Thank you", "Your answers are anonymous."], { internal: true }),
+  quick("healthcare.staff-burnout-check", "healthcare", "Staff burnout check", ["survey"], "How drained staff feel, on sliders, with no names.", "engagement", "hr care", [
+    slider("How drained do you feel after a shift?", 0, 10, { required: true, key: "drained" }), slider("Hours of sleep between shifts", 0, 12, { required: true, unit: "hours", key: "sleep" }), slider("Shifts this week with a full break", 0, 7, { required: true, key: "breaks" }),
+    rank("What would help most?", ["More staff", "Longer breaks", "Steadier shifts", "Someone to talk to"], { key: "help_most" }),
+  ], "Send", ["Thank you", "Your answers are anonymous."], { internal: true }),
 
   // Market research
   quick("general.two-question-research", "general", "Two-question market research", ["survey"], "Who you are and what you'd pay.", "market-research", "marketing founders", [one("Which best describes you?", ["Small business owner", "Manager", "Freelancer", "Student", "Other"], { required: true }), one("What would you pay a month?", ["Nothing", "Under $10", "$10 to $30", "Over $30"], { required: true }), OPT_EMAIL()], "Send", ["Thank you", "Your answers help us build the right thing."], { also: ["saas"] }),
@@ -91,7 +111,11 @@ export const WAVE3_QUIZZES = [
   // Knowledge test
   quick("general.pop-quiz", "general", "Pop quiz", ["quiz"], "Three questions with one right answer each.", "knowledge", "teachers hr", [fullName(), one("What is 15% of 200?", ["30", "20", "15"], { required: true, points: [1, 0, 0] }), one("Which is a prime number?", ["9", "13", "15"], { required: true, points: [0, 1, 0] }), one("At sea level, water boils at", ["90 °C", "110 °C", "100 °C"], { required: true, points: [0, 0, 1] })], "Check answers", { title: "Your score", text: "", score: [{ min: 3, title: "All right", text: "You got all three." }, { min: 1, title: "Some right", text: "Review and try again." }, { min: 0, title: "None right", text: "Go over the material and try again." }] }, { also: ["education"] }),
   quick("hr.safety-quiz", "hr", "Safety quiz", ["quiz"], "Three safety questions after training.", "knowledge", "hr operations", [fullName(), one("Where is the nearest fire exit?", ["Behind the front desk", "Marked by the green signs", "Through the kitchen"], { required: true, points: [0, 1, 0] }), one("Who do you tell about an injury?", ["No one if it's small", "Your manager, right away", "A coworker"], { required: true, points: [0, 1, 0] }), one("A spill on the floor. You", ["Walk around it", "Mark it and clean it", "Tell someone later"], { required: true, points: [0, 1, 0] })], "Check answers", { title: "Your score", text: "", score: [{ min: 3, title: "Passed", text: "All three right." }, { min: 0, title: "Try again", text: "Review the safety guide and take it again." }] }, { internal: true, also: ["manufacturing", "construction"] }),
-  quick("education.reading-check", "education", "Reading check", ["quiz"], "Three questions after a reading.", "knowledge", "teachers", [fullName("Student name"), text("Reading", { required: true }), one("Did you finish it?", ["Yes", "Most of it", "No"], { required: true, points: [2, 1, 0] }), long("Sum it up in two lines", { required: true })], "Turn in", ["Turned in", "Your teacher will check it."]),
+  quick("education.reading-check", "education", "Reading check", ["quiz"], "Pages, minutes and a note for each night.", "knowledge", "teachers", [
+    fullName("Student name"), text("Book", { required: true }),
+    table("This week", ["Monday", "Tuesday", "Wednesday", "Thursday"], ["Pages", "Minutes", "Read with"], { required: true }),
+    long("Sum it up in two lines", { required: true }),
+  ], "Turn in", ["Turned in", "Your teacher will check it."]),
 
   // Scorecard
   quick("general.five-point-scorecard", "general", "Five-point business scorecard", ["quiz", "lead"], "Five yes-or-no checks on how a small business is doing.", "scorecard", "founders finance", [yesno("Do you know your profit each month?", { required: true, points: [1, 0] }), yesno("Do you have 3 months of cash saved?", { required: true, points: [1, 0] }), yesno("Do most customers come back?", { required: true, points: [1, 0] }), yesno("Is there a written plan for this year?", { required: true, points: [1, 0] }), yesno("Could the business run a week without you?", { required: true, points: [1, 0] }), email("Email")], "Get my score", { title: "Your score", text: "", score: [{ min: 4, title: "Strong", text: "Four or five out of five." }, { min: 2, title: "Fair", text: "Two or three out of five." }, { min: 0, title: "Needs work", text: "Under two out of five." }] }),

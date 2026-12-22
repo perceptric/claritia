@@ -1,5 +1,5 @@
 // Wave 1: feedback, surveys, polls, testimonials and evaluations across industries.
-import { agree, AGREE5, company, date, drop, email, file, files, fullName, HEARD, hidden, jobTitle, long, many, matrix, nps, one, rank, scale, stars, statement, text, time, tpl, url, website, when, yesno } from "./build.ts";
+import { agree, AGREE5, company, date, drop, email, file, files, fullName, HEARD, hidden, jobTitle, long, many, matrix, nps, one, rank, scale, stars, statement, text, time, tpl, url, website, when, yesno, slider, points, times, between } from "./build.ts";
 
 const RATE4 = ["Poor", "Fair", "Good", "Great"];
 const WHERE = ["Fully in the office", "Mostly in the office", "Half and half", "Mostly remote", "Fully remote"];
@@ -25,19 +25,17 @@ export const WAVE1_FEEDBACK = [
     submit: "Send",
     end: ["Thanks for the feedback", "It goes straight to our product team."],
   }),
-  tpl("saas.feature-vote", "saas", "Feature vote", ["survey", "feedback"], "Let customers rank what you build next.", {
+  tpl("saas.feature-vote", "saas", "Feature vote", ["survey", "feedback"], "100 points to spend on what we build next.", {
     cats: "poll feature-request",
     teams: "product",
     added: "2026-11-03",
     intro: "Help us pick what to build next. Takes a minute.",
     fields: [
-      rank("Rank these features from most to least useful", ["Mobile app", "Custom dashboards", "Two-way calendar sync", "Bulk edit", "Audit log"], { required: true }),
-      many("Which of these would you pay more for?", ["Mobile app", "Custom dashboards", "Two-way calendar sync", "Bulk edit", "Audit log", "None of them"]),
-      long("What is missing from this list?"),
-      one("How often do you use the product?", ["Every day", "A few times a week", "Weekly", "Less often"]),
-      yesno("Want to test these features early?"),
-      email("Email", { show: when("Want to test these features early?", "is", true) }),
-    ],
+    points("Spend 100 points on what you want next", ["Mobile app", "Custom dashboards", "Two-way calendar sync", "Bulk edit", "Audit log"], { required: true, key: "votes" }),
+    slider("Hours a week you spend in the product", 0, 40, { unit: "hours", key: "hours" }),
+    long("What is missing from this list?", { key: "missing" }),
+    yesno("Want to test these features early?", { key: "test_early" }), email(undefined, { show: { key: "test_early", op: "is", value: true } }),
+  ],
     submit: "Send my vote",
     end: ["Your vote is in", "We share the results with everyone who voted."],
   }),
@@ -300,21 +298,17 @@ export const WAVE1_FEEDBACK = [
   }),
 
   // Government
-  tpl("government.budget-priorities", "government", "Community budget vote", ["survey"], "Let residents rank where public money should go next year.", {
+  tpl("government.budget-priorities", "government", "Community budget vote", ["survey"], "Residents split the budget and rank projects.", {
     cats: "poll survey",
     teams: "operations",
     added: "2026-11-03",
     intro: "Help decide how next year's budget is spent. Takes three minutes.",
     fields: [
-      rank("Rank these areas from most to least important", ["Roads and sidewalks", "Parks and recreation", "Public safety", "Libraries", "Housing help", "Transit"], { required: true }),
-      many("Which projects should we fund first?", ["Repave main streets", "New playground", "More street lighting", "Longer library hours", "Bike lanes", "Senior center upgrades"], { required: true }),
-      one("Should the city raise fees to fund more projects?", ["Yes", "No", "Not sure"]),
-      long("Another project we should consider"),
-      text("ZIP code", { half: true }),
-      one("How long have you lived here?", ["Less than 2 years", "2–10 years", "Over 10 years"]),
-      yesno("Do you want updates on the results?"),
-      email("Email", { show: when("Do you want updates on the results?", "is", true) }),
-    ],
+    points("Split next year's budget", ["Roads and sidewalks", "Parks and recreation", "Public safety", "Libraries", "Housing"], { required: true, key: "split", help: "Give 100 points in all." }),
+    rank("Put these projects in order", ["Repave main streets", "New playground", "More street lighting", "Longer library hours"], { required: true, key: "projects" }),
+    slider("Years you've lived here", 0, 50, { unit: "years", key: "years" }), text("ZIP code", { half: true }), long("Another project we should consider"),
+    yesno("Do you want updates on the results?", { key: "updates" }), email("Email", { show: { key: "updates", op: "is", value: true } }),
+  ],
     submit: "Cast my vote",
     end: ["Your vote is in", "Results go to the council before the budget vote."],
   }),
@@ -405,18 +399,17 @@ export const WAVE1_FEEDBACK = [
   }),
 
   // Faith
-  tpl("faith.service-time-poll", "faith", "Service time poll", ["survey"], "Ask your community which service times and formats work best.", {
+  tpl("faith.service-time-poll", "faith", "Service time poll", ["survey"], "Mark every service you'd come to.", {
     cats: "poll questionnaire",
     teams: "operations volunteers",
     added: "2026-11-03",
     fields: [
-      rank("Rank these service times from best to worst for you", SERVICE_TIMES, { required: true }),
-      one("How do you usually join?", ["In person", "Online stream", "Both"], { required: true }),
-      one("Who usually comes with you?", ["Just me", "Spouse or partner", "Family with children", "Friends"]),
-      yesno("Would you use childcare during services?"),
-      yesno("Would you come to a midweek gathering?"),
-      long("Anything else we should consider?"),
-    ],
+    times("Services you'd come to", ["Saturday", "Sunday", "Wednesday"], ["8 am", "10 am", "Noon", "5 pm", "7 pm"], { required: true, key: "services" }),
+    one("How do you usually join?", ["In person", "Online stream", "Both"], { required: true, key: "how_you_join" }),
+    one("Who usually comes with you?", ["Just me", "Spouse or partner", "Family with children", "Friends"]),
+    yesno("Would you use childcare during services?", { key: "childcare" }),
+    long("Anything else we should consider?", { key: "anything_else" }),
+  ],
     end: ["Thank you", "We'll share the new schedule once the results are in."],
   }),
 
@@ -460,21 +453,19 @@ export const WAVE1_FEEDBACK = [
   }),
 
   // General
-  tpl("general.concept-test", "general", "Concept test", ["survey", "feedback"], "Test a new product idea with real buyers before you build it.", {
+  tpl("general.concept-test", "general", "Concept test", ["survey", "feedback"], "Sliders and a price range for a new idea.", {
     cats: "market-research product-feedback",
     teams: "product marketing founders",
     added: "2026-11-03",
     fields: [
-      statement("Describe your product idea here in two or three sentences."),
-      scale("How appealing is this idea?", "Not appealing", "Very appealing", { required: true }),
-      one("How likely would you be to buy it?", ["Definitely would", "Probably would", "Not sure", "Probably not", "Definitely not"], { required: true, save: "purchase_intent" }),
-      long("What do you like most about it?"),
-      long("What would stop you from buying it?"),
-      one("What would you expect to pay?", ["Under $10", "$10–$25", "$25–$50", "$50–$100", "Over $100"]),
-      text("What do you use today instead?"),
-      yesno("Can we contact you when it launches?"),
-      email("Email", { show: when("Can we contact you when it launches?", "is", true) }),
-    ],
+    statement("Describe your product idea here in two or three sentences."),
+    slider("How much do you like it?", 0, 10, { required: true, key: "appeal" }),
+    slider("How likely would you be to buy it?", 0, 10, { required: true, key: "likely" }),
+    between("A fair price would be between ($)", 5, 200, { step: 5, key: "fair_price" }),
+    rank("What matters most to you?", ["Price", "Quality", "Easy to use", "How it looks"], { key: "matters" }),
+    long("What would stop you from buying it?"),
+    yesno("Can we contact you when it launches?", { key: "contact_ok" }), email("Email", { show: { key: "contact_ok", op: "is", value: true } }),
+  ],
     end: ["Thanks for your thoughts", "Your answers help us decide what to build."],
   }),
   tpl("general.website-feedback", "general", "Website feedback", ["feedback", "request"], "Let visitors flag broken links, typos and pages that don't work.", {

@@ -1,7 +1,8 @@
 // Wave 3, plain multi-page forms (docs/template-wave3-plan.md Part 3): 3 to 6 titled pages, no welcome screen or
 // photo, opening on page 1 with a progress bar. Leads, Booking, Orders, Apply and Events.
 import type { FormTemplate } from "../types.ts";
-import { address, agree, BUDGET, company, CONTACT_PREF, DAYPART, date, email, email2, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, range, sign, TEAM_SIZE, text, time, TIMELINE, tpl, url, website, when, yesno } from "./build.ts";
+import { address, agree, BUDGET, company, CONTACT_PREF, DAYPART, date, email, email2, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, range, sign, TEAM_SIZE, text, time, TIMELINE, tpl, url, website, when, yesno, times, WEEK, products } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 const ADDED = "2026-11-08";
 
@@ -112,17 +113,23 @@ export const WAVE3_MULTIPAGE_A: FormTemplate[] = [
     submit: "Request rooms",
     end: ["Request sent", "We'll email to confirm your rooms and rate."],
   }),
-  tpl("wellness.recurring-appointment-setup", "wellness", "Recurring appointment setup", ["booking"], "Set up a standing weekly or monthly appointment.", {
+  tpl("wellness.recurring-appointment-setup", "wellness", "Recurring appointment setup", ["booking"], "Pick a regular slot and how often it repeats.", {
     cats: "appointment booking",
     teams: "operations care",
     added: ADDED,
     also: ["beauty", "healthcare"],
     pages: [
-      { title: "About you", fields: [fullName(), email("Email"), phone("Phone", { required: true })] },
-      { title: "The appointment", fields: [text("Service", { required: true }), text("Provider you'd like"), one("Length", ["30 minutes", "45 minutes", "60 minutes", "90 minutes"])] },
-      { title: "How often", fields: [one("Repeat", ["Every week", "Every two weeks", "Every month"], { required: true }), many("Days that work", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], { required: true }), one("Time of day", DAYPART), date("First appointment on")] },
-      { title: "Reminders", fields: [one("Remind me by", ["Text", "Email", "Both"]), agree("I understand missed appointments may be charged.")] },
-    ],
+    { title: "Your regular slot", fields: [
+      times("Slots that suit you", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], ["Morning", "Midday", "Afternoon", "Evening"], { required: true, key: "slots" }),
+      one("Repeat", ["Every week", "Every two weeks", "Every month"], { required: true }),
+      one("Length", ["30 minutes", "45 minutes", "60 minutes", "90 minutes"]),
+      date("First appointment on"),
+    ] },
+    { title: "About you", fields: [
+      text("Service", { required: true }), text("Provider you'd like"), fullName(), email("Email"), phone("Phone", { required: true }),
+      one("Remind me by", ["Text", "Email", "Both"]), agree("I understand missed appointments may be charged."),
+    ] },
+  ],
     submit: "Set it up",
     end: ["Request sent", "We'll email your schedule to confirm."],
   }),
@@ -228,17 +235,26 @@ export const WAVE3_MULTIPAGE_A: FormTemplate[] = [
     submit: "Apply",
     end: ["Application received", "The membership committee will email you."],
   }),
-  tpl("nonprofit.volunteer-application-availability", "nonprofit", "Volunteer application with availability", ["application"], "Interests, schedule and a background check, page by page.", {
+  tpl("nonprofit.volunteer-application-availability", "nonprofit", "Volunteer application with availability", ["application"], "What you'd like to do and when you're free.", {
     cats: "volunteer application",
     teams: "volunteers",
     added: ADDED,
     also: ["faith", "education"],
     pages: [
-      { title: "About you", fields: [fullName(), email("Email"), phone("Phone", { required: true }), one("Age", ["Under 18", "18 to 25", "26 to 64", "65 or older"], { required: true, key: "age" })] },
-      { title: "Interests", fields: [many("I'd like to help with", ["Events", "Tutoring", "Food bank", "Office", "Driving"], { required: true }), long("Skills you'd like to share")] },
-      { title: "Availability", fields: [many("Days", ["Weekdays", "Weeknights", "Saturdays", "Sundays"], { required: true }), one("How often?", ["Weekly", "Monthly", "Now and then"]), date("Start date")] },
-      { title: "Background check", fields: [text("Parent or guardian name", { show: when("age", "is", "Under 18") }), yesno("May we run a background check?", { required: true }), agree("I agree to the volunteer guidelines.")] },
-    ],
+    { title: "How you'd help", fields: [
+      many("I'd like to help with", ["Events", "Tutoring", "Food bank", "Office", "Driving"], { required: true }),
+      long("Skills you'd like to share"),
+    ] },
+    { title: "Your free times", fields: [
+      times("I'm usually free", WEEK, DAYPART, { required: true, key: "free_times" }),
+      one("How often?", ["Weekly", "Monthly", "Now and then"], { key: "how_often" }), date("Start date"),
+    ] },
+    { title: "About you", fields: [
+      fullName(), email("Email"), phone("Phone", { required: true }), one("Age", ["Under 18", "18 to 25", "26 to 64", "65 or older"], { required: true, key: "age" }),
+      text("Parent or guardian name", { required: true, show: { key: "age", op: "is", value: "Under 18" } }),
+      yesno("May we run a background check?", { required: true }), agree("I agree to the volunteer guidelines."),
+    ] },
+  ],
     submit: "Apply",
     end: ["Thank you", "Our volunteer lead will email you."],
   }),
@@ -303,17 +319,23 @@ export const WAVE3_MULTIPAGE_A: FormTemplate[] = [
     submit: "Submit talk",
     end: ["Talk submitted", "We'll email you when the program is set."],
   }),
-  tpl("events.exhibitor-booth-extras", "events", "Exhibitor booking with booth and extras", ["order", "application"], "Booth, power, furniture and badges for an exhibitor.", {
+  tpl("events.exhibitor-booth-extras", "events", "Exhibitor booking with booth and extras", ["order", "application"], "Booth, furniture and power on one order.", {
     cats: "exhibitor order",
     teams: "events sales",
     added: ADDED,
     also: ["manufacturing"],
     pages: [
-      { title: "Your company", fields: [fullName(), email(), company("Company", { required: true }), website(), text("What you'll show", { required: true })] },
-      { title: "Booth", fields: [one("Booth size", ["10 by 10", "10 by 20", "20 by 20"], { required: true }), one("Placement", ["Any", "Corner", "Near the entrance"]), yesno("Need power?")] },
-      { title: "Extras", fields: [many("Furniture", ["Table", "Chairs", "Counter", "TV screen"]), num("Staff badges", { min: 1, max: 10 }), yesno("Want a listing in the program?")] },
-      { title: "Terms", fields: [agree("I agree to the exhibitor rules."), sign("Signature")] },
-    ],
+    { title: "Your booth", fields: [
+      products("Booth space", { "10 by 10 booth": 1200, "10 by 20 booth": 2200, "Corner upgrade": 300 }, { required: true, key: "booth" }),
+      products("Furniture and power", { "Table with cloth": 65, "Chair": 18, "TV screen": 240, "Power outlet": 95, "Extra badge": 25 }, { key: "extras" }),
+      calc("Total", "total", "ifempty({booth}, 0) + ifempty({extras}, 0)"),
+    ] },
+    { title: "Your company", fields: [
+      company("Company", { required: true }), text("What you'll show", { required: true }), website(),
+      fullName(), email(),
+    ] },
+    { title: "Terms", fields: [agree("I agree to the exhibitor rules."), sign("Signature")] },
+  ],
     submit: "Book booth",
     end: ["Booking received", "We'll email your invoice and floor plan."],
   }),

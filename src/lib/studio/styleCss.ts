@@ -81,6 +81,9 @@ output.field{display:flex;align-items:center;font-weight:600}
 .gd input{margin-inline:auto}
 .check input{margin-top:2px}
 .rn span{border-radius:min(var(--brand-radius),10px);font-variant-numeric:tabular-nums}
+.page .rn:has(label:nth-child(9)){display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.page .rn:has(label:nth-child(9)) span{width:100%;min-width:0;padding:0;box-sizing:border-box}
+@container (min-width:440px){.page .rn:has(label:nth-child(9)){grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}}
 .rs span{font-family:system-ui,sans-serif;color:color-mix(in srgb,var(--brand-faint) 55%,var(--brand-bg))}
 .rs .on span{color:var(--brand-primary)}
 @media (hover:hover){.rs:hover span{color:var(--brand-primary)}.rs label:hover~label span{color:color-mix(in srgb,var(--brand-faint) 55%,var(--brand-bg))}}
@@ -99,11 +102,94 @@ output.field{display:flex;align-items:center;font-weight:600}
 .page .bar i{background:var(--brand-primary)}
 .card{padding:16px;border:1px solid var(--brand-line);border-radius:min(var(--brand-radius),12px);background:var(--brand-soft)}
 .link{color:var(--brand-text);text-decoration:underline;text-underline-offset:3px}
-.cl-calc,.cl-pay{padding:14px 16px;border:0;border-radius:min(var(--brand-radius),14px);background:var(--brand-soft)}`.trim();
+.cl-calc,.cl-pay{padding:14px 16px;border:0;border-radius:min(var(--brand-radius),14px);background:var(--brand-soft)}
+.page .slide-top .label{width:auto;text-align:start}
+.slide-top{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.val{flex:none;font-family:var(--brand-head);font-weight:var(--brand-head-weight);font-size:21px;line-height:1.2;color:var(--brand-text);font-variant-numeric:tabular-nums}
+.range{-webkit-appearance:none;appearance:none;display:block;box-sizing:border-box;width:100%;height:44px;margin:0;border:0;background:none;color:var(--brand-primary);cursor:pointer}
+.range::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(var(--brand-primary),var(--brand-primary)) 0/var(--p,50%) 100% no-repeat,var(--brand-line)}
+.range::-moz-range-track{height:6px;border-radius:99px;background:var(--brand-line)}
+.range::-moz-range-progress{height:6px;border-radius:99px;background:var(--brand-primary)}
+.range::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-10px;border:3px solid var(--brand-bg);border-radius:min(calc(var(--brand-radius)*3),50%);background:var(--brand-primary);box-shadow:0 0 0 1.5px var(--brand-primary)}
+.range::-moz-range-thumb{box-sizing:border-box;width:26px;height:26px;border:3px solid var(--brand-bg);border-radius:min(calc(var(--brand-radius)*3),50%);background:var(--brand-primary);box-shadow:0 0 0 1.5px var(--brand-primary)}
+.range:focus-visible{outline:2px solid var(--brand-primary);outline-offset:2px;border-radius:6px}
+.slide-ends{display:flex;justify-content:space-between;gap:12px;margin-top:-8px;font-size:13px;color:var(--brand-muted);font-variant-numeric:tabular-nums}
+.page .xg{height:44px}
+.page .xg::before,.page .xg::after{content:"";position:absolute;top:19px;height:6px;border-radius:99px;inset-inline:0;background:var(--brand-line)}
+.page .xg::after{inset-inline:var(--a,0%) calc(100% - var(--b,100%));background:var(--brand-primary)}
+.page .xg input{z-index:1;height:44px;margin:0;cursor:pointer}
+.page .xg input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border:3px solid var(--brand-bg);border-radius:min(calc(var(--brand-radius)*3),50%);background:var(--brand-primary);box-shadow:0 0 0 1.5px var(--brand-primary)}
+.page .xg input::-moz-range-thumb{box-sizing:border-box;width:26px;height:26px;border:3px solid var(--brand-bg);border-radius:min(calc(var(--brand-radius)*3),50%);background:var(--brand-primary);box-shadow:0 0 0 1.5px var(--brand-primary)}
+.page .xf{gap:4px}
+.page .xf button{box-sizing:border-box;width:48px;height:48px;padding:6px;border-radius:min(calc(var(--brand-radius)*3),50%);color:var(--brand-muted);opacity:1}
+.page .xf svg{display:block;width:36px;height:36px}
+.page .xf button:hover{color:var(--brand-text)}
+.page .xf button[aria-checked=true]{background:var(--brand-primary);color:var(--brand-on-primary);box-shadow:none}
+.page .xf button:focus-visible,.page .mv:focus-visible{outline:2px solid var(--brand-primary);outline-offset:2px}
+.page .xq{grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;font-size:15.5px;font-weight:500;line-height:1.35;color:var(--brand-text)}
+.page .xq>span:nth-child(3n){grid-column:1/-1;height:1px;background:var(--brand-line)}
+.page .xq>span:last-child{display:none}
+.page .xq>span .xm{font-size:14.5px;font-weight:400;color:var(--brand-muted);opacity:1}
+.page .xq>.xb{flex-wrap:nowrap;gap:0;border:var(--brand-bw) solid var(--brand-line);border-radius:min(var(--brand-radius),99px);background:var(--brand-field)}
+.page .xq>.xb .pl{width:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:inherit;background:none;font:inherit;font-size:19px;color:var(--brand-text)}
+.page .xq>.xb .pl:hover{color:var(--brand-primary)}
+.page .xq>.xb .in.in{width:40px;min-height:44px;height:44px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;font-weight:600;font-variant-numeric:tabular-nums;color:var(--brand-text)}
+.page .xq>.in{width:84px;text-align:center;font-variant-numeric:tabular-nums}
+.page .xq .in{appearance:textfield;-moz-appearance:textfield}
+.page .xq .in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.page .xq+.xm{margin:4px 0 0;font-size:17px;font-weight:600;text-align:end;color:var(--brand-text);opacity:1}
+.page .xr>.xb{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:8px}
+.page .xr>.xb .pl{min-height:48px;padding:0 8px;border:var(--brand-bw) solid var(--brand-line);border-radius:var(--brand-radius);background:var(--brand-field);font:inherit;font-size:16px;font-weight:600;color:var(--brand-text);font-variant-numeric:tabular-nums}
+.page .xr>.xb .pl[aria-checked=true]{border-color:var(--brand-primary);background:var(--brand-primary);color:var(--brand-on-primary)}
+.page .xs{border:var(--brand-bw) solid var(--brand-line);border-radius:min(var(--brand-radius),14px)}
+.page .xt th,.page .xt td{padding:0;border:0 solid var(--brand-line);border-top-width:1px;border-inline-start-width:1px}
+.page .xt tr:first-child>*{border-top-width:0}
+.page .xt tr>:first-child{border-inline-start-width:0}
+.page .xt th{padding:11px 13px;font-size:14px;font-weight:500;line-height:1.35;text-align:start;color:var(--brand-text)}
+.page .xt .lb.lb{display:table-cell;width:auto;font-size:13px;color:var(--brand-muted)}
+.page .xt .in.in{min-height:46px;border:0;border-radius:0;background:var(--brand-field);box-shadow:none;color:var(--brand-text)}
+.page .xt .in.in:focus{box-shadow:inset 0 0 0 2px var(--brand-primary)}
+.page .xs:has([type=checkbox]){border:0;border-radius:0}
+.page .xt:has([type=checkbox]){border-collapse:separate;border-spacing:6px}
+.page .xt:has([type=checkbox]) :is(th,td){padding:0;border:0;text-align:center}
+.page .xt:has([type=checkbox]) th[scope=row]{padding-inline-end:6px;text-align:start}
+.page .xt [type=checkbox]{appearance:none;-webkit-appearance:none;display:grid;place-content:center;box-sizing:border-box;width:100%;min-width:44px;height:46px;margin:0;border:var(--brand-bw) solid var(--brand-line);border-radius:min(var(--brand-radius),12px);background:var(--brand-field);cursor:pointer}
+.page .xt [type=checkbox]::before{content:"";width:14px;height:14px;background:currentColor;clip-path:polygon(12% 46%,0 60%,38% 96%,100% 18%,87% 6%,37% 69%);opacity:0}
+.page .xt [type=checkbox]:hover{border-color:var(--brand-hover)}
+.page .xt [type=checkbox]:checked{border-color:var(--brand-primary);background:var(--brand-primary);color:var(--brand-on-primary)}
+.page .xt [type=checkbox]:checked::before{opacity:1}
+.page .xt [type=checkbox]:focus-visible{outline:2px solid var(--brand-primary);outline-offset:2px}
+@container (max-width:519px){.page .xs:not(:has([type=checkbox])){border:0;border-radius:0}.page .xt:not(:has([type=checkbox])){display:grid;gap:14px}.page .xt:not(:has([type=checkbox])) tr:first-child{display:none}.page .xt:not(:has([type=checkbox])) tr{display:grid;overflow:hidden;border:var(--brand-bw) solid var(--brand-line);border-radius:min(var(--brand-radius),14px)}.page .xt:not(:has([type=checkbox])) td{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;border-top-width:1px;border-inline-start:0}.page .xt td[data-l]:not(:has([type=checkbox]))::before{content:attr(data-l);padding:0 13px;font-size:13.5px;text-align:start;color:var(--brand-muted)}}
+.page .rk{min-height:50px;padding:3px 6px 3px 0;gap:6px;border:var(--brand-bw) solid var(--brand-line);border-radius:var(--brand-radius);background:var(--brand-field);color:var(--brand-text)}
+.page .rk b{color:var(--brand-text);font-variant-numeric:tabular-nums}
+.page .rk .mv,.page .gr .mv{width:44px;height:44px;border:0;background:none;font-size:17px;color:var(--brand-muted)}
+.page .rk.up{border-color:var(--brand-primary);background:var(--brand-soft)}
+.page .gr{align-items:flex-end;gap:10px;padding:0;border:0;border-radius:0}
+.page .gr+.gr{padding-top:12px;border-top:1px solid var(--brand-line)}
+.page .gr .gf::before{content:attr(data-l);font-size:13.5px;color:var(--brand-muted)}
+.page .gr .in::placeholder{color:transparent}
+.page .gr~.bt{align-self:flex-start;min-height:44px;padding:0 18px;border:var(--brand-bw) dashed var(--brand-muted);border-radius:var(--brand-btn-radius);background:none;font:inherit;font-size:14.5px;font-weight:600;color:var(--brand-text)}`.trim();
 
 /** What comes last: less motion for who asks, and the browser's own marks where colors are the visitor's. */
 const LAST = `@media (prefers-reduced-motion:reduce){.field,.choice,.btn,.btn-secondary{transition:none}}
 @media (forced-colors:active){:is(.choice,.check,.gd) input{appearance:auto;-webkit-appearance:auto}}`;
+
+/**
+ * What a checklist's first answer (Pass, Done) and its second (Fail, Missing) turn when picked. The style's color is the
+ * good one, except where that color is red, pink or orange: there a pass is dark, and the red marks what failed.
+ */
+function goodBad(th: Theme): Record<string, string> {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(th.accent.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const hue = !d ? 0 : max === r ? (60 * ((g - b) / d) + 360) % 360 : max === g ? 60 * ((b - r) / d) + 120 : 60 * ((r - g) / d) + 240;
+  const warm = d > 0.2 && (hue < 32 || hue > 325);
+  const color = [th.accent, th.accentInk] as const;
+  const dark = [th.text, th.card] as const;
+  // A style in one dark color marks a fail in plain red, so the two never look the same.
+  const [good, bad] = warm ? [dark, color] : max < 0.35 || th.accent === th.text ? [color, ["#b3261e", "#ffffff"]] : [color, dark];
+  return { "--brand-good": good[0], "--brand-on-good": good[1], "--brand-bad": bad[0], "--brand-on-bad": bad[1] };
+}
 
 /** A style's variables: its colors as its forms wear them, readable at the source, its fonts and its measures. */
 export function styleVars(t: Theme): Record<string, string> {
@@ -121,6 +207,7 @@ export function styleVars(t: Theme): Record<string, string> {
     "--brand-hover": th.hover,
     "--brand-soft": th.soft,
     "--brand-focus": th.accent,
+    ...goodBad(th),
     ...Object.fromEntries((th.more ?? []).map((c, i) => [`--brand-${i + 2}`, c])),
     "--brand-font": FONTS[th.font].css,
     "--brand-head": FONTS[th.head].css,

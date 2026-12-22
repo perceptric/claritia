@@ -1,5 +1,6 @@
 // Construction and home services, solar and energy.
-import { address, agree, company, CONTACT_PREF, date, drop, email, files, fullName, long, many, money, one, phone, sign, stars, text, TIMELINE, tpl, yesno } from "./build.ts";
+import { address, agree, company, CONTACT_PREF, date, drop, email, files, fullName, long, many, money, one, phone, sign, stars, text, TIMELINE, tpl, yesno, matrix, slider } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 const TRADES = ["Roofing", "Plumbing", "Electrical", "Heating and cooling", "Remodeling", "Landscaping", "Painting", "Flooring", "Other"];
 
@@ -47,16 +48,14 @@ export const CONSTRUCTION = [
     fields: [company("Company name", { required: true }), fullName("Contact name"), email("Email"), phone("Phone", { required: true }), drop("Trade", TRADES, { required: true }), text("License number", { required: true }), files("Insurance certificate", { required: true }), text("Areas served")],
     end: ["Application received", "We'll review your details and reach out."],
   }),
-  tpl("construction.safety-check", "construction", "Job site safety check", ["intake"], "A daily safety walk with sign-off.", {
+  tpl("construction.safety-check", "construction", "Job site safety check", ["intake"], "A site walk with a mark for every hazard.", {
     internal: true,
     fields: [
-      text("Site", { required: true }),
-      date("Date", { required: true }),
-      many("All clear", ["PPE worn", "Ladders secure", "Walkways clear", "Tools stored", "First aid kit stocked", "Fire extinguisher ready"]),
-      long("Issues found"),
-      files("Photos"),
-      sign("Supervisor signature"),
-    ],
+    text("Site", { required: true, half: true }), date("Date", { required: true, half: true }),
+    matrix("People and gear", ["Hard hats and vests worn", "Eye and ear protection", "First aid kit stocked"], ["Safe", "Needs work", "N/A"], { required: true }),
+    matrix("The site", ["Ladders and scaffolds secure", "Walkways clear", "Power tools and cords", "Fire extinguishers in place", "Holes and edges covered"], ["Safe", "Needs work", "N/A"], { required: true }),
+    long("What needs fixing, and who's on it"), files("Photos"), sign("Supervisor signature"),
+  ],
     end: ["Saved", "Safety check recorded."],
   }),
   tpl("construction.warranty-claim", "construction", "Warranty claim", ["request"], "Take warranty claims with job details.", {
@@ -70,19 +69,14 @@ export const CONSTRUCTION = [
 ];
 
 export const SOLAR = [
-  tpl("solar.savings-check", "solar", "Solar savings check", ["lead", "request"], "Qualify homeowners by bill, roof and ownership.", {
+  tpl("solar.savings-check", "solar", "Solar savings check", ["lead", "request"], "Bill, roof and shade, with a savings figure.", { kind: "calculator",
     featured: true,
     fields: [
-      address("Home address", { required: true }),
-      money("Average monthly power bill", { required: true, min: 0 }),
-      one("Roof type", ["Asphalt shingle", "Metal", "Tile", "Flat", "Not sure"], { required: true }),
-      one("Roof shade", ["No shade", "Some shade", "A lot of shade"], { required: true }),
-      one("Do you own the home?", ["Own", "Rent"], { required: true }),
-      fullName(),
-      email("Email"),
-      phone("Phone", { required: true }),
-      agree("You may contact me about solar for my home."),
-    ],
+    slider("Average monthly power bill", 40, 1000, { required: true, format: "money", step: 10, key: "bill" }),
+    one("Roof shade", ["No shade", "Some shade", "A lot of shade"], { required: true, key: "shade", points: [75, 55, 30] }), one("Roof type", ["Asphalt shingle", "Metal", "Tile", "Flat", "Not sure"], { required: true, key: "roof" }),
+    one("Do you own the home?", ["Own", "Rent"], { required: true }), address("Home address", { required: true }), fullName(), email("Email"), phone("Phone", { required: true }), agree("You may contact me about solar for my home."),
+    calc("Could save a year", "yearly", "round({bill} * 12 * {shade} / 100)"), calc("Could save each month", "monthly", "round({bill} * {shade} / 100)"),
+  ],
     submit: "See my savings",
     end: { title: "Your estimate is next", text: "We'll reach out to set up a short call to get your savings report." },
   }),

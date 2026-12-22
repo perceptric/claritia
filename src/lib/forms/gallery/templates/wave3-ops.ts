@@ -1,5 +1,5 @@
 // Wave 3, simple forms: Intake and onboarding, Operations, and Consent and legal (docs/template-wave3-plan.md Part 2).
-import { agree, date, email, file, files, fullName, long, many, money, num, one, phone, quick, sign, text, time, url, yesno } from "./build.ts";
+import { agree, date, email, file, files, fullName, long, many, money, num, one, phone, quick, sign, text, time, url, yesno, matrix, table, drop, times, WEEK, rows, terms } from "./build.ts";
 
 export const WAVE3_INTAKE = [
   // Intake
@@ -13,7 +13,11 @@ export const WAVE3_INTAKE = [
   quick("finance.new-client-checklist", "finance", "New client checklist", ["intake"], "Accounts and a document upload to start.", "client-onboarding", "finance success", [fullName(), email("Email"), many("Accounts to move over", ["401(k)", "IRA", "Brokerage", "Bank"]), file("Latest statement")], "Send", ["Thanks, we got it", "We'll review and email next steps."], { also: ["accounting"] }),
 
   // Employee onboarding
-  quick("hr.first-day-details", "hr", "First-day details", ["intake"], "Shirt size, start date and an emergency contact.", "employee-onboarding", "hr", [fullName(), email("Personal email"), date("Start date", { required: true }), one("Shirt size", ["S", "M", "L", "XL", "XXL"]), text("Emergency contact name and phone", { required: true })], "Send", ["Thanks", "See you on your first day."], { internal: true, also: ["general"] }),
+  quick("hr.first-day-details", "hr", "First-day details", ["intake"], "What's ready for day one, and what isn't.", "employee-onboarding", "hr", [
+    fullName("New hire name"), date("Start date", { required: true, half: true }),
+    matrix("Ready for day one", ["Laptop and logins", "Desk or home kit", "Badge and keys", "First-week calendar", "Lunch buddy"], ["Ready", "On its way", "Not needed"], { required: true, key: "ready" }),
+    text("T-shirt size", { half: true }), text("Food allergies", { half: true }), text("Emergency contact name and phone", { required: true }),
+  ], "Send", ["Thanks", "See you on your first day."], { kind: "checklist", internal: true, also: ["general"] }),
   quick("it.laptop-preference", "it", "Laptop preference", ["intake"], "New hires pick a laptop and setup.", "employee-onboarding", "it hr", [fullName(), email(), one("Laptop", ["Mac", "Windows"], { required: true }), yesno("Need a second screen?")], "Send", ["Thanks", "Your laptop will be ready on day one."], { internal: true }),
   quick("food.new-staff-basics", "food", "New staff basics", ["intake"], "Contact, shirt size and food handler card.", "employee-onboarding", "hr operations", [fullName(), email("Email"), phone("Phone", { required: true }), one("Shirt size", ["S", "M", "L", "XL"]), file("Food handler card")], "Send", ["Thanks", "See you at your first shift."], { internal: true, also: ["hospitality"] }),
 
@@ -36,17 +40,43 @@ export const WAVE3_INTAKE = [
 export const WAVE3_OPS = [
   // Checklist
   quick("general.quick-checklist", "general", "Quick opening checklist", ["request"], "Five ticks to open the doors.", "checklist", "operations", [text("Your name", { required: true }), yesno("Lights and signs on?", { required: true }), yesno("Till counted?", { required: true }), yesno("Floors clear?", { required: true }), yesno("Doors unlocked?", { required: true })], "Done", ["Saved", "The store is open."], { internal: true, also: ["retail", "food"] }),
-  quick("hospitality.room-turn-check", "hospitality", "Room turn check", ["request"], "Housekeeping ticks for one room.", "checklist", "operations", [text("Room", { required: true }), yesno("Bed made?", { required: true }), yesno("Bathroom cleaned?", { required: true }), yesno("Towels and supplies stocked?", { required: true }), text("Anything broken?")], "Done", ["Saved", "The room is ready."], { internal: true }),
-  quick("logistics.truck-pre-trip", "logistics", "Truck pre-trip check", ["request"], "Five checks before the truck rolls.", "checklist", "operations", [text("Driver", { required: true }), text("Truck number", { required: true }), yesno("Tires and lights OK?", { required: true }), yesno("Brakes OK?", { required: true }), text("Problems found")], "Done", ["Saved", "Drive safe."], { internal: true }),
+  quick("hospitality.room-turn-check", "hospitality", "Room turn check", ["request"], "Bed, bath and supplies, marked line by line.", "checklist", "operations", [
+    text("Room", { required: true, half: true }), text("Cleaned by", { required: true, half: true }),
+    matrix("The room", ["Bed made", "Bathroom cleaned", "Floors vacuumed", "Trash out", "Towels and soap stocked", "Minibar filled"], ["Done", "Not yet"], { required: true }),
+    text("Anything broken?"), file("Photo"),
+  ], "Done", ["Saved", "The room is ready."], { internal: true }),
+  quick("logistics.truck-pre-trip", "logistics", "Truck pre-trip check", ["request"], "Walk around the truck and mark each part.", "checklist", "operations", [
+    text("Driver", { required: true, half: true }), text("Truck number", { required: true, half: true }),
+    matrix("Outside", ["Tires and wheels", "Lights and signals", "Mirrors and glass", "Coupling and lines"], ["Pass", "Fail", "N/A"], { required: true }),
+    matrix("In the cab", ["Brakes", "Steering", "Horn and wipers", "Seat belt"], ["Pass", "Fail", "N/A"], { required: true }),
+    text("Problems found"),
+  ], "Done", ["Saved", "Drive safe."], { internal: true }),
 
   // Inspection
-  quick("general.spot-check", "general", "Spot check", ["request"], "Area, pass or fail, and a photo.", "inspection", "operations", [text("Area", { required: true }), one("Result", ["Pass", "Fail"], { required: true }), file("Photo"), text("Notes")], "Save", ["Saved", "The spot check is logged."], { internal: true, also: ["manufacturing", "construction"] }),
-  quick("food.cooler-temp-check", "food", "Cooler temp check", ["request"], "Log a cooler or freezer temperature.", "inspection", "operations", [text("Unit", { required: true }), num("Temperature (°F)", { required: true }), text("Checked by", { required: true })], "Log it", ["Logged", "Thanks for checking."], { internal: true }),
-  quick("real_estate.move-out-walkthrough", "real_estate", "Move-out walkthrough", ["request"], "Unit, condition and photos at move-out.", "inspection", "operations", [text("Unit", { required: true }), one("Condition", ["Good", "Fair", "Needs work"], { required: true }), files("Photos"), text("Notes")], "Save", ["Saved", "The walkthrough is logged."], { internal: true }),
+  quick("general.spot-check", "general", "Spot check", ["request"], "Five things to look at, marked in a minute.", "inspection", "operations", [
+    text("Area", { required: true, half: true }), text("Checked by", { required: true, half: true }),
+    matrix("What you saw", ["Clean and tidy", "Safe to use", "Stocked", "Signs in place", "Nothing broken"], ["Pass", "Fail"], { required: true, key: "saw" }),
+    file("Photo"), text("Notes"),
+  ], "Save", ["Saved", "The spot check is logged."], { internal: true, also: ["manufacturing", "construction"] }),
+  quick("food.cooler-temp-check", "food", "Cooler temp check", ["request"], "Every fridge and freezer, morning and night.", "inspection", "operations", [
+    date("Date", { required: true, half: true }), text("Checked by", { required: true, half: true }),
+    table("Temperatures (°F)", ["Walk-in cooler", "Prep fridge", "Drinks fridge", "Freezer"], ["Opening", "Closing"], { required: true, key: "temperatures" }),
+    long("What did you do about any that were off?"),
+  ], "Log it", ["Logged", "Thanks for checking."], { internal: true }),
+  quick("real_estate.move-out-walkthrough", "real_estate", "Move-out walkthrough", ["request"], "Room by room, with photos of any damage.", "inspection", "operations", [
+    text("Unit", { required: true, half: true }), date("Move-out date", { required: true, half: true }),
+    matrix("Room by room", ["Kitchen", "Bathroom", "Bedrooms", "Living room", "Floors and carpet", "Walls and paint", "Windows and blinds"], ["Good", "Worn", "Damaged"], { required: true, key: "rooms" }),
+    yesno("All keys returned?", { required: true }), files("Photos"), long("Notes"),
+  ], "Save", ["Saved", "The walkthrough is logged."], { internal: true }),
 
   // Report
   quick("general.end-of-day-report", "general", "End-of-day report", ["request"], "What got done and what's stuck.", "report", "operations", [text("Your name", { required: true }), long("What got done today?", { required: true }), text("Anything blocking you?")], "Send", ["Thanks", "Have a good evening."], { internal: true, also: ["construction", "retail"] }),
-  quick("retail.daily-sales-report", "retail", "Daily sales report", ["request"], "Sales, customers and notes for the day.", "report", "operations finance", [date("Date", { required: true }), money("Total sales", { required: true }), num("Customers"), text("Notes")], "Send", ["Saved", "Today's numbers are in."], { internal: true }),
+  quick("retail.daily-sales-report", "retail", "Daily sales report", ["request"], "Cash, card and online sales on one sheet.", "report", "operations finance", [
+    date("Date", { required: true, half: true }), text("Store", { required: true, half: true }),
+    table("Sales", ["Cash", "Card", "Online", "Gift cards"], ["Orders", "Total", "Refunds"], { required: true }),
+    num("Cash in the drawer", { half: true }), text("Closed by", { required: true, half: true }),
+    long("Notes for tomorrow"),
+  ], "Send", ["Saved", "Today's numbers are in."], { internal: true }),
   quick("education.behavior-note", "education", "Behavior note", ["request"], "Log a classroom note to share with a family.", "report", "teachers", [text("Student", { required: true }), one("Kind", ["Praise", "Concern"], { required: true }), text("What happened?", { required: true })], "Save", ["Saved", "The note is logged."], { internal: true }),
 
   // Request
@@ -56,9 +86,18 @@ export const WAVE3_OPS = [
   quick("faith.prayer-request", "faith", "Prayer request", ["request"], "Share a request, with or without your name.", "request", "volunteers", [text("Your name, if you'd like"), long("Your request", { required: true }), yesno("May we share it with the prayer team?")], "Send", ["Thank you", "We're keeping you in our prayers."]),
 
   // Tracking
-  quick("general.time-log", "general", "Time log", ["request"], "Hours on a job or project.", "tracking", "operations finance", [text("Your name", { required: true }), text("Project or job", { required: true }), date("Date", { required: true, half: true }), num("Hours", { required: true, half: true })], "Log it", ["Logged", "Your hours are saved."], { internal: true, also: ["agency", "construction"] }),
+  quick("general.time-log", "general", "Time log", ["request"], "Hours for each day of the week.", "tracking", "operations finance", [
+    text("Your name", { required: true, half: true }), date("Week starting", { required: true, half: true }),
+    table("Hours", ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], ["Project or job", "Hours"], { required: true }),
+    long("Anything to flag"),
+  ], "Log it", ["Logged", "Your hours are saved."], { internal: true, also: ["agency", "construction"] }),
   quick("logistics.delivery-confirmation", "logistics", "Delivery confirmation", ["request"], "Proof of delivery with a photo and name.", "tracking", "operations", [text("Order or stop number", { required: true }), text("Received by", { required: true }), file("Photo")], "Confirm", ["Confirmed", "Delivery is logged."], { internal: true }),
-  quick("fitness.workout-log", "fitness", "Workout log", ["request"], "Members log a workout.", "tracking", "care", [email("Email"), date("Date", { required: true }), one("Workout", ["Strength", "Cardio", "Class", "Stretch"], { required: true }), num("Minutes")], "Log it", ["Logged", "Nice work."], { also: ["wellness"] }),
+  quick("fitness.workout-log", "fitness", "Workout log", ["request"], "Sets, reps and weight for each lift.", "tracking", "care", [
+    date("Date", { required: true, half: true }), num("Minutes", { min: 1, half: true }),
+    table("Lifts", ["Squat", "Bench press", "Deadlift", "Row", "Overhead press"], ["Sets", "Reps", "Weight"], { required: true }),
+    one("How did it feel?", ["Easy", "Solid", "Hard", "Too much"]),
+    email("Email"),
+  ], "Log it", ["Logged", "Nice work."], { also: ["wellness"] }),
 
   // Incident report
   quick("general.near-miss", "general", "Near miss", ["request"], "Something almost went wrong. Where and what.", "incident", "operations", [text("Where?", { required: true }), long("What almost happened?", { required: true }), text("Your name, if you'd like")], "Report", ["Thanks for reporting", "This helps keep everyone safe."], { internal: true, also: ["construction", "manufacturing"] }),
@@ -66,8 +105,16 @@ export const WAVE3_OPS = [
   quick("hospitality.guest-incident", "hospitality", "Guest incident", ["request"], "Log a guest complaint or accident.", "incident", "operations", [text("Room or area", { required: true }), one("Kind", ["Complaint", "Injury", "Damage", "Lost item"], { required: true }), text("What happened?", { required: true })], "Report", ["Saved", "The manager will follow up."], { internal: true, also: ["food"] }),
 
   // Time off
-  quick("hr.day-off-request", "hr", "Day off request", ["request"], "One date and a reason.", "time-off", "hr", [fullName(), email(), date("Date", { required: true }), one("Type", ["Vacation", "Sick", "Personal"], { required: true })], "Request", ["Request sent", "Your manager will reply by email."], { internal: true, also: ["general"] }),
-  quick("food.trade-a-shift", "food", "Trade a shift", ["request"], "Trade a shift with a coworker.", "time-off", "operations hr", [fullName(), email("Email"), date("Shift date", { required: true }), text("Who's covering?", { required: true })], "Request", ["Request sent", "Your manager will confirm."], { internal: true, also: ["retail", "hospitality"] }),
+  quick("hr.day-off-request", "hr", "Day off request", ["request"], "Ask for time off in one line.", "time-off", "hr", [
+    date("From", { required: true, key: "from" }), date("To", { required: true, key: "to" }),
+    drop("Type", ["vacation", "sick leave", "a personal day", "family care"], { required: true, key: "type", placeholder: "the reason" }),
+    text("Who's covering", { key: "cover", placeholder: "who's covering" }), fullName(), email(),
+  ], "Request", ["Request sent", "Your manager will reply by email."], { say: ["I'd like time off from {from} to {to} for {type}.","{cover} is covering for me.","From {name}, at {email}."], internal: true, also: ["general"] }),
+  quick("food.trade-a-shift", "food", "Trade a shift", ["request"], "The shift you can't work, and ones you could.", "time-off", "operations hr", [
+    date("Shift you can't work", { required: true, key: "shift", half: true }), text("Who's covering?", { key: "cover", half: true, placeholder: "Leave empty if no one yet" }),
+    times("Shifts I could take instead", WEEK, ["Open", "Mid", "Close"], { required: true, key: "could_take" }),
+    fullName(), email("Email"),
+  ], "Request", ["Request sent", "Your manager will confirm."], { internal: true, also: ["retail", "hospitality"] }),
   quick("education.sub-request", "education", "Substitute request", ["request"], "Teachers ask for a sub.", "time-off", "teachers hr", [fullName(), email(), date("Date", { required: true }), text("Class and room", { required: true }), file("Lesson plan")], "Request", ["Request sent", "The office will confirm your sub."], { internal: true }),
 
   // IT request
@@ -76,14 +123,28 @@ export const WAVE3_OPS = [
   quick("it.something-is-broken", "it", "Something is broken", ["request"], "What's broken and how bad.", "it-request", "it support", [fullName(), email(), text("What's broken?", { required: true }), one("How bad?", ["I can still work", "Slowing me down", "I can't work"], { required: true })], "Send", ["Ticket opened", "IT will be in touch."], { internal: true }),
 
   // Purchase request
-  quick("general.buy-this", "general", "Buy this", ["request"], "Item, link and cost.", "purchase-request", "operations finance", [fullName(), email(), url("Link to the item", { required: true }), money("Cost", { required: true })], "Request", ["Request sent", "Your manager will approve or reply."], { internal: true }),
+  quick("general.buy-this", "general", "Buy this", ["request"], "A shopping list for work, one line an item.", "purchase-request", "operations finance", [
+    rows("What to buy", ["Item", "Link", "How many:number", "Price each:number"], "Add an item", { required: true }),
+    one("Needed", ["Today", "This week", "This month"], { required: true }),
+    long("Why we need it"),
+    fullName(), email(),
+  ], "Request", ["Request sent", "Your manager will approve or reply."], { internal: true }),
   quick("education.classroom-supply-request", "education", "Classroom supply request", ["request"], "Teachers ask for supplies.", "purchase-request", "teachers finance", [fullName(), email(), text("What do you need?", { required: true }), num("How many?"), money("About how much?")], "Request", ["Request sent", "The office will order it."], { internal: true }),
   quick("construction.material-order-request", "construction", "Material order request", ["request"], "Crew asks for materials on a job.", "purchase-request", "operations", [text("Your name", { required: true }), text("Job", { required: true }), text("Materials and amounts", { required: true }), date("Needed on site by")], "Request", ["Request sent", "The office will order it."], { internal: true }),
 
   // Expense claim
   quick("general.receipt-upload", "general", "Receipt upload", ["request"], "Photo of a receipt and what it was for.", "expense", "finance", [fullName(), email(), file("Receipt", { required: true }), money("Amount", { required: true }), text("What was it for?", { required: true })], "Send", ["Receipt received", "Finance will add it to your next payout."], { internal: true }),
-  quick("general.mileage-claim", "general", "Mileage claim", ["request"], "Miles driven and why.", "expense", "finance", [fullName(), email(), date("Date", { required: true }), num("Miles", { required: true }), text("Trip purpose", { required: true })], "Send", ["Claim received", "Finance will add it to your next payout."], { internal: true, also: ["healthcare", "construction"] }),
-  quick("nonprofit.volunteer-reimbursement", "nonprofit", "Volunteer reimbursement", ["request"], "Volunteers ask to be paid back.", "expense", "finance volunteers", [fullName(), email("Email"), money("Amount", { required: true }), file("Receipt", { required: true })], "Send", ["Thanks, we got it", "We'll pay you back within two weeks."], { also: ["faith"] }),
+  quick("general.mileage-claim", "general", "Mileage claim", ["request"], "Miles for each reason, side by side.", "expense", "finance", [
+    table("Miles this month", ["Client visits", "Site visits", "Training", "Errands for work"], ["Trips", "Miles"], { required: true }),
+    one("Month", ["This month", "Last month"], { required: true }),
+    fullName(), email(),
+  ], "Send", ["Claim received", "Finance will add it to your next payout."], { internal: true, also: ["healthcare", "construction"] }),
+  quick("nonprofit.volunteer-reimbursement", "nonprofit", "Volunteer reimbursement", ["request"], "What you spent, line by line, with receipts.", "expense", "finance volunteers", [
+    rows("What you spent", ["What it was for", "Date:date", "Amount:number"], "Add a cost", { required: true }),
+    files("Receipts", { required: true }),
+    one("Pay me back by", ["Bank transfer", "Check", "Keep it as a gift"], { required: true }),
+    fullName(), email("Email"),
+  ], "Send", ["Thanks, we got it", "We'll pay you back within two weeks."], { also: ["faith"] }),
 
   // Maintenance request
   quick("general.fix-this", "general", "Fix this", ["request"], "What's broken, where, and a photo.", "maintenance", "operations", [text("What's broken?", { required: true }), text("Where?", { required: true }), file("Photo"), email()], "Send", ["Request sent", "We'll email when it's fixed."], { internal: true, also: ["education", "hospitality"] }),
@@ -119,7 +180,10 @@ export const WAVE3_LEGAL = [
 
   // Terms agreement
   quick("general.accept-the-terms", "general", "Accept the terms", ["intake"], "Name, email and a yes to the terms.", "terms", "operations", [fullName(), email("Email"), text("Company", { map: "company" }), agree("I have read and accept the terms.")], "Accept", ["Thank you", "Your acceptance is on file."], { also: ["saas"] }),
-  quick("real_estate.house-rules-ok", "real_estate", "House rules OK", ["intake"], "Guests or tenants accept the house rules.", "terms", "operations", [fullName(), email("Email"), text("Unit or stay dates", { required: true }), agree("I accept the house rules.")], "Accept", ["Thank you", "Enjoy your stay."], { also: ["hospitality"] }),
+  quick("real_estate.house-rules-ok", "real_estate", "House rules OK", ["intake"], "House rules a guest or tenant reads and accepts.", "terms", "operations", [
+    terms("House rules", ["Quiet hours are 10 pm to 7 am.", "No smoking or vaping indoors.", "Pets need a yes from us first.", "Parties and extra overnight guests aren't allowed.", "Tell us about anything broken the same day."]),
+    fullName(), email("Email"), text("Unit or stay dates", { required: true, key: "stay" }), agree("I accept the house rules."), sign("Signature"),
+  ], "Accept", ["Thank you", "Enjoy your stay."], { also: ["hospitality"] }),
   quick("agency.scope-sign-off", "agency", "Scope sign-off", ["intake"], "A client signs off on a project scope.", "terms", "success sales", [fullName(), email(), text("Project", { required: true }), agree("I approve the scope we discussed."), sign("Signature")], "Sign off", ["Thank you", "We'll get started."], { also: ["consulting", "creative"] }),
 ];
 

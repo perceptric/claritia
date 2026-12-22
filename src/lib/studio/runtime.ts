@@ -6,13 +6,14 @@ import { splitIf } from "./showIf.ts";
 
 export type Vals = Record<string, string | string[]>;
 
-/** A text with the answers in it: {first_name} becomes what they typed, and an empty one leaves no stray comma. */
+/** A text with the answers in it: {first_name} becomes what they typed, and an empty one leaves no stray comma.
+ * {budget:n} is a number with its thousands apart. */
 export function pipeText(template: string, v: Record<string, string | string[] | undefined>): string {
   return template
-    .replace(/\{([A-Za-z][\w-]{0,60})\}/g, (m, n: string) => {
+    .replace(/\{([A-Za-z][\w-]{0,60})(:n)?\}/g, (m, n: string, num?: string) => {
       if (!(n in v)) return m;
       const x = v[n];
-      return Array.isArray(x) ? x.join(", ") : (x ?? "");
+      return Array.isArray(x) ? x.join(", ") : num && x && isFinite(+x) ? (+x).toLocaleString() : (x ?? "");
     })
     .replace(/[ ,]+([.!?])/g, "$1")
     .replace(/\s{2,}/g, " ")
@@ -22,6 +23,8 @@ export function pipeText(template: string, v: Record<string, string | string[] |
 /** Texts with answers in them ({first_name}), as written in data-cl-pipe (src/lib/studio/builder.ts). */
 export function pipes(w: ParentNode, v: Vals) {
   w.querySelectorAll<HTMLElement>("[data-cl-pipe]").forEach((el) => (el.textContent = pipeText(el.getAttribute("data-cl-pipe")!, v)));
+  // How far along a slider is, for the part of its line that's filled.
+  w.querySelectorAll<HTMLInputElement>("input[type=range]").forEach((x) => x.style.setProperty("--p", `${((+x.value - +x.min) / (+x.max - +x.min || 1)) * 100}%`));
 }
 
 /** Choices in a new order for each visitor, once. */

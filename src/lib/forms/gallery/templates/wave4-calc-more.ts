@@ -1,6 +1,6 @@
 // Wave 4, calculators beyond the home (docs/form-templates.md): auto, events, business services, people and care,
 // real estate, money and retail. Prices are ballpark US numbers a business tunes to its own.
-import { company, email, fullName, many, money, num, one, phone, text, website, yesno } from "./build.ts";
+import { company, email, fullName, many, money, num, one, phone, text, website, yesno, products } from "./build.ts";
 import { calc, calcForm } from "./calcKit.ts";
 
 const r = { required: true };
@@ -178,19 +178,18 @@ export const WAVE4_CALC_MORE = [
     submit: "Send my price",
     end: ["Your price is on its way", "We'll reach out to set up a call to hold your date."],
   }),
-  calcForm("events.party-rental-calculator", "events", "Party rental calculator", "Price tables, chairs, tents and delivery.", {
+  calcForm("events.party-rental-calculator", "events", "Party rental calculator", "Tables, chairs and tents, added up as you go.", {
     cats: "calculator rental order",
     teams: "sales operations",
     intro: "Add up your rentals, delivered and set up.",
     title: "Your rentals",
     fields: [
-      num("Tables", { ...r, min: 0, max: 200, key: "tables", half: true }),
-      num("Chairs", { ...r, min: 0, max: 2000, key: "chairs", half: true }),
-      one("Tent", ["No tent", "10 by 20 feet", "20 by 30 feet", "30 by 60 feet"], { ...r, key: "tent", points: [0, 350, 900, 2500] }),
-      many("Also add", ["Linens", "Dance floor", "String lights", "Patio heaters"], { key: "extras", points: [150, 600, 250, 300] }),
-      one("Delivery distance", ["Within 10 miles", "10 to 25 miles", "25 to 50 miles"], { ...r, key: "trip", points: [75, 125, 200] }),
-      calc("Your total", "total", "round({tables} * 12 + {chairs} * 3.5 + {tent} + ifempty({extras}, 0) + {trip})"),
-    ],
+    products("Tables and chairs", { "Round table": 12, "Long table": 11, "Folding chair": 3.5, "Cross-back chair": 7 }, { required: true, key: "seating" }),
+    products("Everything else", { "Linens for a table": 15, "String lights": 250, "Patio heater": 75, "Dance floor": 600 }, { key: "extras" }),
+    one("Tent", ["No tent", "10 by 20 feet, $350", "20 by 30 feet, $900", "30 by 60 feet, $2,500"], { required: true, key: "tent", points: [0, 350, 900, 2500] }),
+    one("Delivery distance", ["Within 10 miles, $75", "10 to 25 miles, $125", "25 to 50 miles, $200"], { required: true, key: "trip", points: [75, 125, 200] }),
+    calc("Your total", "total", "ifempty({seating}, 0) + ifempty({extras}, 0) + {tent} + {trip}"),
+  ],
     who: eventWho(),
     submit: "Send my quote",
     end: ["Your quote is on its way", "We'll reach out to set up a call to lock in your date."],
@@ -901,22 +900,19 @@ export const WAVE4_CALC_MORE = [
     submit: "Send my price",
     end: ["Your price is on its way", "We'll reach out to set a time to drop off your piece."],
   }),
-  calcForm("ecommerce.wholesale-order-calculator", "ecommerce", "Wholesale order calculator", "Price a wholesale order with case packs and volume tiers.", {
+  calcForm("ecommerce.wholesale-order-calculator", "ecommerce", "Wholesale order calculator", "Cases of each size with the volume price worked out.", {
     cats: "calculator order",
     teams: "sales operations",
     also: ["retail", "manufacturing"],
     intro: "Build your order and see your volume price.",
     title: "Your order",
     fields: [
-      one("Product", ["Small size, $4 each", "Standard size, $6 each", "Large size, $9 each"], { ...r, key: "unit", points: [4, 6, 9] }),
-      one("Case pack", ["Case of 12", "Case of 24", "Case of 48"], { ...r, key: "pack", points: [12, 24, 48] }),
-      num("Cases", { ...r, min: 1, max: 1000, key: "cases" }),
-      one("Shipping", ["Ground", "Freight pallet", "Pick up"], { ...r, key: "ship", points: [0.06, 0.04, 0] }),
-      calc("Units", "units", "{cases} * {pack}", "number"),
-      calc("Volume discount", "off", "if({units} >= 500, 15, if({units} >= 200, 10, if({units} >= 100, 5, 0)))", "percent"),
-      calc("Order total", "total", "round({units} * {unit} * (1 - {off} / 100) * (1 + {ship}), 2)"),
+      products("Cases", { "Small, case of 24": 96, "Standard, case of 24": 144, "Large, case of 24": 216, "Mixed starter case": 130 }, { required: true, key: "cases" }),
+      one("Shipping", ["Ground, $25", "Freight pallet, $140", "Pick up"], { required: true, key: "shipping", points: [25, 140, 0] }),
+      calc("Volume discount", "discount", "if(ifempty({cases}, 0) >= 2000, round({cases} * 0.1), if(ifempty({cases}, 0) >= 1000, round({cases} * 0.05), 0))"),
+      calc("Order total", "total", "ifempty({cases}, 0) - {discount} + {shipping}"),
     ],
-    who: [fullName(), email(), company("Store name", { required: true }), phone()],
+    who: [text("Store name", { required: true }), fullName(), email(), phone()],
     submit: "Send my order",
     end: ["Your order is in", "We'll confirm stock and send an invoice."],
     tags: ["order", "lead"],

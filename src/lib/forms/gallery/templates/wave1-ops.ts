@@ -1,6 +1,7 @@
 // Wave 1, operations: checklists, inspections, logs, incidents, time off, IT and purchase requests, expenses,
 // maintenance and returns. Most are filled in by staff, so they're internal.
-import { address, agree, company, date, drop, email, file, files, fullName, long, many, matrix, money, num, one, phone, range, sign, text, time, tpl, url, when, yesno } from "./build.ts";
+import { address, agree, company, date, drop, email, file, files, fullName, long, many, matrix, money, num, one, phone, range, sign, text, time, tpl, url, when, yesno, table, rows } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 const DEPARTMENT = ["Operations", "Sales", "Marketing", "Finance", "HR", "IT", "Customer support", "Other"];
 const PASS_FAIL = ["Pass", "Fail"];
@@ -27,22 +28,17 @@ export const WAVE1_OPS = [
     submit: "Send request",
     end: ["Request sent", "HR will review it and reply within two business days."],
   }),
-  tpl("hr.vacation-planner", "hr", "Vacation planner", ["request"], "Collect each person's top three vacation choices for the year.", {
+  tpl("hr.vacation-planner", "hr", "Vacation planner", ["request"], "First, second and third choice dates in one table.", {
     internal: true,
     cats: "time-off",
     teams: "hr operations",
     added: "2026-11-03",
     intro: "Give us your top three choices. We confirm the plan once the whole team has replied.",
     fields: [
-      fullName(),
-      email(),
-      drop("Team", DEPARTMENT, { required: true }),
-      range("First choice", { required: true }),
-      range("Second choice"),
-      range("Third choice"),
-      num("Vacation days you plan to take this year", { min: 0, max: 60 }),
-      long("Dates you can't move", { placeholder: "School holidays, family events" }),
-    ],
+    table("Your choices", ["First choice", "Second choice", "Third choice"], ["From", "To", "Days off"], { required: true, key: "choices" }),
+    long("Dates you can't move", { key: "fixed" }),
+    fullName(), email(), drop("Team", DEPARTMENT, { required: true }),
+  ],
     end: ["Thanks, your choices are in", "We'll confirm your dates once the plan is set."],
   }),
   tpl("hr.tuition-reimbursement", "hr", "Tuition reimbursement", ["request"], "Pay staff back for courses that help them grow in their role.", {
@@ -196,34 +192,23 @@ export const WAVE1_OPS = [
   }),
 
   // Construction
-  tpl("construction.daily-log", "construction", "Daily site log", ["intake"], "Record crew, weather, work done and delays every day.", {
+  tpl("construction.daily-log", "construction", "Daily site log", ["intake"], "Crew, hours and deliveries for the day.", {
     internal: true,
     cats: "report tracking",
     teams: "operations",
     added: "2026-11-03",
     pages: [
-      {
-        title: "The day",
-        fields: [
-          text("Project", { required: true, half: true }),
-          date("Date", { required: true, half: true }),
-          one("Weather", ["Clear", "Cloudy", "Rain", "Snow", "Wind", "Extreme heat"], { required: true }),
-          num("Crew on site", { required: true, min: 0, half: true }),
-          text("Subcontractors on site", { half: true }),
-        ],
-      },
-      {
-        title: "Work and sign-off",
-        fields: [
-          long("Work done today", { required: true }),
-          yesno("Any delays?"),
-          long("What caused the delay?", { show: when("Any delays?", "is", "Yes") }),
-          long("Deliveries, inspections and visitors"),
-          files("Site photos"),
-          sign("Site lead signature"),
-        ],
-      },
-    ],
+    { title: "The day", fields: [
+      text("Project", { required: true, half: true }), date("Date", { required: true, half: true }),
+      one("Weather", ["Clear", "Cloudy", "Rain", "Snow", "Wind", "Extreme heat"], { required: true }),
+      table("Crew on site", ["Our crew", "Electrical", "Plumbing", "Other trades"], ["People", "Hours"], { required: true, key: "crew" }),
+    ] },
+    { title: "Work and deliveries", fields: [
+      long("Work done today", { required: true }),
+      rows("Deliveries", ["What came", "From", "Time"], "Add a delivery"),
+      long("Delays, and why"), files("Site photos"), sign("Site lead signature"),
+    ] },
+  ],
     end: ["Log saved", "Today's report is on file."],
   }),
 
@@ -320,22 +305,18 @@ export const WAVE1_OPS = [
   }),
 
   // Security
-  tpl("security.patrol-log", "security", "Patrol log", ["intake"], "Record each checkpoint on a guard's round with notes and photos.", {
+  tpl("security.patrol-log", "security", "Patrol log", ["intake"], "Each checkpoint with a time and a note.", {
     internal: true,
     cats: "tracking report",
     teams: "operations",
     added: "2026-11-03",
     fields: [
-      text("Officer", { required: true, half: true }),
-      text("Site", { required: true, half: true }),
-      date("Date", { required: true, half: true }),
-      time("Time", { required: true, half: true }),
-      text("Checkpoint", { required: true }),
-      one("Status", ["All clear", "Issue found"], { required: true }),
-      long("What did you find?", { show: when("Status", "is", "Issue found") }),
-      one("Action taken", ["Fixed on the spot", "Reported to supervisor", "Called the client", "Called police"], { show: when("Status", "is", "Issue found") }),
-      files("Photos"),
-    ],
+    text("Officer", { required: true, half: true }), text("Site", { required: true, half: true }), date("Date", { required: true, half: true }), one("Shift", ["Day", "Evening", "Night"], { required: true }),
+    rows("Checkpoints", ["Checkpoint", "Time", "What you saw"], "Add a checkpoint", { required: true, max: 20 }),
+    yesno("Anything to report?", { required: true, key: "issue" }),
+    long("What happened, and what you did", { required: true, show: { key: "issue", op: "is", value: true } }),
+    files("Photos", { show: { key: "issue", op: "is", value: true } }),
+  ],
     end: ["Checkpoint logged", "Your patrol entry is saved."],
   }),
   tpl("security.incident-report", "security", "Security incident report", ["intake"], "Document thefts, trespass and damage with people, police and proof.", {
@@ -388,34 +369,23 @@ export const WAVE1_OPS = [
     submit: "Send report",
     end: ["Thanks for reporting it", "Our crews will review it. We'll email updates if you left your address."],
   }),
-  tpl("government.purchase-requisition", "government", "Purchase requisition", ["request"], "Department purchases with fund codes, quotes and sole source checks.", {
+  tpl("government.purchase-requisition", "government", "Purchase requisition", ["request"], "Items, quantities and prices for approval.", {
     internal: true,
     cats: "purchase-request",
     teams: "finance operations",
     added: "2026-11-03",
     pages: [
-      {
-        title: "The request",
-        fields: [
-          fullName("Requested by"),
-          email(),
-          drop("Department", ["Public works", "Parks", "Police", "Fire", "Finance", "Clerk", "Library", "Other"], { required: true }),
-          text("Vendor", { required: true }),
-          long("Goods or services", { required: true }),
-          date("Needed by"),
-        ],
-      },
-      {
-        title: "Cost and quotes",
-        fields: [
-          text("Fund and account code", { required: true }),
-          money("Total amount", { key: "amount", required: true, min: 0 }),
-          files("Three written quotes", { show: when("amount", "gte", 5000) }),
-          yesno("Is this a sole source purchase?"),
-          long("Why only this vendor?", { show: when("Is this a sole source purchase?", "is", "Yes") }),
-        ],
-      },
-    ],
+    { title: "What you need", fields: [
+      rows("Goods or services", ["Description", "Quantity:number", "Unit price:number", "Account code"], "Add a line", { required: true, max: 20 }),
+      text("Vendor", { required: true }), date("Needed by"),
+    ] },
+    { title: "Quotes", fields: [
+      table("Written quotes", ["Quote 1", "Quote 2", "Quote 3"], ["Vendor", "Price"], { required: true, key: "quotes" }),
+      files("Copies of the quotes"), yesno("Is this a sole source purchase?", { key: "sole_source" }),
+      long("Why only this vendor?", { required: true, show: { key: "sole_source", op: "is", value: true } }),
+    ] },
+    { title: "Requested by", fields: [fullName("Requested by"), email(), drop("Department", ["Public works", "Parks", "Police", "Fire", "Finance", "Clerk", "Library", "Other"], { required: true })] },
+  ],
     end: ["Requisition submitted", "Purchasing will review it and issue a purchase order."],
   }),
   tpl("government.travel-reimbursement", "government", "Travel reimbursement", ["request"], "Claim trip costs back, less any advance, with receipts attached.", {
@@ -447,23 +417,18 @@ export const WAVE1_OPS = [
   }),
 
   // Food
-  tpl("food.kitchen-checklist", "food", "Kitchen opening checklist", ["intake"], "Temps, tasks and sign-off before the first order goes out.", {
+  tpl("food.kitchen-checklist", "food", "Kitchen opening checklist", ["intake"], "Opening checks and temperatures, signed off.", {
     internal: true,
     cats: "checklist inspection",
     teams: "operations",
     subs: "restaurants",
     added: "2026-11-03",
     fields: [
-      date("Date", { required: true, half: true }),
-      text("Manager on duty", { required: true, half: true }),
-      num("Walk-in cooler (°F)", { key: "cooler", required: true, half: true }),
-      num("Freezer (°F)", { key: "freezer", required: true, half: true }),
-      long("What did you do about the cooler?", { show: when("cooler", "gte", 42) }),
-      many("Done", ["Handwashing sinks stocked", "Sanitizer buckets set", "Prep dated and labeled", "Fryer oil checked", "Hot holding at 135°F or above", "Floors clean and dry", "Pest check done"], { required: true }),
-      long("Issues found"),
-      file("Photo of any issue"),
-      sign("Manager signature"),
-    ],
+    date("Date", { required: true, half: true }), text("Manager on duty", { required: true, half: true }),
+    matrix("Before we open", ["Handwashing sinks stocked", "Sanitizer buckets set", "Prep dated and labeled", "Floors dry and clear", "Grills and fryers clean"], ["OK", "Fixed", "Problem"], { required: true, key: "opening" }),
+    num("Walk-in cooler (°F)", { required: true, half: true, key: "cooler" }), num("Freezer (°F)", { required: true, half: true }),
+    long("What did you do about any problems?"), file("Photo of any issue"), sign("Manager signature"),
+  ],
     end: ["Checklist saved", "The kitchen is cleared to open."],
   }),
   tpl("food.shift-swap", "food", "Shift swap request", ["request"], "Staff trade shifts with a coworker and a manager signs off.", {
@@ -606,124 +571,70 @@ export const WAVE1_OPS = [
   }),
 
   // Agriculture
-  tpl("agriculture.spray-record", "agriculture", "Spray application record", ["intake"], "Keep the pesticide records inspectors ask for, field by field.", {
+  tpl("agriculture.spray-record", "agriculture", "Spray application record", ["intake"], "Products and amounts for each field, signed.", {
     internal: true,
     cats: "tracking report",
     teams: "operations",
     added: "2026-11-03",
     pages: [
-      {
-        title: "Where and when",
-        fields: [
-          text("Field or block", { required: true, half: true }),
-          text("Crop", { required: true, half: true }),
-          date("Date", { required: true }),
-          num("Acres treated", { required: true, min: 0, half: true }),
-          num("Wind speed (mph)", { min: 0, half: true }),
-        ],
-      },
-      {
-        title: "Product and applicator",
-        fields: [
-          text("Product name", { required: true, half: true }),
-          text("EPA registration number", { required: true, half: true }),
-          text("Total amount applied", { required: true, half: true, placeholder: "12 gallons" }),
-          num("Re-entry interval (hours)", { min: 0, half: true }),
-          text("Applicator", { required: true, half: true }),
-          text("License number", { half: true }),
-          sign("Applicator signature"),
-        ],
-      },
-    ],
+    { title: "Where and when", fields: [
+      text("Field or block", { required: true, half: true }), text("Crop", { required: true, half: true }), date("Date", { required: true, half: true }), num("Acres treated", { required: true, min: 0, half: true }),
+      table("Weather", ["Start", "Finish"], ["Time", "Wind (mph)", "Temperature"], { required: true }),
+    ] },
+    { title: "Products", fields: [
+      rows("Products used", ["Product", "EPA number", "Amount used", "Re-entry hours:number"], "Add a product", { required: true }),
+    ] },
+    { title: "Applicator", fields: [text("Applicator", { required: true }), text("License number"), sign("Applicator signature")] },
+  ],
     end: ["Record saved", "The application is on file."],
   }),
 
   // Any business
-  tpl("general.expense-claim", "general", "Expense claim", ["request"], "Claim back work costs with a receipt and a reason.", {
+  tpl("general.expense-claim", "general", "Expense claim", ["request"], "A line for each receipt, all on one claim.", {
     internal: true,
     cats: "expense",
     teams: "finance",
     added: "2026-11-03",
     pages: [
-      {
-        title: "About you",
-        fields: [
-          fullName(),
-          email(),
-        ],
-      },
-      {
-        title: "The expense",
-        fields: [
-          drop("Department", DEPARTMENT, { required: true }),
-          date("Date of expense", { required: true, half: true }),
-          money("Amount", { required: true, min: 0, half: true }),
-          one("Category", ["Meals", "Travel", "Lodging", "Supplies", "Software", "Client gift", "Other"], { required: true }),
-        ],
-      },
-      {
-        title: "Receipt",
-        fields: [
-          one("Paid with", ["My own card", "Cash", "Company card"], { required: true }),
-          long("Business reason", { required: true }),
-          file("Receipt", { required: true }),
-          agree("This was a business expense and I haven't claimed it before."),
-        ],
-      },
-    ],
+    { title: "Your expenses", fields: [
+      rows("Expenses", ["What it was for", "Date:date", "Amount:number", "Category"], "Add an expense", { required: true, max: 20 }),
+      files("Receipts", { required: true }),
+      one("Paid with", ["My own card", "Cash", "Company card"], { required: true }),
+    ] },
+    { title: "Sign off", fields: [
+      fullName(), email(), drop("Department", DEPARTMENT, { required: true }),
+      agree("These were business expenses and I haven't claimed them before."),
+    ] },
+  ],
     end: ["Claim submitted", "Finance will review it and pay you in the next cycle."],
   }),
-  tpl("general.mileage-log", "general", "Mileage log", ["request"], "Log business trips by car and work out the mileage pay.", {
+  tpl("general.mileage-log", "general", "Mileage log", ["request"], "Every trip in the month on one sheet.", { kind: "table",
     internal: true,
     cats: "expense tracking",
     teams: "finance operations",
     added: "2026-11-03",
     intro: "One entry per trip.",
     fields: [
-      fullName(),
-      email(),
-      date("Trip date", { required: true }),
-      text("From", { required: true, half: true }),
-      text("To", { required: true, half: true }),
-      text("Purpose", { required: true }),
-      num("One-way miles", { key: "miles", required: true, min: 0 }),
-      yesno("Round trip?", { key: "legs", required: true, options: ["Yes", "No"], points: [2, 1] }),
-      { kind: "calc", label: "Mileage pay ($0.70 a mile)", key: "pay", formula: "{miles} * {legs} * 0.7", format: "money", currency: "USD" },
-    ],
+    rows("Trips", ["Date:date", "From and to", "Purpose", "Miles:number"], "Add a trip", { required: true, max: 20 }),
+    num("Total miles", { required: true, min: 0, key: "miles", half: true }),
+    text("Vehicle", { half: true }),
+    fullName(), email(),
+    calc("Mileage pay ($0.70 a mile)", "total", "ifempty({miles}, 0) * 0.7"),
+  ],
     end: ["Trip logged", "Finance pays mileage with your next expense run."],
   }),
-  tpl("general.purchase-request", "general", "Purchase request", ["request"], "Get spend approved before anyone buys, with the total worked out.", {
+  tpl("general.purchase-request", "general", "Purchase request", ["request"], "Several items on one request, with the reason.", {
     internal: true,
     cats: "purchase-request request",
     teams: "finance operations",
     added: "2026-11-03",
     pages: [
-      {
-        title: "About you",
-        fields: [
-          fullName(),
-          email(),
-        ],
-      },
-      {
-        title: "The purchase",
-        fields: [
-          text("What do you need?", { required: true }),
-          text("Vendor", { required: true }),
-          num("Quantity", { key: "qty", required: true, min: 1, half: true }),
-          money("Price each", { key: "price", required: true, min: 0, half: true }),
-        ],
-      },
-      {
-        title: "Cost and reason",
-        fields: [
-          { kind: "calc", label: "Total", key: "total", formula: "{qty} * {price}", format: "money", currency: "USD" },
-          date("Needed by"),
-          long("Why do we need it?", { required: true }),
-          file("Quote"),
-        ],
-      },
-    ],
+    { title: "The items", fields: [
+      rows("What do you need?", ["Item", "Vendor", "Quantity:number", "Price each:number"], "Add an item", { required: true, key: "items" }),
+      money("Total", { required: true, min: 0, half: true }), date("Needed by", { half: true }), file("Quote"),
+    ] },
+    { title: "The reason", fields: [long("Why do we need it?", { required: true }), fullName(), email()] },
+  ],
     end: ["Request sent", "Your manager will approve it or reply with questions."],
   }),
   tpl("general.facilities-request", "general", "Facilities request", ["request"], "Staff report office repairs, cleaning and broken equipment.", {

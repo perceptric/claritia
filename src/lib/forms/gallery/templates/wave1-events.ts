@@ -1,5 +1,6 @@
 // Wave 1: events. Weddings, conferences, venues, parties, webinars, speakers and exhibitors, across industries.
-import { agree, company, CONTACT_PREF, date, drop, email, email2, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, phone2, range, scale, statement, TEAM_SIZE, text, tpl, url, website, when, yesno } from "./build.ts";
+import { agree, company, CONTACT_PREF, date, drop, email, email2, file, files, fullName, go, HEARD, jobTitle, long, many, money, num, one, phone, phone2, range, scale, statement, TEAM_SIZE, text, tpl, url, website, when, yesno, products, rows, amount, pay } from "./build.ts";
+import { calc } from "./calcKit.ts";
 
 const DIET = ["None", "Vegetarian", "Vegan", "Gluten free", "Dairy free", "Halal", "Kosher", "Other"];
 const ADDED = "2026-11-03";
@@ -706,24 +707,26 @@ export const WAVE1_EVENTS = [
   }),
 
   // Nonprofits
-  tpl("nonprofit.gala-tickets", "nonprofit", "Gala tickets and tables", ["registration", "order"], "Sell gala seats and tables, with an extra gift at checkout.", {
+  tpl("nonprofit.gala-tickets", "nonprofit", "Gala tickets and tables", ["registration", "order"], "Seats, tables and a gift, paid in one go.", {
     cats: "event-registration donation payment",
     teams: "events volunteers",
     added: ADDED,
     pages: [
-      { title: "Your details", fields: [fullName(), email("Email"), phone(), text("Name to list in the program", { placeholder: "Your name, family or company" })] },
-      {
-        title: "Tickets",
-        fields: [
-          one("Tickets", ["One ticket ($250)", "Two tickets ($475)", "Table of 10 ($2,250)"], { required: true, key: "ticket", points: [250, 475, 2250], save: "ticket" }),
-          long("Guest names", { placeholder: "Leave blank if you don't know yet" }),
-          drop("Dietary needs", DIET),
-          one("Add a gift for our programs", ["No extra gift", "$50", "$100", "$250", "$500"], { key: "gift", points: [0, 50, 100, 250, 500] }),
-          { kind: "calc", label: "Total", key: "total", formula: "{ticket} + ifempty({gift}, 0)", format: "money", currency: "USD" },
-          { kind: "payment", label: "Pay now", from: "total", currency: "USD" },
-        ],
-      },
-    ],
+    { title: "Your seats", fields: [
+      products("Tickets", { "One seat": 250, "Pair of seats": 475, "Table of 10": 2250 }, { required: true, key: "tickets" }),
+      products("At the table", { "Bottle of wine": 45, "Raffle tickets, 10": 20 }, { key: "extras" }),
+      amount("Add a gift for our programs", [50, 100, 250, 500], { key: "gift" }),
+    ] },
+    { title: "Your guests", fields: [
+      rows("Who's coming", ["Guest name", "Dietary needs"], "Add a guest", { max: 10 }),
+      text("Name to list in the program"),
+    ] },
+    { title: "Your details", fields: [
+      fullName(), email("Email"), phone(),
+      { ...calc("Total", "total", "ifempty({tickets}, 0) + ifempty({extras}, 0) + ifempty({gift}, 0)"), visible: false },
+      pay("Pay now", "total"),
+    ] },
+  ],
     submit: "Buy tickets",
     end: ["Thank you, see you at the gala", "Your receipt is on its way by email."],
   }),
@@ -834,33 +837,19 @@ export const WAVE1_EVENTS = [
   }),
 
   // Hospitality
-  tpl("hospitality.wedding-room-block", "hospitality", "Wedding room block booking", ["booking"], "Wedding guests book rooms from the couple's hotel block.", {
+  tpl("hospitality.wedding-room-block", "hospitality", "Wedding room block booking", ["booking"], "Rooms and guests for the wedding, in rows.", {
     cats: "wedding reservation",
     teams: "sales operations",
     subs: "hotels",
     added: ADDED,
     pages: [
-      {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-        ],
-      },
-      {
-        title: "Your rooms",
-        fields: [
-          text("Whose wedding are you attending?", { required: true, placeholder: "The couple's names" }),
-          range("Check-in and check-out", { required: true }),
-          one("Room type", ["King", "Two queens", "Suite"], { required: true }),
-          num("Rooms", { required: true, min: 1, max: 4 }),
-          num("Guests per room", { min: 1, max: 4 }),
-          yesno("Need a seat on the shuttle to the venue?"),
-          text("Special requests"),
-        ],
-      },
-    ],
+    { title: "Your rooms", fields: [
+      text("Whose wedding are you attending?", { required: true }), range("Check-in and check-out", { required: true }),
+      rows("Rooms", ["Guest names", "King or two queens", "Guests:number"], "Add a room", { required: true, max: 8 }),
+      yesno("Need a seat on the shuttle to the venue?"), text("Special requests"),
+    ] },
+    { title: "Your details", fields: [fullName(), email("Email"), phone()] },
+  ],
     submit: "Request my room",
     end: ["Request received", "We'll confirm your room at the group rate within one business day."],
   }),
