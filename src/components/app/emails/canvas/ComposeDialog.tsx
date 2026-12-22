@@ -17,7 +17,7 @@ export function ComposeDialog({ busy, error, onWrite, onBlank, onClose }: { busy
     <Wizard
       name="New email"
       label="New email"
-      title="What's the email about?"
+      title="Describe the email"
       stage={<MailPicture from={null} subject={about.trim().split("\n")[0].slice(0, 90)} />}
       art={<AiAvatar size={48} working={busy} />}
       onClose={close}
@@ -48,7 +48,7 @@ export function ComposeDialog({ busy, error, onWrite, onBlank, onClose }: { busy
             onKeyDown={(e) => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && about.trim() && !busy) onWrite(about.trim());
             }}
-            placeholder="Who's it for, and where should the button go?"
+            placeholder="Who it's for, and where the button goes"
             rows={5}
             maxLength={2000}
             aria-label="What the email is about"

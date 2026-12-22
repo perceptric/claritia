@@ -60,7 +60,7 @@ export function TaskPeek({ sb, session, ws, me, team, task, siblings, pieces, ac
     void docText(json);
   };
   const remove = async () => {
-    if (!(await askConfirm(`Delete "${task.text}"?`, { ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete "${task.text}"`, { ok: "Delete", danger: true }))) return;
     await removeTask(sb, task.id);
     onClose();
   };

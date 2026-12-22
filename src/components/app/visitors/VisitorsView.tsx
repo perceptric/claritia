@@ -629,7 +629,7 @@ function Setup({
   if (screen === "site")
     body = (
       <WizardScreen
-        title="Which site should we watch?"
+        title="Enter your website"
         sub="See each visit as it happens, with the company behind it."
         foot={
           <>
@@ -766,7 +766,7 @@ function Setup({
   else if (screen === "built")
     body = (
       <WizardScreen
-        title={`What's ${site} built with?`}
+        title={`Choose the platform for ${site}`}
         sub={look ? "Inferred from your tech stack." : undefined}
         foot={
           <Button
@@ -802,7 +802,7 @@ function Setup({
   else if (screen === "how")
     body = (
       <WizardScreen
-        title="How should the tag go in?"
+        title="Choose how to add the tag"
         foot={
           <Button
             icon={<ArrowRight size={14} />}
@@ -938,7 +938,7 @@ function Setup({
           waiting
             ? "Tia is looking"
             : shown?.kind === "pick"
-              ? "Which repository is the site?"
+              ? "Choose your site's repository"
               : shown?.kind === "already"
                 ? "It's already there"
                 : shown?.kind === "missing"

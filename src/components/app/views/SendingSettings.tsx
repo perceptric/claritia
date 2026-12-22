@@ -90,7 +90,7 @@ export function SendingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
                 className="ml-auto"
                 onClick={() =>
                   run(async () => {
-                    if (!(await askConfirm("Resume sending?", { ok: "Resume" }))) return;
+                    if (!(await askConfirm("Resume sending", { ok: "Resume" }))) return;
                     must(await sb.rpc("send_resume", { p_ws: ws.id }));
                   }, settings.reload)
                 }
@@ -310,7 +310,7 @@ function Topics({ sb, ws, owner, onError }: Pick<ViewProps, "sb" | "ws"> & { own
                     label={`Delete ${t.name}`}
                     title="Delete"
                     onClick={async () => {
-                      if (!(await askConfirm(`Delete ${t.name}?`, { ok: "Delete", danger: true }))) return;
+                      if (!(await askConfirm(`Delete ${t.name}`, { ok: "Delete", danger: true }))) return;
                       onError("");
                       try {
                         await list.mutate((l) => l.filter((x) => x.id !== t.id), async () => must(await sb.rpc("topic_delete", { p_id: t.id })));

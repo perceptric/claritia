@@ -139,18 +139,18 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   };
   const pause = async (list: Item[], on: boolean) => {
     const one = list.length === 1 ? list[0]! : null;
-    const title = one ? `Pause ${one.name}?` : `Pause ${plural(list.length, "item", "items")}?`;
+    const title = one ? `Pause ${one.name}` : `Pause ${plural(list.length, "item", "items")}`;
     if (on && !(await askConfirm(title, { body: "People in it stay where they are until you resume.", ok: "Pause" }))) return;
     await act(() => Promise.all(list.map((it) => rpcFor.pause(it, on))));
   };
   const remove = async (list: Item[]) => {
     const one = list.length === 1 ? list[0]! : null;
-    const title = one ? `Delete ${one.name}?` : `Delete ${plural(list.length, "item", "items")}?`;
+    const title = one ? `Delete ${one.name}` : `Delete ${plural(list.length, "item", "items")}`;
     if (!(await askConfirm(title, { body: "Its history goes too.", ok: "Delete", danger: true }))) return;
     await act(() => Promise.all(list.map(rpcFor.remove)));
   };
   const cancel = async (it: Item) => {
-    if (!(await askConfirm(`Cancel ${it.name}?`, { body: "It goes back to a draft and nobody gets it.", ok: "Cancel sending", danger: true }))) return;
+    if (!(await askConfirm(`Cancel ${it.name}`, { body: "It goes back to a draft and nobody gets it.", ok: "Cancel sending", danger: true }))) return;
     await act(() => sb.rpc("email_campaign_cancel", { p_ws: ws.id, p_email: it.id }));
   };
   const sendTest = async (it: Item) => {
@@ -187,7 +187,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   };
   const deleteFolder = async (f: FolderRow) => {
     const body = items.some((r) => r.folder === f.id) ? "What's in it stays, outside any folder." : undefined;
-    if (!(await askConfirm(`Delete ${f.name}?`, { body, ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${f.name}`, { body, ok: "Delete", danger: true }))) return;
     await act(() => sb.rpc("workflow_folder_delete", { p_ws: ws.id, p_id: f.id }));
     if (at) navigate("workflows");
   };

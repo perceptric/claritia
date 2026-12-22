@@ -54,7 +54,7 @@ export function RequestApp({ session, wsId, onClose, initial = "" }: { session: 
         <Field label="Tool">
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoFocus placeholder="Squarespace Commerce" />
         </Field>
-        <Field label="What should it do?">
+        <Field label="Use case">
           <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} rows={4} className={TEXTAREA} placeholder="Add new customers to a list" />
         </Field>
       </form>

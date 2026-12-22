@@ -69,7 +69,7 @@ export function ListCheckBar({ sb, ws, list, owner, onChanged }: { sb: SupabaseC
     });
   const clean = (r: Run) =>
     act(async () => {
-      if (!(await askConfirm(`Leave out ${plural(r.invalid, "invalid address", "invalid addresses")}?`, { body: "They won't get marketing email from any list.", ok: "Leave out", danger: true }))) return;
+      if (!(await askConfirm(`Leave out ${plural(r.invalid, "invalid address", "invalid addresses")}`, { body: "They won't get marketing email from any list.", ok: "Leave out", danger: true }))) return;
       const left = must(await sb.rpc("list_check_clean", { p_ws: ws, p_check: r.id })) as number;
       toast(`Left out ${n(left)}`);
       await last.reload();

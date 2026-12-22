@@ -125,8 +125,10 @@ Things arrive with a short rise (opacity and 6px). Everything stops under `prefe
 Everything the app asks is a page of its own (CLAUDE.md, Rule: no pop-ups), always laid out the same way:
 
 - **On top:** Back, the section's icon, what's being set up, then one short bar a step on the right.
-- **On the left:** one question at 34px (28px on phones), weight 500, -0.03em, up to 480px wide. Inputs and pickers are
+- **On the left:** one title at 34px (28px on phones), weight 500, -0.03em, up to 480px wide. Inputs and pickers are
   44px (`SELECT`), buttons 40px, the next step first.
+- **The title** is an action or a noun ("Enter your domain", "Choose recipients"), never a question. Confirms too:
+  "Delete Order receipt", with Delete under it.
 - **On the right, the stage:** always there. A panel in the section's own wash (`--stage-tint`: 52% light, 100% dark;
   gray outside a section) holding a picture of what's being made. It shows from 880px of room (1040px beside wide
   work, at 36% of the page) and is hidden from screen readers, unless it holds a live preview (`stageLive`).
@@ -183,7 +185,7 @@ pages and emails a customer builds use the customer's design system instead.
 - Raised things use ring shadows; dividers inside them stay hairlines.
 - Black is the one accent: one black primary button per view. Green marks the logo and live states only. No gradients. No emoji.
 - Each section's hue colors only its icons (sidebar tile, page tile, start-screen icons, drawings). Real logos for networks and tools.
-- **Field icons:** each field's heading starts with a gray 14px icon that fits its words (a globe for Domain, a key for API key). When the page's title is the question, the icon sits inside the box at 16px.
+- **Field icons:** each field's heading starts with a gray 14px icon that fits its words (a globe for Domain, a key for API key). When the page's title names the field, the icon sits inside the box at 16px.
 - The sparkle marks AI. Tia (a green chat bubble with a face) is who speaks. Anything AI made gets the "AI" tag.
 - Nothing spills out of its box at any width: rows of buttons wrap, long words truncate (`tests/overflow.test.ts`).
 - Kept: no `<select>` or browser pop-ups, minimal copy, the `ToolIntro` pattern, running cost on every build.

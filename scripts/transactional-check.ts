@@ -278,7 +278,7 @@ try {
   await sheet().getByText("Rises to 2,000 next week").waitFor();
   await clean("sending limits");
   await button("Resume").click();
-  await page.getByRole("dialog", { name: "Resume campaigns?" }).getByRole("button", { name: "Resume" }).click();
+  await page.getByRole("dialog", { name: "Resume campaigns" }).getByRole("button", { name: "Resume" }).click();
   await until(async () => !(await q(`select paused from send_settings where workspace_id = $1`, [ws]))[0].paused, PAGE_WAIT_MS, "campaigns to resume");
   check(true, "the owner resumes campaigns from Sending limits");
 

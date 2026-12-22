@@ -93,7 +93,7 @@ export function useChatList(session: Session | null, ws: string | null) {
     async (c: Pick<ChatRow, "id">, open: boolean) => {
       if (!session || !ws) return false;
       if (
-        !(await askConfirm("Delete this chat?", {
+        !(await askConfirm("Delete this chat", {
           ok: "Delete",
           danger: true,
         }))

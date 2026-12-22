@@ -201,7 +201,7 @@ try {
   check(picked.includes("1 picked") && picked.includes("Move") && picked.includes("Duplicate") && picked.includes("Delete"), `picking rows shows Move, Duplicate and Delete (${picked})`);
   await hm.getByRole("toolbar", { name: "Picked" }).getByRole("button", { name: "Clear" }).click().catch(() => undefined);
   await hm.getByRole("button", { name: "New workflow" }).click();
-  const dlg = hm.getByRole("dialog", { name: "What starts it?" });
+  const dlg = hm.getByRole("dialog", { name: "Choose a trigger" });
   await dlg.waitFor();
   await hm.waitForTimeout(400);
   check((await dlg.getByRole("radio").count()) === 5 && (await dlg.getByRole("radio", { checked: true }).innerText()).includes("Send once"), "New workflow asks what starts it, one card each, Send once first");

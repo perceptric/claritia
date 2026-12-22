@@ -218,7 +218,7 @@ function Frame({ children }: { children: React.ReactNode }) {
           <AgentMap className="max-w-[560px]" />
         </div>
         <div className="px-10 pb-10">
-          <p className="text-[13px] text-muted">Did you know?</p>
+          <p className="text-[13px] text-muted">Good to know</p>
           <p className="mt-2 text-[30px] leading-[1.15] font-medium [font-variant-numeric:normal] tracking-[-0.035em] text-ink">
             <span className="block">Claritia can do everything for you</span>
             <span className="block">from your favorite AI.</span>
@@ -503,11 +503,11 @@ export function AuthScreen({ sb, config, turnstileSiteKey = null }: { sb: Supaba
         />
         {typo ? (
           <p className="text-sm text-muted">
-            Did you mean{" "}
+            Use{" "}
             <button type="button" className="font-medium wrap-anywhere text-ink underline-offset-4 hover:underline" onClick={() => setEmail(typo)}>
               {typo}
-            </button>
-            ?
+            </button>{" "}
+            instead
           </p>
         ) : null}
         <Button type="submit" className="relative h-11 w-full" disabled={busy} busy={pending === "email"}>

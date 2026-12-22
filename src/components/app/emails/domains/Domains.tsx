@@ -149,13 +149,13 @@ function DomainPage({ sb, session, ws, role, navigate, d, reload }: ViewProps & 
   };
   const remove = () =>
     act(async () => {
-      if (!(await askConfirm(`Remove ${d.domain}?`, { body: removeLine(d), ok: "Remove", danger: true }))) return;
+      if (!(await askConfirm(`Remove ${d.domain}`, { body: removeLine(d), ok: "Remove", danger: true }))) return;
       must(await sb.rpc("sending_domain_remove", { p_id: d.id }));
       navigate("emails", "domains");
     });
   const toSes = () =>
     act(async () => {
-      if (!(await askConfirm(`Move ${d.domain} to the new sending?`, { body: "Add the records it shows. Emails keep going as now until they check out.", ok: "Move" }))) return;
+      if (!(await askConfirm(`Move ${d.domain} to the new sending`, { body: "Add the records it shows. Emails keep going as now until they check out.", ok: "Move" }))) return;
       must(await sb.rpc("sending_domain_move", { p_id: d.id }));
     });
   const copyAll = async (rs: NonNullable<DomainView["records"]>) => ((await copyText(recordsText(rs))) ? toast("Records copied") : setError("Couldn't copy. Copy each value below."));

@@ -310,7 +310,7 @@ export function WebhooksPage({
                       run: () =>
                         void act(async () => {
                           if (
-                            !(await askConfirm("Roll the signing secret?", {
+                            !(await askConfirm("Roll the signing secret", {
                               body: "The current secret stops working now.",
                               ok: "Roll secret",
                             }))
@@ -332,7 +332,7 @@ export function WebhooksPage({
                       run: () =>
                         void act(async () => {
                           if (
-                            !(await askConfirm(`Delete ${e.host}?`, {
+                            !(await askConfirm(`Delete ${e.host}`, {
                               body: "It stops getting changes. Its sends are removed.",
                               ok: "Delete",
                               danger: true,
@@ -553,7 +553,7 @@ function EndpointDialog({
       label={endpoint ? "Edit endpoint" : "Add endpoint"}
       step={step}
       of={2}
-      title={step === 1 ? "Where should events go?" : "Which events?"}
+      title={step === 1 ? "Enter the endpoint address" : "Choose events"}
       stage={<EventsPicture events={picked.map((e) => ({ label: EVENT_LABEL[e], group: EVENT_GROUPS.find((g) => g.events.includes(e))?.label ?? "" }))} host={typedHost(url) || (endpoint?.host ?? "")} name={description.trim()} />}
       onBack={step === 2 ? () => (setError(""), setStep(1)) : undefined}
       onClose={onClose}

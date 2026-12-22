@@ -200,7 +200,7 @@ export function SendPanel({
       label="Send"
       step={step}
       of={3}
-      title={step === 1 ? "Who gets it?" : step === 2 ? "What do they see in the inbox?" : "When should it go?"}
+      title={step === 1 ? "Choose recipients" : step === 2 ? "Add the sender and subject" : "Pick a send time"}
       about={step > 1 && p ? `${n(p.ready)} ${p.ready === 1 ? "person" : "people"}` : undefined}
       stage={<InboxPicture name={fromName.trim() || fromEmail} subject={fillMerge(subject, {})} preview={fillMerge(preheader, {})} when={sendAt ? sendAt.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Now"} />}
       onBack={step > 1 ? () => (setError(""), setStep(step === 3 ? 2 : 1)) : undefined}

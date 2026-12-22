@@ -191,7 +191,7 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
     }
   };
   const remove = async (kind: Builder) => {
-    const ok = await askConfirm(`Remove ${BUILDER_NAME[kind]}?`, { body: "Pages already there stay. Publishing to it stops until you connect it again.", ok: "Remove", danger: true });
+    const ok = await askConfirm(`Remove ${BUILDER_NAME[kind]}`, { body: "Pages already there stay. Publishing to it stops until you connect it again.", ok: "Remove", danger: true });
     if (!ok) return;
     setBusy("remove");
     try {
@@ -271,7 +271,7 @@ export function IntegrationSheet({ session, ws, pages, sites, shopifyApp, pageId
       label={TITLE}
       step={1}
       of={2}
-      title="Where's your site?"
+      title="Choose your website platform"
       stage={<BrowserPicture url="yoursite.com" blank />}
       onClose={onClose}
       footer={

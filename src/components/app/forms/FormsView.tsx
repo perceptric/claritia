@@ -364,7 +364,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
     return () => clearInterval(t);
   }, [saving, save]);
   useEffect(() => {
-    setLeaveGuard(async () => (!dirty.current || (await save()) ? true : askConfirm("Leave without saving?", { ok: "Leave", danger: true })));
+    setLeaveGuard(async () => (!dirty.current || (await save()) ? true : askConfirm("Leave without saving", { ok: "Leave", danger: true })));
     const before = (e: BeforeUnloadEvent) => {
       if (dirty.current) e.preventDefault();
     };
@@ -438,7 +438,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   };
   const remove = async () => {
     const body = row.status === "draft" ? "It's a draft, so nothing else changes." : `It comes off every page it's on. Its ${data.subs.toLocaleString("en-US")} submissions stay on your contacts.`;
-    if (!(await askConfirm(`Delete ${name}?`, { body, ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${name}`, { body, ok: "Delete", danger: true }))) return;
     try {
       must(await sb.rpc("form_delete", { p_id: row.id }));
       dirty.current = false;

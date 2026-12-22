@@ -210,7 +210,7 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
       {step === "pick" ? (
         <Wizard
           name={`Move from ${tool.name}`}
-          title="What should come across?"
+          title="Choose what to bring over"
           step={2}
           of={2}
           stage={<ConnectPicture apps={[{ key: tool.id, logo: <BrandLogo domain={tool.domain} name={tool.name} size={48} />, name: tool.name, line: found ? people(total) : undefined }]} lines={chosen.slice(0, SHOWN).map((f) => f.name)} />}

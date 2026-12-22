@@ -207,7 +207,7 @@ try {
   await q(`update workspaces set named = true, name = 'Acme' where id = $1`, [ws]);
 
   // No campaigns yet: the first screen, with Tia beside it.
-  await everyView("start", "What are we launching?", async () => {
+  await everyView("start", "Plan your next campaign", async () => {
     check((await page.getByRole("textbox", { name: "Ask Tia" }).count()) === 1, "Tia sits beside the first screen");
     check((await page.getByRole("dialog").count()) === 0, "no name box");
     check((await page.getByRole("button", { name: "Social accounts" }).count()) === 0, "social accounts live in Social now");
@@ -334,7 +334,7 @@ try {
     check((await page.getByText(/capybaroar/i).count()) === 0, "the tool behind social accounts isn't named");
   }, "accounts");
   await page.getByRole("button", { name: "Instagram" }).first().click();
-  await page.getByText("Which Instagram accounts?").waitFor({ timeout: PAGE_WAIT_MS });
+  await page.getByText("Choose Instagram accounts").waitFor({ timeout: PAGE_WAIT_MS });
   await page.getByRole("checkbox", { name: "acme.studio" }).click();
   check(partnerHits.includes("POST /brands/brand_1/connect/start"), "a network button starts the connect for the workspace's brand");
   check(!page.url().includes("cb_status"), "the address is cleaned after the return");
@@ -365,7 +365,7 @@ try {
   }, "/social/analytics");
 
   // Tia's chat box: the Claude model picker, attach and send.
-  await everyView("chat", "What should Tia do?", async () => {
+  await everyView("chat", "Give Tia a task", async () => {
     check((await page.getByRole("button", { name: "Attach a file" }).count()) === 1, "the chat box can attach a file");
     check((await page.getByRole("button", { name: "Send" }).isDisabled()), "Send waits for words");
     await page.getByRole("button", { name: "Model" }).click();

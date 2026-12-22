@@ -26,7 +26,7 @@ export function LimitsSheet({ sb, ws, role, usage, navigate, onClose }: Pick<Vie
   const [error, setError] = useState("");
   const owner = role === "owner";
   const resume = async (what: "tx" | "campaigns") => {
-    if (!(await askConfirm(what === "tx" ? "Resume transactional emails?" : "Resume campaigns?", { ok: "Resume" }))) return;
+    if (!(await askConfirm(what === "tx" ? "Resume transactional emails" : "Resume campaigns", { ok: "Resume" }))) return;
     setBusy(what);
     setError("");
     try {

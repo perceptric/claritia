@@ -50,7 +50,7 @@ export function Blocked({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
     });
   const remove = (r: Row) =>
     run(async () => {
-      if (!(await askConfirm(`Unblock ${r.email_clean}?`, { body: "Emails can go to this address again.", ok: "Unblock" }))) return;
+      if (!(await askConfirm(`Unblock ${r.email_clean}`, { body: "Emails can go to this address again.", ok: "Unblock" }))) return;
       must(await sb.rpc("suppressions_remove", { p_ws: ws.id, p_email: r.email_clean }));
     });
 

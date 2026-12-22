@@ -82,7 +82,7 @@ export function useStripe({ sb, session, ws, role }: Props) {
   const [failed, setFailed] = useState(false);
   const [dropping, setDropping] = useState(false);
   const disconnect = async (asked = false) => {
-    if (!asked && !(await askConfirm("Disconnect Stripe?", { body: "Payment blocks on forms stop taking payments.", ok: "Disconnect", danger: true }))) return;
+    if (!asked && !(await askConfirm("Disconnect Stripe", { body: "Payment blocks on forms stop taking payments.", ok: "Disconnect", danger: true }))) return;
     setDropping(true);
     setError("");
     setFailed(false);

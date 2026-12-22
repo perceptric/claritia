@@ -228,10 +228,10 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
   const remove = () =>
     run(async () => {
       if (list) {
-        if (!(await askConfirm(`Delete ${list.name}?`, { body: "The people stay; only the list goes.", ok: "Delete", danger: true }))) return;
+        if (!(await askConfirm(`Delete ${list.name}`, { body: "The people stay; only the list goes.", ok: "Delete", danger: true }))) return;
         must(await sb.rpc("list_delete", { p_ws: ws.id, p_id: list.id }));
       } else if (segment) {
-        if (!(await askConfirm(`Delete ${segment.name}?`, { body: "Emails already sent to it stay as they are.", ok: "Delete", danger: true }))) return;
+        if (!(await askConfirm(`Delete ${segment.name}`, { body: "Emails already sent to it stay as they are.", ok: "Delete", danger: true }))) return;
         must(await sb.rpc("audience_segment_delete", { p_ws: ws.id, p_id: segment.id }));
       }
       refresh();

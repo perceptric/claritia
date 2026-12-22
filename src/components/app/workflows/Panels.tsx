@@ -197,7 +197,7 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
 
   const [retrying, setRetrying] = useState<string | null>(null);
   const retry = async (run: string) => {
-    if (!(await askConfirm("Try the failed step again?", { ok: "Try again" }))) return;
+    if (!(await askConfirm("Try the failed step again", { ok: "Try again" }))) return;
     setError("");
     setRetrying(run);
     try {

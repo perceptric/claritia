@@ -225,7 +225,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
   const remove = (i: AudienceItem) =>
     run(async () => {
       const body = i.kind === "list" ? "The people stay; only the list goes." : "Emails already sent to it stay as they are.";
-      if (!(await askConfirm(`Delete ${i.name}?`, { body, ok: "Delete", danger: true }))) return;
+      if (!(await askConfirm(`Delete ${i.name}`, { body, ok: "Delete", danger: true }))) return;
       if (i.kind === "list") must(await sb.rpc("list_delete", { p_ws: ws.id, p_id: i.id }));
       else must(await sb.rpc("audience_segment_delete", { p_ws: ws.id, p_id: i.id }));
       toast("Deleted");
@@ -240,7 +240,7 @@ export function AudiencesHome({ sb, session, ws, navigate }: ViewProps) {
     });
   const deleteFolder = (f: Folder, has: boolean) =>
     run(async () => {
-      if (!(await askConfirm(`Delete ${f.name}?`, { body: has ? "What's in it stays, outside any folder." : undefined, ok: "Delete", danger: true }))) return;
+      if (!(await askConfirm(`Delete ${f.name}`, { body: has ? "What's in it stays, outside any folder." : undefined, ok: "Delete", danger: true }))) return;
       must(await sb.rpc("audience_folder_delete", { p_ws: ws.id, p_id: f.id }));
       changed();
     });

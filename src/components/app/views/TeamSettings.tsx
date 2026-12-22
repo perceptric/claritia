@@ -48,7 +48,7 @@ export function TeamPanel({ sb, ws, role, session }: Pick<ViewProps, "sb" | "ws"
   const remove = (m: Member) =>
     act(async () => {
       if (
-        !(await askConfirm(m.pending ? `Cancel the invite for ${m.email}?` : `Remove ${m.email}?`, {
+        !(await askConfirm(m.pending ? `Cancel the invite for ${m.email}` : `Remove ${m.email}`, {
           ok: m.pending ? "Cancel invite" : "Remove",
           danger: true,
         }))

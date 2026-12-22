@@ -282,7 +282,7 @@ export function SourcesSettings({
   const disconnectApp = async (name: string) => {
     setError("");
     try {
-      if (!(await askConfirm(`Disconnect ${name}?`, { body: `${name} stops getting events from Claritia.`, ok: "Disconnect", danger: true }))) return;
+      if (!(await askConfirm(`Disconnect ${name}`, { body: `${name} stops getting events from Claritia.`, ok: "Disconnect", danger: true }))) return;
       for (const k of (appKeys.data ?? []).filter((x) => x.name === name)) must(await sb.rpc("revoke_api_key", { p_key: k.id }));
       appKeys.reload();
     } catch (e) {
@@ -292,7 +292,7 @@ export function SourcesSettings({
   const disconnect = async (s: Source) => {
     setError("");
     try {
-      if (!(await askConfirm(`Disconnect ${s.name}?`, { body: "Forms stop sending leads to it.", ok: "Disconnect", danger: true }))) return;
+      if (!(await askConfirm(`Disconnect ${s.name}`, { body: "Forms stop sending leads to it.", ok: "Disconnect", danger: true }))) return;
       must(await sb.rpc("source_disconnect", { p_id: s.id }));
       sources.reload();
     } catch (e) {

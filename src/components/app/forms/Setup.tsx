@@ -480,7 +480,7 @@ function Data({ sb, session, form, apply, formId, subs, name }: Props) {
             className={GHOST_SM_RED}
             disabled={busy === "clear"}
             onClick={async () => {
-              const typed = await askText(`Delete every submission? All ${subs.toLocaleString("en-US")} go for good. Type the form's name to go ahead.`, { placeholder: name, ok: "Delete all" });
+              const typed = await askText(`Delete every submission. All ${subs.toLocaleString("en-US")} go for good. Type the form's name to go ahead.`, { placeholder: name, ok: "Delete all" });
               if (!typed) return;
               if (typed.trim() !== name.trim()) return setError("The name didn't match, so nothing was deleted.");
               setError("");

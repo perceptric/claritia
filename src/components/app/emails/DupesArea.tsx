@@ -52,7 +52,7 @@ export function DupesArea({ sb, ws, onChanged }: { sb: Sb; ws: string; onChanged
   const merge = async (p: Pair) => {
     const keep = p.a.name ?? p.a.email;
     const drop = p.b.name ?? p.b.email;
-    if (!(await askConfirm(`Merge ${drop} into ${keep}?`, { body: "Their emails, fills, meetings and lists move over. This can't be undone.", ok: "Merge" }))) return;
+    if (!(await askConfirm(`Merge ${drop} into ${keep}`, { body: "Their emails, fills, meetings and lists move over. This can't be undone.", ok: "Merge" }))) return;
     await act(p, async () => must(await sb.rpc("contacts_merge", { p_keep: p.a.id, p_drop: p.b.id })));
   };
   const dismiss = (p: Pair) => act(p, async () => must(await sb.rpc("contact_dupes_dismiss", { p_a: p.a.id, p_b: p.b.id })));

@@ -89,7 +89,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
   };
   /** Delete a brand: forms in it go back to Claritia's look. */
   const remove = async (k: Kit) => {
-    if (!(await askConfirm(`Delete ${brandName(k)}?`, { body: "Forms and booking pages in this brand go back to Claritia's look.", ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${brandName(k)}`, { body: "Forms and booking pages in this brand go back to Claritia's look.", ok: "Delete", danger: true }))) return;
     setError("");
     try {
       must(await sb.rpc("brand_kit_delete", { p_id: k.id }));
@@ -116,7 +116,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
   const siteSetup = adding ? (
     <Wizard
       name="Your brand"
-      title="What's your website?"
+      title="Enter your website"
       sub="Your forms, emails and pages use its logo, colors and fonts."
       onClose={() => (setAdding(false), setUrl(""), setError(""))}
       stage={<BrowserPicture url={site || "yourcompany.com"} blank={!site} head={site ? <BrandHead look={{ name: site, site, logo: null }} /> : undefined} />}

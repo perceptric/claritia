@@ -102,7 +102,7 @@ export function LinkDomainSettings({ session, ws, role }: Pick<ViewProps, "sessi
                   disabled={!!busy}
                   busy={busy === "remove"}
                   onClick={async () => {
-                    if (await askConfirm(`Remove ${domain.hostname}?`, { body: "Links on it stop working. Links on Claritia's address keep working.", ok: "Remove", danger: true })) void act("remove");
+                    if (await askConfirm(`Remove ${domain.hostname}`, { body: "Links on it stop working. Links on Claritia's address keep working.", ok: "Remove", danger: true })) void act("remove");
                   }}
                 >
                   Remove

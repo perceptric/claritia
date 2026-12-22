@@ -84,7 +84,7 @@ function Home(props: ViewProps & { logs?: boolean; send?: string }) {
     });
   const remove = (x: TxEmail) =>
     run(async () => {
-      if (await askConfirm(`Remove ${x.name}?`, { body: "Calls that send it stop working. Its logs stay.", ok: "Remove", danger: true })) await update(x, { archive: true });
+      if (await askConfirm(`Remove ${x.name}`, { body: "Calls that send it stop working. Its logs stay.", ok: "Remove", danger: true })) await update(x, { archive: true });
     });
 
   const newEmail = (

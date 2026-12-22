@@ -533,7 +533,7 @@ function PostEditor({
 
   const remove = async () => {
     if (
-      !(await askConfirm("Delete this post?", {
+      !(await askConfirm("Delete this post", {
         body: post.published
           ? `The copy in ${CMS_NAME[post.published.cms]} stays.`
           : undefined,
@@ -1389,7 +1389,7 @@ function PublishSheet({
   };
   const disconnect = async (kind: CmsKind) => {
     if (
-      !(await askConfirm(`Disconnect ${CMS_NAME[kind]}?`, {
+      !(await askConfirm(`Disconnect ${CMS_NAME[kind]}`, {
         body: "Posts already there stay.",
         ok: "Disconnect",
         danger: true,

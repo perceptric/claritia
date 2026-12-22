@@ -158,7 +158,7 @@ const FIELDS: [string, IconT][] = [
   ["note", Pencil],
   ["closed message", Message],
   ["message", Message],
-  ["what should it do", Message],
+  ["use case", Message],
   ["checkbox", CheckSquare],
   ["choices", CheckSquare],
   ["ready", CheckCircle],
@@ -252,7 +252,7 @@ export function FieldName({ children, className = "" }: { children: string; clas
 
 const IN_BOX = 16;
 
-/** An icon inside a box whose question is the page's title, so it has no heading of its own. The box makes room for it
+/** An icon inside a box named by the page's title, so it has no heading of its own. The box makes room for it
  * with `pl-10`. `tall`: a box of several lines, with the icon beside the first. */
 export function BoxIcon({ label, tall = false, children }: { /** What's asked, for its icon. */ label: string; tall?: boolean; children: React.ReactNode }) {
   return (

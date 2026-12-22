@@ -63,7 +63,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
     }
   };
   const disconnect = async (c: Channel, name: string) => {
-    if (!(await askConfirm(`Disconnect ${c.name}?`, { body: `Posts planned for this ${name} account won't go out.`, ok: "Disconnect", danger: true }))) return;
+    if (!(await askConfirm(`Disconnect ${c.name}`, { body: `Posts planned for this ${name} account won't go out.`, ok: "Disconnect", danger: true }))) return;
     try {
       await postJson(session, "/api/social", { workspaceId: ws.id, action: "disconnect", channelId: c.id });
       q.reload();
@@ -177,7 +177,7 @@ function PickAccounts({ pick, name, session, ws, done }: { pick: Pick; name: str
   return (
     <Wizard
       name="Connect accounts"
-      title={`Which ${name} accounts?`}
+      title={`Choose ${name} accounts`}
       label={`Pick ${name} accounts`}
       onClose={done}
       stage={<ConnectPicture apps={(picked.length ? picked : [{ id: "none", name }]).map((o) => ({ key: o.id, logo: <NetworkLogo id={pick.network} name={name} size={48} />, name: o.name, line: picked.length ? name : undefined }))} />}

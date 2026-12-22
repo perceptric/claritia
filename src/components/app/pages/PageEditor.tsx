@@ -418,7 +418,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
   };
 
   const unpublish = async () => {
-    const ok = await askConfirm("Unpublish this page?", { body: "Its address stops working until you publish it again.", ok: "Unpublish" });
+    const ok = await askConfirm("Unpublish this page", { body: "Its address stops working until you publish it again.", ok: "Unpublish" });
     if (!ok) return;
     setBusy("unpublish");
     try {
@@ -434,7 +434,7 @@ function Editor(props: ViewProps & { page: PageFull; keep: (change: Partial<Page
   };
 
   const remove = async () => {
-    const ok = await askConfirm(`Delete ${name}?`, { body: "The page and its numbers go away, and its address stops working.", ok: "Delete", danger: true });
+    const ok = await askConfirm(`Delete ${name}`, { body: "The page and its numbers go away, and its address stops working.", ok: "Delete", danger: true });
     if (!ok) return;
     try {
       if (timer.current) clearTimeout(timer.current);

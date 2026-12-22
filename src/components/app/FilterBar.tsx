@@ -239,7 +239,7 @@ export function FilterBar({
     }
   };
   const deleteView = async () => {
-    if (!savedActive || !(await askConfirm(`Delete the view "${savedActive.label}"?`, { ok: "Delete", danger: true }))) return;
+    if (!savedActive || !(await askConfirm(`Delete the view "${savedActive.label}"`, { ok: "Delete", danger: true }))) return;
     setError("");
     try {
       must(await sb.from("saved_views").delete().eq("id", savedActive.value));

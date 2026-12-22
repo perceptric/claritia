@@ -263,8 +263,8 @@ function ToolsStep({ sb, session, ws, next, page }: StepProps) {
     <StepPage
       {...page}
       wide
-      title="Which tools do your customers come through?"
-      sub="Pick every one you use. You connect them after setup."
+      title="Pick the tools you use"
+      sub="You connect them after setup."
       stage={<ConnectPicture apps={picked.flatMap((k) => SETUP_TOOLS.filter((t) => t.kind === k)).map((t) => ({ key: t.kind, logo: <BrandLogo domain={t.domain} name={t.label} size={44} />, name: t.label, line: GROUP_LABEL[t.group] }))} />}
       foot={
         <>
@@ -380,7 +380,7 @@ function DomainStep({ sb, ws, next, page }: StepProps) {
     <StepPage
       {...page}
       wide={!!d}
-      title={d ? (d.status === "verified" ? `${d.domain} is ready` : "Add these records to your DNS") : "Which domain will you send from?"}
+      title={d ? (d.status === "verified" ? `${d.domain} is ready` : "Add these records to your DNS") : "Enter your sending domain"}
       sub={d ? undefined : "Email from your own domain reaches more inboxes."}
       stage={<MailPicture from={`hello@${host || "yourcompany.com"}`} blank={!host} state={d ? (d.status === "verified" ? "ready" : "waiting") : undefined} />}
       foot={

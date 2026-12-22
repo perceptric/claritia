@@ -160,7 +160,7 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
 
   return (
     <Wizard
-      title="Who gets it?"
+      title="Choose recipients"
       label="Recipients"
       size="wide"
       stage={<PeoplePicture title="Recipients" count={people === null ? undefined : `${n(people)} ${people === 1 ? "person" : "people"}`} rows={[]} />}

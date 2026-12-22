@@ -190,7 +190,7 @@ export function AdsView({ sb, session, ws, role }: ViewProps) {
   };
 
   const unlink = async (a: Audience) => {
-    const ok = await askConfirm("Unlink this list?", { body: `Sending stops. The audience stays in ${PLATFORM[a.platform].name}.`, ok: "Unlink", danger: true });
+    const ok = await askConfirm("Unlink this list", { body: `Sending stops. The audience stays in ${PLATFORM[a.platform].name}.`, ok: "Unlink", danger: true });
     if (!ok) return;
     try {
       must(await sb.rpc("ads_audience_unlink", { p_id: a.id }));

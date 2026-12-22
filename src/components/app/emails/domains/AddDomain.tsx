@@ -77,7 +77,7 @@ function Which({ sb, session, ws, navigate }: Props) {
       label={NAME}
       step={1}
       of={STEPS}
-      title="Which domain will you send from?"
+      title="Enter your sending domain"
       stage={<MailPicture name={ws.name} from={`hello@${host || "yourcompany.com"}`} blank={!host} />}
       onClose={() => navigate("emails", "domains")}
       footer={

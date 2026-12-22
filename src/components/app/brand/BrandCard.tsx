@@ -89,7 +89,7 @@ export function BrandCard({ sb, kit, reading, onChanged, onReadAgain }: Props) {
       onChanged();
     });
   const startOver = async () => {
-    if (!(await askConfirm("Start over?", { body: "Your edits to the guides and voice line are replaced by a fresh read.", ok: "Start over", danger: true }))) return;
+    if (!(await askConfirm("Start over", { body: "Your edits to the guides and voice line are replaced by a fresh read.", ok: "Start over", danger: true }))) return;
     await run(() => onReadAgain(true));
   };
 

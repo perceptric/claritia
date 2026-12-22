@@ -68,7 +68,7 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
         name="Tracking domain"
         step={active ? 3 : domain ? 2 : 1}
         of={3}
-        title={active ? `${domain.hostname} is ready` : domain ? "Add this record to your DNS" : "Which address should your links use?"}
+        title={active ? `${domain.hostname} is ready` : domain ? "Add this record to your DNS" : "Enter an address for your links"}
         about={domain && !active ? domain.hostname : undefined}
         label="Tracking domain"
         onClose={() => (setAdding(false), setHost(""), setError(""))}
@@ -134,7 +134,7 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
                   disabled={!!busy}
                   busy={busy === "remove"}
                   onClick={async () => {
-                    if (await askConfirm(`Remove ${domain.hostname}?`, { body: "New emails use Claritia's address for links.", ok: "Remove", danger: true })) void act("remove");
+                    if (await askConfirm(`Remove ${domain.hostname}`, { body: "New emails use Claritia's address for links.", ok: "Remove", danger: true })) void act("remove");
                   }}
                 >
                   Remove

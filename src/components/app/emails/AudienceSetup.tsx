@@ -81,7 +81,7 @@ export const exportPeople = (sb: Sb, ws: string, segment: { id: string; name: st
 
 /** Asks, then deletes a segment. True when it went. */
 export async function deleteSegment(sb: Sb, ws: string, s: { id: string; name: string }) {
-  if (!(await askConfirm(`Delete ${s.name}?`, { body: "Emails already sent to it stay as they are.", ok: "Delete", danger: true }))) return false;
+  if (!(await askConfirm(`Delete ${s.name}`, { body: "Emails already sent to it stay as they are.", ok: "Delete", danger: true }))) return false;
   let gone = false;
   await run(async () => (must(await sb.rpc("audience_segment_delete", { p_ws: ws, p_id: s.id })), (gone = true)), "Deleted", [segmentsKey(ws)]);
   return gone;
@@ -101,7 +101,7 @@ export function FieldsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head })
   };
   const remove = async (f: FieldRow) => {
     const body = f.used ? `${people(f.used)} have it. Their values go too.` : undefined;
-    if (!(await askConfirm(`Delete ${f.label}?`, { body, ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${f.label}`, { body, ok: "Delete", danger: true }))) return;
     await run(async () => must(await sb.rpc("audience_field_delete", { p_ws: ws, p_key: f.key, p_count: f.used })), "Deleted", keys);
   };
   const fields = list.data ?? [];
@@ -231,11 +231,11 @@ export function TagsPage({ sb, ws, head }: { sb: Sb; ws: string; head: Head }) {
   };
   const merge = async (t: TagRow, into: string) => {
     const other = list.data?.find((x) => x.id === into);
-    if (!other || !(await askConfirm(`Merge ${t.name} into ${other.name}?`, { body: `${people(t.count)} get ${other.name}, and ${t.name} is deleted.`, ok: "Merge" }))) return;
+    if (!other || !(await askConfirm(`Merge ${t.name} into ${other.name}`, { body: `${people(t.count)} get ${other.name}, and ${t.name} is deleted.`, ok: "Merge" }))) return;
     await run(async () => must(await sb.rpc("audience_tag_merge", { p_ws: ws, p_from: t.id, p_into: into })), "Merged", keys);
   };
   const remove = async (t: TagRow) => {
-    if (!(await askConfirm(`Delete ${t.name}?`, { body: t.count ? `${people(t.count)} lose it.` : undefined, ok: "Delete", danger: true }))) return;
+    if (!(await askConfirm(`Delete ${t.name}`, { body: t.count ? `${people(t.count)} lose it.` : undefined, ok: "Delete", danger: true }))) return;
     await run(async () => must(await sb.rpc("audience_tag_delete", { p_ws: ws, p_id: t.id })), "Deleted", keys);
   };
   const tags = list.data ?? [];

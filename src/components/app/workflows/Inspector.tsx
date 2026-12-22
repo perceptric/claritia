@@ -526,7 +526,7 @@ export function StepPanel(p: {
 
   const draft = async () => {
     if (s.kind !== "email") return;
-    const brief = await askLines("What should this email say?", { picture: "email", placeholder: "Who it's for, what you offer, and what's true about it", ok: "Write it" });
+    const brief = await askLines("Describe this email", { picture: "email", placeholder: "Who it's for, what you offer, and what's true about it", ok: "Write it" });
     if (!brief) return;
     setBusy(true);
     setError("");

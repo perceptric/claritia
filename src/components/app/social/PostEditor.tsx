@@ -112,7 +112,7 @@ function Editor({ session, ws, navigate, data, back, reload }: ViewProps & { dat
     }
   };
   const remove = async () => {
-    if (!post || !(await askConfirm("Delete this post?", { body: post.status === "published" ? "It comes down from the networks too." : undefined, ok: "Delete", danger: true }))) return;
+    if (!post || !(await askConfirm("Delete this post", { body: post.status === "published" ? "It comes down from the networks too." : undefined, ok: "Delete", danger: true }))) return;
     try {
       await postJson(session, "/api/social/posts", { workspaceId: ws.id, action: "delete", id: post.id });
       invalidate(isPostsKey(ws.id));

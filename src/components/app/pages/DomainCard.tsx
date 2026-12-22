@@ -139,7 +139,7 @@ export function DomainSheet({ session, ws, role, state, onState, onClose }: Prop
     }
   };
   const remove = async (hostname: string) => {
-    const ok = await askConfirm(`Remove ${hostname}?`, { body: "Pages and links on it stop working. Their Claritia links keep working.", ok: "Remove", danger: true });
+    const ok = await askConfirm(`Remove ${hostname}`, { body: "Pages and links on it stop working. Their Claritia links keep working.", ok: "Remove", danger: true });
     if (ok) void act("remove");
   };
 
@@ -166,7 +166,7 @@ export function DomainSheet({ session, ws, role, state, onState, onClose }: Prop
   );
 
   return (
-    <Wizard name={TITLE} step={active ? 3 : d ? 2 : 1} of={3} title={active ? `${d.hostname} is ready` : d ? `Waiting for ${d.hostname}` : "Which domain?"} label={TITLE} onClose={onClose} footer={footer} stage={<BrowserPicture url={d?.hostname ?? (host || "go.yourcompany.com")} blank={!d && !host} live={active} />}>
+    <Wizard name={TITLE} step={active ? 3 : d ? 2 : 1} of={3} title={active ? `${d.hostname} is ready` : d ? `Waiting for ${d.hostname}` : "Enter your domain"} label={TITLE} onClose={onClose} footer={footer} stage={<BrowserPicture url={d?.hostname ?? (host || "go.yourcompany.com")} blank={!d && !host} live={active} />}>
       <form
         id={FORM_ID}
         className="flex min-w-0 flex-col gap-4"

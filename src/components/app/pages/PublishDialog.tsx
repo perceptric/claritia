@@ -235,7 +235,7 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
   };
 
   return (
-    <Wizard name="Publish" about={page.name} step={result ? 2 : 1} of={2} title={result ? `${page.name} is live` : "Where should it go?"} label={result ? undefined : `Publish ${page.name}`} onClose={onClose} footer={footer} stage={<BrowserPicture title={page.name} url={address} live={!!result} />}>
+    <Wizard name="Publish" about={page.name} step={result ? 2 : 1} of={2} title={result ? `${page.name} is live` : "Choose where to publish"} label={result ? undefined : `Publish ${page.name}`} onClose={onClose} footer={footer} stage={<BrowserPicture title={page.name} url={address} live={!!result} />}>
       {result ? (
         <Done result={result} slug={page.slug} />
       ) : (

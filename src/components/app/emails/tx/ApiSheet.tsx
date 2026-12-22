@@ -44,7 +44,7 @@ function NewKey({ session, ws, onClose }: Pick<ViewProps, "session" | "ws"> & { 
       label="New API key"
       step={done ? 2 : 1}
       of={2}
-      title={done ? `Copy ${name.trim()} now` : "What's the key for?"}
+      title={done ? `Copy ${name.trim()} now` : "Name the key"}
       sub={done ? "It won't show again." : undefined}
       stage={<KeyPicture name={name.trim()} lines={["Sends emails", "Never expires", ...(test ? ["Test"] : [])]} />}
       onClose={onClose}

@@ -3195,7 +3195,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         const g = h("div", { class: "tgrid" });
         for (const x of brands) {
           if (galleryDel === x.id) {
-            g.append(h("div", { class: "tcell" }, h("div", { class: "mdel" }, h("span", { class: "q", text: `Delete ${x.name}?` }), h("div", {}, h("button", { class: "pill primary", text: "Delete", onclick: async () => {
+            g.append(h("div", { class: "tcell" }, h("div", { class: "mdel" }, h("span", { class: "q", text: `Delete ${x.name}` }), h("div", {}, h("button", { class: "pill primary", text: "Delete", onclick: async () => {
               try { await api.deleteBrand(x.id); } catch (e) { galleryDel = ""; toast(userMessage(e) || "Couldn't delete the brand."); return fill(); }
               brands = brands.filter((y) => y.id !== x.id); galleryDel = "";
               brandUi(); draw(); renderLog(); fill();
@@ -4176,7 +4176,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   function switchDialog(old, b) {
     closeDialog();
-    openPage("brandDlg", "Switch brand", closeDialog, h("div", { class: "dlgbox" }, h("h2", { text: `Switch this form to ${b.name}?` }), h("p", { class: "hint0", text: `Tia changes its look and ${old.name}'s name in its words.` }),
+    openPage("brandDlg", "Switch brand", closeDialog, h("div", { class: "dlgbox" }, h("h2", { text: `Switch this form to ${b.name}` }), h("p", { class: "hint0", text: `Tia changes its look and ${old.name}'s name in its words.` }),
       h("div", { class: "acts" }, h("button", { class: "pill primary", text: "Switch", onclick: () => { closeDialog(); void switchBrand(old, b); } }), h("button", { class: "pill", text: `Keep ${old.name}`, onclick: closeDialog }))));
   }
   async function switchBrand(old, b) {
@@ -4224,7 +4224,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     dialog();
   }
   function closeDialog() { clearInterval(stageT); stageT = 0; closePage("brandDlg"); }
-  /** Back from the brand's screens: to the website from "Is this the brand?", else out. A read under way finishes first. */
+  /** Back from the brand's screens: to the website from "Confirm your brand", else out. A read under way finishes first. */
   function brandBack() {
     if (draft.busy && draft.step < 3) return;
     if (draft.step !== 2) return closeDialog();
@@ -4251,7 +4251,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     sketch();
     low.innerHTML = "";
     const acts = h("div", { class: "acts" });
-    low.append(h("h2", { text: "What's your website?" }));
+    low.append(h("h2", { text: "Enter your website" }));
     const site = h("input", { class: "in big", placeholder: "yourwebsite.com", value: draft.url, id: "dlgSite", "aria-label": "Website", autocomplete: "off" });
     const go = h("button", { class: "pill primary", type: "submit", text: "Learn", disabled: !hostOf(draft.url).includes(".") || null });
     site.addEventListener("input", () => { draft.url = site.value; draft.err = ""; go.disabled = !hostOf(draft.url).includes("."); sketch(); });
@@ -4342,7 +4342,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const low = el.querySelector(".llower"); low.innerHTML = "";
     const st = STAGES(host);
     const ok = draft.step === 2 ? 2 : done ? st.length : draft.stage;
-    low.append(h("h2", { text: done ? `${name || host}'s look` : draft.step === 2 ? "Is this the brand?" : `Learning ${host}` }));
+    low.append(h("h2", { text: done ? `${name || host}'s look` : draft.step === 2 ? "Confirm your brand" : `Learning ${host}` }));
     if (draft.step !== 2 && !done) {
       const list = h("ol", { class: "lsteps", "aria-live": "polite" });
       st.forEach((t, i) => { if (i > ok) return; const now = i === ok && !draft.err; list.append(h("li", { class: i < ok ? "ok" : now ? "now" : "" }, h("span", { class: "dot", html: i < ok ? SVG(P.check, 14) : now ? tiaSvg(16, true) : "" }), h("span", { text: t }))); });
@@ -4540,7 +4540,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const g = h("div", { class: "msg ai" }, h("div", { class: "who", html: `${tiaSvg(18)}<span>Tia</span>` }));
       if (S.hello) g.append(h("div", { class: "text", text: S.hello }));
       for (const m of log) if (m.who === "ai" && m.text) g.append(h("div", { class: "text", text: m.text }));
-      g.append(h("div", { class: "text", text: !b ? "Pick your brand or a style to start." : built() ? `What should we change on ${cur.name}?` : b.style ? "What do you want to build?" : `What do you want to build for ${b.name}?` }));
+      g.append(h("div", { class: "text", text: !b ? "Pick your brand or a style to start." : built() ? `Describe what to change on ${cur.name}.` : b.style ? "Describe what you want to build." : `Describe what you want to build for ${b.name}.` }));
       // Before anything is built (no Design panel yet): the look is picked here, and the industry fixed in one click.
       if (!b && loaded) g.append(h("div", {}, h("button", { class: "pill", id: "pickTheme", text: "Pick your brand or a style", onclick: themeGallery })));
       if (b?.profile && !built()) { const pb = h("button", { class: "profile", id: "profileBtn", "aria-haspopup": "menu", "aria-label": "Industry, country and language" }, h("span", { text: profileWords(b.profile) }), h("span", { html: SVG(P.chev, 12), style: "display:inline-flex;color:var(--muted)" })); pb.onclick = () => profileMenu(pb); g.append(pb); }

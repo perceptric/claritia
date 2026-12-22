@@ -70,7 +70,7 @@ function NewKey({ onClose, onMade, session, ws }: { onClose: () => void; onMade:
       label="New API key"
       step={step}
       of={2}
-      title={step === 1 ? "What's the key for?" : "What can it do?"}
+      title={step === 1 ? "Name the key" : "Choose its access"}
       about={step === 2 ? name.trim() : undefined}
       stage={
         <KeyPicture
@@ -213,7 +213,7 @@ export function KeysPanel({ sb, session, ws }: Pick<ViewProps, "sb" | "session" 
   const revoke = async (k: ApiKey) => {
     setError("");
     try {
-      if (!(await askConfirm(`Revoke ${k.name}?`, { body: "Anything using this key stops working.", ok: "Revoke key", danger: true }))) return;
+      if (!(await askConfirm(`Revoke ${k.name}`, { body: "Anything using this key stops working.", ok: "Revoke key", danger: true }))) return;
       await keys.mutate(
         (l) => l.filter((x) => x.id !== k.id),
         async () => must(await sb.rpc("revoke_api_key", { p_key: k.id })),

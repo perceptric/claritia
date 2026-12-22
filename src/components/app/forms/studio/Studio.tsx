@@ -190,7 +190,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         const res = await post({ mode: "thread-delete", id });
         if (!res.ok && res.status !== 503) throw new UserError(((await res.json().catch(() => ({}))) as { error?: string }).error || "Couldn't delete the chat.");
       },
-      confirmDeleteThread: (title) => askConfirm(`Delete "${title}"?`, { body: "The form stays as it is.", ok: "Delete", danger: true }),
+      confirmDeleteThread: (title) => askConfirm(`Delete "${title}"`, { body: "The form stays as it is.", ok: "Delete", danger: true }),
       keepProfile: (id, profile) => {
         write(profileKey(id), profile);
         // Kept in this browser too, so a failed copy to the server is read from here next time.
@@ -304,7 +304,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         return true;
       },
       removeSend: async (d) => {
-        if (!(await askConfirm(`Stop sending to ${d.name}?`, { body: "Sends already made stay there.", ok: "Remove", danger: true }))) return false;
+        if (!(await askConfirm(`Stop sending to ${d.name}`, { body: "Sends already made stay there.", ok: "Remove", danger: true }))) return false;
         must(await sb.rpc("form_destination_delete", { p_id: d.id }));
         return true;
       },
