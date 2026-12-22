@@ -1,6 +1,6 @@
 import { appBase } from "@/lib/billing";
 import { CATALOG, entryOf } from "@/lib/sources/catalog";
-import { viaComposio } from "@/lib/sources/composio";
+import { OWN_APP, viaComposio } from "@/lib/sources/composio";
 import { connectLink } from "@/lib/sources/composioConnect";
 import { oauthReady, oauthUrl, signState } from "@/lib/sources/oauth";
 import { connectSource, isOwner } from "@/lib/sources/server";
@@ -26,15 +26,22 @@ export async function GET(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
   const composio = CATALOG.filter((e) => viaComposio(e.kind)).map((e) => e.kind);
-  // The owner's rows of those tools still signed in the old way, or in Error (a sign-in Composio lost): their cards
-  // offer Reconnect.
+  // Tools on our own app (OWN_APP) whose sign-in is set up on this server: their rows still on Composio move back.
+  const own = OWN_APP.filter((k) => oauthReady(k));
   const ws = new URL(request.url).searchParams.get("workspaceId");
-  let reconnect: string[] = [];
+  const reconnect: string[] = [];
   const db = serviceClient();
-  if (composio.length && ws && db && (await isOwner(auth.sb, auth.user.id, ws))) {
-    const { data, error } = await db.from("sources").select("id").eq("workspace_id", ws).in("kind", composio).or("composio_account.is.null,status.eq.error").neq("status", "disconnected");
+  if ((composio.length || own.length) && ws && db && (await isOwner(auth.sb, auth.user.id, ws))) {
+    // The owner's rows of Composio's tools still signed in the old way, or in Error (a sign-in Composio lost), and
+    // their rows of our own-app tools still signed in on Composio: their cards offer Reconnect.
+    const [onOld, onComposio] = await Promise.all([
+      composio.length
+        ? db.from("sources").select("id").eq("workspace_id", ws).in("kind", composio).or("composio_account.is.null,status.eq.error").neq("status", "disconnected")
+        : null,
+      own.length ? db.from("sources").select("id").eq("workspace_id", ws).in("kind", own).not("composio_account", "is", null).neq("status", "disconnected") : null,
+    ]);
     // Before 167_composio.sql runs, the column isn't there: nothing to offer yet.
-    if (!error) reconnect = ((data ?? []) as { id: string }[]).map((r) => r.id);
+    for (const r of [onOld, onComposio]) if (r && !r.error) reconnect.push(...((r.data ?? []) as { id: string }[]).map((x) => x.id));
   }
   return Response.json({ composio, reconnect });
 }

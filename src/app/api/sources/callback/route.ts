@@ -1,6 +1,7 @@
 import { appBase } from "@/lib/billing";
 import { oauthExchange, readState, serverOf } from "@/lib/sources/oauth";
 import { connectSource } from "@/lib/sources/server";
+import { dropAccount } from "@/lib/sources/composioConnect";
 import { serviceClient } from "@/lib/serviceClient";
 import { omniscientBase } from "@/lib/sources/omniscient";
 import { UserError } from "@/lib/errors";
@@ -31,8 +32,12 @@ export async function GET(request: Request) {
       const s = await connectSource(db, { ws: state.ws, user: state.user, kind: "omniscient", creds: { type: "key", values: { api_key: t.key, url: omni } } });
       return go({ connected: s.id });
     }
+    // A row moving off Composio onto our own app (OWN_APP): its Composio account goes once the new sign-in is saved.
+    const before = await db.from("sources").select("composio_account").eq("workspace_id", state.ws).eq("kind", state.kind).maybeSingle();
+    const old = (before.data as { composio_account?: string | null } | null)?.composio_account;
     const tok = await oauthExchange(state.kind, code, redirect, state.verifier, undefined, serverOf(state.kind, url.searchParams.get("accounts-server")));
     const s = await connectSource(db, { ws: state.ws, user: state.user, kind: state.kind, creds: { type: "oauth", access: tok.access, refresh: tok.refresh, expiresAt: tok.expiresAt, extra: tok.extra } });
+    if (old) await dropAccount(old);
     // An ad account (Google Ads, LinkedIn Ads) gets its first numbers now and goes back to the Ads page.
     await queueAdsSync((fn, args) => db.rpc(fn, args), state.ws, state.kind, s.id).catch(() => undefined);
     return go({ connected: s.id }, isAdPlatform(state.kind) ? "/ads" : undefined);

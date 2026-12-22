@@ -560,7 +560,7 @@ is free (check).
   connection that's gone is "Sign in again" (the card's Reconnect), Composio's rate limit and outages are retried
   with the same backoff, a wrong server key is retried later and never blamed on the team. The connected account
   is kept with the source (`167_composio.sql`). Rows connected the old way keep working and show Reconnect.
-- **On Composio (35 kinds):** HubSpot, Salesforce, Attio, Zoho, Dynamics 365, monday (CRM and boards), Intercom,
+- **On Composio (33 kinds; HubSpot and Salesforce moved to our own apps, plan C below):** Attio, Zoho, Dynamics 365, monday (CRM and boards), Intercom,
   Mailchimp, Google Sheets, Excel, Airtable, Notion, Google Docs, Teams, Linear, Trello, ClickUp, Zendesk, Google
   Drive, OneDrive, Dropbox, Box, Webex (Composio's own apps); Pipedrive, Close, GoHighLevel, Freshsales, Copper,
   Klaviyo, ActiveCampaign, Brevo, MailerLite, Freshdesk, PandaDoc (the person's key, asked on Composio's page; no app
@@ -606,8 +606,15 @@ step. That's about 50,000 calls at Beta and 500,000 at Growth. No new servers an
 | Connected accounts (75 and 750, under 1,000) | $0 | $0 |
 | **Added per month, A: Composio's apps for everything** | **about $85** | **about $1,110** |
 | **Added per month, B: our own HubSpot and Salesforce apps on Composio** | **about $40** | **about $400** |
+| **Added per month, C: HubSpot and Salesforce off Composio, on our own apps directly (chosen)** | **about $35** | **about $300** |
 
 Most of A at Growth is Salesforce's managed rate ($0.01 a call, 33 times the base rate) and HubSpot's ($0.002).
 Setting `COMPOSIO_AUTH_CONFIG_HUBSPOT` and `COMPOSIO_AUTH_CONFIG_SALESFORCE` to our own apps (registered once in
 Composio; Composio still keeps and refreshes every token) is plan B and also puts "Claritia" on their consent screens.
 The old path cost $0 a month: the developer apps are free.
+
+**Chosen: plan C.** HubSpot and Salesforce sign in with our own apps and Claritia calls them directly (`OWN_APP` in
+`src/lib/sources/composio.ts`): their 40% of calls leave Composio, so no managed rate, no base rate and no proxy
+add-on on them. C keeps B's managed-app line (about $195 at Growth) and the Pro plan; the proxy add-on falls to about
+$60 and the key tools past the free 100,000 to about $15 (check, same prices as above). Composio stays for the other
+tools. Rows already on Composio keep working there until their owner clicks Reconnect.

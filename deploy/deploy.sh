@@ -123,8 +123,16 @@ db_container() {
   if [ "$(printf '%s' "$found" | grep -c .)" = 1 ]; then echo "$found"; fi
 }
 
+# As supabase_admin, with the password the database container already has: tables made in Supabase Studio's SQL editor
+# (most up to 226) belong to supabase_admin, and postgres isn't a superuser there, so it can't alter them. As postgres
+# when the container has no password. Nothing is written to disk and the password never leaves the container.
 psql_db() {
-  docker exec -i -u postgres -e PGOPTIONS=--client-min-messages=warning "$DB" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres "$@"
+  # shellcheck disable=SC2016
+  docker exec -i -u postgres -e PGOPTIONS=--client-min-messages=warning "$DB" sh -c '
+    if [ -n "${POSTGRES_PASSWORD:-}" ]; then
+      PGPASSWORD=$POSTGRES_PASSWORD exec psql -X -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U supabase_admin -d postgres "$@"
+    fi
+    exec psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres "$@"' sh "$@"
 }
 
 migrate() {

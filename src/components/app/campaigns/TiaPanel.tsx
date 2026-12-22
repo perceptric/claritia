@@ -1,12 +1,14 @@
 "use client";
 
-// Tia docked on the right of a campaign (docs/tia-campaigns-plan.md Part 4): the same chat as Ask Tia, kept per
-// campaign (`planId`), with what she made as links under each reply. The page owns the chat (useCampaignTia), so it
-// can hand Tia a request ("Change this piece: ") or send one ("Schedule what's ready").
+// Tia on Campaigns and Social (docs/tia-campaigns-plan.md Part 4): the same chat as Ask Tia, kept per campaign
+// (`planId`), with what she made as links under each reply. Folded, she's the Ask Tia box at the foot of the page,
+// like every other page; asking (or a page handing her a request) opens her chat in a column on the right, beside
+// the page and never over it. The page owns the chat (useCampaignTia), so it can hand Tia a request ("Change this
+// piece: ") or send one ("Schedule what's ready").
 
 import { useRef, useState } from "react";
 import { Plus, X } from "../../Icons";
-import { AiMark } from "../Ai";
+import { AiAvatar } from "../Ai";
 import {
   openHref,
   TiaInput,
@@ -52,11 +54,30 @@ export type TiaHandle = {
   setOpen: (v: boolean) => void;
 };
 
-/** Tia's chat plus what a page needs to hand her a request: the input to focus, and the panel's fold. */
+/** Tia's chat plus what a page needs to hand her a request: the input to focus, and the panel's fold (shut at first). */
 export function useTiaHandle(t: TiaChat): TiaHandle {
   const input = useRef<HTMLTextAreaElement | null>(null);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
+  // A request the page sends (Write it, Schedule) opens the chat, where the answer comes in.
+  const busy = !!t.busy;
+  const [wasBusy, setWasBusy] = useState(busy);
+  if (busy !== wasBusy) {
+    setWasBusy(busy);
+    if (busy) setOpen(true);
+  }
   return { t, input, open, setOpen };
+}
+
+/** The chat as a folded box uses it: asking opens the panel first. */
+export function askOpens(h: TiaHandle): TiaChat {
+  return {
+    ...h.t,
+    ask: async (words: string) => {
+      if (!words.trim() || h.t.busy) return;
+      h.setOpen(true);
+      await h.t.ask(words);
+    },
+  };
 }
 
 /** Puts words in Tia's box and focuses it, the cursor at the end. */
@@ -77,40 +98,47 @@ export function TiaPanel({
   title,
   ideas,
   placeholder,
+  box = true,
 }: {
   h: TiaHandle;
   navigate: ViewProps["navigate"];
   title: string;
   ideas: string[];
   placeholder?: string;
+  /** The folded box at the foot; off where the page holds its own (Campaigns' first prompt). */
+  box?: boolean;
 }) {
   const { t } = h;
   if (!h.open)
-    return (
-      <button
-        type="button"
-        onClick={() => h.setOpen(true)}
-        className="press fixed right-4 bottom-4 z-20 flex items-center gap-1.5 rounded-sm bg-card px-3 py-2 text-[13px] font-medium text-ink shadow-hover hover:bg-hover focus-visible:shadow-focus"
-      >
-        <AiMark size={14} />
-        Tia
-      </button>
-    );
+    return box ? (
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 md:px-4 md:pb-4">
+        <div className="anim-rise-sm pointer-events-auto w-full max-w-[600px]">
+          <TiaInput
+            t={askOpens(h)}
+            inputRef={h.input}
+            compact
+            placeholder={placeholder ?? `Ask Tia about ${title}`}
+            className="shadow-hover dark:bg-chip"
+          />
+        </div>
+      </div>
+    ) : null;
   return (
     <aside
       aria-label="Tia"
+      onKeyDown={(e) => e.key === "Escape" && h.setOpen(false)}
       className="flex h-full min-h-0 w-full min-w-0 flex-col border-l border-line bg-card lg:w-[380px] lg:shrink-0"
     >
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
-        <AiMark size={16} />
-        <span className="text-[13px] font-semibold text-ink">Tia</span>
+      <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line py-2 pr-2 pl-3">
+        <AiAvatar size={24} working={t.busy === "ask"} />
+        <span className="ml-0.5 text-[13.5px] font-medium text-ink">Tia</span>
         <span className="min-w-0 flex-1 text-[12.5px] break-words text-muted">
           {title}
         </span>
         <IconButton label="New chat" onClick={t.fresh}>
           <Plus size={14} />
         </IconButton>
-        <IconButton label="Fold Tia away" onClick={() => h.setOpen(false)}>
+        <IconButton label="Close" onClick={() => h.setOpen(false)}>
           <X size={14} />
         </IconButton>
       </div>

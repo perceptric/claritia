@@ -6,7 +6,7 @@
 // own page (CampaignPage), a social post in Social, a piece not made yet in its editor (PieceEditor), and Tia's notes
 // have a page of their own (NotesPage).
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   homeKey,
   loadHome,
@@ -31,7 +31,8 @@ import {
 } from "@/lib/campaigns/shape";
 import { Copy, FileText, ListIcon, Megaphone, Plus, Star } from "../../Icons";
 import { AiMark, AiTag } from "../Ai";
-import { useTiaChat } from "../AgentBar";
+import { TiaInput, useTiaChat } from "../AgentBar";
+import { TiaAvatar } from "../Tia";
 import { DbView } from "../db/DbView";
 import type { Column } from "../db/types";
 import { askText } from "../Dialogs";
@@ -56,7 +57,7 @@ import { NotesPage } from "./NotesPage";
 import { PieceEditor } from "./PieceEditor";
 import { peopleOf } from "./tasks";
 import { Templates } from "./Templates";
-import { handTia, TiaPanel, useTiaHandle } from "./TiaPanel";
+import { askOpens, handTia, TiaPanel, useTiaHandle } from "./TiaPanel";
 import { useViewConfig, ViewTabs } from "./ViewTabs";
 
 export const STATUS_TONE: Record<PlanStatus, Tone> = {
@@ -161,6 +162,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
   );
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const first = useRef<HTMLTextAreaElement>(null);
   // A fresh chat each visit (on: false loads nothing); the campaign it makes opens as soon as it's made.
   const tia = useTiaHandle(
     useTiaChat({
@@ -514,15 +516,38 @@ function CampaignsList(props: ViewProps & { view: string }) {
     if (!rows.data || !views.data || !view) return <Loading />;
     if (!rows.data.length)
       return (
-        <section className="flex min-h-[50vh] flex-col items-center justify-center gap-2 text-center">
-          <AiMark size={24} />
-          <h2 className="text-[16px] font-medium text-ink">
+        <section className="flex min-h-[60vh] flex-col items-center justify-center gap-5 text-center">
+          <TiaAvatar size={96} />
+          <h2 className="text-[24px] leading-[30px] font-semibold tracking-[-0.02em] text-ink">
             What are we launching?
           </h2>
-          <p className="max-w-[420px] text-[13px] text-muted">
-            Give Tia the goal and the date. She plans the campaign, writes every
-            piece and puts it all on one calendar for your OK.
-          </p>
+          {tia.open ? null : (
+            <>
+              <TiaInput
+                t={askOpens(tia)}
+                inputRef={first}
+                rows={2}
+                size="lg"
+                placeholder="A goal and a date"
+                className="w-full max-w-[600px] text-left"
+              />
+              <div className="flex max-w-[600px] flex-wrap justify-center gap-2">
+                {IDEAS.map((idea) => (
+                  <button
+                    key={idea}
+                    type="button"
+                    onClick={() => {
+                      tia.t.setText(idea);
+                      first.current?.focus();
+                    }}
+                    className="press rounded-sm px-3 py-1.5 text-[13px] text-body shadow-chip hover:bg-hover hover:text-ink focus-visible:shadow-focus"
+                  >
+                    {idea}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </section>
       );
     return (
@@ -624,6 +649,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
         title="New campaign"
         ideas={IDEAS}
         placeholder="What are we launching?"
+        box={!!rows.data?.length}
       />
     </div>
   );
