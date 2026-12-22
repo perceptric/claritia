@@ -84,7 +84,7 @@ export function SendPanel({
   const [time, setTime] = useState("09:00");
   const [hours, setHours] = useState(6);
   const [ab, setAb] = useState<AbState>(abStart);
-  // The sender starts from Settings › Sending; each field is this email's own once changed.
+  // The sender starts from Settings › Sender; each field is this email's own once changed.
   const [picked, setPicked] = useState<{ domain?: string; local?: string; name?: string; reply?: string }>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -114,7 +114,7 @@ export function SendPanel({
   const problem = !subject.trim()
     ? "Add a subject first."
     : (check.stops[0] ??
-      (s && !domains.length ? "Add a verified domain in Settings › Sending first." : !EMAIL.test(fromEmail) && s ? "Check the From address." : reply && !EMAIL.test(reply) ? "Check the reply-to address." : past ? "Pick a time in the future." : p ? abProblem(ab, p.ready) : ""));
+      (s && !domains.length ? "Add a domain in Emails › Domains first." : !EMAIL.test(fromEmail) && s ? "Check the From address." : reply && !EMAIL.test(reply) ? "Check the reply-to address." : past ? "Pick a time in the future." : p ? abProblem(ab, p.ready) : ""));
 
   const insert = (ref: React.RefObject<HTMLInputElement | null>, value: string, set: (v: string) => void, tag: string) => {
     const el = ref.current;

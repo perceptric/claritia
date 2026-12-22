@@ -66,6 +66,8 @@ const PAID_PLANS = PLANS.filter((p) => p.id !== "trial");
 export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" | "session" | "ws"> & { role: Role }) {
   const now = useNow();
   const q = useQuery(planStatusKey(ws.id), async () => must(await sb.rpc("plan_status", { p_ws: ws.id })) as PlanStatus, { staleMs: 0 });
+  // The same read as Emails › Transactional (232).
+  const tx = useQuery(`tx_usage:${ws.id}`, async () => must(await sb.rpc("transactional_usage", { p_ws: ws.id })) as { sends: number; cap: number }).data;
   const [picked, setPeriod] = useState<Interval | null>(null);
   const [draft, setDraft] = useState<Partial<Record<PackId, number>> | null>(null);
   const [busy, setBusy] = useState("");
@@ -163,6 +165,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
         <CardHead label={trial ? "Free trial" : "This month"} />
         <div className="flex flex-col divide-y divide-line">
           {s.sends_cap !== undefined ? <Meter label="Emails" used={s.sends ?? 0} cap={s.sends_cap} /> : null}
+          {tx ? <Meter label="Transactional emails" used={tx.sends} cap={tx.cap} /> : null}
           <Meter label="AI credits" used={s.ai_credits} cap={s.ai_credits_cap} />
           <Meter label="Submissions" used={s.submissions} cap={s.submissions_cap} />
         </div>

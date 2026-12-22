@@ -1,6 +1,6 @@
 "use client";
 
-// Settings › Sending (docs/transactional-newsletter-v4-plan.md K20, Pro): a custom tracking domain for the links and
+// Settings › Sender (docs/transactional-newsletter-v4-plan.md K20, Pro): a custom tracking domain for the links and
 // open pixel in every email (/api/tracking-domain), and Inbox health: the last 30 days of sends, bounces and spam
 // complaints by inbox provider, with a warning past 0.1% and the 0.3% line inbox providers hold senders to.
 

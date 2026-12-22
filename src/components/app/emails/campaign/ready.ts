@@ -68,7 +68,7 @@ export function readiness(o: {
 /** The sender line: the first thing wrong with it, or the address. */
 function senderNote(f: { noDomain: boolean; badFrom: boolean; badReply: boolean }, email: string): string {
   const words: [boolean, string][] = [
-    [f.noDomain, "Add a verified domain in Settings › Sending"],
+    [f.noDomain, "Add a domain in Emails › Domains"],
     [f.badFrom, "Check the From address"],
     [f.badReply, "Check the reply-to address"],
   ];

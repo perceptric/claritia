@@ -133,7 +133,7 @@ test("the month turning gives the room back; emails being sent right now count a
   assert.equal(sent.length, 1);
 });
 
-test("hard bounces past 5% of the week's sends pause the workspace; soft bounces and a lower rate don't", async () => {
+test("hard bounces past 4% of the week's sends pause the workspace; soft bounces and a lower rate don't", async () => {
   const { ws, email } = await workspace("pro", 0);
   await q(
     `insert into email_messages (workspace_id, email_id, to_email, dedupe, status, sent_at, provider_id)
@@ -142,13 +142,13 @@ test("hard bounces past 5% of the week's sends pause the workspace; soft bounces
   );
   const bounce = (i: number, kind: "hard" | "soft") => rpc("email_event_apply", { p_event: { event_id: `${kind}-${email}-${i}`, provider_id: `pb-${email}-${i}`, kind: "bounced", bounce: kind } });
   for (let i = 1; i <= 30; i++) await bounce(i, "soft");
-  for (let i = 31; i <= 49; i++) await bounce(i, "hard");
+  for (let i = 31; i <= 45; i++) await bounce(i, "hard");
   const paused = async () => one<{ paused: boolean; paused_reason: string | null }>(`select paused, paused_reason from send_settings where workspace_id = $1`, [ws]);
-  assert.equal((await paused()).paused, false, "19 hard of 400 is under 5%; soft bounces don't count");
+  assert.equal((await paused()).paused, false, "15 hard of 400 is under 4%; soft bounces don't count");
   await bounce(50, "hard");
   const p = await paused();
   assert.equal(p.paused, true);
-  assert.match(p.paused_reason ?? "", /Hard bounces reached 20 of 400 sent in 7 days/);
+  assert.match(p.paused_reason ?? "", /Hard bounces reached 16 of 400 sent in 7 days/);
   // A repeated event changes nothing, and the pause is logged once.
   await bounce(50, "hard");
   assert.equal((await one<{ n: number }>(`select count(*)::int n from audit_log where workspace_id = $1 and action = 'sending.paused'`, [ws])).n, 1);

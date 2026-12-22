@@ -23,6 +23,7 @@ import { meetingWebhook, webhookDeliver, webhookOff } from "./jobs/webhooks.ts";
 import { trackSend } from "./jobs/track.ts";
 import { textSend } from "./jobs/texts.ts";
 import { inviteSend, welcomeSend } from "./jobs/team.ts";
+import { sendingNote } from "./jobs/sendingNote.ts";
 import { ctxFor } from "./jobs/ctx.ts";
 import { appBackfill, appCheckout, movePage, sourceHook } from "./jobs/sources.ts";
 import { crmSync } from "./jobs/crmSync.ts";
@@ -84,9 +85,11 @@ const handlers = {
   ads_sync: adsSync(rpc),
   ads_audience_sync: adsAudienceSync(rpc),
   ab_pick: abPick(rpc),
-  // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Settings › Sending offers the move (docs/ses-plan.md).
+  // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Emails › Domains offers the move (docs/ses-plan.md).
   domain_check: domainCheck(rpc, resend, undefined, { ses, sesNew: sesMoveOn() }),
   domain_remove: domainRemove(pool, resend, { ses }),
+  // A domain's records went missing or it was turned off, transactional emails paused or used up (231, 232).
+  sending_note: sendingNote(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
   form_notify: formNotify(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from, batcher }),
   form_resume: formResume(rpc, { mailer: mail.mailer, base: mail.base, from: mail.from }),
   route: routeJob(rpc),
@@ -216,6 +219,12 @@ const daily = every("campaign_daily", 60 * 60_000, async () => {
   if (r && (r.alerts || r.comments)) log("campaign_daily", r);
 });
 
+// Transactional emails: a send's data goes after 30 days (232). The database's own daily job runs it too, where it has one.
+const txDaily = every("transactional_daily", 6 * 60 * 60_000, async () => {
+  const { error } = await rpc("transactional_daily", {});
+  if (error) throw new Error(error.message);
+});
+
 const shutdown = async (sig: string) => {
   log("stopping", { sig });
   stop.abort();
@@ -226,6 +235,7 @@ const shutdown = async (sig: string) => {
   clearInterval(tracking);
   clearInterval(alertMail);
   clearInterval(daily);
+  clearInterval(txDaily);
   await Promise.race([Promise.all(running), new Promise((r) => setTimeout(r, 25_000))]);
   await pool.end().catch(() => {});
   process.exit(0);

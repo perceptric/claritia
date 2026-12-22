@@ -1,5 +1,5 @@
 // The owner email for a domain moving to Amazon SES (docs/ses-plan.md Step 4): every record first, then reminders with
-// only what's missing, the counts in the subject, everything escaped, and the link to Settings › Sending.
+// only what's missing, the counts in the subject, everything escaped, and the link to Emails › Domains.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DnsRecord } from "../src/lib/email/domains.ts";
@@ -20,8 +20,8 @@ test("the first email lists the five records, and DMARC only when it's missing",
   assert.equal(m.subject, "Add 5 DNS records for acme.com");
   for (const r of records.slice(0, 5)) assert.ok(m.html.includes(r.name) && m.text.includes(r.value), r.key);
   assert.ok(!m.html.includes("_dmarc.acme.com"), "DMARC is already there");
-  assert.ok(m.html.includes('href="https://app.tryclaritia.com/settings/sending"'));
-  assert.match(m.text, /Settings › Sending: https:\/\/app\.tryclaritia\.com\/settings\/sending/);
+  assert.ok(m.html.includes('href="https://app.tryclaritia.com/emails/domains"'));
+  assert.match(m.text, /Emails › Domains: https:\/\/app\.tryclaritia\.com\/emails\/domains/);
   const noDmarc = moveEmail({ domain: "acme.com", records: records.map((r) => (r.key === "dmarc" ? { ...r, status: "waiting" as const } : r)), step: 0, base: "https://x" });
   assert.equal(noDmarc.subject, "Add 6 DNS records for acme.com");
 });

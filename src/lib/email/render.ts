@@ -117,5 +117,6 @@ export function renderMessage(m: Claimed, o: { base: string; secret?: string }):
     ...(m.bcc?.length ? { bcc: m.bcc } : {}),
     ...(m.attachments?.length ? { attachments: m.attachments } : {}),
     ...(m.provider === "ses" ? { via: "ses" as const } : {}),
+    ...(m.kind === "broadcast" || m.kind === "journey" ? { bulk: true } : {}),
   };
 }

@@ -2,11 +2,12 @@
 
 // The format bar above a block being typed in (docs/email-canvas-b3.md section 3): Bold, Italic, Underline, Strike,
 // Link, Merge value and Clear for text; Merge value alone for headings, buttons, lists and quotes. Its buttons never
-// take focus, so the caret stays in the email.
+// take focus, so the caret stays in the email. A transactional email's bar has Data in place of Merge value
+// (docs/transactional-build.md): the values in its sample data, opened also by typing {.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { TypeMode } from "@/lib/design/email/typing";
-import { Link, User } from "../../../Icons";
+import { Bolt, Link, User } from "../../../Icons";
 import { Popover } from "../../FilterBar";
 import type { Marks } from "./useTyping";
 
@@ -27,6 +28,9 @@ export function FormatBar({
   onLink,
   onInsert,
   fields = MERGE,
+  dataFields,
+  menu = false,
+  onMenuDone,
 }: {
   box: { left: number; top: number; width: number; height: number };
   below: boolean;
@@ -37,9 +41,22 @@ export function FormatBar({
   onInsert: (text: string, back?: number) => void;
   /** The merge values Insert offers: a contact's, or a System email's meeting fields. */
   fields?: { tag: string; label: string }[];
+  /** A transactional email's values, from its sample data: the bar shows Data in place of Merge value. */
+  dataFields?: { tag: string; label: string }[];
+  /** Typing { opened the menu: the { goes with the pick. */
+  menu?: boolean;
+  onMenuDone?: () => void;
 }) {
   const [open, setOpen] = useState<HTMLElement | null>(null);
-  const close = () => setOpen(null);
+  const mergeBtn = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (menu && mergeBtn.current) setOpen(mergeBtn.current);
+  }, [menu]);
+  const close = () => {
+    setOpen(null);
+    onMenuDone?.();
+  };
+  const word = dataFields ? "Data" : "Merge value";
   const btn = (label: string, keys: string, on: boolean, run: () => void, face: React.ReactNode) => (
     <button
       type="button"
@@ -73,9 +90,9 @@ export function FormatBar({
           <span className="mx-0.5 h-4 w-px bg-line" />
         </>
       ) : null}
-      <button type="button" aria-label="Merge value" title="Merge value" aria-haspopup="menu" onMouseDown={keep} onClick={(e) => (open ? close() : setOpen(e.currentTarget))} className="flex h-7 items-center gap-1 rounded-sm px-2 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
-        <User size={13} />
-        Merge value
+      <button ref={mergeBtn} type="button" aria-label={word} title={word} aria-haspopup="menu" onMouseDown={keep} onClick={(e) => (open ? close() : setOpen(e.currentTarget))} className="flex h-7 items-center gap-1 rounded-sm px-2 text-[12.5px] font-medium text-body hover:bg-hover hover:text-ink">
+        {dataFields ? <Bolt size={13} /> : <User size={13} />}
+        {word}
       </button>
       {rich ? (
         <>
@@ -90,15 +107,17 @@ export function FormatBar({
       {open ? (
         <Popover anchor={open} onClose={close} width={200}>
           <div role="menu" data-typing-keep="" data-canvas-ui="" className="flex max-h-[320px] flex-col overflow-y-auto p-1">
-            {fields.map((m) => (
+            {dataFields && !dataFields.length ? <span className="px-2.5 py-1.5 text-[12.5px] text-muted">Add sample data in Settings</span> : null}
+            {(dataFields ?? fields).map((m) => (
               <button
                 key={m.tag}
                 type="button"
                 role="menuitem"
                 onMouseDown={keep}
                 onClick={() => {
+                  const back = menu ? 1 : 0;
                   close();
-                  onInsert(`{{${m.tag}}}`);
+                  onInsert(`{{${m.tag}}}`, back);
                 }}
                 className="flex min-h-8 min-w-0 items-center rounded-md px-2.5 text-left text-[13px] text-ink [overflow-wrap:anywhere] hover:bg-hover"
               >

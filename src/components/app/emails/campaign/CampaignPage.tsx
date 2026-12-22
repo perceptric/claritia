@@ -258,7 +258,7 @@ function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: Ca
 
 const DEFAULT_HOURS = 6;
 
-/** The sender as it will go: the draft's own choices over Settings › Sending, on a verified domain. */
+/** The sender as it will go: the draft's own choices over Settings › Sender, on a verified domain. */
 function fromOf(setup: Setup, sender: Sender | null, row: CampaignRow) {
   const [defLocal = "hello", defDomain = ""] = (row.from_email ?? sender?.from_email ?? "").split("@");
   const domains = sender?.domains ?? [];
