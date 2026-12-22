@@ -85,7 +85,7 @@ export const WAVE3_LEADS = [
     cats: "demo-request", teams: "sales", also: ["saas"], added: "2026-11-08",
     parts: [
       ["The tour",
-        one("What should we show you?", ["Help desk", "Device tracking", "Security alerts", "Reports"], { required: true }),
+        one("Which part would you like to see?", ["Help desk", "Device tracking", "Security alerts", "Reports"], { required: true }),
         one("Devices you look after", ["Under 50", "50 to 250", "Over 250"], { required: true }),
       ],
       ["You", fullName(), email()],
@@ -166,7 +166,7 @@ export const WAVE3_LEADS = [
     ],
     submit: "Get an estimate", end: ["Thanks, we got it", "We'll email an estimate within one business day."],
   }),
-  quick("logistics.moving-estimate", "logistics", "Moving estimate", ["lead", "request"], "Move date, home size and email for a moving estimate.", "estimate", "sales", [fullName(), email("Email"), text("Move date"), one("Home size", ["Studio", "1 bedroom", "2 bedrooms", "3 or more bedrooms"], { required: true })], "Get an estimate", ["Thanks, we got it", "We'll send your moving estimate by email."]),
+  quick("logistics.moving-estimate", "logistics", "Moving estimate", ["lead", "request"], "Move date, home size and email for a moving estimate.", "estimate", "sales", [text("Move date"), one("Home size", ["Studio", "1 bedroom", "2 bedrooms", "3 or more bedrooms"], { required: true }), fullName(), email("Email")], "Get an estimate", ["Thanks, we got it", "We'll send your moving estimate by email."]),
 
   // Consultation
   tpl("consulting.free-consultation", "consulting", "Free consultation request", ["lead", "booking"], "Rate how things are going, then name one thing to fix.", {
@@ -281,8 +281,8 @@ export const WAVE3_LEADS = [
     text("Why they'd like it", { key: "why", placeholder: "why you thought of them" }),
     fullName("Your name"), email("Your email"),
   ], "Send referral", ["Thanks for the referral", "We'll reach out to your friend."], { say: ["Meet {friend}. You can reach them at {friend_email}.","I thought of them because {why}.","I'm {name}, and I'm at {email}."], also: ["fitness", "finance"] }),
-  quick("real_estate.send-a-referral", "real_estate", "Send a referral", ["lead"], "Pass along a buyer or seller in a few questions.", "referral", "sales", [fullName("Your name"), email("Your email"), text("Their name", { required: true }), phone2("Their phone"), one("Are they buying or selling?", ["Buying", "Selling", "Both"])], "Send referral", ["Thanks for the referral", "We'll reach out and keep you posted."]),
-  quick("healthcare.patient-referral-short", "healthcare", "Short patient referral", ["lead"], "A provider's quick referral of a new patient.", "referral", "care", [fullName("Your name"), email("Your email"), text("Patient's name", { required: true }), long("Reason for referral", { required: true })], "Send referral", ["Thanks, we got it", "We'll contact the patient within two business days."]),
+  quick("real_estate.send-a-referral", "real_estate", "Send a referral", ["lead"], "Pass along a buyer or seller in a few questions.", "referral", "sales", [text("Their name", { required: true }), phone2("Their phone"), one("Are they buying or selling?", ["Buying", "Selling", "Both"]), fullName("Your name"), email("Your email")], "Send referral", ["Thanks for the referral", "We'll reach out and keep you posted."]),
+  quick("healthcare.patient-referral-short", "healthcare", "Short patient referral", ["lead"], "A provider's quick referral of a new patient.", "referral", "care", [text("Patient's name", { required: true }), long("Reason for referral", { required: true }), fullName("Your name"), email("Your email")], "Send referral", ["Thanks, we got it", "We'll contact the patient within two business days."]),
 
   // Partner application
   tpl("saas.partner-interest", "saas", "Partner interest", ["lead", "application"], "Tap what you do, and slide in how many clients you serve.", {
@@ -296,8 +296,8 @@ export const WAVE3_LEADS = [
     ],
     submit: "Send", end: ["Thanks for your interest", "Our partner team will reply within a week."],
   }),
-  quick("ecommerce.wholesale-interest", "ecommerce", "Wholesale interest", ["lead", "application"], "Stores ask to carry your products.", "partner", "sales", [fullName(), email(), company("Store name", { required: true }), website("Store website")], "Send", ["Thanks for your interest", "We'll send our wholesale terms by email."], { also: ["retail", "food"] }),
-  quick("media.creator-collab", "media", "Creator collab request", ["lead", "application"], "Creators and brands ask to work together.", "partner", "marketing", [fullName(), email(), text("Your channel or handle", { required: true }), long("Your idea")], "Send", ["Thanks, we got it", "We'll reply if it's a fit."]),
+  quick("ecommerce.wholesale-interest", "ecommerce", "Wholesale interest", ["lead", "application"], "Stores ask to carry your products.", "partner", "sales", [company("Store name", { required: true }), website("Store website"), fullName(), email()], "Send", ["Thanks for your interest", "We'll send our wholesale terms by email."], { also: ["retail", "food"] }),
+  quick("media.creator-collab", "media", "Creator collab request", ["lead", "application"], "Creators and brands ask to work together.", "partner", "marketing", [text("Your channel or handle", { required: true }), long("Your idea"), fullName(), email()], "Send", ["Thanks, we got it", "We'll reply if it's a fit."]),
 
   // Content download
   quick("general.get-the-guide", "general", "Get the guide", ["lead"], "Email for a free guide.", "content-download", "marketing", [text("First name"), email(), jobTitle()], "Get the guide", ["It's on its way", "Check your inbox for the guide."], { also: ["saas", "consulting"] }),

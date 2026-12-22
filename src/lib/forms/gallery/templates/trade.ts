@@ -184,7 +184,7 @@ export const EDUCATION = [
 export const ECOMMERCE = [
   tpl("ecommerce.wholesale", "ecommerce", "Wholesale inquiry", ["lead", "application"], "Vet wholesale buyers before sharing prices.", {
     featured: true,
-    fields: [fullName(), email(), company("Business name", { required: true }), website(), drop("Business type", ["Boutique", "Online store", "Chain", "Distributor", "Other"], { required: true }), text("Location", { required: true }), one("Typical order size", ["Under $500", "$500–$2,000", "$2,000–$10,000", "Over $10,000"], { required: true, save: "order_size" }), file("Resale certificate")],
+    fields: [company("Business name", { required: true }), website(), drop("Business type", ["Boutique", "Online store", "Chain", "Distributor", "Other"], { required: true }), text("Location", { required: true }), one("Typical order size", ["Under $500", "$500–$2,000", "$2,000–$10,000", "Over $10,000"], { required: true, save: "order_size" }), file("Resale certificate"), fullName(), email()],
     end: ["Thanks for applying", "We'll send our wholesale catalog once approved."],
   }),
   tpl("ecommerce.product-quiz", "ecommerce", "Product quiz", ["quiz", "lead"], "Recommend products and grow your list.", {
@@ -252,11 +252,11 @@ export const ECOMMERCE = [
     end: ["Thanks for the review", "It will appear once approved."],
   }),
   tpl("ecommerce.influencer", "ecommerce", "Influencer application", ["application"], "Find creators for collabs.", {
-    fields: [fullName(), email("Email"), text("Handle", { required: true }), many("Platforms", ["Instagram", "TikTok", "YouTube", "Pinterest", "Blog", "Other"], { required: true }), one("Followers", ["Under 10k", "10k–50k", "50k–250k", "250k+"], { required: true }), text("Niche"), url("Best post link")],
+    fields: [text("Handle", { required: true }), many("Platforms", ["Instagram", "TikTok", "YouTube", "Pinterest", "Blog", "Other"], { required: true }), one("Followers", ["Under 10k", "10k–50k", "50k–250k", "250k+"], { required: true }), text("Niche"), url("Best post link"), fullName(), email("Email")],
     end: ["Thanks for applying", "We'll reach out if it's a fit."],
   }),
   tpl("ecommerce.custom-order", "ecommerce", "Custom order request", ["order", "request"], "Take custom orders with specs and a date.", {
-    fields: [fullName(), email("Email"), phone(), text("Item", { required: true }), long("Specs", { required: true }), num("Quantity", { required: true, min: 1 }), date("Date needed"), files("Reference images")],
+    fields: [text("Item", { required: true }), long("Specs", { required: true }), num("Quantity", { required: true, min: 1 }), date("Date needed"), files("Reference images"), fullName(), email("Email"), phone()],
     end: ["Request received", "We'll send a quote within two business days."],
   }),
 ];
@@ -279,7 +279,7 @@ export const MANUFACTURING = [
     end: { title: "Thanks for applying", text: "We'll reach out to set up a call with our channel team." },
   }),
   tpl("manufacturing.sample", "manufacturing", "Sample request", ["request"], "Ship samples to qualified buyers.", {
-    fields: [fullName(), email(), company(undefined, { required: true }), text("Product", { required: true }), long("Intended use", { required: true }), num("Quantity", { min: 1 }), address("Ship to", { required: true, map: undefined, key: "ship_to" })],
+    fields: [text("Product", { required: true }), long("Intended use", { required: true }), num("Quantity", { min: 1 }), address("Ship to", { required: true, map: undefined, key: "ship_to" }), fullName(), email(), company(undefined, { required: true })],
     end: ["Request received", "We'll confirm shipping by email."],
   }),
   tpl("manufacturing.supplier-onboarding", "manufacturing", "Supplier onboarding", ["intake", "application"], "Collect tax, certifications and insurance.", {
@@ -373,7 +373,7 @@ export const LOGISTICS = [
     end: ["Received", "We'll confirm setup within one business day."],
   }),
   tpl("logistics.warehouse", "logistics", "Warehouse space inquiry", ["lead"], "Size storage needs and services.", {
-    fields: [fullName(), email(), company(), num("Pallet positions", { required: true, min: 1 }), one("How long?", ["Under 3 months", "3–12 months", "12+ months"], { required: true }), many("Services", ["Pick and pack", "Cross-dock", "Kitting", "Cold storage", "Returns"]), text("Location")],
+    fields: [num("Pallet positions", { required: true, min: 1 }), one("How long?", ["Under 3 months", "3–12 months", "12+ months"], { required: true }), many("Services", ["Pick and pack", "Cross-dock", "Kitting", "Cold storage", "Returns"]), text("Location"), fullName(), email(), company()],
     end: { title: "Thanks", text: "We'll reach out to set up a call to go over pricing." },
   }),
   tpl("logistics.driver-application", "logistics", "Driver application", ["application"], "Hire drivers with license and experience.", {

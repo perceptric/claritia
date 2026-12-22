@@ -17,7 +17,6 @@ export const WAVE1_APPLY = [
     added: ADDED,
     intro: "A few questions so our first session can start with you.",
     pages: [
-      { title: "About you", fields: [fullName(), email("Email"), phone(), jobTitle("What do you do for work?")] },
       {
         title: "Your goals",
         fields: [
@@ -31,6 +30,7 @@ export const WAVE1_APPLY = [
           many("Best times for sessions", DAYPART),
         ],
       },
+      { title: "About you", fields: [fullName(), email("Email"), phone(), jobTitle("What do you do for work?")] },
     ],
     submit: "Send my intake",
     end: ["Thanks, you're all set", "Your coach will read this before your first session."],
@@ -41,15 +41,15 @@ export const WAVE1_APPLY = [
     added: ADDED,
     intro: "Tell us where you are and where you want to go. It takes about five minutes.",
     fields: [
-      fullName(),
-      email("Email"),
-      phone(),
       one("What best describes you?", ["Employee", "Manager or leader", "Business owner", "Freelancer", "Between roles"], { required: true, save: "client_type" }),
       long("Where are you now, and where do you want to be in a year?", { required: true }),
       one("Biggest challenge right now", ["Clarity on direction", "Time and focus", "Growing a business", "Leading a team", "Confidence", "Other"], { required: true }),
       yesno("Can you commit about 2 hours a week?", { required: true }),
       one("How soon do you want to start?", ["This month", "Within 3 months", "Later this year"], { save: "timeline" }),
       one("Investment you're ready to make", ["Under $1,000", "$1,000–$3,000", "$3,000–$7,500", "Over $7,500"], { save: "budget" }),
+      fullName(),
+      email("Email"),
+      phone(),
     ],
     submit: "Apply",
     end: { title: "Thanks for applying", text: "We'll reach out to set up a short call to see if the program fits." },
@@ -157,15 +157,6 @@ export const WAVE1_APPLY = [
     added: ADDED,
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email(),
-          company(undefined, { required: true, half: true }),
-          website(undefined, { half: true }),
-        ],
-      },
-      {
         title: "Your campaign",
         fields: [
           many("Placements you want", ["Newsletter sponsorship", "Sponsored article", "Podcast ad", "Display ads", "Social posts", "Event sponsorship"], { required: true, save: "placements" }),
@@ -174,6 +165,15 @@ export const WAVE1_APPLY = [
           range("Run dates", { required: true }),
           one("Budget", BUDGET, { save: "budget" }),
           files("Brand guidelines or creative"),
+        ],
+      },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email(),
+          company(undefined, { required: true, half: true }),
+          website(undefined, { half: true }),
         ],
       },
     ],
@@ -613,15 +613,6 @@ export const WAVE1_APPLY = [
     added: ADDED,
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-          address(),
-        ],
-      },
-      {
         title: "Joining",
         fields: [
           num("Family members joining with you", { min: 0 }),
@@ -630,6 +621,15 @@ export const WAVE1_APPLY = [
           one("How long have you been attending?", ["Under 6 months", "6 to 12 months", "1 to 3 years", "Over 3 years"]),
           many("Ways you'd like to serve", ["Greeting", "Music", "Children and youth", "Meals", "Outreach", "Tech and media", "Prayer team", "Facilities"], { save: "serve_areas" }),
           yesno("Would you like a call from a leader?"),
+        ],
+      },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(),
+          address(),
         ],
       },
     ],
@@ -656,14 +656,6 @@ export const WAVE1_APPLY = [
     added: ADDED,
     pages: [
       {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone("Phone", { required: true }),
-        ],
-      },
-      {
         title: "Coaching",
         fields: [
           one("Role", ["Head coach", "Assistant coach", "Team manager"], { required: true }),
@@ -675,6 +667,14 @@ export const WAVE1_APPLY = [
           agree("I agree to a background check."),
         ],
       },
+      {
+        title: "Your details",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone("Phone", { required: true }),
+        ],
+      },
     ],
     submit: "Apply",
     end: ["Application received", "Our coaching director will be in touch within a week."],
@@ -684,15 +684,15 @@ export const WAVE1_APPLY = [
     teams: "volunteers finance",
     added: ADDED,
     fields: [
-      fullName("Parent or guardian name"),
-      email("Email"),
-      phone(),
       text("Player's name", { required: true }),
       one("Program", ["Recreational", "Travel team", "Camp or clinic"], { required: true }),
       num("Players in your family registering", { min: 1 }),
       one("Help requested", ["Full fee", "Half the fee", "A payment plan"], { required: true, save: "aid_requested" }),
       many("Does your family get any of these?", ["Free or reduced school lunch", "Food assistance", "Housing assistance", "None of these"]),
       long("Anything else you'd like us to know?"),
+      fullName("Parent or guardian name"),
+      email("Email"),
+      phone(),
     ],
     submit: "Send request",
     end: ["Request received", "Requests stay private. We'll reply before registration closes."],
@@ -705,10 +705,6 @@ export const WAVE1_APPLY = [
     added: ADDED,
     pages: [
       {
-        title: "Applicant",
-        fields: [fullName("Applicant name"), email("Email"), phone("Phone", { required: true }), company("Business name"), address("Mailing address", { required: true })],
-      },
-      {
         title: "Permit",
         fields: [
           one("Permit type", ["Food cart or truck", "Goods and crafts", "Flowers", "Services", "Event only"], { required: true, save: "permit_type" }),
@@ -716,6 +712,10 @@ export const WAVE1_APPLY = [
           text("Where do you plan to sell?"),
           files("Photo ID, health permit and tax certificate", { required: true }),
         ],
+      },
+      {
+        title: "Applicant",
+        fields: [fullName("Applicant name"), email("Email"), phone("Phone", { required: true }), company("Business name"), address("Mailing address", { required: true })],
       },
       {
         title: "Sign and pay",
@@ -786,7 +786,6 @@ export const WAVE1_APPLY = [
     teams: "operations",
     added: ADDED,
     pages: [
-      { title: "Your business", fields: [fullName("Contact name"), email("Email"), phone("Phone", { required: true }), company("Farm or business name", { required: true })] },
       {
         title: "What you sell",
         fields: [
@@ -806,6 +805,7 @@ export const WAVE1_APPLY = [
           { kind: "calc", label: "Season fee", key: "fee", formula: "(ifempty({stall}, 0) + ifempty({power}, 0)) * ifempty({days}, 0)", format: "money", currency: "USD" },
         ],
       },
+      { title: "Your business", fields: [fullName("Contact name"), email("Email"), phone("Phone", { required: true }), company("Farm or business name", { required: true })] },
     ],
     end: ["Application received", "The market committee reviews vendors each month. We'll email you the decision."],
   }),
@@ -854,15 +854,6 @@ export const WAVE1_APPLY = [
     added: ADDED,
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-          company(),
-        ],
-      },
-      {
         title: "Your plan",
         fields: [
           one("Plan", ["10 day passes ($99 per member)", "Hot desk ($249 per member)", "Dedicated desk ($399 per member)", "Private office ($650 per seat)"], { required: true, key: "plan", points: [99, 249, 399, 650], save: "plan" }),
@@ -871,6 +862,15 @@ export const WAVE1_APPLY = [
           { kind: "calc", label: "Monthly price", key: "monthly", formula: "ifempty({plan}, 0) * ifempty({people}, 1) + ifempty({addons}, 0)", format: "money", currency: "USD" },
           date("Start date", { required: true }),
           agree("I agree to the membership terms and house rules."),
+        ],
+      },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(),
+          company(),
         ],
       },
     ],
@@ -908,15 +908,15 @@ export const WAVE1_APPLY = [
     teams: "volunteers operations",
     added: ADDED,
     fields: [
-      fullName(),
-      email("Email"),
-      phone(),
       one("Membership type", ["Individual", "Household", "Business", "Student or senior"], { required: true, save: "member_type" }),
       text("Others in your household", { show: when("Membership type", "is", "Household") }),
       many("Committees you'd like to join", ["Events", "Fundraising", "Membership", "Communications", "Advocacy", "Welcome team"], { save: "committees" }),
       one("How much time could you give?", ["An hour or two a month", "A few hours a month", "Weekly", "Not right now"]),
       many("Skills you could share", ["Writing", "Design", "Finance", "Legal", "Tech", "Event planning", "Teaching"]),
       one("How did you hear about us?", HEARD, { save: "heard_from" }),
+      fullName(),
+      email("Email"),
+      phone(),
     ],
     submit: "Join",
     end: ["Welcome aboard", "Your member welcome pack is on its way by email."],

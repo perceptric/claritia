@@ -59,7 +59,7 @@ export const CONSTRUCTION = [
     end: ["Saved", "Safety check recorded."],
   }),
   tpl("construction.warranty-claim", "construction", "Warranty claim", ["request"], "Take warranty claims with job details.", {
-    fields: [fullName(), email("Email"), phone(), text("Job or invoice number", { required: true }), date("Install date"), long("What's wrong?", { required: true }), files("Photos")],
+    fields: [text("Job or invoice number", { required: true }), date("Install date"), long("What's wrong?", { required: true }), files("Photos"), fullName(), email("Email"), phone()],
     end: ["Claim received", "We'll schedule an inspection."],
   }),
   tpl("construction.satisfaction", "construction", "Customer satisfaction", ["feedback", "survey"], "Ask for a rating after each job.", {

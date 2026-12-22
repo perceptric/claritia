@@ -13,7 +13,7 @@ export const WAVE1_LEGAL = [
     fields: [
     terms("Session rules", ["Sessions last 60 minutes.", "Cancel at least 24 hours ahead, or the session counts as used.", "Packages expire 6 months after purchase and can't be refunded once started.", "Exercise carries a risk of injury. You take part by choice and release the trainer and gym from claims for injuries they didn't cause through their own carelessness."]),
     one("Package", ["Single session", "5 sessions", "10 sessions", "20 sessions"], { required: true }),
-    date("First session"), fullName(), email("Email"), text("Emergency contact name and phone", { required: true, key: "emergency" }),
+    date("First session"), fullName(), email("Email"), text("Someone to call in an emergency", { required: true, key: "emergency" }),
     agree("I agree to the session rules above."), sign("Signature"),
   ],
     submit: "Sign and start",
@@ -243,13 +243,6 @@ export const WAVE1_LEGAL = [
     intro: "Tell us who you are and what you'd like. We reply within one month.",
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email("Email you use with us"),
-        ],
-      },
-      {
         title: "Your request",
         fields: [
           country("Country", { required: true }),
@@ -257,6 +250,13 @@ export const WAVE1_LEGAL = [
           many("What would you like?", ["A copy of my personal data", "What data you hold and why", "Who you share it with", "How long you keep it"], { required: true, save: "data_request" }),
           one("How should we send it?", ["Email", "Secure download link", "Mail"], { required: true }),
           address("Mailing address", { required: true, show: when("How should we send it?", "is", "Mail") }),
+        ],
+      },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email("Email you use with us"),
         ],
       },
       {
@@ -277,12 +277,12 @@ export const WAVE1_LEGAL = [
     added: "2026-11-03",
     intro: "Ask us to delete your personal data. If the law makes us keep a record, we'll tell you which one and why.",
     fields: [
-      fullName(),
-      email("Email you use with us"),
-      phone("Phone you use with us"),
       many("What should we delete?", ["All my personal data", "My account and profile", "Marketing contact details", "Messages and recordings", "Something else"], { required: true }),
       long("What else should we delete?", { show: when("What should we delete?", "any", ["Something else"]) }),
       yesno("Keep your email on a do-not-contact list so we never send you marketing again?", { required: true }),
+      fullName(),
+      email("Email you use with us"),
+      phone("Phone you use with us"),
       agree("I understand deleting data can't be undone and may close my account."),
       agree("I am the person named above, or I'm allowed to act for them."),
     ],
@@ -343,14 +343,6 @@ export const WAVE1_LEGAL = [
     intro: "Only an account owner can close an account. We'll confirm by email before anything is deleted.",
     pages: [
       {
-        title: "Your account",
-        fields: [
-          fullName(),
-          email("Account owner email"),
-          company("Company or workspace name", { required: true }),
-        ],
-      },
-      {
         title: "Closing",
         fields: [
           one("Main reason for closing", ["Too expensive", "Missing features", "Switching to another tool", "Project ended", "Hard to use", "Other"], { required: true, save: "closure_reason" }),
@@ -360,6 +352,14 @@ export const WAVE1_LEGAL = [
           long("What could we have done better?"),
           agree("I understand closing the account removes access for every user in it."),
           agree("I am an owner of this account."),
+        ],
+      },
+      {
+        title: "Your account",
+        fields: [
+          fullName(),
+          email("Account owner email"),
+          company("Company or workspace name", { required: true }),
         ],
       },
     ],

@@ -36,14 +36,14 @@ export const SAAS = [
   tpl("saas.contact-sales", "saas", "Contact sales", ["lead", "booking"], "For buyers ready to talk pricing and seats.", {
     featured: true,
     fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      phone(undefined, { half: true }),
       num("How many seats?", { min: 1, save: "seats" }),
       one("Timeline", TIMELINE, { save: "timeline" }),
       one("Budget per year", BUDGET, { save: "budget" }),
       long("Anything else?"),
+      fullName(),
+      email(),
+      company(undefined, { required: true, half: true }),
+      phone(undefined, { half: true }),
     ],
     end: { title: "Thanks, a specialist will reach out", text: "We'll reach out soon to talk." },
   }),

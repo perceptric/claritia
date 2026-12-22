@@ -14,11 +14,11 @@ export const WAVE1_LEADS = [
     mode: "screens",
     intro: "Short, useful reading for your week.",
     fields: [
-      fullName(),
-      email("Email"),
       one("What best describes your role?", ["Owner or founder", "Manager", "Team member", "Student", "Other"], { save: "persona" }),
       many("What should we write about?", ["Industry news", "How-to guides", "Tools and templates", "Customer stories", "Events"], { required: true, save: "interests" }),
       one("How often would you like to hear from us?", ["Every week", "Every two weeks", "Once a month"], { required: true, save: "email_frequency" }),
+      fullName(),
+      email("Email"),
     ],
     submit: "Subscribe",
     end: ["You're subscribed", "Your first issue arrives soon."],
@@ -141,15 +141,15 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     intro: "A free 30-minute call to look at what's working and what to try next.",
     fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      website(undefined, { half: true }),
       one("Main goal", ["More leads", "More online sales", "Lower cost per lead", "Enter a new market", "Launch a product"], { required: true, save: "goal" }),
       one("Monthly marketing budget", ["Under $2,000", "$2,000–$5,000", "$5,000–$15,000", "$15,000–$50,000", "Over $50,000"], { required: true, save: "budget" }),
       many("Channels you use now", ["Search ads", "Social ads", "SEO", "Email", "Events", "None yet"]),
       one("Who handles marketing today?", ["The owner", "An in-house team", "Another agency", "Freelancers", "Not set up yet"], { save: "marketing_owner" }),
       one("When do you want to start?", TIMELINE, { save: "timeline" }),
+      fullName(),
+      email(),
+      company(undefined, { required: true, half: true }),
+      website(undefined, { half: true }),
     ],
     submit: "Continue",
     end: { title: "Thanks, we got it", text: "We'll reach out to set up your strategy call." },
@@ -159,14 +159,14 @@ export const WAVE1_LEADS = [
     teams: "sales marketing",
     added: "2026-11-03",
     fields: [
-      fullName(),
-      email(),
       company("Business name", { half: true }),
       website(undefined, { half: true }),
       one("What do you do?", ["Web developer", "Designer", "Consultant", "Accountant or advisor", "Another agency", "Other"], { required: true, save: "partner_type" }),
       one("How often do you meet businesses that need marketing help?", ["Every week", "Every month", "A few times a year"], { save: "referral_volume" }),
       one("How would you like to be thanked?", ["Referral fee", "Credit on our services", "Referrals back to you", "No reward needed"], { save: "referral_reward" }),
       long("Tell us about the clients you work with"),
+      fullName(),
+      email(),
     ],
     submit: "Sign up",
     end: ["Thanks for signing up", "We'll email your referral link and partner terms within two business days."],
@@ -178,7 +178,6 @@ export const WAVE1_LEADS = [
     teams: "sales founders",
     added: "2026-11-03",
     pages: [
-      { title: "About you", fields: [fullName("Your name"), email("Your email"), company("Your company")] },
       {
         title: "Who are you introducing?",
         fields: [
@@ -190,6 +189,7 @@ export const WAVE1_LEADS = [
           long("Anything we should know first?"),
         ],
       },
+      { title: "About you", fields: [fullName("Your name"), email("Your email"), company("Your company")] },
     ],
     submit: "Send the introduction",
     end: ["Thank you for the introduction", "We'll reach out within two business days and let you know how it goes."],
@@ -234,14 +234,14 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     intro: "A free 30-minute call to see if we're a good fit.",
     fields: [
-      fullName(),
-      email("Email"),
-      phone(),
       one("What kind of coaching are you looking for?", ["Career", "Leadership", "Business", "Life and wellbeing", "Not sure yet"], { required: true, save: "coaching_type" }),
       long("What would you like to be different six months from now?", { required: true }),
       yesno("Have you worked with a coach before?"),
       one("Monthly budget for coaching", ["Under $300", "$300–$600", "$600–$1,200", "Over $1,200"], { save: "budget" }),
       one("When would you like to start?", TIMELINE, { save: "timeline" }),
+      fullName(),
+      email("Email"),
+      phone(),
     ],
     submit: "Continue",
     end: { title: "Thanks, we got it", text: "We'll reach out to set up your discovery call." },
@@ -266,14 +266,6 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     pages: [
       {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-        ],
-      },
-      {
         title: "Your shoot",
         fields: [
           one("Type of shoot", ["Wedding", "Engagement", "Family or portraits", "Headshots", "Event", "Product or brand", "Other"], { required: true, save: "service_type" }),
@@ -283,6 +275,14 @@ export const WAVE1_LEADS = [
           one("Budget", ["Under $500", "$500–$1,500", "$1,500–$3,000", "$3,000–$6,000", "Over $6,000"], { save: "budget" }),
           long("Tell us about your plans"),
           one("How did you find us?", HEARD, { save: "heard_from" }),
+        ],
+      },
+      {
+        title: "Your details",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(),
         ],
       },
     ],
@@ -350,12 +350,12 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     intro: "Our guide to planning a new home or renovation, from first sketch to move-in.",
     fields: [
-      fullName(),
-      email("Email"),
       one("What are you planning?", ["A new home", "An addition", "A renovation", "Just collecting ideas"], { required: true, save: "project_type" }),
       one("When do you hope to start?", ["This year", "Next year", "In 2 or more years", "Not sure"], { save: "timeline" }),
       yesno("Do you already own the land or home?"),
       text("City or town"),
+      fullName(),
+      email("Email"),
     ],
     submit: "Send me the guide",
     end: ["The guide is on its way", "Check your inbox in the next few minutes."],
@@ -367,14 +367,6 @@ export const WAVE1_LEADS = [
     teams: "sales",
     added: "2026-11-03",
     pages: [
-      {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-        ],
-      },
       {
         title: "What you need",
         fields: [
@@ -393,6 +385,14 @@ export const WAVE1_LEADS = [
           one("When do you need it installed?", TIMELINE, { save: "timeline" }),
         ],
       },
+      {
+        title: "Your details",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(),
+        ],
+      },
     ],
     submit: "Get my quote",
     end: THANKS("with a quote within one business day"),
@@ -402,7 +402,6 @@ export const WAVE1_LEADS = [
     teams: "sales operations",
     added: "2026-11-03",
     pages: [
-      { title: "About you", fields: [fullName(), email(), company(undefined, { required: true, half: true }), phone(undefined, { required: true, half: true })] },
       {
         title: "Coverage",
         fields: [
@@ -415,6 +414,7 @@ export const WAVE1_LEADS = [
           long("Anything else we should know?"),
         ],
       },
+      { title: "About you", fields: [fullName(), email(), company(undefined, { required: true, half: true }), phone(undefined, { required: true, half: true })] },
     ],
     submit: "Send inquiry",
     end: { title: "Thanks, we'll be in touch", text: "We'll reach out to set up a site walk with our account manager." },
@@ -424,15 +424,15 @@ export const WAVE1_LEADS = [
     teams: "sales",
     added: "2026-11-03",
     fields: [
-      fullName(),
-      email(),
-      company(undefined, { half: true }),
-      phone(undefined, { half: true }),
       one("Type of site", ["Office", "Retail store", "Warehouse", "School", "Apartment building", "Other"], { required: true, save: "site_type" }),
       num("About how many cameras do you think you need?", { min: 1, save: "camera_count" }),
       many("What matters most?", ["Clear night video", "Phone alerts", "License plate capture", "Long video storage", "Works with door access"]),
       one("Where should we show it?", ["At my site", "Online", "At your showroom"], { required: true }),
       address("Site address", { show: when("Where should we show it?", "is", "At my site") }),
+      fullName(),
+      email(),
+      company(undefined, { half: true }),
+      phone(undefined, { half: true }),
     ],
     submit: "Continue",
     end: { title: "Thanks, we got it", text: "We'll reach out to set up your demo." },
@@ -445,15 +445,6 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(undefined, { required: true }),
-          company("Farm or business name"),
-        ],
-      },
-      {
         title: "Your demo",
         fields: [
           one("What would you like to see?", ["Tractor", "Combine", "Sprayer", "Planter", "Hay and forage", "Guidance and GPS", "Utility vehicle"], { required: true, save: "equipment_type" }),
@@ -463,6 +454,15 @@ export const WAVE1_LEADS = [
           yesno("Do you have equipment to trade in?"),
           text("Trade-in make, model and year", { show: when("Do you have equipment to trade in?", "is", true) }),
           one("When are you looking to buy?", ["Before this season", "Within a year", "Just comparing"], { save: "timeline" }),
+        ],
+      },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(undefined, { required: true }),
+          company("Farm or business name"),
         ],
       },
     ],
@@ -475,12 +475,12 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     mode: "screens",
     fields: [
-      fullName(),
-      email("Email"),
       one("Your operation", ["Grain", "Livestock", "Mixed", "Agribusiness", "Other"], { save: "operation_type" }),
       many("Which markets should we cover?", ["Corn", "Soybeans", "Wheat", "Cattle", "Hogs", "Dairy", "Fertilizer and inputs"], { required: true, save: "interests" }),
       one("How would you like it?", ["Daily email", "Weekly email", "Weekly email and text alerts"], { required: true, save: "email_frequency" }),
       phone("Mobile for text alerts", { required: true, show: when("How would you like it?", "is", "Weekly email and text alerts") }),
+      fullName(),
+      email("Email"),
     ],
     submit: "Subscribe",
     end: ["You're subscribed", "Your first market report arrives with the next issue."],
@@ -493,15 +493,15 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     intro: "Tell us about your campaign and we'll send our media kit with current rates.",
     fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      jobTitle(undefined, { half: true }),
       one("You are", ["A brand", "An agency", "A local business", "A nonprofit"], { save: "advertiser_type" }),
       many("Where would you like to appear?", ["Website", "Newsletter", "Podcast", "Print", "Events", "Sponsored articles"], { required: true, save: "ad_channels" }),
       one("Campaign budget", ["Under $2,500", "$2,500–$10,000", "$10,000–$50,000", "Over $50,000"], { save: "budget" }),
       range("Campaign dates"),
       long("What are the campaign's goals?"),
+      fullName(),
+      email(),
+      company(undefined, { required: true, half: true }),
+      jobTitle(undefined, { half: true }),
     ],
     submit: "Get the media kit",
     end: ["The media kit is on its way", "An ad sales manager will follow up with open dates within one business day."],
@@ -514,14 +514,14 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     intro: "Our business team helps with opening, growing or moving a business here.",
     fields: [
-      fullName(),
-      email("Email"),
-      phone(),
       company("Business name", { required: true }),
       one("Your business is", ["Planning to open", "Already open here", "Thinking of moving here"], { required: true, save: "business_stage" }),
       drop("What can we help with?", ["Permits and licenses", "Zoning", "Finding a location", "Grants and incentives", "Hiring and training", "Selling to the city", "Something else"], { required: true, save: "topic" }),
       long("Your question", { required: true }),
       one("Best way to reach you", CONTACT_PREF, { save: "contact_pref" }),
+      fullName(),
+      email("Email"),
+      phone(),
     ],
     end: ["Thanks, we got your message", "A business liaison will reply within two business days."],
   }),
@@ -534,13 +534,13 @@ export const WAVE1_LEADS = [
     mode: "screens",
     intro: "Hear first about new arrivals, sales and in-store events.",
     fields: [
-      fullName(),
-      email("Email"),
       drop("Birthday month", MONTHS, { save: "birthday_month" }),
       many("What do you shop for?", ["Women's", "Men's", "Kids", "Home", "Gifts", "Accessories"], { save: "interests" }),
       text("Which store do you visit most?"),
       yesno("Would you like texts about sales and events?"),
       phone("Mobile number", { show: when("Would you like texts about sales and events?", "is", true) }),
+      fullName(),
+      email("Email"),
     ],
     submit: "Join",
     end: ["Welcome to the list", "Look out for our next email with what's new in store."],
@@ -553,14 +553,6 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     pages: [
       {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-        ],
-      },
-      {
         title: "Your home",
         fields: [
           one("Do you prefer a male or female puppy?", ["Male", "Female", "No preference"]),
@@ -570,6 +562,14 @@ export const WAVE1_LEADS = [
           yesno("Are there children at home?"),
           one("When would you like to bring a puppy home?", ["The next litter", "Within 6 months", "Within a year", "Flexible"], { save: "timeline" }),
           long("Tell us about your experience with dogs"),
+        ],
+      },
+      {
+        title: "Your details",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(),
         ],
       },
     ],
@@ -583,8 +583,6 @@ export const WAVE1_LEADS = [
     teams: "founders marketing",
     added: "2026-11-03",
     fields: [
-      fullName(),
-      email(),
       company("Business name", { required: true, half: true }),
       website(undefined, { half: true }),
       phone(),
@@ -592,6 +590,8 @@ export const WAVE1_LEADS = [
       one("Budget for the season", ["Under $500", "$500–$2,000", "$2,000–$5,000", "Over $5,000"], { save: "budget" }),
       many("What would you like in return?", ["Logo on jerseys", "Signs at games", "Social media posts", "A table at events", "Tickets or passes"]),
       long("Anything else?"),
+      fullName(),
+      email(),
     ],
     submit: "Send inquiry",
     end: ["Thanks for supporting the club", "Our sponsorship lead will send the sponsor pack and next steps within a week."],
@@ -617,15 +617,6 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email(),
-          company("Business name", { required: true, half: true }),
-          phone(undefined, { half: true }),
-        ],
-      },
-      {
         title: "Your order",
         fields: [
           one("Type of business", ["Cafe", "Restaurant", "Grocery or market", "Hotel", "Office", "Distributor", "Other"], { required: true, save: "business_type" }),
@@ -635,6 +626,15 @@ export const WAVE1_LEADS = [
           yesno("Do you need delivery?"),
           address("Delivery address", { show: when("Do you need delivery?", "is", true) }),
           long("Anything else?"),
+        ],
+      },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email(),
+          company("Business name", { required: true, half: true }),
+          phone(undefined, { half: true }),
         ],
       },
     ],

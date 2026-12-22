@@ -8,12 +8,12 @@ export const FINANCE = [
   tpl("finance.review-request", "finance", "Financial review request", ["lead", "booking"], "Book a first review with a qualified prospect.", {
     featured: true,
     fields: [
-      fullName(),
-      email("Email"),
-      phone(),
       many("What are you planning for?", ["Retirement", "Buying a home", "Kids' education", "Growing wealth", "Selling a business", "Taxes"], { required: true, save: "goals" }),
       one("Investable assets", ASSETS, { save: "assets_range" }),
       one("When would you like to start?", TIMELINE, { save: "timeline" }),
+      fullName(),
+      email("Email"),
+      phone(),
     ],
     end: { title: "Thanks, let's meet", text: "We'll reach out to set up your free review." },
   }),
@@ -153,7 +153,7 @@ export const INSURANCE = [
     end: { title: "Thanks", text: "We'll reach out to set up a call to go over coverage." },
   }),
   tpl("insurance.policy-review", "insurance", "Policy review", ["request", "lead"], "Offer a free review of existing policies.", {
-    fields: [fullName(), email("Email"), phone(), files("Current policies"), long("Any concerns?"), one("Best time to talk", DAYPART)],
+    fields: [files("Current policies"), long("Any concerns?"), one("Best time to talk", DAYPART), fullName(), email("Email"), phone()],
     end: { title: "Thanks", text: "We'll reach out to set up your review." },
   }),
 ];
@@ -270,7 +270,7 @@ export const REAL_ESTATE = [
     end: ["Request received", "We'll schedule a visit and let you know."],
   }),
   tpl("real_estate.commercial-space", "real_estate", "Commercial space inquiry", ["lead"], "Qualify tenants for office, retail and industrial space.", {
-    fields: [fullName(), email(), company(), one("Space type", ["Office", "Retail", "Industrial", "Flex", "Restaurant"], { required: true }), num("Square feet needed", { min: 100 }), text("Preferred location"), money("Monthly budget"), date("Move-in date")],
+    fields: [one("Space type", ["Office", "Retail", "Industrial", "Flex", "Restaurant"], { required: true }), num("Square feet needed", { min: 100 }), text("Preferred location"), money("Monthly budget"), date("Move-in date"), fullName(), email(), company()],
     end: { title: "Thanks", text: "We'll reach out to set up a time to talk through options." },
   }),
   tpl("real_estate.seller-intake", "real_estate", "Seller listing intake", ["intake"], "Your upgrades in a table, photos and a price.", {

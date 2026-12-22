@@ -222,7 +222,7 @@ export const NONPROFIT = [
     end: ["Application received", "We'll announce decisions by email."],
   }),
   tpl("nonprofit.program-intake", "nonprofit", "Program intake", ["intake"], "Enroll people in services.", {
-    fields: [fullName(), email("Email", { required: false }), phone("Phone", { required: true }), long("What kind of help do you need?", { required: true }), num("People in household", { min: 1 }), files("Documents")],
+    fields: [long("What kind of help do you need?", { required: true }), num("People in household", { min: 1 }), files("Documents"), fullName(), email("Email", { required: false }), phone("Phone", { required: true })],
     end: ["Received", "A caseworker will contact you."],
   }),
   tpl("nonprofit.event-rsvp", "nonprofit", "Event RSVP", ["registration"], "RSVP for the whole group, with a line for each guest.", {
@@ -435,7 +435,7 @@ export const HR = [
   }),
   tpl("hr.referral", "hr", "Employee referral", ["application"], "Let your team refer candidates.", {
     internal: true,
-    fields: [fullName("Your name"), email("Your email"), text("Candidate name", { required: true }), text("Role", { required: true }), long("How do you know them?"), file("Resume")],
+    fields: [text("Candidate name", { required: true }), text("Role", { required: true }), long("How do you know them?"), file("Resume"), fullName("Your name"), email("Your email")],
     end: ["Thanks for the referral", "Recruiting will reach out to the candidate."],
   }),
 ];
@@ -443,11 +443,11 @@ export const HR = [
 export const IT = [
   tpl("it.assessment", "it", "IT assessment request", ["lead", "request"], "Qualify businesses for managed IT.", {
     featured: true,
-    fields: [fullName(), email(), company(undefined, { required: true }), phone(), num("Users", { required: true, min: 1, save: "users" }), num("Locations", { min: 1 }), text("Current IT provider"), many("Biggest issues", ["Slow computers", "Security worries", "Downtime", "Backups", "Email problems", "Cost"])],
+    fields: [num("Users", { required: true, min: 1, save: "users" }), num("Locations", { min: 1 }), text("Current IT provider"), many("Biggest issues", ["Slow computers", "Security worries", "Downtime", "Backups", "Email problems", "Cost"]), fullName(), email(), company(undefined, { required: true }), phone()],
     end: { title: "Thanks", text: "We'll reach out to set up your free assessment." },
   }),
   tpl("it.support-ticket", "it", "Support ticket", ["request"], "Clear tickets with device and urgency.", {
-    fields: [fullName(), email("Email"), company(), drop("Device", ["Windows PC", "Mac", "Phone", "Printer", "Network", "Other"], { required: true }), long("Issue", { required: true }), one("Urgency", ["Low", "Normal", "High", "Everything is down"], { required: true }), file("Screenshot")],
+    fields: [drop("Device", ["Windows PC", "Mac", "Phone", "Printer", "Network", "Other"], { required: true }), long("Issue", { required: true }), one("Urgency", ["Low", "Normal", "High", "Everything is down"], { required: true }), file("Screenshot"), fullName(), email("Email"), company()],
     end: ["Ticket created", "A technician will respond shortly."],
   }),
   tpl("it.security-quiz", "it", "Security readiness quiz", ["quiz", "lead"], "A scored quiz that opens security conversations.", {
@@ -472,7 +472,7 @@ export const IT = [
     },
   }),
   tpl("it.cloud-migration", "it", "Cloud migration intake", ["intake", "lead"], "Scope a move to the cloud.", {
-    fields: [fullName(), email(), company(undefined, { required: true }), long("Current setup", { required: true }), text("Main apps"), one("Data size", ["Under 1 TB", "1–10 TB", "10–100 TB", "Over 100 TB"]), date("Deadline")],
+    fields: [long("Current setup", { required: true }), text("Main apps"), one("Data size", ["Under 1 TB", "1–10 TB", "10–100 TB", "Over 100 TB"]), date("Deadline"), fullName(), email(), company(undefined, { required: true })],
     end: { title: "Thanks", text: "We'll reach out to set up a planning call." },
   }),
 ];

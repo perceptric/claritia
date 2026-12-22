@@ -27,7 +27,7 @@ export const WAVE3_APPLY = [
     ],
     submit: "Send", end: ["Thanks for your interest", "We'll email you the full application."],
   }),
-  quick("creative.residency-interest", "creative", "Residency interest", ["application"], "Artists ask about a residency spot.", "application", "operations", [fullName(), email("Email"), url("Portfolio link", { required: true }), one("Medium", ["Painting", "Photography", "Writing", "Music", "Other"])], "Send", ["Thanks for your interest", "We'll email when applications open."]),
+  quick("creative.residency-interest", "creative", "Residency interest", ["application"], "Artists ask about a residency spot.", "application", "operations", [url("Portfolio link", { required: true }), one("Medium", ["Painting", "Photography", "Writing", "Music", "Other"]), fullName(), email("Email")], "Send", ["Thanks for your interest", "We'll email when applications open."]),
   tpl("finance.account-interest", "finance", "Account interest", ["application", "lead"], "Slide in how you'd use it, and we'll suggest an account.", {
     cats: "application", teams: "sales", added: "2026-11-08",
     parts: [
@@ -84,7 +84,7 @@ export const WAVE3_APPLY = [
     ],
     submit: "Send", end: ["Thanks for your interest", "We'll email you the details."],
   }),
-  quick("fitness.gym-join-request", "fitness", "Gym join request", ["application"], "Pick a plan and a start date.", "membership", "sales operations", [fullName(), email("Email"), one("Plan", ["Monthly", "Yearly", "Class pack"], { required: true }), date("Start date")], "Join", ["Thanks, we got it", "We'll email you to finish signing up."]),
+  quick("fitness.gym-join-request", "fitness", "Gym join request", ["application"], "Pick a plan and a start date.", "membership", "sales operations", [one("Plan", ["Monthly", "Yearly", "Class pack"], { required: true }), date("Start date"), fullName(), email("Email")], "Join", ["Thanks, we got it", "We'll email you to finish signing up."]),
   tpl("real_estate.hoa-member-info", "real_estate", "HOA member info", ["application"], "People, cars and pets in one place.", {
     cats: "membership", teams: "operations", added: "2026-11-08",
     parts: [
@@ -198,9 +198,9 @@ export const WAVE3_APPLY = [
   ], "Send", ["Thank you", "The teacher will email you."]),
 
   // Grant and scholarship
-  quick("nonprofit.grant-interest", "nonprofit", "Grant interest", ["application"], "A short letter of interest before a full grant.", "grant", "finance founders", [fullName(), email(), text("Organization", { required: true, map: "company" }), money("Amount you'd ask for"), text("Project in one line", { required: true })], "Send", ["Thanks, we got it", "We'll email if you're invited to apply."]),
-  quick("education.scholarship-interest", "education", "Scholarship interest", ["application"], "Students ask to hear when scholarships open.", "grant", "teachers", [fullName(), email("Email"), text("School", { required: true }), one("Year", ["Freshman", "Sophomore", "Junior", "Senior"])], "Send", ["Thanks, we got it", "We'll email when applications open."]),
-  quick("creative.artist-grant-interest", "creative", "Artist grant interest", ["application"], "Artists sign up for grant news.", "grant", "operations", [fullName(), email("Email"), url("Website or portfolio"), one("Discipline", ["Visual", "Music", "Writing", "Film", "Dance"])], "Send", ["Thanks, we got it", "We'll email you when the next round opens."], { also: ["nonprofit"] }),
+  quick("nonprofit.grant-interest", "nonprofit", "Grant interest", ["application"], "A short letter of interest before a full grant.", "grant", "finance founders", [text("Organization", { required: true, map: "company" }), money("Amount you'd ask for"), text("Project in one line", { required: true }), fullName(), email()], "Send", ["Thanks, we got it", "We'll email if you're invited to apply."]),
+  quick("education.scholarship-interest", "education", "Scholarship interest", ["application"], "Students ask to hear when scholarships open.", "grant", "teachers", [text("School", { required: true }), one("Year", ["Freshman", "Sophomore", "Junior", "Senior"]), fullName(), email("Email")], "Send", ["Thanks, we got it", "We'll email when applications open."]),
+  quick("creative.artist-grant-interest", "creative", "Artist grant interest", ["application"], "Artists sign up for grant news.", "grant", "operations", [url("Website or portfolio"), one("Discipline", ["Visual", "Music", "Writing", "Film", "Dance"]), fullName(), email("Email")], "Send", ["Thanks, we got it", "We'll email you when the next round opens."], { also: ["nonprofit"] }),
 
   // Tenant
   quick("real_estate.viewing-request", "real_estate", "Viewing request for a rental", ["application", "booking"], "Ask to see a rental in a short note.", "tenant", "sales", [
@@ -234,8 +234,8 @@ export const WAVE3_APPLY = [
     ],
     submit: "Send", end: ["Thanks, we got it", "We'll be in touch if there's a need."],
   }),
-  quick("events.food-truck-interest", "events", "Food truck interest", ["application"], "Trucks ask to join an event.", "vendor", "events", [fullName(), email("Email"), text("Truck name", { required: true }), text("What do you serve?", { required: true })], "Send", ["Thanks, we got it", "We'll email if there's a spot."], { also: ["food"] }),
-  quick("agriculture.market-stall-interest", "agriculture", "Market stall interest", ["application"], "Growers ask for a farmers market stall.", "vendor", "operations", [fullName(), email("Email"), text("Farm name", { required: true }), many("What you sell", ["Produce", "Eggs", "Meat", "Flowers", "Baked goods"])], "Send", ["Thanks, we got it", "We'll email about open stalls."]),
+  quick("events.food-truck-interest", "events", "Food truck interest", ["application"], "Trucks ask to join an event.", "vendor", "events", [text("Truck name", { required: true }), text("What do you serve?", { required: true }), fullName(), email("Email")], "Send", ["Thanks, we got it", "We'll email if there's a spot."], { also: ["food"] }),
+  quick("agriculture.market-stall-interest", "agriculture", "Market stall interest", ["application"], "Growers ask for a farmers market stall.", "vendor", "operations", [text("Farm name", { required: true }), many("What you sell", ["Produce", "Eggs", "Meat", "Flowers", "Baked goods"]), fullName(), email("Email")], "Send", ["Thanks, we got it", "We'll email about open stalls."]),
 ];
 
 export const WAVE3_EVENTS = [
@@ -248,7 +248,7 @@ export const WAVE3_EVENTS = [
     ],
     submit: "Sign up", end: ["You're signed up", "We'll email your ticket."],
   }),
-  quick("education.open-house-signup", "education", "Open house sign-up", ["registration"], "Families sign up for an open house.", "event-registration", "teachers marketing", [fullName(), email("Email"), num("How many coming?"), one("Grade of interest", ["Pre-K", "Elementary", "Middle", "High"])], "Sign up", ["See you there", "We'll email a reminder."]),
+  quick("education.open-house-signup", "education", "Open house sign-up", ["registration"], "Families sign up for an open house.", "event-registration", "teachers marketing", [num("How many coming?"), one("Grade of interest", ["Pre-K", "Elementary", "Middle", "High"]), fullName(), email("Email")], "Sign up", ["See you there", "We'll email a reminder."]),
   tpl("saas.user-meetup-signup", "saas", "User meetup sign-up", ["registration"], "Rank the talks you'd like to hear.", {
     cats: "event-registration", teams: "success events", added: "2026-11-08",
     parts: [
@@ -277,7 +277,7 @@ export const WAVE3_EVENTS = [
     fullName(), drop("Coming?", ["will be there", "can't make it", "might make it"], { required: true, key: "coming", placeholder: "will I be there" }),
     num("Guests", { min: 0, max: 10, key: "guests", placeholder: "0" }), email("Email"), long("Dietary needs or a note"),
   ], "Send RSVP", ["Thanks for your RSVP", "We've saved your answer."], { say: ["It's {name}, and I {coming}.","Guests coming with me: {guests}.","Send the details to {email}."], also: ["personal"] }),
-  quick("general.team-lunch-rsvp", "general", "Team lunch RSVP", ["registration"], "Coming or not, and a lunch pick.", "rsvp", "operations hr", [fullName(), email(), one("Coming?", ["Yes", "No"], { required: true }), one("Lunch", ["Meat", "Vegetarian", "Vegan"])], "Send", ["Thanks", "See you at lunch."], { internal: true }),
+  quick("general.team-lunch-rsvp", "general", "Team lunch RSVP", ["registration"], "Coming or not, and a lunch pick.", "rsvp", "operations hr", [one("Coming?", ["Yes", "No"], { required: true }), one("Lunch", ["Meat", "Vegetarian", "Vegan"]), fullName(), email()], "Send", ["Thanks", "See you at lunch."], { internal: true }),
   tpl("nonprofit.gala-rsvp", "nonprofit", "Gala RSVP", ["registration"], "Tap yes, pick a meal and name your guest.", {
     cats: "rsvp", teams: "events", added: "2026-11-08", kind: "tap",
     parts: [
@@ -301,7 +301,7 @@ export const WAVE3_EVENTS = [
     drop("Kind of dish", ["main", "side", "salad", "dessert", "drink"], { required: true, key: "course", placeholder: "kind" }),
     many("It has", ["Nuts", "Dairy", "Gluten", "Meat", "None of these"]), fullName(), email("Email"),
   ], "Sign up", ["Thanks", "We've added your dish."], { say: ["I'm bringing {dish}. It's a {course} and serves {serves}.","I'm {name}, at {email}."] }),
-  quick("food.birthday-party-booking", "food", "Birthday party request", ["booking"], "Book a kids' party at a restaurant or play space.", "party", "sales operations", [fullName(), email("Email"), date("Party date", { required: true }), num("Number of kids", { required: true })], "Request", ["Thanks, we got it", "We'll email to confirm the party."], { also: ["events"] }),
+  quick("food.birthday-party-booking", "food", "Birthday party request", ["booking"], "Book a kids' party at a restaurant or play space.", "party", "sales operations", [date("Party date", { required: true }), num("Number of kids", { required: true }), fullName(), email("Email")], "Request", ["Thanks, we got it", "We'll email to confirm the party."], { also: ["events"] }),
 
   // Wedding
   tpl("events.wedding-song-request", "events", "Wedding song request", ["feedback"], "Songs that get you dancing, one per line.", {
@@ -356,7 +356,7 @@ export const WAVE3_EVENTS = [
   }),
 
   // Speaker and call for talks
-  quick("events.speaker-interest", "events", "Speaker interest", ["application"], "Name, email and a talk idea.", "speaker", "events", [fullName(), email("Email"), text("Talk idea", { required: true }), url("Link to a past talk")], "Send", ["Thanks, we got it", "We'll email when the call for talks opens."]),
+  quick("events.speaker-interest", "events", "Speaker interest", ["application"], "Name, email and a talk idea.", "speaker", "events", [text("Talk idea", { required: true }), url("Link to a past talk"), fullName(), email("Email")], "Send", ["Thanks, we got it", "We'll email when the call for talks opens."]),
   quick("media.podcast-pitch", "media", "Podcast pitch", ["application"], "Pitch an episode the way you'd say it.", "speaker", "marketing", [
     text("Topic", { required: true, key: "topic", placeholder: "your topic" }), text("Who it helps", { required: true, key: "listeners", placeholder: "which listeners" }),
     text("Why you", { required: true, key: "why_you", placeholder: "your experience" }), url("A talk or episode you've done", { key: "sample" }),

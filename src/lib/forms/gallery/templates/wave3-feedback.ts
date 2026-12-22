@@ -44,7 +44,7 @@ export const WAVE3_FEEDBACK = [
     submit: "Send", end: ["Thank you", "We got your answers."],
   }),
   quick("wellness.lifestyle-check", "wellness", "Lifestyle check", ["survey"], "Sleep, stress and activity at a glance.", "questionnaire", "care", [scale("How well do you sleep?", "Poorly", "Very well", { required: true }), scale("How stressed do you feel?", "Not at all", "Very", { required: true }), one("Days a week you exercise", ["0", "1 to 2", "3 to 4", "5 or more"]), email("Email")], "Send", ["Thank you", "We'll email you a few ideas."], { also: ["fitness"] }),
-  quick("creative.style-questionnaire", "creative", "Style questionnaire", ["survey"], "Three questions about the look a client wants.", "questionnaire", "sales", [fullName(), email("Email"), many("Words that fit your style", ["Clean", "Warm", "Bold", "Classic", "Playful"], { required: true }), url("A link you like")], "Send", ["Thank you", "We'll use this to plan your project."], { also: ["agency"] }),
+  quick("creative.style-questionnaire", "creative", "Style questionnaire", ["survey"], "Three questions about the look a client wants.", "questionnaire", "sales", [many("Words that fit your style", ["Clean", "Warm", "Bold", "Classic", "Playful"], { required: true }), url("A link you like"), fullName(), email("Email")], "Send", ["Thank you", "We'll use this to plan your project."], { also: ["agency"] }),
 
   // NPS
   quick("general.nps-with-one-reason", "general", "NPS with one reason", ["feedback"], "The 0 to 10 question and why.", "nps", "success", [nps("How likely are you to recommend us to a friend?", { required: true }), text("What's the main reason for your score?"), OPT_EMAIL()], "Send", ["Thank you", "We read every answer."], { also: ["saas", "retail"] }),
@@ -121,7 +121,7 @@ export const WAVE3_FEEDBACK = [
   // Testimonial and review
   quick("general.leave-a-short-review", "general", "Leave a short review", ["feedback"], "Stars, a few words and your name.", "testimonial", "marketing success", [stars("Rating", { required: true }), long("Your review", { required: true }), text("Name to show"), email("Email")], "Send review", ["Thank you", "We may share your review on our site."], { also: ["retail", "beauty"] }),
   quick("consulting.one-line-testimonial", "consulting", "One-line testimonial", ["feedback"], "One sentence a client is happy to share.", "testimonial", "marketing founders", [fullName(), email(), text("Company and title"), text("Your testimonial in one line", { required: true })], "Send", ["Thank you", "We'll check with you before we share it."], { also: ["agency", "coaching"] }),
-  quick("pets.happy-pet-story", "pets", "Happy pet story", ["feedback"], "Owners share a photo and a line.", "testimonial", "marketing", [fullName(), email("Email"), text("Pet's name"), file("Photo"), text("A line about your visit", { required: true })], "Send", ["Thank you", "Watch for your pet on our page."]),
+  quick("pets.happy-pet-story", "pets", "Happy pet story", ["feedback"], "Owners share a photo and a line.", "testimonial", "marketing", [text("Pet's name"), file("Photo"), text("A line about your visit", { required: true }), fullName(), email("Email")], "Send", ["Thank you", "Watch for your pet on our page."]),
 ];
 
 export const WAVE3_QUIZZES = [

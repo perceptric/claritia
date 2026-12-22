@@ -15,8 +15,6 @@ export const WAVE1_OPS = [
     teams: "hr",
     added: "2026-11-03",
     fields: [
-      fullName(),
-      email(),
       one("Type of leave", ["Medical", "Family care", "Parental", "Military", "Education", "Personal"], { required: true }),
       date("First day of leave", { required: true, half: true }),
       date("Expected return date", { required: true, half: true }),
@@ -24,6 +22,8 @@ export const WAVE1_OPS = [
       file("Doctor's note", { show: when("Type of leave", "is", "Medical") }),
       long("Who covers your work while you're away?"),
       text("Your manager", { required: true }),
+      fullName(),
+      email(),
     ],
     submit: "Send request",
     end: ["Request sent", "HR will review it and reply within two business days."],
@@ -98,13 +98,6 @@ export const WAVE1_OPS = [
     added: "2026-11-03",
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email(),
-        ],
-      },
-      {
         title: "What you need",
         fields: [
           one("What do you need?", ["Laptop", "Monitor", "Phone", "Headset", "Keyboard and mouse", "Docking station", "Other"], { required: true }),
@@ -122,6 +115,13 @@ export const WAVE1_OPS = [
           text("Approving manager", { required: true }),
         ],
       },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email(),
+        ],
+      },
     ],
     end: ["Request logged", "IT will confirm the order and the delivery date."],
   }),
@@ -131,13 +131,6 @@ export const WAVE1_OPS = [
     teams: "it finance",
     added: "2026-11-03",
     pages: [
-      {
-        title: "About you",
-        fields: [
-          fullName(),
-          email(),
-        ],
-      },
       {
         title: "The software",
         fields: [
@@ -156,6 +149,13 @@ export const WAVE1_OPS = [
           text("Which tool?", { show: when("Does it replace a tool we already have?", "is", "Yes") }),
         ],
       },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email(),
+        ],
+      },
     ],
     end: ["Request logged", "IT will review security and cost, then reply."],
   }),
@@ -167,14 +167,6 @@ export const WAVE1_OPS = [
     intro: "Report it now. The sooner we know, the sooner we can lock it.",
     pages: [
       {
-        title: "About you",
-        fields: [
-          fullName(),
-          email(),
-          phone("Phone we can reach you on", { required: true }),
-        ],
-      },
-      {
         title: "The device",
         fields: [
           one("Device", ["Laptop", "Phone", "Tablet", "Security key", "Other"], { required: true }),
@@ -184,6 +176,14 @@ export const WAVE1_OPS = [
           text("Where?", { half: true }),
           yesno("Was a police report filed?", { show: when("What happened?", "is", "Stolen") }),
           text("Police report number", { show: when("Was a police report filed?", "is", "Yes") }),
+        ],
+      },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email(),
+          phone("Phone we can reach you on", { required: true }),
         ],
       },
     ],
@@ -247,7 +247,6 @@ export const WAVE1_OPS = [
     teams: "support operations",
     added: "2026-11-03",
     pages: [
-      { title: "Your details", fields: [fullName(), email(), company(undefined, { required: true, half: true }), phone(undefined, { half: true })] },
       {
         title: "The return",
         fields: [
@@ -260,6 +259,7 @@ export const WAVE1_OPS = [
           one("What would you like?", ["Replacement", "Repair", "Credit"], { required: true }),
         ],
       },
+      { title: "Your details", fields: [fullName(), email(), company(undefined, { required: true, half: true }), phone(undefined, { half: true })] },
     ],
     submit: "Request return",
     end: ["Request received", "We'll email your return number and shipping steps within one business day."],
@@ -643,14 +643,14 @@ export const WAVE1_OPS = [
     teams: "operations",
     added: "2026-11-03",
     fields: [
-      fullName(),
-      email(),
       text("Building", { required: true, half: true }),
       text("Floor and room", { required: true, half: true }),
       one("Type of issue", ["Heating or cooling", "Lighting", "Plumbing", "Cleaning", "Furniture", "Doors and locks", "Other"], { required: true }),
       one("How urgent?", ["Safety risk now", "Today", "This week", "When convenient"], { required: true }),
       long("Describe it", { required: true }),
       file("Photo"),
+      fullName(),
+      email(),
     ],
     end: ["Request logged", "Facilities will schedule the work."],
   }),
@@ -659,14 +659,6 @@ export const WAVE1_OPS = [
     teams: "support",
     added: "2026-11-03",
     pages: [
-      {
-        title: "Your details",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-        ],
-      },
       {
         title: "Your product",
         fields: [
@@ -677,6 +669,14 @@ export const WAVE1_OPS = [
           file("Proof of purchase", { required: true }),
           long("What's wrong with it?", { required: true }),
           files("Photos or video"),
+        ],
+      },
+      {
+        title: "Your details",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(),
         ],
       },
     ],

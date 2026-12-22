@@ -8,15 +8,15 @@ export const AGENCY = [
   tpl("agency.project-inquiry", "agency", "Project inquiry", ["lead", "request"], "Qualify new projects before the first call.", {
     featured: true,
     fields: [
-      fullName(),
-      email(),
-      company(undefined, { required: true, half: true }),
-      website(undefined, { half: true }),
       many("What do you need help with?", SERVICES, { required: true, save: "services" }),
       one("Budget", BUDGET, { required: true, save: "budget" }),
       date("Ideal start date"),
       long("Goals for the project", { required: true }),
       one("How did you find us?", HEARD),
+      fullName(),
+      email(),
+      company(undefined, { required: true, half: true }),
+      website(undefined, { half: true }),
     ],
     end: { title: "Thanks, let's talk", text: "We'll reach out to set up a 20-minute intro call." },
   }),
@@ -108,8 +108,6 @@ export const AGENCY = [
   }),
   tpl("agency.website-brief", "agency", "Website project brief", ["intake", "request"], "Scope a new site or redesign.", {
     fields: [
-      fullName(),
-      email(),
       company(),
       website("Current website"),
       num("How many pages?", { min: 1 }),
@@ -117,6 +115,8 @@ export const AGENCY = [
       long("Sites you like, and why"),
       one("Budget", BUDGET, { save: "budget" }),
       date("Launch date"),
+      fullName(),
+      email(),
     ],
     end: { title: "Thanks for the brief", text: "We'll reach out to walk through it together." },
   }),
@@ -203,7 +203,7 @@ export const CONSULTING = [
     submit: "Register", end: ["You're registered", "We'll send the details a week before."],
   }),
   tpl("consulting.speaker-request", "consulting", "Speaker request", ["request"], "Take requests for talks and keynotes.", {
-    fields: [fullName(), email(), text("Event name", { required: true }), date("Event date", { required: true }), num("Audience size", { min: 1 }), text("Topic"), one("Format", ["Keynote", "Panel", "Workshop", "Podcast or interview"]), text("Budget")],
+    fields: [text("Event name", { required: true }), date("Event date", { required: true }), num("Audience size", { min: 1 }), text("Topic"), one("Format", ["Keynote", "Panel", "Workshop", "Podcast or interview"]), text("Budget"), fullName(), email()],
     end: THANKS("about availability within two business days"),
   }),
 ];
@@ -304,7 +304,7 @@ export const LEGAL = [
     submit: "Continue", end: { title: "Thanks, we got it", text: "We'll reach out to set up your consultation." },
   }),
   tpl("legal.document-request", "legal", "Document request", ["request"], "Ask clients for the files you need.", {
-    fields: [fullName(), email("Email"), text("Matter or case number", { required: true }), drop("Document type", ["ID", "Contract", "Financial records", "Correspondence", "Court papers", "Other"], { required: true }), files("Upload", { required: true }), long("Notes")],
+    fields: [text("Matter or case number", { required: true }), drop("Document type", ["ID", "Contract", "Financial records", "Correspondence", "Court papers", "Other"], { required: true }), files("Upload", { required: true }), long("Notes"), fullName(), email("Email")],
     submit: "Send documents",
     end: ["Documents received", "We'll confirm once we've reviewed them."],
   }),
@@ -392,18 +392,18 @@ export const ACCOUNTING = [
   }),
   tpl("accounting.bookkeeping-quote", "accounting", "Bookkeeping quote", ["request", "lead"], "Price monthly bookkeeping from a few answers.", {
     fields: [
-      fullName(),
-      email(),
       company("Business name", { required: true }),
       drop("Business type", ["Services", "Retail", "Ecommerce", "Restaurant", "Construction", "Nonprofit", "Other"], { required: true }),
       one("Transactions per month", ["Under 100", "100–300", "300–1,000", "Over 1,000"], { required: true }),
       num("Bank and card accounts", { min: 0 }),
       drop("Accounting software", ["QuickBooks", "Xero", "FreshBooks", "Spreadsheets", "None"]),
+      fullName(),
+      email(),
     ],
     end: { title: "Thanks, here's what's next", text: "We'll reach out for a 15-minute call and send your quote." },
   }),
   tpl("accounting.new-business", "accounting", "New business setup", ["intake", "lead"], "Help founders pick and form the right entity.", {
-    fields: [fullName(), email(), one("Entity type", ["LLC", "S corp", "C corp", "Sole proprietor", "Not sure"], { required: true }), text("State"), num("Number of owners", { min: 1 }), date("Planned start date")],
+    fields: [one("Entity type", ["LLC", "S corp", "C corp", "Sole proprietor", "Not sure"], { required: true }), text("State"), num("Number of owners", { min: 1 }), date("Planned start date"), fullName(), email()],
     end: { title: "Thanks", text: "We'll reach out to talk through the setup." },
   }),
   tpl("accounting.year-end", "accounting", "Year-end checklist", ["intake"], "Close the books with every document in hand.", {

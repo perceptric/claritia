@@ -24,10 +24,10 @@ export const WAVE3_INTAKE = [
     ],
     submit: "Send", end: ["Thanks", "We'll use this for your first session."],
   }),
-  quick("accounting.tax-intake-short", "accounting", "Short tax intake", ["intake"], "Filing status and what changed this year.", "intake", "finance", [fullName(), email("Email"), one("Filing status", ["Single", "Married filing jointly", "Married filing separately", "Head of household"], { required: true }), many("New this year", ["New job", "New home", "New baby", "Started a business", "None"])], "Send", ["Thanks, we got it", "We'll email a document list."]),
+  quick("accounting.tax-intake-short", "accounting", "Short tax intake", ["intake"], "Filing status and what changed this year.", "intake", "finance", [one("Filing status", ["Single", "Married filing jointly", "Married filing separately", "Head of household"], { required: true }), many("New this year", ["New job", "New home", "New baby", "Started a business", "None"]), fullName(), email("Email")], "Send", ["Thanks, we got it", "We'll email a document list."]),
 
   // Client onboarding
-  quick("agency.welcome-questions", "agency", "Welcome questions", ["intake"], "Main contact, goal and a link to start.", "client-onboarding", "success", [fullName("Main contact"), email(), url("Website"), text("Top goal for the first 90 days", { required: true })], "Send", ["Welcome aboard", "We'll use this for our kickoff."], { also: ["consulting", "saas"] }),
+  quick("agency.welcome-questions", "agency", "Welcome questions", ["intake"], "Main contact, goal and a link to start.", "client-onboarding", "success", [url("Website"), text("Top goal for the first 90 days", { required: true }), fullName("Main contact"), email()], "Send", ["Welcome aboard", "We'll use this for our kickoff."], { also: ["consulting", "saas"] }),
   tpl("saas.setup-call-prep", "saas", "Setup call prep", ["intake"], "A short list to tick off before the setup call.", {
     cats: "client-onboarding", teams: "success", added: "2026-11-08",
     parts: [
@@ -38,7 +38,7 @@ export const WAVE3_INTAKE = [
     ],
     submit: "Send", end: ["Thanks", "We'll come prepared."],
   }),
-  quick("finance.new-client-checklist", "finance", "New client checklist", ["intake"], "Accounts and a document upload to start.", "client-onboarding", "finance success", [fullName(), email("Email"), many("Accounts to move over", ["401(k)", "IRA", "Brokerage", "Bank"]), file("Latest statement")], "Send", ["Thanks, we got it", "We'll review and email next steps."], { also: ["accounting"] }),
+  quick("finance.new-client-checklist", "finance", "New client checklist", ["intake"], "Accounts and a document upload to start.", "client-onboarding", "finance success", [many("Accounts to move over", ["401(k)", "IRA", "Brokerage", "Bank"]), file("Latest statement"), fullName(), email("Email")], "Send", ["Thanks, we got it", "We'll review and email next steps."], { also: ["accounting"] }),
 
   // Employee onboarding
   quick("hr.first-day-details", "hr", "First-day details", ["intake"], "What's ready for day one, and what isn't.", "employee-onboarding", "hr", [
@@ -46,7 +46,7 @@ export const WAVE3_INTAKE = [
     matrix("Ready for day one", ["Laptop and logins", "Desk or home kit", "Badge and keys", "First-week calendar", "Lunch buddy"], ["Ready", "On its way", "Not needed"], { required: true, key: "ready" }),
     text("T-shirt size", { half: true }), text("Food allergies", { half: true }), text("Emergency contact name and phone", { required: true }),
   ], "Send", ["Thanks", "See you on your first day."], { kind: "checklist", internal: true, also: ["general"] }),
-  quick("it.laptop-preference", "it", "Laptop preference", ["intake"], "New hires pick a laptop and setup.", "employee-onboarding", "it hr", [fullName(), email(), one("Laptop", ["Mac", "Windows"], { required: true }), yesno("Need a second screen?")], "Send", ["Thanks", "Your laptop will be ready on day one."], { internal: true }),
+  quick("it.laptop-preference", "it", "Laptop preference", ["intake"], "New hires pick a laptop and setup.", "employee-onboarding", "it hr", [one("Laptop", ["Mac", "Windows"], { required: true }), yesno("Need a second screen?"), fullName(), email()], "Send", ["Thanks", "Your laptop will be ready on day one."], { internal: true }),
   tpl("food.new-staff-basics", "food", "New staff basics", ["intake"], "Papers, shirt size and an emergency contact.", {
     cats: "employee-onboarding", teams: "hr operations", also: ["hospitality"], added: "2026-11-08", internal: true,
     parts: [
@@ -58,8 +58,8 @@ export const WAVE3_INTAKE = [
 
   // Patient intake
   quick("healthcare.new-patient-basics", "healthcare", "New patient basics", ["intake"], "Name, birth date, insurance and reason.", "patient-intake", "care", [fullName(), email("Email"), date("Date of birth", { required: true }), text("Insurance"), text("Reason for your visit", { required: true })], "Send", ["Thanks, we got it", "We'll see you at your visit."], { phi: true }),
-  quick("wellness.massage-intake-short", "wellness", "Short massage intake", ["intake"], "Pressure, focus areas and health notes.", "patient-intake", "care", [fullName(), email("Email"), one("Pressure", ["Light", "Medium", "Firm"], { required: true }), text("Areas to focus on"), text("Injuries or health notes")], "Send", ["Thanks", "Your therapist will read this before your session."], { phi: true, also: ["beauty"] }),
-  quick("pets.new-pet-basics", "pets", "New pet basics", ["intake"], "Pet name, kind, age and owner email.", "patient-intake", "care", [fullName("Owner name"), email("Email"), text("Pet's name", { required: true }), one("Kind", ["Dog", "Cat", "Other"], { required: true }), num("Age in years")], "Send", ["Thanks", "We'll see you and your pet soon."]),
+  quick("wellness.massage-intake-short", "wellness", "Short massage intake", ["intake"], "Pressure, focus areas and health notes.", "patient-intake", "care", [one("Pressure", ["Light", "Medium", "Firm"], { required: true }), text("Areas to focus on"), text("Injuries or health notes"), fullName(), email("Email")], "Send", ["Thanks", "Your therapist will read this before your session."], { phi: true, also: ["beauty"] }),
+  quick("pets.new-pet-basics", "pets", "New pet basics", ["intake"], "Pet name, kind, age and owner email.", "patient-intake", "care", [text("Pet's name", { required: true }), one("Kind", ["Dog", "Cat", "Other"], { required: true }), num("Age in years"), fullName("Owner name"), email("Email")], "Send", ["Thanks", "We'll see you and your pet soon."]),
 
   // Project brief
   tpl("agency.one-page-brief", "agency", "One-page brief", ["intake", "request"], "A brief that reads like one paragraph.", {
@@ -86,11 +86,11 @@ export const WAVE3_INTAKE = [
     ],
     submit: "Send brief", end: ["Thanks, we got it", "We'll email a quote and timeline."],
   }),
-  quick("media.video-brief-short", "media", "Short video brief", ["intake", "request"], "Length, goal and due date for a video.", "brief", "marketing", [fullName(), email(), one("Length", ["Under 30 seconds", "1 minute", "2 to 5 minutes"], { required: true }), text("Goal of the video", { required: true }), date("Due date")], "Send brief", ["Thanks, we got it", "We'll email a plan and price."], { also: ["creative"] }),
+  quick("media.video-brief-short", "media", "Short video brief", ["intake", "request"], "Length, goal and due date for a video.", "brief", "marketing", [one("Length", ["Under 30 seconds", "1 minute", "2 to 5 minutes"], { required: true }), text("Goal of the video", { required: true }), date("Due date"), fullName(), email()], "Send brief", ["Thanks, we got it", "We'll email a plan and price."], { also: ["creative"] }),
 
   // Offboarding
-  quick("hr.exit-reason", "hr", "Exit reason", ["intake"], "Last day and why, for the file.", "offboarding", "hr", [fullName(), email(), date("Last day", { required: true }), one("Reason", ["New job", "Moving", "School", "Retiring", "Other"], { required: true })], "Send", ["Thanks", "HR will email your final steps."], { internal: true }),
-  quick("it.return-my-equipment", "it", "Return my equipment", ["intake"], "List what's going back and how.", "offboarding", "it", [fullName(), email(), many("Items", ["Laptop", "Phone", "Badge", "Monitor", "Keys"], { required: true }), one("How?", ["Drop off", "Ship it"], { required: true })], "Send", ["Thanks", "We'll email a label or drop-off time."], { internal: true }),
+  quick("hr.exit-reason", "hr", "Exit reason", ["intake"], "Last day and why, for the file.", "offboarding", "hr", [date("Last day", { required: true }), one("Reason", ["New job", "Moving", "School", "Retiring", "Other"], { required: true }), fullName(), email()], "Send", ["Thanks", "HR will email your final steps."], { internal: true }),
+  quick("it.return-my-equipment", "it", "Return my equipment", ["intake"], "List what's going back and how.", "offboarding", "it", [many("Items", ["Laptop", "Phone", "Badge", "Monitor", "Keys"], { required: true }), one("How?", ["Drop off", "Ship it"], { required: true }), fullName(), email()], "Send", ["Thanks", "We'll email a label or drop-off time."], { internal: true }),
   quick("saas.client-wrap-up", "saas", "Client wrap-up", ["intake"], "Close out an account with export and reason.", "offboarding", "success", [email(), yesno("Do you want an export of your data?", { required: true }), one("Main reason", ["Project done", "Budget", "Switching tools", "Other"])], "Send", ["Thanks", "We'll email your export and final invoice."], { also: ["agency"] }),
 ];
 
@@ -204,12 +204,12 @@ export const WAVE3_OPS = [
     times("Shifts I could take instead", WEEK, ["Open", "Mid", "Close"], { required: true, key: "could_take" }),
     fullName(), email("Email"),
   ], "Request", ["Request sent", "Your manager will confirm."], { internal: true, also: ["retail", "hospitality"] }),
-  quick("education.sub-request", "education", "Substitute request", ["request"], "Teachers ask for a sub.", "time-off", "teachers hr", [fullName(), email(), date("Date", { required: true }), text("Class and room", { required: true }), file("Lesson plan")], "Request", ["Request sent", "The office will confirm your sub."], { internal: true }),
+  quick("education.sub-request", "education", "Substitute request", ["request"], "Teachers ask for a sub.", "time-off", "teachers hr", [date("Date", { required: true }), text("Class and room", { required: true }), file("Lesson plan"), fullName(), email()], "Request", ["Request sent", "The office will confirm your sub."], { internal: true }),
 
   // IT request
   quick("it.password-reset", "it", "Password reset", ["request"], "Account and a way to reach you.", "it-request", "it", [fullName(), email(), one("Account", ["Email", "Laptop", "VPN", "Other app"], { required: true }), phone("Phone to reach you")], "Request", ["Request sent", "IT will reach you shortly."], { internal: true }),
-  quick("it.tool-access", "it", "Tool access request", ["request"], "Ask for access to a tool or folder.", "it-request", "it", [fullName(), email(), text("Tool or folder", { required: true }), text("Approving manager", { required: true })], "Request", ["Request sent", "We'll email when you have access."], { internal: true, also: ["general"] }),
-  quick("it.something-is-broken", "it", "Something is broken", ["request"], "What's broken and how bad.", "it-request", "it support", [fullName(), email(), text("What's broken?", { required: true }), one("How bad?", ["I can still work", "Slowing me down", "I can't work"], { required: true })], "Send", ["Ticket opened", "IT will be in touch."], { internal: true }),
+  quick("it.tool-access", "it", "Tool access request", ["request"], "Ask for access to a tool or folder.", "it-request", "it", [text("Tool or folder", { required: true }), text("Approving manager", { required: true }), fullName(), email()], "Request", ["Request sent", "We'll email when you have access."], { internal: true, also: ["general"] }),
+  quick("it.something-is-broken", "it", "Something is broken", ["request"], "What's broken and how bad.", "it-request", "it support", [text("What's broken?", { required: true }), one("How bad?", ["I can still work", "Slowing me down", "I can't work"], { required: true }), fullName(), email()], "Send", ["Ticket opened", "IT will be in touch."], { internal: true }),
 
   // Purchase request
   quick("general.buy-this", "general", "Buy this", ["request"], "A shopping list for work, one line an item.", "purchase-request", "operations finance", [
@@ -232,7 +232,7 @@ export const WAVE3_OPS = [
   quick("construction.material-order-request", "construction", "Material order request", ["request"], "Crew asks for materials on a job.", "purchase-request", "operations", [text("Your name", { required: true }), text("Job", { required: true }), text("Materials and amounts", { required: true }), date("Needed on site by")], "Request", ["Request sent", "The office will order it."], { internal: true }),
 
   // Expense claim
-  quick("general.receipt-upload", "general", "Receipt upload", ["request"], "Photo of a receipt and what it was for.", "expense", "finance", [fullName(), email(), file("Receipt", { required: true }), money("Amount", { required: true }), text("What was it for?", { required: true })], "Send", ["Receipt received", "Finance will add it to your next payout."], { internal: true }),
+  quick("general.receipt-upload", "general", "Receipt upload", ["request"], "Photo of a receipt and what it was for.", "expense", "finance", [file("Receipt", { required: true }), money("Amount", { required: true }), text("What was it for?", { required: true }), fullName(), email()], "Send", ["Receipt received", "Finance will add it to your next payout."], { internal: true }),
   quick("general.mileage-claim", "general", "Mileage claim", ["request"], "Miles for each reason, side by side.", "expense", "finance", [
     table("Miles this month", ["Client visits", "Site visits", "Training", "Errands for work"], ["Trips", "Miles"], { required: true }),
     one("Month", ["This month", "Last month"], { required: true }),
@@ -264,7 +264,7 @@ export const WAVE3_OPS = [
   // Return and warranty
   quick("ecommerce.quick-return", "ecommerce", "Quick return", ["request"], "Order number, item and reason.", "return", "support", [email("Email"), text("Order number", { required: true }), text("Item", { required: true }), one("Reason", ["Wrong size", "Damaged", "Not as shown", "Changed my mind"], { required: true })], "Request return", ["Request received", "We'll email a return label."], { also: ["retail"] }),
   quick("general.warranty-check", "general", "Warranty check", ["request"], "Is my product still covered?", "return", "support", [email("Email"), text("Product", { required: true }), text("Serial number"), date("Purchase date", { required: true })], "Check", ["Thanks, we got it", "We'll email whether it's covered."], { also: ["manufacturing", "automotive"] }),
-  quick("retail.exchange-request", "retail", "Exchange request", ["request"], "Swap an item for a different size or color.", "return", "support operations", [fullName(), email("Email"), text("Item", { required: true }), text("What would you like instead?", { required: true })], "Request", ["Request received", "We'll email when it's ready."], { also: ["ecommerce"] }),
+  quick("retail.exchange-request", "retail", "Exchange request", ["request"], "Swap an item for a different size or color.", "return", "support operations", [text("Item", { required: true }), text("What would you like instead?", { required: true }), fullName(), email("Email")], "Request", ["Request received", "We'll email when it's ready."], { also: ["ecommerce"] }),
 ];
 
 export const WAVE3_LEGAL = [
@@ -399,6 +399,6 @@ export const WAVE3_LEGAL = [
     ],
     submit: "Accept", end: ["Thank you", "Enjoy your stay."],
   }),
-  quick("agency.scope-sign-off", "agency", "Scope sign-off", ["intake"], "A client signs off on a project scope.", "terms", "success sales", [fullName(), email(), text("Project", { required: true }), agree("I approve the scope we discussed."), sign("Signature")], "Sign off", ["Thank you", "We'll get started."], { also: ["consulting", "creative"] }),
+  quick("agency.scope-sign-off", "agency", "Scope sign-off", ["intake"], "A client signs off on a project scope.", "terms", "success sales", [text("Project", { required: true }), fullName(), email(), agree("I approve the scope we discussed."), sign("Signature")], "Sign off", ["Thank you", "We'll get started."], { also: ["consulting", "creative"] }),
 ];
 

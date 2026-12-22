@@ -279,7 +279,7 @@ export const WAVE3_MONEY = [
     text("Stock number or car", { required: true, key: "car", placeholder: "the car or stock number" }), drop("Until", ["tonight", "tomorrow", "the weekend"], { required: true, key: "until", placeholder: "when" }),
     yesno("Trading one in?"), fullName(), phone("Phone", { required: true }), email("Email"),
   ], "Hold it", ["Thanks, we got it", "We'll call to take the deposit."], { say: ["Please hold {car} until {until}.","I'm {name}. Call {phone} or write to {email}."] }),
-  quick("pets.litter-deposit", "pets", "Litter deposit request", ["order"], "Reserve a puppy or kitten from a coming litter.", "deposit", "sales", [fullName(), email("Email"), one("Male or female?", ["Male", "Female", "Either"], { required: true }), text("Litter or parents")], "Reserve", ["Thanks, we got it", "We'll email how to send the deposit."]),
+  quick("pets.litter-deposit", "pets", "Litter deposit request", ["order"], "Reserve a puppy or kitten from a coming litter.", "deposit", "sales", [one("Male or female?", ["Male", "Female", "Either"], { required: true }), text("Litter or parents"), fullName(), email("Email")], "Reserve", ["Thanks, we got it", "We'll email how to send the deposit."]),
 
   // Subscription
   tpl("general.pause-my-subscription", "general", "Pause my subscription", ["request"], "Pause in three taps.", {
@@ -315,8 +315,8 @@ export const WAVE3_MONEY = [
     ],
     submit: "Send", end: ["Thanks for your interest", "We'll email the sponsor packet."],
   }),
-  quick("sports.team-sponsor-interest", "sports", "Team sponsor interest", ["lead"], "Local businesses ask about sponsoring a team.", "sponsorship", "volunteers", [fullName(), email(), text("Business name", { required: true }), one("Level", ["Jersey logo", "Banner", "Season sponsor"])], "Send", ["Thanks for your interest", "A coach or board member will follow up."], { also: ["education"] }),
-  quick("nonprofit.sponsor-a-table", "nonprofit", "Sponsor a table", ["lead"], "Sponsor a table at a gala or dinner.", "sponsorship", "events finance", [fullName(), email(), text("Name on the table", { required: true }), one("Table", ["Silver, 8 seats", "Gold, 10 seats"], { required: true })], "Sponsor", ["Thank you", "We'll email the invoice and details."]),
+  quick("sports.team-sponsor-interest", "sports", "Team sponsor interest", ["lead"], "Local businesses ask about sponsoring a team.", "sponsorship", "volunteers", [text("Business name", { required: true }), one("Level", ["Jersey logo", "Banner", "Season sponsor"]), fullName(), email()], "Send", ["Thanks for your interest", "A coach or board member will follow up."], { also: ["education"] }),
+  quick("nonprofit.sponsor-a-table", "nonprofit", "Sponsor a table", ["lead"], "Sponsor a table at a gala or dinner.", "sponsorship", "events finance", [text("Name on the table", { required: true }), one("Table", ["Silver, 8 seats", "Gold, 10 seats"], { required: true }), fullName(), email()], "Sponsor", ["Thank you", "We'll email the invoice and details."]),
 
   // Calculator
   quick("general.simple-price-check", "general", "Simple price check", ["lead", "request"], "Slide the amount and see a price straight away.", "calculator", "sales", [

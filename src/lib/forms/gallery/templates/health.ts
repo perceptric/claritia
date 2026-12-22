@@ -116,7 +116,7 @@ export const WELLNESS = [
   }),
   tpl("wellness.therapy-consultation", "wellness", "Therapy consultation", ["booking", "intake"], "A gentle first step for new therapy clients.", {
     phi: true,
-    fields: [fullName(), email("Email"), phone(), many("What would you like help with?", ["Stress", "Anxiety", "Low mood", "Relationships", "Work", "Grief", "Other"], { required: true }), long("Anything you'd like us to know?"), one("Session type", ["In person", "Online", "Either"], { required: true })],
+    fields: [many("What would you like help with?", ["Stress", "Anxiety", "Low mood", "Relationships", "Work", "Grief", "Other"], { required: true }), long("Anything you'd like us to know?"), one("Session type", ["In person", "Online", "Either"], { required: true }), fullName(), email("Email"), phone()],
     end: { title: "Thank you for reaching out", text: "We'll reach out to set up a free 15-minute call." },
   }),
   tpl("wellness.assessment", "wellness", "Wellness assessment", ["quiz", "lead"], "A quick score that starts a conversation.", {
