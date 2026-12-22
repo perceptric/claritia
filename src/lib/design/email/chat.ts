@@ -17,8 +17,10 @@ import { BLOCK_TYPES, isEmailPart, type BlockType, type EmailPartKey } from "./p
 import { newBlock, PROP_KEYS, readBlock, readEmailDoc, type Block, type EmailDoc } from "./doc.ts";
 import { addEmailClass, setEmailProp } from "./edit.ts";
 import { addBlock, findEl, moveBlock, removeEl, setColumns, setSettings, updateBlock } from "./ops.ts";
-import { composeEmail, PART_KINDS, readComposeSpec } from "./compose.ts";
-import { EMAIL_PHOTOS } from "./photos.ts";
+import { composeEmail, PART_GUIDE, PART_KINDS, photoList, readComposeSpec } from "./compose.ts";
+import { emailText } from "./compile.ts";
+import { factsFrom, unknownIn } from "./gallery/words.ts";
+import { EMAIL_DESIGN, EMAIL_WRITING } from "./skillText.ts";
 import { scopeBreach, scopeContext, scopeRefusal, type Scope } from "./scope.ts";
 
 export const EMAIL_CHAT_MODEL = "claude-sonnet-5-5";
@@ -90,23 +92,12 @@ export const EMAIL_CHAT_TOOLS: Anthropic.Beta.BetaTool[] = [
       properties: {
         subject: { type: "string", description: "The subject line: short and specific, under 60 characters." },
         preheader: { type: "string", description: "The preview text after the subject, under 100 characters." },
+        reason: { type: "string", description: "The footer's line on why someone gets this email, like \"You're getting this because you signed up for our letter.\" Only when you know it." },
         parts: {
           type: "array",
           minItems: 1,
           maxItems: 14,
-          description: `The email from top to bottom. Each part has a kind (${PART_KINDS.join(", ")}):
-hero: eyebrow (2-3 words, optional), title, lead (one or two sentences, optional). Start with it.
-photo: photo (an id from the photo list). At most one, right after the hero or before it.
-text: heading (optional), paragraphs (1-3 short ones), link (optional label of a secondary link).
-list: heading (optional), items (2-6), ordered.
-button: label. The one main step.
-band: title, text, button (optional). A bold block in the brand's button color for the one thing that matters.
-stats: items, 2-3 of { number, label }.
-offer: title, text, button. A centered closing step on the brand's tint.
-event: title, when, where, button.
-cards: heading (optional), items, 2-3 of { title, text, link (optional label) }.
-quote: text, cite.
-sign: text (optional closing line), name, title.`,
+          description: `The email from top to bottom. Each part has a kind and that kind's fields, all plain words:\n${PART_KINDS.map((k) => `${k}: ${PART_GUIDE[k]}`).join("\n")}`,
           items: { type: "object", properties: { kind: { type: "string", enum: [...PART_KINDS] } }, required: ["kind"] },
         },
       },
@@ -128,14 +119,30 @@ How emails work here:
 - An email is sections (rows) of columns of blocks. Each block, section and column has an id.
 - Looks come from the brand's design system: variables (colors, fonts, sizes) and classes. Use variables ($id) and existing classes first. Use a raw color only when the person asks for that exact color, and pass raw: true.
 - To send people to one of the workspace's forms, add a Button block and call link_to with the form's id. Never write those addresses yourself.
-- To write a new email (an empty one, or when the person asks for one), call compose_email once with the whole email, then use link_to for buttons that go to a form. Write every word for this business and this reader, in the brand's voice. Pick a photo only when one in the photo list fits; leave it out otherwise.
-- A good email: one idea, a clear title, two or three short paragraphs or a short list, one main button. Add numbers, cards, a quote or a band only when the person gave you something real to put in them.
+- To write a new email (an empty one, or when the person asks for one), call compose_email once with the whole email, then use link_to for buttons that go to a form. Plan it with the email design skill below, write every word with the email writing skill, for this business and this reader, in the brand's voice and its language. The brand's voice wins over the skill.
 - Every marketing email needs the Footer block. Merge tags look like {{first_name|there}} and always need a fallback after the bar.
-- Write plainly and briefly. Never invent facts, prices, numbers, quotes or customer names; leave a clear placeholder like "Your price" instead, and say so.
+- Write plainly and briefly. Never invent facts, prices, numbers, quotes or customer names; leave a blank in square brackets like [price] or [date] instead, and say so. An email with a blank left in it can't be sent, so nothing made up goes out.
 - With a screenshot: rebuild its layout and words with blocks in the brand's variables. Don't copy its colors unless the person asks; leave pictures as Image blocks without a picture, and say so.
-- When you're done, say in one or two sentences what you changed.`;
+- When you're done, say in one or two sentences what you changed.
+
+<skill name="email-writing">
+${EMAIL_WRITING}
+</skill>
+
+<skill name="email-design">
+${EMAIL_DESIGN}
+</skill>
+
+Photos for compose_email (one with no spots after its name fits only the photo part):
+${photoList()}`;
 
 const str = (v: unknown) => (typeof v === "string" ? v : undefined);
+
+/** The numbers and days in a new email that the person, their brand and this chat never mentioned. */
+function unsaid(doc: EmailDoc, subject: string, ctx: EmailChatCtx, asked: string): string[] {
+  const given = [asked, ...ctx.history.map((h) => h.text), ctx.brand?.name, ctx.brand?.brief, ctx.subject, emailText(ctx.doc), ctx.links?.forms.map((f) => f.name).join("\n")].filter(Boolean).join("\n");
+  return unknownIn(`${subject}\n${doc.settings.preheader}\n${emailText(doc)}`.replace(/https?:\S*/g, " "), factsFrom(given, { ...doc, sections: [] })).slice(0, 12);
+}
 
 /** What the model sees: the email, its looks and what the brand offers, in short. */
 export function emailContext(ctx: EmailChatCtx, doc: EmailDoc, subject: string): string {
@@ -150,16 +157,15 @@ export function emailContext(ctx: EmailChatCtx, doc: EmailDoc, subject: string):
     comps.length ? `Components:\n${comps.join("\n")}` : "",
     ctx.links?.forms.length ? `Forms (for link_to):\n${ctx.links.forms.map((f) => `${f.id}: ${f.name}`).join("\n")}` : "",
     scopeContext(doc, ctx.scope, ctx.turnWith ?? []),
-    `Photos (for compose_email): ${Object.entries(EMAIL_PHOTOS).map(([id, p]) => `${id} (${p.alt})`).join("; ")}`,
     `The email now:\n${JSON.stringify(doc)}`,
   ]
     .filter(Boolean)
     .join("\n\n");
 }
 
-type Ok = { doc: EmailDoc; system: DesignSystem; subject?: string; line: string };
+type Ok = { doc: EmailDoc; system: DesignSystem; subject?: string; line: string; note?: string };
 
-function applyTool(name: string, input: Record<string, unknown>, doc: EmailDoc, system: DesignSystem, ctx: EmailChatCtx): Ok | { error: string } {
+function applyTool(name: string, input: Record<string, unknown>, doc: EmailDoc, system: DesignSystem, ctx: EmailChatCtx, asked: string): Ok | { error: string } {
   switch (name) {
     case "add_block": {
       const type = input.type as BlockType;
@@ -261,7 +267,10 @@ function applyTool(name: string, input: Record<string, unknown>, doc: EmailDoc, 
       const hasContent = doc.sections.some((s) => s.columns.some((c) => c.blocks.some((b) => b.type !== "footer" && b.type !== "logo")));
       if (hasContent && !ctx.confirmed) return { error: "Replacing the email needs the person's yes. Call ask first." };
       const subject = str(input.subject)?.trim().slice(0, 200);
-      return { doc: { ...composeEmail(spec), ...(doc.kitId ? { kitId: doc.kitId } : {}) }, system, ...(subject ? { subject } : {}), line: "Wrote the email" };
+      const next = { ...composeEmail(spec), ...(doc.kitId ? { kitId: doc.kitId } : {}) };
+      // With a screenshot, its own numbers are given too, and only the model can read them.
+      const extra = ctx.image ? [] : unsaid(next, subject ?? "", ctx, asked);
+      return { doc: next, system, ...(subject ? { subject } : {}), line: "Wrote the email", ...(extra.length ? { note: `Nobody gave these: ${extra.join(", ")}. Where one is a fact (a price, a date, a count, a time), change it to a blank like [price] with update_block. A plain count of what's in the email is fine.` } : {}) };
     }
     case "link_to": {
       const id = str(input.block_id) ?? "";
@@ -346,7 +355,7 @@ export async function runEmailChat(model: Model, message: string, ctx: EmailChat
         results.push({ type: "tool_result", tool_use_id: c.id, content: refused, is_error: true });
         continue;
       }
-      const r = applyTool(c.name, input, doc, system, ctx);
+      const r = applyTool(c.name, input, doc, system, ctx, message);
       if ("error" in r) {
         results.push({ type: "tool_result", tool_use_id: c.id, content: r.error, is_error: true });
         continue;
@@ -362,7 +371,7 @@ export async function runEmailChat(model: Model, message: string, ctx: EmailChat
       system = r.system;
       if (r.subject) subject = r.subject;
       lines.push(r.line);
-      results.push({ type: "tool_result", tool_use_id: c.id, content: `Done. The email is now:\n${JSON.stringify(doc)}` });
+      results.push({ type: "tool_result", tool_use_id: c.id, content: `Done. The email is now:\n${JSON.stringify(doc)}${r.note ? `\n\n${r.note}` : ""}` });
     }
     messages.push({ role: "user", content: results });
     if (ask) {

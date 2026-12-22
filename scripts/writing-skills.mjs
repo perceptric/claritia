@@ -1,6 +1,6 @@
 // Writes src/lib/writing/skillText.ts from the writing skills in .claude/skills (docs/writing-skills.md), the same
 // skills Arrowsterr's writer uses (perceptric/arrowsterr skills/, scripts/skills.mjs). Each skill keeps its LICENSE
-// next to it. Run after changing one: node scripts/writing-skills.mjs
+// next to it. The email skills go to src/lib/design/email/skillText.ts. Run after changing one: node scripts/writing-skills.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 
 /** Each skill and its files, front matter left off. Tia reads the ones a pass needs. */
@@ -49,4 +49,19 @@ writeFileSync(
   new URL("../src/lib/writing/skillText.ts", import.meta.url),
   `// Made by scripts/writing-skills.mjs from .claude/skills (see each skill's LICENSE). Do not edit by hand.\nexport const SKILL_TEXT = {\n${body}\n} as const;\n\nexport type WritingSkill = keyof typeof SKILL_TEXT;\n`,
 );
-console.log("src/lib/writing/skillText.ts written");
+
+/** What Tia reads when she writes emails (docs/email-skills.md): short, since it goes with every email she writes. */
+const EMAIL_SKILLS = {
+  EMAIL_WRITING: "email-writing/SKILL.md",
+  EMAIL_SERIES: "email-writing/series.md",
+  EMAIL_DESIGN: "email-design/SKILL.md",
+};
+writeFileSync(
+  new URL("../src/lib/design/email/skillText.ts", import.meta.url),
+  `// Made by scripts/writing-skills.mjs from .claude/skills (see each skill's LICENSE). Do not edit by hand.\n${Object.entries(
+    EMAIL_SKILLS,
+  )
+    .map(([key, file]) => `export const ${key} = ${JSON.stringify(read(file))};\n`)
+    .join("")}`,
+);
+console.log("src/lib/writing/skillText.ts and src/lib/design/email/skillText.ts written");

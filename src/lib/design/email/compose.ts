@@ -1,218 +1,99 @@
-// Tia writes emails (docs/email-studio-plan.md Part 8): the model fills in a short outline of parts (a hero, text,
-// a photo, numbers, an offer, an event, cards, a quote, a sign-off) and this file draws it with one design language.
-// It sets no colors of its own: every color is a brand variable ($text, $muted, $accent, $button-bg, $button-text, and
-// $tint and $surface, which the compiler works out from them), so each email shows in the workspace's brand and
-// changes with it. Every email gets the header (logo) and the footer.
-//
-// The design language, in one place:
-//   Header      the logo (or the brand's name) on its own, with room around it
-//   Photo       a 2:1 photo with rounded corners, from the photo set (photos.ts)
-//   Eyebrow     14px, bold, spaced capitals in the accent color, above the title
-//   Title       30px bold and tight; section titles 22px; card titles 18px
-//   Lead        18px in the muted color under the title; body 16px with room between lines; small 14px muted
-//   Buttons     one filled button for the main step; other steps are links in the accent color with an arrow
-//   Cards       soft surface panels with rounded corners; event details on the brand's tint
-//   Bands       the brand's button color for the moment that matters, its tint for numbers and offers
-//   Footer      a hairline above, then the address and unsubscribe line
+// Tia writes emails (docs/email-studio-plan.md Part 8, docs/email-skills.md): the model fills in a short outline of
+// parts (a hero, a photo beside words, a price list, a date, a chart) and this file draws it with the same parts the
+// 112 gallery emails are made of (gallery/kit.ts), so what she writes looks as finished as a template. The outline
+// never sets a color: every color is a brand variable, so each email shows in the workspace's brand and changes with
+// it. Every email gets the header (logo) and the footer. Runs in the browser and on the server.
 
-import type { EmailStyles } from "../model.ts";
-import { newEmailId, readEmailDoc, type Block, type EmailDoc, type Section } from "./doc.ts";
+import { newEmailId, type EmailDoc, type Section } from "./doc.ts";
 import { EMAIL_PHOTOS, emailPhotoUrl } from "./photos.ts";
-import { DARK } from "./look.ts";
-
-// Styles are collected while an email is made, keyed by element id, then go into the document.
-type Decls = Record<string, string>;
-let S: Record<string, EmailStyles> = {};
-const put = (id: string, part: keyof EmailStyles, decls: Decls) => {
-  const el = (S[id] ??= {});
-  el[part] = { ...el[part], base: { ...el[part]?.base, ...decls } } as EmailStyles[keyof EmailStyles];
-};
-/** The same part's dark-mode values (mail apps that follow dark mode, and the gallery's Dark view). */
-const dark = (id: string, part: keyof EmailStyles, decls: Decls) => {
-  const el = (S[id] ??= {});
-  const rule = (el[part] ??= {}) as Record<string, Decls>;
-  rule["base:dark"] = { ...rule["base:dark"], ...decls };
-};
-const pad = (t: number, r: number, b: number, l: number): Decls => ({ "padding-top": `${t}px`, "padding-right": `${r}px`, "padding-bottom": `${b}px`, "padding-left": `${l}px` });
-const corners = (r: number): Decls => Object.fromEntries(["top-left", "top-right", "bottom-left", "bottom-right"].map((c) => [`border-${c}-radius`, `${r}px`]));
-const hairline = (side: "top" | "bottom"): Decls => ({ [`border-${side}-width`]: "1px", [`border-${side}-style`]: "solid", [`border-${side}-color`]: "$border" });
-const noBorder: Decls = Object.fromEntries(["top", "right", "bottom", "left"].map((s) => [`border-${s}-width`, "0px"]));
-/** The main button in dark mode: the brand's, unless it's so dark it would vanish (look.ts washes). */
-const BUTTON_DARK: Decls = { "background-color": "$button-bg-dark", color: "$button-text-dark" };
-/** A secondary step: a link in the accent color, no box. */
-const asLink: Decls = { "background-color": "$background", color: "$accent", ...pad(12, 0, 12, 0), ...noBorder, "font-weight": "600", "font-size": "16px" };
-
-// Blocks ------------------------------------------------------------------------------------------------------------
-
-const id = newEmailId;
-
-function h(text: string, size: "title" | "section" | "card" = "title", o: { center?: boolean; band?: boolean } = {}): Block {
-  const b: Block = { id: id(), type: "heading", text, level: size === "title" ? 1 : size === "section" ? 2 : 3 };
-  put(b.id, "heading", {
-    ...(size === "title"
-      ? { "font-size": "30px", "line-height": "1.2", "font-weight": "700", "letter-spacing": "-0.6px", "margin-bottom": "12px" }
-      : size === "section"
-        ? { "font-size": "22px", "line-height": "1.3", "font-weight": "700", "letter-spacing": "-0.3px", "margin-bottom": "8px" }
-        : { "font-size": "18px", "line-height": "1.35", "font-weight": "600", "margin-bottom": "6px" }),
-    ...(o.center ? { "text-align": "center" } : {}),
-    ...(o.band ? { color: "$button-text" } : {}),
-  });
-  if (!o.band) dark(b.id, "heading", { color: DARK.title });
-  return b;
-}
-function t(html: string | string[], kind: "body" | "lead" | "small" | "eyebrow" = "body", o: { center?: boolean; band?: boolean; right?: boolean } = {}): Block {
-  const paras = Array.isArray(html) ? html : [html];
-  const b: Block = { id: id(), type: "text", html: paras.map((x) => `<p>${x}</p>`).join("") };
-  put(b.id, "text", {
-    ...(kind === "lead"
-      ? { "font-size": "18px", "line-height": "1.6", color: "$muted", "margin-bottom": "22px" }
-      : kind === "small"
-        ? { "font-size": "14px", "line-height": "1.55", color: "$muted" }
-        : kind === "eyebrow"
-          ? { "font-size": "14px", "line-height": "1.4", "font-weight": "700", "letter-spacing": "1px", "text-transform": "uppercase", color: "$accent", "margin-bottom": "12px" }
-          : { "font-size": "16px", "line-height": "1.65", "margin-bottom": "16px" }),
-    ...(o.center ? { "text-align": "center" } : o.right ? { "text-align": "right" } : {}),
-    ...(o.band ? { color: "$button-text" } : {}),
-  });
-  if (!o.band) dark(b.id, "text", { color: kind === "eyebrow" ? "$accent-dark" : kind === "body" ? DARK.text : DARK.muted });
-  return b;
-}
-function btn(label: string, o: { center?: boolean; band?: boolean; quiet?: boolean } = {}): Block {
-  const b: Block = { id: id(), type: "button", label: o.quiet ? `${label} →` : label, url: "https://", align: o.center ? "center" : "left" };
-  put(b.id, "button", { ...pad(14, 28, 14, 28), "font-weight": "600", "margin-top": "6px", "margin-bottom": "10px" });
-  if (!o.band && !o.quiet) dark(b.id, "button", BUTTON_DARK);
-  if (o.band) put(b.id, "button", { "background-color": "$button-text", color: "$button-bg" });
-  if (o.quiet) {
-    put(b.id, "button", asLink);
-    dark(b.id, "button", { "background-color": DARK.email, color: "$accent-dark" });
-  }
-  return b;
-}
-const list = (items: string[], ordered = false): Block => {
-  const b: Block = { id: id(), type: "list", items, ordered };
-  put(b.id, "list", { "font-size": "16px", "line-height": "1.7", "margin-bottom": "16px" });
-  dark(b.id, "list", { color: DARK.text });
-  return b;
-};
-const quote = (text: string, cite: string): Block => {
-  const b: Block = { id: id(), type: "quote", text, cite };
-  put(b.id, "quote", { "font-size": "20px", "line-height": "1.5", "font-style": "normal", color: "$text", "padding-left": "20px", "margin-top": "8px", "margin-bottom": "12px" });
-  dark(b.id, "quote", { color: DARK.title, "border-left-color": "$accent-dark" });
-  return b;
-};
-const event = (title: string, when: string, where: string, button: string): Block => {
-  const b: Block = { id: id(), type: "event", title, when, where, url: "https://", button };
-  put(b.id, "card", { "background-color": "$tint", ...noBorder, ...corners(14), ...pad(24, 24, 24, 24) });
-  put(b.id, "button", { ...pad(12, 24, 12, 24), "font-weight": "600" });
-  dark(b.id, "button", BUTTON_DARK);
-  dark(b.id, "card", { "background-color": "$tint-dark" });
-  dark(b.id, "card-title", { color: DARK.title });
-  dark(b.id, "muted", { color: DARK.muted });
-  return b;
-};
-const card = (title: string, text: string, button = "Read more", price?: string, image?: string): Block => {
-  const b: Block = { id: id(), type: "product", title, text, url: "https://", button: button ? `${button} →` : "", ...(price ? { price } : {}), ...(image ? { image } : {}) };
-  put(b.id, "card", { "background-color": "$surface", ...noBorder, ...corners(14), ...pad(22, 22, 22, 22), "margin-bottom": "12px" });
-  put(b.id, "button", asLink);
-  dark(b.id, "card", { "background-color": DARK.card });
-  dark(b.id, "card-title", { color: DARK.title });
-  dark(b.id, "text", { color: DARK.text });
-  dark(b.id, "muted", { color: DARK.muted });
-  dark(b.id, "button", { "background-color": DARK.card, color: "$accent-dark" });
-  return b;
-};
-const sign = (name = "Your name", title = "Your role"): Block => {
-  const b: Block = { id: id(), type: "signature", name, title };
-  dark(b.id, "text", { color: DARK.title });
-  dark(b.id, "muted", { color: DARK.muted });
-  return b;
-};
-
-// Sections ----------------------------------------------------------------------------------------------------------
-
-type Look = "hero" | "body" | "band" | "tight" | "close" | "tint";
-function sec(look: Look, ...blocks: Block[]): Section {
-  const s: Section = { id: id(), stackOnPhone: true, columns: [{ id: id(), width: 100, blocks }] };
-  style(s, look);
-  return s;
-}
-function cols(look: Look, ...columns: Block[][]): Section {
-  const n = columns.length;
-  const s: Section = { id: id(), stackOnPhone: true, columns: columns.map((blocks, i) => ({ id: id(), width: i === n - 1 ? 100 - Math.round(100 / n) * (n - 1) : Math.round(100 / n), blocks })) };
-  style(s, look);
-  return s;
-}
-function style(s: Section, look: Look) {
-  const sides = { hero: pad(32, 40, 8, 40), body: pad(10, 40, 10, 40), band: pad(44, 40, 44, 40), tight: pad(2, 40, 2, 40), close: pad(10, 40, 36, 40), tint: pad(28, 40, 28, 40) }[look];
-  put(s.id, "section", { ...sides, ...(look === "band" ? { "background-color": "$button-bg" } : look === "tint" ? { "background-color": "$tint" } : {}) });
-  if (look === "tint") dark(s.id, "section", { "background-color": "$tint-dark" });
-}
-/** Numbers in a row on the brand's tint: [number, what it counts]. */
-function stats(...items: [string, string][]): Section {
-  const s = cols(
-    "tint",
-    ...items.map(([n, label]) => {
-      const num = h(n, "section");
-      put(num.id, "heading", { "font-size": "30px", color: "$accent", "margin-bottom": "2px" });
-      dark(num.id, "heading", { color: "$accent-dark" });
-      return [num, t(label, "small")];
-    }),
-  );
-  return s;
-}
-/** The closing step on the brand's tint, centered: a title, a line and one button. */
-function offer(title: string, line: string, button: string): Section {
-  const b = btn(button, { center: true });
-  const s = sec("tint", h(title, "section", { center: true }), t(line, "body", { center: true }), b);
-  put(s.id, "section", pad(36, 40, 36, 40));
-  return s;
-}
-function header(): Section {
-  const logo: Block = { id: id(), type: "logo", alt: "Logo", width: 120, align: "left" };
-  dark(logo.id, "image", { color: DARK.title });
-  const s = sec("body", logo);
-  put(s.id, "section", pad(30, 40, 6, 40));
-  return s;
-}
-function photoSection(src: string, alt: string): Section {
-  const img: Block = { id: id(), type: "image", src, alt, width: 520, align: "center" };
-  put(img.id, "image", corners(14));
-  const s = sec("body", img);
-  put(s.id, "section", pad(18, 40, 2, 40));
-  return s;
-}
-function footer(): Section {
-  const f: Block = { id: id(), type: "footer" };
-  dark(f.id, "footer", { color: DARK.muted });
-  const s = sec("body", f);
-  put(s.id, "section", { ...pad(26, 40, 34, 40), ...hairline("top") });
-  dark(s.id, "section", { "border-top-color": DARK.line });
-  return s;
-}
+import * as kit from "./gallery/kit.ts";
+import { GALLERY_PHOTOS, PHOTO_SHAPES, type GalleryPhotoName, type PhotoShape } from "./gallery/photos.ts";
 
 // The outline Tia fills in ----------------------------------------------------------------------------------------
 
+type Item = { title: string; text: string };
 export type ComposePart =
-  | { kind: "hero"; eyebrow?: string; title: string; lead?: string }
-  | { kind: "photo"; photo: string }
+  | { kind: "hero"; title: string; lead?: string; eyebrow?: string; look?: "plain" | "center" | "color" | "huge"; button?: string; note?: string }
+  | { kind: "photo"; photo: string; edge?: boolean }
+  | { kind: "photos"; photos: [string, string] }
+  | { kind: "split"; photo: string; title: string; text: string; link?: string; flip?: boolean }
   | { kind: "text"; heading?: string; paragraphs: string[]; link?: string }
-  | { kind: "list"; heading?: string; items: string[]; ordered?: boolean }
-  | { kind: "button"; label: string }
-  | { kind: "band"; title: string; text?: string; button?: string }
-  | { kind: "stats"; items: { number: string; label: string }[] }
-  | { kind: "offer"; title: string; text: string; button: string }
+  | { kind: "button"; label: string; note?: string }
+  | { kind: "link"; label: string }
+  | { kind: "stats"; items: { number: string; label: string }[]; color?: boolean }
+  | { kind: "number"; number: string; text: string }
+  | { kind: "rows"; heading?: string; items: (Item & { right?: string; was?: string })[] }
+  | { kind: "steps"; heading?: string; items: Item[] }
+  | { kind: "list"; heading?: string; items: string[] }
   | { kind: "event"; title: string; when: string; where: string; button: string }
-  | { kind: "cards"; heading?: string; items: { title: string; text: string; link?: string }[] }
+  | { kind: "receipt"; heading: string; items: { label: string; amount: string }[]; total?: { label: string; amount: string } }
+  | { kind: "chart"; heading: string; items: { label: string; value: string }[] }
+  | { kind: "cards"; heading?: string; items: (Item & { link?: string })[] }
+  | { kind: "note"; title: string; text: string; link?: string }
+  | { kind: "code"; code: string; text: string }
+  | { kind: "answers"; heading: string; items: string[] }
   | { kind: "quote"; text: string; cite: string }
+  | { kind: "band"; title: string; text: string; button?: string }
   | { kind: "sign"; text?: string; name: string; title?: string };
-export type ComposeSpec = { preheader: string; parts: ComposePart[] };
+/** `reason` is the footer's line on why someone gets this email. */
+export type ComposeSpec = { preheader: string; reason?: string; parts: ComposePart[] };
 
-export const PART_KINDS = ["hero", "photo", "text", "list", "button", "band", "stats", "offer", "event", "cards", "quote", "sign"] as const;
+/** Each kind, with what it holds and when it earns its place: Tia reads this in compose_email. */
+export const PART_GUIDE: Record<ComposePart["kind"], string> = {
+  hero: 'title, lead (one or two sentences, optional), look, eyebrow (plain look only: an issue or a date beside the logo, 1-3 words). Looks: plain (big title on the left; letters, updates), center (title in the middle on the brand\'s soft tint; invites, welcomes, thanks), color (opens on the brand\'s color, may hold button and note; launches, offers), huge (color, with a title of 10 characters or fewer that fills it, like "20% off"). Once, first or right after an opening photo.',
+  photo: "photo (an id from the photo list), edge (true: edge to edge; otherwise framed with room around it).",
+  photos: "photos: two ids marked pair, side by side.",
+  split: "photo (an id marked beside), title, text, link (optional), flip (true puts the photo on the right). One thing worth showing, with a few words next to it.",
+  text: "heading (optional), paragraphs (1-3 short ones), link (optional label of a second step).",
+  button: 'label, note (optional small line under it, like "Free until May 1"). The one main step.',
+  link: "label. A smaller second step.",
+  stats: "items: 2-4 of { number, label }, color (true: on the brand's color). Short facts people scan: a time, a price, a count.",
+  number: "number (8 characters or fewer), text. One real number that carries the email.",
+  rows: "heading (optional), items: 2-6 of { title, text, right (optional: a price, time or date), was (optional old price) }. Price lists, timetables, agendas, a team, short questions and answers.",
+  steps: "heading (optional), items: 2-5 of { title, text }. Things that happen in order.",
+  list: "heading (optional), items: 2-6 short strings, each with a tick. What's included, what to bring.",
+  event: 'title, when (with the month and day, like "Saturday, June 7, 10 am"), where, button (optional). Draws a calendar page.',
+  receipt: "heading, items: 1-6 of { label, amount }, total (optional { label, amount }). A quote, an order, a plan.",
+  chart: "heading, items: 2-5 of { label, value }, each value a number like 118 or 42%. Bars, for comparing real numbers in the same unit.",
+  cards: "heading (optional), items: 2-3 of { title, text, link (optional) }. Separate things to choose between.",
+  note: "title, text, link (optional). A soft panel for the one thing worth noticing on the side.",
+  code: "code, text. A discount code to copy, and its terms.",
+  answers: "heading (a question), items: 2-4 answers of 14 characters or fewer. A one-tap question.",
+  quote: "text, cite. Only words a real person gave.",
+  band: "title, text, button (optional). A panel in the brand's color near the end, for the step that matters.",
+  sign: "text (optional closing line), name, title (optional). From a person.",
+};
+export const PART_KINDS = Object.keys(PART_GUIDE) as ComposePart["kind"][];
+
+// Photos ----------------------------------------------------------------------------------------------------------
+
+const gallery = (id: string): id is GalleryPhotoName => Object.prototype.hasOwnProperty.call(GALLERY_PHOTOS, id);
+const shapes = (id: string): readonly PhotoShape[] => (gallery(id) ? PHOTO_SHAPES[id] : []);
+/** A photo that fits across the email, as it's drawn. */
+function across(id: string): { pic: kit.Pic; shape: PhotoShape } | null {
+  const old = Object.prototype.hasOwnProperty.call(EMAIL_PHOTOS, id) ? EMAIL_PHOTOS[id] : undefined;
+  if (old) return { pic: { src: emailPhotoUrl(old), alt: old.alt }, shape: "wide" };
+  const shape = shapes(id).find((x) => x === "photo" || x === "wide");
+  return shape && gallery(id) ? { pic: id, shape } : null;
+}
+/** Every photo Tia can pick, by the spots it fits: one line each. */
+export const photoList = (): string =>
+  [
+    ...Object.entries(EMAIL_PHOTOS).map(([id, p]) => `${id}: ${p.alt}`),
+    ...Object.entries(GALLERY_PHOTOS).map(([id, p]) => {
+      const fits = [across(id) ? "photo" : "", shapes(id).includes("square") ? "pair" : "", shapes(id).includes("tall") ? "beside" : ""].filter(Boolean);
+      return `${id}${fits.join() === "photo" ? "" : ` (${fits.join(", ")})`}: ${p.alt}`;
+    }),
+  ].join("\n");
+
+// Reading the outline ----------------------------------------------------------------------------------------------
 
 const s = (v: unknown, max = 600) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const strs = (v: unknown, n: number, max = 600) => (Array.isArray(v) ? v.map((x) => s(x, max)).filter(Boolean).slice(0, n) : []);
-/** Words go in as text: the outline never carries markup. Merge tags stay. */
-const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const objs = (v: unknown) => (Array.isArray(v) ? v.map((x) => (x ?? {}) as Record<string, unknown>) : []);
+/** The optional words that were given. */
+const opt = <K extends string>(p: Record<string, unknown>, keys: Partial<Record<K, number>>) => Object.fromEntries(Object.entries(keys).flatMap(([k, max]) => (s(p[k]) ? [[k, s(p[k], max as number)]] : []))) as Partial<Record<K, string>>;
+const value = (v: string) => Number.parseFloat(v.replace(/[^\d.]/g, ""));
 
 /** The model's outline, checked: what's kept, or what to fix. */
 export function readComposeSpec(input: unknown): ComposeSpec | { error: string } {
@@ -221,122 +102,247 @@ export function readComposeSpec(input: unknown): ComposeSpec | { error: string }
   if (!raw.length) return { error: "parts needs at least one part." };
   if (raw.length > 14) return { error: "Keep it to 14 parts or fewer." };
   const parts: ComposePart[] = [];
-  let photos = 0;
+  const pictures = new Set<string>();
   let mains = 0;
   for (const [i, x] of raw.entries()) {
     const p = (x ?? {}) as Record<string, unknown>;
     const bad = (why: string) => ({ error: `Part ${i + 1} (${s(p.kind, 20) || "no kind"}): ${why}` });
+    const missing = (name: string) => bad(`no photo "${name}". Pick one from the photo list, or leave the photo out.`);
+    const again = (name: string) => (pictures.has(name) ? bad(`the photo "${name}" is already in this email.`) : (pictures.add(name), null));
+    const items = objs(p.items);
     switch (p.kind) {
-      case "hero":
-        if (!s(p.title)) return bad("needs a title.");
-        parts.push({ kind: "hero", title: s(p.title, 120), ...(s(p.eyebrow) ? { eyebrow: s(p.eyebrow, 40) } : {}), ...(s(p.lead) ? { lead: s(p.lead, 300) } : {}) });
+      case "hero": {
+        const title = s(p.title, 120);
+        const look = p.look === "center" || p.look === "color" || p.look === "huge" ? p.look : "plain";
+        if (!title) return bad("needs a title.");
+        if (parts.some((q) => q.kind === "hero")) return bad("one hero per email.");
+        if (look === "huge" && title.length > 10) return bad("the huge look is for a title of 10 characters or fewer. Use the color look.");
+        const more = opt<"lead" | "eyebrow" | "button" | "note">(p, { lead: 300, ...(look === "plain" ? { eyebrow: 24 } : {}), ...(look === "color" || look === "huge" ? { button: 40, note: 120 } : {}) });
+        if (more.button) mains++;
+        parts.push({ kind: "hero", title, look, ...more });
         break;
-      case "photo":
-        if (!EMAIL_PHOTOS[s(p.photo, 60)]) return bad(`no photo "${s(p.photo, 60)}". Pick one from the photo list, or leave the photo out.`);
-        if (++photos > 1) return bad("one photo per email.");
-        parts.push({ kind: "photo", photo: s(p.photo, 60) });
+      }
+      case "photo": {
+        const name = s(p.photo, 60);
+        if (!across(name)) return shapes(name).length ? bad(`"${name}" fits only ${shapes(name).includes("tall") ? "split" : "photos"}. Pick another for this spot.`) : missing(name);
+        const twice = again(name);
+        if (twice) return twice;
+        if (parts.filter((q) => q.kind === "photo").length > 1) return bad("two wide photos at most.");
+        parts.push({ kind: "photo", photo: name, ...(p.edge === true ? { edge: true } : {}) });
         break;
+      }
+      case "photos": {
+        const two = strs(p.photos, 2, 60);
+        const wrong = two.find((n) => !shapes(n).includes("square"));
+        if (two.length < 2) return bad("needs two photos.");
+        if (wrong) return bad(`"${wrong}" can't go in a pair. Pick two marked pair.`);
+        const twice = again(two[0]!) ?? again(two[1]!);
+        if (twice) return twice;
+        parts.push({ kind: "photos", photos: [two[0]!, two[1]!] });
+        break;
+      }
+      case "split": {
+        const name = s(p.photo, 60);
+        if (!shapes(name).includes("tall")) return bad(`"${name}" can't go beside words. Pick one marked beside, or use text.`);
+        if (!s(p.title) || !s(p.text)) return bad("needs a title and a text.");
+        const twice = again(name);
+        if (twice) return twice;
+        parts.push({ kind: "split", photo: name, title: s(p.title, 80), text: s(p.text, 400), ...opt(p, { link: 40 }), ...(p.flip === true ? { flip: true } : {}) });
+        break;
+      }
       case "text": {
         const paragraphs = strs(p.paragraphs, 6, 900);
         if (!paragraphs.length) return bad("needs paragraphs.");
-        parts.push({ kind: "text", paragraphs, ...(s(p.heading) ? { heading: s(p.heading, 120) } : {}), ...(s(p.link) ? { link: s(p.link, 40) } : {}) });
-        break;
-      }
-      case "list": {
-        const items = strs(p.items, 8, 200);
-        if (items.length < 2) return bad("needs 2 or more items.");
-        parts.push({ kind: "list", items, ordered: p.ordered === true, ...(s(p.heading) ? { heading: s(p.heading, 120) } : {}) });
+        parts.push({ kind: "text", paragraphs, ...opt(p, { heading: 120, link: 40 }) });
         break;
       }
       case "button":
         if (!s(p.label)) return bad("needs a label.");
         mains++;
-        parts.push({ kind: "button", label: s(p.label, 40) });
+        parts.push({ kind: "button", label: s(p.label, 40), ...opt(p, { note: 120 }) });
         break;
-      case "band":
-        if (!s(p.title)) return bad("needs a title.");
-        if (s(p.button)) mains++;
-        parts.push({ kind: "band", title: s(p.title, 120), ...(s(p.text) ? { text: s(p.text, 300) } : {}), ...(s(p.button) ? { button: s(p.button, 40) } : {}) });
+      case "link":
+        if (!s(p.label)) return bad("needs a label.");
+        parts.push({ kind: "link", label: s(p.label, 60) });
         break;
       case "stats": {
-        const items = (Array.isArray(p.items) ? p.items : []).map((y) => ({ number: s((y as Record<string, unknown>)?.number, 12), label: s((y as Record<string, unknown>)?.label, 40) })).filter((y) => y.number && y.label);
-        if (items.length < 2 || items.length > 3) return bad("needs 2 or 3 items, each a number and a label.");
-        parts.push({ kind: "stats", items });
+        const got = items.map((y) => ({ number: s(y.number, 12), label: s(y.label, 40) })).filter((y) => y.number && y.label);
+        if (got.length < 2 || got.length > 4) return bad("needs 2 to 4 items, each a number and a label.");
+        parts.push({ kind: "stats", items: got, ...(p.color === true ? { color: true } : {}) });
         break;
       }
-      case "offer":
-        if (!s(p.title) || !s(p.text) || !s(p.button)) return bad("needs a title, a text and a button.");
-        mains++;
-        parts.push({ kind: "offer", title: s(p.title, 120), text: s(p.text, 300), button: s(p.button, 40) });
+      case "number":
+        if (!s(p.number) || !s(p.text)) return bad("needs a number and a text.");
+        if (s(p.number).length > 8) return bad("keep the number to 8 characters.");
+        parts.push({ kind: "number", number: s(p.number), text: s(p.text, 240) });
         break;
+      case "rows": {
+        const got = items.map((y) => ({ title: s(y.title, 80), text: s(y.text, 220), ...opt(y, { right: 16, was: 16 }) })).filter((y) => y.title && y.text);
+        if (got.length < 2 || got.length > 6) return bad("needs 2 to 6 items, each a title and a text.");
+        parts.push({ kind: "rows", items: got, ...opt(p, { heading: 80 }) });
+        break;
+      }
+      case "steps": {
+        const got = items.map((y) => ({ title: s(y.title, 80), text: s(y.text, 260) })).filter((y) => y.title && y.text);
+        if (got.length < 2 || got.length > 5) return bad("needs 2 to 5 items, each a title and a text.");
+        parts.push({ kind: "steps", items: got, ...opt(p, { heading: 80 }) });
+        break;
+      }
+      case "list": {
+        const got = strs(p.items, 8, 200);
+        if (got.length < 2) return bad("needs 2 or more items.");
+        parts.push({ kind: "list", items: got, ...opt(p, { heading: 120 }) });
+        break;
+      }
       case "event":
-        if (!s(p.title) || !s(p.when) || !s(p.button)) return bad("needs a title, when and a button.");
-        mains++;
-        parts.push({ kind: "event", title: s(p.title, 120), when: s(p.when, 120), where: s(p.where, 120), button: s(p.button, 40) });
+        if (!s(p.title) || !s(p.when)) return bad("needs a title and when.");
+        if (s(p.button)) mains++;
+        parts.push({ kind: "event", title: s(p.title, 80), when: s(p.when, 120), where: s(p.where, 120), button: s(p.button, 40) });
         break;
+      case "receipt": {
+        const line = (y: unknown) => ({ label: s((y as Record<string, unknown>)?.label, 80), amount: s((y as Record<string, unknown>)?.amount, 20) });
+        const got = items.map(line).filter((y) => y.label && y.amount);
+        if (!s(p.heading) || !got.length || got.length > 6) return bad("needs a heading and 1 to 6 items, each a label and an amount.");
+        const total = line(p.total);
+        parts.push({ kind: "receipt", heading: s(p.heading, 80), items: got, ...(total.label && total.amount ? { total } : {}) });
+        break;
+      }
+      case "chart": {
+        const got = items.map((y) => ({ label: s(y.label, 60), value: typeof y.value === "number" ? String(y.value) : s(y.value, 16) })).filter((y) => y.label && y.value);
+        if (!s(p.heading) || got.length < 2 || got.length > 5) return bad("needs a heading and 2 to 5 items, each a label and a value.");
+        if (got.some((y) => !Number.isFinite(value(y.value))) || !got.some((y) => value(y.value) > 0)) return bad("every value is a number, like 118 or 42%. With no real numbers, use rows.");
+        parts.push({ kind: "chart", heading: s(p.heading, 80), items: got });
+        break;
+      }
       case "cards": {
-        const items = (Array.isArray(p.items) ? p.items : []).map((y) => ({ title: s((y as Record<string, unknown>)?.title, 80), text: s((y as Record<string, unknown>)?.text, 300), link: s((y as Record<string, unknown>)?.link, 40) })).filter((y) => y.title && y.text);
-        if (items.length < 2 || items.length > 3) return bad("needs 2 or 3 cards, each a title and a text.");
-        parts.push({ kind: "cards", items: items.map((y) => ({ title: y.title, text: y.text, ...(y.link ? { link: y.link } : {}) })), ...(s(p.heading) ? { heading: s(p.heading, 120) } : {}) });
+        const got = items.map((y) => ({ title: s(y.title, 80), text: s(y.text, 300), ...opt(y, { link: 40 }) })).filter((y) => y.title && y.text);
+        if (got.length < 2 || got.length > 3) return bad("needs 2 or 3 cards, each a title and a text.");
+        parts.push({ kind: "cards", items: got, ...opt(p, { heading: 120 }) });
+        break;
+      }
+      case "note":
+        if (!s(p.title) || !s(p.text)) return bad("needs a title and a text.");
+        parts.push({ kind: "note", title: s(p.title, 80), text: s(p.text, 400), ...opt(p, { link: 40 }) });
+        break;
+      case "code":
+        if (!s(p.code) || !s(p.text)) return bad("needs a code and a text.");
+        parts.push({ kind: "code", code: s(p.code, 20), text: s(p.text, 200) });
+        break;
+      case "answers": {
+        const got = strs(p.items, 5, 60);
+        if (!s(p.heading) || got.length < 2 || got.length > 4) return bad("needs a question as its heading and 2 to 4 answers.");
+        if (got.some((a) => a.length > 14)) return bad("keep each answer to 14 characters.");
+        parts.push({ kind: "answers", heading: s(p.heading, 80), items: got });
         break;
       }
       case "quote":
         if (!s(p.text) || !s(p.cite)) return bad("needs the words and who said them.");
-        parts.push({ kind: "quote", text: s(p.text, 400), cite: s(p.cite, 80) });
+        parts.push({ kind: "quote", text: s(p.text, 400).replace(/^["“”]+|["“”]+$/g, ""), cite: s(p.cite, 80) });
+        break;
+      case "band":
+        if (!s(p.title) || !s(p.text)) return bad("needs a title and a text.");
+        if (s(p.button)) mains++;
+        parts.push({ kind: "band", title: s(p.title, 120), text: s(p.text, 300), ...opt(p, { button: 40 }) });
         break;
       case "sign":
         if (!s(p.name)) return bad("needs a name.");
-        parts.push({ kind: "sign", name: s(p.name, 80), ...(s(p.title) ? { title: s(p.title, 80) } : {}), ...(s(p.text) ? { text: s(p.text, 300) } : {}) });
+        parts.push({ kind: "sign", name: s(p.name, 80), ...opt(p, { title: 80, text: 300 }) });
         break;
       default:
         return bad(`kind is one of ${PART_KINDS.join(", ")}.`);
     }
   }
-  if (mains > 2) return { error: "Keep to one or two main buttons (button, band button, offer, event). Use a text link for the rest." };
-  return { preheader: s(o.preheader, 200), parts };
+  if (mains > 2) return { error: "Keep to one or two main buttons (button, or the button of a hero, band or event). Use a link for the rest." };
+  const at = parts.findIndex((p) => p.kind === "hero");
+  if (at > 1 || (at === 1 && parts[0]!.kind !== "photo")) return { error: "The hero goes first, or right after one opening photo." };
+  return { preheader: s(o.preheader, 200), ...(s(o.reason) ? { reason: s(o.reason, 200) } : {}), parts };
 }
 
-function draw(p: ComposePart): Section[] {
+// Drawing it -------------------------------------------------------------------------------------------------------
+
+/** Words go in as text: the outline never carries markup. Merge tags stay. */
+const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const more = (v?: string) => (v ? esc(v) : undefined);
+const MONTHS = "Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?";
+/** The month and day in "Saturday, June 7, 10 am" or "7 June"; null when there's no one day to show. */
+export function dayIn(when: string): { month: string; day: string } | null {
+  const a = new RegExp(`\\b(${MONTHS})\\.?\\s+(\\d{1,2})(?!\\d)`, "i").exec(when);
+  const b = a ? null : new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MONTHS})\\b`, "i").exec(when);
+  const [month, day] = a ? [a[1]!, a[2]!] : b ? [b[2]!, b[1]!] : ["", ""];
+  return Number(day) >= 1 && Number(day) <= 31 ? { month: month[0]!.toUpperCase() + month.slice(1, 3).toLowerCase(), day: String(Number(day)) } : null;
+}
+
+type Around = { mid: boolean; after?: ComposePart; first: boolean };
+function draw(p: ComposePart, a: Around): Section[][] {
   switch (p.kind) {
     case "hero":
-      return [sec("hero", ...(p.eyebrow ? [t(esc(p.eyebrow), "eyebrow")] : []), h(p.title), ...(p.lead ? [t(esc(p.lead), "lead")] : []))];
+      if (p.look === "color" || p.look === "huge") return [kit.band(p.title, { huge: p.look === "huge", lead: more(p.lead), button: p.button, note: more(p.note) })];
+      return [p.look === "center" ? kit.topMid() : kit.top(more(p.eyebrow)), kit.title(p.title, more(p.lead), { mid: p.look === "center" })];
     case "photo": {
-      const pic = EMAIL_PHOTOS[p.photo]!;
-      return [photoSection(emailPhotoUrl(pic), pic.alt)];
+      const { pic, shape } = across(p.photo)!;
+      const color = a.after?.kind === "hero" && (a.after.look === "color" || a.after.look === "huge");
+      return [p.edge || a.first || color ? kit.photo(pic, shape) : kit.framed(pic, shape)];
     }
-    case "text":
-      return [sec("body", ...(p.heading ? [h(p.heading, "card")] : []), t(p.paragraphs.map(esc))), ...(p.link ? [sec("tight", btn(p.link, { quiet: true }))] : [])];
-    case "list":
-      return [sec("body", ...(p.heading ? [h(p.heading, "card")] : []), list(p.items))];
+    case "photos":
+      return [kit.pair(p.photos[0] as GalleryPhotoName, p.photos[1] as GalleryPhotoName)];
+    case "split":
+      return [kit.split(p.photo as GalleryPhotoName, p.title, esc(p.text), more(p.link), p.flip)];
+    case "text": {
+      const words = p.paragraphs.map(esc);
+      return [p.heading ? kit.about(p.heading, ...words) : kit.say(...words), ...(p.link ? [kit.link(esc(p.link))] : [])];
+    }
     case "button":
-      return [sec("body", btn(p.label))];
-    case "band":
-      return [sec("band", h(p.title, "section", { band: true }), ...(p.text ? [t(esc(p.text), "body", { band: true })] : []), ...(p.button ? [btn(p.button, { band: true })] : []))];
+      return [kit.act(p.label, more(p.note), a.mid)];
+    case "link":
+      return [kit.link(esc(p.label))];
     case "stats":
-      return [stats(...p.items.map((x) => [x.number, esc(x.label)] as [string, string]))];
-    case "offer":
-      return [offer(p.title, esc(p.text), p.button)];
-    case "event":
-      return [sec("body", event(p.title, p.when, p.where, p.button))];
+      return [(p.color ? kit.factsBand : kit.facts)(...p.items.map((x) => [x.number, esc(x.label)] as [string, string]))];
+    case "number":
+      return [kit.number(p.number, esc(p.text))];
+    case "rows":
+      return [kit.rows(p.heading ?? null, p.items.map((x) => [x.title, esc(x.text), x.right, more(x.was)] as kit.Row))];
+    case "steps":
+      return [kit.steps(p.heading ?? null, p.items.map((x) => [x.title, esc(x.text)]))];
+    case "list":
+      return [kit.checks(p.heading ?? null, p.items.map(esc))];
+    case "event": {
+      const day = dayIn(p.when);
+      if (day) return [kit.ticket(day.month, day.day, p.title, esc(p.when), esc(p.where), p.button || undefined)];
+      return [kit.note(p.title, [p.when, p.where].filter(Boolean).map(esc).join("<br>")), ...(p.button ? [kit.act(p.button, undefined, a.mid)] : [])];
+    }
+    case "receipt":
+      return [kit.receipt(p.heading, p.items.map((x) => [esc(x.label), esc(x.amount)]), p.total ? [esc(p.total.label), esc(p.total.amount)] : undefined)];
+    case "chart": {
+      const top = Math.max(...p.items.map((x) => value(x.value)));
+      return [kit.bars(p.heading, p.items.map((x) => [esc(x.label), (value(x.value) / top) * 100, esc(x.value)]))];
+    }
     case "cards":
-      return [...(p.heading ? [sec("body", h(p.heading, "section"))] : []), ...p.items.map((c) => sec("tight", card(c.title, c.text, c.link ?? "")))];
+      return [...(p.heading ? [kit.about(p.heading)] : []), ...p.items.map((x) => kit.note(x.title, esc(x.text), more(x.link)))];
+    case "note":
+      return [kit.note(p.title, esc(p.text), more(p.link))];
+    case "code":
+      return [kit.code(esc(p.code), esc(p.text))];
+    case "answers":
+      return [kit.answers(p.heading, p.items.map(esc))];
     case "quote":
-      return [sec("body", quote(p.text, p.cite))];
+      return [kit.quote(esc(p.text), esc(p.cite))];
+    case "band":
+      return [kit.close(p.title, esc(p.text), p.button)];
     case "sign":
-      return [sec("close", ...(p.text ? [t(esc(p.text))] : []), sign(p.name, p.title ?? ""))];
+      return [kit.sign(more(p.text) ?? "", esc(p.name), more(p.title))];
   }
 }
 
 /** The outline as an email: the header, the parts in order, then the footer. */
 export function composeEmail(spec: ComposeSpec): EmailDoc {
-  S = {};
-  put("email", "content", corners(16));
-  dark("email", "content", { "background-color": DARK.email });
-  dark("email", "body", { "background-color": DARK.page });
-  const sections = [header(), ...spec.parts.flatMap(draw), footer()];
-  const styles = S;
-  S = {};
-  return readEmailDoc({ v: 1, settings: { width: 600, align: "center", darkMode: "auto", preheader: spec.preheader, lang: "en" }, sections, styles });
+  const { parts } = spec;
+  const hero = parts.find((p) => p.kind === "hero");
+  const mid = hero?.kind === "hero" && (hero.look === "center" || hero.look === "color" || hero.look === "huge");
+  const make = () => {
+    const drawn = parts.flatMap((p, i) => draw(p, { mid, first: i === 0 && parts[1]?.kind === "hero", ...(i ? { after: parts[i - 1] } : {}) }));
+    return kit.parts(...(hero ? [] : [kit.top()]), ...drawn, kit.foot(spec.reason));
+  };
+  return kit.build({ make, preheader: spec.preheader }, newEmailId()).doc;
 }
 
 /** An empty email: the header and the footer, for Start blank. */

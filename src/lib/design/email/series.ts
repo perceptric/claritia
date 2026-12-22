@@ -7,12 +7,17 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { addUsage, usageOf, type Usage } from "../../ai/cache.ts";
 import { readEmailDoc, type EmailDoc } from "./doc.ts";
 import type { Model } from "./chat.ts";
+import { EMAIL_SERIES } from "./skillText.ts";
 
 export const SERIES_MODEL = "claude-sonnet-5-5";
 export const MAX_SERIES = 10;
 export type PlanItem = { name: string; subject: string; brief: string };
 
-export const SERIES_SYSTEM = `You plan short series of marketing emails in Claritia with a person who is not technical. When they ask for new emails, call plan_emails once with the emails in the order they go out: a short name for each (what the team calls it), its subject line, and one plain sentence on what it says. Keep to what they asked for; at most ${MAX_SERIES} emails. If what they want isn't clear enough to plan, ask one short question in words instead of calling the tool. Never write the emails here.`;
+export const SERIES_SYSTEM = `You plan short series of marketing emails in Claritia with a person who is not technical. When they ask for new emails, call plan_emails once with the emails in the order they go out: a short name for each (what the team calls it), its subject line, and one plain sentence on what it says. Keep to what they asked for; at most ${MAX_SERIES} emails. If what they want isn't clear enough to plan, ask one short question in words instead of calling the tool. Never write the emails here.
+
+<skill name="email-series">
+${EMAIL_SERIES}
+</skill>`;
 
 export const PLAN_TOOL: Anthropic.Beta.BetaTool = {
   name: "plan_emails",

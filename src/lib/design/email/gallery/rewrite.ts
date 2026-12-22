@@ -6,6 +6,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { addUsage, usageOf, type Usage } from "../../../ai/cache.ts";
 import type { LinkTarget, Model } from "../chat.ts";
 import type { EmailDoc } from "../doc.ts";
+import { EMAIL_WRITING } from "../skillText.ts";
 import { templateDoc } from "./kit.ts";
 import type { EmailTemplate } from "./types.ts";
 import { factsFrom, slotsOf, trueLine, withWords, wordProblems, type NewWord } from "./words.ts";
@@ -25,7 +26,13 @@ Rules:
 - A text slot is HTML with the same number of <p> paragraphs and the same number of <a> links as the sample; b, strong, i, br and s are fine. Other slots are plain words.
 - Merge tags look like {{first_name|there}}; keep the sample's.
 - If a button should open one of the forms listed, give that form's id. Otherwise leave form out.
-- Write like a friendly person in plain, everyday words. Use the brand's voice when the brief gives one, and its language. No hype and no emoji.`;
+- Write like a friendly person in plain, everyday words. Use the brand's voice when the brief gives one, and its language. No hype and no emoji.
+
+The skill below is for how it reads. The rules above win over it.
+
+<skill name="email-writing">
+${EMAIL_WRITING}
+</skill>`;
 
 export const REWRITE_TOOL: Anthropic.Beta.BetaTool = {
   name: "write_words",

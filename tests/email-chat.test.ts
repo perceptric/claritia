@@ -103,7 +103,7 @@ test("compose_email writes a whole email: an empty one at once, one with content
 test("compose_email refuses a made-up photo, too many main buttons and markup, and the refusal goes back", async () => {
   const bad = scripted([
     msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "hero", title: "Hi" }, { kind: "photo", photo: "a-beach" }] } }]),
-    msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "button", label: "A" }, { kind: "button", label: "B" }, { kind: "offer", title: "C", text: "C", button: "C" }] } }]),
+    msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "button", label: "A" }, { kind: "button", label: "B" }, { kind: "band", title: "C", text: "C", button: "C" }] } }]),
     msg([{ name: "compose_email", input: { ...SPEC, parts: [{ kind: "text", paragraphs: ["<script>x</script> & <b>bold</b>"] }] } }]),
     msg([], "Done."),
   ]);

@@ -15,7 +15,7 @@ const plain = (s: string) => s.replace(/<[^>]*>/g, " ").replace(/&nbsp;|\u00a0/g
 const wordsOf = (b: Block): { kind: SlotKind; now: string } | null =>
   b.type === "heading" ? { kind: "heading", now: b.text } : b.type === "text" ? { kind: "text", now: b.html } : b.type === "button" ? { kind: "button", now: b.label } : b.type === "footer" ? { kind: "footer", now: b.text ?? "" } : null;
 /** Words that are part of the drawing: a check mark, a bar's fill, a step's number. */
-const drawn = (now: string, c: Column) => /^[✓\s]*$/.test(plain(now)) || (c.width === 12 && /^\d$/.test(plain(now)));
+const drawn = (now: string, c: Column) => /^[✓\s]*$/.test(plain(now)) || (c.width <= 14 && /^\d$/.test(plain(now)));
 const ROOM = 1.35;
 const room = (n: number) => (n <= 3 ? 5 : Math.max(12, Math.ceil(n * ROOM)));
 const isQuote = (now: string) => /^<p>“/.test(now);

@@ -355,7 +355,9 @@ function sectionHtml(ctx: Ctx, s: Section, inner: number): string {
   const sec = style(ctx, s.id, "section", isMargin);
   const padL = px(sec.base["padding-left"], 32);
   const padR = px(sec.base["padding-right"], 32);
-  const avail = Math.max(100, inner - padL - padR);
+  // A section with margins is a panel: the email shows around it, and its corners can round.
+  const inset = wrapperPadding(sec.base);
+  const avail = Math.max(100, inner - padL - padR - (inset ? px(sec.base["margin-left"], 0) + px(sec.base["margin-right"], 0) : 0));
   const mark = (id: string) => (ctx.opts.preview ? ` data-eid="${id}"` : "");
   // The canvas's own build shows an empty column as a dashed box, so it can take a drop (never in an email that goes out).
   const blocksOf = (c: Section["columns"][number], w: number) => (c.blocks.length || !ctx.opts.preview ? c.blocks.map((b) => blockRow(ctx, b, w, mark)).join("") : EMPTY_BOX(48));
@@ -380,7 +382,14 @@ function sectionHtml(ctx: Ctx, s: Section, inner: number): string {
     parts.push("<!--[if mso]></tr></table><![endif]-->");
     return parts.join("");
   })();
-  const row = `<tr><td${mark(s.id)}${attrClass(sec.className)} style="${s.columns.length > 1 ? "font-size:0;" : ""}${escapeAttr(sec.inline)}">${colsHtml}</td></tr>`;
+  const cell = `<tr><td${mark(s.id)}${attrClass(sec.className)} style="${s.columns.length > 1 ? "font-size:0;" : ""}${escapeAttr(sec.inline)}">${colsHtml}</td></tr>`;
+  let row = cell;
+  if (inset) {
+    const phone = wrapperPadding(values(ctx, s.id, "section", "phone")) || "padding:0;";
+    const narrow = phone === inset ? "" : `${cls(s.id, "section")}-in`;
+    if (narrow) ctx.rules.phone.push(`.${narrow}{${phone.slice(0, -1)} !important}`);
+    row = `<tr><td${attrClass(narrow)} style="${inset}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate">${cell}</table></td></tr>`;
+  }
   return conditional(s.hideOn ? `<tr><td style="padding:0">${visibility(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${row}</table>`, s.hideOn)}</td></tr>` : row, s.showIf);
 }
 
