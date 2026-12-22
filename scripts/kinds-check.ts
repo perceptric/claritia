@@ -191,6 +191,49 @@ if (part === 1) {
   await page.goto(`${base}/${formId(jobs.push({ t: TEMPLATES[0]!, way: "multi", full: true, draft: old }) - 1)}`);
   await f.locator("[data-cl-next]:visible").waitFor();
   say(/data-cl-field="range"[^>]*data-cl-step=/.test(old.page!.html) && (await f.getByText("Price range ($ thousands)").isVisible()), "a form saved before shows its slider");
+  // A signature on a slow connection: every stroke stays, and the one being drawn while another saves is kept.
+  let uploads = 0;
+  await page.route(/\/upload$/, async (r) => (uploads++, await new Promise((d) => setTimeout(d, 400)), r.fulfill({ json: { token: "up_11111111-1111-4111-8111-111111111111:signature.png" } })));
+  await page.goto(`${base}/${formId(jobs.push({ t: TEMPLATES[0]!, way: "one", full: true, draft: templateDraft(withPages(TEMPLATES.find((t) => t.id === "real_estate.move-out-inspection")!, "one"), "") }) - 1)}`);
+  const pads = f.locator("canvas");
+  await pads.nth(1).waitFor();
+  const ink = () => pads.evaluateAll((cs) => (cs as HTMLCanvasElement[]).map((c) => c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data.reduce((n, v, i) => n + (i % 4 === 3 && v ? 1 : 0), 0)));
+  const stroke = async (n: number, from: number, slow = 0) => {
+    await pads.nth(n).scrollIntoViewIfNeeded();
+    const b = (await pads.nth(n).boundingBox())!;
+    await page.mouse.move(b.x + from, b.y + 20);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) (await page.mouse.move(b.x + from + i * 8, b.y + 20 + (i % 2) * 20), slow && (await page.waitForTimeout(slow)));
+    await page.mouse.up();
+  };
+  // Sent with nothing signed first, so the fields say they're needed: signing clears that and keeps the ink.
+  await f.locator("[type=submit]:visible").click();
+  await stroke(0, 20);
+  await page.waitForTimeout(700);
+  const one = (await ink())[0]!;
+  await stroke(0, 160);
+  await page.waitForTimeout(100);
+  await stroke(1, 20, 90);
+  await page.waitForTimeout(700);
+  const [first, second] = (await ink()) as [number, number];
+  say(one > 100 && first > one * 1.7, "a signature keeps every stroke after it saves");
+  say(second > one * 0.9 && (await f.getByText("Signed", { exact: true }).count()) === 2 && uploads === 3, "a second signature isn't cut short when the first one saves");
+  await f.getByRole("button", { name: "Clear" }).first().click();
+  say((await ink())[0] === 0 && (await f.getByText("Signed", { exact: true }).count()) === 1, "Clear empties one signature and leaves the other");
+  // Sent right after the last stroke: Send waits for it, and what goes is the newest picture.
+  let last = "";
+  await page.unroute(/\/upload$/);
+  await page.route(/\/upload$/, async (r) => (await new Promise((d) => setTimeout(d, 400)), r.fulfill({ json: { token: (last = `up_11111111-1111-4111-8111-1111111111${10 + ++uploads}:signature.png`) } })));
+  const at = jobs.push({ t: TEMPLATES[0]!, way: "one", full: true, draft: templateDraft(withPages(TEMPLATES.find((t) => t.id === "personal.shared-house-agreement")!, "one"), "") }) - 1;
+  await page.goto(`${base}/${formId(at)}`);
+  await pads.first().waitFor();
+  await page.evaluate(fill, true);
+  await stroke(0, 20);
+  await page.waitForTimeout(700);
+  await stroke(0, 160);
+  await f.locator("[type=submit]:visible").click();
+  await f.locator("[data-cl-thanks]:not([hidden])").waitFor();
+  say(!!last && Object.values(sent.get(at)!.answers).includes(last), "Send waits for a signature that's still saving");
   await page.close();
 }
 await browser.close();

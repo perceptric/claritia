@@ -25,6 +25,8 @@ export type XCtx = {
   mapToken?: string;
   /** Draw the form again (a widget that changed its own shape). */
   redraw(): void;
+  /** The pen is down on a canvas, or up again: the form waits to draw itself until it's up. */
+  pen(down: boolean): void;
 };
 
 /** What these questions wear before a style dresses them. */
@@ -373,6 +375,8 @@ function drawing(c: XCtx): HTMLElement {
   let ctx: CanvasRenderingContext2D | null = null;
   let drawn = false;
   let t = 0;
+  // Only the newest picture is the answer.
+  let turn = 0;
   const size = () => {
     const r = cv.getBoundingClientRect();
     if (!r.width) return;
@@ -400,6 +404,8 @@ function drawing(c: XCtx): HTMLElement {
     if (!ctx) size();
     if (!ctx) return;
     down = true;
+    turn++;
+    c.pen(true);
     cv.setPointerCapture(e.pointerId);
     ctx.strokeStyle = ink;
     ctx.beginPath();
@@ -415,19 +421,24 @@ function drawing(c: XCtx): HTMLElement {
     clearTimeout(t);
     t = window.setTimeout(() => {
       state.textContent = "Saving…";
+      const mine = turn;
       cv.toBlob(async (b) => {
         if (!b) return;
         const tok = await c.upload(b, "drawing.png");
+        if (mine !== turn) return;
         state.textContent = tok ? "Drawing saved" : "";
         if (tok) c.set(tok, true);
       }, "image/png");
     }, 600);
   };
-  cv.addEventListener("pointerup", () => {
+  const lift = () => {
     if (!down) return;
     down = false;
+    c.pen(false);
     save();
-  });
+  };
+  cv.addEventListener("pointerup", lift);
+  cv.addEventListener("pointercancel", lift);
   const colors = el("div", { class: "xb" });
   for (const [name, hex] of [["Black", "#111111"], ["Blue", "#1a5fd0"], ["Red", "#d0341a"], ["Green", "#16834a"]] as const) {
     const b = el("button", { type: "button", class: "pl", "aria-label": name, "aria-pressed": hex === ink ? "true" : "false" });
@@ -443,6 +454,8 @@ function drawing(c: XCtx): HTMLElement {
     const r = cv.getBoundingClientRect();
     ctx?.clearRect(0, 0, r.width, r.height);
     drawn = false;
+    clearTimeout(t);
+    turn++;
     state.textContent = "";
     c.set("");
   });
