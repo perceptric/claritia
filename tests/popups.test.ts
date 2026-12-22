@@ -58,3 +58,16 @@ test("the check catches the pop-ups it replaced", () => {
   assert.equal(popups(`.dlg { position: fixed; inset: 0; background: var(--scrim); }`).length, 1);
   assert.equal(popups(`<button className="fixed inset-0 z-30 cursor-default" />`).length, 0, "a menu's click-away layer is fine");
 });
+
+// Every setup shows what's being made beside its question, as the customer's own (docs/brand.md, Setup pages).
+test("a setup always has a picture beside it", () => {
+  const src = readFileSync(join(APP, "Wizard.tsx"), "utf8");
+  assert.match(src, /stage=\{stage \?\? \(over \? undefined : <NamePicture \/>\)\}/, "a page that passes no picture gets their logo and name");
+});
+
+test("every drawn picture wears the customer's logo and name", () => {
+  const pictures = readFileSync(join(APP, "WizardPictures.tsx"), "utf8").split("\nexport function ").slice(1);
+  const plain = pictures.filter((p) => !/useBrandLook\(|<Whose|<Brand/.test(p)).map((p) => p.slice(0, p.indexOf("(")));
+  assert.ok(pictures.length > 8);
+  assert.deepEqual(plain, ["HtmlPicture"], "HtmlPicture is their own email, already in their brand");
+});

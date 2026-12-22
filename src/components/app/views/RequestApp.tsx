@@ -5,7 +5,8 @@
 
 import { useState } from "react";
 import { Wizard } from "../Wizard";
-import { DrawnPicture } from "../WizardPictures";
+import { BrandLogo } from "../BrandLogo";
+import { ConnectPicture } from "../WizardPictures";
 import { toast } from "../Toaster";
 import { Button, ErrorNote, errorText, Field, Input, postJson, type ViewProps } from "../ui";
 
@@ -32,7 +33,7 @@ export function RequestApp({ session, wsId, onClose, initial = "" }: { session: 
   return (
     <Wizard
       title="Request app"
-      stage={<DrawnPicture kind="apps" mini="chat" />}
+      stage={<ConnectPicture apps={name.trim() ? [{ key: "app", logo: <BrandLogo domain="" name={name.trim()} size={52} />, name: name.trim() }] : []} />}
       onClose={onClose}
       footer={
         <>

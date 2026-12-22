@@ -500,7 +500,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .dlgback { position: sticky; top: 0; z-index: 1; width: 36px; height: 36px; border-radius: 999px; background: var(--bg); }
 .dlgbox { width: 100%; max-width: 480px; margin: clamp(16px, 7vh, 72px) auto 0; display: flex; flex-direction: column; gap: 20px; }
 .dlgbox h2, .llower h2 { margin: 0; font-size: clamp(28px, 3vw, 34px); line-height: 1.18; font-weight: 500; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
-.dlgbox .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.dlgbox .acts, .dlgbox .siteask .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .dlgbox .acts .pill { height: 40px; padding: 0 18px; font-size: 14px; border-radius: 8px; }
 .dlgbox .in { height: 36px; font-size: 13.5px; padding: 0 10px; }
 .dlgbox .in.big { width: 100%; height: 48px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
@@ -524,6 +524,15 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 
 /* Learning a website's look: a sketch of the site that Tia's corners move over, then paint in the brand's colors */
 .dlgbox.learnbox { max-width: 560px; gap: 0; }
+/* With room, the question is on the left and the site is on a stage beside it, as in Wizard.tsx. */
+.lstage { min-width: 0; }
+.lstage .lsite { width: 100%; }
+.dlg.wide .dlgbox.learnbox { max-width: none; margin-top: 0; }
+.dlg.wide .lstage { position: absolute; top: 56px; right: 12px; bottom: 12px; width: calc(50% - 16px); display: flex; align-items: center; justify-content: center; padding: 40px; overflow: hidden; border-radius: 12px; background: color-mix(in oklab, var(--color-sage-wash, var(--paper-deep)) var(--stage-tint, 52%), var(--bg)); }
+.dlg.wide .lstage .lsite { max-width: 640px; }
+.dlg.wide .llower { width: calc(50% - 16px); padding: clamp(16px, 7vh, 88px) 24px 0; align-items: center; }
+.dlg.wide .llower > * { width: 100%; max-width: 480px; }
+.learn.ask .lscan, .learn.ask .lcatch { display: none; }
 .learn { display: flex; flex-direction: column; }
 .lsite { position: relative; border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: 0 0 0 1px var(--line); font-family: var(--sans); }
 .lsite .lbar { display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; background: var(--bg); box-shadow: 0 1px 0 var(--line); font-size: 12px; color: var(--muted); }
@@ -956,6 +965,8 @@ export type StudioSend = { id: string; kind: string; name: string; domain: strin
 export type StudioThread = { id: string; title: string; mine: boolean; byName: string; updatedAt?: string; messages: unknown[] };
 
 export type StudioApi = {
+  /** The company the workspace is for. */
+  company?: string;
   brands(): Promise<StudioBrand[]>;
   /** What the plan doesn't have (docs/pricing.md): Add field's types ("signature", "payment") → its plan's name and line. */
   planLocks?(): Promise<Record<string, { plan: string; line: string }>>;
@@ -3395,7 +3406,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     return el;
   }
   function closePage(id) { const el = $(id); if (!el) return; el.remove(); under(false); }
-  function fitPage(el) { const b = panelBox(); Object.assign(el.style, { left: `${b.left}px`, top: `${b.top}px`, right: `${b.right}px`, bottom: `${b.bottom}px` }); el.classList.toggle("inpanel", !b.full); }
+  function fitPage(el) { const b = panelBox(); Object.assign(el.style, { left: `${b.left}px`, top: `${b.top}px`, right: `${b.right}px`, bottom: `${b.bottom}px` }); el.classList.toggle("inpanel", !b.full); el.classList.toggle("wide", window.innerWidth - b.left - b.right >= 880); }
   function under(on) { for (const x of [...$("layer").parentNode.children, ...document.querySelectorAll("main[data-page] header")]) if (x.id !== "layer") x.toggleAttribute("inert", on); }
   listen(window, "resize", () => shell.querySelectorAll(".dlg").forEach(fitPage));
   off.push(() => document.querySelectorAll("main[data-page] header[inert]").forEach((x) => x.removeAttribute("inert")));
@@ -4222,18 +4233,23 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function dialog() {
     const box = $("dlgBody"); if (!box) return;
     const learning = draft.busy === "site" || draft.busy === "browser" || draft.step >= 2;
-    box.classList.toggle("learnbox", learning);
+    box.classList.add("learnbox");
     $("brandDlg").querySelector(".dlgback").disabled = !!draft.busy && draft.step < 3;
     if (learning) return learnUi(box);
-    box.innerHTML = "";
+    // The site they type shows beside the question, then the reading happens on it.
+    const el = learnEl(box), low = el.querySelector(".llower");
+    el.classList.add("ask");
+    const sketch = () => { const x = hostOf(draft.url); el.querySelector(".host").textContent = x; el.querySelector(".lh1").textContent = x || api.company || ""; };
+    sketch();
+    low.innerHTML = "";
     const acts = h("div", { class: "acts" });
-    box.append(h("h2", { text: "What's your website?" }));
+    low.append(h("h2", { text: "What's your website?" }));
     const site = h("input", { class: "in big", placeholder: "yourwebsite.com", value: draft.url, id: "dlgSite", "aria-label": "Website", autocomplete: "off" });
     const go = h("button", { class: "pill primary", type: "submit", text: "Learn", disabled: !hostOf(draft.url).includes(".") || null });
-    site.addEventListener("input", () => { draft.url = site.value; draft.err = ""; go.disabled = !hostOf(draft.url).includes("."); });
+    site.addEventListener("input", () => { draft.url = site.value; draft.err = ""; go.disabled = !hostOf(draft.url).includes("."); sketch(); });
     acts.append(go);
     if (draft.browser) acts.append(h("button", { class: "pill", type: "button", text: "Read it in a browser", onclick: () => void scanNow() }));
-    box.append(h("form", { class: "siteask", onsubmit: (e) => { e.preventDefault(); void readSiteNow(); } }, site, draft.err ? h("div", { class: "err", text: draft.err }) : null, acts));
+    low.append(h("form", { class: "siteask", onsubmit: (e) => { e.preventDefault(); void readSiteNow(); } }, site, draft.err ? h("div", { class: "err", text: draft.err }) : null, acts));
     setTimeout(() => site.focus(), 0);
   }
   function realPage(el) {
@@ -4261,12 +4277,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     el.classList.add("real");
   }
   /** The learning screen: built once, then kept in step so the corners and colors move instead of jumping. */
-  function learnUi(box) {
-    const host = hostOf(draft.look?.site || draft.url);
+  function learnEl(box) {
     if (!draft.el) {
       const ln = (...w) => h("div", { class: "ln" }, ...w.map((x) => h("i", { style: `width:${x}%` })));
       draft.el = h("div", { class: "learn" },
-        h("div", { class: "lsite", "aria-hidden": "true" },
+        h("div", { class: "lstage" }, h("div", { class: "lsite", "aria-hidden": "true" },
           h("div", { class: "lbar" }, h("span", { class: "fav" }), h("span", { class: "host" })),
           h("div", { class: "lpage" },
             h("div", { class: "lnav" }, h("div", { class: "llogo" }, h("span", { class: "ph" })), h("div", { class: "links" }, h("i"), h("i"), h("i"))),
@@ -4274,11 +4289,17 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
               h("div", { class: "lhero" }, h("p", { class: "lh1" }), ln(92, 70, 40), h("span", { class: "lbtn", text: "Get started" })),
               h("div", { class: "lform" }, h("span", { class: "fl" }), h("span", { class: "fl" }), h("span", { class: "lbtn", text: "Send" })))),
           h("div", { class: "lscan" }),
-          h("div", { class: "lcatch" }, h("i"), h("i"), h("i"), h("i"))),
+          h("div", { class: "lcatch" }, h("i"), h("i"), h("i"), h("i")))),
         h("div", { class: "llower" }));
     }
     const el = draft.el;
     if (el.parentElement !== box) { box.innerHTML = ""; box.append(el); }
+    return el;
+  }
+  function learnUi(box) {
+    const host = hostOf(draft.look?.site || draft.url);
+    const el = learnEl(box);
+    el.classList.remove("ask");
     // The sketch: the site's address, its real logo once found, its name as the headline.
     el.querySelector(".host").textContent = host;
     const name = draft.look?.name || draft.kit?.name || "";

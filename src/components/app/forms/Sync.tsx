@@ -1162,7 +1162,7 @@ function WebhookPane({ sb, session, ws, formId, reload, patchDests, dests, hooks
     }
   };
   const add = async () => {
-    const url = await askText("Webhook address", { placeholder: "https://", ok: "Add" });
+    const url = await askText("Webhook address", { picture: "address", placeholder: "https://", ok: "Add" });
     if (!url) return;
     await run(async () => {
       let name = "Webhook";

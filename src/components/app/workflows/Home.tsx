@@ -20,7 +20,7 @@ import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, Checkbox, Empty, ErrorNote, Loading, Page, postJson, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { useToast } from "../useToast";
 import { Wizard } from "../Wizard";
-import { DrawnPicture } from "../WizardPictures";
+import { FlowPicture, NamePicture } from "../WizardPictures";
 import { CAMPAIGN_LABEL, CAMPAIGN_TONE } from "../emails/Campaigns";
 import { dayWords, ListBar, PickedBar, SearchBox } from "../emails/ListBar";
 import { loadWorkflow } from "./data";
@@ -218,7 +218,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         />
       ) : null}
       {dialog === "describe" && describe ? (
-        <Wizard name="New workflow" title="Describe a workflow" stage={<DrawnPicture kind="workflow" mini="chat" />} onBack={() => setDialog("new")} onClose={() => setDialog(null)}>
+        <Wizard name="New workflow" title="Describe a workflow" stage={<FlowPicture start={{ icon: <Bolt size={18} />, label: null }} />} onBack={() => setDialog("new")} onClose={() => setDialog(null)}>
           {describe(() => setDialog(null))}
         </Wizard>
       ) : null}
@@ -444,7 +444,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
 function MoveDialog({ folders, onClose, onMove }: { folders: FolderRow[]; onClose: () => void; onMove: (to: string | null) => void }) {
   const choices = [...folders.map((f) => ({ id: f.id as string | null, name: f.name })), { id: null, name: "No folder" }];
   return (
-    <Wizard title="Move to folder" onClose={onClose}>
+    <Wizard title="Move to folder" stage={<NamePicture icon={<Folder size={20} />} />} onClose={onClose}>
       <div className="flex flex-col gap-2">
         {choices.map((c) => (
           <button key={c.id ?? NONE} type="button" data-move={c.id ?? NONE} onClick={() => onMove(c.id)} className="press flex min-h-12 items-center gap-3 rounded-xl bg-card px-4 text-left text-[13.5px] font-medium text-ink shadow-rest hover:shadow-hover focus-visible:shadow-focus">

@@ -11,10 +11,14 @@ import { cleanFontUrl, cleanTokens } from "@/lib/forms/brand";
 import { brandName } from "@/lib/brand/name";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
 import { dbError } from "@/lib/errors";
+import { typedHost } from "@/lib/pages/siteWords";
 import { askConfirm } from "../Dialogs";
+import { BrandHead, brandLookChanged } from "../BrandLook";
+import { Wizard } from "../Wizard";
+import { BrowserPicture } from "../WizardPictures";
 import { AiMark } from "../Ai";
 import { BrandReaderPanel } from "../brand/BrandReaderPanel";
-import { Badge, Button, CardHead, ErrorNote, errorText, Input, invalidate, Loading, must, Panel, postJson, useQuery, type ViewProps } from "../ui";
+import { Badge, Button, CardHead, ErrorNote, errorText, Field, Input, invalidate, Loading, must, Panel, postJson, useQuery, type ViewProps } from "../ui";
 
 type Kit = {
   id: string;
@@ -31,6 +35,7 @@ type Kit = {
 const COLS = "id, name, tokens, logo_url, source_url, scan_status, scan_error, book, logo_svg, book_status";
 const BASIC = "id, name, tokens, logo_url, source_url, scan_status, scan_error";
 const ROLE_WORDS: Record<string, string> = { primary: "Primary", secondary: "Secondary", accent: "Accent", background: "Background", surface: "Surface", text: "Text", muted: "Muted text", border: "Border", dark: "Dark" };
+const SITE_FORM = "brand-site";
 const host = (u: string | null) => (u ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "");
 
 export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "session" | "ws">) {
@@ -42,7 +47,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
   });
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
-  const [changing, setChanging] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState("");
   const kits = data.data?.kits ?? [];
   const brand = kits.find((k) => k.id === data.data?.brand) ?? kits.find((k) => k.tokens && Object.keys(k.tokens).length) ?? null;
@@ -73,7 +78,8 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
       const r = await postJson<{ kitId: string }>(session, "/api/forms/scan", { workspaceId: ws.id, url: site, ...(kitId ? { kitId } : {}) });
       if (!kitId) must(await sb.rpc("workspace_brand_set", { p_ws: ws.id, p_kit: r.kitId }));
       setUrl("");
-      setChanging(false);
+      setAdding(false);
+      brandLookChanged(ws.id);
       data.reload();
     } catch (e) {
       setError(errorText(e));
@@ -88,6 +94,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
     try {
       must(await sb.rpc("brand_kit_delete", { p_id: k.id }));
       invalidate(`forms:${ws.id}:home`);
+      brandLookChanged(ws.id);
       data.reload();
     } catch (e) {
       setError(errorText(e));
@@ -97,6 +104,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
     setError("");
     try {
       must(await sb.rpc("workspace_brand_set", { p_ws: ws.id, p_kit: id }));
+      brandLookChanged(ws.id);
       data.reload();
     } catch (e) {
       setError(errorText(e));
@@ -104,31 +112,45 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
   };
 
   if (!data.data) return data.error ? <ErrorNote message={data.error} onRetry={data.reload} /> : <Loading />;
-  const siteForm = (o: { autoFocus?: boolean; label: string }) => (
-    <form
-      className="flex w-full min-w-0 flex-wrap items-center gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (url.trim() && !busy) void scan(url.trim());
-      }}
+  const site = typedHost(url);
+  const siteSetup = adding ? (
+    <Wizard
+      name="Your brand"
+      title="What's your website?"
+      sub="Your forms, emails and pages use its logo, colors and fonts."
+      onClose={() => (setAdding(false), setUrl(""), setError(""))}
+      stage={<BrowserPicture url={site || "yourcompany.com"} blank={!site} head={site ? <BrandHead look={{ name: site, site, logo: null }} /> : undefined} />}
+      footer={
+        <Button type="submit" form={SITE_FORM} disabled={!url.trim()} busy={busy}>
+          {busy ? "Reading…" : "Read my site"}
+        </Button>
+      }
     >
-      <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="yourcompany.com" aria-label="Website" inputMode="url" autoCapitalize="none" spellCheck={false} autoFocus={o.autoFocus} className="min-w-[200px] flex-1" />
-      <Button disabled={!url.trim() || busy} busy={busy}>
-        {busy ? "Reading…" : o.label}
-      </Button>
-    </form>
-  );
+      <form
+        id={SITE_FORM}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (url.trim() && !busy) void scan(url.trim());
+        }}
+      >
+        <Field label="Website">
+          <Input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="yourcompany.com" inputMode="url" autoCapitalize="none" spellCheck={false} autoFocus />
+        </Field>
+      </form>
+      <ErrorNote message={error} className="mt-4" />
+    </Wizard>
+  ) : null;
   if (!brand)
     return (
       <Panel>
-        <div className="flex flex-col gap-3 px-5 py-5">
-          <div className="flex flex-col gap-1">
-            <span className="text-[14px] font-medium text-ink">Add your brand</span>
+        <div className="flex min-w-0 flex-wrap items-center gap-3 px-5 py-5">
+          <div className="flex min-w-0 flex-1 basis-56 flex-col gap-1">
+            <span className="text-[14px] font-medium text-ink">Your brand</span>
             <span className="text-[13px] text-muted">Your website&apos;s logo, colors, fonts and voice.</span>
           </div>
-          {siteForm({ label: "Read my site" })}
-          <ErrorNote message={error} />
+          <Button onClick={() => setAdding(true)}>Add your brand</Button>
         </div>
+        {siteSetup}
       </Panel>
     );
   const book = brand?.book ?? null;
@@ -140,7 +162,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
 
   return (
     <div className="flex flex-col gap-5">
-      <ErrorNote message={error} />
+      <ErrorNote message={adding ? "" : error} />
       <BrandReaderPanel sb={sb} session={session} ws={ws} kitId={brand.id} scanning={brand.scan_status === "scanning"} />
       <Panel>
         <CardHead label={host(brand.source_url) || brand.name}>
@@ -162,7 +184,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
                   Read again
                 </Button>
               ) : null}
-              <Button variant="plain" className="h-7 px-2" disabled={busy || reading} onClick={() => setChanging((v) => !v)}>
+              <Button variant="plain" className="h-7 px-2" disabled={busy || reading} onClick={() => setAdding(true)}>
                 Use another site
               </Button>
               <Button variant="plain" className="h-7 px-2 text-rose" disabled={busy} onClick={() => void remove(brand)}>
@@ -171,7 +193,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
             </span>
           ) : null}
         </CardHead>
-        {changing ? <div className="border-b border-line px-5 py-4">{siteForm({ autoFocus: true, label: "Read this site" })}</div> : null}
+        {siteSetup}
         {brand && t ? (
           <div className="flex flex-col gap-6 px-5 py-5">
             <div className="flex flex-wrap items-center gap-5">

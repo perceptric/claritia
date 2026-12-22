@@ -31,7 +31,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: 
 function useNewPage({ session, ws, navigate }: ViewProps) {
   const [busy, setBusy] = useState(false);
   const create = async () => {
-    const about = (await askText("What's this page for?", { placeholder: "A free first class at our yoga studio", ok: "Write it" }))?.trim();
+    const about = (await askText("What's this page for?", { picture: "page", placeholder: "A free first class at our yoga studio", ok: "Write it" }))?.trim();
     if (!about) return;
     setBusy(true);
     try {

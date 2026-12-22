@@ -8,10 +8,13 @@ import { useMemo, useState } from "react";
 import { embedSteps, PLATS, type Plat } from "@/lib/share/embed";
 import { Check, Copy, ExternalLink } from "../Icons";
 import { BrandLogo } from "./BrandLogo";
+import { useBrandLook } from "./BrandLook";
 import { copyText } from "./CopyButton";
 import { Select } from "./Select";
 import { toast } from "./Toaster";
 import { Button } from "./ui";
+
+const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
 /** Copy with a check for a moment after; a copy the browser refused says so. */
 export function useCopied() {
@@ -132,12 +135,16 @@ function tones() {
  * `still`: look only, no clicks.
  */
 export function SitePreview({ code, after = "", still = false, label, height = 380 }: { code: string; after?: string; still?: boolean; label: string; height?: number }) {
+  const look = useBrandLook();
   const doc = useMemo(() => {
     const t = tones();
     if (!t?.bg) return "";
     const bar = (w: string, h = 10, c = t.soft) => `<div style="height:${h}px;width:${w};background:${c};border-radius:${h / 2}px;margin:0 0 10px"></div>`;
-    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:${t.bg};color:${t.ink};font:14px/1.5 Inter,system-ui,sans-serif}.site{max-width:720px;margin:0 auto;padding:22px 24px 40px}.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}button[data-claritia-open],a[data-claritia-book]{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;border:0;background:${t.ink};color:${t.bg};font:500 13px Inter,system-ui,sans-serif;text-decoration:none;margin:6px 0 18px;cursor:pointer}</style></head><body><div class="site"><div class="nav">${bar("90px", 14, t.line)}<div style="display:flex;gap:14px">${bar("40px", 8)}${bar("40px", 8)}${bar("40px", 8)}</div></div>${bar("58%", 22, t.line)}${bar("88%")}${bar("72%")}<div style="height:12px"></div>${code}<div style="height:16px"></div>${bar("80%")}${bar("64%")}${bar("76%")}</div><script>customElements.whenDefined("claritia-form").then(function(){setTimeout(function(){${after}},700)});</script></body></html>`;
-  }, [code, after]);
+    // Their logo and name on top of the page, as on their own site.
+    const img = look.logo ? `<img src="${esc(look.logo.src)}" alt="" referrerpolicy="no-referrer" style="height:24px;max-width:150px;object-fit:contain;background:${look.logo.pale ? "#000" : "#fff"}${look.logo.wide ? ";border-radius:4px;padding:2px 4px" : ";width:24px;border-radius:6px"}">` : "";
+    const brand = look.name ? `<div style="display:flex;align-items:center;gap:8px;min-width:0;font-weight:500">${img}${look.logo?.wide ? "" : esc(look.name)}</div>` : "";
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:${t.bg};color:${t.ink};font:14px/1.5 Inter,system-ui,sans-serif}.site{max-width:720px;margin:0 auto;padding:22px 24px 40px}.nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px}button[data-claritia-open],a[data-claritia-book]{display:inline-flex;align-items:center;height:36px;padding:0 16px;border-radius:999px;border:0;background:${t.ink};color:${t.bg};font:500 13px Inter,system-ui,sans-serif;text-decoration:none;margin:6px 0 18px;cursor:pointer}</style></head><body><div class="site"><div class="nav">${brand || bar("90px", 14, t.line)}<div style="display:flex;gap:14px">${bar("40px", 8)}${bar("40px", 8)}${bar("40px", 8)}</div></div>${bar("58%", 22, t.line)}${bar("88%")}${bar("72%")}<div style="height:12px"></div>${code}<div style="height:16px"></div>${bar("80%")}${bar("64%")}${bar("76%")}</div><script>customElements.whenDefined("claritia-form").then(function(){setTimeout(function(){${after}},700)});</script></body></html>`;
+  }, [code, after, look.name, look.logo]);
   return (
     <div className="overflow-hidden rounded-[10px] bg-card shadow-rest">
       <div aria-hidden="true" className="flex h-[30px] items-center gap-[6px] border-b border-line bg-paper px-[12px]">

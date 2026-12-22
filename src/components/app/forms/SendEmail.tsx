@@ -108,7 +108,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
           icon: "text",
           label: "Paste a list",
           run: () =>
-            void askLines("Paste a list", { placeholder: "Any text with emails in it", ok: "Add" }).then((text) => {
+            void askLines("Paste a list", { picture: "people", placeholder: "Any text with emails in it", ok: "Add" }).then((text) => {
               if (text == null) return;
               const found = emailsIn(text);
               if (!found.length) return note.show("No emails in that text");

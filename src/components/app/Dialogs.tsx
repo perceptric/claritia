@@ -3,14 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "./ui";
+import { BrowserPicture, EventsPicture, MailPicture, NamePicture, PeoplePicture } from "./WizardPictures";
 import { Wizard } from "./Wizard";
+import { typedHost } from "@/lib/pages/siteWords";
+import { useBrandLook } from "./BrandLook";
 
 // The app's one-answer questions, each a page of its own in the setup wizard's format (Wizard.tsx), in place of the
 // browser's prompt, confirm and alert boxes. Call askText, askConfirm or tell from anywhere; <DialogHost /> (mounted once) shows them.
 
+/** What's being made, drawn beside the question from what's typed. Without one, it's a name. */
+export type AskPicture = "list" | "team" | "people" | "email" | "page" | "form" | "link" | "address" | "name";
+
 type Request =
-  | { kind: "text"; title: string; body?: string; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
-  | { kind: "lines"; title: string; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
+  | { kind: "text"; title: string; body?: string; picture: AskPicture; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
+  | { kind: "lines"; title: string; picture: AskPicture; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
   | { kind: "confirm"; title: string; body?: string; ok: string; cancel?: string; danger: boolean; resolve: (v: boolean) => void }
   | { kind: "tell"; title: string; body?: string; resolve: () => void };
 
@@ -18,12 +24,12 @@ let show: ((r: Request) => void) | null = null;
 const queue: Request[] = [];
 const send = (r: Request) => (show ? show(r) : queue.push(r));
 
-export const askText = (title: string, opts: { body?: string; initial?: string; placeholder?: string; ok?: string } = {}) =>
-  new Promise<string | null>((resolve) => send({ kind: "text", title, body: opts.body, initial: opts.initial ?? "", placeholder: opts.placeholder, ok: opts.ok ?? "Save", resolve }));
+export const askText = (title: string, opts: { body?: string; initial?: string; placeholder?: string; ok?: string; picture?: AskPicture } = {}) =>
+  new Promise<string | null>((resolve) => send({ kind: "text", title, body: opts.body, picture: opts.picture ?? "name", initial: opts.initial ?? "", placeholder: opts.placeholder, ok: opts.ok ?? "Save", resolve }));
 
 /** Several lines of text, like a list of options. */
-export const askLines = (title: string, opts: { initial?: string; placeholder?: string; ok?: string } = {}) =>
-  new Promise<string | null>((resolve) => send({ kind: "lines", title, initial: opts.initial ?? "", placeholder: opts.placeholder, ok: opts.ok ?? "Save", resolve }));
+export const askLines = (title: string, opts: { initial?: string; placeholder?: string; ok?: string; picture?: AskPicture } = {}) =>
+  new Promise<string | null>((resolve) => send({ kind: "lines", title, picture: opts.picture ?? "name", initial: opts.initial ?? "", placeholder: opts.placeholder, ok: opts.ok ?? "Save", resolve }));
 
 export const askConfirm = (title: string, opts: { body?: string; ok?: string; cancel?: string; danger?: boolean } = {}) =>
   new Promise<boolean>((resolve) => send({ kind: "confirm", title, body: opts.body, ok: opts.ok ?? "Continue", cancel: opts.cancel, danger: opts.danger ?? false, resolve }));
@@ -38,6 +44,24 @@ const leave = (r: Request) => {
 };
 const isText = (r: Request | undefined | null): r is Extract<Request, { kind: "text" | "lines" }> => r?.kind === "text" || r?.kind === "lines";
 const FORM = "ask-form";
+// Splits a pasted list. Matches the ", " in "ana@x.com, ben@x.com" and a new line.
+// https://regex101.com/?regex=%5B%5Cs%2C%3B%5D%2B&testString=ana%40x.com%2C%20ben%40x.com
+const BETWEEN = /[\s,;]+/;
+
+function Picture({ kind, text }: { kind: AskPicture; text: string }) {
+  const look = useBrandLook();
+  const typed = text.trim();
+  const people = () => typed.split(BETWEEN).filter((x) => x.includes("@")).map((x) => ({ name: "", line: x }));
+  if (kind === "list") return <PeoplePicture title={typed} rows={[]} />;
+  if (kind === "team") return <PeoplePicture title={look.name} rows={people()} />;
+  if (kind === "people") return <PeoplePicture title="" rows={people()} />;
+  if (kind === "email") return <MailPicture from={null} subject={typed.split("\n")[0]} />;
+  if (kind === "page") return <BrowserPicture url="yoursite.com" blank title={typed} />;
+  if (kind === "form") return <BrowserPicture url="yoursite.com" blank shows="form" />;
+  if (kind === "link") return <BrowserPicture url={typed || "yoursite.com"} blank={!typed} />;
+  if (kind === "address") return <EventsPicture events={[]} host={typedHost(typed)} name="" />;
+  return <NamePicture text={typed} />;
+}
 
 export function DialogHost() {
   const [req, setReq] = useState<{ r: Request; n: number } | null>(null);
@@ -74,13 +98,14 @@ export function DialogHost() {
     else if (r.kind === "tell") r.resolve();
     else r.resolve(answer || null);
   };
-  const box = "w-full rounded-lg bg-card px-3.5 text-[14px] text-ink shadow-input outline-none placeholder:text-faint focus:shadow-input-hover";
+  const box = "w-full rounded-md bg-card px-3.5 text-[14px] text-ink shadow-input outline-none placeholder:text-faint focus:shadow-input-hover";
   return (
     <Wizard
       key={req.n}
       over
       title={r.title}
       sub={"body" in r ? r.body : undefined}
+      stage={isText(r) ? <Picture kind={r.picture} text={text} /> : undefined}
       onClose={() => finish(false)}
       footer={
         <>

@@ -96,6 +96,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
     const keepLocal = (c: Chat) => write(LOCAL, [c, ...localChats().filter((x) => x.id !== c.id)].slice(0, 40));
 
     const api: StudioApi = {
+      company: ws.name,
       start: { formId, chatId, fresh, text },
       onState: (st) => stateRef.current?.(st),
       brands: async () => {
@@ -289,7 +290,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       },
       addSend: async (id, to) => {
         if (to === "webhook") {
-          const url = await askText("Webhook address", { placeholder: "https://", ok: "Add" });
+          const url = await askText("Webhook address", { picture: "address", placeholder: "https://", ok: "Add" });
           if (!url) return false;
           let name = "Webhook";
           try {
@@ -324,7 +325,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         invalidate(`list_forms:${listId}`);
       },
       newList: async () => {
-        const name = (await askText("Name the list", { placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
+        const name = (await askText("Name the list", { picture: "list", placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
         if (!name) return null;
         const id = must(await sb.rpc("list_save", { p_ws: ws.id, p_id: null, p_name: name })) as string;
         invalidate(`lists:${ws.id}`);

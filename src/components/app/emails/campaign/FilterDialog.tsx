@@ -15,6 +15,7 @@ import { AiMark, AiTag } from "../../Ai";
 import { isoDay } from "../../DatePick";
 import { Select } from "../../Select";
 import { Wizard } from "../../Wizard";
+import { PeoplePicture } from "../../WizardPictures";
 import { Button, ErrorNote, errorText, IconButton, must, postJson, Segmented, useDebounced, useQuery } from "../../ui";
 import { CondParts, useChoices } from "../AudienceSetup";
 import type { CampaignProps, Preview } from "./types";
@@ -161,7 +162,8 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
     <Wizard
       title="Who gets it?"
       label="Recipients"
-      size="full"
+      size="wide"
+      stage={<PeoplePicture title="Recipients" count={people === null ? undefined : `${n(people)} ${people === 1 ? "person" : "people"}`} rows={[]} />}
       onClose={onClose}
       sub={
         <span className="flex min-w-0 flex-wrap items-center gap-2">
@@ -182,8 +184,8 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
         </>
       }
     >
-        <div className="flex min-w-0 flex-col gap-8 md:flex-row">
-          <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <div className="flex min-w-0 flex-col gap-9">
+          <div className="flex min-w-0 flex-col gap-2.5">
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -223,12 +225,12 @@ export function FilterDialog(props: CampaignProps & { onClose: () => void }) {
               </div>
             ) : null}
           </div>
-          <aside aria-label="Add a condition" className="flex shrink-0 flex-col md:w-[320px]">
+          <aside aria-label="Add a condition" className="flex min-w-0 flex-col">
             <h3 className="text-[13px] font-semibold text-ink">Add a condition</h3>
             {CAMPAIGN_KINDS.map((grp) => (
               <div key={grp.group} className="flex flex-col">
                 <span className="mt-3.5 mb-1.5 text-[12px] font-medium text-muted">{grp.group}</span>
-                <div className="grid grid-cols-2 gap-1.5">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5">
                   {grp.kinds.map((k) => (
                     <button
                       key={k.kind}

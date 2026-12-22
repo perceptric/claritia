@@ -51,6 +51,7 @@ import {
 import { AlertBell } from "./AlertBell";
 import { GetStarted } from "./GetStarted";
 import { PageLookProvider } from "./Hue";
+import { BrandLookProvider } from "./BrandLook";
 import { dockHere } from "@/lib/agent/chats";
 import {
   AgentBar,
@@ -431,7 +432,11 @@ export function ClientApp({
     typeof window !== "undefined" &&
     window.location.pathname === "/oauth/authorize"
   )
-    return <OAuthApprove session={session} ws={ws} />;
+    return (
+      <BrandLookProvider sb={sb} ws={ws.id} name={ws.name}>
+        <OAuthApprove session={session} ws={ws} />
+      </BrandLookProvider>
+    );
   if (
     typeof window !== "undefined" &&
     window.location.pathname.startsWith("/claim/")
@@ -529,6 +534,7 @@ export function ClientApp({
     ? { hue: hueOf(lit), icon: NAV_ICONS[lit.key] ?? NAV_ICONS[lit.route], name: lit.label }
     : null;
   return (
+    <BrandLookProvider sb={sb} ws={ws.id} name={ws.name}>
     <div className="flex h-screen min-h-0 flex-col bg-shell md:flex-row">
       <PageLookProvider look={look}>
         <DialogHost />
@@ -595,6 +601,7 @@ export function ClientApp({
       </main>
       <ToastHost />
     </div>
+    </BrandLookProvider>
   );
 }
 

@@ -62,7 +62,7 @@ function PeopleList({ sb, ws, row, navigate }: CampaignProps) {
   /** Everyone in the tab and search, as a new list: read 200 at a time, each page added as it comes. */
   const saveAsList = async () => {
     const [s, words, all] = [status, query, total];
-    const name = (await askText("Name the list", { initial: s === "all" ? row.name : `${row.name}: ${label}`, ok: "Create" }))?.trim();
+    const name = (await askText("Name the list", { picture: "list", initial: s === "all" ? row.name : `${row.name}: ${label}`, ok: "Create" }))?.trim();
     if (!name) return;
     setSaving(true);
     try {

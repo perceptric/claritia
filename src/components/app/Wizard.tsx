@@ -2,15 +2,17 @@
 
 // The one place the app asks something (CLAUDE.md, Rule: no pop-ups): a page of its own in the page panel, beside the
 // sidebar, laid out like Visitors' setup: Back, what's being set up and how far along on top, then one question in
-// large type, its answer and the next step bottom left. Beside it, a stage in the section's own tint holds a picture of
-// what's being made, which fills in as the answers come (WizardPictures.tsx). Set-up with several questions asks one a
-// step. Back, Escape and a click in the sidebar leave it. The page underneath stays as it was.
+// large type, its answer and the next step bottom left. Beside it, a stage in the section's own tint always holds a
+// picture of what's being made, in the team's own logo and name, which fills in as the answers come
+// (WizardPictures.tsx, BrandLook.tsx). Set-up with several questions asks one a step. Back, Escape and a click in the
+// sidebar leave it. The page underneath stays as it was.
 
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft } from "../Icons";
 import { enter, isTop, NAVIGATE_EVENT, panelBox, type PanelBox } from "./wizardStack";
 import { HueTile, usePageLook } from "./Hue";
+import { NamePicture } from "./WizardPictures";
 import { Badge } from "./ui";
 
 /** How far through set-up: a bar a step, filled up to this one. */
@@ -44,7 +46,7 @@ export function WizardScreen({ art, title, sub, foot, children }: { art?: React.
  * from 880px of room; narrower, the question has the page to itself.
  * `quiet` is a small question on its own, in the middle of the page under its section's icon.
  */
-export function WizardFrame({ name, about, step, of, onBack, stage, size = "md", quiet = false, stepKey, bodyRef, children }: { name?: React.ReactNode; about?: React.ReactNode; step?: number; of?: number; onBack?: () => void; stage?: React.ReactNode; size?: keyof typeof WIDTH; quiet?: boolean; stepKey: string; bodyRef?: React.Ref<HTMLDivElement>; children: React.ReactNode }) {
+export function WizardFrame({ name, about, step, of, onBack, stage, size = "md", quiet = false, stageLive = false, mark, end, stepKey, bodyRef, children }: { name?: React.ReactNode; about?: React.ReactNode; step?: number; of?: number; onBack?: () => void; stage?: React.ReactNode; size?: keyof typeof WIDTH; quiet?: boolean; stageLive?: boolean; /** In place of the section's icon and name, on pages outside the app. */ mark?: React.ReactNode; end?: React.ReactNode; stepKey: string; bodyRef?: React.Ref<HTMLDivElement>; children: React.ReactNode }) {
   const look = usePageLook();
   const tint = look && look.hue !== "gray" ? `color-mix(in oklab, var(--color-${look.hue}-wash) var(--stage-tint), var(--color-card))` : "var(--color-paper-deep)";
   const what = name ?? look?.name;
@@ -57,11 +59,16 @@ export function WizardFrame({ name, about, step, of, onBack, stage, size = "md",
           </button>
         ) : null}
         <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-0.5 ${onBack ? "" : "pl-2"}`}>
-          {look && !quiet ? <HueTile hue={look.hue} size={22}>{look.icon}</HueTile> : null}
-          <span className="text-[14px] font-medium break-words text-ink">{what}</span>
+          {mark ?? (
+            <>
+              {look && !quiet ? <HueTile hue={look.hue} size={22}>{look.icon}</HueTile> : null}
+              <span className="text-[14px] font-medium break-words text-ink">{what}</span>
+            </>
+          )}
           {about ? <span className="min-w-0 text-[13px] [overflow-wrap:anywhere] text-muted">{about}</span> : null}
         </div>
         {step && of && of > 1 ? <span className="pr-2"><Steps step={step} of={of} /></span> : null}
+        {end}
       </div>
       <div className={`flex min-h-0 flex-1 ${stage ? "gap-2 @[880px]:pr-3 @[880px]:pb-3" : ""}`}>
         <div className={`flex min-h-0 min-w-0 flex-1 flex-col items-center overflow-x-hidden overflow-y-auto px-5 @[520px]:px-10 ${quiet ? "pb-28" : "pt-8 pb-16 @[520px]:pt-[clamp(32px,9vh,104px)]"}`}>
@@ -71,7 +78,7 @@ export function WizardFrame({ name, about, step, of, onBack, stage, size = "md",
           </div>
         </div>
         {stage ? (
-          <div aria-hidden="true" inert data-stage="" className="hidden min-w-0 flex-1 overflow-hidden rounded-lg @[880px]:flex" style={{ background: tint }}>
+          <div aria-hidden={!stageLive || undefined} inert={!stageLive} data-stage="" className={`hidden min-w-0 overflow-hidden rounded-lg ${size === "wide" || size === "full" ? "w-[36%] shrink-0 @[1040px]:flex" : "flex-1 @[880px]:flex"}`} style={{ background: tint }}>
             {stage}
           </div>
         ) : null}
@@ -144,8 +151,10 @@ export type WizardProps = {
   label?: string;
   sub?: React.ReactNode;
   art?: React.ReactNode;
-  /** A picture of what's being made, beside the question (WizardPictures.tsx). */
+  /** A picture of what's being made, beside the question (WizardPictures.tsx). Every setup has one: without it, their logo and name. */
   stage?: React.ReactNode;
+  /** The picture is a real preview that can be clicked. */
+  stageLive?: boolean;
   /** What's being set up, top left ("Add domain"); the section's name without it. */
   name?: string;
   /** Beside the name: the domain or list this is about. */
@@ -167,7 +176,7 @@ export type WizardProps = {
   over?: boolean;
 };
 
-export function Wizard({ title, label, sub, art, stage, name, about, step, of, onClose, onBack, footer, children, size = "md", routed = false, over = false }: WizardProps) {
+export function Wizard({ title, label, sub, art, stage, stageLive = false, name, about, step, of, onClose, onBack, footer, children, size = "md", routed = false, over = false }: WizardProps) {
   const ref = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<PanelBox | null>(null);
@@ -240,7 +249,7 @@ export function Wizard({ title, label, sub, art, stage, name, about, step, of, o
       onKeyDown={(e) => e.stopPropagation()}
       className={`fixed overflow-hidden bg-card outline-none ${box.full ? "" : "md:rounded-xl md:shadow-rest"}`}
     >
-      <WizardFrame name={name} about={about} step={step} of={of} onBack={onBack ?? onClose} stage={stage} size={size} quiet={over} stepKey={`${step ?? ""}${title}`} bodyRef={body}>
+      <WizardFrame name={name} about={about} step={step} of={of} onBack={onBack ?? onClose} stage={stage ?? (over ? undefined : <NamePicture />)} stageLive={stageLive} size={size} quiet={over && !stage} stepKey={`${step ?? ""}${title}`} bodyRef={body}>
         <WizardScreen art={art} title={title} sub={sub} foot={footer}>
           {children}
         </WizardScreen>

@@ -379,7 +379,7 @@ export function EmailBuilder({
         <Button
           variant="ghost"
           onClick={async () => {
-            const source = await askLines("Import an email", { placeholder: "Paste HTML, MJML or an .eml file", ok: "Import" });
+            const source = await askLines("Import an email", { picture: "email", placeholder: "Paste HTML, MJML or an .eml file", ok: "Import" });
             if (!source?.trim()) return;
             const r = importAny(source);
             if (!r.doc.sections.some((x) => x.columns.some((c) => c.blocks.some((b) => b.type !== "footer")))) return void tell("Nothing to import", "No words, pictures or buttons were found.");

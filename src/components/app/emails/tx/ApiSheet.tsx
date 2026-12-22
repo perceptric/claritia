@@ -8,13 +8,16 @@ import { SEND_OPTIONS, sendSnippet, SNIPPET_LANGS, type SendOption, type Snippet
 import { CopyButton } from "../../CopyButton";
 import { CodeBox } from "../../SharePieces";
 import { Sheet } from "../../Sheet";
+import { Wizard } from "../../Wizard";
+import { KeyPicture } from "../../WizardPictures";
+import { Key } from "../../../Icons";
 import { Button, ErrorNote, errorText, Field, Input, invalidate, postJson, Segmented, Toggle, type ViewProps } from "../../ui";
 
 type Many = "one" | "batch";
 const BATCH = ["ana@example.com", "leo@example.com", "sam@example.com"];
 const KEY_NAME_MAX = 60;
 
-/** A new key that may only send: its name, live or test, and the key itself, shown once. */
+/** A new key that may only send, as a setup page: its name, live or test, then the key itself, shown once. */
 function NewKey({ session, ws, onClose }: Pick<ViewProps, "session" | "ws"> & { onClose: () => void }) {
   const [name, setName] = useState("");
   const [test, setTest] = useState(false);
@@ -34,40 +37,45 @@ function NewKey({ session, ws, onClose }: Pick<ViewProps, "session" | "ws"> & { 
       setBusy(false);
     }
   };
-  if (key)
-    return (
-      <div className="flex min-w-0 flex-col gap-2 rounded-xl bg-card p-4 shadow-rest">
-        <span className="text-[13px] font-medium break-words">Copy {name.trim()} now. It won&apos;t show again.</span>
-        <div className="flex min-w-0 items-center gap-2">
-          <code className="min-w-0 flex-1 font-mono text-[12.5px] break-all">{key}</code>
+  const done = !!key;
+  return (
+    <Wizard
+      name="New API key"
+      label="New API key"
+      step={done ? 2 : 1}
+      of={2}
+      title={done ? `Copy ${name.trim()} now` : "What's the key for?"}
+      sub={done ? "It won't show again." : undefined}
+      stage={<KeyPicture name={name.trim()} lines={["Sends emails", "Never expires", ...(test ? ["Test"] : [])]} />}
+      onClose={onClose}
+      footer={
+        done ? (
+          <Button onClick={onClose}>Done</Button>
+        ) : (
+          <Button busy={busy} disabled={!name.trim()} onClick={() => void make()} icon={<Key size={14} />}>
+            Create key
+          </Button>
+        )
+      }
+    >
+      {done ? (
+        <div className="flex min-w-0 items-center gap-2 rounded-lg bg-paper py-2.5 pr-2.5 pl-4">
+          <code className="min-w-0 flex-1 font-mono text-[13px] break-all">{key}</code>
           <CopyButton text={key} label="Copy key" />
         </div>
-        <div>
-          <Button size="sm" variant="ghost" onClick={onClose}>
-            Done
-          </Button>
+      ) : (
+        <div className="flex min-w-0 flex-col gap-5">
+          <Field label="Name">
+            <Input autoFocus value={name} maxLength={KEY_NAME_MAX} placeholder="Store server" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void make()} />
+          </Field>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[14px] text-ink">Test key</span>
+            <Toggle on={test} onChange={setTest} label="Test key" />
+          </div>
         </div>
-      </div>
-    );
-  return (
-    <div className="flex min-w-0 flex-col gap-4 rounded-xl bg-card p-4 shadow-rest">
-      <Field label="Name">
-        <Input autoFocus value={name} maxLength={KEY_NAME_MAX} placeholder="Store server" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void make()} />
-      </Field>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-[13px] text-ink">Test key</span>
-        <Toggle on={test} onChange={setTest} label="Test key" />
-      </div>
-      <ErrorNote message={error} />
-      <div className="flex flex-wrap justify-end gap-2">
-        <Button size="sm" variant="plain" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button size="sm" busy={busy} onClick={() => void make()}>
-          Create key
-        </Button>
-      </div>
-    </div>
+      )}
+      <ErrorNote message={error} className="mt-4" />
+    </Wizard>
   );
 }
 
@@ -88,6 +96,8 @@ export function ApiSheet({ session, ws, role, email, sample, onClose }: Pick<Vie
     now: opened,
     ...(many === "batch" ? { batch: BATCH } : {}),
   });
+  // Its own page, in place of the sheet: what was typed here stays for after.
+  if (making) return <NewKey session={session} ws={ws} onClose={() => setMaking(false)} />;
   return (
     <Sheet title={`Send ${email.name}`} wide onClose={onClose}>
       <div className="flex min-w-0 flex-col gap-5 p-5">
@@ -102,13 +112,12 @@ export function ApiSheet({ session, ws, role, email, sample, onClose }: Pick<Vie
               { value: "batch", label: "Batch" },
             ]}
           />
-          {role === "owner" && !making ? (
+          {role === "owner" ? (
             <Button size="sm" variant="ghost" onClick={() => setMaking(true)}>
               New key
             </Button>
           ) : null}
         </div>
-        {making ? <NewKey session={session} ws={ws} onClose={() => setMaking(false)} /> : null}
         {many === "one" ? (
           <>
             <Field label="To">

@@ -18,12 +18,15 @@ import { tell } from "../Dialogs";
 import { toast } from "../Toaster";
 import { Select } from "../Select";
 import { Wizard } from "../Wizard";
-import { PeoplePicture } from "../WizardPictures";
+import { PeoplePicture, PersonPicture } from "../WizardPictures";
 import { Button, Checkbox, ErrorNote, errorText, Field as Labeled, Input, must, postJson } from "../ui";
 
 type Result = { added: number; held: number; skipped: number; disposable: number; shared: number; dead?: number; fixed?: number };
 const n = (x: number) => x.toLocaleString("en-US");
 const FIELDS = (Object.keys(FIELD_LABEL) as Field[]).map((f) => ({ value: f, label: FIELD_LABEL[f] }));
+/** Fields the person's own row shows as their name, or not at all. */
+const NAMES = new Set<Field>(["first_name", "last_name", "full_name", "skip"]);
+const PERSON_LINES = 7;
 /** Files up to this size are read whole here; bigger ones go in parts to the import job. */
 const SMALL_BYTES = 20_000_000;
 /** How much of a big file is read here for its columns and examples. */
@@ -141,12 +144,22 @@ export function ImportSheet({ session, sb, ws, list, onClose, onDone }: { sessio
 
   // Matching columns needs the whole page.
   const mapping = mode === "file" && !!file;
+  // The file's first person, as they'll be once the columns are matched.
+  const cell = (f: Field) => {
+    const i = file?.fields.indexOf(f) ?? -1;
+    return i < 0 ? "" : (file?.csv.rows.find((r) => r[i])?.[i] ?? "");
+  };
+  const person = cell("full_name") || [cell("first_name"), cell("last_name")].filter(Boolean).join(" ");
+  const kept = (file?.csv.head ?? []).flatMap((h, i) => {
+    const f = file?.fields[i] ?? "skip";
+    return NAMES.has(f) ? [] : [{ label: f === "custom" ? h : FIELD_LABEL[f], value: file?.csv.rows.find((r) => r[i])?.[i] ?? "", strong: f === "email" }];
+  });
   return (
     <Wizard
       title={`Import to ${list.name}`}
       onClose={onClose}
       size={mapping ? "wide" : "md"}
-      stage={mapping ? undefined : <PeoplePicture title={list.name} rows={mode === "paste" ? pasted(text) : []} />}
+      stage={mapping ? <PersonPicture name={person} lines={kept.slice(0, PERSON_LINES)} /> : <PeoplePicture title={list.name} rows={mode === "paste" ? pasted(text) : []} />}
       footer={
         <>
           <Button onClick={() => void go()} busy={busy} disabled={!ready}>

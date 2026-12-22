@@ -60,7 +60,7 @@ function Home(props: ViewProps & { logs?: boolean; send?: string }) {
   };
   const add = () =>
     run(async () => {
-      const name = (await askText("Name the email", { placeholder: "Order receipt", ok: "Create" }))?.trim();
+      const name = (await askText("Name the email", { picture: "email", placeholder: "Order receipt", ok: "Create" }))?.trim();
       if (!name) return;
       setBusy(true);
       try {
@@ -74,7 +74,7 @@ function Home(props: ViewProps & { logs?: boolean; send?: string }) {
   const update = (x: TxEmail, v: { name?: string; slug?: string; archive?: boolean }) => sb.rpc("transactional_update", { p_ws: ws.id, p_id: x.id, p_name: v.name ?? x.name, p_slug: v.slug ?? null, p_archive: v.archive ?? false }).then(must).then(changed);
   const rename = (x: TxEmail) =>
     run(async () => {
-      const name = (await askText("Rename the email", { initial: x.name, ok: "Save" }))?.trim();
+      const name = (await askText("Rename the email", { picture: "email", initial: x.name, ok: "Save" }))?.trim();
       if (name && name !== x.name) await update(x, { name });
     });
   const changeId = (x: TxEmail) =>

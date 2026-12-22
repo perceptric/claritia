@@ -897,7 +897,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       await saved(id);
       const r = rowsNow().find((x) => x.id === id);
       if (!r) return;
-      const name = (await askText("Rename the email", { initial: r.name, ok: "Save" }))?.trim();
+      const name = (await askText("Rename the email", { picture: "email", initial: r.name, ok: "Save" }))?.trim();
       if (!name || name === r.name) return;
       must(await sb.rpc("email_draft_save", { p_ws: ws.id, p_id: r.id, p_name: name, p_subject: r.subject, p_preheader: r.preheader ?? "", p_doc: r.doc }));
       reload();

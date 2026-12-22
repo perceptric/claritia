@@ -540,7 +540,7 @@ function RichText({ value, onChange }: { value: string; onChange: (html: string)
           onClick={async () => {
             const sel = window.getSelection();
             const range = sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
-            const url = await askText("Link to", { placeholder: "https://", ok: "Add link" });
+            const url = await askText("Link to", { picture: "link", placeholder: "https://", ok: "Add link" });
             if (!url?.trim()) return;
             box.current?.focus();
             if (range) {

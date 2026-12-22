@@ -17,7 +17,7 @@ import { askConfirm } from "../Dialogs";
 import { Popover } from "../FilterBar";
 import { Select } from "../Select";
 import { SELECT, Wizard } from "../Wizard";
-import { DrawnPicture } from "../WizardPictures";
+import { ConnectPicture } from "../WizardPictures";
 import { StatCards, type StatCard } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, CardHead, Checkbox, ErrorNote, Field, Loading, must, Page, Panel, postJson, Segmented, Td, Th, errorText, getJson, timeAgo, useQuery, usePoll, type Tone, type ViewProps } from "../ui";
@@ -534,6 +534,8 @@ function forgetConnected() {
   window.history.replaceState(window.history.state, "", u.pathname + (u.search ? u.search : "") + u.hash);
 }
 
+/** How many picked accounts the picture names. */
+const SHOWN_ACCOUNTS = 4;
 /** Select ad accounts: after a sign-in (and from Choose accounts), the accounts it reaches, the ones Claritia reads
  * checked. Until the first sync has found them, it waits. */
 function PickSheet({ sb, d, source, onClose, onDone }: { sb: ViewProps["sb"]; d: AdsData; source: string; onClose: () => void; onDone: () => void }) {
@@ -570,7 +572,7 @@ function PickSheet({ sb, d, source, onClose, onDone }: { sb: ViewProps["sb"]; d:
   return (
     <Wizard
       title="Select ad accounts"
-      stage={<DrawnPicture kind="ads" mini="target" />}
+      stage={<ConnectPicture apps={[{ key: s.kind, logo: <NetworkLogo id={p.short} name={p.name} size={48} />, name: p.name, line: who || undefined }]} lines={all.filter((a) => picked.has(a.account_id)).slice(0, SHOWN_ACCOUNTS).map((a) => a.name || a.account_id)} />}
       onClose={onClose}
       footer={
         <>
@@ -643,7 +645,7 @@ export function LinkSheet({ sb, ws, d, list: fixed, onClose, onDone }: { sb: Vie
   return (
     <Wizard
       title={fixed ? "Send to an ad account" : "Link a list"}
-      stage={<DrawnPicture kind="audience" mini="ads" />}
+      stage={<ConnectPicture apps={chosen ? [{ key: chosen.platform, logo: <NetworkLogo id={PLATFORM[chosen.platform].short} name={PLATFORM[chosen.platform].name} size={48} />, name: PLATFORM[chosen.platform].name, line: chosen.name || chosen.account_id }] : []} lines={[d.lists.find((l) => l.id === list)?.name ?? ""].filter(Boolean)} />}
       onClose={onClose}
       footer={
         <>

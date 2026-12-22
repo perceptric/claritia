@@ -45,7 +45,7 @@ export function DeveloperSheet({ session, ws, title, ask, onBack, onClose }: Pro
       name={title}
       title="Send setup instructions to your developer"
       sub="Setup takes about 5 minutes."
-      stage={<MailPicture name="Claritia" from={null} to={email.trim() || "your developer"} subject={title} />}
+      stage={<MailPicture ours from={null} to={email.trim() || "your developer"} subject={title} />}
       onBack={onBack}
       onClose={onClose}
       footer={

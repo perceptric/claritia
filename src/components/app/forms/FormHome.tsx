@@ -157,7 +157,7 @@ export function FormHome(props: ViewProps) {
     }
   };
   const importForm = async (resume?: string) => {
-    const typed = resume ?? (await askLines("Bring a form over", { placeholder: "Paste a Google Forms, Typeform or Tally link, or paste the questions", ok: "Import" }));
+    const typed = resume ?? (await askLines("Bring a form over", { picture: "form", placeholder: "Paste a Google Forms, Typeform or Tally link, or paste the questions", ok: "Import" }));
     const link = typed?.trim() ?? "";
     if (!link) return;
     // Any whitespace means pasted questions, not a link. Matches "Name? Email?", rejects "https://tally.so/r/abc".

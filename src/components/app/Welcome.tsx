@@ -4,7 +4,8 @@
 // Omniscient's welcome flow and Arrowsterr's onboarding: name the team and give the website (its brand is read for the
 // forms), pick the tools customers come through and the domain to send from (docs/audienceful-gaps-plan.md G1), pick
 // a first form, and invite the team. Every step but the first can be skipped. The step is kept on this computer, so a
-// reload comes back to it; "done" ends it. The rules are in src/lib/setup.ts.
+// reload comes back to it; "done" ends it. The rules are in src/lib/setup.ts. Each step is a setup page (Wizard.tsx)
+// beside a picture of what it makes, in the name being typed and, once their website is read, their logo.
 
 import { useEffect, useState } from "react";
 import { PAGE_TOOLS } from "@/lib/sources/details";
@@ -16,6 +17,11 @@ import { RequestApp } from "./views/RequestApp";
 import { Records } from "./views/DnsRecords";
 import { Logo } from "../Logo";
 import { BrandLogo } from "./BrandLogo";
+import { BrandHead, brandLookChanged, BrandLookProvider } from "./BrandLook";
+import { PageLookProvider, type PageLook } from "./Hue";
+import { WizardFrame, WizardScreen } from "./Wizard";
+import { BrowserPicture, ConnectPicture, MailPicture, PeoplePicture } from "./WizardPictures";
+import { typedHost } from "@/lib/pages/siteWords";
 import { Badge, Button, ErrorNote, errorText, Field, Input, must, postJson, Spinner, type Route, type ViewProps } from "./ui";
 
 const key = (ws: string, part = "") => `claritia:setup:${ws}${part}`;
@@ -46,9 +52,48 @@ async function retry<T>(fn: () => Promise<T>, tries = 3): Promise<T> {
   }
 }
 
-const big = "font-semibold tracking-[-0.02em] text-[28px] leading-tight text-ink";
 const pick = "press flex min-h-11 w-full min-w-0 items-center gap-3 rounded-sm bg-card px-4 text-left text-[13.5px] font-medium text-ink shadow-outline hover:bg-hover disabled:opacity-50";
-const quiet = "text-sm text-muted hover:text-ink disabled:opacity-50";
+
+/** Each step's tint, the hue of the part of the app it sets up. */
+const LOOKS: Record<SetupStep, PageLook> = {
+  team: { hue: "lilac", icon: null },
+  tools: { hue: "sky", icon: null },
+  domain: { hue: "amber", icon: null },
+  form: { hue: "sage", icon: null },
+  invite: { hue: "teal", icon: null },
+};
+
+type PageProps = { step: SetupStep; email: string; onSignOut: () => void; title: string; sub?: string; stage: React.ReactNode; foot?: React.ReactNode; wide?: boolean; children: React.ReactNode };
+
+/** One step's page. Signed in with the wrong account: sign out on top, before anything is set up under it. */
+function StepPage({ step, email, onSignOut, title, sub, stage, foot, wide = false, children }: PageProps) {
+  return (
+    <main className="h-dvh bg-card">
+      <PageLookProvider look={LOOKS[step]}>
+        <WizardFrame
+          mark={<Logo />}
+          step={SETUP_STEPS.indexOf(step) + 1}
+          of={SETUP_STEPS.length}
+          size={wide ? "lg" : "md"}
+          stage={stage}
+          stepKey={step}
+          end={
+            <span className="flex min-w-0 flex-wrap items-center justify-end gap-x-3 px-2 text-[13px] text-muted">
+              <span className="wrap-anywhere max-[640px]:hidden">{email}</span>
+              <button type="button" className="font-medium text-ink underline-offset-4 hover:underline" onClick={onSignOut}>
+                Sign out
+              </button>
+            </span>
+          }
+        >
+          <WizardScreen title={title} sub={sub} foot={foot}>
+            {children}
+          </WizardScreen>
+        </WizardFrame>
+      </PageLookProvider>
+    </main>
+  );
+}
 
 type Props = Pick<ViewProps, "sb" | "session" | "navigate"> & {
   ws: ViewProps["ws"] & { named?: boolean };
@@ -82,45 +127,36 @@ export function Welcome(props: Props) {
     if (n) go(n);
     else finish();
   };
-  const at = SETUP_STEPS.indexOf(step);
+  // The name and website as they're typed, for the pictures.
+  const [typing, setTyping] = useState<{ name: string; site: string } | null>(null);
+  const page = { step, email: session.user.email ?? "", onSignOut: () => void sb.auth.signOut() };
+  const shared = { ...props, next, page };
 
   return (
-    <main className="flex min-h-screen flex-col bg-card px-6 py-8 md:px-14">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Logo />
-        {/* Signed in with the wrong account: sign out here, before anything is set up under it. */}
-        <p className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-          <span className="wrap-anywhere">{session.user.email}</span>
-          <button type="button" className="font-medium text-ink underline-offset-4 hover:underline" onClick={() => void sb.auth.signOut()}>
-            Sign out
-          </button>
-        </p>
-      </div>
-      <div className={`anim-rise my-auto w-full space-y-6 self-center py-10 ${step === "tools" ? "max-w-2xl" : "max-w-md"}`}>
-        <div className="flex gap-1.5" role="progressbar" aria-label="Setup" aria-valuemin={1} aria-valuemax={SETUP_STEPS.length} aria-valuenow={at + 1}>
-          {SETUP_STEPS.map((s, i) => (
-            <span key={s} className={`h-1 flex-1 rounded-full ${i <= at ? "bg-brand" : "bg-line"}`} />
-          ))}
-        </div>
-        {step === "team" ? <TeamStep {...props} next={next} /> : null}
-        {step === "tools" ? <ToolsStep {...props} next={next} /> : null}
-        {step === "domain" ? <DomainStep {...props} next={next} /> : null}
-        {step === "form" ? <FormStep {...props} next={next} finish={finish} /> : null}
-        {step === "invite" ? <InviteStep {...props} next={next} /> : null}
-      </div>
-    </main>
+    <BrandLookProvider sb={sb} ws={ws.id} name={typing?.name ?? ws.name} site={typing ? typedHost(typing.site) : undefined}>
+      {step === "team" ? <TeamStep {...shared} onTyping={setTyping} /> : null}
+      {step === "tools" ? <ToolsStep {...shared} /> : null}
+      {step === "domain" ? <DomainStep {...shared} /> : null}
+      {step === "form" ? <FormStep {...shared} finish={finish} /> : null}
+      {step === "invite" ? <InviteStep {...shared} /> : null}
+    </BrandLookProvider>
   );
 }
 
-type StepProps = Props & { next: (skipped?: boolean) => void };
+type StepProps = Props & { next: (skipped?: boolean) => void; page: Pick<PageProps, "step" | "email" | "onSignOut"> };
+const FORM = "setup-step";
 
 /** The team's name and website. The website's brand is read into a brand kit the first form wears. */
-function TeamStep({ sb, session, ws, onNamed, next }: StepProps) {
+function TeamStep({ sb, session, ws, onNamed, next, page, onTyping }: StepProps & { onTyping: (t: { name: string; site: string } | null) => void }) {
   const guess = guessTeam(session.user.email ?? "");
   const [name, setName] = useState(ws.named === false ? guess.name : ws.name);
   const [site, setSite] = useState(guess.site);
   const [busy, setBusy] = useState<"" | "name" | "site">("");
   const [error, setError] = useState("");
+  const host = typedHost(site);
+  useEffect(() => {
+    onTyping({ name, site });
+  }, [onTyping, name, site]);
 
   async function save() {
     const n = name.trim();
@@ -136,6 +172,7 @@ function TeamStep({ sb, session, ws, onNamed, next }: StepProps) {
         try {
           const r = await retry(() => postJson<{ kitId?: string }>(session, "/api/forms/scan", { workspaceId: ws.id, url }));
           if (r.kitId) keep(ws.id, r.kitId, ":kit");
+          brandLookChanged(ws.id);
         } catch (e) {
           const text = errorText(e);
           // A wrong address is fixed here; a site that can't be read now is read later from Email › Brand.
@@ -153,28 +190,34 @@ function TeamStep({ sb, session, ws, onNamed, next }: StepProps) {
   }
 
   return (
-    <form
-      className="space-y-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void save();
-      }}
+    <StepPage
+      {...page}
+      title="Set up your team"
+      sub="Your forms and emails use your website's logo and colors."
+      stage={<BrowserPicture url={host || "yourcompany.com"} blank={!host} head={<BrandHead look={{ name: name.trim(), site: host, logo: null }} />} />}
+      foot={
+        <Button type="submit" form={FORM} disabled={!!busy} busy={!!busy}>
+          {busy === "site" ? "Reading your site…" : busy ? "Saving…" : "Continue"}
+        </Button>
+      }
     >
-      <div>
-        <h1 className={big}>Set up your team</h1>
-        <p className="mt-1 text-sm text-muted">Your forms and emails use your website&apos;s logo and colors.</p>
-      </div>
-      <Field label="Team name">
-        <Input className="h-11" value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme" autoFocus maxLength={80} />
-      </Field>
-      <Field label="Website">
-        <Input className="h-11" value={site} onChange={(e) => setSite(e.target.value)} placeholder="acme.com" inputMode="url" autoCapitalize="none" spellCheck={false} />
-      </Field>
-      <ErrorNote message={error} />
-      <Button type="submit" className="h-11 w-full" disabled={!!busy} busy={!!busy}>
-        {busy === "site" ? "Reading your site…" : busy ? "Saving…" : "Continue"}
-      </Button>
-    </form>
+      <form
+        id={FORM}
+        className="flex min-w-0 flex-col gap-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <Field label="Team name">
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Acme" autoFocus maxLength={80} />
+        </Field>
+        <Field label="Website">
+          <Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="acme.com" inputMode="url" autoCapitalize="none" spellCheck={false} />
+        </Field>
+        <ErrorNote message={error} />
+      </form>
+    </StepPage>
   );
 }
 
@@ -194,7 +237,7 @@ const SETUP_GROUPS = [
 const GROUP_LABEL: Record<string, string> = { crm: "CRM", email: "Email lists", pay: "Payments", shop: "Ecommerce", auth: "Sign-in", site: "Website", form: "Forms", event: "Meetings", automation: "Automation", sheets: "Sheets", work: "Tasks", docs: "Documents", chat: "Messages", growth: "Analytics and ads", warehouse: "Data warehouses", other: "Other" };
 
 /** Connect your tools: pick every one the team uses; they're connected later on the Apps page. */
-function ToolsStep({ sb, session, ws, next }: StepProps) {
+function ToolsStep({ sb, session, ws, next, page }: StepProps) {
   const [group, setGroup] = useState("all");
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
@@ -217,11 +260,23 @@ function ToolsStep({ sb, session, ws, next }: StepProps) {
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className={big}>Connect the tools your customers come through</h1>
-        <p className="mt-1 text-sm text-muted">Pick every one you use. You connect them after setup.</p>
-      </div>
+    <StepPage
+      {...page}
+      wide
+      title="Which tools do your customers come through?"
+      sub="Pick every one you use. You connect them after setup."
+      stage={<ConnectPicture apps={picked.flatMap((k) => SETUP_TOOLS.filter((t) => t.kind === k)).map((t) => ({ key: t.kind, logo: <BrandLogo domain={t.domain} name={t.label} size={44} />, name: t.label, line: GROUP_LABEL[t.group] }))} />}
+      foot={
+        <>
+          <Button disabled={busy || !picked.length} busy={busy} onClick={() => void save()}>
+            {busy ? "Saving…" : "Continue"}
+          </Button>
+          <Button variant="plain" icon={false} disabled={busy} onClick={() => next(true)}>
+            Skip for now
+          </Button>
+        </>
+      }
+    >
       <div className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
         <div className="flex min-w-0 flex-col gap-3 border-b border-line p-3">
           <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="Tool groups">
@@ -263,22 +318,16 @@ function ToolsStep({ sb, session, ws, next }: StepProps) {
           </button>
         </div>
       </div>
-      <ErrorNote message={error} />
-      <Button className="h-11 w-full" disabled={busy || !picked.length} busy={busy} onClick={() => void save()}>
-        {busy ? "Saving…" : "Continue"}
-      </Button>
-      <button type="button" className={quiet} disabled={busy} onClick={() => next(true)}>
-        Skip for now
-      </button>
+      <ErrorNote message={error} className="mt-4" />
       {asking ? <RequestApp session={session} wsId={ws.id} initial={q.trim()} onClose={() => setAsking(false)} /> : null}
-    </div>
+    </StepPage>
   );
 }
 
 type SetupDomain = { id: string; domain: string; status: string; records: Parameters<typeof Records>[0]["records"] };
 
 /** Send from your own domain: the domain, then its DNS records once they're made. Checking happens in Emails › Domains too. */
-function DomainStep({ sb, ws, next }: StepProps) {
+function DomainStep({ sb, ws, next, page }: StepProps) {
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -326,66 +375,73 @@ function DomainStep({ sb, ws, next }: StepProps) {
     }
   }
 
+  const host = d?.domain ?? cleanDomain(typed);
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className={big}>Send from your own domain</h1>
-        <p className="mt-1 text-sm text-muted">Email from your own domain reaches more inboxes.</p>
-      </div>
+    <StepPage
+      {...page}
+      wide={!!d}
+      title={d ? (d.status === "verified" ? `${d.domain} is ready` : "Add these records to your DNS") : "Which domain will you send from?"}
+      sub={d ? undefined : "Email from your own domain reaches more inboxes."}
+      stage={<MailPicture from={`hello@${host || "yourcompany.com"}`} blank={!host} state={d ? (d.status === "verified" ? "ready" : "waiting") : undefined} />}
+      foot={
+        d ? (
+          <>
+            <Button onClick={() => next()}>Continue</Button>
+            {d.records.length ? (
+              <Button variant="ghost" disabled={checking} busy={checking} onClick={() => void check()}>
+                {checking ? "Checking…" : "Check records"}
+              </Button>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <Button type="submit" form={FORM} disabled={busy || !typed.trim()} busy={busy}>
+              {busy ? "Connecting…" : "Connect domain"}
+            </Button>
+            <Button variant="plain" icon={false} disabled={busy} onClick={() => next(true)}>
+              I&apos;ll do this later
+            </Button>
+          </>
+        )
+      }
+    >
       {d ? (
-        <div className="space-y-3">
+        <div className="flex min-w-0 flex-col gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <span className="font-mono text-[13px] font-medium wrap-anywhere text-ink">{d.domain}</span>
             <Badge tone={d.status === "verified" ? "green" : "gray"}>{d.status === "verified" ? "Verified" : "Waiting for records"}</Badge>
           </div>
           {d.records.length ? (
-            <>
-              <p className="text-sm text-muted">Add these records where your domain&apos;s DNS is kept.</p>
-              <Records records={d.records} />
-              <Button variant="ghost" disabled={checking} busy={checking} onClick={() => void check()}>
-                {checking ? "Checking…" : "Check records"}
-              </Button>
-            </>
+            <Records records={d.records} />
           ) : (
             <p className="flex items-center gap-2 text-sm text-muted">
               <Spinner /> Making your records…
             </p>
           )}
-          <ErrorNote message={error} />
-          <Button className="h-11 w-full" onClick={() => next()}>
-            Continue
-          </Button>
         </div>
       ) : (
         <form
-          className="space-y-5"
+          id={FORM}
           onSubmit={(e) => {
             e.preventDefault();
             void add();
           }}
         >
           <Field label="Domain">
-            <Input className="h-11" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="yourdomain.com" autoFocus autoCapitalize="none" spellCheck={false} inputMode="url" />
+            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="yourdomain.com" autoFocus autoCapitalize="none" spellCheck={false} inputMode="url" />
           </Field>
-          <ErrorNote message={error} />
-          <Button type="submit" className="h-11 w-full" disabled={busy || !typed.trim()} busy={busy}>
-            {busy ? "Connecting…" : "Connect domain"}
-          </Button>
         </form>
       )}
-      {d ? null : (
-        <button type="button" className={quiet} disabled={busy} onClick={() => next(true)}>
-          I&apos;ll do this later
-        </button>
-      )}
-    </div>
+      <ErrorNote message={error} className="mt-4" />
+    </StepPage>
   );
 }
 
 /** A first form, from a gallery template. */
-function FormStep({ session, ws, next, finish }: StepProps & { finish: (to?: [Route, string]) => void }) {
+function FormStep({ session, ws, next, finish, page }: StepProps & { finish: (to?: [Route, string]) => void }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [at, setAt] = useState("");
 
   async function make(f: (typeof FIRST_FORMS)[number]) {
     setBusy(f.id);
@@ -403,33 +459,36 @@ function FormStep({ session, ws, next, finish }: StepProps & { finish: (to?: [Ro
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className={big}>Pick your first form</h1>
-      </div>
-      <div className="space-y-2.5">
+    <StepPage
+      {...page}
+      title="Pick your first form"
+      stage={<BrowserPicture url="yoursite.com" blank title={FIRST_FORMS.find((f) => f.id === (busy || at))?.label ?? ""} shows="form" />}
+      foot={
+        <>
+          <Button variant="ghost" disabled={!!busy} onClick={() => finish(["forms", "templates"])}>
+            See all templates
+          </Button>
+          <Button variant="plain" icon={false} disabled={!!busy} onClick={() => finish(["forms", "new"])}>
+            Start blank
+          </Button>
+        </>
+      }
+    >
+      <div className="flex min-w-0 flex-col gap-2.5">
         {FIRST_FORMS.map((f) => (
-          <button key={f.id} type="button" className={pick} disabled={!!busy} onClick={() => void make(f)}>
+          <button key={f.id} type="button" className={pick} disabled={!!busy} onPointerEnter={() => setAt(f.id)} onFocus={() => setAt(f.id)} onClick={() => void make(f)}>
             {busy === f.id ? <Spinner /> : null}
             <span className="min-w-0 flex-1">{busy === f.id ? "Making your form…" : f.label}</span>
           </button>
         ))}
       </div>
-      <ErrorNote message={error} />
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <button type="button" className={quiet} disabled={!!busy} onClick={() => finish(["forms", "templates"])}>
-          See all templates
-        </button>
-        <button type="button" className={quiet} disabled={!!busy} onClick={() => finish(["forms", "new"])}>
-          Start blank
-        </button>
-      </div>
-    </div>
+      <ErrorNote message={error} className="mt-4" />
+    </StepPage>
   );
 }
 
 /** Teammates by email; each gets an invite to this workspace. */
-function InviteStep({ sb, session, ws, next }: StepProps) {
+function InviteStep({ sb, session, ws, next, page }: StepProps) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -459,34 +518,43 @@ function InviteStep({ sb, session, ws, next }: StepProps) {
     next();
   }
 
+  const people = [...sent, ...parseInvites(text, page.email).filter((e) => !sent.includes(e))];
   return (
-    <form
-      className="space-y-5"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void send();
-      }}
+    <StepPage
+      {...page}
+      title="Invite your team"
+      sub={`They get an email to join ${ws.name}.`}
+      stage={<PeoplePicture title={ws.name} rows={[page.email, ...people].map((line) => ({ name: "", line }))} />}
+      foot={
+        <>
+          <Button type="submit" form={FORM} disabled={busy} busy={busy}>
+            {busy ? "Sending…" : "Send invites"}
+          </Button>
+          <Button variant="plain" icon={false} disabled={busy} onClick={() => next(true)}>
+            Skip for now
+          </Button>
+        </>
+      }
     >
-      <div>
-        <h1 className={big}>Invite your team</h1>
-        <p className="mt-1 text-sm text-muted">They get an email to join {ws.name}.</p>
-      </div>
-      <Field label="Emails">
-        <Input className="h-11" value={text} onChange={(e) => setText(e.target.value)} placeholder="sam@acme.com, lee@acme.com" autoFocus autoCapitalize="none" spellCheck={false} />
-      </Field>
-      {sent.length ? (
-        <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
-          <Check size={14} />
-          <span className="wrap-anywhere">Invited {sent.join(", ")}</span>
-        </p>
-      ) : null}
-      <ErrorNote message={error} />
-      <Button type="submit" className="h-11 w-full" disabled={busy} busy={busy}>
-        {busy ? "Sending…" : "Send invites"}
-      </Button>
-      <button type="button" className={quiet} disabled={busy} onClick={() => next(true)}>
-        Skip for now
-      </button>
-    </form>
+      <form
+        id={FORM}
+        className="flex min-w-0 flex-col gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send();
+        }}
+      >
+        <Field label="Emails">
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="sam@acme.com, lee@acme.com" autoFocus autoCapitalize="none" spellCheck={false} />
+        </Field>
+        {sent.length ? (
+          <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+            <Check size={14} />
+            <span className="wrap-anywhere">Invited {sent.join(", ")}</span>
+          </p>
+        ) : null}
+        <ErrorNote message={error} />
+      </form>
+    </StepPage>
   );
 }

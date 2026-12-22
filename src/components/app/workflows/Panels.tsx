@@ -9,9 +9,10 @@ import { diffWords, resultWords, stepWords, type Names as WordNames } from "@/li
 import { find } from "@/lib/workflows/tree";
 import { emailSteps } from "@/lib/workflows/stepEmails";
 import type { Body } from "@/lib/workflows/types";
-import { Search } from "../../Icons";
+import { Bolt, Search } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { Wizard } from "../Wizard";
+import { FlowPicture, HtmlPicture } from "../WizardPictures";
 import { Sheet } from "../Sheet";
 import { Badge, Button, ErrorNote, errorText, Input, must, postJson, Spinner, Tabs, timeAgo, type Tone, useQuery } from "../ui";
 import type { Version } from "./data";
@@ -345,6 +346,7 @@ export function PublishDialog({ session, id, live, draft, names, next, thumbs = 
   return (
     <Wizard
       title={`Publish v${next}`}
+      stage={emails[0] && thumbs[emails[0].id] ? <HtmlPicture html={thumbs[emails[0].id]!} subject={emails[0].email.subject} /> : <FlowPicture start={{ icon: <Bolt size={18} />, label: null }} subject={emails[0]?.email.subject} />}
       onClose={onClose}
       footer={
         <Button onClick={() => void go()} busy={busy}>

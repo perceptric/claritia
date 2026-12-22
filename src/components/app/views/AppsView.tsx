@@ -13,7 +13,7 @@ import { APP_URL } from "@/lib/site";
 import { BrandLogo } from "../BrandLogo";
 import { CopyButton } from "../CopyButton";
 import { Wizard } from "../Wizard";
-import { DrawnPicture } from "../WizardPictures";
+import { ConnectPicture } from "../WizardPictures";
 import { Button, Field, Input, Page, Tabs, useLoad, must, type ViewProps } from "../ui";
 import { Code, Search } from "../../Icons";
 import { AppGroup, AppTile } from "./AppPieces";
@@ -47,7 +47,7 @@ function steps(id: Assistant["id"]): { lines: string[]; code?: string } {
 function AssistantSheet({ a, onClose }: { a: Assistant; onClose: () => void }) {
   const s = steps(a.id);
   return (
-    <Wizard name="Apps" title={`Connect ${a.name}`} onClose={onClose} stage={<DrawnPicture kind="chat" mini="people" />}>
+    <Wizard name="Apps" title={`Connect ${a.name}`} onClose={onClose} stage={<ConnectPicture apps={[{ key: a.id, logo: <BrandLogo domain={a.domain} name={a.name} size={48} />, name: a.name }]} />}>
       <div className="flex min-w-0 flex-col gap-5">
         <div className="flex min-w-0 items-center gap-3">
           <BrandLogo domain={a.domain} name={a.name} size={36} />

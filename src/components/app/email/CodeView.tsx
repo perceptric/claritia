@@ -9,6 +9,7 @@ import { copyText } from "../CopyButton";
 import { toast } from "../Toaster";
 import { Button } from "../ui";
 import { Wizard } from "../Wizard";
+import { HtmlPicture } from "../WizardPictures";
 
 export function CodeView({
   html,
@@ -36,6 +37,7 @@ export function CodeView({
       title="HTML code"
       sub={`${kb} KB`}
       size="wide"
+      stage={<HtmlPicture html={html} />}
       onClose={onClose}
       footer={
         <>

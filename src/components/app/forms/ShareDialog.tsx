@@ -7,7 +7,8 @@
 // the form, and New page. Code: the form's own HTML and CSS, as Form Studio holds it. Copy code is the one black
 // button; Send the steps to a teammate writes an email.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Op } from "@/lib/forms/ops";
 import type { Form } from "@/lib/forms/schema";
 import { blankDoc } from "@/lib/pages/blocks";
@@ -17,6 +18,7 @@ import { QrCode } from "../QrCode";
 import { savePage } from "../pages/data";
 import { Select } from "../Select";
 import { Wizard } from "../Wizard";
+import { BrowserPicture } from "../WizardPictures";
 import { BuilderPick, EmbedSteps, SitePreview, useCopied } from "../SharePieces";
 import { useLinkBase } from "../views/LinkDomainSettings";
 import { Badge, Button, ErrorNote, errorText, IconButton, invalidate, must, Toggle, useQuery, type ViewProps } from "../ui";
@@ -93,8 +95,25 @@ export function ShareDialog(props: Props) {
       throw e;
     }
   });
+  // Embed and Popup: the real preview sits in the stage when there's room for one, else under the settings.
+  const coded = tab === "embed" || tab === "popup";
+  const real = coded && !!row.version;
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const roomy = useShown(slot);
   return (
-    <Wizard title={`Share ${row.name}`} onClose={onClose} size="wide">
+    <Wizard
+      title={`Share ${row.name}`}
+      onClose={onClose}
+      size="wide"
+      stageLive={real}
+      stage={
+        real ? (
+          <div ref={setSlot} className="flex min-h-0 w-full flex-col justify-center overflow-y-auto p-6" />
+        ) : (
+          <BrowserPicture url={tab === "link" ? noScheme(`${origin()}/f/${row.id}`) : "yoursite.com"} blank={tab !== "link"} title={row.name} shows={tab === "page" || tab === "embed" ? "embed" : "form"} />
+        )
+      }
+    >
       <div className="flex min-w-0 flex-col gap-4 text-[13px]">
       <LinkLine {...props} />
       {!row.version ? <ErrorNote message="Publish the form first. The link and code work once it's live." /> : null}
@@ -111,12 +130,25 @@ export function ShareDialog(props: Props) {
         ]}
       />
       {tab === "link" ? <LinkTab {...props} /> : null}
-      {tab === "embed" || tab === "popup" ? <CodeTab key={tab} {...props} over={tab === "popup"} places={places.data ?? null} /> : null}
+      {tab === "embed" || tab === "popup" ? <CodeTab key={tab} {...props} slot={roomy ? slot : null} over={tab === "popup"} places={places.data ?? null} /> : null}
       {tab === "page" ? <PageTab {...props} places={places.data ?? null} error={places.error ?? ""} /> : null}
       {tab === "code" ? <HtmlPane form={props.form} /> : null}
       </div>
     </Wizard>
   );
+}
+
+/** Whether an element is on screen: the stage hides on a narrow page. */
+function useShown(el: HTMLElement | null): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!el) return;
+    const look = () => setShown(el.offsetWidth > 0);
+    const watch = new ResizeObserver(look);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [el]);
+  return !!el && shown;
 }
 
 /** The link on top: the address with its ending typed in place, and Copy link. */
@@ -220,7 +252,7 @@ function LinkTab(props: Props) {
 const heightOptions = HEIGHTS.map((h) => ({ value: h, label: h ? `${h} px` : "Grows with the form" }));
 
 /** Embed and Popup: the builder, the code, the switches, a preview and where it's live. */
-function CodeTab({ row, form, over, places }: Props & { over: boolean; places: Places | null }) {
+function CodeTab({ row, form, over, places, slot }: Props & { over: boolean; slot: HTMLElement | null; places: Places | null }) {
   const [plat, setPlat] = useState<Plat>("webflow");
   const [o, setO] = useState<FormEmbed>(() => (over ? { mode: "popup", opens: "click", size: "m", text: form.submit?.label || "Open the form", once: true, phoneFull: true } : { mode: "inline", width: null, height: null, clear: false }));
   const set = (p: Partial<FormEmbed>) => setO((x) => ({ ...x, ...p }));
@@ -236,8 +268,29 @@ function CodeTab({ row, form, over, places }: Props & { over: boolean; places: P
     [`Could you add our ${row.name} form to the site? In ${builder}:`, ...embedSteps(plat, overPage(o.mode)).map((s, i) => `${i + 1}. ${s}`), "", "The code:", code].join("\n"),
   )}`;
   const clickOpens = (o.mode === "popup" || o.mode === "slider") && (o.opens ?? "click") === "click";
+  const preview = (
+    <div data-share-preview={phone ? "phone" : "desktop"} className={`flex min-w-0 flex-col gap-2 rounded-xl p-3 ${slot ? "w-full" : "flex-[1_1_260px] bg-paper shadow-chip"}`}>
+      <div className="flex items-center gap-1">
+        <span className={`${LABEL} flex-1`}>Preview</span>
+        <IconButton label="On a computer" aria-pressed={!phone} className={phone ? "" : "bg-hover text-ink"} onClick={() => setPhone(false)}>
+          <Ic n="monitor" />
+        </IconButton>
+        <IconButton label="On a phone" aria-pressed={phone} className={phone ? "bg-hover text-ink" : ""} onClick={() => setPhone(true)}>
+          <Ic n="phone" />
+        </IconButton>
+      </div>
+      {row.version ? (
+        <div className={phone ? "mx-auto w-full max-w-[260px]" : "w-full"} style={phone ? { maxWidth: PHONE_W } : undefined}>
+          <SitePreview key={`${phone}:${o.mode}:${o.size}:${o.clear}:${o.width}:${o.height}`} code={shownCode} after={opener} label="How it looks on a site" height={phone ? PHONE_H : PREVIEW_H} />
+        </div>
+      ) : (
+        <span className="py-6 text-center text-[13px] text-muted">Shows once the form is live</span>
+      )}
+    </div>
+  );
   return (
     <>
+      {slot ? createPortal(preview, slot) : null}
       <div className="flex min-w-0 flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -288,24 +341,7 @@ function CodeTab({ row, form, over, places }: Props & { over: boolean; places: P
             )}
           </div>
         </div>
-        <div data-share-preview={phone ? "phone" : "desktop"} className="flex min-w-0 flex-[1_1_260px] flex-col gap-2 rounded-xl bg-paper p-3 shadow-chip">
-          <div className="flex items-center gap-1">
-            <span className={`${LABEL} flex-1`}>Preview</span>
-            <IconButton label="On a computer" aria-pressed={!phone} className={phone ? "" : "bg-hover text-ink"} onClick={() => setPhone(false)}>
-              <Ic n="monitor" />
-            </IconButton>
-            <IconButton label="On a phone" aria-pressed={phone} className={phone ? "bg-hover text-ink" : ""} onClick={() => setPhone(true)}>
-              <Ic n="phone" />
-            </IconButton>
-          </div>
-          {row.version ? (
-            <div className={phone ? "mx-auto w-full max-w-[260px]" : "w-full"} style={phone ? { maxWidth: PHONE_W } : undefined}>
-              <SitePreview key={`${phone}:${o.mode}:${o.size}:${o.clear}:${o.width}:${o.height}`} code={shownCode} after={opener} label="How it looks on a site" height={phone ? PHONE_H : PREVIEW_H} />
-            </div>
-          ) : (
-            <span className="py-6 text-center text-[13px] text-muted">Shows once the form is live</span>
-          )}
-        </div>
+        {slot || !row.version ? null : preview}
       </div>
       {steps ? <EmbedSteps plat={plat} over={overPage(o.mode)} /> : null}
       <LiveOn places={places} />
