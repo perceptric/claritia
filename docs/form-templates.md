@@ -35,8 +35,9 @@ a terminal, a 70s stripe, a cinema ticket. What makes one is in three places:
 - `src/lib/studio/looks.ts`: its look, the rules only it has: how its title, fields, choices and button are drawn.
 
 A style is written once. The template cards and the Studio's style picker wear the same rules through a translator
-(`wear.ts`, with the card's class names in `cardLook.ts`), and so does the website, from the export
-(`scripts/export-templates.ts`). To add one: a line in `themes.ts`, a look in `looks.ts`, then
+(`wear.ts`, with the card's class names in `cardLook.ts`). So do the live forms on the website's template pages
+(`siteLook.ts`): they draw the same parts under `cf-` names, and get the rules from the export
+(`scripts/export-templates.ts`). The website's own check is `node tools/check-styles.js` there. To add one: a line in `themes.ts`, a look in `looks.ts`, then
 `node scripts/styles-check.ts`, which loads every style with every kind of question on a phone and on a wide page and
 checks that words read, nothing sticks out, what's tapped is 44px or more, focus shows and no two look alike.
 

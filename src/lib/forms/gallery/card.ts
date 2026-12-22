@@ -93,7 +93,10 @@ export function cardHtml(t: FormTemplate, style: string = templateTheme(t)): str
   const own = first.fields.filter(drawn);
   const upTo = multi.schema.one ? own.findIndex(askable) + 1 : own.length;
   const n = cardPages(t);
-  const qs = all.slice(0, CARD_QUESTIONS).map((f, i) => question(f, i < upTo ? "" : " fc-o"));
+  const shown = all.slice(0, CARD_QUESTIONS);
+  // A heading whose questions didn't fit says nothing on its own.
+  while (shown.at(-1)?.title) shown.pop();
+  const qs = shown.map((f, i) => question(f, i < upTo ? "" : " fc-o"));
   return (
     `<span class="fc" data-s="${themeById(style).id}" aria-hidden="true"><span class="fc-in">` +
     `<span class="fc-bar fc-m" style="--n:${n}"><i></i></span>` +

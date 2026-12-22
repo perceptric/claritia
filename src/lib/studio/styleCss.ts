@@ -136,6 +136,8 @@ export function styleVars(t: Theme): Record<string, string> {
 
 /** The rules every style shares, for what draws styles under other class names (src/lib/forms/gallery/wear.ts). */
 export const sharedRules = SHARED;
+/** What every style's sheet ends with. */
+export const lastRules = LAST;
 
 /** A style's stylesheet. */
 export function styleCss(t: Theme): string {

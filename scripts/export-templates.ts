@@ -2,6 +2,7 @@
 // which turns it into /templates. Run: node scripts/export-templates.ts > ../claritia-site/tools/templates.json
 import { industryLabel, templateSlug, templateTheme, TEMPLATES } from "../src/lib/forms/gallery/catalog.ts";
 import { fontsUrl, THEMES } from "../src/lib/forms/gallery/themes.ts";
+import { siteCss } from "../src/lib/forms/gallery/siteLook.ts";
 import { facets } from "../src/lib/forms/gallery/filter.ts";
 import { KITS } from "../src/lib/forms/gallery/kits.ts";
 import { CARD_FONTS, cardCss, cardHtml, cardPages } from "../src/lib/forms/gallery/card.ts";
@@ -24,8 +25,10 @@ const out = {
   kinds: KIND_LABEL,
   // The cards' stylesheet; each template's picture is in `card` (card.ts).
   cardCss: cardCss(),
+  // The live forms' stylesheet, on what names a style with `data-s`: the same rules their forms wear in the app.
+  formCss: siteCss(),
   fonts: fontsUrl(CARD_FONTS),
-  themes: THEMES.map((th) => ({ id: th.id, name: th.name, mood: th.mood, swatch: [th.soft, th.card, th.accent] })),
+  themes: THEMES.map((th) => ({ id: th.id, name: th.name, mood: th.mood, swatch: [th.soft, th.card, th.accent], fonts: fontsUrl([...new Set([th.font, th.head])]) })),
   templates: TEMPLATES.map((t) => ({
     id: t.id,
     slug: templateSlug(t),

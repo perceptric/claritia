@@ -52,7 +52,6 @@ function split(list: string): string[] {
 
 /** One selector in the drawing's classes, or null when it's about something the drawing doesn't have. */
 function rename(sel: string, w: Wearer): string | null {
-  if (w.drop.test(sel)) return null;
   // The options of :is() one by one, so one unknown part doesn't take the others with it.
   let ok = true;
   const lists: string[] = [];
@@ -62,7 +61,7 @@ function rename(sel: string, w: Wearer): string | null {
     lists.push(kept.length === 1 && !/[\s>+~]/.test(kept[0]!) ? kept[0]! : `:is(${kept.join(",")})`);
     return `\u0000${lists.length - 1}\u0000`;
   });
-  if (!ok) return null;
+  if (!ok || w.drop.test(s)) return null;
   for (const [re, to] of w.names) s = s.replace(re, to);
   if ((s.match(/\.[a-z][\w-]*/gi) ?? []).some((c) => !c.startsWith(`.${w.prefix}`) && !/^\.(on|is-)/.test(c))) return null;
   return s.replace(/\u0000(\d+)\u0000/g, (_, n: string) => lists[+n]!);
@@ -85,9 +84,12 @@ function write(rules: Rule[], w: Wearer, scope: string): string {
 /** Every style's variables, on whatever names the style: `data-s`. */
 export const styleVarsCss = () => THEMES.map((t) => `[data-s="${t.id}"]{${Object.entries(styleVars(t)).map(([k, v]) => `${k}:${v}`).join(";")}}`).join("\n");
 
+/** Any form's rules in a drawing's own classes. */
+export const wearRules = (css: string, w: Wearer): string => write(parse(css), w, "");
+
 /** The rules all styles share, then each style's look, in a drawing's own classes. */
 export function wearCss(w: Wearer): string {
-  const shared = write(parse(sharedRules), w, "");
+  const shared = wearRules(sharedRules, w);
   const looks = THEMES.map((t) => write(parse(LOOKS[t.id] ?? ""), w, `:where([data-s="${t.id}"]) `));
   return [shared, ...looks].filter(Boolean).join("\n");
 }

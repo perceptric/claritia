@@ -18,7 +18,7 @@ export const LOOKS: Record<string, string> = {
 
   // Labels beside the answers, a rule over each row, and a red bar to send.
   swiss: `
-    h1.heading{letter-spacing:-.045em;line-height:.92}
+    h1.heading{font-size:clamp(39px,8cqi,var(--brand-h1));letter-spacing:-.045em;line-height:.92}
     .page .fields{gap:0;border-bottom:var(--brand-bw) solid var(--brand-line)}
     .page .fields>*{border-top:var(--brand-bw) solid var(--brand-line);padding:8px 0;grid-column:1/-1}
     .label{font-weight:700}
@@ -261,7 +261,7 @@ export const LOOKS: Record<string, string> = {
 
   // Navy and pink that don't quite line up.
   risograph: `
-    h1.heading{letter-spacing:-.03em;line-height:1;text-shadow:3px 3px 0 var(--brand-2)}
+    h1.heading{font-size:clamp(23px,8cqi,var(--brand-h1));letter-spacing:-.03em;line-height:1;text-shadow:3px 3px 0 var(--brand-2)}
     .label{font-weight:700}
     .field{box-shadow:4px 4px 0 var(--brand-2);min-height:46px}
     .field:focus{border-color:var(--brand-primary);box-shadow:-4px 4px 0 var(--brand-2)}
@@ -281,6 +281,8 @@ export const LOOKS: Record<string, string> = {
     .page .fields{gap:var(--brand-bw);margin:var(--brand-bw)}
     .page .fields>*{padding:13px 16px;background:#fff;box-shadow:0 0 0 var(--brand-bw) var(--brand-line)}
     .page .fields>:nth-child(5n+2){background:var(--brand-2)}
+    .page .fields>.heading{margin:0}
+    .error{color:#8c1d10}
     .label{font-size:13.5px;color:var(--brand-text)}
     .q>legend.label{float:left;margin:0}
     .page .mn .field{border-bottom:3px solid var(--brand-line)}

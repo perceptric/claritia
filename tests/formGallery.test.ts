@@ -8,6 +8,10 @@ import { isTheme, THEMES } from "../src/lib/forms/gallery/themes.ts";
 import { allFields, checkForm, visibility, type Form } from "../src/lib/forms/schema.ts";
 import { filterTemplates, menuCounts, MENUS, picksFromQuery, picksToQuery, shownValues, valuesIn } from "../src/lib/forms/gallery/filter.ts";
 import { categoryFamily, featuresOf, isCategory, isSub, isTeam, lengthOf, MIN_SHOWN, subParent } from "../src/lib/forms/gallery/taxonomy.ts";
+import { cardCss, cardHtml } from "../src/lib/forms/gallery/card.ts";
+import { siteCss } from "../src/lib/forms/gallery/siteLook.ts";
+import { LOOKS } from "../src/lib/studio/looks.ts";
+import { sharedRules } from "../src/lib/studio/styleCss.ts";
 import { INDUSTRIES } from "../src/lib/forms/gallery/types.ts";
 import { kitWorkflows } from "../src/lib/forms/gallery/kit.ts";
 import { templateByKey } from "../src/lib/workflows/templates.ts";
@@ -85,6 +89,24 @@ test("card styles: 36, all in use, and varied neighbors", () => {
   for (const t of TEMPLATES) assert.ok(isTheme(templateTheme(t)));
   for (let i = 1; i < TEMPLATES.length; i++) if (TEMPLATES[i - 1]!.industry === TEMPLATES[i]!.industry) assert.notEqual(templateTheme(TEMPLATES[i - 1]!), templateTheme(TEMPLATES[i]!));
   assert.ok(findTemplates({ text: "solar roof" }).some((t) => t.id === "solar.savings-check"));
+});
+
+test("the website's live forms wear every rule their style has in the app, under names of their own", () => {
+  const css = siteCss();
+  const rules = (x: string) => [...x.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1]!.trim(), m[2]!.trim()] as const);
+  const there = new Set(rules(css).map(([, body]) => body));
+  // The website has no logo, card or link inside a form, and a group's question is a paragraph there.
+  const missing = Object.entries({ shared: sharedRules, ...LOOKS }).flatMap(([id, x]) => rules(x).filter(([sel, body]) => !there.has(body) && !/legend|\.(logo|card|link)$/.test(sel)).map(([sel]) => `${id}: ${sel}`));
+  assert.deepEqual(missing, []);
+  const bare = rules(css).map(([sel]) => sel).filter((sel) => !sel.startsWith("@") && /\.(?!cf-)[a-z]/.test(sel.replace(/\d\.\d/g, "")));
+  assert.deepEqual(bare, [], "only cf- classes, so a form never dresses the page around it");
+  // Each style's colors and fonts come with the cards, in the same stylesheet.
+  for (const th of THEMES) assert.ok(cardCss().includes(`[data-s="${th.id}"]{--brand`), th.id);
+});
+
+test("a card never ends on a heading with nothing under it", () => {
+  const ends = TEMPLATES.filter((t) => /fc-h2 fc-q[^"]*">[^<]*<\/span><\/span><span class="fc-nav"/.test(cardHtml(t)));
+  assert.deepEqual(ends.map((t) => t.id), []);
 });
 
 test("menus: every template has real categories, teams and sub-industries", () => {
