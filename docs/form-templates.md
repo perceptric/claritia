@@ -28,6 +28,8 @@ templates that come wired with their meeting and follow-up. It lives on the webs
   at least 4 kinds; no two templates share more than 40% of their questions; at most 15% open with a name, then an
   email (8% do); any 12 cards in a row show at least 6 kinds. So ask what the form is about first and contact details
   last, unless the person is the point of the form (a patient, an applicant, a camper).
+- A form offers news by email only when it asks for an email, and never when it's for friends and family (`asksNews` in
+  `convert.ts`). An order's total adds up from the first item, before the delivery is picked.
 - **The browse order** (`mixTemplates` in `filter.ts`) spreads each kind evenly from the first card to the last, and
   keeps the same group, industry and style apart. "Newest" does the same among templates added on the same day.
 - Every template has 1 to 3 categories and teams, set by hand: in `tpl()` (`cats`, `teams`, `subs`) or, for the first

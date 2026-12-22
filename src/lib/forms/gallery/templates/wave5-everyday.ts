@@ -296,7 +296,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
     [
       "The story",
       text("A capital city", { required: true, key: "a", placeholder: "city" }),
-      drop("A century", ["17th", "18th", "19th", "20th"], { required: true, key: "b", placeholder: "century" }),
+      drop("A century", ["17th", "18th", "19th", "20th"], { required: true, key: "b", placeholder: "which" }),
       text("An invention", { required: true, key: "c", placeholder: "invention" }), text("What it changed", { required: true, key: "d", placeholder: "what it changed" }),
     ],
     ["Your name", fullName("Student name")],

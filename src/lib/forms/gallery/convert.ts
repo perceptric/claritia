@@ -119,6 +119,10 @@ function condFor(c: GCond, target: Field | undefined, source: FormField | undefi
   return { field: target.id, op, value: word(c.value) };
 }
 
+/** Whether a form offers news by email: only one that asks for an email, and never a friend's party or a staff form. */
+export const asksNews = (t: FormTemplate): boolean =>
+  !t.internal && t.industry !== "personal" && t.schema.pages.some((p) => p.fields.some((f) => f.kind === "email"));
+
 /** The template as a form: its pages as steps, its show-if logic as rules, its end screen and consent. */
 export const templateForm = (t: FormTemplate): Form => templateParts(t).form;
 
@@ -224,7 +228,7 @@ export function templateParts(t: FormTemplate): { form: Form; shape: Shape } {
     ...(t.schema.resume ? { resume: true as const } : {}),
     ...(t.schema.copy ? { copy: true as const } : {}),
     submit: { label: t.schema.submit },
-    consent: { mode: t.internal ? "off" : "by_region", label: DEFAULT_CONSENT },
+    consent: { mode: asksNews(t) ? "by_region" : "off", label: DEFAULT_CONSENT },
     spam: { minSeconds: 2, turnstile: false },
     after: {
       end: end.redirect

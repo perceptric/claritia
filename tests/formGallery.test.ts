@@ -46,6 +46,12 @@ test("lead forms reach a contact; anonymous surveys say so; internal forms skip 
   assert.equal(exit.emailOptional, true);
   assert.equal(exit.consent.mode, "off");
   assert.equal(templateForm(templateById("general.contact-us")!).consent.mode, "by_region");
+  // A form that never asks for an email can't offer news by email, and a friend's party doesn't.
+  for (const t of TEMPLATES) {
+    const f = templateForm(t);
+    if (f.consent.mode !== "off") assert.ok(allFields(f).some((x) => x.type === "email"), `${t.id} asks for an email`);
+    if (t.industry === "personal") assert.equal(f.consent.mode, "off", t.id);
+  }
 });
 
 test("show-if logic carries over and runs in the form's own engine", () => {
@@ -203,6 +209,15 @@ test("no two templates share more than 40% of their questions", () => {
 test("a form opens on something easy to answer: at most 15% ask for a name, then an email", () => {
   const who = TEMPLATES.filter((t) => { const [a, b] = asked(t); return a?.kind === "name" && b?.kind === "email"; });
   assert.ok(who.length <= TEMPLATES.length * 0.15, `${who.length} open that way`);
+});
+
+test("an order's total adds up from the first item, before the delivery is picked", () => {
+  for (const t of TEMPLATES.filter((x) => kindOf(x) === "order"))
+    for (const f of asked(t))
+      if (f.kind === "calc") for (const m of (f.formula ?? "").matchAll(/(ifempty\()?\{(\w+)\}/g)) {
+        const of = asked(t).find((x) => x.key === m[2]);
+        assert.ok(m[1] || of?.kind === "calc" || / \* \{season\}/.test(f.formula ?? "") || (f.formula ?? "").includes(`ifempty({${m[2]}}`), `${t.id} waits for ${m[2]}`);
+      }
 });
 
 test("any 12 cards in a row show at least 6 kinds of form", () => {

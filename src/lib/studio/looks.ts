@@ -212,6 +212,7 @@ export const LOOKS: Record<string, string> = {
   seventies: `
     h1.heading{color:var(--brand-primary);letter-spacing:0;line-height:1.02}
     .label{font-weight:700;font-size:14px;margin-inline-start:8px}
+    .label:has(~:is(.gw,.xs,.xr,.xf,.rt)),.slide-top .label{margin-inline-start:0}
     .page .fields{gap:24px 16px}
     .page .help{margin-inline-start:8px}
     .page .field{width:calc(100% - 26px);margin:11px 13px}
@@ -485,6 +486,7 @@ export const LOOKS: Record<string, string> = {
   // Pills, all the way down.
   mint: `
     .label{font-weight:500;margin-inline-start:18px}
+    .label:has(~:is(.gw,.xs,.xr,.xf,.rt)),.slide-top .label{margin-inline-start:0}
     .page .help{margin-inline-start:18px}
     .field{min-height:50px;padding:0 20px}
     textarea.field{border-radius:26px;padding:14px 20px}

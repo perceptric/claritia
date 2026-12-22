@@ -18,7 +18,7 @@ export const WAVE5_TRADES: FormTemplate[] = [
       "Your order",
       products("Hay and feed", { "Square bale": 9, "Round bale": 65, "Grain, 50 lb bag": 18, "Mineral block": 11 }, { required: true, key: "feed" }),
       one("Bring it to you?", ["I'll pick up", "Deliver within 20 miles", "Deliver farther"], { required: true, key: "drop", points: [0, 60, 120] }),
-      calc("With delivery", "feed_total", "ifempty({feed}, 0) + {drop}"),
+      calc("With delivery", "feed_total", "ifempty({feed}, 0) + ifempty({drop}, 0)"),
     ],
     ["The barn", address("Where does it go?"), fullName(), phone("Phone", { required: true })],
   ], "Order feed", ["Order received", "We'll call to set the day."]),

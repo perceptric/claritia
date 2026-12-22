@@ -184,7 +184,7 @@ export const WAVE3_MONEY = [
     one("How do you want it?", ["Pick it up", "Send it to me, $6"], { required: true, key: "delivery", points: [0, 6] }),
     address("Where should it go?", { show: { key: "delivery", op: "is", value: "Send it to me, $6" } }),
     fullName(), email("Email"),
-    calc("Total", "total", "ifempty({order}, 0) + {delivery}"),
+    calc("Total", "total", "ifempty({order}, 0) + ifempty({delivery}, 0)"),
   ], "Place order", ["Order received", "We'll email you the total and pickup time."], { also: ["retail", "food"] }),
   quick("food.bakery-preorder", "food", "Bakery preorder", ["order"], "Breads and cakes with prices, a pickup day and a total.", "order", "operations", [
     products("What would you like?", { "Sourdough loaf": 8, "Seeded rye": 9, "Baguette": 4, "Cinnamon bun": 3.5, "Apple tart": 24 }, { required: true, key: "order" }),
