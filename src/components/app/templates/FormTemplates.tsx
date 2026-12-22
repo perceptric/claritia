@@ -15,6 +15,7 @@ import { filterTemplates, menuCounts, MENUS, picksFromQuery, picksToQuery, shown
 import { inSeason, kitById, KITS, type Kit } from "@/lib/forms/gallery/kits";
 import { isPagesMode, pagesOf, type PagesMode } from "@/lib/forms/gallery/pages";
 import { pickedPages } from "@/lib/forms/gallery/pagesPick";
+import type { Family } from "@/lib/forms/gallery/taxonomy";
 import { isTheme } from "@/lib/forms/gallery/themes";
 import type { FormTemplate } from "@/lib/forms/gallery/types";
 import { Box, ChevronRight, Grid, Sun } from "../../Icons";
@@ -25,6 +26,7 @@ import { FormTemplatePage } from "./FormTemplatePage";
 import { CardStyles, FormThumb, PagesSwitch } from "./formParts";
 import { Gallery, Tiles, useAddress, type Choice, type ChoiceGroup } from "./Gallery";
 import { KitPage } from "./KitPage";
+import { FAMILY_ICONS } from "./rowIcons";
 import { TemplateTile } from "./Tile";
 
 type View = "all" | "kits" | "season";
@@ -85,6 +87,7 @@ function sideGroup(m: Side, label: string, any: string, picks: Picks, counts: Re
       label: v.label,
       count: counts[m][v.id] ?? 0,
       on: !!picks[m]?.includes(v.id),
+      icon: m === "family" ? FAMILY_ICONS[v.id as Family] : undefined,
       inside: parents.has(v.id)
         ? shownValues(sub)
             .filter((x) => x.parent === v.id && ((counts[sub][x.id] ?? 0) > 0 || picks[sub]?.includes(x.id)))

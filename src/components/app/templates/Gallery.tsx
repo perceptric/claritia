@@ -27,11 +27,11 @@ function Row({ c, onPick, deep = false }: { c: Choice; onPick: (key: string) => 
       data-choice={c.key}
       aria-pressed={c.on}
       onClick={() => onPick(c.key)}
-      className={`flex min-h-8 w-full items-center gap-2 rounded-sm py-1.5 pr-2.5 text-left text-[13px] transition-colors duration-[120ms] focus-visible:shadow-focus ${deep ? "pl-6" : "pl-2.5"} ${c.on ? "bg-hover font-medium text-ink" : "text-muted hover:bg-hover hover:text-ink"}`}
+      className={`flex min-h-8 w-full items-center gap-2 rounded-sm py-1.5 pr-2.5 text-left text-[13.5px] font-medium transition-colors duration-[120ms] focus-visible:shadow-focus ${deep ? "pl-8" : "pl-2.5"} ${c.on ? "bg-chip text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
     >
-      {c.icon ? <span className="flex shrink-0 text-faint [&_svg]:size-3.5">{c.icon}</span> : null}
+      {c.icon ? <span className={`flex shrink-0 [&_svg]:size-[15px] ${c.on ? "text-ink" : "text-muted"}`}>{c.icon}</span> : null}
       <span className="min-w-0 flex-1 break-words">{c.label}</span>
-      <span className="text-[12px] text-faint tabular-nums">{n(c.count)}</span>
+      <span className="text-[12.5px] font-normal text-muted tabular-nums">{n(c.count)}</span>
     </button>
   );
 }
@@ -43,8 +43,8 @@ function Group({ g, onPick }: { g: ChoiceGroup; onPick: (key: string) => void })
   const shown = long && !all ? g.choices.filter((c, i) => i < FIRST || c.on || c.inside?.some((x) => x.on)) : g.choices;
   return (
     <div role="group" aria-label={g.label} className="flex flex-col gap-0.5">
-      <div className="px-2.5 pt-5 pb-1.5">
-        <FieldName>{g.label}</FieldName>
+      <div className="mx-2.5 mt-3 border-t border-line pt-4 pb-1.5">
+        <FieldName className="font-semibold! text-ink!">{g.label}</FieldName>
       </div>
       {shown.map((c) => (
         <Fragment key={c.key}>
@@ -53,7 +53,7 @@ function Group({ g, onPick }: { g: ChoiceGroup; onPick: (key: string) => void })
         </Fragment>
       ))}
       {long ? (
-        <button type="button" onClick={() => setAll(!all)} className="min-h-8 rounded-sm py-1.5 pl-2.5 text-left text-[13px] text-faint hover:bg-hover hover:text-ink focus-visible:shadow-focus">
+        <button type="button" onClick={() => setAll(!all)} className="min-h-8 rounded-sm py-1.5 pl-2.5 text-left text-[13px] font-medium text-muted hover:bg-hover hover:text-ink focus-visible:shadow-focus">
           {all ? "Show fewer" : `Show all ${n(g.choices.length)}`}
         </button>
       ) : null}
@@ -103,7 +103,7 @@ export function Gallery({
   return (
     <PageAside
       aside={
-        <nav aria-label="Browse templates" className="hidden w-60 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-line px-2 pt-3 pb-6 [scrollbar-width:thin] lg:flex">
+        <nav aria-label="Browse templates" className="hidden w-64 shrink-0 flex-col gap-0.5 overflow-y-auto border-r border-line px-2 pt-3 pb-6 [scrollbar-width:thin] lg:flex">
           {top.map((c) => (
             <Row key={c.key} c={c} onPick={onPick} />
           ))}
@@ -122,7 +122,7 @@ export function Gallery({
             </span>
             <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[14px] font-medium text-ink max-lg:sr-only">
               {heading}
-              <span role="status" className="text-[13px] font-normal text-faint tabular-nums">
+              <span role="status" className="text-[13px] font-normal text-muted tabular-nums">
                 {n(count)}
               </span>
             </h2>
