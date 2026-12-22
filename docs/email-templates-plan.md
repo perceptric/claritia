@@ -146,6 +146,9 @@ payment. Each template says **Sends on its own** or **You send it**, so nobody e
 - **The Templates menu** gets Forms and Emails side by side, each with By use case and By industry.
 - **Each email's page** has a live preview, the subject line and two others to try, when to send it, a short tip,
   **Use this template** and **Copy HTML**.
+- **How it's made:** `node scripts/export-emails.ts ../claritia-site` writes the words and each email's HTML into the
+  website's repo, `tools/email-pictures.js` there takes the card pictures and `tools/emails.py` builds the pages. Run all
+  three after changing a gallery email.
 - **Copied HTML** has clear blanks for the logo, address and unsubscribe link, since other tools fill those their own way.
 - **Old links:** the 100 old template addresses go to the home page today. Each goes to its new version where there is
   one, and to the gallery where there isn't.
