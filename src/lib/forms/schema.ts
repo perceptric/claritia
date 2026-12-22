@@ -3,7 +3,6 @@
 // the renderer, so a form that fails it can't go live. Labels and copy are plain text; nothing in a form is ever
 // read as HTML. Runs in the browser and on the server.
 
-import { cleanPhoto, type Photo } from "./media.ts";
 import { readFormDesign, type FormDesign } from "../design/model.ts";
 import { CONST_ID, evalFormula, parseFormula, type Ast } from "./formula.ts";
 import { cleanHtml } from "./html.ts";
@@ -35,10 +34,9 @@ export type FieldType =
   | "heading"
   | "paragraph"
   | "divider"
-  | "image"
   // A result block (docs/interactive-forms-plan.md Part 4): a number, a meter, a breakdown, bars or the outcome.
   | "result"
-  // An HTML section the AI writes (docs/forms.md): a hero, pictures and words, cleaned by html.ts.
+  // An HTML section the AI writes (docs/forms.md): a hero and words, cleaned by html.ts.
   | "html"
   // docs/form-kinds-plan.md step 2: put the options in order; street, city, postcode and country; one choice per row
   // of a grid; a time of day; a first and last date; "add another" rows of small questions; a drawn signature.
@@ -74,7 +72,7 @@ export const ADDRESS_PARTS = ["line1", "line2", "city", "region", "postal", "cou
 /** The question types a group row can hold. */
 export const GROUP_TYPES: FieldType[] = ["text", "email", "phone", "number", "dropdown", "date"];
 
-export const CONTENT_TYPES: FieldType[] = ["heading", "paragraph", "divider", "image", "video", "result", "html", "payment"];
+export const CONTENT_TYPES: FieldType[] = ["heading", "paragraph", "divider", "video", "result", "html", "payment"];
 export const isContent = (t: FieldType) => CONTENT_TYPES.includes(t);
 /** Types that hold one choice from a list: cards or a dropdown. */
 export const isChoice = (t: FieldType) => t === "choice" || t === "multi" || t === "dropdown";
@@ -86,8 +84,8 @@ export const isChoice = (t: FieldType) => t === "choice" || t === "multi" || t =
 export type FieldKey = "email" | "first_name" | "last_name" | "name" | "title" | "phone" | "company" | "website" | "country" | "region" | `f.${string}` | `q.${string}` | `c.${string}`;
 
 /** score: the number a formula reads when this choice is picked. */
-/** image: a picture card's https address. needs: other options (pick many) that must be picked with this one. */
-export type Choice = { value: string; label: string; score?: number; image?: string; needs?: string[] };
+/** needs: other options (pick many) that must be picked with this one. */
+export type Choice = { value: string; label: string; score?: number; needs?: string[] };
 
 /**
  * Options that follow another field's answer (docs/forms-plan.md 2.2): a list per answer of the parent, or the
@@ -185,11 +183,11 @@ export type Field = {
   group?: { fields: Field[]; min?: number; max: number; add?: string };
   /** How this field's rules combine for each action: any one of them (the default) or all of them. */
   logic?: "all";
-  /** Content blocks: the heading or paragraph text, the heading level, the picture and its words. */
-  content?: { text?: string; level?: 1 | 2 | 3; src?: string; alt?: string; align?: "left" | "center"; html?: string };
+  /** Content blocks: the heading or paragraph text, the heading level, the video's address. */
+  content?: { text?: string; level?: 1 | 2 | 3; src?: string; align?: "left" | "center"; html?: string };
   optionsBy?: OptionsBy;
   calc?: Calc;
-  /** Pick one and pick many: big cards (with pictures when the options have them) in place of a list. */
+  /** Pick one and pick many: big cards in place of a list. */
   cards?: true;
   /** Number: a slider with a box beside it (needs a min and a max); unit: shown with the number. */
   slider?: true;
@@ -283,12 +281,11 @@ export type Rule = {
 
 /**
  * skip: when the condition holds at the end of this step, jump forward to step `to` (0-based). jumps: paths by
- * answer, checked in order before skip; `to` equal to the number of steps sends the form now (end early). image: the
- * picture beside this step on a split screen (over layout.side).
+ * answer, checked in order before skip; `to` equal to the number of steps sends the form now (end early).
  */
 /** result: a result screen, worked out live from the answers so far; it holds result blocks, text and calcs only. */
 export type Jump = { when: Cond; to: number };
-export type Step = { id: string; title?: string; fields: Field[]; skip?: Jump; jumps?: Jump[]; result?: true; image?: string; photo?: Photo };
+export type Step = { id: string; title?: string; fields: Field[]; skip?: Jump; jumps?: Jump[]; result?: true };
 
 /** What a form is for (docs/form-kinds-plan.md): the AI builds each kind from its own recipe. */
 export const FORM_KINDS = ["lead", "quote", "order", "booking", "qualify", "quiz", "survey", "testimonial", "registration", "application", "support", "consent", "internal"] as const;
@@ -332,7 +329,7 @@ export function opsFor(type: FieldType): Op[] {
 export const CALC_INPUTS: FieldType[] = ["number", "rating", "choice", "multi", "dropdown", "checkbox", "calc"];
 
 export type After = {
-  end: { kind: "message"; title: string; text?: string; photo?: Photo } | { kind: "redirect"; url: string };
+  end: { kind: "message"; title: string; text?: string } | { kind: "redirect"; url: string };
 };
 
 export type Form = {
@@ -350,11 +347,9 @@ export type Form = {
     mode?: "screens";
     auto?: true;
     /** A first screen with a title, a line and a Start button. */
-    cover?: { title: string; text?: string; button?: string; photo?: Photo };
+    cover?: { title: string; text?: string; button?: string };
     /** false hides the brand's logo over the form (it shows by default when the brand kit has one). */
     logo?: false;
-    /** Split screen: a picture beside every step (a step's own image wins), on the left unless at is "right". */
-    side?: { image: string; at?: "right" };
   };
   /** What the form is for; the builder shows it and the AI keeps to its recipe. */
   kind?: FormKind;
@@ -501,7 +496,6 @@ export const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: "heading", label: "Heading" },
   { value: "paragraph", label: "Text" },
   { value: "divider", label: "Divider" },
-  { value: "image", label: "Image" },
 ];
 
 /** Contact keys and the field types that can carry them. */
@@ -587,9 +581,8 @@ function choices(raw: unknown, max: number): Choice[] {
     if (!val || seen.has(val)) continue;
     seen.add(val);
     const score = typeof oo.score === "number" && Number.isFinite(oo.score) ? oo.score : typeof oo.score === "string" && oo.score.trim() !== "" && Number.isFinite(Number(oo.score)) ? Number(oo.score) : undefined;
-    const image = str(oo.image, 1000);
     const needs = Array.isArray(oo.needs) ? [...new Set(oo.needs.filter((x): x is string => typeof x === "string" && x !== val))].slice(0, 10) : [];
-    opts.push({ value: val, label: lab || val, ...(score !== undefined ? { score } : {}), ...(image && image.startsWith("https://") && safeUrl(image) ? { image } : {}), ...(needs.length ? { needs } : {}) });
+    opts.push({ value: val, label: lab || val, ...(score !== undefined ? { score } : {}), ...(needs.length ? { needs } : {}) });
   }
   return opts;
 }
@@ -638,7 +631,7 @@ function readCond(raw: unknown, types: Map<string, FieldType>): Cond | string {
   return values.length ? { field, op, values } : "A rule needs at least one choice to match.";
 }
 
-/** A heading, text, divider or image, checked. */
+/** A heading, text, divider or video, checked. */
 function contentBlock(id: string, type: FieldType, fo: Record<string, unknown>, name: string, errors: string[]): Field | null {
   const c = (fo.content && typeof fo.content === "object" ? fo.content : {}) as Record<string, unknown>;
   const f: Field = { id, key: `c.${id}`, type, label: str(fo.label, LIMITS.label) || (FIELD_TYPES.find((t) => t.value === type)?.label ?? ""), required: false };
@@ -648,13 +641,6 @@ function contentBlock(id: string, type: FieldType, fo: Record<string, unknown>, 
     if (!text) errors.push(`${type === "heading" ? "A heading" : "A text block"} is empty.`);
     content.text = text;
     if (type === "heading") content.level = c.level === 1 || c.level === 3 ? c.level : 2;
-  }
-  if (type === "image") {
-    const src = str(c.src, 1000) ?? "";
-    if (!safeUrl(src) || src.startsWith("http:")) errors.push(`${name === "A field" ? "An image" : name} needs a picture address starting with https://.`);
-    content.src = src;
-    const alt = str(c.alt, 200);
-    if (alt) content.alt = alt;
   }
   if (type === "video") {
     const src = videoEmbed(str(c.src, 1000) ?? "");
@@ -764,6 +750,8 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
     if (!ID.test(sid)) errors.push("A page has a bad id.");
     const fields: Field[] = [];
     for (const x of Array.isArray(so.fields) ? so.fields : []) {
+      // Forms show no pictures (docs/diverse-forms-plan.md): one saved before is left out.
+      if (x && typeof x === "object" && (x as { type?: unknown }).type === "image") continue;
       count++;
       const fo = (x && typeof x === "object" ? x : {}) as Record<string, unknown>;
       const label = str(fo.label, LIMITS.label) ?? "";
@@ -964,9 +952,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       fields.push(f);
     }
     if (so.result === true && fields.some((x) => !isContent(x.type) && x.type !== "calc")) errors.push("A result screen holds results, text and calculations only.");
-    const img = typeof so.image === "string" && so.image.startsWith("https://") && safeUrl(so.image) ? so.image.slice(0, 1000) : "";
-    const photo = cleanPhoto(so.photo, true);
-    steps.push({ id: sid, ...(str(so.title, LIMITS.label) ? { title: str(so.title, LIMITS.label) } : {}), fields, ...(so.result === true ? { result: true as const } : {}), ...(img ? { image: img } : {}), ...(photo ? { photo } : {}) });
+    steps.push({ id: sid, ...(str(so.title, LIMITS.label) ? { title: str(so.title, LIMITS.label) } : {}), fields, ...(so.result === true ? { result: true as const } : {}) });
   }
   if (count > LIMITS.fields) errors.push(`Up to ${LIMITS.fields} fields.`);
   if (!keys.has("email") && r.emailOptional !== true) errors.push("Add an email field, so each answer reaches a contact.");
@@ -1042,11 +1028,11 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       continue;
     }
     if (contentIds.has(wf)) {
-      errors.push("A rule can't depend on a heading, text, divider or image.");
+      errors.push("A rule can't depend on a heading, text, divider or video.");
       continue;
     }
     if (contentIds.has(tf) && action === "require") {
-      errors.push("A heading, text, divider or image can't be required.");
+      errors.push("A heading, text, divider or video can't be required.");
       continue;
     }
     const when = readCond(ro.when, types);
@@ -1111,8 +1097,7 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
     if (!safeUrl(url)) errors.push("The page to open after the submit needs a full https:// address.");
     end = { kind: "redirect", url };
   } else {
-    const photo = cleanPhoto((after.end as { photo?: unknown } | undefined)?.photo, false);
-    end = { kind: "message", title: str(after.end?.title, LIMITS.label) || "Thanks, we got it.", ...(str(after.end?.text, LIMITS.text) ? { text: str(after.end?.text, LIMITS.text) } : {}), ...(photo ? { photo } : {}) };
+    end = { kind: "message", title: str(after.end?.title, LIMITS.label) || "Thanks, we got it.", ...(str(after.end?.text, LIMITS.text) ? { text: str(after.end?.text, LIMITS.text) } : {}) };
   }
   // A booking after the submit (`schedule`) went with Scheduling: a saved one is dropped, and the form ends on its
   // message or page.
@@ -1136,7 +1121,6 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
       ...(layout.mode === "screens" ? { mode: "screens" as const } : {}),
       ...(layout.auto === true ? { auto: true as const } : {}),
       ...((c) => (c ? { cover: c } : {}))(cleanCover(layout.cover)),
-      ...((x) => (x ? { side: x } : {}))(cleanSide(layout.side)),
       ...(layout.logo === false ? { logo: false as const } : {}),
     },
     ...(FORM_KINDS.includes(r.kind as FormKind) ? { kind: r.kind as FormKind } : {}),
@@ -1177,14 +1161,6 @@ export function checkForm(raw: unknown, ctx: Ctx = {}): { form: Form } | { error
   return errors.length ? { errors: [...new Set(errors)] } : { form };
 }
 
-/** A split screen's picture: https only. */
-function cleanSide(raw: unknown): NonNullable<Form["layout"]["side"]> | undefined {
-  if (!raw || typeof raw !== "object") return undefined;
-  const x = raw as Record<string, unknown>;
-  const image = typeof x.image === "string" && x.image.startsWith("https://") && safeUrl(x.image) ? x.image.slice(0, 1000) : "";
-  return image ? { image, ...(x.at === "right" ? { at: "right" as const } : {}) } : undefined;
-}
-
 /** https only (http for localhost while testing), no credentials in the address. */
 function cleanCover(raw: unknown): NonNullable<Form["layout"]["cover"]> | undefined {
   if (!raw || typeof raw !== "object") return undefined;
@@ -1193,8 +1169,7 @@ function cleanCover(raw: unknown): NonNullable<Form["layout"]["cover"]> | undefi
   if (!title) return undefined;
   const text = str(c.text, LIMITS.text);
   const button = str(c.button, 40);
-  const photo = cleanPhoto(c.photo, false);
-  return { title, ...(text ? { text } : {}), ...(button ? { button } : {}), ...(photo ? { photo } : {}) };
+  return { title, ...(text ? { text } : {}), ...(button ? { button } : {}) };
 }
 
 /** The owner's settings, cleaned: a unique name for each, a number or not set yet. */
@@ -1281,7 +1256,7 @@ export function publicForm<T extends Pick<Form, "constants" | "steps"> & { track
   return {
     ...form,
     ...(form.constants ? { constants: form.constants.map((c) => (c.private ? { ...c, value: null } : c)) } : {}),
-    steps: form.steps.map((st) => ({ ...st, fields: st.fields.map((x) => (x.secret && x.options ? { ...x, options: x.options.map((o) => ({ value: o.value, label: o.label, ...(o.image ? { image: o.image } : {}), ...(o.needs ? { needs: o.needs } : {}) })) } : x)) })),
+    steps: form.steps.map((st) => ({ ...st, fields: st.fields.map((x) => (x.secret && x.options ? { ...x, options: x.options.map((o) => ({ value: o.value, label: o.label, ...(o.needs ? { needs: o.needs } : {}) })) } : x)) })),
   };
 }
 

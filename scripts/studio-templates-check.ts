@@ -2,7 +2,7 @@
 // style, drawn as the Studio draws it (its base, the style, the form's CSS with the Studio's tune, the guard last) at
 // 390, 768 and 1100px, has nothing in the form check's layout and contrast measure (src/lib/studio/measure.ts): no
 // sideways scroll, no hard-to-read text, no removed radio, no cut-off text, no small tap, no other font. All of them
-// by default; LIMIT=n checks the first n.
+// by default; LIMIT=n checks the first n, and SHARD=1/3 checks the first of three even parts, to run them side by side.
 //   CHROMIUM_PATH=… node scripts/studio-templates-check.ts
 
 import { createServer } from "node:http";
@@ -16,9 +16,10 @@ import { styleCssById } from "../src/lib/studio/styleCss.ts";
 
 const root = new URL("..", import.meta.url).pathname;
 const limit = Number(process.env.LIMIT) || TEMPLATES.length;
+const [part, parts] = (process.env.SHARD || "1/1").split("/").map(Number) as [number, number];
 const pages: { id: string; html: string; css: string; brand: string }[] = [];
 const skipped: string[] = [];
-for (const t of TEMPLATES.slice(0, limit)) {
+for (const t of TEMPLATES.slice(0, limit).filter((_, i) => i % parts === part - 1)) {
   const checked = checkForm(templateForm(t));
   if ("errors" in checked) { skipped.push(t.id); continue; }
   const page = formToPage(checked.form);

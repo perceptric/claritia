@@ -1,5 +1,8 @@
 # Forms with pictures and screens: the plan
 
+**Replaced in part, 22 December 2026:** forms show no pictures now (`docs/diverse-forms-plan.md`, Part 1). The photos,
+picture cards and layouts here are gone. The welcome screen, one question at a time and the embed settings stay.
+
 Status: plan. 7 November 2026. Builds on `docs/studio-v2-plan.md` (the Form Studio), `docs/interactive-forms-plan.md`
 (screens, picture cards and results in the older builder), `docs/form-templates.md` and `docs/embed.md`.
 

@@ -88,8 +88,6 @@ export function fieldParts(type: FieldType): PartKey[] {
       return ["field", "text"];
     case "divider":
       return ["field", "divider"];
-    case "image":
-      return ["field", "image"];
     case "calc":
       return ["field", "label", "input", "help"];
     case "hidden":

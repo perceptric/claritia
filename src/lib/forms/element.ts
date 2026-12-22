@@ -21,7 +21,7 @@ import { isUuid } from "../uuid.ts";
 
 /** The form script's second part (extras.ts, /forms/x1.js): loaded once, on the first form that has one of its fields. */
 declare const __X1__: string;
-type Extras = { draw(c: XCtx): HTMLElement; css: string; track?: typeof import("./track.ts").track; info?: typeof import("./track.ts").trackInfo; page?: { pickers(w: HTMLElement): void; media(page: HTMLElement, screen: Element | null): void; split(w: HTMLElement): number[]; keys(w: HTMLElement): void; css: string } };
+type Extras = { draw(c: XCtx): HTMLElement; css: string; track?: typeof import("./track.ts").track; info?: typeof import("./track.ts").trackInfo; page?: { pickers(w: HTMLElement): void; split(w: HTMLElement): number[]; keys(w: HTMLElement): void; css: string } };
 const xOf = () => (window as unknown as { __clrX?: Extras }).__clrX;
 let xLoading: Promise<void> | null = null;
 let xTries = 0;
@@ -166,7 +166,6 @@ textarea.in{min-height:calc(var(--clr-input-h)*2.4);padding:10px 12px;resize:ver
 .k1{font-size:1.45em}.k2{font-size:1.2em}.k3{font-size:1.05em}
 .tx{margin:0;white-space:pre-line}
 .dv{width:100%;border:0;border-top:var(--clr-border-w) solid var(--clr-border);margin:4px 0}
-.im{display:block;max-width:100%;height:auto;border-radius:var(--clr-radius)}
 .ce{text-align:center;align-items:center}
 .ac{display:flex;gap:10px;align-items:center}
 .fw{flex:1}
@@ -207,19 +206,14 @@ textarea.in{min-height:calc(var(--clr-input-h)*2.4);padding:10px 12px;resize:ver
 .gr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1px solid var(--clr-border);border-radius:var(--clr-radius)}.gr>.in{flex:1 1 140px}.gf{display:flex;flex-direction:column;gap:4px}
 .pk{padding:6px 12px;border:1px solid var(--clr-border);border-radius:99px;background:var(--clr-bg);color:var(--clr-text);cursor:pointer;font:inherit}.pk.on{background:var(--clr-btn-bg);color:var(--clr-btn-text);border-color:var(--clr-btn-bg)}
 .sg{width:100%;height:auto;aspect-ratio:10/3;border:1px dashed var(--clr-border);border-radius:var(--clr-radius);background:#fff;touch-action:none}
-.sp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:480px;border:1px solid var(--clr-border);border-radius:var(--clr-radius);overflow:hidden;background:var(--clr-bg)}
-.sp.sr>.spi{order:2}
-.spi{min-height:200px;background:color-mix(in srgb,var(--clr-accent) 8%,var(--clr-bg))}
-.spi img{display:block;width:100%;height:100%;object-fit:cover}
 .sp>.f{align-self:center;padding:clamp(20px,4vw,48px)}
-@container (max-width:640px){.sp{grid-template-columns:1fr}.sp.sr>.spi{order:0}.spi{max-height:200px}.r2{grid-template-columns:1fr}}
+@container (max-width:640px){.r2{grid-template-columns:1fr}}
 .cv .h{font-size:2.2em}
 .cd{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 .cd label{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px;border:var(--clr-border-w) solid var(--clr-border);border-radius:var(--clr-radius);background:var(--clr-input-bg);cursor:pointer}
 .cd label:has(input:checked){border-color:var(--clr-accent);background:color-mix(in srgb,var(--clr-accent) 10%,var(--clr-input-bg))}
 .cd label:has(input:focus-visible){outline:2px solid var(--clr-accent);outline-offset:2px}
 .cd input{position:absolute;opacity:0;width:1px;height:1px}
-.cd img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:calc(var(--clr-radius)*.7)}
 .sv{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:12px;align-items:center}
 .sv input[type=range]{width:100%;accent-color:var(--clr-accent)}
 .rm{display:flex;flex-direction:column;gap:4px}
@@ -987,11 +981,11 @@ export class ClaritiaForm extends Base {
             x.value = v;
             if (x.value === v) filled.push(x);
           });
-      const run = runPage(wrap, (v) => void this.pageSend(form, v), { media: (pg, screen) => xOf()?.page?.media(pg, screen) });
+      const run = runPage(wrap, (v) => void this.pageSend(form, v));
       this.pg = { wrap, run, blocks };
       if (one) xOf()?.page?.keys(wrap);
-      // Dropdowns and photos come with the second part: once it's there, the page's own dropdowns and its photos.
-      if (one || /<select[\s>]|data-cl-media=/.test(html)) {
+      // Dropdowns come with the second part: once it's there, the page's own dropdowns.
+      if (one || /<select[\s>]/.test(html)) {
         const parts = () => {
           const P = xOf()?.page;
           if (!P || !wrap.isConnected || wrap.hasAttribute("data-cl-parts")) return;
@@ -1184,7 +1178,7 @@ export class ClaritiaForm extends Base {
     const d = this.data;
     if (!d) return;
     const form = d.body;
-    const width = form.layout.maxWidth ? `${form.layout.maxWidth}px` : form.layout.side || form.steps.some((st) => st.image) ? "1040px" : form.layout.width === "wide" ? "720px" : "480px";
+    const width = form.layout.maxWidth ? `${form.layout.maxWidth}px` : form.layout.width === "wide" ? "720px" : "480px";
     const style = el("style", { text: `:host{${BLOCK_VARS}--clr-width:${width}}\n@layer base{${STYLES}}` });
     if (d.status === "paused") return this.put(style, el("div", { class: "f" }, el("p", { class: "i", text: d.closed || "This form is closed." })));
     if (form.page) return this.drawPage(form, style);
@@ -1203,7 +1197,7 @@ export class ClaritiaForm extends Base {
         this.render();
         (this.root.querySelector(".in, .bx, input") as HTMLElement | null)?.focus();
       });
-      return this.put(style, this.split(form, 0, el("div", { class: `f cv${screens ? " sc" : ""}` }, this.logo(form), el("h2", { class: "h", text: form.layout.cover.title }), form.layout.cover.text ? el("p", { class: "i", text: form.layout.cover.text }) : null, el("div", { class: "ac" }, go))));
+      return this.put(style, el("div", { class: `f cv${screens ? " sc" : ""}` }, this.logo(form), el("h2", { class: "h", text: form.layout.cover.title }), form.layout.cover.text ? el("p", { class: "i", text: form.layout.cover.text }) : null, el("div", { class: "ac" }, go)));
     }
 
     const { shown, required } = visibility(form, this.answers, this.ctx);
@@ -1261,14 +1255,7 @@ export class ClaritiaForm extends Base {
       e.preventDefault();
       void this.next();
     });
-    this.put(style, this.split(form, this.step, wrap));
-  }
-
-  /** A split screen: the step's picture (or the form's) beside it; with no picture, the step alone. */
-  private split(form: Form, at: number, node: HTMLElement): HTMLElement {
-    const src = form.steps[at]?.image ?? form.layout.side?.image;
-    if (!src || !/^https:\/\//.test(src) || !safeUrl(src)) return node;
-    return el("div", { class: `sp${form.layout.side?.at === "right" ? " sr" : ""}` }, el("div", { class: "spi" }, el("img", { src, alt: "", loading: "lazy", decoding: "async" })), node);
+    this.put(style, wrap);
   }
 
   /** "Save and finish later": their email, then a link that opens the form where they stopped. */
@@ -1586,7 +1573,7 @@ export class ClaritiaForm extends Base {
     return box;
   }
 
-  /** A heading, text, divider or image. Text is set as text; a picture needs https. */
+  /** A heading, text, divider or video. Text is set as text. */
   private content(f: Field): HTMLElement | null {
     const c = f.content ?? {};
     if (f.type === "heading") {
@@ -1603,7 +1590,6 @@ export class ClaritiaForm extends Base {
       const money = v === null ? "—" : new Intl.NumberFormat(undefined, { style: "currency", currency: f.pay.currency }).format(v);
       return el("div", { class: "py" }, el("span", { text: f.label || "Total" }), el("b", { text: money }));
     }
-    if (f.type === "image" && c.src && /^https:\/\//.test(c.src) && safeUrl(c.src)) return el("img", { class: "im", src: c.src, alt: c.alt ?? "", loading: "lazy", decoding: "async" });
     // A video plays from YouTube (no cookies), Vimeo or Loom only, as the form check wrote its address.
     if (f.type === "video" && c.src && /^https:\/\/(www\.youtube-nocookie\.com\/embed|player\.vimeo\.com\/video|www\.loom\.com\/embed)\/[\w-]+$/.test(c.src))
       return el("div", { class: "vd" }, el("iframe", { src: c.src, title: f.label || "Video", allow: "autoplay; fullscreen; picture-in-picture; encrypted-media", allowfullscreen: true, loading: "lazy", referrerpolicy: "strict-origin-when-cross-origin" }));
@@ -1979,11 +1965,11 @@ export class ClaritiaForm extends Base {
     const other = this.otherText(f);
     const cur = listOf(this.answers[f.id]).filter((v) => !v.startsWith(OTHER));
     if (f.cards) list.className = "cd";
-    const item = (value: string, text: string, n: string, on: boolean, change: (checked: boolean) => void, image?: string) => {
+    const item = (value: string, text: string, n: string, on: boolean, change: (checked: boolean) => void) => {
       const c = el("input", { type: multi ? "checkbox" : "radio", name: id, value, id: `${id}-${n}` }) as HTMLInputElement;
       c.checked = on;
       c.addEventListener("change", () => change(c.checked));
-      list.append(el("label", { class: f.cards ? undefined : "ck" }, c, f.cards && image && safeUrl(image) ? el("img", { src: image, alt: "", loading: "lazy" }) : null, el("span", { text })));
+      list.append(el("label", { class: f.cards ? undefined : "ck" }, c, el("span", { text })));
     };
     // Screens with auto on: a single pick that is the step's only question moves on by itself.
     const form = this.data!.body;
@@ -1997,7 +1983,7 @@ export class ClaritiaForm extends Base {
           return;
         }
         set(this.compose(f, checked ? [...cur, o.value] : cur.filter((v) => v !== o.value)), true);
-      }, o.image),
+      }),
     );
     if (f.other) {
       item("", "Other", "o", other !== undefined, (checked) => {

@@ -1,11 +1,10 @@
 // One page or multi-page (docs/form-templates.md, Pages): every template can be used either way, with the same
-// questions, keys and order, and the same people seeing the same questions. Also which templates keep photos.
+// questions, keys and order, and the same people seeing the same questions.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TEMPLATES, questionCount, templateById } from "../src/lib/forms/gallery/catalog.ts";
 import { templateForm } from "../src/lib/forms/gallery/convert.ts";
 import { canSwitch, MIN_SPLIT, pagesOf, withPages } from "../src/lib/forms/gallery/pages.ts";
-import { PICTURE_IDS, PICTURE_SHARE } from "../src/lib/forms/gallery/photos/index.ts";
 import { email, fullName, go, one, text, tpl, yesno } from "../src/lib/forms/gallery/templates/build.ts";
 import type { FormTemplate } from "../src/lib/forms/gallery/types.ts";
 import { checkForm, visibility } from "../src/lib/forms/schema.ts";
@@ -86,10 +85,3 @@ test("short forms stay on one page; a form already that way comes as it is", () 
   assert.equal(withPages(t, null), t);
 });
 
-test("one in five templates keeps its photos, from every group", () => {
-  const pictured = TEMPLATES.filter((t) => t.schema.cover?.photo);
-  assert.equal(PICTURE_IDS.size, Math.round(TEMPLATES.length * PICTURE_SHARE));
-  assert.deepEqual(new Set(pictured.map((t) => t.id)), PICTURE_IDS);
-  assert.ok(TEMPLATES.filter((t) => !PICTURE_IDS.has(t.id)).every((t) => !t.schema.cover?.photo && t.schema.pages.every((p) => !p.photo && p.fields.every((f) => !f.images))), "the rest have no photo anywhere");
-  assert.ok(TEMPLATES.filter((t) => t.featured).every((t) => PICTURE_IDS.has(t.id)), "the popular ones keep theirs");
-});

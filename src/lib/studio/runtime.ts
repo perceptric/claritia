@@ -212,6 +212,8 @@ export function linkErrors(w: ParentNode) {
 /** Focus always shows, choice cards with hidden inputs too, the consent line takes its own row above the button, and
  * motion stops for people who ask for less. */
 export const ACCESS_CSS =
+  // The welcome screen: its words and Start in the middle of the page.
+  "[data-cl-cover]{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:620px;box-sizing:border-box;margin-inline:auto;text-align:center}[data-cl-cover][hidden]{display:none}[data-cl-cover]>.logo{margin-bottom:6px}[data-cl-cover] .btn{margin-top:8px}" +
   "[data-cl-behind-cover]{display:none!important}.cl-consent,.cl-notice{flex:1 0 100%;margin:14px 0 8px}.cl-unit{display:flex;align-items:center;gap:8px}.cl-unit>input{flex:1;min-width:0}.cl-switch input{appearance:none;-webkit-appearance:none;width:36px;height:20px;border-radius:999px;background:rgba(127,127,127,.45);position:relative;flex:none;margin:0;cursor:pointer}.cl-switch input::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}.cl-switch input:checked{background:var(--brand-primary,#111)}.cl-switch input:checked::after{transform:translateX(16px)}.cl-section{display:flex;flex-direction:column;gap:inherit}.cl-progress{height:6px;border-radius:999px;background:rgba(127,127,127,.2);overflow:hidden}.cl-progress>i{display:block;height:100%;width:calc(var(--cl-progress,0)*100%);background:var(--brand-primary,currentColor);transition:width .3s}.cl-review{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px 16px;margin:0}.cl-review dt{opacity:.7}.cl-review dd{margin:0;overflow-wrap:anywhere}.cl-timer{font-variant-numeric:tabular-nums}" +
   // Pages slide in (back slides the other way), and confetti falls on a thank-you that asks for it.
   "[data-cl-step]:not([hidden]),[data-cl-thanks]:not([hidden]){animation:cl-in .36s cubic-bezier(.22,1,.36,1)}[data-cl-dir=b] [data-cl-step]:not([hidden]){animation-name:cl-bk}@keyframes cl-in{from{opacity:0;transform:translateX(32px)}}@keyframes cl-bk{from{opacity:0;transform:translateX(-32px)}}.cl-conf{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:9}.cl-conf i{position:absolute;top:-12px;width:8px;height:13px;border-radius:2px;animation:cl-fall 2.4s cubic-bezier(.25,.6,.4,1) forwards}@keyframes cl-fall{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:0}}" +
@@ -233,24 +235,21 @@ export function confetti(box: HTMLElement) {
   setTimeout(() => c.remove(), 3200);
 }
 
-/** The page box the photo fills: the page's .page, else the root. */
+/** The page box: the page's .page, else the root. */
 export const pageBox = (w: HTMLElement) => w.querySelector<HTMLElement>(".page") ?? w;
 
 /** The welcome screen in view (or not): everything else on the page waits behind it. */
 export function showCover(page: HTMLElement, cover: HTMLElement, on: boolean) {
   if (cover.parentElement !== page) page.prepend(cover);
   cover.hidden = !on;
-  for (const x of page.children) if (x !== cover && !x.classList.contains("cl-fig")) x.toggleAttribute("data-cl-behind-cover", on);
+  for (const x of page.children) if (x !== cover) x.toggleAttribute("data-cl-behind-cover", on);
 }
 
-/** What a page run asks of the form script's second part, once it's loaded (src/lib/studio/pageParts.ts). */
-export type PageHooks = { media?(page: HTMLElement, screen: Element | null): void };
-
 /**
- * Run a page in `w`. `onSend` gets the answers once every shown question checks out. `hooks.media` draws the photo
- * for the screen showing, when the second part is there; `refresh` draws again once it arrives.
+ * Run a page in `w`. `onSend` gets the answers once every shown question checks out. `refresh` draws again once
+ * the form script's second part arrives.
  */
-export function runPage(w: HTMLElement, onSend: (v: Vals) => void, hooks: PageHooks = {}): PageRun {
+export function runPage(w: HTMLElement, onSend: (v: Vals) => void): PageRun {
   const steps = [...w.querySelectorAll<HTMLElement>("[data-cl-step]")];
   const thanks = w.querySelector<HTMLElement>("[data-cl-thanks]");
   const page = pageBox(w);
@@ -311,7 +310,6 @@ export function runPage(w: HTMLElement, onSend: (v: Vals) => void, hooks: PageHo
     w.querySelectorAll<HTMLElement>("[data-cl-progress]").forEach((el) => el.style.setProperty("--cl-progress", String(p)));
     pipes(w, v);
     if (cover) showCover(page, cover, onCover && !finished);
-    hooks.media?.(page, onCover && !finished ? cover : finished ? thanks : (steps[at] ?? w.querySelector("form[data-cl-media],.form-card[data-cl-media]")));
     timer();
     return shown;
   };

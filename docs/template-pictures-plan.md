@@ -1,5 +1,7 @@
 # Templates with pictures: the plan
 
+**Replaced, 22 December 2026:** templates show no pictures now (`docs/diverse-forms-plan.md`, Part 1). Kept for the record.
+
 Status: plan. 7 November 2026. The engine (picture library, welcome screen, page layouts, picture choice, one
 question at a time) is `docs/forms-media-plan.md`. This plan is what goes into the 435 templates
 (`src/lib/forms/gallery/templates/`, `docs/form-templates.md`) once the engine is there.

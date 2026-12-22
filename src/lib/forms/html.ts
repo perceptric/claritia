@@ -1,12 +1,13 @@
-// HTML sections on forms (docs/forms.md): the hero, picture-and-text and proof sections the AI writes.
+// HTML sections on forms (docs/forms.md): the hero and proof sections the AI writes.
 // The HTML is cleaned to a short list of tags and attributes, the same way in the browser and on the server, so a
 // section can never run a script, load a frame, post a form or reach a private address. Questions, sliders and
-// results stay native fields; sections are only words, pictures and layout.
+// results stay native fields; sections are only words and layout, with no pictures
+// (docs/diverse-forms-plan.md).
 
-const TAGS = new Set(["section", "div", "header", "footer", "article", "aside", "figure", "figcaption", "h1", "h2", "h3", "h4", "p", "span", "strong", "b", "em", "i", "small", "br", "hr", "ul", "ol", "li", "blockquote", "img", "a"]);
+const TAGS = new Set(["section", "div", "header", "footer", "article", "aside", "h1", "h2", "h3", "h4", "p", "span", "strong", "b", "em", "i", "small", "br", "hr", "ul", "ol", "li", "blockquote", "a"]);
 /** Tags dropped with everything inside them. */
 const DROP = new Set(["script", "style", "iframe", "object", "embed", "form", "input", "button", "select", "textarea", "svg", "math", "template", "noscript", "link", "meta", "base", "frame", "frameset", "video", "audio", "canvas"]);
-const ATTRS = new Set(["class", "style", "alt", "href", "src", "width", "height", "title", "role", "aria-label", "aria-hidden"]);
+const ATTRS = new Set(["class", "style", "href", "title", "role", "aria-label", "aria-hidden"]);
 // Style properties a section may set: layout, spacing, type and color. Never position, behavior or remote content.
 const PROPS = new Set([
   "display", "flex", "flex-direction", "flex-wrap", "flex-basis", "flex-grow", "flex-shrink", "gap", "row-gap", "column-gap", "grid-template-columns", "grid-column", "align-items", "align-self", "justify-content", "justify-items", "place-items",
@@ -20,11 +21,11 @@ const MAX = 20_000;
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
-/** Only https links and pictures, and mailto links; never javascript:, data:, or an address with a user in it. */
-function safeHref(v: string, img: boolean): string | null {
+/** Only https and mailto links; never javascript:, data:, or an address with a user in it. */
+function safeHref(v: string): string | null {
   const t = v.trim();
-  if (!img && /^mailto:[^\s<>"]+$/i.test(t)) return t;
-  if (!img && /^#[\w-]{1,60}$/.test(t)) return t;
+  if (/^mailto:[^\s<>"]+$/i.test(t)) return t;
+  if (/^#[\w-]{1,60}$/.test(t)) return t;
   try {
     const u = new URL(t);
     if (u.protocol !== "https:" || u.username || u.password) return null;
@@ -53,7 +54,7 @@ export function cleanStyle(raw: string): string {
     .join(";");
 }
 
-/** HTML a form section may hold: the allowed tags and attributes, safe links and pictures, nothing else. */
+/** HTML a form section may hold: the allowed tags and attributes, safe links, nothing else. */
 export function cleanHtml(raw: string): string {
   const src = String(raw ?? "").slice(0, MAX * 2);
   let out = "";
@@ -108,10 +109,9 @@ export function cleanHtml(raw: string): string {
       const k = a[1]!.toLowerCase();
       const v = unesc(a[3] ?? a[4] ?? a[5] ?? "");
       if (!ATTRS.has(k)) continue;
-      if (k === "href" || k === "src") {
-        if ((k === "src") !== (name === "img")) continue;
-        const ok = safeHref(v, k === "src");
-        if (ok) attrs.push(`${k}="${esc(ok)}"`);
+      if (k === "href") {
+        const ok = name === "a" ? safeHref(v) : null;
+        if (ok) attrs.push(`href="${esc(ok)}"`);
       } else if (k === "style") {
         const st = cleanStyle(v);
         if (st) attrs.push(`style="${esc(st)}"`);
@@ -121,12 +121,7 @@ export function cleanHtml(raw: string): string {
       } else attrs.push(`${k}="${esc(v.slice(0, 300))}"`);
     }
     if (name === "a") attrs.push('rel="noopener noreferrer"', 'target="_blank"');
-    if (name === "img") {
-      if (!attrs.some((x) => x.startsWith("src="))) continue;
-      if (!attrs.some((x) => x.startsWith("alt="))) attrs.push('alt=""');
-      attrs.push('loading="lazy"');
-    }
-    const void_ = name === "img" || name === "br" || name === "hr";
+    const void_ = name === "br" || name === "hr";
     out += `<${name}${attrs.length ? ` ${attrs.join(" ")}` : ""}>`;
     if (!void_) open.push(name);
     if (out.length > MAX) break;

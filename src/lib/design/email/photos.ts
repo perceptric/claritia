@@ -1,6 +1,6 @@
-// The photos Tia can put in an email: picked from the form templates' photo set (src/lib/forms/gallery/photos), each
-// saved as a 1040 by 520 JPG for email (Outlook doesn't show WebP), on the website at /assets/email-photos/. The model
-// picks one by its id from what the alt text says it shows, or none. scripts/email-photos.ts makes the files.
+// The photos Tia can put in an email: picked from the photos form templates had, each saved as a 1040 by 520 JPG for
+// email (Outlook doesn't show WebP), on the website at /assets/email-photos/. The model picks one by its id from what
+// the alt text says it shows, or none. The files are made and kept there; emails use nothing from /assets/form-photos/.
 
 export const EMAIL_PHOTO_BASE = "https://tryclaritia.com/assets/email-photos/";
 

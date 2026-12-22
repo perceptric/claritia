@@ -1,13 +1,11 @@
 // Parts of a studio page that load with the form script's second part (x1.js, src/lib/forms/extras.ts), only on
-// forms that use them, so the main script stays small: the form's own dropdowns in place of <select>, and the photos
-// on the welcome screen, the pages and the end screen (docs/forms-media-plan.md). The Studio draws with the same
-// code. Browser only.
+// forms that use them, so the main script stays small: the form's own dropdowns in place of <select>, and one question
+// at a time. The Studio draws with the same code. Browser only.
 
-import { focusOf, layoutOf, mediaOk, sizedUrl, srcsetOf, widthsOf } from "../forms/media.ts";
 export { ONE_CSS, oneKeys, splitOne } from "./one.ts";
 
 /** Whether a page needs these parts. */
-export const needsParts = (html: string) => /<select[\s>]|data-cl-media=|data-cl-one[\s=>]/.test(html);
+export const needsParts = (html: string) => /<select[\s>]|data-cl-one[\s=>]/.test(html);
 
 /** The look of the form's own dropdowns (pickers); colors, corners and fonts come from the page's .field. */
 export const PICK_CSS =
@@ -202,87 +200,3 @@ export function pickers(w: HTMLElement) {
   w.addEventListener("input", syncAll);
   w.addEventListener("change", syncAll);
 }
-
-/**
- * Photos on screens (docs/forms-media-plan.md): beside the words (left or right, 40% of the box, edge to edge), a band
- * across the top, or behind the words with a flat shade so they read. A narrow box (a phone) puts a side photo on top.
- * The welcome screen hides the rest of the page until Start. The form fills its box either way: no stage or card.
- */
-export const MEDIA_CSS =
-  ".cl-fig{margin:0;overflow:hidden;background:rgba(127,127,127,.12)}.cl-fig img{display:block;width:100%;height:100%;object-fit:cover}" +
-  ".page.page[data-cl-lay]{position:relative;box-sizing:border-box;display:flex;flex-direction:column}" +
-  ".page.page[data-cl-lay=left]:not([data-cl-narrow]),.page.page[data-cl-lay=right]:not([data-cl-narrow]),.page.page[data-cl-lay=behind]{min-height:540px;justify-content:center}" +
-  ".page.page[data-cl-lay=left]:not([data-cl-narrow]){padding-left:calc(40% + clamp(24px,4vw,48px))}.page.page[data-cl-lay=right]:not([data-cl-narrow]){padding-right:calc(40% + clamp(24px,4vw,48px))}" +
-  ".page[data-cl-lay=left]:not([data-cl-narrow])>.cl-fig,.page[data-cl-lay=right]:not([data-cl-narrow])>.cl-fig{position:absolute;top:0;bottom:0;width:40%}.page[data-cl-lay=left]>.cl-fig{left:0}.page[data-cl-lay=right]>.cl-fig{right:0}" +
-  ".page.page[data-cl-lay=top],.page.page[data-cl-narrow][data-cl-lay=left],.page.page[data-cl-narrow][data-cl-lay=right]{padding-top:calc(var(--cl-band) + clamp(20px,4vw,40px))}" +
-  ".page[data-cl-lay=top]{--cl-band:180px}.page[data-cl-narrow][data-cl-lay=left],.page[data-cl-narrow][data-cl-lay=right]{--cl-band:220px}" +
-  ".page[data-cl-lay=top]>.cl-fig,.page[data-cl-narrow][data-cl-lay=left]>.cl-fig,.page[data-cl-narrow][data-cl-lay=right]>.cl-fig{position:absolute;top:0;left:0;right:0;height:var(--cl-band)}" +
-  ".page[data-cl-lay=behind]>.cl-fig{position:absolute;inset:0}.page[data-cl-lay=behind]>.cl-fig::after{content:'';position:absolute;inset:0;background:rgba(0,0,0,.45)}" +
-  ".page[data-cl-lay=behind]>:not(.cl-fig){position:relative;z-index:1}.page[data-cl-lay=behind] :is(.heading,.text,.label,.help){color:#fff}" +
-  "[data-cl-cover]{display:flex;flex-direction:column;align-items:flex-start;gap:14px;max-width:620px;box-sizing:border-box}[data-cl-cover]>.logo{margin-bottom:6px}" +
-  ".page[data-cl-lay=behind]>[data-cl-cover],.page:not([data-cl-lay])>[data-cl-cover]{align-items:center;text-align:center;margin-inline:auto}" +
-  "[data-cl-cover] .btn{margin-top:8px}";
-
-const narrowSeen = new WeakSet<Element>();
-/** Photos that failed to load: never tried again on the next screen, so the page doesn't jump under a click. */
-const failedPhotos = new Set<string>();
-/** A side photo goes on top when the box is narrow (a phone, a thin column on a site). */
-function watchNarrow(page: HTMLElement) {
-  if (narrowSeen.has(page)) return;
-  narrowSeen.add(page);
-  const set = () => page.toggleAttribute("data-cl-narrow", page.getBoundingClientRect().width < 680);
-  set();
-  if (typeof ResizeObserver !== "undefined") new ResizeObserver(set).observe(page);
-}
-
-/**
- * The photo for the screen showing (the welcome screen, a page or the end screen), from its data-cl-media,
- * data-cl-layout, data-cl-focus, data-cl-alt and data-cl-sizes. A picture that isn't allowed, or that fails to load,
- * leaves the screen as plain words: the form still works.
- */
-export function showMedia(page: HTMLElement, screen: Element | null) {
-  const url = screen?.getAttribute("data-cl-media")?.trim() ?? "";
-  const lay = screen ? layoutOf(screen.getAttribute("data-cl-layout"), screen.hasAttribute("data-cl-step")) : null;
-  let fig = page.querySelector<HTMLElement>(":scope > .cl-fig");
-  if (!screen || !lay || !mediaOk(url) || failedPhotos.has(url)) {
-    page.removeAttribute("data-cl-lay");
-    fig?.remove();
-    return;
-  }
-  watchNarrow(page);
-  const doc = page.ownerDocument;
-  if (!fig) {
-    fig = doc.createElement("figure");
-    fig.className = "cl-fig";
-  }
-  if (page.firstElementChild !== fig) page.prepend(fig);
-  let img = fig.querySelector("img");
-  if (!img) {
-    img = doc.createElement("img");
-    img.decoding = "async";
-    img.addEventListener("error", () => {
-      const bad = img!.getAttribute("data-cl-url");
-      if (bad) failedPhotos.add(bad);
-      page.removeAttribute("data-cl-lay");
-      fig!.remove();
-    });
-    fig.append(img);
-  }
-  const widths = widthsOf(url, screen.getAttribute("data-cl-sizes"));
-  const src = widths.includes(1280) ? sizedUrl(url, 1280) : url;
-  if (img.getAttribute("src") !== src) {
-    const set = srcsetOf(url, widths);
-    if (set) {
-      img.srcset = set;
-      img.sizes = lay === "left" || lay === "right" ? "(max-width: 680px) 100vw, 40vw" : "100vw";
-    } else img.removeAttribute("srcset");
-    img.setAttribute("data-cl-url", url);
-    img.src = src;
-  }
-  const alt = screen.getAttribute("data-cl-alt")?.trim() ?? "";
-  img.alt = alt;
-  fig.setAttribute("aria-hidden", alt ? "false" : "true");
-  img.style.objectPosition = focusOf(screen.getAttribute("data-cl-focus"));
-  page.setAttribute("data-cl-lay", lay);
-}
-

@@ -23,7 +23,7 @@ Every field below is in Form Studio's Add list (and the "/" menu), with its own 
 - **Text:** Formatted text (ZIP code, postal code, digits, letters, IBAN or your own pattern, with its own error),
   Rich text (bold, italic, lists and links, kept as Markdown).
 - **Choices:** Multiple choice, Checkboxes, Dropdown, Multi-select dropdown, Searchable list (up to 10,000 options,
-  pasted one per line), Dependent dropdown (its options follow another list), Picture choice, Yes / No, Toggle,
+  pasted one per line), Dependent dropdown (its options follow another list), Yes / No, Toggle,
   Ranking, Matrix, Likert scale, Agreement (with a terms link), Text consent (lets workflows text them).
 - **Ratings:** Rating, Opinion scale, Net Promoter Score, Smiley scale, Thumbs up or down, Semantic scale, Points to
   spread.
@@ -38,7 +38,8 @@ Every field below is in Form Studio's Add list (and the "/" menu), with its own 
 - **Structure:** Section, Repeating group, Table input, Answer review, Progress bar. A page can have a timer (Steps
   bar), and Add page splits a form into pages.
 - **Workspace:** Meeting type, Team member.
-- **Display:** Heading, Paragraph, Divider, Image, Video (YouTube, Vimeo or Loom).
+- **Display:** Heading, Paragraph, Divider, Video (YouTube, Vimeo or Loom). Forms show no pictures
+  besides the logo (`docs/diverse-forms-plan.md`), so Image and Picture choice went.
 - **Codes:** Email and Phone have "Verify with a code": a 6-digit code goes to the email (Resend) or phone (Twilio
   Verify), and the form sends once it's typed. Address has "Suggest addresses" (Mapbox).
 - **Display conditions** read dates (is before, is after, is within the next N days) and numbers (is over, is under).

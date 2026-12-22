@@ -34,7 +34,7 @@ const html = `<div class="page"><form>
 ${q("faces", "mood")}${q("thumbs", "helpful")}${q("sum", "points")}${q("range", "budget")}${q("table", "table")}${q("availability", "avail")}
 ${q("products", "products")}<div class="q"><div data-cl-field="payment" data-cl-name="pay" data-cl-label="Total due" data-cl-from="products" data-cl-currency="USD" id="pay"></div></div>
 ${q("amount", "gift")}${q("duration", "duration")}${q("rich", "details")}${q("multiselect", "picks", { options: ["Red", "Green", "Blue"] })}
-${q("longlist", "city", { options: Array.from({ length: 1200 }, (_, i) => `City ${i + 1}`) })}${q("dependent", "sub", { parent: "category" })}${q("pictures", "picture")}${q("group", "guests")}
+${q("longlist", "city", { options: Array.from({ length: 1200 }, (_, i) => `City ${i + 1}`) })}${q("dependent", "sub", { parent: "category" })}${q("group", "guests")}
 ${q("draw", "drawing")}${q("location", "where")}${q("video", "clip").replace('data-cl-src=""', 'data-cl-src="https://youtu.be/dQw4w9WgXcQ"')}
 ${q("toggle", "updates")}${q("unit", "weight")}${q("pattern", "zip")}${q("agree", "terms")}
 <div class="q"><label class="label" for="q_start">Start date</label><input class="field" id="q_start" name="start" type="date"><p class="error" data-cl-error-for="start"></p></div>
@@ -165,8 +165,7 @@ try {
   const subOpts = await f.locator(".ls .op").allTextContents();
   check(subOpts.join("|") === "Option 3|Option 4", `a dependent dropdown shows the options for the category picked: ${subOpts.join("|")}`);
   await f.locator(".ls .op", { hasText: "Option 3" }).click();
-  // Picture choice, the repeating group, the drawing.
-  await f.locator(".cd label, .cd button, .cd [role=radio]").first().click().catch(() => undefined);
+  // The repeating group, the drawing.
   await f.locator(".gr input").first().fill("Ana");
   await f.locator(".gr input").first().press("Tab");
   const cv = f.locator("canvas.xcv");

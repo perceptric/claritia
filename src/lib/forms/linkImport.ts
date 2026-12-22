@@ -130,12 +130,6 @@ export class PageBuilder {
       `<fieldset class="q"><legend class="label">${esc(q.label)}</legend>${this.help(q.help)}<div class="choices">${list.map((x, i) => `<label class="choice"><input type="${kind}" name="${n}" value="${esc(x)}"${i === 0 ? ` data-cl-label="${esc(q.label)}"${kind === "radio" ? this.req(q.required) : ""}` : ""}> ${esc(x)}</label>`).join("")}</div>${this.err(n)}</fieldset>`,
     );
   }
-  pictures(q: Q, opts: { label: string; image: string }[]) {
-    const ok = opts.filter((o) => o.label.trim());
-    if (!ok.length) return this.pick("radio", q, []);
-    const img = (s: string) => (/^https:\/\//.test(s) ? s : "");
-    this.block("pictures", q, ` data-cl-options="${pipe(ok.map((o) => o.label))}" data-cl-images="${pipe(ok.map((o) => img(o.image)))}"`);
-  }
   scale(q: Q, o: { from: number; to: number; low?: string; high?: string; style?: "numbers" | "stars" }) {
     const zero = o.from === 0;
     const top = Math.min(Math.max(o.to, 3), 10);
@@ -175,9 +169,6 @@ export class PageBuilder {
       const n = this.named(label || "video");
       this.add(`<div class="q"><div data-cl-field="video" data-cl-name="${n}" data-cl-label="${esc(label || "Video")}" data-cl-src="${esc(url)}"></div></div>`);
     } else this.notes.push(`A video${label ? ` ("${label}")` : ""} couldn't be read; add it again.`);
-  }
-  image(url: string, alt: string) {
-    if (/^https:\/\//.test(url)) this.add(`<img src="${esc(url)}" alt="${esc(alt)}" style="max-width:100%;border-radius:8px">`);
   }
   setCover(title: string, text: string, button: string) {
     if (!title.trim() && !text.trim()) return;
@@ -288,8 +279,8 @@ export function importTypeform(f: TypeformForm): Imported {
       case "multiple_choice":
         return b.pick(p.allow_multiple_selection ? "checkbox" : "radio", q, p.allow_other_choice ? [...opts, "Other"] : opts);
       case "picture_choice":
-        if (p.allow_multiple_selection) b.notes.push(`"${label}" let people pick several pictures; it takes one here.`);
-        return b.pictures(q, (p.choices ?? []).map((c) => ({ label: tfText(c.label), image: c.attachment?.href ?? "" })));
+        b.notes.push(`"${label}" came in as a plain list, without its pictures.`);
+        return b.pick(p.allow_multiple_selection ? "checkbox" : "radio", q, opts);
       case "yes_no":
         return b.pick("radio", q, ["Yes", "No"]);
       case "legal":
@@ -464,11 +455,9 @@ export function importTally(t: TallyPage): Imported {
       case "CONDITIONAL_LOGIC":
         logic++;
         continue;
-      case "IMAGE": {
-        const imgs = (p.images as { url?: string; name?: string }[] | undefined) ?? [];
-        for (const im of imgs) b.image(im.url ?? "", im.name ?? "");
+      case "IMAGE":
+        b.notes.push("Its pictures weren't copied: forms here show none.");
         continue;
-      }
       case "EMBED_VIDEO":
       case "EMBED":
         b.video(String((p.url as string) ?? (p.inputUrl as string) ?? ""), label);

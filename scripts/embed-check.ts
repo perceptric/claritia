@@ -66,7 +66,7 @@ const picky = ready(
   }).form,
 );
 const pickSent: string[] = [];
-// A welcome screen with a photo beside it, a page with a photo band, and a photo behind the thank-you.
+// A welcome screen, a page and a thank-you. The page was saved with photos, which forms no longer show.
 const COVER = "99999999-9999-4999-8999-999999999999";
 const PHOTO = "https://media.test/storage/v1/object/public/assets/0192f3a1-0000-7000-8000-000000000001/0192f3a1-0000-7000-8000-0000000000aa.jpg";
 const covered = ready(
@@ -174,18 +174,12 @@ try {
   const phone = await browser.newPage({ viewport: { width: 390, height: 780 } });
   const errors: string[] = [];
   for (const p of [desk, phone]) p.on("pageerror", (e) => errors.push(e.message));
-  // The library's photos, served as a real JPEG and its WebP widths; "blocked" fails them all.
-  const sharp = (await import("sharp")).default;
-  const jpg = await sharp({ create: { width: 1600, height: 1000, channels: 3, background: { r: 40, g: 110, b: 90 } } }).jpeg().toBuffer();
-  const webp = await sharp(jpg).resize(640).webp().toBuffer();
-  let blocked = false;
+  // Forms show no pictures (docs/diverse-forms-plan.md): nothing may ask for one.
   const photos: string[] = [];
   for (const p of [desk, phone])
     await p.route("https://media.test/**", (r) => {
       photos.push(r.request().url());
-      if (blocked) return r.abort();
-      const u = r.request().url();
-      return r.fulfill({ status: 200, contentType: u.endsWith(".webp") ? "image/webp" : "image/jpeg", body: u.endsWith(".webp") ? webp : jpg });
+      return r.abort();
     });
   const host = (p: typeof desk) => p.locator("claritia-form");
   const box = (p: typeof desk) => host(p).locator(".pbox");
@@ -286,52 +280,30 @@ try {
   await desk.waitForTimeout(100);
   check((await host(desk).locator("button.cl-pick").textContent())?.trim() === "Billing", "dropdown: an email's answer shows on the button");
 
-  // A welcome screen with a photo beside it: the photo fills 40% of the box edge to edge, the rest waits until Start
+  // A welcome screen: its words and Start in the middle of the box, the rest waits until Start
   await desk.goto(add("/cover", formEmbedCode(origin, COVER, { mode: "inline" })));
   const cf = host(desk);
   await cf.locator("#welcome").waitFor();
-  await desk.waitForFunction(() => (document.querySelector("claritia-form")!.shadowRoot!.querySelector(".cl-fig img") as HTMLImageElement | null)?.complete);
-  const cv = await cf.locator(".page").evaluate((pg) => {
-    const fig = pg.querySelector(".cl-fig")!.getBoundingClientRect(), box = pg.getBoundingClientRect(), cover = pg.querySelector("[data-cl-cover]")!.getBoundingClientRect();
-    const img = pg.querySelector(".cl-fig img") as HTMLImageElement;
-    return { lay: pg.getAttribute("data-cl-lay"), fig: [fig.left - box.left, fig.top - box.top, fig.width / box.width, fig.height - box.height], coverLeft: cover.left - fig.right, img: img.currentSrc, alt: img.alt, pos: img.style.objectPosition, natural: img.naturalWidth };
-  });
-  check(cv.lay === "left" && Math.abs(cv.fig[0]!) < 1 && Math.abs(cv.fig[1]!) < 1 && Math.abs(cv.fig[2]! - 0.4) < 0.01 && Math.abs(cv.fig[3]!) < 1, `welcome: the photo fills the left 40% of the box, edge to edge (${JSON.stringify(cv.fig)})`);
-  check(cv.coverLeft >= 20, `welcome: the words sit beside the photo, never on it (${Math.round(cv.coverLeft)}px)`);
-  check(cv.natural > 0 && cv.img.endsWith(".webp") && cv.alt === "Two people at a desk" && cv.pos === "30% 40%", `welcome: a WebP width loads, with its words and its focus (${cv.img.split("/").pop()}, ${cv.pos})`);
+  const middle = (l: typeof cf) =>
+    l.locator(".page").evaluate((pg) => {
+      const box = pg.getBoundingClientRect(), t = pg.querySelector("#welcome")!.getBoundingClientRect(), go = pg.querySelector("[data-cl-start]")!.getBoundingClientRect();
+      const at = (r: DOMRect) => Math.round(r.left + r.width / 2 - (box.left + box.width / 2));
+      return { title: at(t), start: at(go), below: go.top - t.bottom, imgs: pg.querySelectorAll("img:not([data-cl-logo]),figure").length, scroll: document.documentElement.scrollWidth - innerWidth };
+    });
+  const cv = await middle(cf);
+  check(Math.abs(cv.title) <= 1 && Math.abs(cv.start) <= 1 && cv.below > 0 && cv.imgs === 0, `welcome: the title and Start sit in the middle, with no picture (${JSON.stringify(cv)})`);
   check(!(await cf.locator("input[name='email']").isVisible()), "welcome: the questions wait until Start");
   await cf.locator("[data-cl-start]").click();
   check(!(await cf.locator("#welcome").isVisible()) && (await cf.locator("input[value='team']").evaluate((x) => (x.getRootNode() as ShadowRoot).activeElement === x)), "welcome: Start shows the first question, ready to answer");
-  const band = await cf.locator(".page").evaluate((pg) => {
-    const fig = pg.querySelector(".cl-fig")!.getBoundingClientRect(), box = pg.getBoundingClientRect(), q = pg.querySelector("input[name=email]")!.getBoundingClientRect();
-    return { lay: pg.getAttribute("data-cl-lay"), w: fig.width / box.width, h: fig.height, below: q.top - fig.bottom, hidden: pg.querySelector(".cl-fig")!.getAttribute("aria-hidden") };
-  });
-  check(band.lay === "top" && band.w > 0.99 && band.h === 180 && band.below > 0 && band.hidden === "true", `a page with a photo band: across the top, the questions under it (${JSON.stringify(band)})`);
   await cf.locator("input[name='email']").fill("dana@acme.com");
   await cf.locator("button[type='submit']").click();
   await cf.locator("#done").waitFor();
-  const end = await cf.locator(".page").evaluate((pg) => ({ lay: pg.getAttribute("data-cl-lay"), color: getComputedStyle(pg.querySelector("#done")!).color }));
-  check(end.lay === "behind" && end.color === "rgb(255, 255, 255)" && coverSent.length === 1 && coverSent[0]!.includes("dana@acme.com"), `the thank-you: the photo behind, the words in white, the fill sent once (${JSON.stringify(end)})`);
-  // On a phone the side photo goes on top, and the words start under it
+  check(coverSent.length === 1 && coverSent[0]!.includes("dana@acme.com"), "the thank-you shows, the fill sent once");
   await phone.goto(add("/cover-phone", formEmbedCode(origin, COVER, { mode: "inline" })));
   await host(phone).locator("#welcome").waitFor();
-  await phone.waitForTimeout(150);
-  const ph = await host(phone).locator(".page").evaluate((pg) => {
-    const fig = pg.querySelector(".cl-fig")!.getBoundingClientRect(), box = pg.getBoundingClientRect(), t = pg.querySelector("#welcome")!.getBoundingClientRect();
-    return { narrow: pg.hasAttribute("data-cl-narrow"), w: fig.width / box.width, h: fig.height, below: t.top - fig.bottom, scroll: document.documentElement.scrollWidth };
-  });
-  check(ph.narrow && ph.w > 0.99 && ph.h === 220 && ph.below > 0 && ph.scroll <= 390, `on a phone: the photo on top, the words under it, nothing wider than the screen (${JSON.stringify(ph)})`);
-  // A photo that can't load leaves plain words, and the form still sends
-  blocked = true;
-  await desk.goto(add("/cover-blocked", formEmbedCode(origin, COVER, { mode: "inline" })));
-  await host(desk).locator("#welcome").waitFor();
-  await desk.waitForFunction(() => !document.querySelector("claritia-form")!.shadowRoot!.querySelector(".page")!.hasAttribute("data-cl-lay"), null, { timeout: 4000 });
-  await host(desk).locator("[data-cl-start]").click();
-  await host(desk).locator("input[name='email']").fill("lee@acme.com");
-  await host(desk).locator("button[type='submit']").click();
-  await host(desk).locator("#done").waitFor();
-  check(coverSent.length === 2 && coverSent[1]!.includes("lee@acme.com"), "a photo that can't load: plain words, and the form still sends");
-  blocked = false;
+  const ph = await middle(host(phone));
+  check(Math.abs(ph.title) <= 1 && ph.imgs === 0 && ph.scroll <= 0, `on a phone: the words in the middle, nothing wider than the screen (${JSON.stringify(ph)})`);
+  check(photos.length === 0, `a page saved with photos asks for none (${photos.length})`);
   // An answer from an email goes past the welcome screen
   const planId = covered.page!.ids.plan!;
   await desk.goto(`${add("/cover-answer", formEmbedCode(origin, COVER, { mode: "inline" }))}?clr_a=${encodeURIComponent(`${planId}:ent`)}`);

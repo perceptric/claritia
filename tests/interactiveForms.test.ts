@@ -220,8 +220,8 @@ test("step 2: test fills aren't saved, an older database still takes the fill, a
 
 // Steps 3 and 4: screens, cards, sliders and result blocks pass the checker only when they can work ------------------
 
-test("screens, a cover, cards with pictures, a slider and result screens are kept; broken ones are refused", () => {
-  const svc = f({ id: "svc", type: "choice", cards: true, options: [{ value: "a", label: "A", image: "https://img.acme.com/a.jpg" }, { value: "b", label: "B", image: "http://bad.com/b.jpg" }] });
+test("screens, a cover, cards, a slider and result screens are kept; broken ones are refused", () => {
+  const svc = f({ id: "svc", type: "choice", cards: true, options: [{ value: "a", label: "A", image: "https://img.acme.com/a.jpg" }, { value: "b", label: "B" }] });
   const rooms = f({ id: "rooms", type: "number", slider: true, valid: { min: 1, max: 60 } });
   const total = f({ id: "total", type: "calc", calc: { formula: "{rooms} * 15", format: "money" } });
   const ok = checkForm({
@@ -239,8 +239,7 @@ test("screens, a cover, cards with pictures, a slider and result screens are kep
   assert.equal(fm.steps[1]!.result, true);
   const cards = fm.steps[0]!.fields.find((x) => x.id === "svc")!;
   assert.equal(cards.cards, true);
-  assert.equal(cards.options![0]!.image, "https://img.acme.com/a.jpg");
-  assert.equal(cards.options![1]!.image, undefined, "only https pictures");
+  assert.deepEqual(cards.options, [{ value: "a", label: "A" }, { value: "b", label: "B" }], "a choice keeps its words, never a picture");
 
   const errs = (steps: unknown[]) => {
     const r = checkForm({ ...emptyForm(), steps });

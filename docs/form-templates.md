@@ -24,13 +24,10 @@ templates that come wired with their meeting and follow-up. It lives on the webs
 - Question kinds include calculations and payments: a `calc` field works out a price from the answers (choices carry
   prices as points) and a `payment` field charges a calc or a fixed amount through the form's Stripe step.
 
-## Pictures
+## No pictures
 
-One template in five (168 of 840) keeps its starter photo: a welcome screen with the photo beside, above or behind
-the words, and picture cards where they were picked. The rest are plain forms that open on their questions. The kept
-ones are the popular templates first, then one from each group in turn, so every group has some
-(`node scripts/template-pictures.ts` writes `src/lib/forms/gallery/photos/kept.ts` from the picks in `leads.ts` and
-`rest.ts`; `PICTURE_SHARE` in `photos/index.ts` sets the share). Style drawings don't show on forms anywhere.
+Templates show no pictures besides the brand's logo (`docs/diverse-forms-plan.md`, Part 1): every template opens on its
+first question, or on a welcome screen with its own words (22 of them). Style drawings don't show on forms anywhere.
 
 ## Pages: one page or multi-page
 
@@ -124,8 +121,8 @@ website carried into the new workspace.
 
 ## Tests
 
-- `tests/formGallery.test.ts`: the mix (every template once, the same order each time, groups and photo and plain
-  forms side by side, a search's order kept); every template passes `checkForm` in its own style and the demo request in all 18,
+- `tests/formGallery.test.ts`: the mix (every template once, the same order each time, groups
+  side by side, a search's order kept); every template passes `checkForm` in its own style and the demo request in all 18,
   show-if logic runs in `visibility`, question kinds map to the app's types, styles pass `cleanTokens` whole, menus use
   real ids, menus worked out from the form match its fields, filters widen and narrow with counts that match the
   results, no repeated question lists in a category, and wired templates (the meeting only when there's one, follow-ups
@@ -134,7 +131,9 @@ website carried into the new workspace.
   font only; nothing it can't see), the catalog match (only catalog ids), starter kits and seasons.
 - `tests/formPages.test.ts`: every template both ways (same keys and order, the form check passes), a skip on one
   page hides what the pages skipped, splits keep half-width pairs and ask something on every page, short forms stay
-  one page, and one in five templates keeps its photos.
+  one page.
+- `tests/formPictures.test.ts`: no template, page, saved form or import shows a picture besides the logo, and the rest
+  of each stays as it was.
 - `tests/formPay.test.ts`: a payment a rule hides is never charged.
 - `tests/studioStyle.test.ts`: every style survives the page's CSS cleaner whole and is known again by its first
   line, with nothing behind the form; a form saved with an old backdrop comes out plain and a team's own color stays;
@@ -150,7 +149,7 @@ website carried into the new workspace.
 | Templates, menus, kits and pages: data in the app, static pages on the website | $0 | $0 |
 | The mix and the look menu: code in the browser; learning a website reuses the brand reads that were already there, no new AI call | $0 | $0 |
 | Style fonts: Google Fonts | $0 | $0 |
-| Pictures on one in five and the Pages switch: data and code, photos already on the website | $0 | $0 |
+| The Pages switch: data and code | $0 | $0 |
 | Use template and kits: no AI call; styles are stylesheets written by code | $0 | $0 |
 | Claude Haiku: catalog match when the words hit nothing (about 20,000 and 200,000 a month, about 9,000 tokens in with the catalog cached, 60 out, repeats free) | about $5 | about $50 |
 | Claude Opus: forms built from the Describe box, counted in Form Studio's bill (`docs/studio-v2-plan.md`), about 3 more a team a month at about $0.90 | about $135 | about $1,350 |

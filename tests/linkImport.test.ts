@@ -80,9 +80,10 @@ test("Typeform: every question kind comes in, in the page's own classes, and pas
   assert.equal(by("I accept the terms")?.required, true);
   assert.ok(by("Job title") && by("Company"), "groups and contact info bring their questions");
   assert.ok(qs.some((q) => q.name === "utm_source"), "hidden fields come in");
-  for (const kind of ['data-cl-field="phone"', 'data-cl-field="date"', 'data-cl-field="pictures"', 'data-cl-field="ranking"', 'data-cl-field="grid"', 'data-cl-field="file"', 'data-cl-scale="10" data-cl-style="numbers" data-cl-zero'])
+  for (const kind of ['data-cl-field="phone"', 'data-cl-field="date"', 'data-cl-field="ranking"', 'data-cl-field="grid"', 'data-cl-field="file"', 'data-cl-scale="10" data-cl-style="numbers" data-cl-zero'])
     assert.ok(r.html.includes(kind), kind);
-  assert.ok(r.html.includes('data-cl-images="https://images.typeform.com/a.png|"'), "only https pictures are kept");
+  assert.deepEqual(by("Style")?.options.map((o) => o.label), ["Bold", "Calm"], "picture cards come in as a plain list");
+  assert.ok(!r.html.includes("images.typeform.com"), "and leave their pictures behind");
   assert.match(r.html, /<section data-cl-cover id="cover"><h1 class="heading">Welcome!<\/h1><p class="text">Takes 2 minutes.<\/p><button class="btn" type="button" data-cl-start>Let&#39;s go|Let's go<\/button>/);
   assert.equal(r.pages, 3, "a question group is its own page");
   assert.match(importTypeform({ title: "x", fields: [{ type: "short_text", title: "Q" }] }).html, /<form data-cl-one>/, "one question at a time, as it was on Typeform");

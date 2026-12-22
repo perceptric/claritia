@@ -4,7 +4,6 @@
 // routing work as for every form), and the page rides along on the form as `page`.
 // The same code runs in the browser and on the server: no DOM, a small tokenizer.
 
-import { layoutOf, mediaOk } from "../forms/media.ts";
 import { CONTACT_KEYS, DEFAULT_CONSENT, type FieldKey, type FieldType } from "../forms/schema.ts";
 import { DEFAULT_NOTIFY } from "../forms/notify.ts";
 
@@ -52,11 +51,11 @@ export type PageQuestion = {
  */
 export const BLOCKS = [
   "file", "phone", "address", "date", "time", "daterange", "rating", "signature", "country", "calc", "payment", "result", "grid", "ranking", "hidden",
-  // docs/fields-plan.md: a searchable list (one pick or many, or following another answer), picture cards, rows of
+  // docs/fields-plan.md: a searchable list (one pick or many, or following another answer), rows of
   // small questions, points to spread, a range, a table to fill in, the times that work, products, amounts to pick,
   // hours and minutes, formatted text, a drawing, a location, a pin on a map, a recording, a cropped picture, and a
-  // picture or a video to show.
-  "list", "pictures", "group", "sum", "range", "table", "slots", "products", "amount", "duration", "rich", "draw", "location", "map", "record", "crop", "image", "video",
+  // video to show.
+  "list", "group", "sum", "range", "table", "slots", "products", "amount", "duration", "rich", "draw", "location", "map", "record", "crop", "video",
 ] as const;
 type ListItem = { value: string; label: string };
 export type Block = {
@@ -91,12 +90,11 @@ export type Block = {
   options?: ListItem[];
   /** hidden: where its value comes from. */
   source?: { from: "param" | "page" | "referrer" | "static"; name?: string; value?: string };
-  /** list and pictures: many picks; list: the answer it follows (by name) and its options for each of that answer's. */
+  /** list: many picks; the answer it follows (by name) and its options for each of that answer's. */
   multi?: true;
   by?: string;
   map?: Record<string, ListItem[]>;
-  /** pictures: each option's picture, in order. products: each one's price, in order. amount: the amounts offered. */
-  images?: string[];
+  /** products: each one's price, in order. amount: the amounts offered. */
   prices?: number[];
   amounts?: number[];
   /** sum: the total the points add up to. */
@@ -108,9 +106,8 @@ export type Block = {
   /** group: the small questions in each row (label and type), and the rows allowed. */
   fields?: { label: string; type: "text" | "email" | "phone" | "number" | "date" }[];
   add?: string;
-  /** image and video: the address, and the picture's words. */
+  /** video: its address. */
   src?: string;
-  alt?: string;
   /** payment: coupon codes at checkout. address: suggestions as it's typed. phone: a code is sent to it. */
   coupons?: true;
   /** payment: who takes it (data-cl-pay-with), Stripe when left out. */
@@ -119,11 +116,10 @@ export type Block = {
   verify?: true;
 };
 /** Blocks that take no answer from the visitor: worked out, charged or shown. */
-export const SHOWN_BLOCKS = new Set(["calc", "payment", "result", "image", "video"]);
+export const SHOWN_BLOCKS = new Set(["calc", "payment", "result", "video"]);
 /** Blocks that are a form type drawn another way, and the type they are. */
 const BLOCK_TYPE: Partial<Record<Block["type"], (b: Block) => string>> = {
   list: (b) => (b.multi ? "multi" : "dropdown"),
-  pictures: (b) => (b.multi ? "multi" : "choice"),
   amount: () => "number",
   duration: () => "number",
   rich: () => "textarea",
@@ -172,8 +168,8 @@ function readBlock(attrs: Record<string, string>): Block | null {
     if (Number.isFinite(mb) && mb > 0) b.maxMb = Math.min(mb, 20);
     if ("data-cl-capture" in attrs) b.capture = true;
   }
-  if (type === "list" || type === "pictures") {
-    b.options = readList(attrs["data-cl-options"], type === "list" ? 10000 : 30);
+  if (type === "list") {
+    b.options = readList(attrs["data-cl-options"], 10000);
     if ("data-cl-multi" in attrs) b.multi = true;
   }
   if (type === "list" && /^[A-Za-z][\w-]{0,60}$/.test(attrs["data-cl-by"] ?? "")) {
@@ -188,7 +184,6 @@ function readBlock(attrs: Record<string, string>): Block | null {
     }
     b.map = map;
   }
-  if (type === "pictures") b.images = list("data-cl-images").map((u) => (/^https:\/\/\S+$/.test(u) ? u.slice(0, 1000) : ""));
   if (type === "products") {
     b.options = readList(attrs["data-cl-options"]).slice(0, 50);
     b.prices = list("data-cl-prices").map((x) => Math.max(0, Number(x) || 0));
@@ -223,10 +218,7 @@ function readBlock(attrs: Record<string, string>): Block | null {
     b.max = mx !== null && mx >= 1 ? Math.min(Math.round(mx), 20) : 5;
     if (attrs["data-cl-add"]?.trim()) b.add = attrs["data-cl-add"].trim().slice(0, 40);
   }
-  if (type === "image" || type === "video") {
-    b.src = String(attrs["data-cl-src"] ?? "").trim().slice(0, 1000);
-    if (attrs["data-cl-alt"]) b.alt = attrs["data-cl-alt"].slice(0, 200);
-  }
+  if (type === "video") b.src = String(attrs["data-cl-src"] ?? "").trim().slice(0, 1000);
   if (type === "payment" && "data-cl-coupons" in attrs) b.coupons = true;
   if (type === "payment" && (attrs["data-cl-pay-with"] === "paypal" || attrs["data-cl-pay-with"] === "square")) b.provider = attrs["data-cl-pay-with"];
   if (type === "address" && "data-cl-auto" in attrs) b.auto = true;
@@ -309,9 +301,11 @@ const ownKey = (id: string) => `q.${/^[a-z]/.test(id) ? id : `n${id}`}`;
 /** Contact answers: the browser's autofill name, and the input type that brings up the right keyboard. */
 const AUTOFILL: Record<string, [string, string | null]> = { email: ["email", "email"], first_name: ["given-name", null], last_name: ["family-name", null], name: ["name", null], phone: ["tel", "tel"], company: ["organization", null], title: ["organization-title", null], website: ["url", "url"], country: ["country-name", null] };
 const SAVE = new Set(["email", "first_name", "last_name", "name", "phone", "company", "title", "website", "country", "region"]);
-const LONG_ATTRS = new Set(["data-cl-rows", "data-cl-cols", "data-cl-options", "data-cl-formula", "data-cl-show-if", "data-cl-images", "data-cl-map", "data-cl-prices", "data-cl-fields"]);
+/** What placed a photo on a page, a picture card or an image block: never kept. */
+const PICTURE_ATTRS = new Set(["data-cl-media", "data-cl-sizes", "data-cl-layout", "data-cl-focus", "data-cl-alt", "data-cl-images"]);
+const LONG_ATTRS = new Set(["data-cl-rows", "data-cl-cols", "data-cl-options", "data-cl-formula", "data-cl-show-if", "data-cl-map", "data-cl-prices", "data-cl-fields"]);
 /** A searchable list holds up to 10,000 options, so its options and map may be long. */
-const attrMax = (k: string) => (k === "data-cl-options" || k === "data-cl-map" ? 400_000 : k === "data-cl-images" ? 40_000 : LONG_ATTRS.has(k) ? 4000 : 500);
+const attrMax = (k: string) => (k === "data-cl-options" || k === "data-cl-map" ? 400_000 : LONG_ATTRS.has(k) ? 4000 : 500);
 /** A choice's points (a quiz's score, a price's weight): data-cl-score on the radio, check box or option. */
 const scoreOf = (attrs: Record<string, string>): number | undefined => {
   const n = Number(attrs["data-cl-score"]);
@@ -475,8 +469,11 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
     let a: RegExpExecArray | null;
     while ((a = re.exec(m[3]!))) {
       const k = a[1]!.toLowerCase();
-      const v = unesc(a[3] ?? a[4] ?? a[5] ?? "");
-      if (k in attrs) continue;
+      let v = unesc(a[3] ?? a[4] ?? a[5] ?? "");
+      if (k in attrs || PICTURE_ATTRS.has(k)) continue;
+      // Forms show no pictures (docs/diverse-forms-plan.md): an image block goes, and picture cards keep their options.
+      if (k === "data-cl-field" && v === "image") continue;
+      if (k === "data-cl-field" && v === "pictures") v = "list";
       attrs[k] = v;
       if (k.startsWith("on") || k === "srcdoc" || k === "formaction" || k === "action") continue;
       if (k === "style") {
@@ -484,15 +481,6 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
         continue;
       }
       if (k.startsWith("data-cl-")) {
-        // A photo: only from the library or the starter photos, with its layout, focus and widths in their own shapes.
-        if (k === "data-cl-media") {
-          if (mediaOk(v)) kept.push(`${k}="${esc(v.trim())}"`);
-          continue;
-        }
-        if (k === "data-cl-layout" || k === "data-cl-focus" || k === "data-cl-sizes") {
-          if (k === "data-cl-layout" ? layoutOf(v, false) : k === "data-cl-focus" ? /^\d{1,3},\d{1,3}$/.test(v.trim()) : /^\d{3,4}(,\d{3,4}){0,3}$/.test(v.trim())) kept.push(`${k}="${esc(v.trim())}"`);
-          continue;
-        }
         // A grid's rows and columns, a ranking's options and a formula run longer than other settings.
         if (/^data-cl-[a-z-]{1,20}$/.test(k)) kept.push(v ? `${k}="${esc(v.slice(0, attrMax(k)))}"` : k);
         continue;
@@ -636,7 +624,7 @@ function shownField(q: PageQuestion, b: Block, byName: (n: string | undefined) =
     // A payment that names a calc the page doesn't have keeps its name, so the form check says the calc is gone.
     return { ...base, pay: { currency: b.currency ?? "USD", ...(field ? { field } : b.from ? { field: b.from } : b.amount ? { amount: b.amount } : {}), ...(b.coupons ? { coupons: true } : {}), ...(b.provider ? { provider: b.provider } : {}) } };
   }
-  if (b.type === "image" || b.type === "video") return { ...base, content: { src: b.src ?? "", ...(b.alt ? { alt: b.alt } : {}) } };
+  if (b.type === "video") return { ...base, content: { src: b.src ?? "" } };
   const of = (b.of ?? []).map((n) => byName(n) ?? n);
   const kind = b.kind ?? "metric";
   return { ...base, result: { kind, ...(kind === "metric" || kind === "meter" ? (of[0] ? { field: of[0] } : {}) : of.length ? { fields: of } : {}), ...(b.max ? { max: b.max } : {}) } };
@@ -676,9 +664,8 @@ export function pageForm(p: { html: string; css: string; brand: string; after: P
       ...(opts ? { options: q.options.length ? q.options : [{ value: "yes", label: "Yes" }] } : {}),
       ...(b?.type === "file" || b?.type === "record" || b?.type === "crop" ? { file: { maxMb: b.maxMb ?? 10, kinds: b.kinds ?? ["pdf", "image", "office"], ...(b.capture ? { capture: true } : {}) } } : {}),
       ...(b && (BLOCK_UI[b.type] ?? listUi(b)) ? { ui: BLOCK_UI[b.type] ?? listUi(b) } : {}),
-      ...(b?.type === "list" || b?.type === "pictures" || b?.type === "sum" ? { options: b.options ?? [] } : {}),
+      ...(b?.type === "list" || b?.type === "sum" ? { options: b.options ?? [] } : {}),
       ...(b?.type === "list" && b.by ? { optionsBy: { field: byName(b.by) ?? b.by, map: b.map ?? {} } } : {}),
-      ...(b?.type === "pictures" ? { cards: true, options: (b.options ?? []).map((o, i) => ({ ...o, ...(b.images?.[i] ? { image: b.images[i] } : {}) })) } : {}),
       ...(b?.type === "products" ? { options: (b.options ?? []).map((o, i) => ({ ...o, score: b.prices?.[i] ?? 0 })), currency: b.currency ?? "USD" } : {}),
       ...(b?.type === "sum" ? { total: b.total ?? 100 } : {}),
       ...(b?.type === "amount" ? { amounts: b.amounts ?? [], unit: "money" } : {}),

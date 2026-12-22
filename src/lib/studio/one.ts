@@ -18,7 +18,7 @@ export const isOne = (w: ParentNode) => !!w.querySelector("form[data-cl-one]");
 const UNIT = ".q,[data-cl-field],fieldset";
 const NAV = "[data-cl-next],[data-cl-back]";
 /** Blocks that show something and take no answer: they go with the questions around them. */
-const SHOWN = new Set(["hidden", "calc", "payment", "result", "image", "video"]);
+const SHOWN = new Set(["hidden", "calc", "payment", "result", "video"]);
 
 /** A show-if for both: every way one holds, with every way the other holds ("and" binds before "or"). */
 export function bothIf(a: string | null, b: string | null): string | null {

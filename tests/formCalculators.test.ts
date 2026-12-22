@@ -34,11 +34,10 @@ function middle(f: Field): unknown {
   return undefined;
 }
 
-test("100 calculators, each with a price or number, no pictures, and a live answer from middle answers", () => {
+test("100 calculators, each with a price or number, and a live answer from middle answers", () => {
   assert.equal(ALL.length, 100);
   assert.equal(new Set(ALL.map((t) => t.id)).size, 100);
   for (const t of ALL) {
-    assert.ok(!t.schema.cover?.photo && t.schema.pages.every((p) => p.fields.every((f) => !("images" in f))), `${t.id} has no pictures`);
     const form = formOf(t.id);
     const fields = allFields(form);
     const calcs = fields.filter((f) => f.type === "calc");

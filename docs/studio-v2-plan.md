@@ -350,12 +350,9 @@ too many places. Now there's one place for each.
   Your brand or Style, and Change. Change opens one gallery: Your brands first (learn one from your site, pick one,
   delete one), then the 18 styles. Basic and Advanced stay under the card. The industry pill and the "Reading the look"
   state sit under the card. The style menu, the Theme row, Open theme gallery and the second Design heading are gone.
-- **The Welcome screen is edited like any page.** A screen's photo is drawn as the page runs, so it has no key of its
-  own: a click on it used to climb to the page box, whose settings took the first question inside (Page 1's first
-  field). Now a click on the photo picks the photo (its settings: change, remove, place, the spot kept in view, words
-  for screen readers; the bar's Remove takes the photo off, not the screen), and a whole screen or the page box never
-  borrows a field from inside it. The title and line type in place with text settings, Start shows its words, and Add
-  puts words, headings and dividers on the Welcome screen above Start (a question goes on Page 1).
+- **The Welcome screen is edited like any page.** A whole screen or the page box never borrows a field from inside it.
+  The title and line type in place with text settings, Start shows its words, and Add puts words, headings and
+  dividers on the Welcome screen above Start (a question goes on Page 1).
 
 Storage: `supabase/migrations/166_studio_threads.sql` adds `studio_threads` (id, workspace_id, form_chat_id, title,
 created_by, messages, created_at, updated_at); members read, `/api/studio` writes (thread-save, thread-delete). Each
@@ -397,7 +394,7 @@ they could do anything. Each now has one place (`studio.ts`, `FormsView.tsx`, ch
   wide the page is one scrolling column where the panel no longer sits over the form, the top of a tall page (the
   template search) can be reached, and the Add list stays inside the form's box.
 
-Left as they are: Design's Photo is the photo of the screen in view, so it stays in Design next to the look; the form
+Left as it is: the form
 check opens from Publish (with its count) and from the header's ⋯ (to read warnings on a live form), which is one
 list in two natural places.
 
@@ -526,7 +523,7 @@ script, `src/lib/studio/runtime.ts`, is unchanged).
   what was there before (description, placeholder, verify, format, validation, quiz, skip rules, width, and Allow
   Other, Randomize, Max selections for choices).
 - **Design.** Look as pictures (`#themeCard .lkt`: your brand first, five styles with the one in use among them, All 18
-  opens the gallery), Layout as three pictures (All at once, One at a time, Picture side), Button color as swatches
+  opens the gallery), Layout as two pictures (All at once, One at a time), Button color as swatches
   (the brand's first, a custom color last), Font, Corners (Square, Soft, Round), Progress bar and Logo switches, then
   Background, Custom CSS and More styling (text colors, alignment, size, the advanced groups) folded. The theme card is
   gone.

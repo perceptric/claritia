@@ -73,10 +73,9 @@ test("a form with email optional saves fills with and without one", () => {
   assert.ok("errors" in checkForm({ ...emptyForm(), steps: [{ id: "s1", fields: [q("x")] }] }));
 });
 
-test("split screens keep https pictures only, and the kind is kept", () => {
-  const fm = ok({ ...emptyForm(), kind: "quiz", layout: { labels: "above", width: "wide", side: { image: "https://cdn.acme.com/a.jpg", at: "right" } }, steps: [{ id: "s1", image: "http://cdn.acme.com/b.jpg", fields: [EMAIL] }] });
-  assert.deepEqual(fm.layout.side, { image: "https://cdn.acme.com/a.jpg", at: "right" });
-  assert.equal(fm.steps[0]!.image, undefined);
+test("a split screen saved before loses its picture, and the kind is kept", () => {
+  const fm = ok({ ...emptyForm(), kind: "quiz", layout: { labels: "above", width: "wide", side: { image: "https://cdn.acme.com/a.jpg", at: "right" } }, steps: [{ id: "s1", image: "https://cdn.acme.com/b.jpg", fields: [EMAIL] }] });
+  assert.ok(!JSON.stringify(fm).includes("cdn.acme.com"));
   assert.equal(fm.kind, "quiz");
-  assert.equal(ok({ ...emptyForm(), kind: "nope", layout: { labels: "above", width: "wide", side: { image: "javascript:alert(1)" } }, steps: [{ id: "s1", fields: [EMAIL] }] }).kind, undefined);
+  assert.equal(ok({ ...emptyForm(), kind: "nope", layout: { labels: "above", width: "wide" }, steps: [{ id: "s1", fields: [EMAIL] }] }).kind, undefined);
 });

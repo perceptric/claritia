@@ -1,5 +1,5 @@
 import { isMember } from "@/lib/contacts/server";
-import { MAX_ASSET_BYTES, photoWidths, sniffImage, stripImageMeta } from "@/lib/design/assets";
+import { MAX_ASSET_BYTES, sniffImage, stripImageMeta } from "@/lib/design/assets";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
@@ -7,11 +7,11 @@ import { bad, fail } from "@/lib/http";
 import { dbError } from "@/lib/errors";
 import { pictureFile } from "@/lib/studio/site";
 
-// Images for emails and forms (docs/design-system.md Part 6). POST multipart { workspaceId, file } → { id, url,
+// Images for emails (docs/design-system.md Part 6). POST multipart { workspaceId, file } → { id, url,
 // width, height }: the file is checked by its bytes (PNG, JPEG, GIF or WebP, up to 5 MB), photo metadata is taken
-// out, and it's stored in the public "assets" bucket, with WebP copies at 640, 1280 and 1920 wide for forms' photos
-// (docs/forms-media-plan.md). In place of `file`, `url` (https) fetches a picture from the web first, for pictures
-// pasted into the writer from Google Docs, Notion or Word (docs/transactional-newsletter-v4-plan.md K1). DELETE ?id= removes one from the list, its file and its copies.
+// out, and it's stored in the public "assets" bucket. In place of `file`, `url` (https) fetches a picture from the web first, for pictures
+// pasted into the writer from Google Docs, Notion or Word (docs/transactional-newsletter-v4-plan.md K1). DELETE ?id= removes one from the list and its file (and the WebP copies photos on forms
+// had until docs/diverse-forms-plan.md).
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);
@@ -37,28 +37,14 @@ export async function POST(request: Request) {
   const up = await db.storage.from("assets").upload(path, bytes, { contentType: kind.type, cacheControl: "31536000", upsert: false });
   if (up.error) return bad("Try again in a moment.", 503);
   const url = db.storage.from("assets").getPublicUrl(path).data.publicUrl;
-  // The widths a form loads: a copy that fails is left out, so the form uses the ones there are.
-  const sizes: number[] = [];
-  const widths = photoWidths(kind);
-  if (widths.length) {
-    const sharp = (await import("sharp")).default;
-    for (const w of widths) {
-      try {
-        const out = await sharp(bytes, { limitInputPixels: 50_000_000 }).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
-        const r = await db.storage.from("assets").upload(`${ws}/${id}-${w}.webp`, out, { contentType: "image/webp", cacheControl: "31536000", upsert: false });
-        if (!r.error) sizes.push(w);
-      } catch {}
-    }
-  }
   const name = (file instanceof File ? file.name : "").replace(/[^\w .-]/g, "").slice(0, 200);
   const { data, error } = await db.rpc("design_asset_add", { p_ws: ws, p_user: auth.user.id, p_path: path, p_url: url, p_name: name, p_type: kind.type, p_width: kind.width, p_height: kind.height, p_bytes: bytes.length });
   if (error) {
-    await db.storage.from("assets").remove([path, ...sizes.map((w) => `${ws}/${id}-${w}.webp`)]);
+    await db.storage.from("assets").remove([path]);
     // Our own limit ("Up to …") reads as it is; anything else is the plain line with a ref.
     return fail(dbError(error));
   }
-  if (sizes.length) await db.from("design_assets").update({ sizes }).eq("id", data);
-  return Response.json({ id: data, url, width: kind.width, height: kind.height, sizes });
+  return Response.json({ id: data, url, width: kind.width, height: kind.height });
 }
 
 export async function DELETE(request: Request) {

@@ -15,7 +15,7 @@ export type Op =
   | { op: "remove_field"; id: string }
   | { op: "move_field"; id: string; step: number; index: number }
   | { op: "add_step"; title?: string }
-  | { op: "update_step"; index: number; title?: string; skip?: Step["skip"] | null; jumps?: Step["jumps"] | null; image?: string | null; result?: boolean }
+  | { op: "update_step"; index: number; title?: string; skip?: Step["skip"] | null; jumps?: Step["jumps"] | null; result?: boolean }
   | { op: "remove_step"; index: number }
   | { op: "set_rule"; rule: Omit<Rule, "id"> & { id?: string } }
   | { op: "remove_rule"; id: string }
@@ -29,8 +29,6 @@ export type Op =
       mode?: "screens" | null;
       auto?: boolean;
       cover?: Form["layout"]["cover"] | null;
-      /** Split screen (docs/form-kinds-plan.md): the picture beside every step. */
-      side?: Form["layout"]["side"] | null;
       /** false hides the brand's logo over the form; true shows it again. */
       logo?: boolean;
     }
@@ -215,8 +213,6 @@ export function applyOp(input: Form, op: Op): { form: Form } | { error: string }
       else if (op.skip) form.steps[op.index].skip = op.skip;
       if (op.jumps === null || (op.jumps && !op.jumps.length)) delete form.steps[op.index].jumps;
       else if (op.jumps) form.steps[op.index].jumps = op.jumps;
-      if (op.image === null || op.image === "") delete form.steps[op.index].image;
-      else if (op.image) form.steps[op.index].image = op.image;
       if (op.result === true) form.steps[op.index].result = true;
       else if (op.result === false) delete form.steps[op.index].result;
       return { form };
@@ -263,8 +259,6 @@ export function applyOp(input: Form, op: Op): { form: Form } | { error: string }
       else if (op.auto === false) delete form.layout.auto;
       if (op.cover === null) delete form.layout.cover;
       else if (op.cover) form.layout.cover = op.cover;
-      if (op.side === null) delete form.layout.side;
-      else if (op.side) form.layout.side = op.side;
       if (op.logo === false) form.layout.logo = false;
       else if (op.logo === true) delete form.layout.logo;
       return { form };

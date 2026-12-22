@@ -14,8 +14,7 @@ import { freshStyle, styleCssById, styleName } from "../../../../lib/studio/styl
 import { THEMES } from "../../../../lib/forms/gallery/themes";
 import { INDUSTRIES, industryOf, isRtl, languageName, profileWords, recipeText } from "../../../../lib/studio/industries";
 import { ACCESS_CSS, around, confetti, consentSpot, limitMsg, linkErrors, pageBox, pipes, showCover, shuffle } from "../../../../lib/studio/runtime";
-import { MEDIA_CSS, ONE_CSS, oneKeys, PICK_CSS, pickers, showMedia, splitOne } from "../../../../lib/studio/pageParts";
-import { sizedUrl, widthsOf } from "../../../../lib/forms/media";
+import { ONE_CSS, oneKeys, PICK_CSS, pickers, splitOne } from "../../../../lib/studio/pageParts";
 import { baseName, isLayout, PICK_KINDS, SAVES, QGROUPS, QNAME, questionHtml, readJumps, renameValueIn, stepShowIfs, TEXT_KINDS, uniqueName, uniqueValue, valueFollows, writeJumps } from "../../../../lib/studio/builder";
 import { TIA_STYLE, tiaSvg } from "../../../../lib/studio/tia";
 import { cleanMessages, cleanTitle, earlierMessages, turnsOf, whenWords } from "../../../../lib/studio/threads";
@@ -297,17 +296,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .swatches button { width: 24px; height: 24px; border-radius: 999px; border: 0; box-shadow: 0 0 0 1px rgb(0 0 0 / .12); }
 .swatches button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
 .hchips { display: flex; flex-wrap: wrap; gap: 6px; }
-.phthumb { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--paper-deep); }
-.phacts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.phgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.phgrid button { aspect-ratio: 1; padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--paper-deep); color: var(--muted); display: flex; align-items: center; justify-content: center; }
-.phgrid button[aria-pressed="true"] { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
-.phgrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.phgrid .phup { flex-direction: column; gap: 4px; border-style: dashed; border-color: var(--line-strong); background: var(--bg); font-size: 11.5px; color: var(--body); }
-.phgrid .phup:hover { border-color: var(--line-strong); color: var(--ink); }
-.focus3 { display: grid; grid-template-columns: repeat(3, 22px); gap: 4px; }
-.focus3 button { width: 22px; height: 22px; padding: 0; border-radius: 4px; border: 1px solid var(--line-strong); background: var(--bg); }
-.focus3 button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); }
 .hchip { height: 24px; display: inline-flex; align-items: center; gap: 2px; padding: 0 2px 0 9px; border-radius: 999px; background: var(--paper-deep); font: 11.5px var(--mono); }
 .ptitle { height: 38px; flex: none; display: flex; align-items: center; padding: 0 12px; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .tree { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 10px; display: flex; flex-direction: column; }
@@ -362,11 +350,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .tpl .t-stars { font-size: 13px; letter-spacing: 2px; color: var(--f-line); }
 .tpl .t-chk { display: flex; align-items: flex-start; gap: 6px; }
 .tpl .t-chk i { flex: none; width: 10px; height: 10px; margin-top: 1px; border: 1px solid var(--f-muted); border-radius: 2px; }
-.tpl .t-cov { display: grid; grid-template-columns: 40% minmax(0, 1fr); border-bottom: 1px solid var(--line); background: var(--f-card); color: var(--f-text); min-height: 150px; }
-.tpl .t-cov.right { grid-template-columns: minmax(0, 1fr) 40%; }
-.tpl .t-cov.right img { order: 2; }
-.tpl .t-cov img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tpl .t-cov .t-form { border-bottom: 0; justify-content: center; }
 .tpl .t-btn { align-self: flex-start; max-width: 100%; padding: 5px 12px; font-size: 10.5px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .tpl .t-tx { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; min-width: 0; }
 .tpl .t-nm { font: 500 13px/1.35 var(--sans); color: var(--ink); overflow-wrap: anywhere; }
@@ -756,7 +739,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .lkc i { display: block; height: 3px; width: 60%; border-radius: 2px; }
 .lkc u { display: block; height: 7px; width: 46%; margin-top: 2px; }
 .lkn { padding: 5px 8px 6px; font-size: 12px; color: var(--body); overflow-wrap: anywhere; }
-.lays { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.lays { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .lay { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 0; border-radius: 10px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); color: var(--muted); font-size: 12px; }
 .lay:hover { box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); }
 .lay[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--brand); color: var(--ink); }
@@ -764,9 +747,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .lp { width: 34px; height: 28px; border-radius: 4px; box-shadow: inset 0 0 0 1.5px var(--line-strong); display: flex; flex-direction: column; justify-content: center; gap: 3px; padding: 4px 6px; }
 .lp i { display: block; height: 2px; border-radius: 1px; background: var(--line-strong); }
 .lp.one u { display: block; height: 4px; width: 40%; border-radius: 1px; background: currentColor; }
-.lp.side { flex-direction: row; align-items: stretch; padding: 3px; gap: 4px; }
-.lp.side b { width: 40%; border-radius: 2px; background: var(--paper-deep); }
-.lp.side span { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
 .swatches .swc { width: 24px; height: 24px; }
 .swatches .swc.add { background: var(--bg); color: var(--muted); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 1px var(--line-strong); }
 .in.code { height: auto; padding: 8px 10px; font: 12px/1.5 var(--mono); resize: vertical; }
@@ -900,14 +880,14 @@ const ADD_MIN = 240;
 /** The common types the Add menu opens on, in five groups (docs/forms-redesign-plan.md B5); search reaches all. */
 const FEATURED = [
   ["Contact", ["name", "email", "phone", "company", "website", "jobtitle"]],
-  ["Choice", ["choice", "checks", "dropdown", "rating", "pictures", "ranking"]],
+  ["Choice", ["choice", "checks", "dropdown", "rating", "ranking"]],
   ["Text and numbers", ["short", "long", "number"]],
   ["Dates", ["date", "time", "daterange"]],
   ["More", ["file", "payment", "signature"]],
 ];
 const ALL_TYPES = QGROUPS.reduce((n, [, xs]) => n + xs.length, 0);
 /** A block's type, and a box's input type, as the Add list names its icon. */
-const BLOCK_ICON = { list: "longlist", slots: "availability", grid: "matrix", result: "score", image: "picture", group: "group" };
+const BLOCK_ICON = { list: "longlist", slots: "availability", grid: "matrix", result: "score", group: "group" };
 const INPUT_ICON = { radio: "choice", email: "email", tel: "phone", number: "number", date: "date", time: "time", url: "website", range: "slider", month: "month", "datetime-local": "datetime", color: "color", file: "file" };
 /** A new page's heading until its first question names it, and the longest page name. */
 const NEW_PAGE = "New page";
@@ -1046,10 +1026,6 @@ export type StudioApi = {
   useTemplate(id: string, look: { kitId?: string; theme?: string }): Promise<{ id: string; workflowError?: string }>;
   /** Open a form in the Studio. */
   openForm(id: string): void;
-  /** The workspace's photos (Settings › Brand's library), newest first, with the widths each one has. */
-  pictures?(): Promise<{ id: string; url: string; name: string; sizes: number[] }[]>;
-  /** Upload a photo to the library: its address and widths. */
-  uploadPicture?(file: File): Promise<{ url: string; sizes: number[] }>;
   /** The page's header draws the state, the form check and Publish (docs/form-ui-plan.md step 1). */
   onState?(s: StudioState): void;
   /** Where to start: a published form's chat, one chat, a new chat (New form), or the last one. */
@@ -1078,9 +1054,9 @@ export type StudioControl = {
 };
 
 /** What every page wears in the Studio before its brand: Claritia's own parts, as the form script draws them. */
-export const PAGE_BASE = `${ACCESS_CSS}${PICK_CSS}${MEDIA_CSS}${ONE_CSS}.cl-edit [data-cl-step],.cl-edit [data-cl-thanks]{animation:none!important}.cl-edit select{cursor:pointer}.cl-rdr{display:flex;flex-direction:column;min-height:560px;background:#fff;color:#171717;font:14px system-ui,sans-serif}.cl-rdr-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#fafafa}.cl-rdr-url{flex:1;min-width:0;overflow-wrap:anywhere;color:#525252;font-size:13px}.cl-rdr-bar a{color:#086444;font-weight:500;text-decoration:none}.cl-rdr-win{position:relative;overflow:hidden;flex:1;min-height:360px}.cl-rdr-win iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}.cl-rdr-shot{display:block;width:100%;height:auto}.cl-rdr-msg{margin:auto;padding:48px 24px;text-align:center;color:#525252}.cl-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:96px;border-style:dashed!important;text-align:center;opacity:.85}.cl-divider{font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a7a7a;border-top:1px dashed rgba(127,127,127,.55);padding:10px 0 0;margin:20px 0 10px}.cl-edit [data-cl-if]{outline:1px dashed rgba(109,40,217,.55);outline-offset:3px}.cl-edit [data-cl-if]::before{content:attr(data-cl-if);display:block;width:max-content;max-width:100%;font:500 11px/1.7 system-ui,sans-serif;color:#6d28d9;background:rgba(109,40,217,.08);border-radius:4px;padding:0 6px;margin-bottom:6px;white-space:normal}.cl-block{display:flex;flex-direction:column;gap:8px}.cl-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cl-addr{display:flex;flex-direction:column;gap:8px}.cl-rate{display:flex;flex-wrap:wrap;gap:6px;font-size:26px;line-height:1;opacity:.6}.cl-ends{display:flex;justify-content:space-between;gap:12px;font-size:12px;opacity:.6}.cl-num{font-size:14px;border:1px solid currentColor;border-radius:8px;padding:8px 12px}.cl-sign{min-height:110px}.cl-calc{display:block;font-variant-numeric:tabular-nums}.cl-pay{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.cl-pay b,.cl-res b{font-size:1.4em;font-variant-numeric:tabular-nums}.cl-res{display:flex;flex-direction:column;gap:4px}.cl-grid{width:100%;border-collapse:collapse}.cl-grid th,.cl-grid td{padding:6px;text-align:center}.cl-grid th:first-child,.cl-grid td:first-child{text-align:start}.cl-rank{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}.cl-hid{font:500 11px/1.8 system-ui,sans-serif;opacity:.6;border:1px dashed currentColor;border-radius:6px;padding:0 8px;width:max-content}
+export const PAGE_BASE = `${ACCESS_CSS}${PICK_CSS}${ONE_CSS}.cl-edit [data-cl-step],.cl-edit [data-cl-thanks]{animation:none!important}.cl-edit select{cursor:pointer}.cl-rdr{display:flex;flex-direction:column;min-height:560px;background:#fff;color:#171717;font:14px system-ui,sans-serif}.cl-rdr-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid rgba(0,0,0,.08);background:#fafafa}.cl-rdr-url{flex:1;min-width:0;overflow-wrap:anywhere;color:#525252;font-size:13px}.cl-rdr-bar a{color:#086444;font-weight:500;text-decoration:none}.cl-rdr-win{position:relative;overflow:hidden;flex:1;min-height:360px}.cl-rdr-win iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}.cl-rdr-shot{display:block;width:100%;height:auto}.cl-rdr-msg{margin:auto;padding:48px 24px;text-align:center;color:#525252}.cl-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:96px;border-style:dashed!important;text-align:center;opacity:.85}.cl-divider{font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7a7a7a;border-top:1px dashed rgba(127,127,127,.55);padding:10px 0 0;margin:20px 0 10px}.cl-edit [data-cl-if]{outline:1px dashed rgba(109,40,217,.55);outline-offset:3px}.cl-edit [data-cl-if]::before{content:attr(data-cl-if);display:block;width:max-content;max-width:100%;font:500 11px/1.7 system-ui,sans-serif;color:#6d28d9;background:rgba(109,40,217,.08);border-radius:4px;padding:0 6px;margin-bottom:6px;white-space:normal}.cl-block{display:flex;flex-direction:column;gap:8px}.cl-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cl-addr{display:flex;flex-direction:column;gap:8px}.cl-rate{display:flex;flex-wrap:wrap;gap:6px;font-size:26px;line-height:1;opacity:.6}.cl-ends{display:flex;justify-content:space-between;gap:12px;font-size:12px;opacity:.6}.cl-num{font-size:14px;border:1px solid currentColor;border-radius:8px;padding:8px 12px}.cl-sign{min-height:110px}.cl-calc{display:block;font-variant-numeric:tabular-nums}.cl-pay{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.cl-pay b,.cl-res b{font-size:1.4em;font-variant-numeric:tabular-nums}.cl-res{display:flex;flex-direction:column;gap:4px}.cl-grid{width:100%;border-collapse:collapse}.cl-grid th,.cl-grid td{padding:6px;text-align:center}.cl-grid th:first-child,.cl-grid td:first-child{text-align:start}.cl-rank{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}.cl-hid{font:500 11px/1.8 system-ui,sans-serif;opacity:.6;border:1px dashed currentColor;border-radius:6px;padding:0 8px;width:max-content}
 .cl-consent{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.4;opacity:.85}.cl-consent input{margin:2px 0 0}
-.cl-pick{display:flex;justify-content:space-between;align-items:center;gap:8px;opacity:.75}.cl-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}.cl-card{display:flex;flex-direction:column;gap:6px;padding:8px;height:auto}.cl-card img,.cl-ph{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;background:rgba(127,127,127,.15);display:block}.cl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cl-row>input{flex:1 1 120px;min-width:0}.cl-btn2{display:inline-flex;width:max-content;font:500 12px/1 system-ui,sans-serif;border:1px solid currentColor;border-radius:999px;padding:7px 12px;opacity:.7}.cl-qty{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}.cl-step{display:inline-flex;gap:12px;align-items:center;border:1px solid rgba(127,127,127,.5);border-radius:999px;padding:4px 12px}.cl-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cl-chip{display:inline-flex;align-items:center;padding:6px 12px;height:auto;width:auto;border-radius:999px;border:1px solid rgba(127,127,127,.5);font-size:13px}.cl-map{height:160px;position:relative;background:repeating-linear-gradient(45deg,rgba(127,127,127,.08) 0 12px,rgba(127,127,127,.14) 12px 24px)}.cl-pin{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-16px 0 0 -8px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d93025}.cl-crop{width:160px;aspect-ratio:1;height:auto}.cl-media{border:1px dashed rgba(127,127,127,.6);border-radius:10px;padding:22px;text-align:center;font:500 12px system-ui,sans-serif;opacity:.7;overflow-wrap:anywhere}.cl-edit [data-cl-review]:empty::before{content:"Answer review: the answers show here before sending";display:block;font:500 12px system-ui,sans-serif;opacity:.6;border:1px dashed rgba(127,127,127,.6);border-radius:8px;padding:14px}.cl-edit .cl-section{outline:1px dashed rgba(127,127,127,.45);outline-offset:6px;border-radius:4px}
+.cl-pick{display:flex;justify-content:space-between;align-items:center;gap:8px;opacity:.75}.cl-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cl-row>input{flex:1 1 120px;min-width:0}.cl-btn2{display:inline-flex;width:max-content;font:500 12px/1 system-ui,sans-serif;border:1px solid currentColor;border-radius:999px;padding:7px 12px;opacity:.7}.cl-qty{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center}.cl-step{display:inline-flex;gap:12px;align-items:center;border:1px solid rgba(127,127,127,.5);border-radius:999px;padding:4px 12px}.cl-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cl-chip{display:inline-flex;align-items:center;padding:6px 12px;height:auto;width:auto;border-radius:999px;border:1px solid rgba(127,127,127,.5);font-size:13px}.cl-map{height:160px;position:relative;background:repeating-linear-gradient(45deg,rgba(127,127,127,.08) 0 12px,rgba(127,127,127,.14) 12px 24px)}.cl-pin{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-16px 0 0 -8px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d93025}.cl-crop{width:160px;aspect-ratio:1;height:auto}.cl-media{border:1px dashed rgba(127,127,127,.6);border-radius:10px;padding:22px;text-align:center;font:500 12px system-ui,sans-serif;opacity:.7;overflow-wrap:anywhere}.cl-edit [data-cl-review]:empty::before{content:"Answer review: the answers show here before sending";display:block;font:500 12px system-ui,sans-serif;opacity:.6;border:1px dashed rgba(127,127,127,.6);border-radius:8px;padding:14px}.cl-edit .cl-section{outline:1px dashed rgba(127,127,127,.45);outline-offset:6px;border-radius:4px}
 :host{all:initial;display:flex;flex-direction:column;flex:1 0 auto}*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}.cl-root{flex:1 0 auto;min-height:560px;display:flex;flex-direction:column}.cl-root>*{flex:1 0 auto}
 .cl-edit [data-k]{cursor:default}.cl-edit [contenteditable]{outline:none;cursor:text}`;
 
@@ -1255,7 +1231,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     runCheck();
   }
   const live = (k) => root.querySelector(`[data-k="${k}"]`);
-  const BLOCK_NAMES = { file: "File upload", phone: "Phone", address: "Address", date: "Date", time: "Time", daterange: "Date range", rating: "Rating", signature: "Signature", country: "Country", calc: "Calculation", payment: "Payment", result: "Result", grid: "Grid", ranking: "Ranking", hidden: "Hidden value", list: "Searchable list", pictures: "Picture choice", group: "Repeating group", sum: "Points to spread", range: "Range slider", table: "Table input", slots: "Availability grid", products: "Product picker", amount: "Amount picker", duration: "Duration", rich: "Rich text", draw: "Drawing", location: "Current location", map: "Map pin", record: "Audio or video answer", crop: "Image with crop", image: "Image", video: "Video" };
+  const BLOCK_NAMES = { file: "File upload", phone: "Phone", address: "Address", date: "Date", time: "Time", daterange: "Date range", rating: "Rating", signature: "Signature", country: "Country", calc: "Calculation", payment: "Payment", result: "Result", grid: "Grid", ranking: "Ranking", hidden: "Hidden value", list: "Searchable list", group: "Repeating group", sum: "Points to spread", range: "Range slider", table: "Table input", slots: "Availability grid", products: "Product picker", amount: "Amount picker", duration: "Duration", rich: "Rich text", draw: "Drawing", location: "Current location", map: "Map pin", record: "Audio or video answer", crop: "Image with crop", video: "Video" };
   const listOf = (raw) => String(raw || "").split("|").map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf("::"); return i > 0 ? x.slice(i + 2) : x; });
   function blockPreview(hd) {
     const type = hd.getAttribute("data-cl-field");
@@ -1291,7 +1267,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const by = hd.getAttribute("data-cl-by");
       box.append(h("div", { class: "field cl-pick" }, h("span", { text: by ? `Options follow ${by}` : hd.hasAttribute("data-cl-multi") ? "Choose any" : opts.length > 8 ? `Search ${opts.length} options` : "Choose one" }), h("span", { text: "\u25be" })));
     }
-    else if (type === "pictures") { const imgs = String(hd.getAttribute("data-cl-images") || "").split("|"); box.append(h("div", { class: "cl-cards" }, ...listOf(hd.getAttribute("data-cl-options")).map((o, i) => h("div", { class: "field cl-card" }, /^https:\/\//.test(imgs[i] || "") ? h("img", { src: imgs[i], alt: "" }) : h("span", { class: "cl-ph" }), h("span", { text: o }))))); }
     else if (type === "group") { const fs = String(hd.getAttribute("data-cl-fields") || "").split("|").filter(Boolean).map((x) => x.split("::")[0]); box.append(h("div", { class: "cl-row" }, ...fs.map((x) => inp({ placeholder: x }))), h("span", { class: "cl-btn2", text: `+ ${hd.getAttribute("data-cl-add") || "Add another"}` })); }
     else if (type === "sum") { const t = hd.getAttribute("data-cl-total") || "100"; box.append(h("div", { class: "cl-qty" }, ...listOf(hd.getAttribute("data-cl-options")).flatMap((o) => [h("span", { class: "text", text: o }), inp({ placeholder: "0", style: "width:72px" })])), h("span", { class: "cl-ends", text: `${t} points left` })); }
     else if (type === "range") box.append(h("div", { class: "cl-two" }, inp({ value: hd.getAttribute("data-cl-min") || "0" }), inp({ value: hd.getAttribute("data-cl-max") || "100" })));
@@ -1305,7 +1280,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     else if (type === "map") box.append(h("div", { class: "field cl-map" }, h("span", { class: "cl-pin" })), h("span", { class: "cl-btn2", text: "Use my location" }));
     else if (type === "record") box.append(h("span", { class: "cl-btn2", text: "Start recording" }));
     else if (type === "crop") box.append(inp({ type: "file" }), h("div", { class: "field cl-crop" }));
-    else if (type === "image") { const src = hd.getAttribute("data-cl-src") || ""; return /^https:\/\//.test(src) ? h("img", { src, alt: hd.getAttribute("data-cl-alt") || "", style: "max-width:100%;border-radius:8px" }) : h("div", { class: "cl-media", text: "Image: add its address in Settings" }); }
     else if (type === "video") { const src = hd.getAttribute("data-cl-src") || ""; return h("div", { class: "cl-media", text: src ? `Video: ${src}` : "Video: add a YouTube, Vimeo or Loom link in Settings" }); }
     else if (type === "hidden") return S.mode === "edit" ? h("span", { class: "cl-hid", text: `Hidden value: ${hd.getAttribute("data-cl-param") || hd.getAttribute("data-cl-name") || ""}` }) : h("span");
     return box;
@@ -1338,9 +1312,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     linkErrors(w);
     if (S.mode !== "edit") { shuffle(w); pickers(w); }
     const steps = [...w.querySelectorAll("[data-cl-step]")], thanks = w.querySelector("[data-cl-thanks]"), editing = S.mode === "edit";
-    // The welcome screen and the photos (docs/forms-media-plan.md): Edit shows the screen picked, Preview runs them.
+    // The welcome screen: Edit shows the screen picked, Preview runs them.
     const cover = w.querySelector("[data-cl-cover]"), page = pageBox(w);
-    const single = () => w.querySelector("form[data-cl-media],.form-card[data-cl-media]");
     // Totals, payments and scores, worked out the way the live form and the server do; calcs join the answers by name.
     const nums = () => {
       if (!w.querySelector("[data-cl-num]")) return {};
@@ -1368,7 +1341,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const onC = !!cover && (editing ? view === "cover" : coverOn && !done);
       if (cover && editing && view === "all") { cover.hidden = false; for (const x of page.children) x.removeAttribute("data-cl-behind-cover"); }
       else if (cover) showCover(page, cover, onC);
-      showMedia(page, editing ? (view === "all" ? null : view === "cover" ? cover : view === "thanks" ? thanks : (steps[view] ?? single())) : onC ? cover : done ? thanks : (steps[stepAt] ?? single()));
       return shown;
     };
     const check = (scope) => {
@@ -1449,28 +1421,16 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const leaf = (el) => el && !el.children.length && !["INPUT", "IMG", "TEXTAREA", "SELECT", "BR", "HR"].includes(el.tagName) && el.textContent.trim();
   const kOf = (e) => e.composedPath().find((n) => n instanceof Element && n.hasAttribute?.("data-k"));
   let editingK = null;
-  // A screen's photo is drawn as the page runs (src/lib/studio/pageParts.ts), so it has no key of its own: it stands
-  // for the screen showing, and picking it picks that screen's photo, never the page around it.
-  const figOf = (e) => e.composedPath().find((n) => n instanceof Element && n.classList?.contains("cl-fig"));
   root.addEventListener("mousemove", (e) => {
     if (S.mode !== "edit") return;
-    const fig = figOf(e);
-    if (fig) { place($("hov"), isPhoto() ? null : fig, $("hovtag")); if (!isPhoto()) $("hovtag").textContent = "Photo"; return; }
     const el = kOf(e);
-    place($("hov"), el && (el.getAttribute("data-k") !== S.sel || isPhoto()) ? el : null, $("hovtag"));
+    place($("hov"), el && el.getAttribute("data-k") !== S.sel ? el : null, $("hovtag"));
   });
   root.addEventListener("mouseleave", () => ($("hov").hidden = true));
   // In Edit a dropdown on the form is picked like anything else, so the browser's own list never opens.
   root.addEventListener("mousedown", (e) => { if (S.mode === "edit" && e.composedPath()[0]?.closest?.("select")) e.preventDefault(); }, true);
   root.addEventListener("click", (e) => {
     if (S.mode !== "edit") return;
-    const fig = figOf(e);
-    if (fig) {
-      e.preventDefault(); e.stopPropagation();
-      const scr = screenEl();
-      if (scr?.getAttribute("data-k")) selectPhoto(scr.getAttribute("data-k"));
-      return;
-    }
     const el = kOf(e);
     if (!el || el.isContentEditable) return;
     e.preventDefault(); e.stopPropagation();
@@ -1571,7 +1531,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function overlay() {
     // A timer or a resize can land after the Studio closed (another tab of the form's page).
     if (!alive) return;
-    const el = S.mode === "edit" && S.sel ? (isPhoto() ? root.querySelector(".cl-fig") : live(S.sel)) : null;
+    const el = S.mode === "edit" && S.sel ? live(S.sel) : null;
     const box = place($("sel"), el, $("seltag"));
     const fb = $("fbar");
     marksUi();
@@ -1579,14 +1539,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     fb.hidden = false;
     fb.innerHTML = "";
     const b = (tip, ic, fn) => h("button", { class: "ib", "data-tip": tip, "aria-label": tip, html: SVG(ic, 15), onclick: (e) => { e.stopPropagation(); fn(); } });
-    if (isPhoto()) {
-      $("seltag").textContent = "Photo";
-      fb.append(b("Remove photo", P.del, del), h("button", { class: "ib", "data-tip": "Ask Tia about this", "aria-label": "Ask Tia about this", html: tiaSvg(16), onclick: (e) => { e.stopPropagation(); askAbout(); } }));
-      fb.style.left = `${Math.max(0, Math.min(box.left + box.width - 66, $("frame").clientWidth - 66))}px`;
-      fb.style.top = `${box.top > 62 ? box.top - 58 : box.top + 8}px`;
-      gapsUi();
-      return;
-    }
     // The bar has words (docs/forms-redesign-plan.md B4): the question's type (a menu when it can change), Move, Copy,
     // Delete and Ask Tia.
     const kinds = kindsOf(byK(S.sel));
@@ -1630,17 +1582,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       box.append(line);
     });
   }
-  /** Whether the pick is a screen's photo (S.photo holds the screen's key; any other pick ends it). */
-  const isPhoto = () => !!S.photo && S.photo === S.sel;
-  /** Pick a screen's photo: its settings on the right, Remove on the bar. */
-  function selectPhoto(k) {
-    S.sel = k; S.photo = k; S.design = false;
-    $("hov").hidden = true;
-    if (S.mode === "edit") { panel(); tree(); overlay(); }
-  }
   function select(k) {
     S.sel = k;
-    S.photo = "";
     if (k) S.design = false;
     // Picked in Layers inside another step: show that step.
     const el = byK(k);
@@ -1655,13 +1598,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   function move(dir) { const el = byK(S.sel); if (!el) return; const sib = dir < 0 ? el.previousElementSibling : el.nextElementSibling; if (!sib) return toast(dir < 0 ? "Already first" : "Already last"); snap(); dir < 0 ? sib.before(el) : sib.after(el); commit(); }
   function dup() { const el = byK(S.sel); if (!el || el === src.firstElementChild) return; snap(); const c = el.cloneNode(true); [c, ...c.querySelectorAll("[data-k]")].forEach((x) => x.setAttribute("data-k", String(++kSeq))); if (c.id) c.id = `${c.id}-2`; c.querySelectorAll("[id]").forEach((x) => (x.id = `${x.id}-2`)); el.after(c); S.sel = c.getAttribute("data-k"); commit(); }
   function del() {
-    if (isPhoto()) { const sc = byK(S.sel); if (!sc) return; snap(); for (const a of ["data-cl-media", "data-cl-sizes", "data-cl-layout", "data-cl-focus", "data-cl-alt"]) sc.removeAttribute(a); S.photo = ""; S.sel = null; commit(); toast("Photo removed. Undo with Cmd+Z."); return; }
     const el = byK(S.sel); if (!el || el === src.firstElementChild) return; snap(); const p = el.parentElement; el.remove(); S.sel = p && p !== src ? p.getAttribute("data-k") : null; commit(); toast("Deleted. Undo with Cmd+Z."); }
   function parent() { const el = byK(S.sel); const p = el?.parentElement; if (p && p !== src) select(p.getAttribute("data-k")); }
   function askAbout() {
     const el = byK(S.sel); if (!el) return;
     if (!el.id) { el.id = `el${S.sel}`; body().html = sourceHtml(); }
-    S.about = isPhoto() ? { id: el.id, label: `the photo on ${el.hasAttribute("data-cl-cover") ? "the Welcome screen" : nameOf(el)} #${el.id}` } : { id: el.id, label: `${nameOf(el)}${leaf(el) ? `: ${el.textContent.trim().slice(0, 40)}` : ` #${el.id}`}` };
+    S.about = { id: el.id, label: `${nameOf(el)}${leaf(el) ? `: ${el.textContent.trim().slice(0, 40)}` : ` #${el.id}`}` };
     setSide("ai"); aboutUi(); $("askIn").focus();
   }
   listen(document, "keydown", (e) => {
@@ -2028,7 +1970,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   let panelKey = "";
   function panel() {
     const p = $("pscroll");
-    const key = `${S.sel}|${isPhoto() ? "photo" : ""}|${S.ptab}|${S.mode}|${S.design ? 1 : 0}|${S.view}`;
+    const key = `${S.sel}|${S.ptab}|${S.mode}|${S.design ? 1 : 0}|${S.view}`;
     const keep = key === panelKey ? p.scrollTop : 0;
     panelKey = key;
     panelDraw(p);
@@ -2040,12 +1982,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const ending = !el && S.mode === "edit" && S.view === "thanks";
     // Two tabs (docs/forms-redesign-plan.md B6): the first names what's picked (Question, Heading, Ending, Form), the
     // second is the form's Design; Chat sits at the right.
-    $("selName").textContent = el && isPhoto() ? "Photo" : el ? (pickedField(el) ? "Question" : nameOf(el)) : ending ? "Ending" : "Form";
+    $("selName").textContent = el ? (pickedField(el) ? "Question" : nameOf(el)) : ending ? "Ending" : "Form";
     $("questionTab").setAttribute("aria-selected", String(!S.design));
     $("designBtn").setAttribute("aria-selected", String(!!S.design));
     $("designBtn").setAttribute("aria-pressed", String(!!S.design));
     if (S.design) return designPanel(p);
-    if (el && isPhoto()) return photoSec(p, el);
     if (ending) return renderAfter(p);
     if (!el) return formSettings(p);
     // A question keeps its style in a folded row of its own; words, buttons and boxes show Style as before.
@@ -2138,8 +2079,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const txt = (label, attr, ph) => { const i = h("input", { class: "in", value: bl.getAttribute(attr) || "", placeholder: ph || "", "aria-label": label }); i.addEventListener("change", () => { const v = i.value.trim(); if (attr === "data-cl-name" && !/^[A-Za-z][\w-]{0,60}$/.test(v)) return; snap(); if (attr === "data-cl-name" && body().ids?.[name]) { body().ids[v] = body().ids[name]; delete body().ids[name]; } v ? bl.setAttribute(attr, v) : bl.removeAttribute(attr); commit(); }); return h("div", { class: "row2" }, h("span", { class: "lbl", text: label }), i); };
     B.append(txt("Label", "data-cl-label"), txt("Field key", "data-cl-name"));
     const req = bl.hasAttribute("data-cl-required");
-    // Pictures, videos and worked-out numbers take no answer, so nothing is required of them.
-    if (!["image", "video", "calc", "payment", "result", "hidden"].includes(type)) B.append(h("div", { class: "row2" }, h("span", { class: "lbl", text: "Required" }), h("div", {}, h("button", { class: "sw", role: "switch", "aria-checked": String(req), "aria-label": "Required", onclick: () => { snap(); req ? bl.removeAttribute("data-cl-required") : bl.setAttribute("data-cl-required", ""); commit(); } }))));
+    // Videos and worked-out numbers take no answer, so nothing is required of them.
+    if (!["video", "calc", "payment", "result", "hidden"].includes(type)) B.append(h("div", { class: "row2" }, h("span", { class: "lbl", text: "Required" }), h("div", {}, h("button", { class: "sw", role: "switch", "aria-checked": String(req), "aria-label": "Required", onclick: () => { snap(); req ? bl.removeAttribute("data-cl-required") : bl.setAttribute("data-cl-required", ""); commit(); } }))));
     if (type === "phone" || type === "country") {
       const sv = bl.getAttribute("data-cl-save") || "";
       const opts = [["", "None"], [type, type === "phone" ? "Phone" : "Country"]];
@@ -2194,8 +2135,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (input?.name) return questionSettings(p, input, el);
     if (!input?.name && leaf(el) && !el.matches("button,a,option")) textSettings(p, el);
     if (!input?.name && el.matches("button") && leaf(el)) buttonSettings(p, el);
-    // The Welcome screen is always first, so it has no display condition; its photo is set here as on any page.
-    if (el.hasAttribute("data-cl-cover")) return photoSec(p, el);
+    // The Welcome screen is always first, so it has no display condition.
+    if (el.hasAttribute("data-cl-cover")) return;
     // The page and card around the screens are shown with the form, never on a condition of their own.
     if (el.matches(".page,.form-card") && !el.matches("form,[data-cl-step],[data-cl-thanks]")) return;
     widthSec(p, input, el);
@@ -2249,7 +2190,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
 
   // ── The no-code builder (docs/studio-v2-plan.md, Part 9): Add, "/", drag onto the form, change type, jumps, answers
   // in text and the Form tab. Questions are written in the page's own classes (src/lib/studio/builder.ts).
-  const TI = (t) => P[{ phone: "qphone", text: "qtext", name: "qname", social: "link", language: "globe", timezone: "time", pattern: "short", rich: "long", multiselect: "checks", longlist: "search", dependent: "dropdown", pictures: "image", faces: "face", thumbs: "thumb", semantic: "scale", sum: "pie", unit: "number", range: "slider", amount: "currency", products: "cart", duration: "time", availability: "cal", record: "mic", draw: "brush", location: "pin", map: "mapi", quiz: "quizi", score: "nps", group: "dup", table: "grid", meeting: "cal", member: "qname", picture: "image", video: "play" }[t] || t] || P.plus;
+  const TI = (t) => P[{ phone: "qphone", text: "qtext", name: "qname", social: "link", language: "globe", timezone: "time", pattern: "short", rich: "long", multiselect: "checks", longlist: "search", dependent: "dropdown", faces: "face", thumbs: "thumb", semantic: "scale", sum: "pie", unit: "number", range: "slider", amount: "currency", products: "cart", duration: "time", availability: "cal", record: "mic", draw: "brush", location: "pin", map: "mapi", quiz: "quizi", score: "nps", group: "dup", table: "grid", meeting: "cal", member: "qname", video: "play" }[t] || t] || P.plus;
   const CONTROLS = "input[name]:not([type=hidden]):not([type=submit]),textarea[name],select[name],[data-cl-field][data-cl-name]";
   const nameIn = (el) => el.getAttribute("name") || el.getAttribute("data-cl-name") || "";
   const namesIn = (el) => new Set([...(el.matches?.(CONTROLS) ? [el] : []), ...el.querySelectorAll(CONTROLS)].map(nameIn).filter(Boolean));
@@ -2357,7 +2298,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (!node) return;
     snap();
     for (const n of nodes) [n, ...n.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq)));
-    // On the Welcome screen: words, headings, dividers and pictures go on it, above Start; a question goes on Page 1,
+    // On the Welcome screen: words, headings and dividers go on it, above Start; a question goes on Page 1,
     // since the Welcome screen sends nothing.
     const cov = !where && S.view === "cover" ? src.querySelector("[data-cl-cover]") : null;
     if (cov && !isLayout(type)) { S.view = 0; S.sel = null; }
@@ -2874,21 +2815,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     }
     p.append(S2);
   }
-  /** Picture choice: each option's picture address. */
-  function imagesSec(p, bl) {
-    const opts = String(bl.getAttribute("data-cl-options") || "").split("|").filter(Boolean).map((x) => (x.includes("::") ? x.slice(x.indexOf("::") + 2) : x));
-    const imgs = String(bl.getAttribute("data-cl-images") || "").split("|");
-    const S2 = sec("Pictures");
-    const setImg = (i, v) => { snap(); bl.setAttribute("data-cl-images", opts.map((_, k) => (k === i ? v : imgs[k] || "")).join("|")); commit(); panel(); };
-    opts.forEach((o, i) => {
-      const img = imgs[i] || "";
-      // A library photo: its 640 wide copy, since a card is small.
-      const pickBtn = h("button", { class: "pill", "aria-expanded": String(S.photoFor === i), text: img ? "Change" : "Add photo", onclick: () => { S.photoFor = S.photoFor === i ? null : i; panel(); } });
-      S2.append(h("div", { class: "row2" }, h("span", { class: "lbl", text: o }), h("div", { class: "phacts" }, img ? h("img", { src: img, alt: "", style: "width:40px;height:30px;object-fit:cover;border-radius:4px" }) : null, pickBtn, img ? h("button", { class: "ib", "aria-label": `Remove the photo for ${o}`, "data-tip": "Remove photo", html: SVG(P.del, 13), onclick: () => setImg(i, "") }) : null)));
-      if (S.photoFor === i && api.pictures) S2.append(photoGrid(img, (pic) => { S.photoFor = null; setImg(i, (pic.sizes || []).includes(640) ? sizedUrl(pic.url, 640) : pic.url); }));
-    });
-    p.append(S2);
-  }
   /** Product picker: each product's name and price. */
   function productsSec(p, bl) {
     const read = () => { const names = String(bl.getAttribute("data-cl-options") || "").split("|").filter(Boolean); const prices = String(bl.getAttribute("data-cl-prices") || "").split("|"); return names.map((n, i) => ({ n, price: prices[i] || "0" })); };
@@ -2942,7 +2868,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     }
     if (type === "list" && !bl.hasAttribute("data-cl-by")) { bulkSec(p, bl, "data-cl-options", "Options"); const M2 = sec("Picks"); M2.append(swRow("Allow several", bl.hasAttribute("data-cl-multi"), (on) => (on ? bl.setAttribute("data-cl-multi", "") : bl.removeAttribute("data-cl-multi")))); p.append(M2); }
     if (type === "list" && bl.hasAttribute("data-cl-by")) mapSec(p, bl);
-    if (type === "pictures") { listSec(p, bl, "data-cl-options", "Options"); imagesSec(p, bl); const M2 = sec("Picks"); M2.append(swRow("Allow several", bl.hasAttribute("data-cl-multi"), (on) => (on ? bl.setAttribute("data-cl-multi", "") : bl.removeAttribute("data-cl-multi")))); p.append(M2); }
     if (type === "sum") { listSec(p, bl, "data-cl-options", "Options"); const M2 = sec("Points"); M2.append(textRow("Total", bl.getAttribute("data-cl-total"), (v) => (/^\d+$/.test(v) && Number(v) > 0 ? bl.setAttribute("data-cl-total", v) : null), "100")); p.append(M2); }
     if (type === "range") { const M2 = sec("Range"); for (const [a, t, ph] of [["data-cl-min", "Min value", "0"], ["data-cl-max", "Max value", "100"], ["data-cl-step", "Step", "1"]]) M2.append(textRow(t, bl.getAttribute(a), (v) => (/^-?\d+(\.\d+)?$/.test(v) ? bl.setAttribute(a, v) : null), ph)); p.append(M2); }
     if (type === "table" || type === "slots") { listSec(p, bl, "data-cl-rows", "Rows"); listSec(p, bl, "data-cl-cols", "Columns"); }
@@ -2950,7 +2875,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (type === "amount") { const M2 = sec("Amounts"); M2.append(textRow("Amounts", String(bl.getAttribute("data-cl-amounts") || "").split("|").join(", "), (v) => { const xs = v.split(/[\s,|]+/).map(Number).filter((n) => n > 0); if (xs.length) bl.setAttribute("data-cl-amounts", xs.slice(0, 8).join("|")); }, "10, 25, 50"), curRow()); p.append(M2); }
     if (type === "group") groupSec(p, bl);
     if (type === "record") { const M2 = sec("Recording"); const kinds = (bl.getAttribute("data-cl-kinds") || "audio").split(/\s+/); M2.append(swRow("Allow video", kinds.includes("video"), (on) => bl.setAttribute("data-cl-kinds", on ? "audio video" : "audio"))); p.append(M2); }
-    if (type === "image") { const M2 = sec("Image"); M2.append(textRow("Image address", bl.getAttribute("data-cl-src"), (v) => (!v || /^https:\/\/\S+$/.test(v) ? bl.setAttribute("data-cl-src", v) : toast("Use an address that starts with https://")), "https://"), textRow("Alt text", bl.getAttribute("data-cl-alt"), (v) => bl.setAttribute("data-cl-alt", v))); p.append(M2); }
     if (type === "video") { const M2 = sec("Video"); M2.append(textRow("Video link", bl.getAttribute("data-cl-src"), (v) => bl.setAttribute("data-cl-src", v), "https://youtube.com/watch?v=")); M2.append(h("p", { class: "hint0", text: "YouTube, Vimeo or Loom." })); p.append(M2); }
     if (type === "calc" && bl.hasAttribute("data-cl-quiz")) {
       const C = sec("Score");
@@ -3024,14 +2948,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     for (const th of THEMES) grid.append(h("button", { class: "th", "aria-pressed": String(body().style === th.id), "aria-label": `${th.name} style`, onclick: () => { after?.(); useStyle(th.id); } }, h("span", { class: "sw2", style: `background:${th.soft}` }, h("i", { style: `background:${th.card}` }, h("u", { style: `background:${th.accent}` }))), h("span", { class: "nm", text: th.name })));
     return grid;
   }
-  function screenEl() {
-    const v = S.view;
-    if (v === "cover") return src.querySelector("[data-cl-cover]");
-    if (v === "thanks") return src.querySelector("[data-cl-thanks]");
-    if (typeof v !== "number") return null;
-    const st = stepsIn(src);
-    return st.length ? st[v] || null : src.querySelector("form");
-  }
   /** Welcome screen (Add page's first item): a first screen with the title, a line and Start, before the questions. */
   function addCover() {
     if (src.querySelector("[data-cl-cover]")) return;
@@ -3044,54 +2960,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     (src.querySelector(".page") || src).prepend(el);
     S.view = "cover"; S.sel = null; S.design = false;
     commit(); panel();
-  }
-  /** The library's photos to pick from, an upload first. */
-  function photoGrid(current, choose) {
-    const grid = h("div", { class: "phgrid", role: "group", "aria-label": "Photos" });
-    const file = h("input", { type: "file", accept: "image/png,image/jpeg,image/webp,image/gif", hidden: true });
-    const up = h("button", { class: "phup", "aria-label": "Upload a photo", html: `${SVG(P.imgUp, 20)}<span>Upload</span>`, onclick: () => file.click() });
-    file.addEventListener("change", async () => {
-      const f = file.files?.[0]; if (!f) return;
-      up.disabled = true;
-      try { const pic = await api.uploadPicture(f); if (alive) choose(pic); } catch (e) { toast(userMessage(e) || "Couldn't upload this photo. Try again."); up.disabled = false; }
-    });
-    grid.append(up, file);
-    const small = (pic) => ((pic.sizes || []).includes(640) ? sizedUrl(pic.url, 640) : pic.url);
-    api.pictures().then((list) => { if (!alive) return; for (const pic of list) grid.append(h("button", { "aria-label": pic.name || "Photo", "aria-pressed": String(pic.url === current || small(pic) === current), onclick: () => choose(pic) }, h("img", { src: small(pic), alt: "", loading: "lazy" }))); }, () => toast("Couldn't load your photos. Try again."));
-    return grid;
-  }
-  /** Photo: the screen in view's photo from the library or an upload, where it goes, the spot kept in view, its words. */
-  function photoSec(p, screen) {
-    const el = screen || screenEl();
-    if (!el || !api.pictures) return;
-    const page = el.hasAttribute("data-cl-step") || el.tagName === "FORM";
-    const url = el.getAttribute("data-cl-media") || "";
-    const set = (pairs) => { snap(); for (const [k, v] of pairs) v ? el.setAttribute(k, v) : el.removeAttribute(k); commit(); panel(); };
-    const Ph = h("div", { class: "sec" }, h("h4", { text: "Photo" }));
-    if (url) Ph.append(h("img", { class: "phthumb", src: widthsOf(url, el.getAttribute("data-cl-sizes")).includes(640) ? sizedUrl(url, 640) : url, alt: "" }));
-    const acts = h("div", { class: "phacts" }, h("button", { class: "pill", "aria-expanded": String(!!S.photoLib), html: `${SVG(P.image, 14)}<span>${url ? "Change photo" : "Add photo"}</span>`, onclick: () => { S.photoLib = !S.photoLib; panel(); } }));
-    if (url) acts.append(h("button", { class: "ib", "data-tip": "Remove photo", "aria-label": "Remove photo", html: SVG(P.del, 14), onclick: () => set([["data-cl-media", ""], ["data-cl-sizes", ""], ["data-cl-layout", ""], ["data-cl-focus", ""], ["data-cl-alt", ""]]) }));
-    Ph.append(acts);
-    if (S.photoLib) Ph.append(photoGrid(url, (pic) => {
-      const side = S.photoSide; S.photoLib = false; S.photoSide = false;
-      let lay = el.getAttribute("data-cl-layout") || (page ? "top" : el.hasAttribute("data-cl-cover") ? "left" : "behind");
-      if (side) lay = "left";
-      set([["data-cl-media", pic.url], ["data-cl-sizes", (pic.sizes || []).join(",")], ["data-cl-layout", lay]]);
-    }));
-    if (url) {
-      const lay = el.getAttribute("data-cl-layout") || "";
-      const opts = [["left", "Left"], ["right", "Right"], ["top", "Top"], ...(page ? [] : [["behind", "Behind"]])];
-      Ph.append(h("div", { class: "row2" }, h("span", { class: "lbl", text: "Place" }), choice("Place", opts, lay, (v) => set([["data-cl-layout", v]]))));
-      const fo = el.getAttribute("data-cl-focus") || "50,50";
-      const f3 = h("div", { class: "focus3", role: "group", "aria-label": "Keep in view" });
-      for (const y of [15, 50, 85]) for (const x of [15, 50, 85]) { const v = `${x},${y}`; f3.append(h("button", { "aria-label": `${y === 15 ? "Top" : y === 50 ? "Middle" : "Bottom"} ${x === 15 ? "left" : x === 50 ? "center" : "right"}`, "aria-pressed": String(fo === v), onclick: () => set([["data-cl-focus", v === "50,50" ? "" : v]]) })); }
-      Ph.append(h("div", { class: "row2" }, h("span", { class: "lbl", text: "Keep in view" }), f3));
-      const alt = h("input", { class: "in", "aria-label": "Words for screen readers", placeholder: "What the photo shows" });
-      alt.value = el.getAttribute("data-cl-alt") || "";
-      alt.addEventListener("change", () => set([["data-cl-alt", alt.value.trim().slice(0, 200)]]));
-      Ph.append(h("div", { class: "row2" }, h("span", { class: "lbl", text: "Words for screen readers" }), alt));
-    }
-    p.append(Ph);
   }
   /**
    * Design, with nothing picked (Youform's design panel): the theme (from the gallery), then Basic (colors, alignment,
@@ -3124,7 +2992,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const SWATCH_COLORS = [["#111111", "black"], ["#1e6bf0", "blue"], ["#0c8c5e", "green"], ["#5429d6", "violet"], ["#d9480f", "orange"], ["#c2255c", "pink"]];
   /**
    * The Design tab (docs/forms-redesign-plan.md B7): Look as small pictures (your brand first, five styles, All 18
-   * opens the gallery), Layout as three pictures, the button and accent color, Font, Corners, Progress bar and Logo;
+   * opens the gallery), Layout as two pictures, the button and accent color, Font, Corners, Progress bar and Logo;
    * Background, Custom CSS and More styling fold away. Every change goes into the form's own CSS, over the theme.
    */
   function designSec(p) {
@@ -3172,13 +3040,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     D.append(row("Logo", sw("Logo", !logoOff, () => ruleSet(".page .logo", [["display", logoOff ? "" : "none"]]))));
     p.append(D);
     const bgNow = ruleGet(":root", "--brand-bg");
-    const shot = screenEl()?.getAttribute("data-cl-media");
-    let bgWords = "Theme";
-    if (shot) bgWords = "Photo";
-    else if (bgNow) bgWords = bgNow;
-    fold(p, "dbg", P.image, "Background", bgWords, (b) => {
+    fold(p, "dbg", P.image, "Background", bgNow || "Theme", (b) => {
       b.append(row("Color", varColor("Background", ":root", "--brand-bg", ".page .form-card|.page|.cl-root", "backgroundColor")));
-      photoSec(b);
     });
     fold(p, "dcss", P.code, "Custom CSS", "", (b) => {
       const box = h("textarea", { class: "in code", rows: "10", spellcheck: "false", "aria-label": "Custom CSS" });
@@ -3246,32 +3109,23 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       b.append(M);
     });
   }
-  /** Layout as three pictures: all the questions at once, one at a time, or a picture beside the questions. */
+  /** Layout as two pictures: all the questions at once, or one at a time. */
   function layoutSec(p) {
     const f = src.querySelector("form");
     if (!f) return;
     const one = f.hasAttribute("data-cl-one");
-    const scr = screenEl();
-    const lay = scr?.getAttribute("data-cl-media") ? scr.getAttribute("data-cl-layout") || "" : "";
-    const side = !one && (lay === "left" || lay === "right");
-    let nowIs = "all";
-    if (one) nowIs = "one";
-    else if (side) nowIs = "side";
+    const nowIs = one ? "one" : "all";
     const set = (v) => {
       if (v === nowIs) return;
-      if (v === "side" && !scr?.getAttribute("data-cl-media")) { S.photoSide = true; S.photoLib = true; S.folds.add("dbg"); panel(); return; }
       snap();
       if (v === "one") f.setAttribute("data-cl-one", ""); else f.removeAttribute("data-cl-one");
-      if (v === "side") scr.setAttribute("data-cl-layout", "left");
-      else if (side) scr.setAttribute("data-cl-layout", "top");
       commit(); panel();
     };
     const pic = (v, label, aria, parts) => h("button", { type: "button", class: "lay", "aria-pressed": String(v === nowIs), "aria-label": aria, onclick: () => set(v) }, h("span", { class: `lp ${v}`, "aria-hidden": "true", html: parts }), h("span", { class: "lt", text: label }));
     const bars = (n) => Array.from({ length: n }, () => "<i></i>").join("");
     p.append(h("div", { class: "sec" }, h("span", { class: "slbl", text: "Layout" }), h("div", { class: "lays" },
       pic("all", "All at once", "All questions at once", bars(3)),
-      pic("one", "One at a time", "One question at a time", "<i></i><u></u>"),
-      pic("side", "Picture side", "Picture beside the questions", `<b></b><span>${bars(2)}</span>`))));
+      pic("one", "One at a time", "One question at a time", "<i></i><u></u>"))));
   }
   /** A look's colors for its preview: a style's own, or what a brand's CSS sets. */
   const varOf = (css, k) => (new RegExp(`--brand-${k}\\s*:\\s*([^;}]+)`).exec(css || "") || [])[1]?.trim();
@@ -3354,7 +3208,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     (dlg.querySelector(".tcard[aria-pressed='true']") || (brands.length ? dlg.querySelector(".tcard") : dlg.querySelector("#ownSite")))?.focus();
   }
   /** Settings with nothing picked: the whole form's settings, starting with hidden values from the link. */
-  /** Design: the brand or theme, Basic or Advanced, the background picture and one question at a time. */
+  /** Design: the brand or theme, Basic or Advanced, the background and one question at a time. */
   function designPanel(p) {
     themeCard(p);
     layoutSec(p);
@@ -3439,10 +3293,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       return box(`t-in${q.kind === "long_text" || q.kind === "address" || q.kind === "file" || q.kind === "signature" || q.kind === "matrix" ? " tall" : ""}`);
     };
     const vars = `font-family:${f.font};--f-card:${f.card};--f-text:${f.text};--f-muted:${f.muted};--f-field:${f.field};--f-line:${f.border}`;
-    // A welcome photo: the welcome screen as it opens, the photo on its side.
-    if (f.photo) return h("div", { class: `t-cov${f.photo.layout === "right" ? " right" : ""}`, "aria-hidden": "true", style: vars },
-      h("img", { src: f.photo.src, alt: "", loading: "lazy", style: `object-position:${f.photo.focus}` }),
-      h("div", { class: "t-form" }, h("span", { class: "t-h", style: `font-family:${f.head};font-weight:${f.headWeight}`, text: f.title }), h("span", { class: "t-btn", style: `background:${f.accent};color:${f.accentInk};border-radius:${f.btnRadius}px`, text: f.button })));
     return h("div", { class: "t-form", "aria-hidden": "true", style: vars },
       h("span", { class: "t-h", style: `font-family:${f.head};font-weight:${f.headWeight}`, text: f.title }),
       ...f.qs.map((q) => q.kind === "agree"

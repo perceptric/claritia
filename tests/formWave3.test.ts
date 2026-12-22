@@ -23,11 +23,11 @@ test("simple forms: one page, 3 to 6 questions, no welcome screen, logic, calcul
   }
 });
 
-test("new multi-page forms: 3 to 6 titled pages, no photo, opening on page 1", () => {
+test("new multi-page forms: 3 to 6 titled pages, opening on page 1", () => {
   for (const t of TEMPLATES.filter((x) => x.added === WAVE3 && x.schema.pages.length > 1 && !keysBefore[x.id])) {
     assert.ok(t.schema.pages.length >= 3 && t.schema.pages.length <= 6, `${t.id} has 3 to 6 pages`);
     assert.ok(t.schema.pages.every((p) => p.title?.trim()), `${t.id} titles every page`);
-    assert.ok(!t.schema.cover, `${t.id} opens on page 1, no welcome screen or photo`);
+    assert.ok(!t.schema.cover, `${t.id} opens on page 1, no welcome screen`);
     t.schema.pages.forEach((p, i) => {
       for (const j of [...(p.skip ? [p.skip] : []), ...(p.jumps ?? [])]) assert.ok(j.to > i + 1, `${t.id}: page ${i + 1}'s skip points forward`);
     });

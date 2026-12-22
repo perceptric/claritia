@@ -1,6 +1,6 @@
 # Diverse forms: no pictures, every template in one page and multi-page
 
-**22 December 2026.** Status: plan, waiting for approval. Builds on `docs/form-templates.md` (840 templates, 18
+**22 December 2026.** Status: approved. Step 1 (pictures out of the app) is built. Builds on `docs/form-templates.md` (840 templates, 18
 styles). Replaces `docs/template-pictures-plan.md` and the picture parts of `docs/forms-media-plan.md`.
 
 ## Where we are
@@ -32,6 +32,9 @@ Saved forms (5) and live versions (2): none has a photo, a picture card or an im
   are deleted, after every page that shows one (the integration pages do too) is rebuilt.
 - **Stays:** the brand's logo, visitors sending in a photo or file, the Video block, the picture a shared link shows in
   chats, and the photo library emails use.
+- **How it holds:** the page cleaner and the form check drop any picture (a photo, an image block, a split screen), and
+  picture cards become a plain list with the same answers, so an import, an old copy or Tia can't bring one back.
+  Emails keep their own photo files (`assets/email-photos`).
 - Saved forms are counted again right before this ships. One that has a picture by then is brought to the owner first.
 
 ## Part 2. One page or Multi-page while browsing

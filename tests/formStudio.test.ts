@@ -19,7 +19,7 @@ const errs = (raw: unknown) => {
 };
 const field = (form: Form, id: string) => allFields(form).find((f) => f.id === id)!;
 
-test("content blocks keep their text, save nothing and can't be required", () => {
+test("content blocks keep their text, save nothing and can't be required; a picture goes", () => {
   const f = ok(withFields([
     { id: "h", type: "heading", label: "", key: "q.whatever", required: true, content: { text: "Talk to sales", level: 1 } },
     { id: "p", type: "paragraph", label: "", content: { text: "We reply in a day." } },
@@ -27,9 +27,8 @@ test("content blocks keep their text, save nothing and can't be required", () =>
     { id: "i", type: "image", label: "", content: { src: "https://cdn.acme.com/a.png", alt: "Team" } },
   ]));
   assert.deepEqual(field(f, "h"), { id: "h", key: "c.h", type: "heading", label: "Heading", required: false, content: { text: "Talk to sales", level: 1 } });
-  assert.equal(field(f, "i").content?.src, "https://cdn.acme.com/a.png");
+  assert.ok(!f.steps.some((s) => s.fields.some((x) => x.id === "i")), "forms show no pictures");
   assert.match(errs(withFields([{ id: "h", type: "heading", label: "" }])), /heading is empty/);
-  assert.match(errs(withFields([{ id: "i", type: "image", label: "", content: { src: "http://x.com/a.png" } }])), /https/);
   // A step of only content still needs a real field.
   assert.match(errs({ ...emptyForm(), steps: [{ id: "s1", fields: [EMAIL] }, { id: "s2", fields: [{ id: "h", type: "heading", label: "", content: { text: "Hi" } }] }] }), /Page 2 has no fields/);
   // Content never shows up in the answers.

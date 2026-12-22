@@ -1,12 +1,12 @@
-// HTML sections (docs/forms.md): whatever the AI or a person writes, a section keeps only words, pictures and
+// HTML sections (docs/forms.md): whatever the AI or a person writes, a section keeps only words and
 // layout. Scripts, frames, event handlers, javascript: and data: links, remote CSS and private addresses never pass.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cleanHtml, cleanStyle, htmlText } from "../src/lib/forms/html.ts";
 
-test("keeps a hero: headings, words, a picture and a link", () => {
+test("keeps a hero: headings, words and a link; a picture goes", () => {
   const out = cleanHtml('<section class="hero" style="display:grid;gap:24px;padding:40px"><h1>Build a smarter plan.</h1><p>Answer a <strong>few</strong> questions.</p><img src="https://img.acme.com/a.jpg" alt="Team"><a href="https://acme.com/pricing">Pricing</a></section>');
-  assert.equal(out, '<section class="hero" style="display:grid;gap:24px;padding:40px"><h1>Build a smarter plan.</h1><p>Answer a <strong>few</strong> questions.</p><img src="https://img.acme.com/a.jpg" alt="Team" loading="lazy"><a href="https://acme.com/pricing" rel="noopener noreferrer" target="_blank">Pricing</a></section>');
+  assert.equal(out, '<section class="hero" style="display:grid;gap:24px;padding:40px"><h1>Build a smarter plan.</h1><p>Answer a <strong>few</strong> questions.</p><a href="https://acme.com/pricing" rel="noopener noreferrer" target="_blank">Pricing</a></section>');
 });
 
 test("drops scripts, frames, handlers and bad links, with what's inside them", () => {

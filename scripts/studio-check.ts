@@ -4,7 +4,7 @@
 // question. Edit works right on the form (pick, type, the floating bar, undo) with nothing covering the bar; Code, On
 // submission and Publish work, the published page runs in the form script, each form keeps its own chats with Tia
 // (one bar under the form, chats that slide up from it), the look is one card with one gallery, and the Welcome screen
-// is edited like any page (its photo is its photo, never a field from Page 1). Before there's a form the templates have
+// is edited like any page (never a field from Page 1). Before there's a form the templates have
 // the whole width; the page's header holds the one Preview (and Back to editor) and the one ⋯; Restart sits in Preview.
 //   CHROMIUM_PATH=… node scripts/studio-check.ts   (SHOTS=dir saves screenshots)
 
@@ -60,10 +60,6 @@ const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_
 const shots = process.env.SHOTS;
 try {
   const p = await browser.newPage({ viewport: { width: 1360, height: 860 } });
-  // The library's photos, as a real JPEG and its WebP widths.
-  const sharp = (await import("sharp")).default;
-  const jpg = await sharp({ create: { width: 1600, height: 1000, channels: 3, background: { r: 40, g: 110, b: 90 } } }).jpeg().toBuffer();
-  await p.route("https://media.test/**", (r) => r.fulfill({ status: 200, contentType: "image/jpeg", body: jpg }));
   const errors: string[] = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(`http://localhost:${port}/`);
@@ -580,7 +576,7 @@ try {
   await views("design");
   const design = $("#pscroll");
   const basic = (await $("#pscroll .dsec").textContent())!;
-  check(["Button and accent", "Font", "Corners", "Logo"].every((x) => basic.includes(x)) && (await $("#pscroll .lays .lay").count()) === 3 && ["dbg", "dcss", "dmore"].length === (await $("#pscroll [data-fold]").count()), "Design holds Layout as three pictures, the button color, Font, Corners and Logo, then Background, Custom CSS and More styling folded");
+  check(["Button and accent", "Font", "Corners", "Logo"].every((x) => basic.includes(x)) && (await $("#pscroll .lays .lay").count()) === 2 && ["dbg", "dcss", "dmore"].length === (await $("#pscroll [data-fold]").count()), "Design holds Layout as two pictures, the button color, Font, Corners and Logo, then Background, Custom CSS and More styling folded");
   await $("#themeChange").click();
   check((await $("#themeDlg .tcard").count()) >= 18 && (await $("#themeDlg .tsec").allTextContents()).join(",") === "Your brands,Styles", "All 18 opens one gallery: your brands, then every style");
   if (shots) await p.screenshot({ path: `${shots}/2d-theme.png` });
@@ -942,7 +938,7 @@ try {
   await addField();
   check((await $("#addList [data-add]").count()) < 30 && (await $("#addList .ag").allTextContents()).join(",") === "Contact,Choice,Text and numbers,Dates,More", "Add a question opens on the common types in five groups");
   await $("#addAll").click();
-  check((await $("#addList [data-add]").count()) === 77, "the Add list has 77 fields");
+  check((await $("#addList [data-add]").count()) === 75, "the Add list has 75 fields");
   await p.keyboard.press("Escape");
   await addType("nps");
   await addType("website");
@@ -1019,8 +1015,8 @@ try {
   await p.evaluate((id) => (window as unknown as { openStudio: (s: unknown) => void }).openStudio({ chatId: id }), firstChat);
   await form.locator("#title").waitFor();
 
-  // 9d. A welcome screen with a photo: the switch adds it first, the library's photo goes beside it, then behind it,
-  // its words are kept, an upload goes in, and Preview starts on it until Start
+  // 9d. A welcome screen: Add page puts it first, it's edited like any page, and Preview starts on it until Start. Forms
+  // show no pictures (docs/diverse-forms-plan.md), so nothing offers one.
   await toEdit();
   await $("#stepBar .sp").first().click();
   await $("#canvas").click({ position: { x: 6, y: 6 } });
@@ -1032,33 +1028,12 @@ try {
   await $("#pageTools [data-add-page]").click();
   check((await $(".menu .mi").filter({ hasText: "Welcome screen" }).count()) === 0, "and only once");
   await p.keyboard.press("Escape");
-  // The photo is part of Design, under Background.
   await $("#designBtn").click();
   await openFold("dbg");
-  await $("#pscroll button").filter({ hasText: "Add photo" }).click();
-  await $("#pscroll .phgrid button[aria-label='Team photo']").click();
-  await form.locator(".page[data-cl-lay='left'] > .cl-fig img").waitFor();
-  check((await form.locator("[data-cl-cover]").getAttribute("data-cl-sizes")) === "640,1280,1920", "a photo from the library goes beside the welcome screen, with its widths");
-  await $("#pscroll button[aria-label='Place']").click();
-  await $("#layer .menu .mi").filter({ hasText: "Behind" }).click();
-  check((await form.locator(".page").getAttribute("data-cl-lay")) === "behind", "Place: Behind puts the photo behind the words");
-  await $("#pscroll button[aria-label='Top left']").click();
-  await $("#pscroll input[aria-label='Words for screen readers']").fill("Our team at work");
-  await $("#pscroll input[aria-label='Words for screen readers']").press("Enter");
-  await $("#pscroll input[aria-label='Words for screen readers']").blur();
-  check((await form.locator("[data-cl-cover]").getAttribute("data-cl-focus")) === "15,15" && (await form.locator("[data-cl-cover]").getAttribute("data-cl-alt")) === "Our team at work", "the spot kept in view and the words for screen readers are kept");
-  await $("#pscroll button").filter({ hasText: "Change photo" }).click();
-  await $("#pscroll .phgrid input[type=file]").setInputFiles({ name: "office.png", mimeType: "image/png", buffer: await sharp({ create: { width: 800, height: 500, channels: 3, background: { r: 200, g: 200, b: 200 } } }).png().toBuffer() });
-  await p.waitForFunction(() => (window as unknown as { calls: { mode: string }[] }).calls.some((c) => c.mode === "uploadPicture"));
-  await p.waitForTimeout(150);
-  check(((await form.locator("[data-cl-cover]").getAttribute("data-cl-media")) ?? "").endsWith("bb.png"), "an uploaded photo takes its place");
-  // The Welcome screen is edited like any page: its photo is its photo, its words and Start are its own.
+  const bgPanel = (await $("#pscroll").textContent()) ?? "";
+  check(bgPanel.includes("Color") && !/photo|picture/i.test(bgPanel) && (await $("#pscroll input[type=file]").count()) === 0, "Background holds a color and offers no photo");
+  // The Welcome screen is edited like any page: its words and Start are its own.
   await $("#designBtn").click();
-  await form.locator(".page > .cl-fig").click({ position: { x: 20, y: 20 } });
-  const photoPanel = (await $("#pscroll").textContent()) ?? "";
-  check((await $("#selName").textContent()) === "Photo" && photoPanel.includes("Change photo") && photoPanel.includes("Place") && !photoPanel.includes("Display condition") && (await $("#pscroll [aria-label='Required']").count()) === 0, "clicking the Welcome screen's photo picks the photo, with its settings, and no Page 1 field");
-  check(((await $("#seltag").textContent()) ?? "") === "Photo", "the photo wears the pick outline as Photo");
-  if (shots) await p.screenshot({ path: `${shots}/9d0-cover-photo.png` });
   await form.locator("[data-cl-cover] h1").click();
   check((await $("#selName").textContent()) === "Heading" && ((await $("#pscroll").textContent()) ?? "").includes("Insert field value") && (await $("#pscroll [aria-label='Required']").count()) === 0, "clicking its title picks the title, with text settings");
   await form.locator("[data-cl-cover] h1").click();
@@ -1077,15 +1052,10 @@ try {
   // The screen itself (its free space), and the page box around it: neither borrows a field from Page 1.
   await form.locator("[data-cl-cover]").dispatchEvent("click");
   const coverPanel = (await $("#pscroll").textContent()) ?? "";
-  check((await $("#pscroll [aria-label='Required']").count()) === 0 && !coverPanel.includes("Your name") && !coverPanel.includes("Display condition") && coverPanel.includes("Photo"), "the Welcome screen's free space shows its own settings (its photo), never another page's field");
+  check((await $("#pscroll [aria-label='Required']").count()) === 0 && !coverPanel.includes("Your name") && !coverPanel.includes("Display condition") && !coverPanel.includes("Photo"), "the Welcome screen's free space never shows another page's field, or a photo");
   await form.locator(".page").first().dispatchEvent("click");
   const pagePanel = (await $("#pscroll").textContent()) ?? "";
   check((await $("#pscroll [aria-label='Required']").count()) === 0 && !pagePanel.includes("Your name"), "the page box around the screens never shows a field from inside it");
-  await form.locator(".page > .cl-fig").click({ position: { x: 20, y: 20 } });
-  await $("#fbar button[aria-label='Remove photo']").click();
-  check(!(await form.locator("[data-cl-cover]").getAttribute("data-cl-media")) && (await form.locator("[data-cl-cover] [data-cl-start]").count()) === 1, "the photo's bar removes the photo, not the screen");
-  await p.locator("#undo").click();
-  check(((await form.locator("[data-cl-cover]").getAttribute("data-cl-media")) ?? "").endsWith("bb.png"), "and undo puts it back");
   await addType("text");
   check((await form.locator("[data-cl-cover] [data-cl-start]").evaluate((b) => !!b.previousElementSibling && !b.previousElementSibling.matches("p.text"))) || (await form.locator("[data-cl-cover] > *").count()) > 3, "Add puts words on the Welcome screen, above Start");
   await p.locator("#undo").click();
