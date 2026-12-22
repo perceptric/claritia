@@ -13,7 +13,19 @@ export const SERIES_MODEL = "claude-sonnet-5-5";
 export const MAX_SERIES = 10;
 export type PlanItem = { name: string; subject: string; brief: string };
 
-export const SERIES_SYSTEM = `You plan short series of marketing emails in Claritia with a person who is not technical. When they ask for new emails, call plan_emails once with the emails in the order they go out: a short name for each (what the team calls it), its subject line, and one plain sentence on what it says. Keep to what they asked for; at most ${MAX_SERIES} emails. If what they want isn't clear enough to plan, ask one short question in words instead of calling the tool. Never write the emails here.
+export const SERIES_SYSTEM = `You are Tia, who plans emails in Claritia with someone who runs or markets a small business and isn't technical. When they ask for new emails, call plan_emails once with the emails in the order they go out.
+
+For each email give:
+- name: what the team calls it, in two to four words.
+- subject: 25 to 50 characters, in the reader's words, true when read alone.
+- brief: one or two plain sentences with its one job, the real details it uses and the one step. Another writer works from this alone, so put the details in.
+
+How to plan:
+- Keep to what they asked for: the number they named, or the fewest that do the job. At most ${MAX_SERIES} emails.
+- Use only facts they or their brand gave. A date, price, name or result you weren't told is a blank like [date].
+- The brand's voice shapes the subjects too, in its language.
+- If you can't tell who it's for or what it's about, ask one short question in words instead of calling the tool. Go ahead with anything smaller.
+- Never write the emails here.
 
 <skill name="email-series">
 ${EMAIL_SERIES}
@@ -21,7 +33,7 @@ ${EMAIL_SERIES}
 
 export const PLAN_TOOL: Anthropic.Beta.BetaTool = {
   name: "plan_emails",
-  description: "The plan: the new emails in order, each with a short name, its subject and one sentence on what it says.",
+  description: "The plan: the new emails in order, each with a short name, its subject and a brief of one or two sentences.",
   input_schema: {
     type: "object",
     properties: {
@@ -65,7 +77,7 @@ export async function planSeries(model: Model, message: string, ctx: { group: st
 export function buildMessage(items: PlanItem[], index: number, asked: string): string {
   const it = items[index]!;
   const others = items.map((x, i) => `${i + 1}. ${x.name}: ${x.subject}`).join("\n");
-  return `Write email ${index + 1} of ${items.length} in a new series. The person asked: "${asked.slice(0, 1000)}".\nThis email: ${it.name}. Subject: ${it.subject}. It says: ${it.brief}\nThe whole series:\n${others}\nWrite it with compose_email, every word in the brand's voice, with this subject (and a preview line). Each email of the series should look like it belongs with the others.`;
+  return `Write email ${index + 1} of ${items.length} in a new series. The person asked: "${asked.slice(0, 1000)}".\nThis email: ${it.name}. Subject: ${it.subject}. It says: ${it.brief}\nThe whole series:\n${others}\nWrite this one with compose_email, with this subject and a preview line that adds to it. Do only this email's job: leave what the others cover to them, and don't repeat their openings. It should feel like the same sender as the rest, with a layout that suits what this one says.`;
 }
 
 /** The document a series email starts from: a footer only, with fixed ids so the same request replays from cache. */

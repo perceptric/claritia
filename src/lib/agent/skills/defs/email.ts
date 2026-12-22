@@ -77,8 +77,8 @@ export const EMAIL: Def[] = [
 - Checking a finished email: use Check before sending.
 
 ## What you have
-- create_email: a new email from what it's about. Tia's email writer uses the brand's voice by itself.
-- change_email: change an email's subject, preview or body.
+- create_email: a new email from a brief. The email writer knows the brand's voice, how each kind of email works and how to lay it out. It sees only what you pass in about.
+- change_email: change an email's words, looks, subject or preview. Pass the exact change, with any new words or dates.
 - list_emails: recent emails, so a new one doesn't repeat the last.
 - list_audiences: who it can go to, with counts.
 - send_test: sends a copy to the person (a card first).
@@ -88,9 +88,9 @@ export const EMAIL: Def[] = [
 ## Steps
 1. Get clear on three things: the reader, the one action, the date. Ask one question only when the action is unknown.
 2. list_emails, so the subject and opening don't repeat the last send.
-3. Subject under 50 characters, plain. Preview text that adds to it.
-4. Body: the point in the first line, then three to five short paragraphs, then one button whose words say what happens ("Save my seat").
-5. create_email (or change_email for one that exists).
+3. Look for the best true detail in what they said or in your notes: the dish, the date, what a customer asked for. That's what makes the email theirs.
+4. create_email with a full brief in about: the person's own words, the kind of email (offer, invite, letter), who gets it, the one step and where it goes, every date, price and code, the tone they like, and what's still unknown. For an email that exists, change_email with only the change they asked for.
+5. Read back what the writer says. Tell the person each blank to fill in, like [price].
 6. Inside a campaign, add_piece with kind email and the send time.
 7. Offer a test to the person's own address, and to schedule it when they're happy.
 
@@ -98,6 +98,8 @@ export const EMAIL: Def[] = [
 - Two actions in one email: pick the main one for the button and put the other as a line near the end.
 - "Make it go viral" or "make it pop": write it plain and specific; say nothing about virality.
 - They changed the email by hand: change only what they ask now.
+- They gave you almost nothing ("write something nice for our customers"): write a short letter around what the business does, and ask in your reply what news to add.
+- They want several versions: make one, then offer a second that takes a different idea.
 
 ## Output
 The email as a link under your reply, and one line on the choice you made ("Subject leads with the date, since it's an invite").`,

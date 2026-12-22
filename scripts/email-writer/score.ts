@@ -6,23 +6,13 @@ import { checkEmailDesign } from "../../src/lib/design/check.ts";
 import { emailText } from "../../src/lib/design/email/compile.ts";
 import type { EmailDoc, Section } from "../../src/lib/design/email/doc.ts";
 import { factsFrom, unknownIn } from "../../src/lib/design/email/gallery/words.ts";
+import { tellsIn } from "../../src/lib/design/email/review.ts";
 import { emailTokens } from "../../src/lib/design/email/look.ts";
 import { readSystem } from "../../src/lib/design/model.ts";
 import type { Brief } from "./briefs.ts";
 
 export type Written = { doc: EmailDoc; subject: string };
 export type Check = { name: string; ok: boolean; why?: string };
-
-/** What gives a machine away (.claude/skills/email-writing). */
-const TELLS: [RegExp, string][] = [
-  [/\b(?:it|this|that|we)(?:'s| is|'re| are) not (?:just |only )?[^.!?\n]{2,60}[,;.] (?:it|this|that|we)(?:'s| is|'re| are)\b/i, "sets something up to knock it down"],
-  [/\bno [^,.\n]{2,24}, no [^,.\n]{2,24}(?:,|\.| and| or) (?:just|no)\b/i, "a list of what's missing"],
-  [/\bthe (?:best part|result|catch|good news)\?/i, "asks and answers itself"],
-  [/\b(?:excited|thrilled|delighted) to (?:announce|share|introduce)|say goodbye to|next level|look no further|whether you're|hope this (?:email )?finds you|just checking in|don't miss out/i, "a stock line"],
-  [/\b(?:delve|seamless(?:ly)?|elevate|unlock|unleash|curated|game-chang\w+|nestled|leverage|robust|supercharge|effortless(?:ly)?)\b/i, "a big word in place of a fact"],
-  [/[\u2013\u2014]/, "a long dash"],
-  [/!!|![^!\n]*![^!\n]*!/, "too many exclamation points"],
-];
 
 const blocksOf = (d: EmailDoc) => d.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));
 /** How a section reads from across the room. */
@@ -55,7 +45,7 @@ export function scoreEmail({ doc, subject }: Written, brief: Brief): { score: nu
   const missing = brief.says.filter((r) => !r.test(all)).map(String);
   // Counting what's in the email itself (3 steps) is fine; anything bigger, or a price, a date or a time, isn't.
   const made = unknownIn(all, factsFrom(`${brief.ask}\n${brief.about}\n${brief.brand.name}`, { ...doc, sections: [] })).filter((x) => !/^[1-6]$/.test(x));
-  const tells = TELLS.filter(([r]) => r.test(all)).map(([, why]) => why);
+  const tells = tellsIn(all, `${brief.ask}\n${brief.about}`);
   let run = 0;
   let longest = 0;
   for (const s of doc.sections) longest = Math.max(longest, (run = texture(doc, s) === "words" ? run + 1 : 0));

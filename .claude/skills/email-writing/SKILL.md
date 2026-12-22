@@ -1,6 +1,6 @@
 ---
 name: email-writing
-description: "Write or rewrite one marketing, follow-up or customer email for a small business: its subject, preview text, body and button. Use for \"write an email\", \"rewrite this subject\", \"make this email sound human\", newsletters, invites, offers, reminders and thank-yous. For the layout, see email-design. For several emails over days, read series.md."
+description: "Write or rewrite one marketing, follow-up or customer email for a small business: its subject, preview text, body and button. Use for \"write an email\", \"rewrite this subject\", \"make this email sound human\", newsletters, invites, offers, reminders and thank-yous. For the layout, see email-design. For several emails over days, read series.md. For one kind of email, like an invite or a price rise, see email-playbooks."
 ---
 
 # Email writing
