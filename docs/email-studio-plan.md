@@ -396,7 +396,7 @@ disk, about $10 a month (check).
 - Every color is a brand variable, and every part has dark rules. The compiler works out a soft accent tint and a
   neutral surface, and their dark versions; a near-black button turns light in dark mode and a dark accent is lifted
   (`look.ts`, `washes`).
-- Photos: 46 from the form photo set, cut to 1040 by 520 JPG by `scripts/email-photos.ts`, served from
+- Photos: 46 from the form photo set, cut to 1040 by 520 JPG, kept and served from
   `tryclaritia.com/assets/email-photos/` (`photos.ts`). Tia sees each photo's id and what it shows, and picks one or
   none.
 - No brand yet: Claritia's calm look (`EMAIL_LOOK`). A team name made from the sign-up email never shows.
