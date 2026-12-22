@@ -53,7 +53,7 @@ export type CampaignRow = {
 };
 
 export type Domain = { domain: string; since: string; left_today: number | null };
-/** The workspace's sender from Settings › Sending, and its verified domains (email_sender_options). */
+/** The workspace's sender from Settings › Sender, and its verified domains (email_sender_options). */
 export type Sender = { from_name: string | null; from_email: string | null; reply_to: string | null; domains: Domain[] };
 
 /** email_campaign_preview: how many match, how many get it, and why the rest don't. */

@@ -7,7 +7,7 @@ import { Button } from "./ui";
 // Call askText, askConfirm or tell from anywhere; <DialogHost /> (mounted once) shows them.
 
 type Request =
-  | { kind: "text"; title: string; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
+  | { kind: "text"; title: string; body?: string; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
   | { kind: "lines"; title: string; initial: string; placeholder?: string; ok: string; resolve: (v: string | null) => void }
   | { kind: "confirm"; title: string; body?: string; ok: string; cancel?: string; danger: boolean; resolve: (v: boolean) => void }
   | { kind: "tell"; title: string; body?: string; resolve: () => void };
@@ -16,8 +16,8 @@ let show: ((r: Request) => void) | null = null;
 const queue: Request[] = [];
 const send = (r: Request) => (show ? show(r) : queue.push(r));
 
-export const askText = (title: string, opts: { initial?: string; placeholder?: string; ok?: string } = {}) =>
-  new Promise<string | null>((resolve) => send({ kind: "text", title, initial: opts.initial ?? "", placeholder: opts.placeholder, ok: opts.ok ?? "Save", resolve }));
+export const askText = (title: string, opts: { body?: string; initial?: string; placeholder?: string; ok?: string } = {}) =>
+  new Promise<string | null>((resolve) => send({ kind: "text", title, body: opts.body, initial: opts.initial ?? "", placeholder: opts.placeholder, ok: opts.ok ?? "Save", resolve }));
 
 /** Several lines of text, like a list of options. */
 export const askLines = (title: string, opts: { initial?: string; placeholder?: string; ok?: string } = {}) =>

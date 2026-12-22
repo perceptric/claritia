@@ -3,12 +3,13 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test } from "node:test";
 import { API_ROUTES, openApi, routeKey } from "../src/lib/api/spec.ts";
-import { sendSnippet, SNIPPET_LANGS } from "../src/lib/api/snippets.ts";
+import { SEND_OPTIONS, sendBody, sendSnippet, SNIPPET_LANGS } from "../src/lib/api/snippets.ts";
 import { errorOf, logged, requestIdOf, type LogRow } from "../src/lib/api/log.ts";
 import { makeKey, hashKey } from "../src/lib/apiKeys.ts";
 import { checkEvent, eventRefusal } from "../src/lib/workflows/apiEvents.ts";
 import { dataTokens, fillData, neededData, usedData } from "../src/lib/workflows/merge.ts";
 import { resolveRoute } from "../src/lib/nav.ts";
+import { parseSend } from "../src/lib/emails/txInput.ts";
 
 // Stage T-B (docs/transactional-newsletter-v4-plan.md T5, T7, T10, T11): the spec, the request log, events and the
 // fallback parser.
@@ -48,6 +49,15 @@ test("the send code in every language names the URL, the key and the data", () =
   assert.ok(curl.includes("it'\\''s"), "a quote in the data is escaped for the shell");
   assert.ok(sendSnippet("python", { base: "https://a.co", email: "x", data: { paid: true, gone: null } }).includes('"paid": True'));
   assert.ok(sendSnippet("php", { base: "https://a.co", email: "x", data: { order: "1042" } }).includes("'order' => '1042'"));
+});
+
+test("the send code with every option is a body the API takes, and a batch goes to its own address", () => {
+  const all = { base: "https://a.co", email: "x", data: { order: "1042" }, options: SEND_OPTIONS.map((o) => o.id), now: Date.now() };
+  const body = sendBody(all);
+  const parsed = parseSend(body, { headerKey: null });
+  assert.ok("input" in parsed || !("error" in parsed), JSON.stringify(parsed));
+  assert.deepEqual(Object.keys(body), ["email", "to", "data", "scheduled_at", "attachments", "cc", "bcc", "tags", "idempotency_key"]);
+  for (const l of SNIPPET_LANGS) assert.ok(sendSnippet(l.id, { ...all, batch: ["a@b.co", "c@d.co"] }).includes("https://a.co/api/v1/emails/send-batch"), l.id);
 });
 
 test("events: the body is checked, aliases work, and refusals become codes", () => {
@@ -107,8 +117,6 @@ test("fallbacks: quoted, with &quot; from the editor, a bar inside quotes, a mis
   assert.deepEqual(usedData('{{order}}', '{{event.order}} {{name | "x"}}'), ["order", "name"]);
 });
 
-test("old Transactional addresses open Workflows", () => {
-  const id = "6f1c2a4e-0b7d-4a31-9d55-1d2c7f0a9e10";
-  for (const old of [`transactional/logs/${id}`, "transactional/requests", "transactional/approve/Ab3_x-Ab3_x-Ab3_x-Ab3_x-Ab3"])
-    assert.deepEqual(resolveRoute("emails", old), { route: "emails", id: "automations" }, old);
+test("old Transactional addresses open Transactional", () => {
+  for (const old of ["transactional/requests", "transactional/approve/Ab3_x-Ab3_x-Ab3_x-Ab3_x-Ab3"]) assert.deepEqual(resolveRoute("emails", old), { route: "emails", id: "transactional" }, old);
 });

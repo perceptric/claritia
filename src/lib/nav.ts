@@ -1,7 +1,8 @@
 import { isReady } from "./emails/audienceWords.ts";
 import { isUuid } from "./uuid.ts";
 // The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): Chat at the top, then Marketing:
-// Audiences, Emails (Workflows, Performance; docs/email-workflows-plan.md), Forms, Blog, Visitors and Ads, with Apps
+// Audiences, Emails (Workflows, Transactional, Performance, Domains; docs/email-workflows-plan.md,
+// docs/transactional-build.md), Forms, Blog, Visitors and Ads, with Apps
 // and Settings at the very bottom. Each item is a route and a page, with its own address; the pages have no tab rows.
 // The app opens on Emails › Workflows. Old addresses keep working: they forward to their new page, and the removed
 // CRM, Enrichment, Scoring and Scheduling open Workflows. Visitors is back as a demo at /visitors (docs/visitors-plan.md).
@@ -55,7 +56,10 @@ export const NAV: NavItem[] = [
   // Emails (docs/email-workflows-plan.md): every email lives in a workflow, and a one-time send is a workflow of one
   // email, so Workflows is the one list of them; its old Campaigns page and canvas addresses still open.
   pageItem("emails", "emails", "automations", "Workflows"),
+  // Emails an app sends through the API, and the domains every email goes from (docs/transactional-build.md).
+  pageItem("emails", "emails", "transactional", "Transactional"),
   pageItem("emails", "emails", "analytics", "Performance"),
+  pageItem("emails", "emails", "domains", "Domains"),
   item("main", "forms", "Forms"),
   // Blog (docs/blog-plan.md): posts Tia writes in the brand's voice, published to the team's own CMS. It took Landing
   // pages' place; /pages still opens them until they're removed.
@@ -159,13 +163,15 @@ export function socialPage(id: string): { page: SocialPageKey; post: string; id:
   return { page: "calendar", post: "", id: "" };
 }
 
-export type EmailsPageKey = "campaigns" | "automations" | "audiences" | "analytics";
+export type EmailsPageKey = "campaigns" | "automations" | "audiences" | "analytics" | "transactional" | "domains";
 /** The emails route's pages and their names (docs/conversion-layout-plan.md Part 1). Analytics is called Performance. */
 export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
   { value: "campaigns", label: "Campaigns" },
   { value: "analytics", label: "Performance" },
   { value: "automations", label: "Workflows" },
   { value: "audiences", label: "Audiences" },
+  { value: "transactional", label: "Transactional" },
+  { value: "domains", label: "Domains" },
 ];
 
 /**
@@ -206,9 +212,17 @@ function audiencesPage(b: string, c: string): { page: "audiences"; id: string; v
   return { page: "audiences", id: audienceViewId(view), view };
 }
 
-export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; tab?: CampaignTab; view?: AudienceView } {
+/** Transactional's address: the list, one email's editor (transactional/<id>), the logs and one send in them. */
+function transactionalPage(b: string, c: string): { page: "transactional"; id: string; open?: string; logs?: true; send?: string } {
+  if (b === "logs") return isUuid(c) ? { page: "transactional", id: `transactional/logs/${c}`, logs: true, send: c } : { page: "transactional", id: "transactional/logs", logs: true };
+  return isUuid(b) ? { page: "transactional", id: `transactional/${b}`, open: b } : { page: "transactional", id: "transactional" };
+}
+
+export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; tab?: CampaignTab; view?: AudienceView; logs?: true; send?: string } {
   const [raw = "", b = "", c = ""] = id.split("/");
   if (raw === "audiences") return audiencesPage(b, c);
+  if (raw === "transactional") return transactionalPage(b, c);
+  if (raw === "domains") return isUuid(b) ? { page: "domains", id: `domains/${b}`, open: b } : { page: "domains", id: "domains" };
   if ((raw === "automations" || raw === "journeys") && (b === "new" || isUuid(b))) return { page: "automations", id: `automations/${b}`, wf: b };
   // One folder of workflows (docs/workflows.md): automations/folder/<id>, or "none" for workflows in no folder.
   if (raw === "automations" && b === "folder" && (isUuid(c) || c === "none")) return { page: "automations", id: `automations/folder/${c}`, wf: `folder/${c}` };
@@ -270,6 +284,9 @@ const SETTINGS_MOVED: Record<string, { route: Route; id: string }> = {
   sources: { route: "apps", id: "" },
   integrations: { route: "apps", id: "" },
   suite: { route: "apps", id: "" },
+  // Sending domains are a page of Emails (docs/transactional-build.md); who emails come from stays at Settings › Sender.
+  sending: { route: "emails", id: "domains" },
+  domains: { route: "emails", id: "domains" },
 };
 
 /** Scheduling's old first parts (removed). */
@@ -297,9 +314,9 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   // /emails/automations/new picks a template. Old /workflows addresses, and links made with the "workflows" route,
   // open there.
   if (first === "workflows") return { route: "emails", id: emailsPage(["automations", a, ...rest].join("/")).id };
-  // Newsletters and Transactional were removed: their old addresses open Email › Campaigns. Email › Brand went too: its
+  // Newsletters were removed: their old addresses open Workflows. Email › Brand went too: its
   // addresses (Brand, Brand › Snippets) open Settings › Brand.
-  if (first === "emails" && (a === "newsletters" || a === "transactional")) return { ...WORKFLOWS };
+  if (first === "emails" && a === "newsletters") return { ...WORKFLOWS };
   if (first === "emails" && a === "brand") return { route: "settings", id: "brand" };
   if (first === "emails") return { route: "emails", id: emailsPage(id).id };
   if (ROUTES.has(first)) return { route: first as Route, id };

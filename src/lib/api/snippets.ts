@@ -30,10 +30,56 @@ function php(v: unknown, pad = 0): string {
   return String(v);
 }
 
-/** The call to send this email to one address, in one language. */
-export function sendSnippet(lang: SnippetLang, o: { base: string; email: string; data: Record<string, unknown>; to?: string }): string {
-  const url = `${o.base.replace(/\/$/, "")}/api/v1/emails/send`;
-  const body = { email: o.email, to: o.to ?? "ana@example.com", data: o.data };
+/** What the API sheet can add to a send. */
+export type SendOption = "schedule" | "attachment" | "copies" | "tags" | "once";
+export const SEND_OPTIONS: { id: SendOption; label: string }[] = [
+  { id: "schedule", label: "Schedule" },
+  { id: "attachment", label: "Attachment" },
+  { id: "copies", label: "cc and bcc" },
+  { id: "tags", label: "Tags" },
+  { id: "once", label: "No duplicates" },
+];
+
+type SnippetInput = {
+  base: string;
+  email: string;
+  data: Record<string, unknown>;
+  to?: string;
+  options?: SendOption[];
+  /** A list of sends in one call, to these addresses. */
+  batch?: string[];
+  /** For the sample time a schedule shows; tomorrow at 9:00 UTC from it. */
+  now?: number;
+};
+
+const DAY_MS = 86_400_000;
+const NINE = 9;
+/** Tomorrow at 9:00 UTC. */
+function tomorrow(now: number): string {
+  const d = new Date(now + DAY_MS);
+  d.setUTCHours(NINE, 0, 0, 0);
+  return d.toISOString().replace(".000", "");
+}
+
+/** The JSON a send takes, with the options asked for. */
+export function sendBody(o: SnippetInput): Record<string, unknown> {
+  const on = new Set(o.options ?? []);
+  const one = (to: string) => ({ email: o.email, to, data: o.data });
+  if (o.batch) return { emails: o.batch.map(one) };
+  return {
+    ...one(o.to ?? "ana@example.com"),
+    ...(on.has("schedule") ? { scheduled_at: tomorrow(o.now ?? Date.now()) } : {}),
+    ...(on.has("attachment") ? { attachments: [{ filename: "receipt.pdf", url: "https://example.com/receipt.pdf" }] } : {}),
+    ...(on.has("copies") ? { cc: ["accounts@example.com"], bcc: ["records@example.com"] } : {}),
+    ...(on.has("tags") ? { tags: [{ name: "store", value: "portland" }] } : {}),
+    ...(on.has("once") ? { idempotency_key: `${o.email}-1042` } : {}),
+  };
+}
+
+/** The call to send this email, in one language: to one address, or to a list with `batch`. */
+export function sendSnippet(lang: SnippetLang, o: SnippetInput): string {
+  const url = `${o.base.replace(/\/$/, "")}/api/v1/emails/${o.batch ? "send-batch" : "send"}`;
+  const body = sendBody(o);
   switch (lang) {
     case "curl":
       return `curl ${url} \\\n  -H "Authorization: Bearer $CLARITIA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${json(body, 2).replace(/'/g, "'\\''")}'`;

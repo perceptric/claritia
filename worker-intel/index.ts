@@ -85,7 +85,7 @@ const handlers = {
   ads_sync: adsSync(rpc),
   ads_audience_sync: adsAudienceSync(rpc),
   ab_pick: abPick(rpc),
-  // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Settings › Sending offers the move (docs/ses-plan.md).
+  // Customer domains on SES (on unless EMAIL_SES_MOVE=off): new sending domains are made on SES, and Emails › Domains offers the move (docs/ses-plan.md).
   domain_check: domainCheck(rpc, resend, undefined, { ses, sesNew: sesMoveOn() }),
   domain_remove: domainRemove(pool, resend, { ses }),
   // A domain's records went missing or it was turned off, transactional emails paused or used up (231, 232).

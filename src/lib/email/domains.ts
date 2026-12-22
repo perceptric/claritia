@@ -1,4 +1,4 @@
-// A sending domain's DNS records and their state (Settings › Sending, docs/enrich-workflows-reports.md Part 0).
+// A sending domain's DNS records and their state (Emails › Domains, docs/enrich-workflows-reports.md Part 0).
 //   Resend's records: a DKIM TXT at resend._domainkey, and an MX and an SPF TXT on the send. return path.
 //   DMARC: a TXT at _dmarc (or on a parent domain); p=none is enough. Resend doesn't check it, we do.
 // Resend's word wins for its own records. Our DNS lookup only tells "waiting" from "wrong" while Resend waits.

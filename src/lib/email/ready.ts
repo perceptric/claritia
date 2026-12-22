@@ -4,7 +4,7 @@ import type { serviceClient } from "../serviceClient.ts";
 import { dbError } from "../errors.ts";
 
 // Whether a workspace can send right now: a From address on a verified domain, and sending not paused. Read fresh
-// every time, so a pause or a new From address counts at once (Settings › Sending's test, Share's Email the link).
+// every time, so a pause or a new From address counts at once (Settings › Sender's test, Share's Email the link).
 
 type Db = NonNullable<ReturnType<typeof serviceClient>>;
 export type Ready = { from_email: string | null; paused: boolean; verified: boolean };
