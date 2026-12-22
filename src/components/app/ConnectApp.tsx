@@ -11,9 +11,9 @@ import { ErrorNote } from "./ui";
 import { Wizard } from "./Wizard";
 import { ConnectPicture } from "./WizardPictures";
 
-export function ConnectApp({ name, domain, detail, error = "", form, footer, onClose, onBack }: { name: string; domain: string; detail: ToolDetail; error?: string; /** What the app needs typed, with its own button. */ form?: React.ReactNode; footer?: React.ReactNode; onClose: () => void; onBack?: () => void }) {
+export function ConnectApp({ name, domain, detail, step, of, error = "", form, footer, onClose, onBack }: { name: string; domain: string; detail: Pick<ToolDetail, "about" | "permissions">; step?: number; of?: number; error?: string; /** What the app needs typed, with its own button. */ form?: React.ReactNode; footer?: React.ReactNode; onClose: () => void; onBack?: () => void }) {
   return (
-    <Wizard name="Connect app" title={`Connect ${name}`} label={name} sub={detail.about} stage={<ConnectPicture apps={[{ key: name, logo: <BrandLogo domain={domain} name={name} size={48} />, name }]} />} onClose={onClose} onBack={onBack} footer={footer}>
+    <Wizard name="Connect app" title={`Connect ${name}`} label={name} sub={detail.about} step={step} of={of} stage={<ConnectPicture apps={[{ key: name, logo: <BrandLogo domain={domain} name={name} size={48} />, name }]} />} onClose={onClose} onBack={onBack} footer={footer}>
       <div className="flex min-w-0 flex-col gap-7">
         <ErrorNote message={error} />
         {form}

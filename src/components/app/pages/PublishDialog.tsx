@@ -8,6 +8,7 @@
 // the link, and for an embed or another platform the code to copy, from the API's answer.
 
 import { useState } from "react";
+import { useSiteHint } from "../BrandLook";
 import { Code, ExternalLink, FileText, Globe, Link, Monitor } from "../../Icons";
 import { CopyButton } from "../CopyButton";
 import { HueTile } from "../Hue";
@@ -145,6 +146,7 @@ function Done({ result, slug }: { result: Published; slug: string }) {
 }
 
 export function PublishDialog({ session, ws, page, save, onSlug, onPublished, openSites, onClose }: Props) {
+  const hint = useSiteHint();
   const domainQ = useQuery(linkDomainKey(ws.id), () => fetchLinkDomain(session, ws.id), { staleMs: 0 });
   const sitesQ = useQuery(sitesKey(ws.id), () => fetchSites(session, ws.id));
   const saved = page.target;
@@ -219,8 +221,8 @@ export function PublishDialog({ session, ws, page, save, onSlug, onPublished, op
   );
   const address = choice === "domain" && domain ? `${domain.hostname}/${ending}` : choice === "site" ? (way === "embed" ? embedUrl : way === "path" ? pathUrl : "") || "yoursite.com" : `${appHost()}/l/${ending}`;
   const siteField: Record<"embed" | "path", React.ReactNode> = {
-    embed: <Input value={embedUrl} onChange={(e) => setEmbedUrl(e.target.value)} placeholder="acme.com/pricing" aria-label="Address of the page it's on" autoComplete="off" />,
-    path: <Input value={pathUrl} onChange={(e) => setPathUrl(e.target.value)} placeholder={`acme.com/${page.slug}`} aria-label="Address on your site" autoComplete="off" />,
+    embed: <Input value={embedUrl} onChange={(e) => setEmbedUrl(e.target.value)} placeholder={hint("acme.com/pricing")} aria-label="Address of the page it's on" autoComplete="off" />,
+    path: <Input value={pathUrl} onChange={(e) => setPathUrl(e.target.value)} placeholder={hint(`acme.com/${page.slug}`)} aria-label="Address on your site" autoComplete="off" />,
   };
 
   return (

@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import { typedHost } from "@/lib/pages/siteWords";
+import { useSiteHint } from "../BrandLook";
 import { Lock } from "../../Icons";
 import { CopyButton } from "../CopyButton";
 import { askConfirm } from "../Dialogs";
@@ -30,6 +31,7 @@ const pct = (part: number, of: number) => (of ? `${((part / of) * PERCENT).toFix
 const num = (x: number) => x.toLocaleString();
 
 export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" | "ws"> & { role: Role }) {
+  const hint = useSiteHint();
   const key = `tracking_domain:${ws.id}`;
   const q = useQuery(key, () => getJson<TrackingState>(session, `/api/tracking-domain?workspaceId=${ws.id}`), { staleMs: 0 });
   const [adding, setAdding] = useState(false);
@@ -96,7 +98,7 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
             }}
           >
             <Field label="Domain">
-              <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder="links.yourcompany.com" autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus />
+              <Input value={host} onChange={(e) => setHost(e.target.value)} placeholder={hint("links.yourcompany.com")} autoComplete="off" autoCapitalize="none" spellCheck={false} autoFocus />
             </Field>
           </form>
         )}

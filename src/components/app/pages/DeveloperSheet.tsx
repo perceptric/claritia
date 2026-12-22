@@ -5,6 +5,7 @@
 // custom domain sheet; Back returns there.
 
 import { useState } from "react";
+import { useSiteHint } from "../BrandLook";
 import { Mail } from "../../Icons";
 import { Wizard } from "../Wizard";
 import { MailPicture } from "../WizardPictures";
@@ -24,6 +25,7 @@ type Props = Pick<ViewProps, "session" | "ws"> & {
 const FORM_ID = "developer-instructions";
 
 export function DeveloperSheet({ session, ws, title, ask, onBack, onClose }: Props) {
+  const hint = useSiteHint();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -63,7 +65,7 @@ export function DeveloperSheet({ session, ws, title, ask, onBack, onClose }: Pro
         }}
       >
         <Field label="Developer email">
-          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="dev@acme.com" autoComplete="off" autoFocus />
+          <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={hint("dev@acme.com")} autoComplete="off" autoFocus />
         </Field>
         <div className="flex min-w-0 items-center gap-2.5 rounded-lg bg-paper px-3 py-2.5 text-[13px] text-body">
           <Mail size={ICON} className="shrink-0 text-muted" />

@@ -1,14 +1,18 @@
 "use client";
 
 // Move from another tool (docs/audienceful-gaps-plan.md G7): Mailchimp, Kit and beehiiv, on the Apps page. Connect,
-// see each list or publication with its size, pick, move. The move_page jobs do the copying (188); the card shows
-// their progress, and Try again carries on from where a failed move stopped.
+// see each list or publication with its size, pick, move: a setup page of two steps. The move_page jobs do the copying
+// (188); the card shows their progress, and Try again carries on from where a failed move stopped.
 
 import { useEffect, useState } from "react";
 import { entryOf } from "@/lib/sources/catalog";
+import type { ToolDetail } from "@/lib/sources/details";
 import type { Found } from "@/lib/sources/moves";
 import { BrandLogo } from "../BrandLogo";
-import { Badge, Button, Checkbox, ErrorNote, errorText, getJson, must, postJson, useLoad, type ViewProps } from "../ui";
+import { ConnectApp } from "../ConnectApp";
+import { Badge, Button, Checkbox, ErrorNote, errorText, getJson, Loading, must, postJson, useLoad, type ViewProps } from "../ui";
+import { Wizard } from "../Wizard";
+import { ConnectPicture } from "../WizardPictures";
 import { ConnectForm } from "./SourcesSettings";
 
 export const MOVE_TOOLS = [
@@ -17,6 +21,13 @@ export const MOVE_TOOLS = [
   { id: "beehiiv", name: "beehiiv", domain: "beehiiv.com" },
 ] as const;
 type Tool = (typeof MOVE_TOOLS)[number];
+
+/** What a move reads from each tool (src/lib/sources/moves.ts). */
+const READS: Record<Tool["id"], ToolDetail["permissions"]> = {
+  mailchimp: ["See your audiences.", "Read their people, with consent, tags and sign-up dates."],
+  kit: ["Read your subscribers, with consent and sign-up dates.", "Read your tags."],
+  beehiiv: ["See your publications.", "Read their subscribers, with consent, tags and custom fields.", "Read your past issues."],
+};
 
 type Pick = { id: string; name: string; kind: "list" | "newsletter"; size: number; done: number; finished: boolean };
 type Move = {
@@ -32,6 +43,8 @@ type Source = { id: string; kind: string; status: string };
 
 const POLL_MS = 3000;
 const PERCENT = 100;
+/** Picked lists named in the picture. */
+const SHOWN = 5;
 const num = (n: number) => n.toLocaleString("en-US");
 const people = (n: number) => `${num(n)} ${n === 1 ? "person" : "people"}`;
 
@@ -72,7 +85,10 @@ export function MoveApps({ sb, session, ws, role }: ViewProps) {
 }
 
 function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool: Tool; owner: boolean; session: ViewProps["session"]; wsId: string; source: Source | null; move: Move | null; onChange: () => void }) {
-  const [connecting, setConnecting] = useState(false);
+  const [step, setStep] = useState<"connect" | "pick" | null>(null);
+  const [byKey, setByKey] = useState(tool.id !== "mailchimp");
+  // Just connected: its id, before the list of connections is read again.
+  const [fresh, setFresh] = useState("");
   const [keyNote, setKeyNote] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -81,46 +97,55 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
   const entry = entryOf(tool.id);
   const live = move && move.source_id === source?.id ? move : null;
 
-  const connect = async () => {
+  const sourceId = source?.id ?? fresh;
+
+  // Kit and beehiiv take a key; Mailchimp signs in, or takes a key when sign-in isn't set up here.
+  const signIn = async () => {
     setError("");
-    // Kit and beehiiv take a key; Mailchimp signs in, or takes a key when sign-in isn't set up here.
-    if (tool.id !== "mailchimp") return setConnecting(true);
     setBusy(true);
     try {
       const r = await postJson<{ url?: string; id?: string }>(session, "/api/sources/connect", { workspaceId: wsId, kind: tool.id });
       if (r.url) return window.location.assign(r.url);
-      onChange();
+      if (r.id) connected(r.id);
     } catch (e) {
       const msg = errorText(e);
       if (/key/i.test(msg)) {
         setKeyNote(msg);
-        setConnecting(true);
+        setByKey(true);
       } else setError(msg);
     } finally {
       setBusy(false);
     }
   };
-  const find = async () => {
-    if (!source) return;
+  const find = async (id: string) => {
     setError("");
-    setBusy(true);
+    setFound(null);
+    setStep("pick");
     try {
-      const r = await getJson<{ found: Found[] }>(session, `/api/apps/move?workspaceId=${wsId}&sourceId=${source.id}`);
+      const r = await getJson<{ found: Found[] }>(session, `/api/apps/move?workspaceId=${wsId}&sourceId=${id}`);
       setFound(r.found);
       setPicked(new Set(r.found.map((f) => f.id)));
     } catch (e) {
       setError(errorText(e));
-    } finally {
-      setBusy(false);
     }
   };
+  const connected = (id: string) => {
+    setFresh(id);
+    onChange();
+    void find(id);
+  };
+  const close = () => {
+    setStep(null);
+    setError("");
+    setKeyNote("");
+  };
   const start = async () => {
-    if (!source) return;
+    if (!sourceId) return;
     setError("");
     setBusy(true);
     try {
-      await postJson(session, "/api/apps/move", { workspaceId: wsId, sourceId: source.id, ids: [...picked] });
-      setFound(null);
+      await postJson(session, "/api/apps/move", { workspaceId: wsId, sourceId, ids: [...picked] });
+      setStep(null);
       onChange();
     } catch (e) {
       setError(errorText(e));
@@ -141,17 +166,16 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
 
   const badge = live?.status === "running" ? <Badge tone="gray" dot>Moving</Badge> : live?.status === "done" ? <Badge tone="green" dot>Moved</Badge> : live?.status === "failed" ? <Badge tone="red" dot>Stopped</Badge> : source ? <Badge tone="green" dot>Connected</Badge> : null;
   const action = !source ? (
-    connecting ? null : (
-      <Button size="sm" variant="ghost" onClick={() => void connect()} disabled={!owner || busy} busy={busy}>
-        Connect
-      </Button>
-    )
-  ) : live?.status === "running" || found ? null : (
-    <Button size="sm" variant="ghost" onClick={() => void find()} disabled={!owner || busy} busy={busy}>
+    <Button size="sm" variant="ghost" onClick={() => setStep("connect")} disabled={!owner}>
+      Connect
+    </Button>
+  ) : live?.status === "running" ? null : (
+    <Button size="sm" variant="ghost" onClick={() => void find(source.id)} disabled={!owner}>
       {live?.status === "done" ? "Move again" : "Find lists"}
     </Button>
   );
-  const total = (found ?? []).filter((f) => picked.has(f.id)).reduce((n, f) => n + f.size, 0);
+  const chosen = (found ?? []).filter((f) => picked.has(f.id));
+  const total = chosen.reduce((n, f) => n + f.size, 0);
 
   return (
     <li className="flex min-w-0 flex-col gap-4 rounded-xl bg-card p-4 shadow-rest">
@@ -163,43 +187,75 @@ function MoveCard({ tool, owner, session, wsId, source, move, onChange }: { tool
         </span>
         {action}
       </div>
-      <ErrorNote message={error} onClose={() => setError("")} />
-      {!source && connecting && entry ? <ConnectForm session={session} wsId={wsId} entry={entry} note={keyNote} signIn={null} onDone={() => { setConnecting(false); onChange(); }} /> : null}
-      {found ? (
-        found.length ? (
-          <div className="flex min-w-0 flex-col gap-3">
-            <ul className="flex min-w-0 flex-col overflow-hidden rounded-lg bg-paper shadow-input">
-              {found.map((f) => (
-                <li key={f.id} className="flex min-w-0 items-center gap-3 border-b border-line px-3 py-2.5 last:border-b-0">
-                  <Checkbox
-                    on={picked.has(f.id)}
-                    onChange={(on) => {
-                      const next = new Set(picked);
-                      if (on) next.add(f.id);
-                      else next.delete(f.id);
-                      setPicked(next);
-                    }}
-                    label={f.name}
-                  />
-                  <span className="min-w-0 flex-1 text-[13.5px] text-ink">{f.name}</span>
-                  <span className="shrink-0 text-[12.5px] text-muted tabular-nums">{people(f.size)}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Button size="sm" onClick={() => void start()} disabled={!picked.size || busy} busy={busy}>
+      {step ? null : <ErrorNote message={error} onClose={() => setError("")} />}
+      {step === "connect" && entry ? (
+        <ConnectApp
+          name={tool.name}
+          domain={tool.domain}
+          detail={{ about: "", permissions: READS[tool.id] }}
+          step={1}
+          of={2}
+          error={error}
+          onClose={close}
+          form={byKey ? <ConnectForm session={session} wsId={wsId} entry={entry} note={keyNote} signIn={null} onDone={connected} /> : null}
+          footer={
+            byKey ? null : (
+              <Button onClick={() => void signIn()} busy={busy}>
+                {busy ? "Opening…" : "Connect"}
+              </Button>
+            )
+          }
+        />
+      ) : null}
+      {step === "pick" ? (
+        <Wizard
+          name={`Move from ${tool.name}`}
+          title="What should come across?"
+          step={2}
+          of={2}
+          stage={<ConnectPicture apps={[{ key: tool.id, logo: <BrandLogo domain={tool.domain} name={tool.name} size={48} />, name: tool.name, line: found ? people(total) : undefined }]} lines={chosen.slice(0, SHOWN).map((f) => f.name)} />}
+          onClose={close}
+          footer={
+            found?.length ? (
+              <Button onClick={() => void start()} disabled={!picked.size || busy} busy={busy}>
                 {picked.size ? `Move ${people(total)}` : "Move"}
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setFound(null)}>
-                Cancel
-              </Button>
-            </div>
+            ) : null
+          }
+        >
+          <div className="flex min-w-0 flex-col gap-4">
+            <ErrorNote message={error} onRetry={found ? undefined : () => void find(sourceId)} />
+            {found?.length ? (
+              <ul className="flex min-w-0 flex-col divide-y divide-line">
+                {found.map((f) => (
+                  <li key={f.id} className="flex min-w-0 items-center gap-3 py-3">
+                    <span className="min-w-0 flex-1">
+                      <Checkbox
+                        on={picked.has(f.id)}
+                        onChange={(on) => {
+                          const next = new Set(picked);
+                          if (on) next.add(f.id);
+                          else next.delete(f.id);
+                          setPicked(next);
+                        }}
+                        label={f.name}
+                      >
+                        {f.name}
+                      </Checkbox>
+                    </span>
+                    <span className="shrink-0 text-[13px] text-muted tabular-nums">{people(f.size)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : found ? (
+              <p className="text-[14px] text-muted">Nothing to move.</p>
+            ) : error ? null : (
+              <Loading />
+            )}
           </div>
-        ) : (
-          <p className="text-[13px] text-muted">Nothing to move.</p>
-        )
+        </Wizard>
       ) : null}
-      {live && !found ? <Progress move={live} onRetry={owner ? () => void retry() : undefined} /> : null}
+      {live ? <Progress move={live} onRetry={owner ? () => void retry() : undefined} /> : null}
     </li>
   );
 }

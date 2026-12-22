@@ -85,6 +85,9 @@ function measure(src: string): Promise<LogoShown | null> {
 /** What a logo sits on. Logos are made for white, so it stays white in dark mode; a white logo gets black. */
 const ground = (logo: LogoShown) => (logo.pale ? "bg-black" : "bg-white");
 
+/** The made-up site in an example. Matches "acme.com" in "dev@acme.com"; not "acme.myshopify.com".
+ * https://regex101.com/?regex=acme%5C.com%7Cyourcompany%5C.com&testString=dev%40acme.com */
+const EXAMPLE_SITE = /acme\.com|yourcompany\.com/g;
 const EMPTY: Look = { name: "", site: "", logo: null };
 
 /** The team's name, website and logo. Empty outside the app. */
@@ -115,6 +118,14 @@ export function useBrandLook(): Look {
   }, [tries]);
   if (!who) return EMPTY;
   return { name: who.name.trim(), site: who.site || typedHost(kit?.source_url ?? ""), logo };
+}
+
+/** The example address in a setup's box, on the team's own site when it's known: "mail.yourcompany.com" shows as
+ * "mail.northwind.co". */
+export function useSiteHint(): (example: string) => string {
+  const { site } = useBrandLook();
+  const own = site.startsWith("www.") ? site.slice("www.".length) : site;
+  return (example) => (own ? example.replaceAll(EXAMPLE_SITE, own) : example);
 }
 
 /** Their logo on a tile, or their first letter. */

@@ -17,7 +17,7 @@ import { RequestApp } from "./views/RequestApp";
 import { Records } from "./views/DnsRecords";
 import { Logo } from "../Logo";
 import { BrandLogo } from "./BrandLogo";
-import { BrandHead, brandLookChanged, BrandLookProvider } from "./BrandLook";
+import { BrandHead, brandLookChanged, BrandLookProvider, useSiteHint } from "./BrandLook";
 import { PageLookProvider, type PageLook } from "./Hue";
 import { WizardFrame, WizardScreen } from "./Wizard";
 import { BrowserPicture, ConnectPicture, MailPicture, PeoplePicture } from "./WizardPictures";
@@ -489,6 +489,7 @@ function FormStep({ session, ws, next, finish, page }: StepProps & { finish: (to
 
 /** Teammates by email; each gets an invite to this workspace. */
 function InviteStep({ sb, session, ws, next, page }: StepProps) {
+  const hint = useSiteHint();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -545,7 +546,7 @@ function InviteStep({ sb, session, ws, next, page }: StepProps) {
         }}
       >
         <Field label="Emails">
-          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder="sam@acme.com, lee@acme.com" autoFocus autoCapitalize="none" spellCheck={false} />
+          <Input value={text} onChange={(e) => setText(e.target.value)} placeholder={hint("sam@acme.com, lee@acme.com")} autoFocus autoCapitalize="none" spellCheck={false} />
         </Field>
         {sent.length ? (
           <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted">

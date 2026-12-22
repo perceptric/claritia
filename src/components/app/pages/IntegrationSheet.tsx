@@ -6,6 +6,7 @@
 // where to paste it. Other platform, and Send instructions to your developer, email the setup steps to a developer.
 
 import { useState } from "react";
+import { useSiteHint } from "../BrandLook";
 import { Mail } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { NetworkLogo } from "../NetworkLogo";
@@ -77,6 +78,7 @@ function PlatformGrid({ picked, connected, onPick, onOther }: { picked: Platform
 
 /** WordPress or Shopify: the keys to connect with, or the connection with Remove. */
 function BuilderStep({ kind, site, shopifyApp, busy, error, fields }: { kind: Builder; site: SiteConnection | null; shopifyApp: { account: string } | null; busy: "" | "keys" | "app"; error: string; fields: BuilderFields }) {
+  const hint = useSiteHint();
   const wp = kind === "wordpress";
   if (site)
     return (
@@ -110,7 +112,7 @@ function BuilderStep({ kind, site, shopifyApp, busy, error, fields }: { kind: Bu
         </div>
       ) : null}
       <Field label={wp ? "Site address" : "Store address"}>
-        <Input value={fields.site} onChange={(e) => fields.setSite(e.target.value)} placeholder={wp ? "acme.com" : "acme.myshopify.com"} autoComplete="off" autoFocus />
+        <Input value={fields.site} onChange={(e) => fields.setSite(e.target.value)} placeholder={wp ? hint("acme.com") : "acme.myshopify.com"} autoComplete="off" autoFocus />
       </Field>
       {wp ? (
         <Field label="Username">

@@ -32,6 +32,7 @@ import {
   type Stage,
   type Touch,
 } from "@/lib/visitors/accounts";
+import { useSiteHint } from "../BrandLook";
 import {
   ArrowDown,
   ArrowLeft,
@@ -410,6 +411,7 @@ function Setup({
   onLeave?: () => void;
   onLive: () => void;
 }) {
+  const hint = useSiteHint();
   // Back from a sign-in on Composio (/api/visitors/install/back): straight to Tia's change.
   const [back] = useState(() => {
     if (typeof window === "undefined") return { route: null, error: "" };
@@ -694,7 +696,7 @@ function Setup({
                 autoFocus
                 value={domain}
                 onChange={(e) => setDomain(e.target.value)}
-                placeholder="acme.com"
+                placeholder={hint("acme.com")}
                 aria-label="Site address"
                 className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
               />
@@ -1210,7 +1212,7 @@ function Setup({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="dev@acme.com"
+              placeholder={hint("dev@acme.com")}
               aria-label="Developer's email"
               className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-faint"
             />

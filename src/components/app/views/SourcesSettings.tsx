@@ -558,7 +558,6 @@ export function SourcesSettings({
     const connectForm = (
       <ConnectForm
         key={e.kind}
-        page
         session={session}
         wsId={ws.id}
         entry={e}
@@ -730,9 +729,9 @@ function HookUrl({ url }: { url: string }) {
  * The connect form for a tool that needs something typed: a webhook tool's signing secret, a pasted key, or a
  * database's details (with the read-only user to make). `signIn`: the tool also signs in (Sign in instead).
  */
-export function ConnectForm({ session, wsId, entry, note, signIn, onDone, page = false }: { session: ViewProps["session"]; wsId: string; entry: Entry; note: string; signIn: (() => void) | null; onDone: (id: string) => void; /** On a setup page of its own, so without its card. */ page?: boolean }) {
-  const box = page ? "flex min-w-0 flex-col gap-5" : "flex min-w-0 flex-col gap-3 rounded-xl bg-paper p-4";
-  const button = page ? "h-10 rounded-md px-4.5 text-[14px]" : "";
+export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { session: ViewProps["session"]; wsId: string; entry: Entry; note: string; signIn: (() => void) | null; onDone: (id: string) => void; }) {
+  const box = "flex min-w-0 flex-col gap-5";
+  const button = "h-10 rounded-md px-4.5 text-[14px]";
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [secret, setSecret] = useState("");
   const [busy, setBusy] = useState(false);

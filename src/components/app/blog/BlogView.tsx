@@ -25,6 +25,7 @@ import {
   type PostStatus,
 } from "@/lib/blog/post";
 import { errorText } from "@/lib/attempt";
+import { useSiteHint } from "../BrandLook";
 import {
   ArrowUpRight,
   BookOpen,
@@ -1578,6 +1579,7 @@ function ConnectSheet({
   onClose: () => void;
   onDone: (s: CmsSite) => void;
 }) {
+  const hint = useSiteHint();
   const ask = ASKS[kind];
   const [site, setSite] = useState("");
   const [username, setUsername] = useState("");
@@ -1639,7 +1641,7 @@ function ConnectSheet({
             <Input
               value={site}
               onChange={(e) => setSite(e.target.value)}
-              placeholder={ask.site}
+              placeholder={hint(ask.site)}
               autoFocus
             />
           </Field>

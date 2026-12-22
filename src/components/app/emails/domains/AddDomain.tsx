@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { domainNote, domainTags, missing, missingLine, recordsText, type DomainView } from "@/lib/email/domainWords";
 import { typedHost } from "@/lib/pages/siteWords";
+import { useSiteHint } from "../../BrandLook";
 import { ArrowRight, Copy, ExternalLink } from "../../../Icons";
 import { copyText } from "../../CopyButton";
 import { RegistrarRow, useRegistrar } from "../../pages/DomainCard";
@@ -50,6 +51,7 @@ function Gone({ onClose }: { onClose: () => void }) {
 
 /** Step 1: the domain. */
 function Which({ sb, session, ws, navigate }: Props) {
+  const hint = useSiteHint();
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -95,7 +97,7 @@ function Which({ sb, session, ws, navigate }: Props) {
           autoFocus
           value={typed}
           onChange={(e) => setTyped(e.target.value)}
-          placeholder="mail.yourcompany.com"
+          placeholder={hint("mail.yourcompany.com")}
           aria-label="Domain"
           autoComplete="off"
           autoCapitalize="none"

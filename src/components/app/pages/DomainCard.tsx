@@ -7,6 +7,7 @@
 // record is found, the three steps, Check now and Remove. Nothing here is set up for the team: they add the record.
 
 import { useEffect, useState } from "react";
+import { useSiteHint } from "../BrandLook";
 import { Check, ExternalLink, Mail } from "../../Icons";
 import { askConfirm } from "../Dialogs";
 import { NetworkLogo } from "../NetworkLogo";
@@ -113,6 +114,7 @@ type Props = Pick<ViewProps, "session" | "ws"> & {
 };
 
 export function DomainSheet({ session, ws, role, state, onState, onClose }: Props) {
+  const hint = useSiteHint();
   const d = state?.domain ?? null;
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState<"" | "add" | "check" | "remove">("");
@@ -181,7 +183,7 @@ export function DomainSheet({ session, ws, role, state, onState, onClose }: Prop
           </div>
         ) : (
           <Field label="Domain">
-            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="go.acme.com" autoComplete="off" autoFocus />
+            <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={hint("go.acme.com")} autoComplete="off" autoFocus />
           </Field>
         )}
         {registrar ? <RegistrarRow registrar={registrar} /> : null}
