@@ -1,4 +1,4 @@
-// Why an email wasn't sent, in plain words: Settings › Sender's recent sends and Emails › Transactional's logs.
+// Why an email wasn't sent, in plain words: Settings › Sender's recent sends and Emails › Workflows › Logs.
 export const SKIP_WORDS: Record<string, string> = {
   suppressed: "Suppressed",
   erased: "Erased",

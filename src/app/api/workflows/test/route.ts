@@ -1,7 +1,7 @@
 import { buildForSend } from "@/lib/emails/server";
 import { fromDb } from "@/lib/emails/transactional";
 import { LIMITS, validAddress } from "@/lib/emails/txInput";
-import { bad } from "@/lib/http";
+import { bad, fail } from "@/lib/http";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { isUuid } from "@/lib/uuid";
@@ -52,5 +52,5 @@ export async function POST(request: Request) {
   const plain = PLAIN.exec(error.message);
   if (plain) return bad(`${plain[1]}.`);
   const e = fromDb(error.message);
-  return bad(e.message, e.status);
+  return fail(e, e.status);
 }

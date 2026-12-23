@@ -1,4 +1,4 @@
-// What Emails › Transactional says about an email, a send and the limits (docs/transactional-build.md): pure, so it's
+// What Workflows and its Logs say about an email, a send and the limits (docs/transactional-build.md): pure, so it's
 // tested on its own.
 
 import { SKIP_WORDS } from "../email/skipWords.ts";

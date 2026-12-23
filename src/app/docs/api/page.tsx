@@ -44,7 +44,13 @@ const REFUSALS: [string, string, string][] = [
 const EVENT_CALL = `curl ${APP_URL}/api/v1/events \\
   -H "Authorization: Bearer $CLARITIA_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"event": "order_placed", "email": "ana@example.com", "properties": {"order": "1042"}}'`;
+  -d '{"event": "login_code", "email": "ana@example.com", "properties": {"code": "482913"}}'`;
+const EVENT_REFUSALS: string[][] = [
+  ["missing_data", "400", "An email needs a detail that isn't in properties."],
+  ["workflow_paused", "409", "The event's transactional workflow is paused."],
+  ["transactional_only", "400", "Files, copies, headers, tags and scheduled_at need a transactional workflow."],
+  ["person_not_found", "404", "No one has that email. Send add_contact: true to add them. A transactional workflow doesn't need it."],
+];
 
 function Code({ children }: { children: string }) {
   return <pre className="overflow-x-auto rounded-[10px] bg-paper px-4 py-3.5 font-mono text-[12.5px] leading-[1.6] text-body shadow-rest">{children}</pre>;
@@ -130,7 +136,7 @@ export default function ApiDocs() {
 
           <Section id="sending" title="Send an email">
             <p className="m-0 text-[15px] leading-[1.6] text-body">
-              Write the email in Emails › Transactional and use its ID. <code className="font-mono text-[13px]">data</code> fills its <code className="font-mono text-[13px]">{"{{values}}"}</code>; a value can have a fallback: <code className="font-mono text-[13px]">{'{{first_name | "there"}}'}</code>.
+              Send a transactional email by its ID, shown under its name in Emails › Workflows. <code className="font-mono text-[13px]">data</code> fills its <code className="font-mono text-[13px]">{"{{values}}"}</code>; a value can have a fallback: <code className="font-mono text-[13px]">{'{{first_name | "there"}}'}</code>.
               An idempotency key keeps a repeated call from sending twice, so it&apos;s safe to try again after a timeout.
             </p>
             {SNIPPET_LANGS.map((l) => (
@@ -147,8 +153,13 @@ export default function ApiDocs() {
           </Section>
 
           <Section id="events" title="Events">
-            <p className="m-0 text-[15px] leading-[1.6] text-body">Tell Claritia what a person did. A workflow that starts on that event runs for them.</p>
+            <p className="m-0 text-[15px] leading-[1.6] text-body">
+              Tell Claritia what a person did. A live workflow with that API event starts at once. When it&apos;s transactional, its emails go right away, each call sends, and the answer lists them in <code className="font-mono text-[13px]">emails</code>.
+              Each detail in <code className="font-mono text-[13px]">properties</code> fills a value like <code className="font-mono text-[13px]">{"{{event.code}}"}</code>.
+            </p>
             <Code>{EVENT_CALL}</Code>
+            <Table head={["Code", "Status", "Why an event is refused"]} rows={EVENT_REFUSALS} />
+            <p className="m-0 text-[15px] leading-[1.6] text-body">A transactional email can also be refused for the reasons in Send an email.</p>
           </Section>
 
           <Section id="webhooks" title="Webhooks">

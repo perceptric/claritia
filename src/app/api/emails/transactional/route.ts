@@ -4,7 +4,7 @@ import { isUuid } from "@/lib/uuid";
 import { bad, fail } from "@/lib/http";
 import { sendAgain, TxError } from "@/lib/emails/transactional";
 
-// Emails › Transactional, from the app (docs/transactional-build.md). POST { workspaceId, action: "resend", id }: the
+// Transactional emails, from the app (docs/transactional-build.md). POST { workspaceId, action: "resend", id }: the
 // send again, to the same address with the same data; answers { id, status }.
 
 type Body = { workspaceId?: unknown; action?: unknown; id?: unknown };

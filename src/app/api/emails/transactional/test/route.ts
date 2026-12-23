@@ -5,7 +5,7 @@ import { bad, publicMessage } from "@/lib/http";
 import { sendTests, TxError } from "@/lib/emails/transactional";
 import { cleanData, LIMITS, validAddress } from "@/lib/emails/txInput";
 
-// Test in Emails › Transactional (docs/transactional-build.md): POST { workspaceId, emailId, to:
+// Test on an email sent by its ID (docs/transactional-build.md): POST { workspaceId, emailId, to:
 // [up to 5 addresses], data }. Each test is marked test: not counted against the month, left out of the totals, and
 // it can be sent again and again. Blocked addresses are still skipped.
 export async function POST(request: Request) {

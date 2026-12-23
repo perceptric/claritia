@@ -8,7 +8,7 @@ back here with the newer look, their own limits and a Domains page every email s
 
 | Part | Where |
 |---|---|
-| Emails › Transactional: list with the email beside it, Logs, editor, sheets | `src/components/app/emails/tx` |
+| Logs, the editor for an email sent by its ID, sheets. The list is Emails › Workflows (`docs/transactional-workflows.md`) | `src/components/app/emails/tx` |
 | Emails › Domains: the list and one domain's page | `src/components/app/emails/domains/Domains.tsx` |
 | Words for sends, limits and domains (pure, tested) | `src/lib/emails/txWords.ts`, `src/lib/email/domainWords.ts` |
 | Send, batch, read and cancel | `src/lib/emails/{transactional,txInput,txApi}.ts`, `/api/v1/emails/*`, docs at `/docs/api` |

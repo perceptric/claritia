@@ -62,7 +62,7 @@ const PAID_PLANS = PLANS.filter((p) => p.id !== "trial");
 export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" | "session" | "ws"> & { role: Role }) {
   const now = useNow();
   const q = useQuery(planStatusKey(ws.id), async () => must(await sb.rpc("plan_status", { p_ws: ws.id })) as PlanStatus, { staleMs: 0 });
-  // The same read as Emails › Transactional (232).
+  // The same read as Emails › Workflows › Logs (232).
   const tx = useQuery(`tx_usage:${ws.id}`, async () => must(await sb.rpc("transactional_usage", { p_ws: ws.id })) as { sends: number; cap: number }).data;
   const [picked, setPeriod] = useState<Interval | null>(null);
   const [draft, setDraft] = useState<Partial<Record<PackId, number>> | null>(null);

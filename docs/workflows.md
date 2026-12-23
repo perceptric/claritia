@@ -12,6 +12,8 @@ Journeys, Emails, Library and Brand tabs are gone, and the senders stay in Setti
 - Emails › Workflows lists every workflow and every one-time send in one table, with a rail of folders, tabs and a
   search; New workflow asks what starts it. Meeting workflows sit under their meeting type. See
   `docs/email-workflows-plan.md` (`src/components/app/workflows/Home.tsx`).
+- **A transactional email** (a code, a receipt) is a workflow an API event starts; emails sent by their ID are rows here
+  too. See `docs/transactional-workflows.md`.
 - **A folder** (`/emails/automations/folder/<id>`) shows only what's in it; **a workflow**
   (`/emails/automations/<id>`) opens the editor at full width, with its folder to go back.
 - The workflow sits on a dotted canvas (`flow-dots`), like Scoring's flowchart. Scoring's lines are measured from the
