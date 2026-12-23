@@ -34,7 +34,7 @@ tokens only, never a hex. Old names still work and point at the new values.
 | `text` | #1a1a1a | #ecece7 | Body text and table cells |
 | `body` | #2b2b2b | #dededa | Nav items, secondary text on buttons |
 | `muted` | #595959 | #b0b0aa | Labels, counts, second lines |
-| `faint` | #6b6b6b | #9e9e98 | Hints and placeholders |
+| `faint` | #6b6b6b | #9e9e98 | Hints and placeholders, never words in a sidebar or a list to pick from |
 | `line`, `line-strong` | #e3e3e0, #c9c9c5 | #32322f, #50504a | Dividers inside cards and tables |
 | `brand`, `on-brand` | #0a0a0a, #ffffff | #f5f5f0, #171717 | The one main button, switches and checkboxes that are on |
 | `signal` | #0c8c5e | #0c8c5e | The mark and live lines |

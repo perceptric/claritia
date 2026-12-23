@@ -7,7 +7,7 @@
 // into it the first time it opens. A form that reads the site's own form has no page, so it has no Build or Logic and
 // opens on Share. Drafts save as you go; Go live checks the form first and makes the draft live.
 
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyOp, type Op } from "@/lib/forms/ops";
 import { checkForm, emptyForm, type Form } from "@/lib/forms/schema";
 import type { CustomField } from "@/lib/records/fields";
@@ -35,19 +35,10 @@ import { FormCheck, FormHeader, type FormTab, type HeaderAction, type HeaderStat
 import { sameJson } from "@/lib/sameJson";
 import { UserError } from "@/lib/errors";
 
-// Forms › Templates holds the whole template catalog: it loads when opened, never with the Forms list.
-const TemplatesPage = lazy(() => import("./templates/TemplatesPage").then((m) => ({ default: m.TemplatesPage })));
-
 export function FormsView(props: ViewProps) {
   // New form is Form Studio (docs/forms-chat-plan.md): chat with Tia on the left, the live form on the right.
   if (props.id === "studio") return <StudioPage key={`studio:${chatParam()}`} {...props} />;
   if (props.id === "new") return <StudioPage key="new" {...props} fresh />;
-  if (props.id === "templates" || props.id.startsWith("templates/"))
-    return (
-      <Suspense fallback={<Loading />}>
-        <TemplatesPage {...props} />
-      </Suspense>
-    );
   // Old folder pages (folders are gone) open the forms list.
   if (props.id.startsWith("folder:")) return <FormHome key={props.id} {...props} />;
   if (props.id && props.id !== "overview") return <FormPage key={props.id} {...props} />;

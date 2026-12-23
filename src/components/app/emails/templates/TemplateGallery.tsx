@@ -1,7 +1,8 @@
 "use client";
 
-// The email template gallery (docs/email-templates-plan.md, "In the app"): every template in the person's own brand,
-// with a search and the Use case and Industry menus. It's a page of its own (Wizard.tsx), and so is a card's preview: the
+// The email templates inside a setup (docs/email-templates-plan.md, "In the app"): New workflow and an email step pick
+// one here, in the person's own brand, with a search and the Use case and Industry menus. Templates › Emails
+// (templates/EmailTemplates.tsx) is the same list as a page of the app; both open a card on EmailTemplatePage: the
 // email on a computer, a phone and in dark mode, beside what it's for.
 // Use template has Tia put it in the business's words (/api/email/template) and hands the email back; the caller makes
 // the draft or fills the step. When Tia can't, the sample can be used as it is. Nothing here sends.
@@ -35,12 +36,10 @@ type Props = {
   onMade: (e: MadeEmail) => Promise<void> | void;
   /** To the page it was opened from; without it Back leaves. */
   onBack?: () => void;
-  /** Has an address of its own. */
-  routed?: boolean;
   onClose: () => void;
 };
 
-export function TemplateGallery({ session, ws, brand, start = null, onMade, onBack, routed = false, onClose }: Props) {
+export function TemplateGallery({ session, ws, brand, start = null, onMade, onBack, onClose }: Props) {
   const [picks, setPicks] = useState<EmailPicks>(NO_PICKS);
   const [text, setText] = useState("");
   const [open, setOpen] = useState<EmailTemplate | null>(() => emailTemplateBySlug(start ?? "") ?? null);
@@ -51,7 +50,7 @@ export function TemplateGallery({ session, ws, brand, start = null, onMade, onBa
   return (
     <>
       {listed ? (
-        <Wizard name="Email templates" label="Email templates" title="Choose a template" size="full" stage={false} routed={routed} onBack={onBack} onClose={onClose}>
+        <Wizard name="Email templates" label="Email templates" title="Choose a template" size="full" stage={false} onBack={onBack} onClose={onClose}>
           <Filters picks={picks} setPicks={setPicks} text={text} setText={setText} />
           <p className="pt-5 pb-2.5 text-[13px] text-muted tabular-nums" role="status">{list.length === 1 ? "1 template" : `${list.length} templates`}</p>
           {list.length ? (
@@ -69,7 +68,7 @@ export function TemplateGallery({ session, ws, brand, start = null, onMade, onBa
           )}
         </Wizard>
       ) : null}
-      {open ? <Preview key={open.slug} t={open} brand={brand} session={session} ws={ws} onMade={onMade} routed={routed} onBack={listed ? toList : (onBack ?? onClose)} onAll={listed ? undefined : toList} onClose={onClose} /> : null}
+      {open ? <EmailTemplatePage key={open.slug} t={open} brand={brand} session={session} ws={ws} onMade={onMade} onBack={listed ? toList : (onBack ?? onClose)} onAll={listed ? undefined : toList} onClose={onClose} /> : null}
     </>
   );
 }
@@ -139,7 +138,8 @@ function EmailPicture({ t, brand }: { t: EmailTemplate; brand: TemplateBrand | n
   );
 }
 
-function Preview({ t, brand, session, ws, onMade, onBack, onAll, routed, onClose }: Omit<Props, "start"> & { t: EmailTemplate; onBack: () => void; /** To the whole gallery, when it isn't what's behind this. */ onAll?: () => void }) {
+/** One template on a page of its own: the email in their brand, what it's for, and what Tia should put in it. */
+export function EmailTemplatePage({ t, brand, session, ws, onMade, onBack, onAll, onClose }: Omit<Props, "start"> & { t: EmailTemplate; onBack: () => void; /** To the whole gallery, when it isn't what's behind this. */ onAll?: () => void }) {
   const [about, setAbout] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -186,7 +186,6 @@ function Preview({ t, brand, session, ws, onMade, onBack, onAll, routed, onClose
       sub={t.blurb}
       stage={<EmailPicture t={t} brand={brand} />}
       stageLive
-      routed={routed}
       onBack={() => !busy && onBack()}
       onClose={onClose}
       footer={
@@ -204,10 +203,6 @@ function Preview({ t, brand, session, ws, onMade, onBack, onAll, routed, onClose
               All templates
             </Button>
           ) : null}
-          {/* Where there's no room beside the words, the email goes under them. */}
-          <div className="mt-5 h-[560px] basis-full rounded-lg bg-paper-deep @[880px]:hidden">
-            <EmailPicture t={t} brand={brand} />
-          </div>
         </>
       }
     >

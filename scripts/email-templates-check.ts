@@ -168,16 +168,16 @@ async function step() {
   await shot(p, "step");
 }
 
-async function link() {
-  const p = await open("view=home&id=templates/open-house&theme=dark", DESK);
+async function dark() {
+  const p = await open("view=home&theme=dark", DESK);
+  await p.getByRole("button", { name: /New workflow/ }).first().click();
+  await cards(p).first().click();
   await p.getByRole("button", { name: "Use template" }).waitFor();
-  check((await p.locator(DIALOG).getAttribute("aria-label")) !== "Email templates", "a template's address opens its preview");
+  check((await p.locator(DIALOG).getAttribute("aria-label")) !== "Email templates", "a card on New workflow opens its preview");
   await shot(p, "dark");
   await p.getByRole("button", { name: "All templates" }).click();
   await p.getByText("112 templates", { exact: true }).waitFor();
   await shot(p, "dark-gallery");
-  await p.keyboard.press("Escape");
-  await p.locator(DIALOG).waitFor({ state: "detached" });
 }
 
 async function compose() {
@@ -209,7 +209,7 @@ async function phone() {
 try {
   // `down` is shared, so the one that uses it runs first; the rest go side by side.
   await workflows();
-  await Promise.all([step(), link(), compose(), phone()]);
+  await Promise.all([step(), dark(), compose(), phone()]);
 } catch (e) {
   check(false, `the run finished (${(e as Error).message.slice(0, 600)})`);
 } finally {

@@ -1372,7 +1372,7 @@ export function Tabs<T extends string>({
               <span
                 className="text-[13px] font-medium text-faint tabular-nums"
               >
-                {t.count}
+                {t.count.toLocaleString("en-US")}
               </span>
             ) : null}
             {t.dot ? (

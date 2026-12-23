@@ -9,7 +9,7 @@ test("the box shows on lists and settings, not where Tia already is or in full-p
     ["emails", "automations"],
     ["audiences", ""],
     ["forms", ""],
-    ["forms", "templates"],
+    ["templates", "forms"],
     ["blog", ""],
     ["visitors", ""],
     ["settings", "brand"],

@@ -465,7 +465,7 @@ function FormStep({ session, ws, next, finish, page }: StepProps & { finish: (to
       stage={<BrowserPicture url="yoursite.com" blank title={FIRST_FORMS.find((f) => f.id === (busy || at))?.label ?? ""} shows="form" />}
       foot={
         <>
-          <Button variant="ghost" disabled={!!busy} onClick={() => finish(["forms", "templates"])}>
+          <Button variant="ghost" disabled={!!busy} onClick={() => finish(["templates", "forms"])}>
             See all templates
           </Button>
           <Button variant="plain" icon={false} disabled={!!busy} onClick={() => finish(["forms", "new"])}>

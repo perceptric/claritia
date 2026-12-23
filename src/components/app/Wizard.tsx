@@ -144,6 +144,9 @@ export const SELECT = "h-11 w-full rounded-md bg-card px-3.5 text-[14px] text-in
 
 const WIDTH = { sm: "max-w-[440px]", md: "max-w-[480px]", lg: "max-w-[600px]", wide: "max-w-[760px]", full: "max-w-[1040px]" };
 
+/** The room a page needs to have its picture beside the words (the frame's own 880px). */
+const STAGE_FROM = 880;
+
 export type WizardProps = {
   /** The question, in large type. */
   title: string;
@@ -153,7 +156,7 @@ export type WizardProps = {
   art?: React.ReactNode;
   /** A picture of what's being made, beside the question (WizardPictures.tsx). Every setup has one: without it, their logo and name. `false` on a page that is pictures already (a gallery). */
   stage?: React.ReactNode;
-  /** The picture is a real preview that can be clicked. */
+  /** The picture is a real preview that can be clicked. Where there's no room beside the words it goes under them. */
   stageLive?: boolean;
   /** What's being set up, top left ("Add domain"); the section's name without it. */
   name?: string;
@@ -234,6 +237,8 @@ export function Wizard({ title, label, sub, art, stage, stageLive = false, name,
   }, [routed]);
 
   if (!box) return null;
+  const picture = stage ?? (over ? undefined : <NamePicture />);
+  const under = stageLive && window.innerWidth - box.left - box.right < STAGE_FROM;
   return createPortal(
     <section
       ref={ref}
@@ -249,10 +254,11 @@ export function Wizard({ title, label, sub, art, stage, stageLive = false, name,
       onKeyDown={(e) => e.stopPropagation()}
       className={`fixed overflow-hidden bg-card outline-none ${box.full ? "" : "md:rounded-xl md:shadow-rest"}`}
     >
-      <WizardFrame name={name} about={about} step={step} of={of} onBack={onBack ?? onClose} stage={stage ?? (over ? undefined : <NamePicture />)} stageLive={stageLive} size={size} quiet={over && !stage} stepKey={`${step ?? ""}${title}`} bodyRef={body}>
+      <WizardFrame name={name} about={about} step={step} of={of} onBack={onBack ?? onClose} stage={under ? undefined : picture} stageLive={stageLive} size={size} quiet={over && !stage} stepKey={`${step ?? ""}${title}`} bodyRef={body}>
         <WizardScreen art={art} title={title} sub={sub} foot={footer}>
           {children}
         </WizardScreen>
+        {under ? <div className="mt-8 flex h-[560px] overflow-hidden rounded-lg bg-paper-deep">{picture}</div> : null}
       </WizardFrame>
     </section>,
     document.body,

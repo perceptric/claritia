@@ -165,6 +165,8 @@ with the small script in `assets/forms.js`. The sitemap and `llms.txt` list ever
 
 ## Part 7. The app
 
+Built as part of the Templates page (`docs/templates-page.md`); what follows is the plan it started from.
+
 `TemplatesPage.tsx` gets the menus as a left rail, each menu folding open, with the families as the first level of
 Category. Picked values show as tags above the grid, each with a remove. On small screens the rail opens in a Sheet.
 Every menu uses the app's `Select` and pill controls. The first screen shows kits and collections; any search or pick

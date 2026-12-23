@@ -15,13 +15,32 @@ import {
   START_PATH,
 } from "../src/lib/nav.ts";
 
+test("Templates has two sections, Forms and Emails, and every older address of a template opens in its section", () => {
+  assert.equal(activeItem("templates", "emails/open-house")?.key, "templates");
+  for (const [route, id, to] of [
+    ["templates", "forms/contact-us", "forms/contact-us"],
+    ["templates", "emails", "emails"],
+    ["templates", "emails/open-house", "emails/open-house"],
+    ["templates", "nope", "forms"],
+    ["templates", "emails/<b>", "emails"],
+    // The website's form pages and the emails sent so far link to these.
+    ["forms", "templates", "forms"],
+    ["forms", "templates/contact-us", "forms/contact-us"],
+    ["emails", "templates", "emails"],
+    ["emails", "templates/open-house", "emails/open-house"],
+    ["emails", "automations/templates/open-house", "emails/open-house"],
+    ["workflows", "templates", "emails"],
+  ] as const)
+    assert.deepEqual(resolveRoute(route, id), { route: "templates", id: to }, `/${route}/${id}`);
+});
+
 test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (Audiences, Email, Workflows, Forms, Blog, Visitors; Ads hidden), with Apps and Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Skills", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Transactional", "Performance", "Domains", "Forms", "Blog", "Visitors", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Skills", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Transactional", "Performance", "Domains", "Forms", "Blog", "Visitors", "Templates", "Apps", "Settings"]);
   assert.deepEqual(by("top"), ["Chat", "Skills"]);
   // Every page of the emails route but Campaigns is an item: one-time sends live in Workflows (docs/email-workflows-plan.md).
   assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).filter((v) => v !== "campaigns").sort());
@@ -69,10 +88,6 @@ test("old addresses open their new home", () => {
   assert.deepEqual(resolveRoute("emails", ""), { route: "emails", id: "automations" });
   assert.deepEqual(resolveRoute("emails", "audiences"), { route: "emails", id: "audiences" });
   assert.deepEqual(resolveRoute("emails", "library"), { route: "emails", id: "automations" });
-  assert.deepEqual(resolveRoute("emails", "templates"), { route: "emails", id: "automations/templates" }, "the email template gallery opens over Workflows");
-  assert.deepEqual(resolveRoute("emails", "templates/open-house"), { route: "emails", id: "automations/templates/open-house" });
-  assert.deepEqual(resolveRoute("emails", "automations/templates/open-house"), { route: "emails", id: "automations/templates/open-house" });
-  assert.deepEqual(resolveRoute("emails", "templates/<b>"), { route: "emails", id: "automations/templates" });
   assert.deepEqual(resolveRoute("emails", "journeys"), { route: "emails", id: "automations" });
   assert.deepEqual(resolveRoute("emails", "nope"), { route: "emails", id: "automations" });
   assert.deepEqual(resolveRoute("emails", "campaigns/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "campaigns/11111111-1111-4111-8111-111111111111" });
@@ -92,7 +107,7 @@ test("old addresses open their new home", () => {
   assert.deepEqual(resolveRoute("reports", "email"), { route: "emails", id: "" });
   assert.deepEqual(resolveRoute("analytics", ""), { route: "emails", id: "analytics" });
   assert.equal(emailsPage("").page, "automations");
-  assert.deepEqual(resolveRoute("templates", ""), { route: "emails", id: "automations" });
+  assert.deepEqual(resolveRoute("templates", ""), { route: "templates", id: "forms" });
   // Landing pages and Ads are back (docs/conversion-layout-plan.md).
   assert.deepEqual(resolveRoute("ads", "x"), { route: "ads", id: "x" });
   assert.deepEqual(resolveRoute("settings", "calendar"), { route: "emails", id: "automations" }, "calendar sign-ins went with Scheduling");

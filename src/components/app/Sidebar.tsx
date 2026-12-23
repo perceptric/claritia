@@ -34,6 +34,7 @@ import {
   ChevronDown,
   FileText,
   FormIcon,
+  Grid,
   Globe,
   LogOut,
   Mail,
@@ -64,6 +65,7 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   blog: <BookOpen size={14} />,
   ads: <Radar size={14} />,
   visitors: <Radar size={14} />,
+  templates: <Grid size={14} />,
   "emails-campaigns": <Send size={14} />,
   "social-home": <CalendarIcon size={14} />,
   "social-posts": <ListIcon size={14} />,
@@ -80,7 +82,6 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   "emails-automations": <Branch size={14} />,
   "emails-analytics": <BarChart size={14} />,
   "emails-audiences": <Users size={14} />,
-  "emails-templates": <FileText size={14} />,
   "emails-transactional": <Send size={14} />,
   "emails-domains": <Globe size={14} />,
 };
@@ -315,7 +316,7 @@ export function Sidebar(p: SidebarProps) {
                     className="mx-2 my-2 hidden h-px shrink-0 bg-line md:block"
                   />
                 ) : (
-                  <p className="hidden shrink-0 px-2 pt-3 pb-1 text-[12px] font-medium text-faint md:block">
+                  <p className="hidden shrink-0 px-2 pt-3 pb-1 text-[12px] font-medium text-muted md:block">
                     {MAIN_LABEL}
                   </p>
                 )
@@ -364,7 +365,7 @@ export function Sidebar(p: SidebarProps) {
                   </span>
                   <span
                     aria-hidden="true"
-                    className={`ml-auto text-faint transition-transform duration-[150ms] ${md("md:hidden")} ${shut ? "-rotate-90" : ""}`}
+                    className={`ml-auto text-muted transition-transform duration-[150ms] ${md("md:hidden")} ${shut ? "-rotate-90" : ""}`}
                   >
                     <ChevronDown size={13} />
                   </span>
@@ -498,7 +499,7 @@ function Utility({
       </span>
       {keys ? (
         <kbd
-          className={`font-sans text-[12px] text-faint ${md("md:hidden")}`}
+          className={`font-sans text-[12px] text-muted ${md("md:hidden")}`}
         >
           {keys}
         </kbd>
@@ -638,7 +639,7 @@ function CreateButton({
           >
             {groups.map((g) => (
               <div key={g} className="flex flex-col py-1">
-                <p className="px-3 pb-1 text-[12px] text-faint">{g}</p>
+                <p className="px-3 pb-1 text-[12px] text-muted">{g}</p>
                 {items
                   .filter((i) => i.group === g)
                   .map((i) => (
@@ -653,7 +654,7 @@ function CreateButton({
                       }}
                       className="mx-1 flex h-8 items-center gap-2 rounded-lg px-2.5 text-left text-[13px] text-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
                     >
-                      <Plus size={13} className="text-faint" />
+                      <Plus size={13} className="text-muted" />
                       {i.label}
                     </button>
                   ))}
@@ -688,7 +689,7 @@ function WorkspaceSwitch({
         aria-haspopup="menu"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className={`-mx-1 items-start gap-1 rounded-md px-1 py-0.5 text-left text-[12px] leading-snug text-faint hover:bg-hover hover:text-ink ${className}`}
+        className={`-mx-1 items-start gap-1 rounded-md px-1 py-0.5 text-left text-[12px] leading-snug text-muted hover:bg-hover hover:text-ink ${className}`}
       >
         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{name}</span>
         <ChevronDown size={12} className="mt-0.5 shrink-0" />
