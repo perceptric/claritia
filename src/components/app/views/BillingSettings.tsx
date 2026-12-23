@@ -8,6 +8,7 @@
 import { Mail } from "../../Icons";
 import { useEffect, useRef, useState } from "react";
 import { amount, monthlyTotal, PACKS, packMonthly, PLANS, planById, type Interval, type PackId, type PlanId } from "@/lib/plans";
+import { Meter } from "../Chart";
 import { askConfirm } from "../Dialogs";
 import { PlanShelf } from "../PlanLock";
 import { useNow } from "../people";
@@ -41,9 +42,7 @@ export const planStatusKey = (ws: string) => `plan_status:${ws}`;
 const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 const DATE = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 
-function Meter({ label, used, cap }: { label: string; used: number; cap: number | null }) {
-  const share = cap ? Math.min(1, used / cap) : 0;
-  const full = cap !== null && used >= cap;
+function Used({ label, used, cap }: { label: string; used: number; cap: number | null }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5 px-5 py-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -52,11 +51,7 @@ function Meter({ label, used, cap }: { label: string; used: number; cap: number 
           {used.toLocaleString("en-US")} <span className="text-muted">of {amount(cap)}</span>
         </span>
       </div>
-      {cap !== null ? (
-        <div className="h-1.5 overflow-hidden rounded-full bg-hover" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={cap} aria-valuenow={Math.min(used, cap)}>
-          <div className={`h-full rounded-full ${full ? "bg-warning" : "bg-signal"}`} style={{ width: `${Math.max(share * 100, used > 0 ? 2 : 0)}%` }} />
-        </div>
-      ) : null}
+      {cap !== null ? <Meter label={label} value={used} max={cap} tone={used >= cap ? "warning" : "data"} /> : null}
     </div>
   );
 }
@@ -173,10 +168,10 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
       <Panel>
         <CardHead label={trial ? "Free trial" : "This month"} />
         <div className="flex flex-col divide-y divide-line">
-          {s.sends_cap !== undefined ? <Meter label="Emails" used={s.sends ?? 0} cap={s.sends_cap} /> : null}
-          {tx ? <Meter label="Transactional emails" used={tx.sends} cap={tx.cap} /> : null}
-          <Meter label="AI credits" used={s.ai_credits} cap={s.ai_credits_cap} />
-          <Meter label="Submissions" used={s.submissions} cap={s.submissions_cap} />
+          {s.sends_cap !== undefined ? <Used label="Emails" used={s.sends ?? 0} cap={s.sends_cap} /> : null}
+          {tx ? <Used label="Transactional emails" used={tx.sends} cap={tx.cap} /> : null}
+          <Used label="AI credits" used={s.ai_credits} cap={s.ai_credits_cap} />
+          <Used label="Submissions" used={s.submissions} cap={s.submissions_cap} />
         </div>
       </Panel>
 

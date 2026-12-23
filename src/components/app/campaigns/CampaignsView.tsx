@@ -33,6 +33,7 @@ import { Copy, FileText, ListIcon, Megaphone, Plus, Star } from "../../Icons";
 import { AiMark, AiTag } from "../Ai";
 import { TiaInput, useTiaChat } from "../AgentBar";
 import { TiaAvatar } from "../Tia";
+import { Meter } from "../Chart";
 import { DbView } from "../db/DbView";
 import type { Column } from "../db/types";
 import { askText } from "../Dialogs";
@@ -486,19 +487,12 @@ function CampaignsList(props: ViewProps & { view: string }) {
           );
         return (
           <span className="flex min-w-0 items-center gap-2">
-            <span
-              className="h-1.5 min-w-[24px] flex-1 overflow-hidden rounded-full bg-paper-deep"
-              role="progressbar"
-              aria-valuenow={share}
-              aria-valuemin={0}
-              aria-valuemax={PCT}
-              aria-label="Toward the goal"
-            >
-              <span
-                className="block h-full rounded-full bg-brand"
-                style={{ width: `${share}%` }}
-              />
-            </span>
+            <Meter
+              label="Toward the goal"
+              value={share}
+              max={PCT}
+              className="min-w-[24px] flex-1"
+            />
             <span className="text-ink tabular-nums">
               {r.signups}
               <span className="text-muted">{` of ${r.goal_count}`}</span>

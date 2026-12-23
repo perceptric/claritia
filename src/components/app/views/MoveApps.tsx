@@ -9,6 +9,7 @@ import { entryOf } from "@/lib/sources/catalog";
 import type { ToolDetail } from "@/lib/sources/details";
 import type { Found } from "@/lib/sources/moves";
 import { BrandLogo } from "../BrandLogo";
+import { Meter } from "../Chart";
 import { ConnectApp } from "../ConnectApp";
 import { Badge, Button, Checkbox, ErrorNote, errorText, getJson, Loading, must, postJson, useLoad, type ViewProps } from "../ui";
 import { Wizard } from "../Wizard";
@@ -275,9 +276,7 @@ function Progress({ move, onRetry }: { move: Move; onRetry?: () => void }) {
                 <span className="min-w-0 text-[13px] text-ink">{p.name}</span>
                 <span className="text-[12px] text-muted tabular-nums">{p.finished ? people(p.done) : `${num(p.done)} of ${num(p.size)}`}</span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-label={p.name} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={pct}>
-                <div className={`h-full rounded-full ${p.finished ? "bg-signal" : "bg-ink/40"}`} style={{ width: `${pct}%` }} />
-              </div>
+              <Meter running label={p.name} value={pct} max={PERCENT} />
             </li>
           );
         })}

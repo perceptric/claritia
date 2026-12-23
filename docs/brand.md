@@ -38,6 +38,7 @@ tokens only, never a hex. Old names still work and point at the new values.
 | `line`, `line-strong` | #e3e3e0, #c9c9c5 | #32322f, #50504a | Dividers inside cards and tables |
 | `brand`, `on-brand` | #0a0a0a, #ffffff | #f5f5f0, #171717 | The one main button, switches and checkboxes that are on |
 | `signal` | #0c8c5e | #0c8c5e | The mark and live lines |
+| `data`, `data-soft` | #0c8c5e, #dcefe6 | #2ea678, #1c3a2c | Bars and lines in charts, and a bar's track |
 | `signal-strong` | #0a7a52 | #0a7a52 | Green fills that carry white text (#0c8c5e on white is 4.3:1) |
 | `signal-text`, `signal-soft` | #086444, #e3f4ec | #5fc79a, #12301f | Green text and its fill: Live tags |
 
@@ -197,20 +198,36 @@ tryclaritia.com uses the same tokens and adds the website parts: the off-white p
 floating pill nav, the blinking green tile field, the prompt with its green ring, and the dark bands. Forms, booking
 pages and emails a customer builds use the customer's design system instead.
 
-## 6. Rules
+## 6. Charts
+
+Every bar and line is drawn by `src/components/app/Chart.tsx` in one color, `data`: Claritia green, a step brighter in
+dark. `tests/charts.test.ts` fails on a bar built by hand.
+
+- **A bar earns its place** by showing how far along something is: toward a limit, a goal, the end of an import, or down
+  a form's pages. A list of counts (countries, sources) has the numbers alone.
+- **`Meter`:** fully round, in a track of the same color, pale (`data-soft`). 4px in tables, 6px beside words, 12px for
+  Where people stop. Amber once a plan's limit is reached, red once a sync has to stop.
+- **`LinePlot`:** a smooth 2px line that never overshoots a point (`src/lib/curve.ts`), a 10% fill, hairline guides and a
+  dot on the latest point. The period before is a thin gray line.
+- **Days as bars:** up to 22px wide with 4px tops and a 2px gap; a day with nothing keeps a small pale foot. Pointing at
+  one fades the rest.
+- Words and numbers beside a chart stay ink or gray, never green.
+- **Cost:** $0 a month at Beta and at Growth.
+
+## 7. Rules
 
 - Use the tokens in `src/app/globals.css`, never a hex.
 - Inter for every word.
 - Buttons, chips and segmented controls have 6px corners, like status tags. Round icon buttons, on/off switches and avatars stay round. Status tags 6px, inputs 8px, cards 10 to 12px, dialogs 16px.
 - Raised things use ring shadows; dividers inside them stay hairlines.
-- Black is the one accent: one black primary button per view. Nothing open or picked is black (`tests/oneBlack.test.ts`). Green marks the logo and live states only. No gradients. No emoji.
+- Black is the one accent: one black primary button per view. Nothing open or picked is black (`tests/oneBlack.test.ts`). Green marks the logo, live states and charts only. No gradients. No emoji.
 - Each section's hue colors only its icons (sidebar tile, page tile, start-screen icons, drawings). Real logos for networks and tools.
 - **Field icons:** each field's heading starts with a gray 14px icon that fits its words (a globe for Domain, a key for API key). When the page's title names the field, the icon sits inside the box at 16px.
 - The sparkle marks AI. Tia (a green chat bubble with a face) is who speaks. Anything AI made gets a small sparkle beside its name (`AiTag`).
 - Nothing spills out of its box at any width: rows of buttons wrap, long words truncate (`tests/overflow.test.ts`).
 - Kept: no `<select>` or browser pop-ups, minimal copy, the `ToolIntro` pattern, running cost on every build.
 
-## 7. Running cost
+## 8. Running cost
 
 | Item | Beta (50 teams) | Growth (500 teams) |
 | --- | --- | --- |

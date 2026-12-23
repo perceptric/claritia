@@ -1,23 +1,17 @@
 "use client";
 
-// People on your lists by day, for Email › Performance (docs/redesign-plan.md R2): this period as a black line over a
-// light fill, the period before as a dashed gray line, three hairline guides and five dates under it. Hovering, or the
+// People on your lists by day, for Email › Performance (docs/redesign-plan.md R2): this period as a smooth line over a
+// light fill, the period before as a thin gray line, three hairline guides and five dates under it. Hovering, or the
 // arrow keys once the chart has focus, shows one day's count (and the same day of the period before) above it. Screen
 // readers get one sentence with the change over the period.
 
 import { useId, useState } from "react";
+import { PLOT, plotY, LinePlot } from "../Chart";
 
 export type Point = { d: string; n: number };
 
-const W = 880;
-const H = 200;
-const PAD = 8;
-const PCT = 100;
-const GUIDE_COUNT = 4;
-const GUIDES = Array.from({ length: GUIDE_COUNT }, (_, i) => i / (GUIDE_COUNT - 1));
 const HALF = 0.5;
 const DAY_END = 10;
-const INNER = H - PAD - PAD;
 const TICKS = 5;
 const ROOM = 0.1;
 
@@ -35,9 +29,8 @@ export function SubscriberChart({ series, before = [], period, summary: said }: 
   const spread = top - bottom || Math.max(1, top * ROOM);
   const hi = top + spread * ROOM;
   const lo = Math.max(0, bottom - spread * ROOM);
-  const x = (i: number) => (last > 0 ? (i / last) * W : W * HALF);
-  const y = (v: number) => PAD + (1 - (v - lo) / (hi - lo || 1)) * INNER;
-  const path = (ps: Point[]) => ps.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.n).toFixed(1)}`).join(" ");
+  const x = (i: number) => (last > 0 ? (i / last) * PLOT.w : PLOT.w * HALF);
+  const y = (v: number) => plotY((v - lo) / (hi - lo || 1));
   const first = series[0];
   const end = series[last];
   if (!first || !end) return null;
@@ -81,18 +74,7 @@ export function SubscriberChart({ series, before = [], period, summary: said }: 
         onBlur={() => setAt(null)}
         className="relative cursor-crosshair rounded-md outline-none focus-visible:shadow-focus"
       >
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[200px] w-full text-ink" aria-hidden="true">
-          {GUIDES.map((g) => (
-            <line key={g} x1="0" x2={W} y1={PAD + g * INNER} y2={PAD + g * INNER} className="stroke-line-light" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-          ))}
-          <path d={`${path(series)} L${x(last)} ${H} L0 ${H}Z`} className="fill-ink/[0.04]" />
-          {before.length > 1 ? <path d={path(before.slice(0, series.length))} fill="none" className="stroke-faint" strokeWidth="1.5" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" /> : null}
-          <path d={path(series)} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          {shown && at !== null ? <line x1={x(at)} x2={x(at)} y1={0} y2={H} className="stroke-line-strong" strokeWidth="1" vectorEffect="non-scaling-stroke" /> : null}
-        </svg>
-        {shown && at !== null ? (
-          <span aria-hidden="true" className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink shadow-[0_0_0_2px_var(--color-card)]" style={{ left: `${(x(at) / W) * PCT}%`, top: `${(y(shown.n) / H) * PCT}%` }} />
-        ) : null}
+        <LinePlot points={series.map((q, i) => [x(i), y(q.n)])} before={before.slice(0, series.length).map((q, i) => [x(i), y(q.n)])} at={at} />
       </div>
       <div aria-hidden="true" className="flex justify-between gap-2 pt-1 text-[12px] text-faint tabular-nums">
         {ticks.map((t, i) => (

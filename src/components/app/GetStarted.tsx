@@ -61,7 +61,7 @@ export function GetStarted({ sb, ws, navigate }: Pick<ViewProps, "sb" | "ws" | "
           <span className="text-[13px] font-semibold tracking-[-0.01em] text-ink">Get started</span>
           <span className="flex h-1.5 w-full gap-0.5" aria-label={`${done} of ${tasks.length} done`}>
             {tasks.map((t) => (
-              <span key={t.key} className={`h-full flex-1 rounded-full transition-colors duration-[700ms] ${t.done ? "bg-sage" : "bg-paper-deep"}`} />
+              <span key={t.key} className={`h-full flex-1 rounded-full transition-colors duration-[700ms] ${t.done ? "bg-data" : "bg-data-soft"}`} />
             ))}
           </span>
         </button>

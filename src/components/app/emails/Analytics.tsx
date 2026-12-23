@@ -184,7 +184,7 @@ export function AnalyticsPage(props: ViewProps) {
           </Panel>
           <Panel className="min-w-0 flex-[2_1_340px]">
             <Head title="Where people came from" />
-            {d.sources.length ? <Bars rows={d.sources.map((s) => ({ key: s.source, name: sourceName(s.source), icon: SOURCE_ICON[s.source] ?? <Plug size={15} />, n: s.n }))} /> : <p className="px-4 py-4 text-[13px] text-muted">No one new in {WORDS[period]}.</p>}
+            {d.sources.length ? <Sources rows={d.sources.map((s) => ({ key: s.source, name: sourceName(s.source), icon: SOURCE_ICON[s.source] ?? <Plug size={15} />, n: s.n }))} /> : <p className="px-4 py-4 text-[13px] text-muted">No one new in {WORDS[period]}.</p>}
           </Panel>
         </div>
         {d.workflows.length || d.forms.some((f) => f.fills) ? (
@@ -332,20 +332,15 @@ function Row({ onOpen, children }: { onOpen?: () => void; children: React.ReactN
   );
 }
 
-function Bars({ rows }: { rows: { key: string; name: string; icon: React.ReactNode; n: number }[] }) {
-  const max = Math.max(1, ...rows.map((r) => r.n));
+/** Where people came from: each source and its count. */
+function Sources({ rows }: { rows: { key: string; name: string; icon: React.ReactNode; n: number }[] }) {
   return (
-    <ul className="flex min-w-0 flex-col px-4 py-2">
+    <ul className="flex min-w-0 flex-col px-4 py-1">
       {rows.map((r) => (
-        <li key={r.key} className="grid grid-cols-[minmax(0,140px)_minmax(40px,1fr)_auto] items-center gap-3 py-1.5 text-[13px]">
-          <span className="flex min-w-0 items-center gap-2 text-ink">
-            <span className="flex shrink-0 text-muted">{r.icon}</span>
-            <span className="min-w-0 break-words">{r.name}</span>
-          </span>
-          <span aria-hidden="true" className="h-2 overflow-hidden rounded-full bg-paper-deep">
-            <span className="block h-full rounded-full bg-ink" style={{ width: `${(r.n / max) * HUNDRED}%` }} />
-          </span>
-          <span className="min-w-10 text-right text-ink tabular-nums">{num(r.n)}</span>
+        <li key={r.key} className="flex min-h-10 min-w-0 items-center gap-2.5 border-b border-line-light text-[13px] text-ink last:border-b-0">
+          <span className="flex shrink-0 text-muted">{r.icon}</span>
+          <span className="min-w-0 flex-1 break-words">{r.name}</span>
+          <span className="tabular-nums">{num(r.n)}</span>
         </li>
       ))}
     </ul>

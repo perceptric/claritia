@@ -54,6 +54,10 @@
   --color-signal-line: #94d4b7;
   --color-mint: #18e299;
 
+  /* Charts (docs/brand.md, Charts): every bar and line, and the pale track a bar runs in */
+  --color-data: #0c8c5e;
+  --color-data-soft: #dcefe6;
+
   /* Status pairs: a soft fill and a deep text */
   --color-clay: var(--color-signal-text);
   --color-clay-wash: var(--color-signal-soft);
@@ -189,6 +193,8 @@
   --color-signal-pale: #10241b;
   --color-signal-mid: #17402c;
   --color-signal-line: #1f5a3e;
+  --color-data: #2ea678;
+  --color-data-soft: #1c3a2c;
   --color-sage: #5fc79a;
   --color-sage-wash: #12301f;
   --color-sky: #93c5fd;

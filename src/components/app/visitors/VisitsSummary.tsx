@@ -8,9 +8,12 @@ import type { Count, Day } from "@/lib/visitors/summary";
 import { CountryFlag } from "../CountryFlag";
 import { Tip } from "../Tip";
 
-const FULL = 100;
-/** The shortest bar for a day with a visit, in percent, so one visit still shows beside a busy day. */
+/** The busiest day's bar, in px. Bars are whole pixels, so they all stand on one line. */
+const TALL = 76;
+/** The shortest bar for a day with a visit, so one visit still shows beside a busy day. */
 const LEAST = 6;
+/** A day with no visits: its place, so the days stay easy to count. */
+const EMPTY = 3;
 const dayWords = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const visitWords = (n: number) => (n === 1 ? "1 visit" : `${n.toLocaleString("en-US")} visits`);
 
@@ -19,10 +22,13 @@ function Days({ days }: { days: Day[] }) {
   const total = days.reduce((n, d) => n + d.n, 0);
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <div role="img" aria-label={`${visitWords(total)} in the last ${days.length} days`} className="flex h-[76px] min-w-0 items-stretch border-b border-line">
+      <div role="img" aria-label={`${visitWords(total)} in the last ${days.length} days`} className="group/days flex h-[76px] min-w-0 items-stretch">
         {days.map((d) => (
           <Tip key={d.key} text={`${dayWords(d.date)}: ${visitWords(d.n)}`} className="group flex min-w-0 flex-1 items-end justify-center px-px">
-            <span className="w-full max-w-[22px] rounded-t-[4px] bg-ink opacity-80 group-hover:opacity-100" style={{ height: d.n ? `${Math.max(LEAST, (d.n / most) * FULL)}%` : 0 }} />
+            <span
+              className={`w-full max-w-[22px] rounded-t-[4px] ${d.n ? "anim-grow bg-data transition-opacity duration-[var(--duration-quick)] group-hover/days:opacity-40 group-hover:opacity-100!" : "bg-data-soft"}`}
+              style={{ height: d.n ? Math.max(LEAST, Math.round((d.n / most) * TALL)) : EMPTY }}
+            />
           </Tip>
         ))}
       </div>
@@ -34,10 +40,10 @@ function Days({ days }: { days: Day[] }) {
   );
 }
 
-function Rows({ rows, picked, onPick, mark, name }: { rows: Count[]; picked: string; onPick: (key: string) => void; mark: (key: string) => React.ReactNode; name: (key: string) => string }) {
-  const most = Math.max(1, ...rows.map((r) => r.n));
+/** What to keep, as chips: its flag or logo and how many visits. */
+function Chips({ rows, picked, onPick, mark, name }: { rows: Count[]; picked: string; onPick: (key: string) => void; mark: (key: string) => React.ReactNode; name: (key: string) => string }) {
   return (
-    <ul className="-mx-2 flex min-w-0 flex-col">
+    <ul className="flex min-w-0 flex-wrap gap-2">
       {rows.map((r) => (
         <li key={r.key} className="min-w-0">
           <button
@@ -45,13 +51,10 @@ function Rows({ rows, picked, onPick, mark, name }: { rows: Count[]; picked: str
             aria-pressed={picked === r.key}
             aria-label={`${name(r.key)}, ${visitWords(r.n)}`}
             onClick={() => onPick(picked === r.key ? "" : r.key)}
-            className={`flex min-h-6 w-full min-w-0 items-center gap-2.5 rounded-sm px-2 text-left text-[13px] focus-visible:shadow-focus ${picked === r.key ? "shadow-picked" : "hover:bg-hover"}`}
+            className={`flex min-h-8 min-w-0 items-center gap-2 rounded-sm bg-card px-2.5 text-left text-[13px] text-text focus-visible:shadow-focus ${picked === r.key ? "shadow-picked" : "shadow-chip hover:bg-hover"}`}
           >
             {mark(r.key)}
-            <span aria-hidden="true" className="h-1.5 min-w-6 flex-1 overflow-hidden rounded-full bg-chip">
-              <span className="block h-full rounded-full bg-ink" style={{ width: `${(r.n / most) * FULL}%` }} />
-            </span>
-            <span className="min-w-5 text-right text-text tabular-nums">{r.n.toLocaleString("en-US")}</span>
+            <span className="font-medium text-ink tabular-nums">{r.n.toLocaleString("en-US")}</span>
           </button>
         </li>
       ))}
@@ -90,26 +93,24 @@ export function VisitsSummary({
 }) {
   return (
     <div className="@container border-b border-line">
-      <div className="grid min-w-0 grid-cols-1 @[560px]:grid-cols-[1.1fr_0.9fr_1.3fr]">
+      <div className="grid min-w-0 grid-cols-1 @[560px]:grid-cols-[1.5fr_1fr_1.3fr]">
         <Part title="Visits by day">
           <Days days={days} />
         </Part>
         <Part title="Countries" extra={!country}>
-          {countries.length ? <Rows rows={countries} picked={country} onPick={onCountry} name={countryName} mark={(k) => <CountryFlag code={k} height={14} />} /> : <p className="text-[13px] text-faint">Not known</p>}
+          {countries.length ? <Chips rows={countries} picked={country} onPick={onCountry} name={countryName} mark={(k) => <CountryFlag code={k} height={14} />} /> : <p className="text-[13px] text-faint">Not known</p>}
         </Part>
         <Part title="Sources" extra={!source}>
-          <Rows
+          <Chips
             rows={sources}
             picked={source}
             onPick={onSource}
             name={(k) => k}
             mark={(k) => (
-              <span className="flex w-[96px] @[760px]:w-[112px] min-w-0 shrink-0 items-center gap-2 text-text">
+              <>
                 <span className="flex shrink-0">{sourceIcon(k)}</span>
-                <span className="truncate" title={k}>
-                  {k}
-                </span>
-              </span>
+                <span className="min-w-0 wrap-anywhere">{k}</span>
+              </>
             )}
           />
         </Part>

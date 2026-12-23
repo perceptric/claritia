@@ -3,6 +3,7 @@
 // Forms' small number parts (docs/forms-redesign-plan.md Part A): the strip of numbers over the Forms list and over a
 // form's Results, a form's line of fills a day, and where it lives.
 
+import { curve } from "@/lib/curve";
 import { falling, livesWords, sparkPoints, type Lives, type StatLine } from "@/lib/forms/overviewWords";
 import { Ic } from "./ic";
 
@@ -10,7 +11,9 @@ const TONE: Record<StatLine["tone"], string> = { up: "text-sage", down: "text-mu
 /** The small line's size and the room above and below it, in px. */
 const SPARK_W = 96;
 const SPARK_H = 24;
-const SPARK_PAD = 2;
+const SPARK_PAD = 4;
+/** The dot on the latest day. */
+const SPARK_DOT = 2.5;
 
 /** Numbers side by side, each a label, the number and one line; gray bars until they load. */
 export function NumbersStrip({ lines, labels }: { lines: StatLine[] | null; labels: string[] }) {
@@ -28,13 +31,16 @@ export function NumbersStrip({ lines, labels }: { lines: StatLine[] | null; labe
   );
 }
 
-/** A form's fills a day as a small line: black, or gray when falling. */
+/** A form's fills a day as a small line with a dot on the latest day: green, or gray when falling. */
 export function Spark({ perDay, label }: { perDay: number[]; label: string }) {
-  const points = sparkPoints(perDay, SPARK_W, SPARK_H, SPARK_PAD);
-  if (!points || !perDay.some((n) => n > 0)) return <span className="text-faint">None yet</span>;
+  const points = sparkPoints(perDay, SPARK_W - SPARK_PAD, SPARK_H, SPARK_PAD);
+  const end = points.at(-1);
+  if (!end || !perDay.some((n) => n > 0)) return <span className="text-faint">None yet</span>;
+  const down = falling(perDay);
   return (
-    <svg width={SPARK_W} height={SPARK_H} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} role="img" aria-label={label} data-spark={falling(perDay) ? "falling" : "rising"} className="block">
-      <polyline points={points} fill="none" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" className={falling(perDay) ? "stroke-line-strong" : "stroke-ink"} />
+    <svg width={SPARK_W} height={SPARK_H} viewBox={`0 0 ${SPARK_W} ${SPARK_H}`} role="img" aria-label={label} data-spark={down ? "falling" : "rising"} className="block">
+      <path d={curve(points)} fill="none" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round" className={down ? "stroke-line-strong" : "stroke-data"} />
+      <circle cx={end[0]} cy={end[1]} r={SPARK_DOT} className={down ? "fill-line-strong" : "fill-data"} />
     </svg>
   );
 }

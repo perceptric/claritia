@@ -8,6 +8,7 @@
 //   Health  duplicates, failures, people with no company, people kept out
 
 import { useState } from "react";
+import { Meter } from "../Chart";
 import { Select } from "../Select";
 import { Bolt, Gauge, History, ListIcon } from "../../Icons";
 import { Badge, Button, ErrorNote, errorText, must, Segmented, Tabs, Td, Th, timeAgo, Toggle, useQuery, type ViewProps } from "../ui";
@@ -71,10 +72,7 @@ function ApiMeter({ used, max, cap }: { used: number; max: number; cap: number }
           {used.toLocaleString()} of {max.toLocaleString()}
         </span>
       </div>
-      <div className="relative h-1.5 overflow-hidden rounded-full bg-hover" role="meter" aria-label="API calls today" aria-valuenow={share} aria-valuemin={0} aria-valuemax={PERCENT}>
-        <div className={`h-full rounded-full ${share >= cap ? "bg-danger" : "bg-brand"}`} style={{ width: `${share}%` }} />
-        <div className="absolute top-0 h-full w-px bg-ink" style={{ left: `${cap}%` }} />
-      </div>
+      <Meter label="API calls today" value={share} max={PERCENT} tone={share >= cap ? "danger" : "data"} stop={cap} />
     </div>
   );
 }

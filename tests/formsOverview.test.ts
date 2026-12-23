@@ -79,8 +79,8 @@ test("where a form lives", () => {
 });
 
 test("a line of fills: its points and whether it falls", () => {
-  assert.equal(sparkPoints([0, 1], SPARK_W, SPARK_H, SPARK_PAD), "0.0,22.0 96.0,2.0");
-  assert.equal(sparkPoints([1], SPARK_W, SPARK_H, SPARK_PAD), "");
+  assert.deepEqual(sparkPoints([0, 1], SPARK_W, SPARK_H, SPARK_PAD), [[0, 22], [96, 2]]);
+  assert.deepEqual(sparkPoints([1], SPARK_W, SPARK_H, SPARK_PAD), []);
   assert.equal(falling([HIGH, LOW, 1, 0]), true);
   assert.equal(falling([0, 1, LOW, HIGH]), false);
 });

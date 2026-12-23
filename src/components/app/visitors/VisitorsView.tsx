@@ -91,6 +91,7 @@ import { Mark } from "../../Logo";
 import { NetworkLogo } from "../NetworkLogo";
 import * as installApi from "./installApi";
 import { VisitsSummary } from "./VisitsSummary";
+import { Meter } from "../Chart";
 import { CopyButton } from "../CopyButton";
 import { CountryFlag } from "../CountryFlag";
 import { Drawing } from "../Drawing";
@@ -1908,7 +1909,6 @@ function VisitsTable({
   onAccount: (domain: string) => void;
   onWorkflow: () => void;
 }) {
-  const longest = Math.max(1, ...visits.map((v) => v.active));
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[860px] border-collapse">
@@ -1968,10 +1968,7 @@ function VisitsTable({
                 <PagePath paths={v.pages.map((p) => p.path)} />
               </Td>
               <Td className="text-right text-muted tabular-nums">
-                <span className="inline-flex items-center gap-2.5">
-                  {activeTime(v.active)}
-                  <Meter score={(v.active / longest) * 100} width={40} />
-                </span>
+                {activeTime(v.active)}
               </Td>
               <Td className="text-muted">
                 <span className="inline-flex items-center gap-2 whitespace-nowrap">
@@ -2540,21 +2537,6 @@ function StageBadge({ stage }: { stage: Stage }) {
   );
 }
 
-/** A score as a number over a thin bar: the bar is there to compare rows, the number to read. */
-function Meter({ score, width = 56 }: { score: number; width?: number }) {
-  return (
-    <span
-      className="inline-block h-1 shrink-0 overflow-hidden rounded-full bg-chip align-middle"
-      style={{ width }}
-      aria-hidden="true"
-    >
-      <span
-        className="block h-full rounded-full bg-ink"
-        style={{ width: `${score}%` }}
-      />
-    </span>
-  );
-}
 
 const RULE_ICON: Record<Rule, (p: { size?: number }) => React.ReactNode> = {
   demoForm: CalendarIcon,
@@ -2597,7 +2579,7 @@ function ScoreDonut({
           r={r}
           fill="none"
           strokeWidth={stroke}
-          className="stroke-chip"
+          className="stroke-data-soft"
         />
         {score > 0 ? (
           <circle
@@ -2608,7 +2590,7 @@ function ScoreDonut({
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${(Math.min(100, score) / 100) * c} ${c}`}
-            className="stroke-ink"
+            className="stroke-data"
           />
         ) : null}
       </svg>
@@ -2894,7 +2876,7 @@ function AccountsTable({
                   <span className="w-6 text-right font-medium text-ink tabular-nums">
                     {a.score}
                   </span>
-                  <Meter score={a.score} />
+                  <Meter value={a.score} max={100} size="sm" className="w-14 shrink-0" />
                   <Trend a={a} />
                 </span>
               </Td>

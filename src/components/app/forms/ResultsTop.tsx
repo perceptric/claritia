@@ -1,19 +1,19 @@
 "use client";
 
 // The top of a form's Results (docs/forms-redesign-plan.md Part A 3): Views, Started, Fills and Time to fill
-// for the range in view, then two cards: Where people stop (each page with how many reached it as a black bar, the drop
+// for the range in view, then two cards: Where people stop (each page with how many reached it as a bar, the drop
 // from the page before, red when over half, and Ask Tia why) and Where fills come from (each channel, its fills and
 // share). One call: form_results_summary (214).
 
 import { useMemo } from "react";
 import { channelRows, count, dropText, resultLines, stopRows, tiaWhy, type Summary } from "@/lib/forms/overviewWords";
 import { AiMark } from "../Ai";
+import { Meter } from "../Chart";
 import { ASK_TIA_EVENT } from "../AgentBar";
 import { Button, ErrorNote, must, useLoad, type ViewProps } from "../ui";
 import { NumbersStrip } from "./Numbers";
 
 const LABELS = ["Views", "Started", "Fills", "Time to fill"];
-const PERCENT = 100;
 const CARD = "flex min-w-0 flex-col gap-3 rounded-xl bg-card p-4 shadow-rest";
 const TITLE = "text-[16px] font-bold tracking-[-0.018em] text-ink";
 
@@ -69,11 +69,9 @@ function StopCard({ r, name }: { r: Summary; name: string }) {
       {r.views || r.fills ? (
         <div className="flex flex-col gap-2.5">
           {rows.map((x) => (
-            <div key={x.label} data-stop-row={x.label} className="grid min-w-0 grid-cols-[minmax(80px,160px)_minmax(40px,1fr)_auto_48px] items-center gap-3">
+            <div key={x.label} data-stop-row={x.label} className="grid min-w-0 grid-cols-[minmax(72px,1fr)_minmax(40px,3fr)_56px_44px] items-center gap-3">
               <span className="min-w-0 text-[13px] break-words text-ink">{x.label}</span>
-              <span className="h-6 overflow-hidden rounded-md bg-paper-deep">
-                <i className="block h-full rounded-md bg-ink" style={{ width: `${Math.min(PERCENT, (x.n / top) * PERCENT)}%` }} />
-              </span>
+              <Meter value={x.n} max={top} size="lg" />
               <span className="text-right text-[13px] text-ink tabular-nums">{count(x.n)}</span>
               <span className={`text-right text-[13px] tabular-nums ${x.bad ? "text-rose" : "text-muted"}`}>{dropText(x.drop)}</span>
             </div>

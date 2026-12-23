@@ -265,11 +265,11 @@ the next step (Part 4). Added cost: $0 at Beta and $0 at Growth beyond Part 6; C
   1.6.20 (MIT, its notice beside them), 178 KB in all and one small file per country shown. Flag emoji weren't used:
   Windows doesn't draw them.
 - **Three pictures over Visits** (`VisitsSummary.tsx`, counted in `src/lib/visitors/summary.ts`): visits on each of the
-  last 14 days, the top countries and the top sources. A click on a country or a source keeps only its visits. On a
+  last 14 days as bars, then the top countries and the top sources as chips with their counts (no bars: the number
+  says it). A click on a country or a source keeps only its visits. On a
   phone only the days show.
 - **Rows:** a company's and a source site's own logo (Google's favicon service, as the panel already did; a letter or
   the plain icon when there's none), an icon for each kind of page, repeats folded to "×3", long visits cut to four
-  pages and "+3" (a pricing page is never the one hidden), and a bar beside the active time against the longest visit
-  shown.
+  pages and "+3" (a pricing page is never the one hidden).
 - **Tests:** `tests/visitorsSummary.test.ts`.
 - **Cost:** $0 a month at Beta and at Growth. No paid service, no Claude tokens, and nothing new in the database.

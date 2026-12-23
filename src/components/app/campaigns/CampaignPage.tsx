@@ -13,6 +13,7 @@ import { PLAN_TABS, type PlanTab } from "@/lib/nav";
 import { rankBetween } from "@/lib/rank";
 import { BarChart, CalendarIcon, Check, CheckCircle, Clock, FileText, History, HomeIcon, Layers, FormIcon, ListIcon, Mail, Megaphone, Message, Plus, Star, Trash, Branch, User, Users } from "../../Icons";
 import { AiAvatar, AiMark, AiTag } from "../Ai";
+import { Meter } from "../Chart";
 import { DbView } from "../db/DbView";
 import { askConfirm, askText } from "../Dialogs";
 import { DatePick } from "../DatePick";
@@ -44,7 +45,6 @@ export const KIND_ICON: Record<ItemKind, React.ReactNode> = {
   other: <ListIcon size={14} />,
 };
 const IDEAS = ["Write every piece that isn't written yet", "Move everything a week later", "How is this campaign doing?"];
-const PERCENT = 100;
 const TAB_ICON: Record<PlanTab, React.ReactNode> = {
   overview: <HomeIcon size={14} />,
   tasks: <CheckCircle size={14} />,
@@ -466,12 +466,9 @@ function ActionItems({ items, waitingRows, waitingCount, open, social, approve, 
 
 /** How far toward the goal, as a bar and the count. */
 function GoalBar({ done, goal }: { done: number; goal: number }) {
-  const share = goal ? Math.min(PERCENT, Math.round((done / goal) * PERCENT)) : 0;
   return (
     <span className="flex min-w-0 items-center gap-2">
-      <span className="h-1.5 w-28 overflow-hidden rounded-full bg-paper-deep" role="progressbar" aria-valuenow={share} aria-valuemin={0} aria-valuemax={PERCENT} aria-label="Toward the goal">
-        <span className="block h-full rounded-full bg-brand" style={{ width: `${share}%` }} />
-      </span>
+      {goal ? <Meter label="Toward the goal" value={done} max={goal} className="w-28" /> : null}
       <span className="text-[12px] text-muted tabular-nums">{goal ? `${done} / ${goal}` : done}</span>
     </span>
   );

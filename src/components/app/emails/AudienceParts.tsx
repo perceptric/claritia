@@ -7,6 +7,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { X } from "../../Icons";
+import { Meter } from "../Chart";
 import { Select } from "../Select";
 import { Badge, ErrorNote, errorText, IconButton, invalidate, Loading, must, timeAgo, useQuery } from "../ui";
 
@@ -121,9 +122,7 @@ export function FileRuns({ sb, ws }: { sb: SupabaseClient; ws: string }) {
             {r.status === "failed" ? (
               <p className="text-[13px] wrap-anywhere text-danger">{r.error}</p>
             ) : (
-              <div role="progressbar" aria-label={`Importing ${r.file_name}`} aria-valuemin={0} aria-valuemax={PERCENT} aria-valuenow={pct} className="h-1.5 overflow-hidden rounded-full bg-hover">
-                <div className="h-full rounded-full bg-signal transition-[width] duration-[240ms] motion-reduce:transition-none" style={{ width: `${pct}%` }} />
-              </div>
+              <Meter running label={`Importing ${r.file_name}`} value={pct} max={PERCENT} />
             )}
           </li>
         );

@@ -6,18 +6,14 @@
 import { useState } from "react";
 import { planById } from "@/lib/plans";
 import { dayLine, monthLine, num, type TxUsage } from "@/lib/emails/txWords";
+import { Meter } from "../../Chart";
 import { askConfirm } from "../../Dialogs";
 import { Sheet } from "../../Sheet";
 import { Badge, Button, ErrorNote, errorText, invalidate, must, type ViewProps } from "../../ui";
 import { CARD, Group, Line, useCampaignPause } from "./shared";
 
 function Bar({ label, value, max }: { label: string; value: number; max: number }) {
-  const full = value >= max;
-  return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-hover" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(value, max)}>
-      <div className={`h-full rounded-full ${full ? "bg-warning" : "bg-ink"}`} style={{ width: `${max ? Math.min(100, Math.max((value / max) * 100, value ? 2 : 0)) : 100}%` }} />
-    </div>
-  );
+  return <Meter label={label} value={value} max={max} tone={value >= max ? "warning" : "data"} />;
 }
 
 export function LimitsSheet({ sb, ws, role, usage, navigate, onClose }: Pick<ViewProps, "sb" | "ws" | "role" | "navigate"> & { usage: TxUsage; onClose: () => void }) {

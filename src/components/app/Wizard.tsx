@@ -20,8 +20,8 @@ function Steps({ step, of }: { step: number; of: number }) {
   return (
     <div role="progressbar" aria-label="Set-up progress" aria-valuemin={0} aria-valuemax={of} aria-valuenow={step} aria-valuetext={`Step ${step} of ${of}`} className="flex shrink-0 items-center gap-1.5">
       {Array.from({ length: of }, (_, i) => (
-        <span key={i} className="h-1 w-7 overflow-hidden rounded-full bg-chip">
-          <span className={`block h-full origin-left rounded-full bg-ink transition-transform duration-[var(--duration-slow)] ease-out motion-reduce:transition-none ${i < step ? "" : "scale-x-0"}`} />
+        <span key={i} className="h-1 w-7 overflow-hidden rounded-full bg-data-soft">
+          <span className={`block h-full origin-left rounded-full bg-data transition-transform duration-[var(--duration-slow)] ease-out motion-reduce:transition-none ${i < step ? "" : "scale-x-0"}`} />
         </span>
       ))}
     </div>

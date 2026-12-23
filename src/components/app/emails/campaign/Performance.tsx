@@ -8,6 +8,7 @@
 
 import { useId, useState } from "react";
 import type { Campaign } from "../Campaigns";
+import { LinePlot, PLOT, plotY } from "../../Chart";
 import { useNow } from "../../people";
 import { dayWords } from "../ListBar";
 import { Badge, Button, ErrorNote, Loading, must, Panel, Segmented, Td, Th, timeAgo, usePoll, useQuery } from "../../ui";
@@ -134,17 +135,10 @@ function Head({ title, children }: { title: string; children?: React.ReactNode }
   );
 }
 
-// The hour chart, built like SubscriberChart: a black line over a light fill, hairline guides, the hours under it, and
+// The hour chart, built like SubscriberChart: a smooth line over a light fill, hairline guides, the hours under it, and
 // one hour's numbers above it on hover or with the arrow keys once it has focus. The axis is always 48 hours, so an
 // email sent this morning draws a line that stops at the present hour.
 
-const W = 880;
-const H = 200;
-const PAD = 8;
-const INNER = H - PAD - PAD;
-const PCT = 100;
-const GUIDE_COUNT = 4;
-const GUIDES = Array.from({ length: GUIDE_COUNT }, (_, i) => i / (GUIDE_COUNT - 1));
 const ROOM = 1.1;
 const TICK_EVERY = 12;
 const TICKS = Array.from({ length: TIMELINE_HOURS / TICK_EVERY + 1 }, (_, i) => i * TICK_EVERY);
@@ -158,9 +152,8 @@ function HourChart({ hours, pick }: { hours: Hour[]; pick: Metric }) {
   const end = hours[last];
   if (!end) return null;
   const top = Math.max(1, ...hours.map((p) => p[pick])) * ROOM;
-  const x = (h: number) => (h / TIMELINE_HOURS) * W;
-  const y = (v: number) => PAD + (1 - v / top) * INNER;
-  const line = hours.map((p, i) => `${i ? "L" : "M"}${x(p.h).toFixed(1)} ${y(p[pick]).toFixed(1)}`).join(" ");
+  const x = (h: number) => (h / TIMELINE_HOURS) * PLOT.w;
+  const y = (v: number) => plotY(v / top);
   const summary = `${num(end[pick])} ${end[pick] === 1 ? "person" : "people"} ${pick} within ${end.h} hours of sending.`;
   const shown = at === null ? null : (hours[at] ?? null);
   const move = (i: number) => setAt(Math.max(0, Math.min(last, i)));
@@ -197,17 +190,7 @@ function HourChart({ hours, pick }: { hours: Hour[]; pick: Metric }) {
         onBlur={() => setAt(null)}
         className="relative cursor-crosshair rounded-md outline-none focus-visible:shadow-focus"
       >
-        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="block h-[200px] w-full text-ink" aria-hidden="true">
-          {GUIDES.map((g) => (
-            <line key={g} x1="0" x2={W} y1={PAD + g * INNER} y2={PAD + g * INNER} className="stroke-line-light" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-          ))}
-          <path d={`${line} L${x(end.h)} ${H} L0 ${H}Z`} className="fill-ink/[0.04]" />
-          <path d={line} fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-          {shown ? <line x1={x(shown.h)} x2={x(shown.h)} y1={0} y2={H} className="stroke-line-strong" strokeWidth="1" vectorEffect="non-scaling-stroke" /> : null}
-        </svg>
-        {shown ? (
-          <span aria-hidden="true" className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink shadow-[0_0_0_2px_var(--color-card)]" style={{ left: `${(x(shown.h) / W) * PCT}%`, top: `${(y(shown[pick]) / H) * PCT}%` }} />
-        ) : null}
+        <LinePlot points={hours.map((q) => [x(q.h), y(q[pick])])} at={at} />
       </div>
       <div aria-hidden="true" className="flex justify-between gap-2 pt-1 text-[12px] text-faint tabular-nums">
         {TICKS.map((h) => (

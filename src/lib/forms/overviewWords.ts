@@ -2,6 +2,7 @@
 // where each form lives, its line of fills a day, and one form's Results (form_results_summary): the numbers on top,
 // Where people stop and Where fills come from. Pure, so tests/formsOverview.test.ts can read them.
 
+import type { Spot } from "../curve.ts";
 import { channelLabel } from "../share/channels.ts";
 
 /** The ranges the Forms list offers, in days. */
@@ -140,12 +141,12 @@ export function falling(perDay: number[]): boolean {
 }
 
 /** A small line's points in a box `w` by `h` (with `pad` above and below), highest day at the top. */
-export function sparkPoints(perDay: number[], w: number, h: number, pad: number): string {
-  if (perDay.length < LINE_MIN) return "";
+export function sparkPoints(perDay: number[], w: number, h: number, pad: number): Spot[] {
+  if (perDay.length < LINE_MIN) return [];
   const top = Math.max(...perDay, 1);
   const step = w / (perDay.length - 1);
   const room = h - pad * SIDES;
-  return perDay.map((n, i) => `${(i * step).toFixed(1)},${(pad + room - (n / top) * room).toFixed(1)}`).join(" ");
+  return perDay.map((n, i) => [i * step, pad + room - (n / top) * room]);
 }
 
 /** One row of Where people stop: the page, how many reached it, the drop from the page before, and whether it's bad. */

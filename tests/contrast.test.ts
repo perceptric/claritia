@@ -102,3 +102,16 @@ test("published landing pages keep their own look", () => {
       file,
     );
 });
+
+/** WCAG AA for a graphic, like a bar or a line. */
+const AA_GRAPHIC = 3;
+for (const [theme, t] of Object.entries(THEMES))
+  test(`${theme}: bars and lines show on every surface and on their track`, () => {
+    for (const surface of ["card", "paper", "data-soft"]) {
+      const got = contrast(t.data!, t[surface]!);
+      assert.ok(
+        got >= AA_GRAPHIC,
+        `data on ${surface} is ${got.toFixed(2)}:1, under ${AA_GRAPHIC}:1`,
+      );
+    }
+  });
