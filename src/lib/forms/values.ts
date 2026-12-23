@@ -194,7 +194,10 @@ function base(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: 
     const list = (Array.isArray(raw) ? raw : raw === undefined || raw === null || raw === "" ? [] : [raw]).map(String);
     const ok = new Set(opts.map((o) => o.value));
     if (list.some((v) => !ok.has(v) && !isOther(f, v))) return { error: "Pick from the list." };
-    const value = [...new Set(list)];
+    const all = [...new Set(list)];
+    // "None of these" with another pick: the other pick is what they have.
+    const none = new Set(opts.filter((o) => o.none).map((o) => o.value));
+    const value = all.some((v) => !none.has(v)) ? all.filter((v) => !none.has(v)) : all.slice(0, none.size ? 1 : undefined);
     if (value.length && c.min !== undefined && value.length < c.min) return { error: `Pick at least ${c.min}.` };
     if (c.max !== undefined && value.length > c.max) return { error: `Pick up to ${c.max}.` };
     // A pick that needs another (a module that only works with another one) needs that one picked too.
@@ -239,6 +242,13 @@ function base(f: Field, raw: unknown, opts: Choice[]): { value?: Value; error?: 
       return { value: n };
     }
     case "date": {
+      if (f.ui === "birth") {
+        // A real day, in the past where they are (some places are a day ahead), and within a lifetime.
+        const t = DATE.test(v) ? Date.parse(v) : NaN;
+        if (Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== v) return { error: "Enter the full date, with a four-digit year." };
+        if (t > Date.now() + 14 * 36e5) return { error: "Enter a date in the past." };
+        if (Number(v.slice(0, 4)) < new Date().getUTCFullYear() - 120) return { error: "Check the year." };
+      }
       if (!DATE.test(v) || Number.isNaN(Date.parse(v))) return { error: "Enter a date." };
       if (c.earliest && v < c.earliest) return { error: `Pick ${c.earliest} or later.` };
       if (c.latest && v > c.latest) return { error: `Pick ${c.latest} or earlier.` };

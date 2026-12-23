@@ -2,7 +2,7 @@
 // thanks. The form script (src/lib/forms/element.ts) runs it on live forms; the studio's preview runs the same rules.
 
 import { isFreeTop } from "../email/freeTop.ts";
-import { splitIf } from "./showIf.ts";
+import { AGE_IF, ageOn, splitIf } from "./showIf.ts";
 
 export type Vals = Record<string, string | string[]>;
 
@@ -36,6 +36,16 @@ export function shuffle(w: ParentNode) {
       [k[i], k[j]] = [k[j]!, k[i]!];
     }
     box.append(...k);
+  });
+}
+
+/** "None of these" (data-cl-none) clears the other ticks, and any other tick clears it. */
+export function oneNone(e: { target: EventTarget | null }, w: ParentNode) {
+  const el = e.target as HTMLInputElement | null;
+  if (el?.type !== "checkbox" || !el.name || !el.checked) return;
+  const none = el.hasAttribute("data-cl-none");
+  w.querySelectorAll<HTMLInputElement>(`input[type=checkbox][name="${CSS.escape(el.name)}"]`).forEach((x) => {
+    if (x !== el && (none || x.hasAttribute("data-cl-none"))) x.checked = false;
   });
 }
 
@@ -99,6 +109,14 @@ function clause(c: string, v: Vals): boolean {
   if (m) {
     const x = String(v[m[1]!] ?? "").slice(0, 10);
     return DAY.test(x) && x >= dayAt(0) && x <= dayAt(Number(m[2]));
+  }
+  // An age, from a date of birth: birth_date age < 18.
+  m = AGE_IF.exec(c);
+  if (m) {
+    const age = ageOn(String(v[m[1]!] ?? ""), dayAt(0));
+    if (age === null) return false;
+    const than = Number(m[3]);
+    return m[2] === ">" ? age > than : m[2] === "<" ? age < than : m[2] === ">=" ? age >= than : age <= than;
   }
   m = /^([\w-]+)\s+(filled|empty)$/i.exec(c);
   if (m) {
@@ -345,7 +363,8 @@ export function runPage(w: HTMLElement, onSend: (v: Vals) => void, onNext: (page
   // The page in view is the last one for these answers.
   let ends = false;
   const apply = () => {
-    const v = pageValues(w);
+    // An answer that's hidden doesn't count, so what followed it hides too, as in what's sent.
+    const v = shownValues(w, pageValues(w));
     w.querySelectorAll<HTMLElement>("[data-cl-show-if]").forEach((el) => {
       if (!el.hasAttribute("data-cl-step")) el.hidden = !holds(el.getAttribute("data-cl-show-if")!, v);
     });
@@ -413,6 +432,8 @@ export function runPage(w: HTMLElement, onSend: (v: Vals) => void, onNext: (page
   const send = () => {
     if (check(w)) onSend(pageValues(w));
   };
+  // Before anything reads the answers, so prices, show-ifs and the send all see the same ticks.
+  w.addEventListener("change", (e) => oneNone(e, w), true);
   w.addEventListener("input", (e) => (clear(e), apply()));
   w.addEventListener("change", (e) => (clear(e), apply()));
   w.addEventListener("click", (e) => {

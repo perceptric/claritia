@@ -1,7 +1,7 @@
 // Wave 5 (docs/diverse-forms-plan.md Part 4). Offices and services: money, law, cover, city halls, coaches, creators and software teams.
 // Each names its pages beside their questions, and asks for contact details last.
 import type { FormTemplate } from "../types.ts";
-import { fullName, email, phone, company, jobTitle, address, text, long, num, money, url, phone2, one, many, drop, yesno, matrix, stars, nps, scale, date, file, files, sign, products, table, rows, DAYS, WEEK, times, smileys, thumbs, slider, between, terms, fresh } from "./build.ts";
+import { fullName, email, phone, company, jobTitle, address, text, long, num, money, url, phone2, one, many, drop, yesno, matrix, stars, nps, scale, date, file, files, sign, products, table, rows, DAYS, WEEK, times, smileys, thumbs, slider, between, terms, fresh, signing } from "./build.ts";
 import { calc } from "./calcKit.ts";
 
 export const WAVE5_OFFICE: FormTemplate[] = [
@@ -458,22 +458,41 @@ export const WAVE5_OFFICE: FormTemplate[] = [
   ], "Order prints", ["Off to the printer", "Prints arrive in about ten days."], { comes: "multi" }),
   fresh("healthcare.medical-records-release", "healthcare", "Medical records release", ["intake"], "Let one clinic share records with another, signed once.", "patient-intake consent", "care operations", [
     [
+      "The patient",
+      text("Patient's full name", { required: true }), date("Date of birth", { required: true }), phone("Phone"),
+    ],
+    [
       "The records",
-      text("Clinic that has your records", { required: true }),
-      many("Please share", ["Visit notes", "Lab results", "X-rays and scans", "Shot records"], { required: true }), text("Send them to", { required: true }),
+      text("Clinic that has your records", { required: true }), text("Its phone, fax or address", { required: true, key: "from_contact" }),
+      many("Please share", ["Visit notes", "Lab results", "X-rays and scans", "Shot records", "Medication list", "Bills", "Everything"], { required: true }),
+      many("Share these too, only if ticked", ["Mental health care", "Alcohol and drug treatment", "HIV tests and care", "Genetic tests"], { key: "protected_records" }),
+      one("From which dates?", ["All dates", "The past year", "The past 2 years", "Other dates"], { required: true, key: "dates" }),
+      text("Which dates?", { required: true, key: "other_dates", show: { key: "dates", op: "is", value: "Other dates" } }),
+    ],
+    [
+      "Where they go",
+      text("Send them to", { required: true }), text("Phone, fax or address to send them to", { required: true, key: "to_contact" }),
+      one("What are they for?", ["Continuing my care", "Insurance", "Legal", "My own use", "Other"], { required: true, key: "purpose" }),
+      date("This permission ends on", { required: true, key: "ends_on" }),
     ],
     [
       "Sign here",
-      terms("What you're agreeing to", ["We'll share only what you ticked.", "This is good for one year.", "You can take it back in writing any time."]),
-      text("Patient's full name", { required: true }), date("Date of birth", { required: true }), sign("Patient or guardian signature"),
+      terms("What you're agreeing to", [
+        "We'll share only what you ticked, with the person or clinic you named.",
+        "You don't have to sign. Your care, payment and benefits don't depend on it.",
+        "You can take this back in writing at any time. It won't undo what was already shared.",
+        "Once shared, the records may be shared again by whoever gets them, and privacy law may no longer protect them.",
+        "You get a copy of this form after you sign.",
+      ]),
+      ...signing(),
     ],
-  ], "Release my records", ["Thank you", "Most clinics send records within a week."], { phi: true, copy: true, comes: "multi" }),
+  ], "Release my records", ["Thank you", "Most clinics send records within a week."], { phi: true, copy: true, comes: "multi", version: 2 }),
   fresh("wellness.pain-and-sleep-check-in", "wellness", "Pain and sleep check-in", ["intake"], "Slide how the week felt before you come in.", "patient-intake", "care", [
     [
       "Your week",
       slider("Pain right now", 0, 10, { required: true, help: "0 is none, 10 is the worst you've had." }), slider("Pain on the worst day", 0, 10, { required: true }),
       slider("Hours of sleep a night", 0, 12, { required: true, unit: "hours" }), slider("Stress", 0, 10),
     ],
-    ["Your visit", text("What made it better?"), text("Patient", { required: true }), date("Your next visit")],
+    ["Your visit", text("What made it better?"), text("Patient", { required: true }), date("Date of birth", { required: true }), date("Your next visit")],
   ], "Send before my visit", ["Thank you", "Your therapist will look at this before you arrive."], { phi: true, comes: "multi" }),
 ];

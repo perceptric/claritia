@@ -16,8 +16,8 @@ import { freshStyle, styleCssById, styleCssThen, styleName } from "../../../../l
 import { CARD_FONTS, cardCss, styleSample } from "../../../../lib/forms/gallery/cardLook";
 import { fontsUrl, THEMES } from "../../../../lib/forms/gallery/themes";
 import { INDUSTRIES, industryOf, isRtl, languageName, profileWords, recipeText } from "../../../../lib/studio/industries";
-import { ACCESS_CSS, around, confetti, consentSpot, endsHere, holds, limitMsg, linkErrors, pageBox, pageCounts, pipes, showCover, shuffle } from "../../../../lib/studio/runtime";
-import { splitIf } from "../../../../lib/studio/showIf";
+import { ACCESS_CSS, around, confetti, consentSpot, endsHere, holds, limitMsg, linkErrors, oneNone, pageBox, pageCounts, pipes, showCover, shownValues, shuffle } from "../../../../lib/studio/runtime";
+import { AGE_IF, splitIf } from "../../../../lib/studio/showIf";
 import { ONE_CSS, oneKeys, PICK_CSS, pickers, splitOne } from "../../../../lib/studio/pageParts";
 import { baseName, isLayout, PICK_KINDS, SAVES, QGROUPS, QNAME, questionHtml, readJumps, renameValueIn, stepShowIfs, TEXT_KINDS, uniqueName, uniqueValue, valueFollows, writeJumps } from "../../../../lib/studio/builder";
 import { TIA_STYLE, tiaSvg } from "../../../../lib/studio/tia";
@@ -893,7 +893,7 @@ const FEATURED = [
 ];
 const ALL_TYPES = QGROUPS.reduce((n, [, xs]) => n + xs.length, 0);
 /** A block's type, and a box's input type, as the Add list names its icon. */
-const BLOCK_ICON = { list: "longlist", slots: "availability", grid: "matrix", result: "score", group: "group" };
+const BLOCK_ICON = { list: "longlist", slots: "availability", grid: "matrix", result: "score", group: "group", birth: "birthday" };
 const INPUT_ICON = { radio: "choice", email: "email", tel: "phone", number: "number", date: "date", time: "time", url: "website", range: "slider", month: "month", "datetime-local": "datetime", color: "color", file: "file" };
 /** A new page's heading until its first question names it, and the longest page name. */
 const NEW_PAGE = "New page";
@@ -1243,7 +1243,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     runCheck();
   }
   const live = (k) => root.querySelector(`[data-k="${k}"]`);
-  const BLOCK_NAMES = { file: "File upload", phone: "Phone", address: "Address", date: "Date", time: "Time", daterange: "Date range", rating: "Rating", signature: "Signature", country: "Country", calc: "Calculation", payment: "Payment", result: "Result", grid: "Grid", ranking: "Ranking", hidden: "Hidden value", list: "Searchable list", group: "Repeating group", sum: "Points to spread", range: "Range slider", table: "Table input", slots: "Availability grid", products: "Product picker", amount: "Amount picker", duration: "Duration", rich: "Rich text", draw: "Drawing", location: "Current location", map: "Map pin", record: "Audio or video answer", crop: "Image with crop", video: "Video" };
+  const BLOCK_NAMES = { file: "File upload", phone: "Phone", address: "Address", date: "Date", time: "Time", daterange: "Date range", rating: "Rating", signature: "Signature", country: "Country", calc: "Calculation", payment: "Payment", result: "Result", grid: "Grid", ranking: "Ranking", hidden: "Hidden value", list: "Searchable list", group: "Repeating group", sum: "Points to spread", range: "Range slider", table: "Table input", slots: "Availability grid", products: "Product picker", amount: "Amount picker", duration: "Duration", rich: "Rich text", draw: "Drawing", location: "Current location", map: "Map pin", record: "Audio or video answer", crop: "Image with crop", video: "Video", birth: "Date of birth" };
   // The live form draws its own questions here (ClaritiaForm.still), so Edit and Preview show what visitors get: Edit
   // only picks them, Preview answers them. A few are drawn below: what's worked out or shown, and what needs the
   // visitor's device.
@@ -1319,7 +1319,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     // The page in view is the last one for these answers: its Next sends (runtime.ts).
     let ends = false;
     const apply = () => {
-      const v = { ...values(w), ...nums() };
+      // The blocks' own answers too (a date of birth), and none a show-if hides, as the live form reads them.
+      const n = nums(), v = shownValues(w, { ...values(w), ...w.given, ...n });
+      Object.assign(v, w.given, n);
       w.querySelectorAll("[data-cl-show-if]").forEach((el) => { if (!el.hasAttribute("data-cl-step")) el.hidden = !editing && !holds(el.getAttribute("data-cl-show-if"), v); });
       const shown = steps.filter((s) => !s.hasAttribute("data-cl-show-if") || holds(s.getAttribute("data-cl-show-if"), v));
       if (stepAt >= steps.length) stepAt = 0;
@@ -1357,7 +1359,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       return ok;
     };
     const move = (dir) => { const shown = apply(); let i = stepAt + dir; while (i >= 0 && i < steps.length && !shown.includes(steps[i])) i += dir; if (i >= 0 && i < steps.length) stepAt = i; w.setAttribute("data-cl-dir", dir < 0 ? "b" : "f"); apply(); };
-    w.addEventListener("input", apply); w.addEventListener("change", apply);
+    w.addEventListener("change", (e) => oneNone(e, w), true); w.addEventListener("input", apply); w.addEventListener("change", apply);
     w.addEventListener("click", (e) => {
       if (editing) return;
       const t = e.target.closest?.("[data-cl-next],[data-cl-back],[data-cl-start],[type=submit]");
@@ -1629,7 +1631,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const stepName = (st, i) => st.getAttribute("data-cl-page") || `Page ${i + 1}`;
   function ifWords(expr) {
     const qs = questions();
-    const label = (n) => { const el = src.querySelector(`[name="${CSS.escape(n)}"]`); const lab = el?.id ? src.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null; return (lab?.textContent || n.replace(/[_-]+/g, " ")).trim(); };
+    const label = (n) => { const el = src.querySelector(`[name="${CSS.escape(n)}"]`); const lab = el?.id ? src.querySelector(`label[for="${CSS.escape(el.id)}"]`) : null; return (lab?.textContent || src.querySelector(`[data-cl-name="${CSS.escape(n)}"]`)?.getAttribute("data-cl-label") || n.replace(/[_-]+/g, " ")).trim(); };
     const opt = (n, v) => qs.find((q) => q.name === n)?.options.find((o) => o.value === v)?.label || v;
     const words = (c) => {
       let m = /^([\w-]+)\s+(filled|empty)$/i.exec(c.trim());
@@ -1639,7 +1641,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       m = /^([\w-]+)\s+in\s+\((.*)\)$/i.exec(c.trim());
       if (m) return `${label(m[1])} is ${[...m[2].matchAll(/'([^']*)'|"([^"]*)"/g)].map((y) => opt(m[1], y[1] ?? y[2])).join(" or ")}`;
       m = /^([\w-]+)\s*(==|!=|>=|<=|>|<)\s*(?:'([^']*)'|"([^"]*)"|(\S+))$/.exec(c.trim());
-      if (!m) return c;
+      if (!m) {
+        m = AGE_IF.exec(c.trim());
+        return m ? `${label(m[1])} makes them ${{ "<": "under", "<=": "at most", ">": "over", ">=": "at least" }[m[2]]} ${m[3]}` : c;
+      }
       const v = m[3] ?? m[4] ?? m[5];
       const day = /^\d{4}-\d{2}-\d{2}$/.test(v);
       return `${label(m[1])} ${(day ? { ">": "is after", "<": "is before", ">=": "is on or after", "<=": "is on or before" } : {})[m[2]] || { "==": "is", "!=": "is not", ">": "is over", "<": "is under", ">=": "is at least", "<=": "is at most" }[m[2]]} ${opt(m[1], v)}`;
@@ -2160,30 +2165,31 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const C = h("div", { class: "sec" }, ...(title ? [h("h4", { text: title })] : []));
     const IF = el.hasAttribute("data-cl-own") ? "data-cl-own" : "data-cl-show-if";
     const raw = el.getAttribute(IF) || "";
-    const qs = questions().filter((q) => !el.contains(src.querySelector(`[name="${CSS.escape(q.name)}"]`)));
+    const qs = [...questions(), ...[...src.querySelectorAll('[data-cl-field="birth"][data-cl-name],[data-cl-field="date"][data-cl-name]')].map((x) => ({ name: x.getAttribute("data-cl-name"), options: [] }))]
+      .filter((q) => !el.contains(src.querySelector(`[name="${CSS.escape(q.name)}"],[data-cl-name="${CSS.escape(q.name)}"]`)));
     if (!raw) {
       C.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Add display condition`, disabled: !qs.length || null, onclick: () => { const q = qs[0]; snap(); el.setAttribute(IF, q.options[0] ? `${q.name} == '${q.options[0].value}'` : `${q.name} filled`); commit(); } })));
     } else {
-      const m = /^([\w-]+)\s*(==|!=|>=|<=|>|<)\s*'([^']*)'$/.exec(raw) || /^([\w-]+)\s+(filled)$/.exec(raw) || /^([\w-]+)\s+(within)\s+(\d+)\s+days$/.exec(raw);
+      const m = /^([\w-]+)\s*(==|!=|>=|<=|>|<)\s*'([^']*)'$/.exec(raw) || /^([\w-]+)\s+(filled)$/.exec(raw) || /^([\w-]+)\s+(within)\s+(\d+)\s+days$/.exec(raw) || /^([\w-]+)\s+(age (?:<|>=))\s+(\d+)$/.exec(raw);
       if (!m) C.append(h("p", { class: "hint0", text: raw }));
       const [q0, op0, v0] = m ? [m[1], m[2], m[3] ?? ""] : ["", "==", ""];
-      const write = (q, op, v) => { snap(); el.setAttribute(IF, op === "filled" ? `${q} filled` : op === "within" ? `${q} within ${Math.max(1, Math.round(Number(v)) || 30)} days` : `${q} ${op} '${v}'`); commit(); };
+      const write = (q, op, v) => { snap(); el.setAttribute(IF, op === "filled" ? `${q} filled` : op === "within" ? `${q} within ${Math.max(1, Math.round(Number(v)) || 30)} days` : op.startsWith("age") ? `${q} ${op} ${Math.min(120, Math.max(1, Math.round(Number(v)) || 18))}` : `${q} ${op} '${v}'`); commit(); };
       const q = qs.find((x) => x.name === q0);
       // What the question holds decides the rules: a choice, a date, a number, or words.
-      const kindOf = (n) => { const x = src.querySelector(`[name="${CSS.escape(n)}"]`); const t = x?.getAttribute("type") || ""; return qs.find((y) => y.name === n)?.options.length ? "choice" : /^(date|datetime-local|month)$/.test(t) ? "date" : /^(number|range)$/.test(t) ? "number" : "text"; };
+      const kindOf = (n) => { const b = src.querySelector(`[data-cl-field][data-cl-name="${CSS.escape(n)}"]`)?.getAttribute("data-cl-field"); if (b === "birth" || b === "date") return b; const x = src.querySelector(`[name="${CSS.escape(n)}"]`); const t = x?.getAttribute("type") || ""; return qs.find((y) => y.name === n)?.options.length ? "choice" : /^(date|datetime-local|month)$/.test(t) ? "date" : /^(number|range)$/.test(t) ? "number" : "text"; };
       const kind = q0 ? kindOf(q0) : "choice";
       const today = new Date().toISOString().slice(0, 10);
-      const OPS = kind === "date" ? [["<", "is before"], [">", "is after"], ["within", "is within the next"], ["filled", "is answered"]] : kind === "number" ? [["==", "is"], [">", "is over"], ["<", "is under"], ["filled", "is answered"]] : [["==", "is"], ["!=", "is not"], ["filled", "is answered"]];
-      const first = (k) => (k === "date" ? today : k === "number" ? "10" : "");
+      const OPS = kind === "birth" ? [["age <", "is under"], ["age >=", "is at least"], ["filled", "is answered"]] : kind === "date" ? [["<", "is before"], [">", "is after"], ["within", "is within the next"], ["filled", "is answered"]] : kind === "number" ? [["==", "is"], [">", "is over"], ["<", "is under"], ["filled", "is answered"]] : [["==", "is"], ["!=", "is not"], ["filled", "is answered"]];
+      const first = (k) => (k === "date" ? today : k === "number" ? "10" : k === "birth" ? "18" : "");
       const valueBox = () => {
         if (op0 === "filled") return h("span");
         if (kind === "choice") return pick(q?.options.find((o) => o.value === v0)?.label || v0 || "Pick", (q?.options || []).map((o) => [o.label, () => write(q0, op0, o.value), o.value === v0]));
-        const i = h("input", { class: "in", type: op0 === "within" ? "number" : kind === "date" ? "date" : kind === "number" ? "number" : "text", value: v0, "aria-label": "Value", style: "width:auto;min-width:0;flex:1" });
+        const i = h("input", { class: "in", type: op0 === "within" || kind === "birth" ? "number" : kind === "date" ? "date" : kind === "number" ? "number" : "text", value: v0, "aria-label": "Value", style: "width:auto;min-width:0;flex:1" });
         i.addEventListener("change", () => write(q0, op0, i.value.trim()));
-        return op0 === "within" ? h("span", { style: "display:flex;gap:6px;align-items:center;min-width:0;flex:1" }, i, h("span", { text: "days" })) : i;
+        return op0 === "within" || kind === "birth" ? h("span", { style: "display:flex;gap:6px;align-items:center;min-width:0;flex:1" }, i, h("span", { text: kind === "birth" ? "years old" : "days" })) : i;
       };
       C.append(h("div", { class: "cond" },
-        pick(q0 || "Pick", qs.map((x) => [x.name, () => { const k = kindOf(x.name); write(x.name, k === "choice" ? "==" : k === "date" ? "<" : "filled", k === "choice" ? x.options[0]?.value || "" : first(k)); }, x.name === q0])),
+        pick(q0 || "Pick", qs.map((x) => [x.name, () => { const k = kindOf(x.name); write(x.name, k === "choice" ? "==" : k === "date" ? "<" : k === "birth" ? "age <" : "filled", k === "choice" ? x.options[0]?.value || "" : first(k)); }, x.name === q0])),
         pick(OPS.find(([o]) => o === op0)?.[1] || op0, OPS.map(([o, t]) => [t, () => write(q0, o, o === "within" ? "30" : o === "filled" ? "" : kind === "choice" ? v0 || q?.options[0]?.value || "" : v0 && op0 !== "within" ? v0 : first(kind)), o === op0])),
         valueBox(),
         h("button", { class: "ib", "aria-label": "Remove the condition", html: SVG(P.x, 14), onclick: () => { snap(); el.removeAttribute(IF); commit(); } })));
@@ -2602,20 +2608,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       rowEl.addEventListener("dragend", () => { dragFrom = -1; list.querySelectorAll(".drop").forEach((x) => x.classList.remove("drop")); });
       list.append(rowEl);
     });
-    // One option at the end of the list, with its words; the saved value is the words (made unique).
-    const addOne = (words) => {
-      const now = optionsOf(input);
-      const v = uniqueValue(words, now.map((x) => x.value).concat(["Other"]));
-      if (kind === "select") { const op = document.createElement("option"); op.setAttribute("value", v); op.textContent = v; op.setAttribute("data-k", String(++kSeq)); input.append(op); return; }
-      const last = now.at(-1)?.node; if (!last) return;
-      const c = last.cloneNode(true);
-      [c, ...c.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq)));
-      [c, ...c.querySelectorAll("[id]")].forEach((x) => x.id && (x.id = `${x.id}-${kSeq}`));
-      const inp = c.matches("input") ? c : c.querySelector("input");
-      inp.value = v; inp.setAttribute("value", v); ["checked", "required", "data-cl-label", "data-cl-save", "data-cl-score"].forEach((a) => inp.removeAttribute(a));
-      if (c !== inp) wordsOf(c).set(v);
-      last.after(c);
-    };
+    const addOne = (words) => addChoice(input, words);
     const pasteBtn = h("button", { type: "button", class: "lnk", text: "Paste a list" });
     pasteBtn.onclick = () => {
       const box = h("textarea", { class: "in", rows: "6", placeholder: "One choice per line", "aria-label": "Choices, one per line", style: "height:auto;padding:6px 8px" });
@@ -2631,6 +2624,20 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     O.append(h("div", { class: "chead" }, h("span", { class: "slbl", text: "Choices" }), pasteBtn), list, h("div", {}, h("button", { type: "button", class: "addch", html: `${SVG(P.plus, 14)}<span>Add choice</span>`, onclick: () => { snap(); addOne(`Option ${optionsOf(input).length + 1}`); commit(); } })));
     p.append(O);
   }
+  /** One option at the end of a question's list, with its words; the saved value is the words (made unique). */
+  function addChoice(input, words) {
+    const now = optionsOf(input);
+    const v = uniqueValue(words, now.map((x) => x.value).concat(["Other"]));
+    if (input.tagName === "SELECT") { const op = document.createElement("option"); op.setAttribute("value", v); op.textContent = v; op.setAttribute("data-k", String(++kSeq)); input.append(op); return; }
+    const last = now.at(-1)?.node; if (!last) return;
+    const c = last.cloneNode(true);
+    [c, ...c.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq)));
+    [c, ...c.querySelectorAll("[id]")].forEach((x) => x.id && (x.id = `${x.id}-${kSeq}`));
+    const inp = c.matches("input") ? c : c.querySelector("input");
+    inp.value = v; inp.setAttribute("value", v); ["checked", "required", "data-cl-label", "data-cl-save", "data-cl-score", "data-cl-none"].forEach((a) => inp.removeAttribute(a));
+    if (c !== inp) wordsOf(c).set(v);
+    last.after(c);
+  }
   /** The rest of a choice question's settings, in More settings: a dropdown's empty choice, Other, shuffle and the most picks. */
   function choiceMore(O, input, q) {
     const name = input.name, kind = input.tagName === "SELECT" ? "select" : input.type;
@@ -2645,7 +2652,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         if (!on) { src.querySelector(`input[name="${CSS.escape(name)}"][value="Other"]`)?.closest("label")?.remove(); other?.closest("[data-cl-show-if]")?.remove(); return; }
         const last = opts.at(-1)?.node; if (!last) return;
         const c = last.cloneNode(true); [c, ...c.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq)));
-        const inp = c.matches("input") ? c : c.querySelector("input"); inp.value = "Other"; inp.setAttribute("value", "Other"); ["checked", "required", "data-cl-label", "data-cl-save", "id"].forEach((a) => inp.removeAttribute(a));
+        const inp = c.matches("input") ? c : c.querySelector("input"); inp.value = "Other"; inp.setAttribute("value", "Other"); ["checked", "required", "data-cl-label", "data-cl-save", "data-cl-none", "id"].forEach((a) => inp.removeAttribute(a));
         if (c !== inp) wordsOf(c).set("Other");
         last.after(c);
         const map = classMap();
@@ -2656,6 +2663,17 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       }));
       const box = input.closest("label")?.parentElement;
       if (box && box !== q.parentElement) O.append(swRow("Randomize order", box.hasAttribute("data-cl-shuffle"), (on) => (on ? box.setAttribute("data-cl-shuffle", "") : box.removeAttribute("data-cl-shuffle"))));
+    }
+    if (kind === "checkbox" && opts.length > 1) {
+      // The one that clears the others, and that any other clears: at the end of the list when it's added here.
+      const inputOf = (o) => (o.node.matches("input") ? o.node : o.node.querySelector("input"));
+      const none = opts.map(inputOf).find((x) => x?.hasAttribute("data-cl-none"));
+      O.append(swRow("Allow None of these", !!none, (on) => {
+        if (!on) return none.value === "None of these" && opts.length > 2 ? opts.find((o) => inputOf(o) === none).node.remove() : none.removeAttribute("data-cl-none");
+        const had = opts.map(inputOf).find((x) => x?.value === "None of these");
+        if (!had) addChoice(input, "None of these");
+        (had || optionsOf(input).map(inputOf).find((x) => x?.value === "None of these"))?.setAttribute("data-cl-none", "");
+      }));
     }
     if (kind === "checkbox") O.append(textRow("Max selections", q.getAttribute("data-cl-limit"), (v) => (/^\d+$/.test(v) && Number(v) > 0 ? q.setAttribute("data-cl-limit", v) : q.removeAttribute("data-cl-limit")), "Any"));
   }
@@ -2838,14 +2856,19 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   /** Repeating group: the small questions in each row, and how many rows. */
   function groupSec(p, bl) {
-    const TYPES = [["text", "Short answer"], ["email", "Email"], ["phone", "Phone"], ["number", "Number"], ["date", "Date"]];
-    const read = () => String(bl.getAttribute("data-cl-fields") || "").split("|").filter(Boolean).map((x) => { const at = x.lastIndexOf("::"); return { label: at > 0 ? x.slice(0, at) : x, type: at > 0 ? x.slice(at + 2) : "text" }; });
-    const write = (xs) => bl.setAttribute("data-cl-fields", xs.map((x) => `${x.label.replace(/\|/g, "/")}::${x.type}`).join("|"));
+    const TYPES = [["text", "Short answer"], ["email", "Email"], ["phone", "Phone"], ["number", "Number"], ["date", "Date"], ["choice", "One choice"]];
+    const read = () => String(bl.getAttribute("data-cl-fields") || "").split("|").filter(Boolean).map((x) => { const c = /^(.*?)::choice::(.*)$/.exec(x); if (c) return { label: c[1], type: "choice", options: c[2].split(";").map((o) => o.trim()).filter(Boolean) }; const at = x.lastIndexOf("::"); return { label: at > 0 ? x.slice(0, at) : x, type: at > 0 ? x.slice(at + 2) : "text" }; });
+    const write = (xs) => bl.setAttribute("data-cl-fields", xs.map((x) => `${x.label.replace(/\|/g, "/")}::${x.type}${x.type === "choice" ? `::${(x.options?.length ? x.options : ["Yes", "No"]).map((o) => o.replace(/[|;]/g, "/")).join(";")}` : ""}`).join("|"));
     const S2 = sec("Questions in each row");
     read().forEach((x, i) => {
       const t = h("input", { class: "in", "aria-label": `Question ${i + 1}` }); t.value = x.label;
       t.addEventListener("change", () => { const v = t.value.trim(); if (!v) return; snap(); const xs = read(); xs[i].label = v; write(xs); commit(); });
       S2.append(h("div", { class: "opt" }, t, pick(TYPES.find(([v]) => v === x.type)?.[1] || "Short answer", TYPES.map(([v, tt]) => [tt, () => { snap(); const xs = read(); xs[i].type = v; write(xs); commit(); }, v === x.type])), h("button", { class: "ib", "aria-label": "Remove", html: SVG(P.x, 13), disabled: read().length < 2 || null, onclick: () => { snap(); write(read().filter((_, k) => k !== i)); commit(); } })));
+      if (x.type === "choice") {
+        const o = h("textarea", { class: "in", rows: "3", placeholder: "One choice per line", "aria-label": `Choices for ${x.label}`, style: "height:auto;padding:6px 8px" }); o.value = x.options.join("\n");
+        o.addEventListener("change", () => { const list = o.value.split(/\n+/).map((y) => y.trim()).filter(Boolean).slice(0, 20); if (!list.length) return; snap(); const xs = read(); xs[i].options = list; write(xs); commit(); });
+        S2.append(o);
+      }
     });
     S2.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Add question`, disabled: read().length >= 6 || null, onclick: () => { snap(); write([...read(), { label: `Question ${read().length + 1}`, type: "text" }]); commit(); } })));
     S2.append(textRow("Max rows", bl.getAttribute("data-cl-max"), (v) => (/^\d+$/.test(v) && +v >= 1 && +v <= 20 ? bl.setAttribute("data-cl-max", v) : null), "5"), textRow("Button text", bl.getAttribute("data-cl-add"), (v) => (v ? bl.setAttribute("data-cl-add", v) : bl.removeAttribute("data-cl-add")), "Add another"));

@@ -1,7 +1,7 @@
 // Wave 2, multi-page (docs/multipage-forms-plan.md, Step 2): long forms for jobs that need pages, with pages skipped
 // when they don't apply, paths by answer, a cover on the longest, save and finish later, and a PDF copy.
 import type { FormTemplate } from "../types.ts";
-import { address, agree, company, CONTACT_PREF, DAYPART, date, drop, email, email2, files, fullName, go, HEARD, long, many, matrix, money, nps, num, one, phone, phone2, range, scale, sign, stars, statement, text, tpl, when, yesno } from "./build.ts";
+import { address, agree, company, CONTACT_PREF, DAYPART, date, drop, email, email2, files, fullName, go, HEARD, long, many, matrix, money, nps, num, one, phone, phone2, range, scale, sign, stars, statement, text, tpl, when, yesno, medications, insurance } from "./build.ts";
 
 const ADDED = "2026-11-03";
 /** A price or amount worked out from earlier answers by their keys. */
@@ -216,6 +216,7 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
     subs: "therapy",
     added: ADDED,
     phi: true,
+    version: 2,
     resume: true,
     cover: { title: "Therapy intake", text: "About 10 minutes. You can save and come back to it.", button: "Start" },
     pages: [
@@ -248,20 +249,19 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
           long("What helped, and what didn't?", { show: when("Have you seen a therapist or counselor before?", "is", true) }),
           yesno("Have you ever stayed in a hospital for your mental health?"),
           yesno("Are you having thoughts of harming yourself or others?", { required: true }),
-          statement("If you are in danger right now, call your local emergency number or go to the nearest emergency room.", { show: when("Are you having thoughts of harming yourself or others?", "is", true) }),
+          statement("If you are in danger right now, call your local emergency number or go to the nearest emergency room. In the US, you can call or text 988 at any hour. This form isn't watched around the clock.", { show: when("Are you having thoughts of harming yourself or others?", "is", true) }),
           long("Anything else from your past you'd like us to know?"),
         ],
       },
       {
         title: "Current care",
         fields: [
-          yesno("Are you taking any medicines now?"),
-          long("Which medicines and doses?", { show: when("Are you taking any medicines now?", "is", true) }),
+          ...medications("Are you taking any medications now?", "Your medications"),
           text("Primary care doctor"),
           yesno("Are you seeing a psychiatrist or another counselor now?"),
           text("Their name and practice", { show: when("Are you seeing a psychiatrist or another counselor now?", "is", true) }),
           one("How will you pay?", ["Insurance", "Self-pay", "Employee assistance program", "Not sure"], { required: true }),
-          text("Insurance company and member ID", { show: when("How will you pay?", "is", "Insurance") }),
+          ...insurance(when("How will you pay?", "is", "Insurance")),
         ],
       },
       {
@@ -276,10 +276,13 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
       {
         title: "Consent",
         fields: [
-          text("Emergency contact name and phone", { required: true }),
+          text("Emergency contact name", { required: true, half: true }),
+          phone2("Emergency contact phone", { required: true, half: true }),
+          text("How do you know them?", { half: true }),
           agree("I have read the practice's privacy notice."),
           agree("I consent to treatment."),
           sign("Signature"),
+          date("Date signed", { required: true }),
         ],
       },
     ],

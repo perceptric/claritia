@@ -1,7 +1,7 @@
 // Wave 1, apply and join: memberships, enrollment, volunteers, grants, tenants, vendors, job applications, patient
 // intake, project briefs and client onboarding, across coaching, creative, architecture, media, education, health,
 // legal, faith, sports, government, security, agriculture and real estate.
-import { fullName, email, phone, company, website, jobTitle, address, country, text, long, num, money, url, phone2, one, many, drop, rank, yesno, agree, matrix, scale, date, time, range, file, files, sign, products, pay, when, BUDGET, HEARD, CONTACT_PREF, DAYPART, go, tpl } from "./build.ts";
+import { fullName, email, phone, company, website, jobTitle, address, country, text, long, num, money, url, phone2, one, many, drop, rank, yesno, agree, matrix, scale, date, time, range, file, files, sign, products, pay, when, BUDGET, HEARD, CONTACT_PREF, DAYPART, go, tpl, photo, rows, statement, medications, allergies } from "./build.ts";
 import { calc } from "./calcKit.ts";
 
 const ADDED = "2026-11-03";
@@ -322,45 +322,89 @@ export const WAVE1_APPLY = [
   // Healthcare
   tpl("healthcare.pediatric-intake", "healthcare", "Pediatric patient intake", ["intake"], "Health history for a new child patient, filled in by a parent.", {
     phi: true,
+    version: 2,
     cats: "patient-intake intake",
     teams: "care operations",
     subs: "clinics",
     added: ADDED,
+    copy: true,
     pages: [
-      { title: "Child and parent", fields: [text("Child's name", { required: true }), date("Child's date of birth", { required: true }), fullName("Parent or guardian"), email("Email"), phone("Phone", { required: true })] },
+      {
+        title: "Child and parent",
+        fields: [
+          text("Child's name", { required: true }), date("Child's date of birth", { required: true }), one("Child's sex", ["Female", "Male", "Another"], { required: true }),
+          fullName("Parent or guardian"), one("Relationship to the child", ["Mother", "Father", "Grandparent", "Legal guardian", "Other"], { required: true }), email("Email"), phone("Phone", { required: true }),
+          text("Second parent or guardian", { half: true }), phone2("Their phone", { half: true, key: "second_parent_phone" }),
+          text("Others who may bring the child in", { placeholder: "Names and how they know the child" }),
+        ],
+      },
+      {
+        title: "Birth and growth",
+        fields: [
+          one("Born", ["On time", "Early", "Late", "Not sure"], { key: "birth_timing" }),
+          text("How many weeks early?", { required: true, show: { key: "birth_timing", op: "is", value: "Early" } }),
+          yesno("Any problems at birth or a stay in the NICU?"),
+          text("What happened at birth?", { show: when("Any problems at birth or a stay in the NICU?", "is", true) }),
+          yesno("Any worries about how your child talks, moves or learns?"),
+        ],
+      },
       {
         title: "Health history",
         fields: [
-          long("Current medicines"),
-          long("Allergies"),
-          yesno("Are vaccines up to date?", { required: true }),
-          many("Has your child had any of these?", ["Asthma", "Ear infections", "Eczema", "Seizures", "Heart problems", "None of these"]),
-          file("Vaccine record"),
+          many("Has your child had any of these?", ["Asthma", "Ear infections", "Eczema", "Heart problems", "Seizures", "Surgery or a hospital stay", "None of these"], { required: true }),
+          ...medications("Does your child take any medications?", "Child's medications"), ...allergies("Does your child have any allergies?", "Child's allergies"),
+          one("Are vaccines up to date?", ["Yes", "No", "Not sure"], { required: true }),
+          photo("Vaccine record"),
+          text("Last doctor or clinic"),
         ],
       },
-      { title: "Consent", fields: [agree("I am this child's parent or legal guardian."), sign("Signature")] },
+      {
+        title: "Insurance and consent",
+        fields: [text("Child's insurance company"), text("Child's member ID", { half: true }), photo("Insurance card"), agree("I am this child's parent or legal guardian."), agree("I agree to my child being examined and treated by this practice."), sign("Parent or guardian signature", { key: "signature" }), date("Date signed", { required: true })],
+      },
     ],
     end: ["Intake complete", "Thank you. We'll see you and your child at the visit."],
   }),
   tpl("healthcare.physical-therapy-intake", "healthcare", "Physical therapy intake", ["intake"], "Pain, injury details and goals before the first therapy visit.", {
     phi: true,
+    version: 2,
     cats: "patient-intake intake",
     teams: "care",
     subs: "physical-therapy",
     added: ADDED,
     pages: [
-      { title: "About you", fields: [fullName(), date("Date of birth", { required: true }), email("Email"), phone("Phone", { required: true })] },
+      { title: "About you", fields: [fullName(), date("Date of birth", { required: true }), email("Email"), phone("Phone", { required: true }), text("Job or main daily activity")] },
       {
         title: "Your injury",
         fields: [
           many("Where is the pain?", ["Neck", "Shoulder", "Back", "Hip", "Knee", "Ankle or foot", "Wrist or hand", "Other"], { required: true }),
           one("How did it start?", ["Injury or fall", "Sports", "After surgery", "Slowly over time", "Not sure"], { required: true }),
+          text("Which surgery, and when?", { required: true, show: when("How did it start?", "is", "After surgery") }),
           date("When did it start?"),
-          scale("Pain on a bad day", "No pain", "Worst pain", { required: true, max: 10 }),
+          scale("Pain right now", "No pain", "Worst pain", { required: true, min: 0, max: 10 }),
+          scale("Pain on a bad day", "No pain", "Worst pain", { required: true, min: 0, max: 10 }),
+          many("What is hard to do right now?", ["Walking", "Stairs", "Sleeping", "Lifting", "Sitting", "Work tasks", "Sports", "None of these"]),
+          text("Treatment so far", { placeholder: "Injections, a brace, past therapy" }),
+          file("X-ray, MRI or surgery notes"),
+        ],
+      },
+      {
+        title: "Before we treat you",
+        fields: [
+          many("Tell us if any of these apply", ["Pacemaker or implant", "Blood thinners", "Osteoporosis", "Cancer, now or in the past", "Diabetes", "Pregnant", "Fall in the last year", "None of these"], { required: true }),
+          many("Any of these new or getting worse?", ["Numbness between the legs", "Loss of bladder or bowel control", "Weakness in both legs", "Fever with the pain", "Weight loss without trying", "None of these"], { required: true, key: "red_flags" }),
+          statement("Call your doctor or go to the emergency room today. Don't wait for your therapy visit.", { show: { key: "red_flags", op: "any", value: ["Numbness between the legs", "Loss of bladder or bowel control", "Weakness in both legs"] } }),
+          ...medications(),
+        ],
+      },
+      {
+        title: "Your plan",
+        fields: [
+          long("What do you want to get back to doing?", { required: true }),
           yesno("Did a doctor refer you?"),
           text("Referring doctor", { show: when("Did a doctor refer you?", "is", true) }),
-          many("What is hard to do right now?", ["Walking", "Stairs", "Sleeping", "Lifting", "Sitting", "Work tasks", "Sports"]),
-          long("What do you want to get back to doing?"),
+          text("Insurance company", { half: true }), text("Member ID", { half: true }),
+          agree("I agree to be examined and treated by a physical therapist."), sign("Signature"),
         ],
       },
     ],
@@ -368,6 +412,7 @@ export const WAVE1_APPLY = [
   }),
   tpl("healthcare.home-care-assessment", "healthcare", "Home care needs assessment", ["intake", "lead"], "Learn a loved one's care needs before a home visit.", {
     phi: true,
+    version: 2,
     cats: "patient-intake intake consultation",
     teams: "care sales",
     subs: "home-care",
@@ -378,14 +423,32 @@ export const WAVE1_APPLY = [
         fields: [fullName("Your name"), email("Email"), phone("Phone", { required: true }), one("Who needs care?", ["Myself", "A parent", "A spouse or partner", "Another family member", "A client"], { required: true })],
       },
       {
-        title: "Care needs",
+        title: "Who needs care",
         fields: [
-          text("Name of the person who needs care", { show: when("Who needs care?", "not", "Myself") }),
-          many("Help needed with", ["Bathing and dressing", "Meals", "Medicines", "Getting around", "Housekeeping", "Rides to appointments", "Company", "Memory care"], { required: true, save: "care_needs" }),
+          text("Name of the person who needs care", { required: true, show: when("Who needs care?", "any", ["A parent", "A spouse or partner", "Another family member", "A client"]) }),
+          num("Age", { required: true, min: 0, max: 120, key: "care_age" }),
+          yesno("Do they agree to having care?", { show: when("Who needs care?", "any", ["A parent", "A spouse or partner", "Another family member", "A client"]) }),
+          one("Getting around", ["On their own", "With a cane or walker", "In a wheelchair", "In bed most of the day"], { required: true, key: "mobility" }),
+          one("Falls in the last 6 months", ["None", "One", "Two or more"], { required: true }),
+          one("Memory", ["No problems", "Forgets now and then", "Needs reminders every day", "Living with dementia"], { required: true }),
           long("Health conditions we should know about"),
+        ],
+      },
+      {
+        title: "The care",
+        fields: [
+          matrix("How much help is needed?", ["Bathing", "Dressing", "Using the toilet", "Eating", "Getting in and out of bed"], ["No help", "Some help", "Full help"], { required: true, key: "help_level" }),
+          many("Help around the house", ["Meals", "Medication reminders", "Housekeeping", "Rides to appointments", "Company", "Overnight care"], { required: true, save: "care_needs" }),
           one("Hours of care per week", ["Under 10", "10 to 20", "20 to 40", "Over 40", "Live-in"], { required: true, save: "care_hours" }),
           date("When should care start?"),
-          address("Where will care take place?"),
+        ],
+      },
+      {
+        title: "The home",
+        fields: [
+          address("Where will care take place?", { required: true }),
+          many("In the home", ["Stairs", "Pets", "Someone who smokes", "A lift or hospital bed", "None of these"]),
+          one("How will care be paid for?", ["Out of pocket", "Long-term care insurance", "Medicaid", "Veterans benefits", "Not sure yet"], { required: true }),
         ],
       },
     ],
@@ -395,25 +458,33 @@ export const WAVE1_APPLY = [
   // Dental and wellness
   tpl("wellness.dental-history", "wellness", "Dental health history", ["intake"], "Medical and dental history from new patients before the visit.", {
     phi: true,
+    version: 2,
     cats: "patient-intake intake",
     teams: "care operations",
     subs: "dental",
     added: ADDED,
     pages: [
-      { title: "About you", fields: [fullName(), date("Date of birth", { required: true }), email("Email"), phone("Phone", { required: true })] },
+      { title: "About you", fields: [fullName(), date("Date of birth", { required: true }), text("Parent or guardian", { required: true, show: when("Date of birth", "under", 18) }), email("Email"), phone("Phone", { required: true })] },
       {
         title: "Dental history",
-        fields: [date("Date of your last dental visit"), many("Any of these now?", ["Tooth pain", "Bleeding gums", "Sensitivity to hot or cold", "Jaw pain", "Dry mouth", "None"])],
+        fields: [
+          date("Date of your last dental visit"), one("Last dental X-rays", ["In the past year", "1 to 3 years ago", "Longer ago", "Not sure"]),
+          many("Any of these now?", ["Tooth pain", "Swelling", "Bleeding gums", "Loose or broken tooth", "Sensitivity to hot or cold", "Jaw pain or clicking", "Dry mouth", "None"], { required: true }),
+          scale("How nervous do you feel about dental visits?", "Not at all", "Very"),
+        ],
       },
       {
         title: "Medical history",
         fields: [
-          many("Do you have any of these?", ["Heart condition", "Diabetes", "High blood pressure", "Bleeding problems", "Joint replacement", "None of these"], { required: true }),
-          long("Medicines you take"),
-          many("Allergies", ["Penicillin", "Latex", "Local anesthetic", "Aspirin", "None"]),
+          many("Do you have any of these?", ["Heart valve or heart condition", "High blood pressure", "Diabetes", "Bleeding problems", "Joint replacement", "Asthma", "Sleep apnea", "Hepatitis or HIV", "None of these"], { required: true, other: true }),
+          many("Have you ever taken any of these?", ["Blood thinners", "Medicine for bone loss", "Steroids", "Chemotherapy or radiation", "None of these"], { required: true }),
+          yesno("Were you ever told to take antibiotics before dental work?", { required: true }),
+          ...medications("Do you take any other medications?", "Other medications"),
+          many("Allergies", ["Penicillin", "Latex", "Local anesthetic", "Aspirin or ibuprofen", "Metals", "None"], { required: true, other: true }),
           yesno("Are you pregnant or could you be?"),
+          one("Do you use tobacco?", ["Never", "In the past", "Yes, now"]),
           agree("The information above is true and complete."),
-          sign("Signature"),
+          sign("Signature"), date("Date signed", { required: true }),
         ],
       },
     ],
@@ -421,6 +492,7 @@ export const WAVE1_APPLY = [
   }),
   tpl("wellness.chiropractic-intake", "wellness", "Chiropractic intake", ["intake"], "Pain areas, causes and insurance for new chiropractic patients.", {
     phi: true,
+    version: 2,
     cats: "patient-intake intake",
     teams: "care",
     subs: "chiropractic",
@@ -432,19 +504,37 @@ export const WAVE1_APPLY = [
         fields: [
           long("Main reason for your visit", { required: true }),
           many("Where do you feel it?", ["Neck", "Upper back", "Lower back", "Shoulders", "Hips", "Headaches", "Arms or hands", "Legs or feet"], { required: true }),
+          many("What does it feel like?", ["Aching", "Sharp", "Burning", "Tingling", "Stiff", "Numb"]),
           one("How often?", ["All the time", "Every day", "A few times a week", "Now and then"], { required: true }),
           scale("How bad is it today?", "Mild", "Severe", { required: true }),
-          yesno("Was this caused by a car accident or work injury?"),
-          text("Claim or case number", { show: when("Was this caused by a car accident or work injury?", "is", true) }),
+          text("What makes it better or worse?"),
           yesno("Have you seen a chiropractor before?"),
-          text("Insurance provider"),
+        ],
+      },
+      {
+        title: "Safety check",
+        fields: [
+          many("Have you had any of these?", ["Broken bone in the spine", "Spine surgery", "Osteoporosis", "Stroke or mini-stroke", "Blood clots", "Cancer", "None of these"], { required: true }),
+          many("Any of these right now?", ["Numbness between the legs", "Trouble with bladder or bowels", "Dizziness or fainting", "Sudden, worst-ever headache", "Pregnant", "None of these"], { required: true, key: "right_now" }),
+          statement("These can be an emergency. Call your local emergency number or go to the emergency room.", { show: { key: "right_now", op: "any", value: ["Numbness between the legs", "Trouble with bladder or bowels", "Sudden, worst-ever headache"] } }),
+          yesno("Do you take blood thinners?", { required: true }),
+        ],
+      },
+      {
+        title: "Payment and consent",
+        fields: [
+          yesno("Was this caused by a car accident or work injury?"),
+          date("Date of the accident", { required: true, show: when("Was this caused by a car accident or work injury?", "is", true) }),
+          text("Claim or case number", { show: when("Was this caused by a car accident or work injury?", "is", true) }),
+          text("Insurance provider", { half: true }), text("Insurance ID", { half: true }),
+          agree("I agree to a chiropractic exam. We'll talk about risks before any adjustment."), sign("Signature"),
         ],
       },
     ],
     end: ["Intake complete", "Thanks. We'll go over this with you at your first visit."],
   }),
   tpl("wellness.nutrition-intake", "wellness", "Nutrition client intake", ["intake"], "Eating habits, health goals and diet before a nutrition consult.", {
-    version: 2,
+    version: 3,
     phi: true,
     cats: "client-onboarding intake",
     teams: "care",
@@ -452,12 +542,13 @@ export const WAVE1_APPLY = [
     added: ADDED,
     cover: { title: "Nutrition intake", text: "About 8 minutes. Your dietitian reads this before your first session.", button: "Start" },
     pages: [
-      { title: "About you", fields: [fullName(), email("Email"), phone(), date("Date of birth"), one("Best way to reach you", CONTACT_PREF)] },
+      { title: "About you", fields: [fullName(), email("Email"), phone(), date("Date of birth", { required: true }), one("Best way to reach you", CONTACT_PREF)] },
       {
         title: "Your diet",
         fields: [
           many("Diet you follow", ["No special diet", "Vegetarian", "Vegan", "Gluten free", "Dairy free", "Low carb", "Other"]),
-          long("Food allergies or foods you avoid"),
+          ...allergies("Any food allergies?", "Food allergies"),
+          text("Foods you avoid, and why"),
           long("What does a usual day of eating look like?", { placeholder: "Breakfast, lunch, dinner and snacks" }),
           one("Meals you cook at home each week", ["0 to 3", "4 to 7", "8 to 14", "15 or more"]),
           one("Meals you eat out or order in each week", ["0 to 2", "3 to 5", "6 to 10", "More than 10"]),
@@ -477,11 +568,13 @@ export const WAVE1_APPLY = [
       {
         title: "Health",
         fields: [
-          text("Height", { half: true }),
+          text("Height", { half: true, placeholder: "5 ft 6 in or 168 cm" }),
           text("Weight", { half: true }),
           many("Do any of these apply to you?", ["Diabetes or prediabetes", "High blood pressure", "High cholesterol", "Digestive problems", "Pregnant or breastfeeding", "History of an eating disorder", "None of these"]),
-          long("Health conditions and medicines"),
-          long("Vitamins or supplements you take"),
+          text("Other health conditions"),
+          text("Weight change in the past 6 months", { placeholder: "Lost 10 lb, no change" }),
+          ...medications(),
+          file("Recent blood test results"),
           yesno("Did a doctor refer you to us?"),
           text("Doctor's name and phone", { show: when("Did a doctor refer you to us?", "is", true) }),
         ],

@@ -30,6 +30,11 @@ templates that come wired with their meeting and follow-up. It lives on the webs
   last, unless the person is the point of the form (a patient, an applicant, a camper).
 - A form offers news by email only when it asks for an email, and never when it's for friends and family (`asksNews` in
   `convert.ts`). An order's total adds up from the first item, before the delivery is picked.
+- **A patient's form** (`phi`) needs the last name, never offers news by email, and comes in a calm style (`CLINIC` in
+  `themes.ts`). Build one from `medications()`, `allergies()`, `insurance()`, `signing()` and `photo()` in
+  `templates/build.ts` (`docs/healthcare-forms-plan.md`). `when("Date of birth", "under", 18)` shows a question by age,
+  every "Date of birth" is typed, and a "None of these" answer clears the others. `tests/healthFields.test.ts` holds
+  them to it.
 - **The browse order** (`mixTemplates` in `filter.ts`) spreads each kind evenly from the first card to the last, and
   keeps the same group, industry and style apart. "Newest" does the same among templates added on the same day.
 - Every template has 1 to 3 categories and teams, set by hand: in `tpl()` (`cats`, `teams`, `subs`) or, for the first

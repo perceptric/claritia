@@ -16,8 +16,8 @@ export function templateDraft(t: FormTemplate, brandCss: string): Form {
   if ("errors" in checked) throw new UserError(checked.errors[0] ?? "This form template can't be used right now.");
   const page = formToPage(checked.form, shape);
   const { form } = pageForm({ html: page.html, css: page.css, brand: brandCss || DEFAULT_BRAND_CSS, after: page.after, title: page.title });
-  // An internal form (a staff check-in) asks no consent, as the template says.
-  const draft = checkForm({ ...form, consent: checked.form.consent });
+  // An internal form (a staff check-in) asks no consent, as the template says; a signed one gives a PDF copy.
+  const draft = checkForm({ ...form, consent: checked.form.consent, ...(checked.form.copy ? { copy: true } : {}) });
   if ("errors" in draft) throw new UserError(draft.errors[0] ?? "This form template can't be used right now.");
   return draft.form;
 }

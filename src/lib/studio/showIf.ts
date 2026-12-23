@@ -18,5 +18,17 @@ export function splitIf(expr: string, word: "and" | "or"): string[] {
   return out;
 }
 
+/** An age in a show-if, from a date of birth: birth_date age < 18. */
+export const AGE_IF = /^([\w-]+)\s+age\s*(>=|<=|>|<)\s*(\d{1,3})$/i;
+
+/** How old someone born on `born` is on `today`, both YYYY-MM-DD; null while the date isn't whole, or is still ahead. */
+export function ageOn(born: string, today: string): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(born)) return null;
+  const [y, m, d] = born.split("-").map(Number) as [number, number, number];
+  const [ty, tm, td] = today.split("-").map(Number) as [number, number, number];
+  const age = ty - y - (tm < m || (tm === m && td < d) ? 1 : 0);
+  return age < 0 ? null : age;
+}
+
 /** Every clause in a show-if, in order. */
 export const clausesOf = (expr: string): string[] => splitIf(expr, "or").flatMap((p) => splitIf(p, "and")).map((c) => c.trim());

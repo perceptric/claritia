@@ -100,12 +100,13 @@ export const NO_ANSWER = new Set<FieldKind>(["statement", "terms", "calc", "paym
 /** When a field shows: compared with an earlier field's answer. */
 export type Cond = {
   key: string;
-  op: "is" | "not" | "any" | "answered" | "empty" | "gte" | "lte";
+  /** under and from read an age from a date of birth: `when("Date of birth", "under", 18)`. */
+  op: "is" | "not" | "any" | "answered" | "empty" | "gte" | "lte" | "under" | "from";
   value?: string | number | boolean | string[];
 };
 
-/** One small question in a row people add. */
-export type RowCol = { label: string; type?: "text" | "email" | "phone" | "number" | "date" };
+/** One small question in a row people add; "choice" is answered with one of its options. */
+export type RowCol = { label: string; type?: "text" | "email" | "phone" | "number" | "date" | "choice"; options?: string[] };
 
 export type FormField = {
   key: string;
@@ -143,8 +144,9 @@ export type FormField = {
   maxLabel?: string;
   /** money: currency code. */
   currency?: string;
-  /** file: how many files. */
+  /** file: how many files; `photo` takes a picture or a PDF only (an insurance card). */
   maxFiles?: number;
+  photo?: true;
   /** Where the answer lands on the contact: a built-in (email, first_name…) or a custom field as f.<key>. */
   map?: string;
   show?: Cond;

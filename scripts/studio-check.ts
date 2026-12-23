@@ -1123,6 +1123,54 @@ try {
   await $("#pscroll button[aria-label='All questions at once']").click();
   check((await form.locator("form[data-cl-one]").count()) === 0, "and off again");
 
+  // 9a. The parts of a health form (docs/healthcare-forms-plan.md, Part 3): a date of birth and an age rule read in
+  // words and set in the panel, None of these added to check boxes and clearing them in Preview, a row's pick and its
+  // choices, and the guardian that opens under 18 in Preview.
+  const CARE_ID = "88888888-8888-4888-8888-888888888888";
+  const CARE = `<div class="page" id="page"><form id="f"><div class="q" id="bq"><div data-cl-field="birth" data-cl-name="born" data-cl-label="Date of birth" id="born"></div></div>
+<div class="q" id="gq" data-cl-show-if="born age < 18"><label class="label" for="g">Guardian</label><input class="field" id="g" name="guardian"></div>
+<fieldset class="q" id="hq"><legend class="label">Had any of these</legend><div class="choices"><label class="choice"><input type="checkbox" name="had" value="Asthma"> Asthma</label><label class="choice"><input type="checkbox" name="had" value="Stroke"> Stroke</label><label class="choice"><input type="checkbox" name="had" value="Diabetes"> Diabetes</label></div></fieldset>
+<div class="q" id="rq"><div data-cl-field="group" data-cl-name="react" data-cl-label="Reactions" data-cl-fields="To::text|How bad::choice::Mild;Severe" id="react"></div></div>
+<button type="submit" class="btn" id="send">Send</button></form><section data-cl-thanks hidden class="thanks" id="thanks"><h2 class="heading" id="thx">Thanks</h2></section></div>`;
+  await p.evaluate(({ id, html }) => {
+    const w = window as unknown as { saved: Record<string, unknown>; openStudio: (s: unknown) => void };
+    w.saved[id] = { id, name: "Care", state: "draft", brandId: "44444444-4444-4444-8444-444444444444", formId: "", body: { html, css: "", after: { kind: "thanks", url: "", routes: [] }, turns: [], log: [], ids: {}, langs: {}, langFrom: {}, lang: "" } };
+    w.openStudio({ chatId: id });
+  }, { id: CARE_ID, html: CARE });
+  await p.waitForFunction((id) => { const s = (window as unknown as { studioState: { chatId: string; ready: boolean } | null }).studioState; return !!s?.ready && s.chatId === id; }, CARE_ID);
+  await toEdit();
+  const careFold = async (id: string) => { const b = $(`#pscroll [data-fold='${id}']`); if ((await b.getAttribute("aria-expanded")) !== "true") await b.click(); };
+  await form.locator("#gq label").click();
+  check(((await $("#pscroll [data-fold='showif'] .fv").textContent()) ?? "") === "Date of birth makes them under 18", "an age rule reads in words");
+  await careFold("showif");
+  const years = $("#pscroll .cond input[aria-label='Value']");
+  check((await years.inputValue()) === "18" && ((await $("#pscroll .cond").textContent()) ?? "").includes("is under"), "its age and its words are in the condition");
+  await years.fill("16");
+  await years.press("Tab");
+  check((await form.locator("#gq").getAttribute("data-cl-show-if")) === "born age < 16", "a new age is saved in the rule");
+  await form.locator("#hq legend").click();
+  await careFold("more");
+  await $("#pscroll button[aria-label='Allow None of these']").click();
+  check((await form.locator("#hq input[data-cl-none]").count()) === 1 && (await form.locator("#hq input[data-cl-none]").getAttribute("value")) === "None of these", "Allow None of these adds the choice");
+  await form.locator("#rq").click();
+  const rowPicks = $("#pscroll textarea[aria-label='Choices for How bad']");
+  if (!(await rowPicks.count()) && (await $("#pscroll [data-fold='more']").count())) await careFold("more");
+  check((await rowPicks.inputValue()) === "Mild\nSevere", "a row's pick shows its choices");
+  await rowPicks.fill("Mild\nModerate\nSevere");
+  await rowPicks.blur();
+  check((await form.locator("#react").getAttribute("data-cl-fields")) === "To::text|How bad::choice::Mild;Moderate;Severe", "and saves the ones typed");
+  if (shots) await p.screenshot({ path: `${shots}/9a-care.png` });
+  await toPreview();
+  check(await form.locator("#gq").isHidden(), "Preview hides the guardian before a date of birth");
+  await form.locator("#born").getByLabel("Month").fill("3");
+  await form.locator("#born").getByLabel("Day").fill("9");
+  await form.locator("#born").getByLabel("Year").fill(String(new Date().getFullYear() - 8));
+  check(await form.locator("#gq").isVisible(), "and asks for one for a child of 7 or 8");
+  await form.locator("#hq input[value='Asthma']").check({ force: true });
+  await form.locator("#hq input[data-cl-none]").check({ force: true });
+  check(!(await form.locator("#hq input[value='Asthma']").isChecked()), "None of these clears the others in Preview");
+  await toEdit();
+
   // 9b. Made right by code (docs/studio-v2-plan.md Part 16): a form whose CSS gives the calendar's cells fixed widths,
   // puts two fields side by side, paints a pale eyebrow, names a font that isn't the brand's, removes its radios with
   // display:none and draws its own dropdown arrow comes out with nothing in the form check at 390, 768 and 1100px, and

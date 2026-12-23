@@ -7,7 +7,7 @@
 
 import { languageName } from "./industries.ts";
 import { cleanPage, type PageAfter, type PageQuestion } from "./page.ts";
-import { clausesOf } from "./showIf.ts";
+import { AGE_IF, clausesOf } from "./showIf.ts";
 
 /**
  * Where the owner fixes it: On submission ("after"), Languages ("langs"), the Add list ("add"), a page ("page:2",
@@ -70,7 +70,7 @@ const isSubmit = (n: Node) => (n.tag === "button" || n.tag === "input") && n.att
 export function showIfRefs(expr: string): { name: string; values: string[] }[] {
   const out: { name: string; values: string[] }[] = [];
   for (const c of clausesOf(expr)) {
-    let m = /^([\w-]+)\s+(?:filled|empty)$/i.exec(c);
+    let m = /^([\w-]+)\s+(?:filled|empty|within\s+\d{1,4}\s+days)$/i.exec(c) ?? AGE_IF.exec(c);
     if (m) {
       out.push({ name: m[1]!, values: [] });
       continue;

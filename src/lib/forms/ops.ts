@@ -416,6 +416,8 @@ const OP_WORDS: Record<Cond["op"], string> = {
   before: "is before",
   after: "is after",
   within_days: "is within",
+  age_under: "makes them under",
+  age_from: "makes them at least",
   any_of: "is any of",
   none_of: "is none of",
 };

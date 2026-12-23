@@ -1,54 +1,50 @@
 // Healthcare, dental and wellness, fitness and beauty. Forms that collect health details carry phi and stay drafts
 // until the workspace confirms a BAA (docs/form-templates.md, Healthcare).
-import { fullName, email, phone, address, text, long, phone2, one, many, drop, rank, yesno, agree, matrix, stars, scale, date, time, file, sign, products, DAYS, WEEK, times, slider, terms, when, go, tpl } from "./build.ts";
+import { fullName, email, phone, address, text, long, phone2, one, many, drop, rank, yesno, agree, matrix, stars, scale, date, time, file, photo, sign, statement, products, rows, medications, allergies, insurance, signing, DAYS, WEEK, times, slider, terms, when, go, tpl } from "./build.ts";
 import { calc } from "./calcKit.ts";
 
 export const HEALTHCARE = [
   tpl("healthcare.appointment", "healthcare", "Appointment request", ["booking", "request"], "New or returning, the reason, and your free times.", {
+    phi: true,
     featured: true,
     fields: [
     one("Are you a new or returning patient?", ["New", "Returning"], { required: true, key: "patient" }),
     drop("Reason for visit", ["Checkup", "New problem", "Follow-up", "Vaccine", "Other"], { required: true, key: "reason" }),
     times("When could you come in?", DAYS, ["8 to 10", "10 to 12", "1 to 3", "3 to 5"], { required: true, key: "free_times" }),
-    fullName(), phone("Phone", { required: true }), email("Email"),
+    one("Visit type", ["In person", "Video", "Either"]),
+    fullName(), date("Date of birth", { required: true }), phone("Phone", { required: true }), email("Email"), text("Insurance company", { help: "Leave blank if you'll pay yourself." }),
   ],
+    version: 2,
     submit: "Request appointment",
     end: ["Request received", "Our front desk will confirm your time."],
   }),
   tpl("healthcare.patient-intake", "healthcare", "New patient intake", ["intake"], "Medical history before the first visit.", {
     phi: true,
-    version: 2,
-    cover: { title: "New patient intake", text: "About 10 minutes. Have your insurance card and medicine list ready.", button: "Start" },
+    version: 3,
+    cover: { title: "New patient intake", text: "About 10 minutes. Have your insurance card and medication bottles ready.", button: "Start" },
     resume: true,
     copy: true,
     pages: [
       {
         title: "About you",
         fields: [
-          fullName(),
+          fullName("Patient's name"),
           date("Date of birth", { required: true }),
+          text("Parent or guardian's name", { required: true, show: when("Date of birth", "under", 18) }),
+          one("Sex", ["Female", "Male", "Another", "Prefer not to say"], { required: true }),
+          text("Preferred language", { half: true }),
+          yesno("Do you need an interpreter?"),
           email("Email"),
           phone("Phone", { required: true }),
-          address(),
+          address("Home address", { required: true }),
           text("Emergency contact name", { required: true }),
+          text("Relationship to you", { half: true, key: "emergency_contact_relationship" }),
           phone2("Emergency contact phone", { required: true }),
           one("How will you pay for your visits?", ["Insurance", "Self-pay"], { required: true }),
         ],
         skip: go("How will you pay for your visits?", "is", "Self-pay", "Your visit"),
       },
-      {
-        title: "Insurance",
-        fields: [
-          text("Insurance provider", { required: true }),
-          text("Member ID", { required: true }),
-          text("Group number"),
-          one("Who is the policy holder?", ["Me", "My spouse or partner", "My parent", "Someone else"], { required: true }),
-          text("Policy holder's name", { show: when("Who is the policy holder?", "not", "Me") }),
-          date("Policy holder's date of birth", { show: when("Who is the policy holder?", "not", "Me") }),
-          file("Insurance card (front)"),
-          file("Insurance card (back)"),
-        ],
-      },
+      { title: "Insurance", fields: insurance() },
       {
         title: "Your visit",
         fields: [
@@ -61,26 +57,20 @@ export const HEALTHCARE = [
       {
         title: "Health history",
         fields: [
-          many("Do you have or have you had any of these?", ["Diabetes", "High blood pressure", "Asthma", "Heart disease", "Cancer", "Depression or anxiety", "None of these"]),
-          long("Past surgeries and hospital stays"),
-          many("Family history", ["Diabetes", "Heart disease", "Cancer", "Stroke", "High blood pressure", "None that I know of"]),
+          many("Do you have or have you had any of these?", ["Asthma or COPD", "Cancer", "Depression or anxiety", "Diabetes", "Heart disease", "High blood pressure", "High cholesterol", "Kidney disease", "Liver disease", "Seizures", "Stroke", "Thyroid problems", "None of these"], { required: true, other: true }),
+          rows("Surgeries and hospital stays", ["What for", "Year", "Hospital"], "Add another"),
+          many("Family history", ["Cancer", "Diabetes", "Heart disease", "High blood pressure", "Stroke", "None that I know of"]),
           one("Do you smoke or vape?", ["Never", "In the past", "Yes, now"]),
           one("How often do you drink alcohol?", ["Never", "Monthly or less", "Weekly", "Most days"]),
         ],
       },
       {
-        title: "Medicines and allergies",
-        fields: [
-          yesno("Do you take any medicines?", { required: true }),
-          long("Medicines and doses", { placeholder: "Include vitamins and supplements", show: when("Do you take any medicines?", "is", true) }),
-          yesno("Do you have any allergies?", { required: true }),
-          long("What are you allergic to, and what happens?", { show: when("Do you have any allergies?", "is", true) }),
-          text("Preferred pharmacy"),
-        ],
+        title: "Medications and allergies",
+        fields: [...medications(), ...allergies(), text("Preferred pharmacy", { half: true }), text("Pharmacy address or cross streets", { half: true })],
       },
       {
         title: "Consent",
-        fields: [agree("The information above is true and complete."), agree("I agree to be treated by this practice."), agree("I have read the privacy notice."), sign("Signature")],
+        fields: [agree("The information above is true and complete."), agree("I agree to be treated by this practice."), agree("I have read the privacy notice."), ...signing()],
       },
     ],
     end: ["Intake complete", "Thank you. We'll see you at your visit."],
@@ -91,12 +81,29 @@ export const HEALTHCARE = [
   }),
   tpl("healthcare.provider-referral", "healthcare", "Referral from provider", ["request", "intake"], "Take referrals from other providers.", {
     phi: true,
-    fields: [text("Referring provider", { required: true }), email("Provider email"), text("Patient name", { required: true }), date("Patient date of birth", { required: true }), long("Reason for referral", { required: true }), one("Urgency", ["Routine", "Soon", "Urgent"], { required: true }), file("Records")],
+    version: 2,
+    fields: [
+      text("Referring provider", { required: true, half: true }), text("Provider's NPI", { half: true, help: "10 digits" }),
+      text("Practice", { half: true }), phone2("Provider phone or fax", { half: true }), email("Provider email"),
+      text("Patient name", { required: true }), date("Patient date of birth", { required: true }), phone2("Patient phone", { required: true, half: true }), text("Patient's insurance", { half: true }),
+      long("Reason for referral", { required: true }), one("Urgency", ["Routine", "Soon", "Urgent"], { required: true }),
+      statement("For an emergency, call us or send the patient to the emergency room. Don't wait for this form.", { show: when("Urgency", "is", "Urgent") }),
+      file("Records"), yesno("Does the patient know about this referral?"),
+    ],
     end: ["Referral received", "We'll contact the patient to schedule."],
   }),
   tpl("healthcare.telehealth", "healthcare", "Telehealth check-in", ["intake", "booking"], "A short check-in before an online visit.", {
     phi: true,
-    fields: [fullName(), email("Email"), long("What symptoms do you have?", { required: true }), date("Since when?"), scale("How bad is it?", "Mild", "Severe", { required: true })],
+    version: 2,
+    intro: "For chest pain, trouble breathing or any emergency, call your local emergency number now.",
+    fields: [
+      fullName(), date("Date of birth", { required: true }), email("Email"),
+      phone("Number to call if the video drops", { required: true }),
+      text("Where you'll be during the visit", { required: true, key: "visit_place", placeholder: "City and state", help: "Your provider has to be licensed where you are." }),
+      long("What symptoms do you have?", { required: true }), date("Since when?"), scale("How bad is it?", "Mild", "Severe", { required: true }),
+      photo("A photo, if it helps"),
+      agree("I agree to be seen by video."),
+    ],
     end: { title: "Thanks", text: "We'll reach out to set up your online visit." },
   }),
 ];
@@ -116,7 +123,9 @@ export const WELLNESS = [
   }),
   tpl("wellness.therapy-consultation", "wellness", "Therapy consultation", ["booking", "intake"], "A gentle first step for new therapy clients.", {
     phi: true,
-    fields: [many("What would you like help with?", ["Stress", "Anxiety", "Low mood", "Relationships", "Work", "Grief", "Other"], { required: true }), long("Anything you'd like us to know?"), one("Session type", ["In person", "Online", "Either"], { required: true }), fullName(), email("Email"), phone()],
+    version: 2,
+    intro: "If you or someone else is in danger, call your local emergency number. In the US, call or text 988 at any hour.",
+    fields: [one("Who is this for?", ["Me", "My child", "Us as a couple", "Our family"], { required: true }), many("What would you like help with?", ["Stress", "Anxiety", "Low mood", "Relationships", "Work", "Grief", "Other"], { required: true }), long("Anything you'd like us to know?"), one("Session type", ["In person", "Online", "Either"], { required: true }), fullName(), email("Email"), phone()],
     end: { title: "Thank you for reaching out", text: "We'll reach out to set up a free 15-minute call." },
   }),
   tpl("wellness.assessment", "wellness", "Wellness assessment", ["quiz", "lead"], "A quick score that starts a conversation.", {
@@ -139,9 +148,13 @@ export const WELLNESS = [
     },
   }),
   tpl("wellness.consent-waiver", "wellness", "Consent and waiver", ["intake"], "Treatment terms, one tick and a signature.", {
+    phi: true,
+    version: 2,
+    copy: true,
     fields: [
     terms("What you're agreeing to", ["You've told us about injuries, allergies, pregnancy and medicines.", "Treatment can leave you sore or tired for a day or two.", "Tell us right away if something hurts, and we'll stop.", "This care doesn't replace your doctor's advice."]),
-    fullName(), email("Email"), date("Date", { required: true, half: true }), long("Anything we should know today?"),
+    fullName(), email("Email"), date("Date", { required: true, half: true }),
+    many("Any of these today?", ["Pregnant", "Recent injury or surgery", "Skin problem or open cut", "Fever or feeling unwell", "None of these"], { required: true }), long("Anything we should know today?"),
     agree("I have read and accept the terms."), sign("Signature"),
   ],
     end: ["Signed", "A copy is on file. Thank you."],

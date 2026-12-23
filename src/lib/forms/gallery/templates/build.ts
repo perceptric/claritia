@@ -65,13 +65,13 @@ export const hidden = f("hidden");
 export const products = (label: string, items: Record<string, number>, o: Opts = {}): Draft => ({ kind: "products", label, options: Object.keys(items), prices: Object.values(items), currency: "USD", ...o });
 /** A table with a box in every cell. */
 export const table = (label: string, rows: string[], cols: string[], o: Opts = {}): Draft => ({ kind: "table", label, rows, options: cols, ...o });
-/** Rows people add: `rows("Expenses", ["What for", "Date:date", "Amount:number"], "Add an expense")`. */
+/** Rows people add: `rows("Expenses", ["What for", "Date:date", "Paid with:choice:Card;Cash"], "Add an expense")`. */
 export const rows = (label: string, cols: string[], add: string, o: Opts = {}): Draft => ({
   kind: "rows",
   label,
   cols: cols.map((c) => {
-    const [name, type] = c.split(":") as [string, RowCol["type"]?];
-    return { label: name, ...(type ? { type } : {}) };
+    const [name, type, options] = c.split(":") as [string, RowCol["type"]?, string?];
+    return { label: name, ...(type ? { type } : {}), ...(options ? { options: options.split(";") } : {}) };
   }),
   add,
   max: 10,
@@ -96,6 +96,43 @@ export const terms = (label: string, lines: string[], o: Opts = {}): Draft => ({
 
 /** What's paid, from a calculation's key. */
 export const pay = (label: string, from: string): Draft => ({ kind: "payment", label, from, currency: "USD" });
+
+// The parts of a health form (docs/healthcare-forms-plan.md, Part 3): the same questions, asked the same careful way.
+/** A photo or a PDF of something in hand: an insurance card, a vaccine record. */
+export const photo = f("file", { maxFiles: 1, photo: true });
+/** A yes or no, then a row for each medication with its dose and how often. */
+export const medications = (ask = "Do you take any medications, vitamins or supplements?", list = "Medications you take"): Draft[] => [
+  yesno(ask, { required: true, key: "takes_medications" }),
+  rows(list, ["Name", "Dose", "How often:choice:Once a day;Twice a day;Weekly;As needed;Other"], "Add a medication", { required: true, max: 20, key: "medications", show: { key: "takes_medications", op: "is", value: true } }),
+];
+/** A yes or no, then a row for each allergy with what happens and how bad it gets. */
+export const allergies = (ask = "Any allergies to medications, foods or latex?", list = "Allergies and reactions"): Draft[] => [
+  yesno(ask, { required: true, key: "has_allergies" }),
+  rows(list, ["Allergic to", "What happens", "How bad:choice:Mild;Moderate;Severe"], "Add an allergy", { required: true, max: 20, key: "allergies", show: { key: "has_allergies", op: "is", value: true } }),
+];
+/** The insurer, the numbers on the card, whose policy it is, and the card itself. `show` when it waits for an answer. */
+export const insurance = (show?: Cond): Draft[] => {
+  const holder: Cond = { key: "policy_holder", op: "any", value: ["My spouse or partner", "My parent", "Someone else"] };
+  const on = show ? { show } : {};
+  return [
+    text("Insurance company", { required: true, key: "insurer", ...on }),
+    text("Member ID", { required: true, half: true, key: "member_id", ...on }),
+    text("Group number", { half: true, key: "group_number", ...on }),
+    one("Policy holder", ["Me", "My spouse or partner", "My parent", "Someone else"], { required: true, key: "policy_holder", ...on }),
+    text("Policy holder's name", { required: true, key: "holder_name", show: holder }),
+    date("Policy holder's date of birth", { required: true, key: "holder_born", show: holder }),
+    photo("Front of your insurance card", { key: "card_front", ...on }),
+    photo("Back of your insurance card", { key: "card_back", ...on }),
+  ];
+};
+/** Who signs (the patient, or someone with the authority to), then the signature and its day. */
+export const signing = (): Draft[] => [
+  one("Who is signing?", ["The patient", "A parent or guardian", "A legal representative"], { required: true, key: "who_signs" }),
+  text("Signer's full name", { required: true, half: true, key: "signer_name", show: { key: "who_signs", op: "any", value: ["A parent or guardian", "A legal representative"] } }),
+  text("Authority to sign for the patient", { required: true, half: true, key: "signer_authority", placeholder: "Mother, health care proxy", show: { key: "who_signs", op: "any", value: ["A parent or guardian", "A legal representative"] } }),
+  sign("Signature"),
+  date("Date signed", { required: true, key: "signed_on" }),
+];
 
 /** Show a field only when an earlier one (by label or key) matches. */
 export const when = (ref: string, op: Cond["op"], value?: Cond["value"]): Cond => ({ key: ref, op, value });

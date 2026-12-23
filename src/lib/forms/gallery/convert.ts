@@ -7,11 +7,13 @@ import { kindOf } from "./kinds.ts";
 import type { Cond as GCond, FormField, FormTemplate } from "./types.ts";
 
 const BUILTIN: Record<string, FieldKey> = { email: "email", phone: "phone", title: "title", company: "company", website: "website", country: "country", region: "region" };
+/** Answers that can't go with another: "None of these", "No preference". Not "No nuts", which can. */
+const NONE = /^(none|nothing|no one|no known|no preference|no special diet)\b/i;
 const opts = (xs: string[] = [], points?: number[]): Choice[] => xs.map((x, i) => ({ value: x, label: x, ...(points?.[i] !== undefined ? { score: points[i] } : {}) }));
 
 
 /** The app's field (or fields: a full name is first and last) for one gallery question. */
-function fieldsFor(f: FormField, id: () => string): Field[] {
+function fieldsFor(f: FormField, id: () => string, phi = false): Field[] {
   const q = `q.${f.key}` as FieldKey;
   const key = f.map && BUILTIN[f.map] ? BUILTIN[f.map]! : q;
   const base = { id: id(), key, label: f.label, required: !!f.required, ...(f.help ? { help: f.help.slice(0, 300) } : {}), ...(f.placeholder ? { placeholder: f.placeholder } : {}) };
@@ -34,7 +36,7 @@ function fieldsFor(f: FormField, id: () => string): Field[] {
     case "single":
       return [{ ...base, key: f.map === "title" ? "title" : q, type: "choice", options: opts(f.options, f.points), ...(f.other ? { other: true } : {}) }];
     case "multi":
-      return [{ ...base, key: q, type: "multi", options: opts(f.options, f.points) }];
+      return [{ ...base, key: q, type: "multi", options: opts(f.options, f.points).map((o) => (NONE.test(o.value) ? { ...o, none: true as const } : o)) }];
     case "dropdown":
       return [{ ...base, key: f.map === "title" ? "title" : q, type: "dropdown", options: opts(f.options, f.points), ...half }];
     case "yes_no":
@@ -52,7 +54,8 @@ function fieldsFor(f: FormField, id: () => string): Field[] {
     case "matrix":
       return [{ ...base, key: q, type: "grid", grid: { rows: opts(f.rows), cols: opts(f.options) } }];
     case "date":
-      return [{ ...base, key: q, type: "date", ...half }];
+      // Typed, not picked from a calendar: nobody scrolls back 40 years.
+      return [{ ...base, key: q, type: "date", ...(/\bdate of birth\b/i.test(f.label) ? { ui: "birth" as const } : half) }];
     case "time":
       return [{ ...base, key: q, type: "time", ...half }];
     case "date_range":
@@ -61,13 +64,14 @@ function fieldsFor(f: FormField, id: () => string): Field[] {
       if (f.map === "name")
         return [
           { id: base.id, key: "first_name", type: "text", label: "First name", required: !!f.required, width: "half" },
-          { id: id(), key: "last_name", type: "text", label: "Last name", required: false, width: "half" },
+          // A patient is matched to a chart by both names; anyone else may leave the last one out.
+          { id: id(), key: "last_name", type: "text", label: "Last name", required: phi && !!f.required, width: "half" },
         ];
       return [{ ...base, key: q, type: "text" }];
     case "address":
       return [{ ...base, key: q, type: "address" }];
     case "file":
-      return [{ ...base, key: q, type: "file", file: { maxMb: 10, kinds: ["pdf", "image", "office"] } }];
+      return [{ ...base, key: q, type: "file", file: { maxMb: 10, kinds: f.photo ? ["image", "pdf"] : ["pdf", "image", "office"] } }];
     case "signature":
       return [{ ...base, key: q, type: "signature" }];
     case "statement":
@@ -89,7 +93,7 @@ function fieldsFor(f: FormField, id: () => string): Field[] {
     case "times":
       return [{ ...base, key: q, type: "slots", grid: { rows: opts(f.rows), cols: opts(f.options) } }];
     case "rows":
-      return [{ ...base, key: q, type: "group", group: { fields: (f.cols ?? []).map((c, i) => ({ id: `${base.id}r${i}`, key: `q.${base.id}r${i}` as FieldKey, type: c.type ?? "text", label: c.label, required: i === 0 })), max: f.max ?? 10, ...(f.add ? { add: f.add } : {}) } }];
+      return [{ ...base, key: q, type: "group", group: { fields: (f.cols ?? []).map((c, i) => ({ id: `${base.id}r${i}`, key: `q.${base.id}r${i}` as FieldKey, type: c.type === "choice" ? "dropdown" : (c.type ?? "text"), label: c.label, required: i === 0, ...(c.type === "choice" ? { options: opts(c.options) } : {}) })), max: f.max ?? 10, ...(f.add ? { add: f.add } : {}) } }];
     case "smileys":
       return [{ ...base, key: q, type: "rating", rating: { scale: 5, style: "faces" } }];
     case "thumbs":
@@ -108,7 +112,7 @@ function fieldsFor(f: FormField, id: () => string): Field[] {
   }
 }
 
-const OPS: Record<GCond["op"], Op> = { is: "is", not: "is_not", any: "any_of", answered: "filled", empty: "empty", gte: "gte", lte: "lte" };
+const OPS: Record<GCond["op"], Op> = { is: "is", not: "is_not", any: "any_of", answered: "filled", empty: "empty", gte: "gte", lte: "lte", under: "age_under", from: "age_from" };
 
 function condFor(c: GCond, target: Field | undefined, source: FormField | undefined): Cond | null {
   if (!target || !source) return null;
@@ -119,9 +123,12 @@ function condFor(c: GCond, target: Field | undefined, source: FormField | undefi
   return { field: target.id, op, value: word(c.value) };
 }
 
-/** Whether a form offers news by email: only one that asks for an email, and never a friend's party or a staff form. */
+/**
+ * Whether a form offers news by email: only one that asks for an email, and never a friend's party, a staff form or a
+ * patient's (marketing to patients needs a permission of its own, signed for that).
+ */
 export const asksNews = (t: FormTemplate): boolean =>
-  !t.internal && t.industry !== "personal" && t.schema.pages.some((p) => p.fields.some((f) => f.kind === "email"));
+  !t.internal && !t.phi && t.industry !== "personal" && t.schema.pages.some((p) => p.fields.some((f) => f.kind === "email"));
 
 /** The template as a form: its pages as steps, its show-if logic as rules, its end screen and consent. */
 export const templateForm = (t: FormTemplate): Form => templateParts(t).form;
@@ -134,7 +141,7 @@ export function templateParts(t: FormTemplate): { form: Form; shape: Shape } {
   const steps: Step[] = t.schema.pages.map((p, i) => {
     const fields: Field[] = [];
     for (const f of p.fields) {
-      const made = fieldsFor(f, id);
+      const made = fieldsFor(f, id, t.phi);
       if (made[0]) byKey.set(f.key, { app: made[0], src: f });
       fields.push(...made);
     }

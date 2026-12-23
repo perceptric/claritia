@@ -203,7 +203,7 @@ textarea.in{min-height:calc(var(--clr-input-h)*2.4);padding:10px 12px;resize:ver
 .mv{width:28px;height:28px;border:1px solid var(--clr-border);border-radius:50%;background:var(--clr-bg);color:var(--clr-text);cursor:pointer;font:inherit}
 .mv:disabled{opacity:.35;cursor:default}
 .gw{overflow-x:auto}.gd{border-collapse:collapse;width:100%}.gd th,.gd td{padding:8px;text-align:center;border-bottom:1px solid var(--clr-border);font-weight:400}.gd th[scope=row]{text-align:left}
-.gr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1px solid var(--clr-border);border-radius:var(--clr-radius)}.gr>.gf[data-l]{flex:1 1 140px}.gf{display:flex;flex-direction:column;gap:4px}
+.gr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px;border:1px solid var(--clr-border);border-radius:var(--clr-radius)}.gr>.gf[data-l]{flex:1 1 140px}.gr>.gc{flex:1 1 calc(100% - 64px)}.gc>.ch{flex-flow:row wrap}.gf{display:flex;flex-direction:column;gap:4px}
 .pk{padding:6px 12px;border:1px solid var(--clr-border);border-radius:99px;background:var(--clr-bg);color:var(--clr-text);cursor:pointer;font:inherit}.pk.on{background:var(--clr-btn-bg);color:var(--clr-btn-text);border-color:var(--clr-btn-bg)}
 .sg{width:100%;height:auto;aspect-ratio:10/3;border:1px dashed var(--clr-border);border-radius:var(--clr-radius);background:#fff;touch-action:none}
 .sp>.f{align-self:center;padding:clamp(20px,4vw,48px)}
@@ -1003,11 +1003,6 @@ export class ClaritiaForm extends Base {
         const f = byId.get(p.ids[holder.getAttribute("data-cl-name") ?? ""] ?? "");
         if (f) blocks.push({ holder, f });
       });
-      // Prices, payments and results follow the answers as they're given. Capture runs first, so a show-if on a
-      // calc (a quiz's outcome by its score) reads the new number in the same change.
-      const live = () => this.pageLive(form);
-      wrap.addEventListener("input", live, true);
-      wrap.addEventListener("change", live, true);
       // A personal link: what Claritia knows about its person goes in the questions that save it, still open to change.
       const filled: HTMLElement[] = [];
       for (const [k, v] of Object.entries(this.data?.known ?? {}))
@@ -1019,6 +1014,12 @@ export class ClaritiaForm extends Base {
           });
       const run = runPage(wrap, (v) => void this.pageSend(form, v), (page, v) => this.pageNext(form, page, v));
       this.pg = { wrap, run, blocks };
+      // Prices, payments and results follow the answers as they're given. Capture runs first, so a show-if on a
+      // calc (a quiz's outcome by its score) reads the new number in the same change. After runPage's own, so the
+      // ticks "None of these" clears are gone before a price reads them.
+      const live = () => this.pageLive(form);
+      wrap.addEventListener("input", live, true);
+      wrap.addEventListener("change", live, true);
       if (one) xOf()?.page?.keys(wrap);
       // Dropdowns come with the second part: once it's there, the page's own dropdowns.
       if (one || /<select[\s>]/.test(html)) {
@@ -1065,6 +1066,9 @@ export class ClaritiaForm extends Base {
     if (Object.keys(this.errors).length) run.errors(Object.fromEntries(Object.entries(this.errors).filter(([id]) => names[id]).map(([id, m]) => [names[id]!, m])));
     if (!this.done) return;
     run.done();
+    // The PDF of what they sent, under the thank-you, when the form gives a copy.
+    const thanks = wrap.querySelector<HTMLElement>("[data-cl-thanks]");
+    if (this.copy && thanks && !thanks.querySelector(".cl-copy")) thanks.append(el("a", { class: "btn-secondary cl-copy", href: `${this.base}${this.copy}`, target: "_blank", rel: "noopener", text: "Download a copy" }));
     // A page to open, a payment or a wait: the form's own end, under the page's thank-you.
     if (this.waiting || this.pay || form.after.end.kind === "redirect") {
       const spot = wrap.querySelector<HTMLElement>("[data-cl-book]") ?? wrap.querySelector<HTMLElement>("[data-cl-thanks]") ?? wrap;
@@ -1097,6 +1101,18 @@ export class ClaritiaForm extends Base {
       const keep = name ? el("input", { type: "hidden", name, value: typeof v === "number" && Number.isFinite(v) ? String(v) : "" }) : null;
       if (f.calc?.show === false) return holder.replaceChildren(...(keep ? [keep] : []));
       if (keep) box.append(keep);
+    }
+    // A date under its page name too, so a show-if can read it (an age, a day): kept in step before the page looks.
+    if (f.type === "date") {
+      const name = Object.keys(form.page?.ids ?? {}).find((n) => form.page!.ids[n] === f.id);
+      if (name) {
+        const keep = el("input", { type: "hidden", name }) as HTMLInputElement;
+        const sync = () => (keep.value = String(this.answers[f.id] ?? ""));
+        sync();
+        box.addEventListener("input", sync);
+        box.addEventListener("change", sync);
+        box.append(keep);
+      }
     }
     holder.replaceChildren(box);
   }
@@ -1539,7 +1555,7 @@ export class ClaritiaForm extends Base {
       return box;
     }
     const inside = (f.labels ?? form.layout.labels) === "inside" && ["text", "email", "phone", "number", "url", "textarea", "date", "dropdown", "country"].includes(f.type);
-    const group = f.type === "choice" || f.type === "multi" || f.type === "rating" || MANY.has(f.type);
+    const group = f.type === "choice" || f.type === "multi" || f.type === "rating" || MANY.has(f.type) || f.ui === "birth";
     const star = req ? el("span", { class: "rq", "aria-hidden": "true", text: "*" }) : null;
     // A hidden label, or one shown inside the box, stays for screen readers.
     const label = group
@@ -1973,13 +1989,14 @@ export class ClaritiaForm extends Base {
             set(next);
           };
           if (sf.type === "dropdown") {
-            const sel = el("div", { class: "ch" });
+            const sel = el("div", { class: "ch", role: "group", "aria-label": sf.label });
             for (const opt of sf.options ?? []) {
               const b = el("button", { type: "button", class: `pk${row[sf.id] === opt.value ? " on" : ""}`, "aria-pressed": String(row[sf.id] === opt.value), text: opt.label });
               b.addEventListener("click", () => (on(opt.value), this.render()));
               sel.append(b);
             }
-            line.append(el("div", { class: "gf" }, el("span", { class: "hp", text: sf.label }), sel));
+            // The picks side by side on a line of their own, with the row's remove button at its end.
+            line.append(el("div", { class: "gf gc" }, el("span", { class: "hp", text: sf.label }), sel));
           } else {
             const lab = sf.label + (sf.required ? " *" : "");
             const cell = text(lab, row[sf.id] ?? "", on, { email: "email", phone: "tel", number: "text", date: "date" }[sf.type as string] ?? "text");
@@ -2104,13 +2121,16 @@ export class ClaritiaForm extends Base {
           if (alone) setTimeout(() => void this.next(), 180);
           return;
         }
-        set(this.compose(f, checked ? [...cur, o.value] : cur.filter((v) => v !== o.value)), true);
+        // "None of these" clears the rest, and any other pick clears it.
+        if (checked && o.none) this.other[f.id] = undefined;
+        const kept = cur.filter((v) => v !== o.value && !(checked && (o.none || f.options?.some((x) => x.none && x.value === v))));
+        set(this.compose(f, checked ? [...kept, o.value] : kept), true);
       }),
     );
     if (f.other) {
       item("", "Other", "o", other !== undefined, (checked) => {
         this.other[f.id] = checked ? (other ?? "") : undefined;
-        set(this.compose(f, multi ? cur : []), true);
+        set(this.compose(f, multi ? cur.filter((v) => !checked || !f.options?.some((x) => x.none && x.value === v)) : []), true);
       });
       if (other !== undefined) list.append(this.otherBox(f, id, set));
     }

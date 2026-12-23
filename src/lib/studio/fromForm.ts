@@ -9,6 +9,7 @@ import type { Cond, Field, Form, Rule, Step } from "../forms/schema.ts";
 import type { PageAfter } from "./page.ts";
 import { kindCss, type Shape } from "./kinds.ts";
 import { writeList } from "./page.ts";
+import { AGE_IF } from "./showIf.ts";
 
 export type Converted = { html: string; css: string; after: PageAfter; title: string; lost: string[] };
 
@@ -40,6 +41,8 @@ function negClause(c: string): Dnf | null {
     const vals = [...m[2]!.matchAll(/'([^']*)'|"([^"]*)"/g)].map((y) => y[1] ?? y[2] ?? "");
     return [vals.map((v) => `${m![1]} != ${quote(v)}`)];
   }
+  m = AGE_IF.exec(c);
+  if (m) return [[`${m[1]} age ${NEG[m[2]!]} ${m[3]}`]];
   m = /^([\w-]+)\s*(==|!=|>=|<=|>|<)\s*(.+)$/.exec(c);
   return m ? [[`${m[1]} ${NEG[m[2]!]} ${m[3]}`]] : null;
 }
@@ -80,6 +83,10 @@ function condDnf(c: Cond, name: (id: string) => string | undefined): Dnf | null 
       return [[`${n} <= ${Number(v)}`]];
     case "between":
       return [[`${n} >= ${Number(v)}`, `${n} <= ${Number(c.value2 ?? v)}`]];
+    case "age_under":
+      return [[`${n} age < ${Number(v)}`]];
+    case "age_from":
+      return [[`${n} age >= ${Number(v)}`]];
     case "any_of":
       return c.values?.length ? [[`${n} in (${c.values.map(quote).join(", ")})`]] : null;
     case "none_of":
@@ -174,6 +181,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
     case "phone":
       return block("phone");
     case "date":
+      return block(f.ui === "birth" ? "birth" : "date");
     case "time":
     case "daterange":
     case "address":
@@ -228,7 +236,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
     case "choice":
     case "multi": {
       const t = f.type === "choice" ? "radio" : "checkbox";
-      const items = opts.map((o, i) => `<label class="choice"><input type="${t}" name="${n}" value="${esc(o.value)}"${i === 0 ? `${req}${cid} data-cl-label="${esc(f.label)}"` : ""}${score(o)}> ${esc(o.label || o.value)}</label>`);
+      const items = opts.map((o, i) => `<label class="choice"><input type="${t}" name="${n}" value="${esc(o.value)}"${i === 0 ? `${req}${cid} data-cl-label="${esc(f.label)}"` : ""}${score(o)}${o.none && t === "checkbox" ? " data-cl-none" : ""}> ${esc(o.label || o.value)}</label>`);
       const quiz = ctx.shape.kind === "quiz" && opts.some((o) => o.score !== undefined);
       const other = f.other ? `<label class="choice"><input type="${t}" name="${n}" value="Other"${score({})}> Other</label>` : "";
       const otherBox = f.other ? `<div class="q" data-cl-show-if="${n} == 'Other'"><label class="label" for="${id}_other">Tell us more</label><input class="field" id="${id}_other" name="${n}_other" type="text"></div>` : "";
@@ -243,7 +251,7 @@ function fieldHtml(f: Field, n: string, ifs: string, ctx: { name: (id: string) =
       return `<div class="q"${show}><label class="check"><input type="checkbox" name="${n}" id="${id}"${req}${cid} data-cl-label="${esc(f.label)}"> ${esc(f.label)}</label>${help}${err}</div>`;
     case "group":
       // Rows whose questions the page can ask, under the ids it gives them; an older form's own keep their answers.
-      if (f.group?.fields.every((x, i) => x.id === `${f.id}r${i}` && x.type !== "dropdown")) return block("group", ` data-cl-fields="${esc(f.group.fields.map((x) => `${x.label.replace(/[|]|::/g, " ")}::${x.type}`).join("|"))}" data-cl-max="${f.group.max}"${f.group.add ? ` data-cl-add="${esc(f.group.add)}"` : ""}`);
+      if (f.group?.fields.every((x, i) => x.id === `${f.id}r${i}` && (x.type !== "dropdown" || (x.options ?? []).every((o) => o.value === o.label && !/[|;]|::/.test(o.value))))) return block("group", ` data-cl-fields="${esc(f.group.fields.map((x) => `${x.label.replace(/[|]|::/g, " ")}::${x.type === "dropdown" ? `choice::${x.options!.map((o) => o.value).join(";")}` : x.type}`).join("|"))}" data-cl-max="${f.group.max}"${f.group.add ? ` data-cl-add="${esc(f.group.add)}"` : ""}`);
       ctx.lost.add(`${f.label}: its "add another" rows are one box to write in`);
       return `<div class="q"${show}>${label}${help}<textarea class="field" id="${id}" name="${n}" rows="4"${req}${cid}></textarea>${err}</div>`;
     default:
@@ -367,7 +375,7 @@ export function formToPage(form: Form, shape: Shape = { kind: "classic" }): Conv
     const word = (f: Field) => {
       const ph = f.placeholder || f.label.toLowerCase();
       // A phone number is typed in place too, so it can say what goes there.
-      const html = one({ ...f, width: "full", placeholder: ph, ...(f.type === "phone" ? { type: "text" as const } : {}) });
+      const html = one({ ...f, width: "full", placeholder: ph, ui: f.ui === "birth" ? undefined : f.ui, ...(f.type === "phone" ? { type: "text" as const } : {}) });
       return (f.type === "phone" ? html.replace('type="text"', 'type="tel"') : html).replace('class="q"', `class="q" style="--w:${f.type === "date" ? 8.6 : f.type === "dropdown" ? Math.max(5, ph.length * 0.55 + 2.4) : Math.min(14, Math.max(3.2, +(ph.length * 0.55 + 1).toFixed(1)))}em"`);
     };
     // The comma or the full stop after a gap stays on the gap's line.

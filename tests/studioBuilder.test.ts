@@ -7,7 +7,7 @@ import { isLayout, pipeText, QGROUPS, questionHtml, readJumps, stepShowIfs, uniq
 import { cleanPage } from "../src/lib/studio/page.ts";
 import { holds } from "../src/lib/studio/runtime.ts";
 
-const KIND: Partial<Record<QType, string>> = { short: "text", long: "textarea", email: "email", number: "number", dropdown: "select", choice: "radio", yesno: "radio", checks: "multi", website: "url", currency: "number", percent: "number", slider: "range", agree: "checkbox", birthday: "date" };
+const KIND: Partial<Record<QType, string>> = { short: "text", long: "textarea", email: "email", number: "number", dropdown: "select", choice: "radio", yesno: "radio", checks: "multi", website: "url", currency: "number", percent: "number", slider: "range", agree: "checkbox", birthday: "block:birth" };
 
 test("every type in the Add list writes a question the page reads back", () => {
   const all = QGROUPS.flatMap(([, xs]) => xs.map(([t]) => t));

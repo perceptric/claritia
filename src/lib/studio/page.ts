@@ -4,7 +4,7 @@
 // routing work as for every form), and the page rides along on the form as `page`.
 // The same code runs in the browser and on the server: no DOM, a small tokenizer.
 
-import { CONTACT_KEYS, DEFAULT_CONSENT, type FieldKey, type FieldType } from "../forms/schema.ts";
+import { CONTACT_KEYS, DEFAULT_CONSENT, LIMITS, type FieldKey, type FieldType } from "../forms/schema.ts";
 import { DEFAULT_NOTIFY } from "../forms/notify.ts";
 
 /**
@@ -29,7 +29,8 @@ export type PageQuestion = {
   labelFrom: "label" | "aria" | "placeholder" | "name";
   required: boolean;
   save?: string;
-  options: { value: string; label: string; score?: number }[];
+  /** none: "None of these" (data-cl-none), which clears the others. */
+  options: { value: string; label: string; score?: number; none?: true }[];
   /** Two separate inputs share this name (not a group of radios or check boxes): the second would overwrite the first. */
   twice?: true;
   /** The id the question keeps across renames (data-cl-id), when the page gives one. */
@@ -55,9 +56,11 @@ export const BLOCKS = [
   // small questions, points to spread, a range, a table to fill in, the times that work, products, amounts to pick,
   // hours and minutes, formatted text, a drawing, a location, a pin on a map, a recording, a cropped picture, and a
   // video to show.
-  "list", "group", "sum", "range", "table", "slots", "products", "amount", "duration", "rich", "draw", "location", "map", "record", "crop", "video",
+  "list", "group", "sum", "range", "table", "slots", "products", "amount", "duration", "rich", "draw", "location", "map", "record", "crop", "video", "birth",
 ] as const;
 type ListItem = { value: string; label: string };
+/** A small question in a repeating row; "choice" is answered with one of its options. */
+type RowField = { label: string; type: "text" | "email" | "phone" | "number" | "date" | "choice"; options?: string[] };
 export type Block = {
   type: (typeof BLOCKS)[number];
   kinds?: ("pdf" | "image" | "office" | "audio" | "video")[];
@@ -104,7 +107,7 @@ export type Block = {
   hi?: number;
   step?: number;
   /** group: the small questions in each row (label and type), and the rows allowed. */
-  fields?: { label: string; type: "text" | "email" | "phone" | "number" | "date" }[];
+  fields?: RowField[];
   add?: string;
   /** video: its address. */
   src?: string;
@@ -128,8 +131,9 @@ const BLOCK_TYPE: Partial<Record<Block["type"], (b: Block) => string>> = {
   map: () => "text",
   record: () => "file",
   crop: () => "file",
+  birth: () => "date",
 };
-const BLOCK_UI: Partial<Record<Block["type"], string>> = { amount: "amounts", duration: "duration", rich: "rich", draw: "draw", location: "location", map: "map", record: "record", crop: "crop" };
+const BLOCK_UI: Partial<Record<Block["type"], string>> = { amount: "amounts", duration: "duration", rich: "rich", draw: "draw", location: "location", map: "map", record: "record", crop: "crop", birth: "birth" };
 const listUi = (b: Block) => (b.type === "list" && b.multi ? "dropdown" : undefined);
 
 /** A list written "Value::Label|Other", or just "Label|Other" when the value is the label. */
@@ -207,12 +211,15 @@ function readBlock(attrs: Record<string, string>): Block | null {
   if (type === "group") {
     const TYPES = ["text", "email", "phone", "number", "date"] as const;
     b.fields = list("data-cl-fields")
-      .map((x) => {
+      .map((x): RowField => {
+        // A row's pick: "How bad::choice::Mild;Moderate;Severe".
+        const c = /^(.+?)::choice::(.+)$/.exec(x);
+        if (c) return { label: c[1]!.trim().slice(0, 200), type: "choice", options: [...new Set(c[2]!.split(";").map((o) => o.trim().slice(0, 200)).filter(Boolean))].slice(0, 20) };
         const at = x.lastIndexOf("::");
         const t = (at > 0 ? x.slice(at + 2).trim() : "text") as (typeof TYPES)[number];
         return { label: (at > 0 ? x.slice(0, at) : x).trim().slice(0, 200), type: TYPES.includes(t) ? t : "text" };
       })
-      .filter((x) => x.label)
+      .filter((x) => x.label && (x.type !== "choice" || x.options!.length))
       .slice(0, 6);
     const mx = num("data-cl-max");
     b.max = mx !== null && mx >= 1 ? Math.min(Math.round(mx), 20) : 5;
@@ -385,7 +392,7 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
       q = { name, id: "", type, label: "", labelFrom: "name", required: false, ...(save ? { save } : {}), ...(fixed ? { fixed } : {}), ...(key ? { key } : {}), ...(attrs["data-cl-check"] === "work_email" ? { work: true as const } : {}), ...("data-cl-verify" in attrs ? { verify: true as const } : {}), options: [] };
       byName.set(name, q);
       qs.push(q);
-    } else if (q.type === "checkbox" && type === "checkbox") q.type = "multi";
+    } else if ((q.type === "checkbox" || q.type === "multi") && type === "checkbox") q.type = "multi";
     else if (!(q.type === "radio" && type === "radio")) q.twice = true;
     if ("required" in attrs && !open.some((o) => o.showIf) && !("data-cl-show-if" in attrs)) q.required = true;
     // A group of choices names its question with data-cl-label on its inputs (its legend is only words on screen).
@@ -540,10 +547,10 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
       const t = name === "input" ? (TYPES.has((attrs.type ?? "text").toLowerCase()) ? (attrs.type ?? "text").toLowerCase() : "text") : name;
       if (t !== "hidden" && t !== "submit") {
         const q = question(qName, t === "radio" ? "radio" : t === "checkbox" ? "checkbox" : t, attrs);
-        let opt: { value: string; label: string } | undefined;
+        let opt: PageQuestion["options"][number] | undefined;
         if (t === "radio" || t === "checkbox") {
           const score = scoreOf(attrs);
-          opt = { value: attrs.value ?? "on", label: attrs.value ?? "", ...(score !== undefined ? { score } : {}) };
+          opt = { value: attrs.value ?? "on", label: attrs.value ?? "", ...(score !== undefined ? { score } : {}), ...(t === "checkbox" && "data-cl-none" in attrs ? { none: true as const } : {}) };
           if (!q.options.some((o) => o.value === opt!.value)) q.options.push(opt);
           else opt = q.options.find((o) => o.value === opt!.value);
         }
@@ -587,7 +594,8 @@ export function cleanPage(raw: string, prevIds: Record<string, string> = {}): { 
     if (q.type === "checkbox" && q.options.length > 1) q.type = "multi";
     q.options = q.options.filter((o) => o.value !== "").slice(0, 100);
   }
-  return { html: out.length > MAX_HTML ? "" : out, questions: qs.slice(0, 40) };
+  // One past the most a form holds, so the form check says there are too many: none is dropped without a word.
+  return { html: out.length > MAX_HTML ? "" : out, questions: qs.slice(0, LIMITS.fields + 1) };
 }
 
 /** A stylesheet a page may hold: no scripts in any form, links only to https fonts and pictures, no closing tags. */
@@ -674,7 +682,7 @@ export function pageForm(p: { html: string; css: string; brand: string; after: P
       ...(b?.type === "duration" ? { valid: { min: 0 } } : {}),
       ...(b?.type === "range" ? { valid: { min: b.lo ?? 0, max: b.hi ?? 100, ...(b.step ? { step: b.step } : {}) } } : {}),
       ...(b?.type === "table" || b?.type === "slots" ? { grid: { rows: b.rows ?? [], cols: b.cols ?? [] } } : {}),
-      ...(b?.type === "group" ? { group: { fields: (b.fields ?? []).map((x, i) => ({ id: `${q.id.slice(0, 18)}r${i}`, type: x.type, label: x.label, required: i === 0 })), max: b.max ?? 5, ...(b.add ? { add: b.add } : {}) } } : {}),
+      ...(b?.type === "group" ? { group: { fields: (b.fields ?? []).map((x, i) => ({ id: `${q.id.slice(0, 18)}r${i}`, type: x.type === "choice" ? "dropdown" : x.type, label: x.label, required: i === 0, ...(x.options ? { options: x.options.map((o) => ({ value: o, label: o })) } : {}) })), max: b.max ?? 5, ...(b.add ? { add: b.add } : {}) } } : {}),
       ...(b?.type === "address" && b.auto ? { auto: true } : {}),
       ...((b?.type === "phone" && b.verify) || (!b && q.verify && type === "email") ? { verify: true } : {}),
       ...(b?.type === "rating" ? { rating: { scale: b.scale ?? 5, style: b.style ?? "stars", ...(b.zero ? { zero: true as const } : {}), ...(b.low ? { low: b.low } : {}), ...(b.high ? { high: b.high } : {}) } } : {}),

@@ -147,6 +147,9 @@ const BY_ID = new Map(THEMES.map((x) => [x.id, x]));
 export const themeById = (id: string | undefined | null): Theme => BY_ID.get(id ?? "") ?? BY_ID.get(DEFAULT_THEME)!;
 export const isTheme = (id: unknown): id is string => typeof id === "string" && BY_ID.has(id);
 
+/** Calm styles for forms that ask about someone's health; the playful ones stay a click away in Look. */
+const CLINIC = ["harbor", "paper", "tide", "midnight"];
+
 /** Styles that suit each industry, in turn, so a gallery of one industry still looks varied. */
 const BY_INDUSTRY: Record<string, string[]> = {
   general: ["coral", "swiss", "pastel", "japandi", "neubrutalist", "tide", "seventies", "editorial", "paper", "handdrawn", "midnight", "deco", "bauhaus", "mint", "risograph", "harbor"],
@@ -190,14 +193,22 @@ const BY_INDUSTRY: Record<string, string[]> = {
 };
 
 /** Each template's own style: the industry's styles in turn, in the order its templates appear. */
-export function defaultThemes(templates: { id: string; industry: string }[]): Record<string, string> {
+export function defaultThemes(templates: { id: string; industry: string; phi?: boolean }[]): Record<string, string> {
   const seen: Record<string, number> = {};
+  const last: Record<string, string> = {};
   const out: Record<string, string> = {};
+  let calm = 0;
   for (const x of templates) {
     const list = BY_INDUSTRY[x.industry] ?? [DEFAULT_THEME];
     const n = seen[x.industry] ?? 0;
     seen[x.industry] = n + 1;
-    out[x.id] = list[n % list.length]!;
+    let pick = list[n % list.length]!;
+    if (x.phi) {
+      // Never the same as the one before it in its industry, nor the one the next would wear.
+      do pick = CLINIC[calm++ % CLINIC.length]!;
+      while (pick === last[x.industry] || pick === list[(n + 1) % list.length]);
+    }
+    out[x.id] = last[x.industry] = pick;
   }
   return out;
 }

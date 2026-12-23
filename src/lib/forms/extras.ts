@@ -34,7 +34,8 @@ export const EXTRAS_CSS = `${QUESTION_CSS}
 .xmap{position:relative;height:260px;overflow:hidden;border-radius:8px;touch-action:none;background:#e9eef2;cursor:grab}.xmap img{position:absolute;width:256px;height:256px;user-select:none;-webkit-user-drag:none;pointer-events:none}.xmap .xpin{position:absolute;width:18px;height:18px;margin:-18px 0 0 -9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#d93025;box-shadow:0 0 0 2px #fff}.xmap .xz{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px}.xmap .xz button{width:30px;height:30px;border-radius:6px;border:0;background:#fff;color:#222;font-size:18px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.3)}.xmap .xc{position:absolute;left:6px;bottom:4px;font-size:10px;color:#333;background:rgba(255,255,255,.7);padding:0 4px;border-radius:3px}
 .xcrop{position:relative;width:min(280px,100%);aspect-ratio:1;overflow:hidden;border-radius:8px;touch-action:none;cursor:grab;background:#0001}.xcrop img{position:absolute;left:50%;top:50%;transform-origin:center;user-select:none;pointer-events:none;max-width:none}
 .xcv{width:100%;height:220px;border:1px dashed currentColor;border-radius:8px;touch-action:none;background:#fff}.xvid{width:100%;max-height:260px;border-radius:8px;background:#000}
-.xg{position:relative;height:28px}.xg input{position:absolute;inset:0;width:100%;pointer-events:none;background:none;-webkit-appearance:none;appearance:none}.xg input::-webkit-slider-thumb{pointer-events:auto}.xg input::-moz-range-thumb{pointer-events:auto}`;
+.xg{position:relative;height:28px}.xg input{position:absolute;inset:0;width:100%;pointer-events:none;background:none;-webkit-appearance:none;appearance:none}.xg input::-webkit-slider-thumb{pointer-events:auto}.xg input::-moz-range-thumb{pointer-events:auto}
+.xd{display:flex;gap:10px;max-width:320px}.xd>div{flex:2;min-width:0}.xd>.xy{flex:3}.xd label{display:block;font-size:.85em;opacity:.8;margin-bottom:4px}.xd .in{width:100%;box-sizing:border-box}`;
 
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const money = (n: number, cur = "USD") => {
@@ -58,6 +59,8 @@ function draw(c: XCtx): HTMLElement {
       return amounts(c);
     case "duration":
       return duration(c);
+    case "birth":
+      return birth(c);
     case "rich":
       return rich(c);
     case "dropdown":
@@ -280,6 +283,41 @@ function duration(c: XCtx): HTMLElement {
   h.addEventListener("change", save);
   mi.addEventListener("change", save);
   return el("div", { class: "xw", role: "group", "aria-labelledby": `${c.id}-l` }, h, el("span", { text: "hours" }), mi, el("span", { text: "minutes" }));
+}
+
+/**
+ * A date of birth, typed: month, day and year in the visitor's own order, with the browser's autofill. Nobody scrolls a
+ * calendar back 40 years. The answer is YYYY-MM-DD once it's whole; the checks say what's wrong with a part of one.
+ */
+function birth(c: XCtx): HTMLElement {
+  const { el } = c;
+  const lang = typeof navigator !== "undefined" ? navigator.language : "en-US";
+  type Part = "month" | "day" | "year";
+  const order = new Intl.DateTimeFormat(lang, { year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()).map((p) => p.type).filter((t): t is Part => t === "month" || t === "day" || t === "year");
+  const name = (p: Part) => {
+    try {
+      const w = new Intl.DisplayNames([lang], { type: "dateTimeField" }).of(p) ?? p;
+      return w.charAt(0).toUpperCase() + w.slice(1);
+    } catch {
+      return p.charAt(0).toUpperCase() + p.slice(1);
+    }
+  };
+  const was = typeof c.value === "string" ? c.value.split("-") : [];
+  const at: Record<Part, string> = { year: was[0] ?? "", month: was[1] ?? "", day: was[2] ?? "" };
+  const box = el("div", { class: "xd", role: "group", "aria-labelledby": `${c.id}-l` });
+  order.forEach((p, i) => {
+    const id = i ? `${c.id}-${p}` : c.id;
+    const n = el("input", { class: "in", type: "text", ...c.common, id, inputmode: "numeric", maxlength: p === "year" ? "4" : "2", autocomplete: `bday-${p}`, value: at[p] }) as HTMLInputElement;
+    n.addEventListener("input", () => {
+      at[p] = n.value.replace(/\D/g, "");
+      if (at[p] !== n.value) n.value = at[p];
+      const { year, month, day } = at;
+      const whole = year.length === 4 && month && day;
+      c.set(year || month || day ? `${year}-${whole ? month.padStart(2, "0") : month}-${whole ? day.padStart(2, "0") : day}` : "");
+    });
+    box.append(el("div", { class: p === "year" ? "xy" : "" }, el("label", { for: id, text: name(p) }), n));
+  });
+  return box;
 }
 
 /** A long answer with bold, italic, lists and links, written as Markdown so it reads well anywhere it goes. */

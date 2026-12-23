@@ -7,6 +7,7 @@ import { readFormDesign, type FormDesign } from "../design/model.ts";
 import { CONST_ID, evalFormula, parseFormula, type Ast } from "./formula.ts";
 import { cleanHtml } from "./html.ts";
 import { checkPage, type Page } from "../studio/page.ts";
+import { ageOn } from "../studio/showIf.ts";
 import { cleanKeep, cleanNotify, cleanReply, cleanSites, type Keep, type Notify, type Reply } from "./notify.ts";
 import { isUuid } from "../uuid.ts";
 
@@ -84,8 +85,8 @@ export const isChoice = (t: FieldType) => t === "choice" || t === "multi" || t =
 export type FieldKey = "email" | "first_name" | "last_name" | "name" | "title" | "phone" | "company" | "website" | "country" | "region" | `f.${string}` | `q.${string}` | `c.${string}`;
 
 /** score: the number a formula reads when this choice is picked. */
-/** needs: other options (pick many) that must be picked with this one. */
-export type Choice = { value: string; label: string; score?: number; needs?: string[] };
+/** needs: other options (pick many) that must be picked with this one. none: "None of these", never picked with another. */
+export type Choice = { value: string; label: string; score?: number; needs?: string[]; none?: true };
 
 /**
  * Options that follow another field's answer (docs/forms-plan.md 2.2): a list per answer of the parent, or the
@@ -216,9 +217,9 @@ export type Field = {
   currency?: string;
 };
 
-export type FieldUi = "dropdown" | "duration" | "amounts" | "rich" | "draw" | "location" | "map" | "record" | "crop";
+export type FieldUi = "dropdown" | "duration" | "amounts" | "rich" | "draw" | "location" | "map" | "record" | "crop" | "birth";
 /** The ways each type can be drawn. */
-export const UI_FOR: Partial<Record<FieldType, FieldUi[]>> = { multi: ["dropdown"], number: ["duration", "amounts"], textarea: ["rich"], signature: ["draw"], text: ["location", "map"], file: ["record", "crop"] };
+export const UI_FOR: Partial<Record<FieldType, FieldUi[]>> = { multi: ["dropdown"], number: ["duration", "amounts"], textarea: ["rich"], signature: ["draw"], text: ["location", "map"], file: ["record", "crop"], date: ["birth"] };
 
 /**
  * What a result block shows. metric: one calc. meter: a calc out of max. summary: the listed calcs as lines, the last
@@ -262,6 +263,8 @@ export type Op =
   | "before"
   | "after"
   | "within_days"
+  | "age_under"
+  | "age_from"
   | "any_of"
   | "none_of";
 
@@ -309,6 +312,8 @@ export const OP_KIND: Record<Op, "any" | "text" | "number" | "date" | "list"> = 
   before: "date",
   after: "date",
   within_days: "date",
+  age_under: "date",
+  age_from: "date",
   any_of: "list",
   none_of: "list",
 };
@@ -582,7 +587,7 @@ function choices(raw: unknown, max: number): Choice[] {
     seen.add(val);
     const score = typeof oo.score === "number" && Number.isFinite(oo.score) ? oo.score : typeof oo.score === "string" && oo.score.trim() !== "" && Number.isFinite(Number(oo.score)) ? Number(oo.score) : undefined;
     const needs = Array.isArray(oo.needs) ? [...new Set(oo.needs.filter((x): x is string => typeof x === "string" && x !== val))].slice(0, 10) : [];
-    opts.push({ value: val, label: lab || val, ...(score !== undefined ? { score } : {}), ...(needs.length ? { needs } : {}) });
+    opts.push({ value: val, label: lab || val, ...(score !== undefined ? { score } : {}), ...(needs.length ? { needs } : {}), ...(oo.none === true ? { none: true as const } : {}) });
   }
   return opts;
 }
@@ -626,6 +631,7 @@ function readCond(raw: unknown, types: Map<string, FieldType>): Cond | string {
   }
   if (kind === "number") return isNum(value) ? { field, op, value } : "A rule compares with a number that isn't one.";
   if (op === "within_days") return /^\d{1,4}$/.test(value) ? { field, op, value } : "A rule needs a number of days.";
+  if (op === "age_under" || op === "age_from") return /^\d{1,3}$/.test(value) ? { field, op, value } : "A rule needs an age.";
   if (kind === "date") return DAY_RE.test(value) ? { field, op, value } : "A rule needs a date.";
   const values = [...new Set((Array.isArray(c.values) ? c.values : []).map((x) => str(x, 200) ?? "").filter(Boolean))].slice(0, 50);
   return values.length ? { field, op, values } : "A rule needs at least one choice to match.";
@@ -1440,6 +1446,10 @@ export function whenHits(when: Cond, v: unknown, ctx: RunCtx = {}): boolean {
     if (op === "before") return first < val;
     if (op === "after") return first > val;
     return Math.abs(dayNum(first) - dayNum(ctx.today && DAY_RE.test(ctx.today) ? ctx.today : utcDay())) <= Number(val);
+  }
+  if (op === "age_under" || op === "age_from") {
+    const age = ageOn(first, ctx.today && DAY_RE.test(ctx.today) ? ctx.today : utcDay());
+    return age !== null && age < Number(val) === (op === "age_under");
   }
   const n = Number(first.replace(/,/g, ""));
   const x = Number(val);

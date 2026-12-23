@@ -1,6 +1,6 @@
 // Wave 1, consent and legal: consents, waivers, photo and media releases, data requests, terms sign-offs, and the
 // policy and offboarding forms HR keeps on file.
-import { address, agree, company, country, date, drop, email, email2, file, fullName, hidden, jobTitle, long, many, money, one, phone, phone2, range, sign, statement, text, tpl, when, yesno, DAYPART, terms, matrix } from "./build.ts";
+import { address, agree, company, country, date, drop, email, email2, file, fullName, hidden, jobTitle, long, many, money, one, phone, phone2, range, sign, statement, text, tpl, when, yesno, DAYPART, terms, matrix, signing } from "./build.ts";
 
 export const WAVE1_LEGAL = [
   // Fitness
@@ -209,10 +209,11 @@ export const WAVE1_LEGAL = [
     text("Treatment or procedure", { required: true, half: true }), text("Provider", { required: true, half: true }),
     terms("Your consent", ["Your provider has explained what the treatment involves, the expected benefits and the risks.", "You've heard about other options, including no treatment.", "No result is guaranteed.", "You may withdraw consent at any time before the treatment starts."]),
     fullName("Patient name"), date("Date of birth", { required: true, half: true }), email("Email"), long("Allergies and current medicines"),
-    one("Who is signing?", ["The patient", "A parent or guardian", "A legal representative"], { required: true, key: "who_signs" }),
-    text("Signer's name and relationship to the patient", { required: true, show: { key: "who_signs", op: "not", value: "The patient" } }),
-    agree("I agree to the treatment named above, and my questions were answered."), sign("Signature"),
+    yesno("Did you need an interpreter for this talk?"), text("Interpreter's name", { required: true, show: when("Did you need an interpreter for this talk?", "is", true) }),
+    agree("I agree to the treatment named above, and my questions were answered."), ...signing(),
   ],
+    version: 2,
+    copy: true,
     submit: "Sign and send",
     end: ["Thanks, your consent is signed", "Your care team has a copy and will see you at your visit."],
   }),
@@ -226,11 +227,14 @@ export const WAVE1_LEGAL = [
     added: "2026-11-03",
     intro: "Please read and sign before your first video session.",
     fields: [
-    terms("How online sessions work", ["Sessions happen over a secure video link and are never recorded.", "If the call drops, your therapist will call you back by phone.", "In a crisis, call your local emergency number instead of waiting for a session.", "Join from a private place.", "Give 24 hours' notice to cancel, or the full fee applies."]),
-    fullName(), email("Email"), phone("Phone", { required: true }), text("Where you'll usually be during sessions", { required: true, key: "place" }),
+    terms("How online sessions work", ["Sessions happen over a secure video link and are never recorded.", "If the call drops, your therapist will call you back by phone.", "Tell your therapist at the start of a session if you are somewhere else that day, since they are licensed state by state.", "In a crisis, call your local emergency number instead of waiting for a session.", "Join from a private place.", "Give 24 hours' notice to cancel, or the full fee applies."]),
+    fullName(), date("Date of birth", { required: true }), email("Email"), phone("Phone", { required: true }),
+    text("Where you'll usually be during sessions", { required: true, key: "place", placeholder: "Street, city and state", help: "So your therapist can send help to the right place." }),
     text("Emergency contact name", { required: true, half: true }), phone2("Emergency contact phone", { required: true, half: true }),
-    agree("I understand the benefits and limits of online therapy and agree to the terms above."), sign("Signature"),
+    agree("I understand the benefits and limits of online therapy and agree to the terms above."), sign("Signature"), date("Date signed", { required: true }),
   ],
+    version: 2,
+    copy: true,
     submit: "Sign and send",
     end: ["Thanks, you're ready for your first session", "Your therapist will send the video link before you meet."],
   }),

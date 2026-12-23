@@ -293,7 +293,9 @@ test("10,000 random forms and answers: a fill the browser lets through, the serv
   const rand = rng(20261027);
   const pick = <T>(xs: readonly T[]): T => xs[Math.floor(rand() * xs.length)]!;
   const opts = (n: number) => Array.from({ length: n }, (_, i) => ({ value: `o${i}`, label: `O${i}`, ...(rand() < 0.5 ? { score: Math.round(rand() * 20) } : {}) }));
-  const today = "2026-10-27";
+  // The real day: the server takes the visitor's day only when it's within one of its own, so a fixed one goes stale.
+  const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const today = day(0);
   let sent = 0;
   for (let run = 0; run < 10_000; run++) {
     const fields: Field[] = [
@@ -315,8 +317,9 @@ test("10,000 random forms and answers: a fill the browser lets through, the serv
       if (op === "between") return { value: "2", value2: "12" };
       if (["gt", "gte", "lt", "lte"].includes(op)) return { value: String(Math.round(rand() * 15)) };
       if (["contains", "not_contains", "starts_with", "ends_with"].includes(op)) return { value: pick(["a", "ac", "z"]) };
-      if (op === "before" || op === "after") return { value: pick(["2026-01-01", "2026-10-27", "2027-03-01"]) };
+      if (op === "before" || op === "after") return { value: pick([day(-300), today, day(125)]) };
       if (op === "within_days") return { value: pick(["0", "1", "30"]) };
+      if (op === "age_under" || op === "age_from") return { value: pick(["0", "18", "65"]) };
       if (op === "any_of" || op === "none_of") return { values: t === "country" ? ["US", "DE"] : ["o0", "o1"] };
       if (op === "is" || op === "is_not") return { value: t === "country" ? "US" : t === "checkbox" ? "true" : pick(["o0", "o1", "3", "abc"]) };
       return {};
@@ -344,7 +347,7 @@ test("10,000 random forms and answers: a fill the browser lets through, the serv
     maybe("n", () => pick(["5", "12", "1,200", "-3", "abc", ""]));
     maybe("r", () => pick([1, 3, 5, 7]));
     maybe("t", () => pick(["acme", "Zeta", "", "a"]));
-    maybe("d", () => pick(["2026-10-20", "2026-12-01", "2025-01-01", "nope"]));
+    maybe("d", () => pick([day(-7), day(35), day(-660), day(-9000), "nope"]));
     maybe("c", () => pick(["o0", "o1", "o2", "o9"]));
     maybe("m", () => pick([["o0"], ["o1", "o3"], [], ["o8"]]));
     maybe("k", () => pick([true, false]));

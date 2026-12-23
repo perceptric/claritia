@@ -125,7 +125,7 @@ export function questionHtml(type: QType, name: string, o: { save?: string; opti
     case "website":
       return `<div class="q">${lab}<input class="field" id="${id}" name="${name}" type="url" placeholder="https://" autocomplete="url" inputmode="url"${save}>${err}</div>`;
     case "birthday":
-      return `<div class="q">${lab}<input class="field" id="${id}" name="${name}" type="date" autocomplete="bday">${err}</div>`;
+      return block("birth");
     case "datetime":
       return `<div class="q">${lab}<input class="field" id="${id}" name="${name}" type="datetime-local">${err}</div>`;
     case "month":
