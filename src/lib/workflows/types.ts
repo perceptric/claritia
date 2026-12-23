@@ -46,7 +46,7 @@ export type EmailBody = { subject: string; preheader: string; paragraphs: string
 export type WaitEvent = "email.clicked" | "form.submitted";
 
 export type Step =
-  | { id: string; kind: "email"; email: EmailBody; from: "team" | "owner"; approved: boolean; ai?: boolean; notes?: string[] }
+  | { id: string; kind: "email"; email: EmailBody; from: "team" | "owner"; approved: boolean; ai?: boolean; notes?: string[]; /** Transactional or not, when it isn't the default (tx.ts). */ tx?: boolean }
   | { id: string; kind: "wait"; days: number; hours: number; weekday?: number[]; at?: string }
   | { id: string; kind: "wait_until"; event: WaitEvent; days: number; yes: Step[]; no: Step[] }
   | { id: string; kind: "branch"; match: "all" | "any"; conds: Cond[]; yes: Step[]; no: Step[] }
@@ -73,7 +73,7 @@ export type Entry = { mode: "once" | "repeat"; gapDays: number };
  * `goals`: exit conditions. The only one, "meeting booked", went with Scheduling, so it's always empty; a saved one is
  * dropped when the body is read (cleanBody).
  */
-export type Body = { trigger: Trigger; steps: Step[]; goals: never[]; entry: Entry; only?: { match: "all" | "any"; conds: Cond[] } };
+export type Body = { trigger: Trigger; steps: Step[]; goals: never[]; entry: Entry; only?: { match: "all" | "any"; conds: Cond[] }; /** A transactional workflow (233, tx.ts), on an event trigger only. hide: each send's details are hidden once it has gone. */ tx?: { hide: boolean } };
 
 /** The steps a person can add, in the order the picker shows them, grouped. */
 export const STEP_KINDS: { kind: StepKind; label: string; group: "Email" | "Time" | "Logic" | "Lead" | "Outside" | "End" }[] = [

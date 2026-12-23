@@ -2,8 +2,11 @@
 // api_event_add (206) keeps the event on the person's activity and starts each live workflow with an Event trigger
 // for its name. Runs anywhere.
 
-export type EventCall = { event: string; email: string; properties: Record<string, unknown>; fields: Record<string, unknown>; addContact: boolean; key: string | null };
-export type EventProblem = { status: number; code: string; message: string; field?: string };
+import type { FieldError } from "../api/errors.ts";
+import { extrasOf, type TxExtras } from "../emails/txInput.ts";
+
+export type EventCall = { event: string; email: string; properties: Record<string, unknown>; fields: Record<string, unknown>; addContact: boolean; key: string | null; /** For a transactional workflow's first email (233). */ extras: TxExtras };
+export type EventProblem = { status: number; code: string; message: string; field?: string; errors?: FieldError[]; retryAfterS?: number };
 
 export const EVENT_NAME = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$/;
 const MAX_JSON = 10_000;
@@ -25,15 +28,29 @@ export function checkEvent(b: Record<string, unknown>, header: string | null): E
   if (b.add_contact !== undefined && typeof b.add_contact !== "boolean") return { status: 400, code: "invalid_add_contact", message: "add_contact must be true or false.", field: "add_contact" };
   const rawKey = typeof b.idempotency_key === "string" ? b.idempotency_key : header;
   const key = rawKey?.trim().slice(0, 200) || null;
-  return { event, email, properties, fields, addContact: b.add_contact === true, key };
+  const errors: FieldError[] = [];
+  const extras = extrasOf(b, errors);
+  if (errors.length) return { status: 400, code: "validation_error", message: errors[0]!.message, errors };
+  return { event, email, properties, fields, addContact: b.add_contact === true, key, extras };
 }
 
-/** A database refusal, as the API's answer. */
-export function eventRefusal(message: string): EventProblem {
+// "missing_data:code,name" as api_event_send (233) raises it, and "rate_limited:2" (seconds).
+const MISSING = /missing_data:([A-Za-z0-9_,]+)/;
+const LIMITED = /rate_limited:(\d+)/;
+
+/** A database refusal, as the API's answer. Null: one of the sender's own (fromDb in emails/transactional.ts), or unknown. */
+export function eventRefusal(message: string): EventProblem | null {
+  const gone = MISSING.exec(message)?.[1]?.split(",");
+  if (gone) return { status: 400, code: "missing_data", message: `Missing data: ${gone.join(", ")}.`, errors: gone.map((k) => ({ field: `properties.${k}`, message: "Required by the email." })) };
+  const wait = LIMITED.exec(message);
+  if (wait) return { status: 429, code: "rate_limited", message: "Too many calls. Try again shortly.", retryAfterS: Math.max(1, Number(wait[1])) };
+  if (message.includes("workflow_paused")) return { status: 409, code: "workflow_paused", message: "The workflow for this event is paused. Resume it in Workflows.", field: "event" };
+  if (message.includes("transactional_only")) return { status: 400, code: "transactional_only", message: "Files, copies, headers, tags and scheduled_at need a live transactional workflow for this event." };
+  if (message.includes("email_first")) return { status: 400, code: "email_first", message: "Files, copies, headers and tags go with a workflow's first step, and this one doesn't start with a transactional email." };
   if (message.includes("person_not_found")) return { status: 404, code: "person_not_found", message: "No one with that email. Send add_contact: true to add them.", field: "email" };
   if (message.includes("bad_event_name")) return { status: 400, code: "invalid_event", message: "Check the event's name.", field: "event" };
   if (message.includes("bad_email")) return { status: 400, code: "invalid_email", message: "Check the email address.", field: "email" };
   if (message.includes("bad_properties")) return { status: 400, code: "invalid_properties", message: "properties must be an object under 10 KB.", field: "properties" };
   if (message.includes("bad_fields")) return { status: 400, code: "invalid_fields", message: "fields must be an object under 10 KB.", field: "fields" };
-  return { status: 500, code: "server_error", message: "Couldn't save the event. Try again." };
+  return null;
 }

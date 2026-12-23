@@ -15,7 +15,7 @@ import { linkBase } from "../src/lib/email/render.ts";
 import { routedMailer, sendersFromEnv, sesMoveOn } from "../src/lib/email/senders.ts";
 import { domainCheck, domainRemove, send } from "./jobs/email.ts";
 import { mailerFromEnv, systemFrom } from "./jobs/mailer.ts";
-import { workflowRun } from "./jobs/workflows.ts";
+import { workflowNow, workflowRun } from "./jobs/workflows.ts";
 import { routeJob, routerAlert, routerSla } from "./jobs/router.ts";
 import { formNotify, formResume } from "./jobs/forms.ts";
 import { deliver, deliverHeld } from "./jobs/deliver.ts";
@@ -62,6 +62,8 @@ const { resend, ses, onSes, sender, batcher } = sendersFromEnv();
 const mail = { mailer: routedMailer({ smtp: mailerFromEnv(), ses, onSes }), base: linkBase(), from: systemFrom() };
 const handlers = {
   workflow_run: workflowRun(rpc, { secret: process.env.SECRETS_KEY, base: linkBase() }),
+  // What a transactional workflow does after its first emails, one run a job (233).
+  workflow_now: workflowNow(rpc, { secret: process.env.SECRETS_KEY, base: linkBase() }),
   source_hook: sourceHook(pool, rpc),
   // Ecommerce tools: the first pull of existing customers, and the abandoned checkout check (G3).
   app_backfill: appBackfill(pool, rpc),

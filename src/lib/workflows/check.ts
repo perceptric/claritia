@@ -7,6 +7,7 @@ import { isContentSid, TEXT_MAX } from "../texts/words.ts";
 import { emailText } from "../design/email/compile.ts";
 import { readEmailDoc, type EmailDoc } from "../design/email/doc.ts";
 import { countSteps, maxDepth, pathsOf, walk } from "./tree.ts";
+import { brokenFields, emailWords, isTx, txEmails } from "./tx.ts";
 import type { Cond } from "../router/types.ts";
 import { APP_EVENTS, LIMITS, OLD_TRIGGERS, emptyBody, type AppEvent, type Body, type Step, type WaitEvent } from "./types.ts";
 
@@ -32,11 +33,13 @@ export function problems(body: Body): Problem[] {
   if (!body.steps.length) out.push({ step: null, text: "Add a step" });
   if (countSteps(body.steps) > LIMITS.steps) out.push({ step: null, text: `Up to ${LIMITS.steps} steps` });
   if (maxDepth(body.steps) > LIMITS.depth) out.push({ step: null, text: `Paths can go ${LIMITS.depth} levels deep` });
+  const tx = txEmails(body);
+  if (isTx(body) && !tx.size && body.steps.length) out.push({ step: null, text: "Add an email your app sends right away, or turn off Transactional" });
   const ids = new Set<string>();
   walk(body.steps, (s) => {
     if (ids.has(s.id)) out.push({ step: s.id, text: "Two steps share an id" });
     ids.add(s.id);
-    for (const text of stepProblems(s)) out.push({ step: s.id, text });
+    for (const text of stepProblems(s, tx.has(s.id))) out.push({ step: s.id, text });
   });
   return out;
 }
@@ -69,7 +72,8 @@ export function docProblems(doc: EmailDoc): string[] {
   return [...new Set(out)];
 }
 
-export function stepProblems(s: Step): string[] {
+/** `tx`: the email is transactional, so a field without a fallback is a detail the app must send, not a gap. */
+export function stepProblems(s: Step, tx = false): string[] {
   const out: string[] = [];
   switch (s.kind) {
     case "email": {
@@ -80,8 +84,10 @@ export function stepProblems(s: Step): string[] {
         if (!e.paragraphs.some((p) => p.trim())) out.push("Write the email");
         if (e.cta_label.trim() && !https(e.cta_url)) out.push("The button needs an https:// link");
       }
-      const gaps = [e.subject, e.preheader, ...(e.doc ? [e.doc.settings.preheader, emailText(e.doc)] : [...e.paragraphs, e.cta_label])].flatMap(mergeGaps).filter((g) => !/\{\{\s*(unsubscribe_url|company_address)\s*\}\}/.test(g));
+      const gaps = tx ? [] : [e.subject, e.preheader, ...(e.doc ? [e.doc.settings.preheader, emailText(e.doc)] : [...e.paragraphs, e.cta_label])].flatMap(mergeGaps).filter((g) => !/\{\{\s*(unsubscribe_url|company_address)\s*\}\}/.test(g));
       if (gaps.length) out.push(`Give ${gaps[0]} a fallback, like {{first_name|there}}`);
+      const broken = tx ? brokenFields(emailWords(e)) : [];
+      if (broken.length) out.push(`${broken[0]} can't be filled. Use letters, numbers and _, like {{order_id}}`);
       // A blank a template or Tia left, like "[date]": the same stop a one-time send has.
       const left = placeholdersIn([e.subject, e.preheader, ...(e.doc ? [emailText(e.doc)] : [...e.paragraphs, e.cta_label])].join("\n"));
       if (left.length) out.push(`Fill in ${left.slice(0, 3).join(", ")}${left.length > 3 ? ` and ${left.length - 3} more` : ""}`);
@@ -153,7 +159,8 @@ export function cleanBody(raw: unknown): Body {
   const t = (r.trigger && typeof r.trigger === "object" ? r.trigger : base.trigger) as Record<string, unknown>;
   const trigger = cleanTrigger(t) ?? base.trigger;
   const entry = (r.entry && typeof r.entry === "object" ? r.entry : {}) as Record<string, unknown>;
-  const only = r.only && typeof r.only === "object" ? (r.only as Record<string, unknown>) : null;
+  const tx = trigger.kind === "event" && r.tx && typeof r.tx === "object" ? { hide: (r.tx as { hide?: unknown }).hide !== false } : null;
+  const only = !tx && r.only && typeof r.only === "object" ? (r.only as Record<string, unknown>) : null;
   return {
     trigger,
     steps: cleanSteps(r.steps, 0),
@@ -161,6 +168,7 @@ export function cleanBody(raw: unknown): Body {
     goals: [],
     entry: { mode: entry.mode === "repeat" ? "repeat" : "once", gapDays: num(entry.gapDays, 1, 365, 30) },
     ...(only && Array.isArray(only.conds) && only.conds.length ? { only: { match: only.match === "any" ? "any" : "all", conds: (only.conds as Cond[]).slice(0, 10) } } : {}),
+    ...(tx ? { tx } : {}),
   } as Body;
 }
 
@@ -231,6 +239,7 @@ function cleanStep(x: unknown, depth: number): Step | null {
         approved: s.approved === true,
         ...(s.ai === true ? { ai: true } : {}),
         ...(Array.isArray(s.notes) ? { notes: s.notes.map((n) => str(n, 300)).slice(0, 10) } : {}),
+        ...(typeof s.tx === "boolean" ? { tx: s.tx } : {}),
       };
     }
     case "wait":

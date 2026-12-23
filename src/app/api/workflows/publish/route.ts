@@ -4,7 +4,9 @@ import { stepEmail } from "@/lib/nurture/email";
 import { requireUser, roleIn } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
 import { cleanBody, problems } from "@/lib/workflows/check";
+import { neededData } from "@/lib/workflows/merge";
 import { walk } from "@/lib/workflows/tree";
+import { txEmails } from "@/lib/workflows/tx";
 import type { Step } from "@/lib/workflows/types";
 import { mergeCopies, withFooter, type EmailCopy } from "@/lib/workflows/stepEmails";
 import { isUuid } from "@/lib/uuid";
@@ -14,7 +16,8 @@ import { fail } from "@/lib/http";
 // email, and publishes a new version. An email built with blocks is compiled here with its brand kit's published
 // styles (docs/design-system.md Part 4.5), and the HTML is stored with the version, so later style changes never
 // reach mail already going out. Each email is the one on the Emails page (its editing copy, 163), as it is now, with
-// the Footer block added when it has none. Refused with the problems listed while any is left. Runs already going stay
+// the Footer block added when it has none. A transactional email (tx.ts) gets no Footer block, and keeps the details it
+// needs beside it. Refused with the problems listed while any is left. Runs already going stay
 // on the version they started on.
 
 const bad = (error: string, status = 400, extra: object = {}) => Response.json({ error, ...extra }, { status });
@@ -36,6 +39,7 @@ export async function POST(request: Request) {
   const body = mergeCopies(cleanBody(w.draft), (copies.data ?? []).map((c) => ({ id: c.id as string, step: c.step_id as string, subject: (c.subject as string) ?? "", preheader: (c.preheader as string) ?? "", doc: c.doc })) as EmailCopy[]).body;
   const left = problems(body);
   if (left.length) return bad(`Fix this first: ${left[0]!.text}`, 400, { problems: left });
+  const tx = txEmails(body);
   const docs: Extract<Step, { kind: "email" }>[] = [];
   walk(body.steps, (s: Step) => {
     if (s.kind === "email" && s.email.doc) docs.push(s);
@@ -46,7 +50,7 @@ export async function POST(request: Request) {
   if (html && role !== "owner") return bad("Only owners can make HTML blocks live.");
   const compiled = new Map<string, { html: string; text: string; preheader: string }>();
   for (const s of docs) {
-    const doc = withFooter(s.email.doc!);
+    const doc = tx.has(s.id) ? s.email.doc! : withFooter(s.email.doc!);
     let r;
     try {
       r = compileWithKit(doc, kits, "live");
@@ -58,12 +62,14 @@ export async function POST(request: Request) {
     compiled.set(s.id, { html: r.html, text: r.text, preheader: doc.settings.preheader || s.email.preheader });
   }
   const emails: object[] = [];
+  const add = (e: { step: string; subject: string; preheader: string; html: string; text: string; links: string[] }) =>
+    emails.push(tx.has(e.step) ? { ...e, tx: true, hide: body.tx?.hide ?? true, needs: neededData(e.subject, e.preheader, e.html, e.text) } : e);
   walk(body.steps, (s: Step) => {
     if (s.kind !== "email") return;
     const c = compiled.get(s.id);
-    if (c) return void emails.push({ step: s.id, subject: s.email.subject, preheader: c.preheader, html: c.html, text: c.text, links: extractLinks(c.html) });
+    if (c) return void add({ step: s.id, subject: s.email.subject, preheader: c.preheader, html: c.html, text: c.text, links: extractLinks(c.html) });
     const r = stepEmail({ paragraphs: s.email.paragraphs.filter((p) => p.trim()), cta_label: s.email.cta_label, cta_url: s.email.cta_url });
-    emails.push({ step: s.id, subject: s.email.subject, preheader: s.email.preheader, html: r.html, text: r.text, links: r.links });
+    add({ step: s.id, subject: s.email.subject, preheader: s.email.preheader, html: r.html, text: r.text, links: r.links });
   });
   const { data, error } = await db.rpc("workflow_publish", { p_id: id, p_user: auth.user.id, p_body: body, p_emails: emails, p_note: typeof b.note === "string" ? b.note.slice(0, 300) : null });
   if (error) return fail(error, 500);

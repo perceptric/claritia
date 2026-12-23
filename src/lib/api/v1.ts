@@ -12,22 +12,23 @@ const PER_MINUTE = 120;
 const MINUTE_S = 60;
 export type Keyed = ApiCaller & { rid: string };
 
-export async function keyed(request: Request, scope: Scope): Promise<Keyed | { denied: Response }> {
+/** `perMinute` when a route checks its own limits too (events). */
+export async function keyed(request: Request, scope: Scope, perMinute = PER_MINUTE): Promise<Keyed | { denied: Response }> {
   const rid = requestId(request);
   const c = await requireKey(request, { shape: "v2", requestId: rid });
   if ("denied" in c) return c;
   const no = requireScope(c, scope, { shape: "v2", requestId: rid });
   if (no) return { denied: no };
-  if (!allowed(`v1:${c.keyId}`, PER_MINUTE)) return { denied: v2Error("rate_limit_error", "rate_limited", "Too many calls. Wait a minute.", { requestId: rid, headers: { "retry-after": String(MINUTE_S) } }) };
+  if (!allowed(`v1:${c.keyId}`, perMinute)) return { denied: v2Error("rate_limit_error", "rate_limited", "Too many calls. Wait a minute.", { requestId: rid, headers: { "retry-after": String(MINUTE_S) } }) };
   return { ...c, rid };
 }
 
 const TYPE_OF = new Map<number, ApiErrorType>(Object.entries(ERROR_STATUS).map(([t, s]) => [s, t as ApiErrorType]));
 
 /** An error answer by status, in T-A's shape: { error: { type, code, message, errors? }, request_id }. */
-export function apiError(rid: string, status: number, code: string, message: string, o: { errors?: FieldError[] } = {}): Response {
+export function apiError(rid: string, status: number, code: string, message: string, o: { errors?: FieldError[]; headers?: Record<string, string> } = {}): Response {
   const type = TYPE_OF.get(status) ?? (status >= ERROR_STATUS.api_error ? "api_error" : "invalid_request_error");
-  return v2Error(type, code, message, { requestId: rid, status, errors: o.errors });
+  return v2Error(type, code, message, { requestId: rid, status, errors: o.errors, headers: o.headers });
 }
 
 /** A JSON body, or null when it isn't an object. */

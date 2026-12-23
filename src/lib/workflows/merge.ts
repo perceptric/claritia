@@ -33,6 +33,8 @@ export function eventVars(props: Record<string, unknown> | null | undefined): Re
 export function mergeGaps(text: string): string[] {
   const out: string[] = [];
   for (const m of text.matchAll(MERGE)) if (m[2] === undefined || !(MERGE_KEYS as readonly string[]).includes(m[1]!)) out.push(m[0]);
+  // An event's value (T10) may be missing from the call too.
+  for (const m of text.matchAll(EVENT_MERGE)) if (m[2] === undefined) out.push(m[0]);
   return out;
 }
 

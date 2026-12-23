@@ -213,6 +213,24 @@ function sendAtOf(raw: unknown, now: number, errors: FieldError[]): string | und
   return t <= now + SKEW_MS ? undefined : new Date(t).toISOString();
 }
 
+export type TxExtras = Pick<TxSendInput, "replyTo" | "cc" | "bcc" | "headers" | "tags" | "attachments" | "sendAt">;
+/** What any send can carry besides its data: replies, copies, headers, tags, files and a time. */
+export function extrasOf(b: Record<string, unknown>, errors: FieldError[], now = Date.now()): TxExtras {
+  const input: TxExtras = {};
+  if (b.reply_to !== undefined && b.reply_to !== null) {
+    const r = text(b.reply_to).toLowerCase();
+    if (!validAddress(r)) errors.push({ field: "reply_to", message: "Check this address." });
+    else input.replyTo = r;
+  }
+  input.cc = addresses(b.cc, "cc", errors);
+  input.bcc = addresses(b.bcc, "bcc", errors);
+  input.headers = headersOf(b.headers, errors);
+  input.tags = tagsOf(b.tags, errors);
+  input.attachments = attachmentsOf(b.attachments, errors);
+  input.sendAt = sendAtOf(b.scheduled_at ?? b.send_at, now, errors);
+  return input;
+}
+
 /**
  * One send's body: `email` (or `draft`), `to`, `data` (or `event_properties`), `idempotency_key` (or the header),
  * `subject`, `preheader`, `fields`, `add_contact`, `reply_to`, `cc`, `bcc`, `headers`, `tags`, `attachments` and
@@ -247,17 +265,7 @@ export function parseSend(body: unknown, o: { headerKey?: string | null; now?: n
     if (typeof b.add_contact !== "boolean") errors.push({ field: "add_contact", message: "Must be true or false." });
     else input.addContact = b.add_contact;
   }
-  if (b.reply_to !== undefined && b.reply_to !== null) {
-    const r = text(b.reply_to).toLowerCase();
-    if (!validAddress(r)) errors.push({ field: "reply_to", message: "Check this address." });
-    else input.replyTo = r;
-  }
-  input.cc = addresses(b.cc, "cc", errors);
-  input.bcc = addresses(b.bcc, "bcc", errors);
-  input.headers = headersOf(b.headers, errors);
-  input.tags = tagsOf(b.tags, errors);
-  input.attachments = attachmentsOf(b.attachments, errors);
-  input.sendAt = sendAtOf(b.scheduled_at ?? b.send_at, o.now ?? Date.now(), errors);
+  Object.assign(input, extrasOf(b, errors, o.now));
   return errors.length ? { errors } : { input };
 }
 

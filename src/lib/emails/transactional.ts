@@ -110,7 +110,7 @@ async function fetchFile(a: TxAttachmentIn, room: number, f: typeof fetch, i: nu
 }
 
 /** The files to keep until the send, and what stays on the send after (names and sizes). */
-async function readFiles(list: TxAttachmentIn[] | undefined, f: typeof fetch): Promise<{ files: File[]; meta: { filename: string; size: number; type: string | null }[] }> {
+export async function readFiles(list: TxAttachmentIn[] | undefined, f: typeof fetch): Promise<{ files: File[]; meta: { filename: string; size: number; type: string | null }[] }> {
   // One file at a time, so a URL is fetched only while there's room left for it.
   const files = await (list ?? []).reduce<Promise<File[]>>(async (prev, a, i) => {
     const done = await prev;
