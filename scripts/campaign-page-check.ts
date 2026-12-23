@@ -127,7 +127,8 @@ const spills = () =>
 const open = async (path: string) => {
   errors.length = 0;
   await page.goto(`${base}${path}`);
-  await page.locator("[data-campaign-tab]").first().waitFor({ timeout: PAGE_WAIT_MS });
+  // Design is the full-window editor (docs/email-editor-framer.md).
+  await page.locator("[data-campaign-tab], [data-email] iframe").first().waitFor({ timeout: PAGE_WAIT_MS });
   await page.waitForTimeout(SETTLE_MS);
 };
 
@@ -185,6 +186,30 @@ try {
     const saved = await tried(() => until(async () => (await q(`select subject from emails where id = $1`, [draft]))[0].subject === "Three things, and one more", SAVE_WAIT_MS, "the subject to save"), "a subject typed on Overview is saved");
     if (saved) check(true, "a subject typed on Overview is saved");
   } else check(false, "Overview shows the subject in a field");
+
+  // Design and Overview share the draft: what's typed on one is there at once on the other, by Done and by Back.
+  await open(`/emails/campaigns/${draft}/overview`);
+  await page.locator("[data-campaign-tab] input[value='Three things, and one more']").first().fill("Typed on Overview");
+  await page.getByRole("tab", { name: "Design" }).or(page.getByRole("button", { name: "Design", exact: true })).first().click();
+  const settings = page.locator("aside[aria-label='Settings']");
+  const inEditor = settings.getByLabel("Subject", { exact: true }).first();
+  await inEditor.waitFor({ timeout: PAGE_WAIT_MS });
+  check((await inEditor.inputValue().catch(() => inEditor.innerText())) === "Typed on Overview", "a subject typed just before Design opens is in the editor");
+  check((await page.locator("[data-email]").count()) === 2, "Design shows the email on desktop and phone");
+  check(!(await page.getByRole("navigation", { name: "Main" }).isVisible().catch(() => false)), "the editor has the whole window");
+  await shot("draft-editor-1440");
+  await inEditor.fill("Typed in the editor");
+  await page.getByRole("button", { name: "Done", exact: true }).click();
+  await page.locator("[data-campaign-tab=overview]").waitFor({ timeout: PAGE_WAIT_MS });
+  check((await page.locator("[data-campaign-tab] input[value='Typed in the editor']").count()) > 0, "Done brings the editor's changes back to Overview");
+  await page.getByRole("tab", { name: "Design" }).or(page.getByRole("button", { name: "Design", exact: true })).first().click();
+  await inEditor.waitFor({ timeout: PAGE_WAIT_MS });
+  await inEditor.fill("Left by Back");
+  await page.goBack();
+  await page.locator("[data-campaign-tab=overview]").waitFor({ timeout: PAGE_WAIT_MS });
+  check((await page.locator("[data-campaign-tab] input[value='Left by Back']").count()) > 0, "the browser's Back brings them too");
+  await page.locator("[data-campaign-tab] input[value='Left by Back']").first().fill("And on again");
+  await tried(() => until(async () => (await q(`select subject from emails where id = $1`, [draft]))[0].subject === "And on again", SAVE_WAIT_MS, "the subject to save"), "Overview still saves after the editor");
 
   // Edit filter opens the filter.
   const edit = page.getByRole("button", { name: "Edit filter" }).first();

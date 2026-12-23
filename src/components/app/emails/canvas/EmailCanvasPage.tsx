@@ -3,15 +3,17 @@
 /* eslint-disable react-hooks/preserve-manual-memoization -- advice for the React Compiler, which the build does not use; the memos here are kept by hand. */
 
 // One group's emails on a canvas (docs/email-canvas-b1.md): side by side in the group's order, as they'd arrive, on a
-// surface you can pan and zoom (canvas/Surface.tsx). Click picks an email (Shift adds), ← and → step, Enter or a
-// double-click on its name zooms to it (campaign drafts are edited here, docs/email-canvas-b5.md 6.2). The toolbar above the pick holds Check, Dark, Test, Send
+// surface you can pan and zoom (canvas/Surface.tsx), each on desktop beside phone when asked (boards.ts). It takes the
+// whole window: one top bar (TopBar.tsx), Layers, Insert and Tia on the left (LeftPanel.tsx), settings on the right
+// (Inspector.tsx), ⌘K for everything (editorCommands.tsx); docs/email-editor-framer.md. Click picks an email (Shift adds), ← and → step, Enter or a
+// double-click on its name zooms to it (campaign drafts are edited here, docs/email-canvas-b5.md 6.2). The top bar holds the pick's Check, Comment, Test, Send
 // and More (Rename, Duplicate, Code, Move to group, Take out of the group, Delete); a sent email offers Results and
 // Duplicate; several picked, Move to group and Delete. Drag an email by its name or grip to reorder it; drag a side
 // handle to resize it (600, 640 or 700 px). Add email makes a new draft, uses a template or brings one in from
 // Campaigns. "Ungrouped" is every email in no group, newest first; it can't be renamed or reordered.
 //
 // Editing (docs/email-canvas-b2.md): a click inside an email picks the element under the pointer, with its outline,
-// tag, padding and element bar, and the panel on the right (Element and Layout). Escape steps out, Enter steps in,
+// tag, padding and margin to drag, and element bar; Shift adds parts. Escape steps out, Enter steps in,
 // ↑ and ↓ follow reading order, Tab goes to siblings, Alt+Shift+↑ and ↓ move, ⌘D duplicates, Delete removes, ⌘Z and
 // ⇧⌘Z undo and redo in that email. Changes show in the frame at once and save 800 ms after the last one.
 
@@ -425,6 +427,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     if (row && k) htmls[viewing.email] = htmlFor({ ...row, status: "draft" }, kitList, viewingDoc, k.system, false);
   }
   // One place in the row per email, holding its desktop board, its phone board or both.
+  /** How wide the desktop email is in a slot that also holds the phone one. */
+  const leadOf = (w: number) => (mode === "both" ? w - PAIR_GAP - PHONE : w);
   const slots = useMemo(
     () =>
       rowLayout(
@@ -741,7 +745,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     zoomRef.current = (id: string) => {
       const r = slots.find((x) => x.id === id);
       const sf = surface.current;
-      if (r && sf) sf.glide(readableView({ x: r.x, y: r.y, r: r.x + r.w, b: r.y + r.h }, sf.size()));
+      if (r && sf) sf.glide(readableView({ x: r.x, y: r.y, r: r.x + r.w, b: r.y + r.h }, sf.size(), leadOf(r.w)));
     };
   });
 
@@ -2343,7 +2347,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         <Surface
           ref={surface}
           storageKey={`claritia:editor:${groupId}`}
-          fresh={!!pick}
+          fresh={!!pick || !!emId || !!txId}
           bar={tools}
           label={`${g.name}: ${list.length} ${list.length === 1 ? "email" : "emails"}`}
           all={all}
@@ -2351,7 +2355,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           ready={measured}
           first={(view) => {
             const r = pick ? slots.find((x) => x.id === pick) : slots.length === 1 ? slots[0] : undefined;
-            return r ? readableView({ x: r.x, y: r.y, r: r.x + r.w, b: r.y + r.h }, view) : firstView(slots, view);
+            return r ? readableView({ x: r.x, y: r.y, r: r.x + r.w, b: r.y + r.h }, view, leadOf(r.w)) : firstView(slots, view);
           }}
           world={
             <>

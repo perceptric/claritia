@@ -408,6 +408,8 @@ pop-ups. Customer designs can use anything the style model allows; the app's rul
   images and logos), Brief (the brand brief, as text).
 - **Top bar:** breakpoint (Desktop, Tablet for forms, Phone), Light or Dark (emails), the state to style, zoom, undo
   and redo, Test send (emails) or Test (forms), Publish or Send.
+- **Emails** are edited in the full-window editor since December 2026 (`docs/email-editor-framer.md`); what's below
+  still holds for the classic builder.
 - **Canvas:** the real renderer. Emails show the compiled HTML in a frame at the chosen width, so the canvas is what
   Gmail on a desktop gets; phone and dark show the matching rules. A breadcrumb bar at the bottom shows the selected
   element's parents (Body › Section › Column › Button › Label) and selects any of them.

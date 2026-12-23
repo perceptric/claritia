@@ -41,6 +41,9 @@ campaign, not only newsletter posts.
 
 ## 3. Design
 
+Replaced: Design now opens the full-window editor (`docs/email-editor-framer.md` section 5), with Tia in its left
+panel. The chat beside the email described here is gone.
+
 Tia's chat on the left, like Omniscient's Studio, and the email on the right on a gray well, as it arrives, with
 Computer and Phone. A click on a part of the email puts it in the message box as a chip, and Tia changes only what's
 picked. Suggestions sit over the box. Undo puts back the last change. Open full editor opens the canvas. Tia's turns go

@@ -158,11 +158,13 @@ export function columnView(b: Box, view: Size): Camera {
 
 /**
  * Opening emails to work on: the first one, or the desktop and phone pair, at a size you can read (50% to 100%), from
- * the top. A long email scrolls down from there.
+ * the top. A long email scrolls down from there. Where the pair would be too small to read, the desktop one (`lead`
+ * wide) fits and the phone follows it off the side.
  */
-export function readableView(b: Box, view: Size): Camera {
-  const bw = Math.max(1, b.r - b.x);
+export function readableView(b: Box, view: Size, lead?: number): Camera {
   const side = 40;
+  const pair = Math.max(1, b.r - b.x);
+  const bw = lead && (view.w - side * 2) / pair < 0.6 ? Math.min(lead, pair) : pair;
   const z = Math.max(0.5, clampZ(Math.min(1, (view.w - side * 2) / bw)));
   const w = bw * z;
   return { z, x: (w + side * 2 > view.w ? side : (view.w - w) / 2) - b.x * z, y: LABEL_ROOM + 20 - b.y * z };

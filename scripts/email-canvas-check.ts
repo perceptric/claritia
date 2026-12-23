@@ -6,8 +6,9 @@
 // groups at each level and screen, Every heading and Publish styles, the layer tree, the keys that move, copy and
 // delete, undo, a sent email's read-only panel, and the panel as a sheet on a phone. Part B3
 // (docs/email-canvas-b3.md section 7): typing in place, the format bar, links, merge values, paste rules, ending and
-// undo.
-//   CHROMIUM_PATH=… node scripts/email-canvas-check.ts   (SHOTS=dir saves screenshots)
+// undo. The editor part (docs/email-editor-framer.md): the top bar, desktop beside phone, dragged spacing and columns,
+// several parts, copied styles, ⌘K and See as.
+//   CHROMIUM_PATH=… node scripts/email-canvas-check.ts [part …]   (SHOTS=dir saves screenshots; a part name runs it alone)
 
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";

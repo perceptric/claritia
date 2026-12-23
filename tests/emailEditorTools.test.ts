@@ -75,6 +75,10 @@ test("the first view is readable and starts at the top", () => {
   assert.ok(c.z >= 0.5 && c.z <= 1);
   assert.equal(c.y, 56);
   assert.equal(readableView({ x: 0, y: 0, r: 600, b: 900 }, { w: 1200, h: 700 }).z, 1);
+  // Too narrow for both: the desktop email fits, with the phone past the edge.
+  const small = readableView({ x: 0, y: 0, r: 1030, b: 4000 }, { w: 424, h: 700 }, 600);
+  assert.ok(600 * small.z <= 424 - 40 && small.z > 0.55);
+  assert.equal(readableView({ x: 0, y: 0, r: 1030, b: 4000 }, { w: 900, h: 700 }, 600).z, readableView({ x: 0, y: 0, r: 1030, b: 4000 }, { w: 900, h: 700 }).z);
 });
 
 test("styles copy between the same kind and between kinds of text", () => {
