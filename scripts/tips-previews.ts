@@ -44,9 +44,8 @@ export const samples = {
       you: "Ana Lima",
       workspace: "Northwind Studio",
       perks: [
-        { main: "Build and edit forms together", plan: "Free" },
-        { main: "Send leads to your tools", plan: "Starter" },
-        { main: "Route leads by their answers", plan: "Pro" },
+        { main: "Build and edit forms together", plan: "Every plan" },
+        { main: "Send leads to your tools", plan: "Growth" },
       ],
       url: `${app}/settings/team`,
     },

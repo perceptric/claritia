@@ -205,7 +205,6 @@ async function builder(db: Db, step: TipStep, who: Who, s: State, base: string, 
       const perks = [
         { main: "Build and edit forms together", plan: "Every plan" },
         { main: "Send leads to your tools", plan: planFor("integrations").name },
-        { main: "Route leads by their answers", plan: planFor("routing").name },
       ];
       return (f) => teamMail({ you: who.person || who.email, workspace: who.name, perks, url: `${app}/settings/team` }, f);
     }
