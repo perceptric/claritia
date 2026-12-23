@@ -174,6 +174,7 @@ export function SettingsView(props: ViewProps) {
         session={session}
         ws={ws}
         role={role}
+        onBilling={() => pick("billing")}
       />
     ),
     team: <TeamPanel sb={sb} ws={ws} role={role} session={session} />,
@@ -209,7 +210,7 @@ export function SettingsView(props: ViewProps) {
         <BrandVoice sb={sb} ws={ws} />
       </div>
     ),
-    link_domain: <LinkDomainSettings session={session} ws={ws} role={role} />,
+    link_domain: <LinkDomainSettings session={session} ws={ws} role={role} onBilling={() => pick("billing")} />,
     billing: <BillingSettings sb={sb} session={session} ws={ws} role={role} />,
     profile: (
       <>

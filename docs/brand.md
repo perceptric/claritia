@@ -181,13 +181,14 @@ line.
   move the booked slot or redraw it. Every kit file (small, ink and white marks, lockups, app icon, avatar, favicon,
   link image) is in `claritia-site/assets/brand` and listed in its `BRAND.md`.
 - **The Catch:** `src/components/app/Catch.tsx`, on the sign-in screen.
-- **Drawings:** Hairline's line figures (github.com/lucasmarkes/hairline, MIT; the engine and seven figures are in
+- **Drawings:** Hairline's line figures (github.com/lucasmarkes/hairline, MIT; the engine and eleven figures are in
   `src/lib/hairline`, with its notice). `src/components/app/drawings.ts` names the one for each screen: a dish for
   Domains, a belt for Transactional, a cabinet for the Inbox, a padlock for API keys, a plug for no account, a chart
   for no numbers, a magnifier for no matches, and Claritia's own skill figures for the rest. They rest still and answer
   the pointer; the lit part wears the section's hue. They go on a tool's first screen (`ToolIntro drawing=`) and on a
   search or filter with no results (`Empty drawing="nomatch"`). A part that's empty on a screen with other content gets
-  one short line and its button, never a drawing. The 3D pictures in `src/components/sketches` are no longer used.
+  one short line and its button, never a drawing. A feature on a higher plan also gets one (`PlanLock.tsx`), in the
+  hue of the part of the app it belongs to. The 3D pictures in `src/components/sketches` are no longer used.
 - **AI:** the sparkle beside AI controls, and Tia herself where AI speaks (`src/components/app/Ai.tsx`, `Tia.tsx`).
 
 ## 5. Outside the app

@@ -55,7 +55,7 @@ const MESSAGE: Record<string, [string, Tone]> = {
 const SEND_NOTE: Record<string, string> = { failed: "Not sent", unknown: "May have gone out" };
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ value: h, label: `${String(h).padStart(2, "0")}:00` }));
 
-export function SendingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" | "session" | "ws" | "role">) {
+export function SendingSettings({ sb, session, ws, role, onBilling }: Pick<ViewProps, "sb" | "session" | "ws" | "role"> & { onBilling?: () => void }) {
   const owner = role === "owner";
   const settings = useLoad(
     async () => must(await sb.from("send_settings").select("*").eq("workspace_id", ws.id).maybeSingle()) as Settings | null,
@@ -105,8 +105,8 @@ export function SendingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
       <SenderForm key={JSON.stringify(s)} sb={sb} ws={ws} owner={owner} saved={s} onSaved={settings.reload} />
       <LinkTracking key={`utm:${JSON.stringify(s)}`} sb={sb} ws={ws} owner={owner} saved={s} onSaved={settings.reload} />
       <Topics sb={sb} ws={ws} owner={owner} onError={setError} />
-      <TrackingDomain session={session} ws={ws} role={role} />
-      <InboxHealth sb={sb} ws={ws} />
+      <TrackingDomain session={session} ws={ws} role={role} onUpgrade={onBilling} />
+      <InboxHealth sb={sb} ws={ws} role={role} onUpgrade={onBilling} />
       <Recent sb={sb} session={session} ws={ws} canTest={!!s?.from_email} />
     </div>
   );

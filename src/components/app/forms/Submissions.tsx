@@ -17,9 +17,10 @@ import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
 import { usePeople } from "../people";
 import { Select } from "../Select";
-import { Badge, ErrorNote, errorText, Loading, must, postJson, Spinner, useLoad, useQuery, type ViewProps } from "../ui";
+import { Badge, ErrorNote, errorText, Loading, must, postJson, Spinner, useLoad, type ViewProps } from "../ui";
 import { toast } from "../Toaster";
-import { allows } from "@/lib/plans";
+import { Lock } from "../../Icons";
+import { PlanPeek, planHas, usePlan } from "../PlanLock";
 import { maskFill } from "@/lib/planHidden";
 import { Eyebrow, PanelFooter, PanelSection } from "../panel";
 import { ago } from "./formModel";
@@ -76,11 +77,10 @@ const rangeDays = (range: string) => RANGES.find((r) => r.value === range)?.days
 
 export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View }) {
   const { sb, session, ws, form, formId, dests, sources } = props;
-  const plan = useQuery(`workspace_plan:${ws.id}`, async () => ((await sb.from("workspace_billing").select("plan").eq("workspace_id", ws.id).maybeSingle()).data as { plan?: string } | null)?.plan ?? "trial", { staleMs: 60_000 });
-  // Left early (partial fills) is on Scale (docs/pricing.md).
-  const partial = allows(plan.data, "partial");
-  const [viewPicked, setView] = useState<View>(props.start ?? "leads");
-  const view: View = viewPicked === "partial" && plan.data !== undefined && !partial ? "leads" : viewPicked;
+  const plan = usePlan(sb, ws.id);
+  // Left early (partial fills) is on Scale (docs/pricing.md): on a lower plan its tab opens on what it does.
+  const partial = planHas(plan.data, "partial");
+  const [view, setView] = useState<View>(props.start ?? "leads");
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [range, setRange] = useState("30");
@@ -301,7 +301,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                 onChange={(v) => (setView(v), setOpen(null), setSel(new Set()), setRows(null))}
                 options={[
                   { value: "leads", label: <>Leads <SegN n={counts.data?.leads ?? "–"} /></> },
-                  ...(partial ? [{ value: "partial" as const, label: <>Left early <SegN n={counts.data?.left.count ?? "–"} /></> }] : []),
+                  { value: "partial", label: partial ? <>Left early <SegN n={counts.data?.left.count ?? "–"} /></> : <span className="inline-flex items-center gap-[6px]">Left early <Lock size={12} /></span> },
                   { value: "spam", label: <>Spam <SegN n={counts.data?.spam ?? "–"} /></> },
                 ]}
               />
@@ -350,7 +350,11 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
           <ErrorNote message={loadErr || counts.error} onRetry={reload} />
           <div className="flex-1">
             {view === "partial" ? (
-              !counts.data ? (
+              !partial ? (
+                <div className="mx-auto max-w-[640px] py-[40px]">
+                  <PlanPeek feature="partial" owner={props.role === "owner"} onUpgrade={() => props.navigate("settings", "billing")} />
+                </div>
+              ) : !counts.data ? (
                 <Loading />
               ) : counts.data.left.rows.length ? (
                 <table className="w-full border-collapse text-[13px]">

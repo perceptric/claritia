@@ -48,6 +48,22 @@ is free.
 | Social: the account cap and posts stopping when the trial ends | `src/app/api/social/route.ts`, `src/lib/social/brandApi.ts` |
 | Tests | `tests/billing.test.ts`, `tests/pg/plans.pg.ts`, `tests/pg/sendLimits.pg.ts`, `tests/pg/planLocks.pg.ts` |
 
+### Locked features, shown (December 23, 2026)
+
+People on a lower plan see what the next ones add, each with a Hairline drawing that answers the pointer. The words and
+drawings are in `src/lib/planPeeks.ts`; the parts are in `src/components/app/PlanLock.tsx`.
+
+| Part | Where it shows |
+|---|---|
+| `PlanPeek`: the drawing, what it does, Upgrade | The locked screen itself: a tool's sheet in Apps, a form's Sync tab, Left early in a form's Results (its tab shows a lock), Tracking domain and Inbox health in Settings › Sender, Settings › Link domain |
+| `PlanShelf`: a panel for each higher plan | Settings › Billing, under Plans. Gone on Scale |
+| `PlanNudge`: a small card naming what the next plan adds | The sidebar, for owners, on windows 1,280px and wider. Closing it is kept on that computer until the plan changes |
+
+Only owners get Upgrade; everyone else reads that an owner can move the team. Routing by answer isn't shown: it has no
+screen since Scheduling was removed. Tests: `tests/planPeeks.test.ts`.
+
+Running cost: $0 at Beta (50 teams) and $0 at Growth (500 teams). The plan was already read, and drawings run in the browser.
+
 ### Margin, used to the limit
 
 | Cost a team a month | Trial (30 days) | Growth | Pro | Scale |

@@ -6,9 +6,10 @@
 // page. Only the owner changes anything.
 
 import { Mail } from "../../Icons";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { amount, monthlyTotal, PACKS, packMonthly, PLANS, planById, type Interval, type PackId, type PlanId } from "@/lib/plans";
 import { askConfirm } from "../Dialogs";
+import { PlanShelf } from "../PlanLock";
 import { useNow } from "../people";
 import { toast } from "../Toaster";
 import { Badge, Button, CardHead, ErrorNote, errorText, invalidate, Loading, must, NumberField, Panel, postJson, Segmented, useQuery, type Role, type ViewProps } from "../ui";
@@ -84,6 +85,14 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
     const t = setTimeout(() => invalidate(planStatusKey(ws.id)), 2500);
     return () => clearTimeout(t);
   }, [ws.id]);
+
+  // From the sidebar's card (?more=1): open on what the next plan adds, once the page has it.
+  const more = useRef<HTMLDivElement>(null);
+  const loaded = !!s;
+  useEffect(() => {
+    if (!loaded || !new URLSearchParams(window.location.search).has("more")) return;
+    more.current?.scrollIntoView({ block: "start" });
+  }, [loaded]);
 
   const go = async (key: string, fn: () => Promise<void>) => {
     setBusy(key);
@@ -227,6 +236,10 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
           </div>
         </div>
       </Panel>
+
+      <div ref={more} className="flex scroll-mt-5 flex-col gap-5 empty:hidden">
+        <PlanShelf plan={s.plan} interval={interval} owner={owner} busy={busy} onPick={(id) => void pick(id)} />
+      </div>
 
       {!trial && s.packs !== undefined ? (
         <Panel>

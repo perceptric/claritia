@@ -6,6 +6,7 @@
 
 import { DRAWINGS, type DrawingKind } from "./drawings";
 import { HairlineFigure } from "./Figure";
+import type { Hue } from "@/lib/nav";
 import { usePageLook } from "./Hue";
 
 export type { DrawingKind };
@@ -15,12 +16,16 @@ const DEFAULT_SIZE = 260;
 export function Drawing({
   kind,
   size = DEFAULT_SIZE,
+  hue: own,
 }: {
   kind: DrawingKind;
   /** Its width in px; it is four fifths as tall. */
   size?: number;
+  /** Its own hue, for a feature shown away from its section; the open page's when left out. */
+  hue?: Hue;
 }) {
-  const hue = usePageLook()?.hue;
+  const page = usePageLook()?.hue;
+  const hue = own ?? page;
   const tint =
     hue && hue !== "gray"
       ? {

@@ -1,5 +1,5 @@
-// Which Hairline figure stands on each first screen (docs/brand.md, Drawings). Seven are Hairline's own, drawn for
-// empty things (src/lib/hairline/figures); the rest are Claritia's, shared with the skill that does that job. Each
+// Which Hairline figure stands on each first screen (docs/brand.md, Drawings). Eleven are Hairline's own
+// (src/lib/hairline/figures), four of them for features on a higher plan (src/lib/planPeeks.ts); the rest are Claritia's, shared with the skill that does that job. Each
 // loads only when it's shown.
 
 import type { FigureMount } from "../../lib/hairline/stage.ts";
@@ -15,12 +15,17 @@ export type DrawingKind =
   | "dashboards"
   | "domains"
   | "forms"
+  | "hub"
   | "inbox"
   | "keys"
   | "nomatch"
   | "pages"
+  | "patch"
   | "plug"
   | "posts"
+  | "settle"
+  | "stops"
+  | "vault"
   | "visitors"
   | "workflow"
   | "write";
@@ -63,6 +68,11 @@ export const DRAWINGS: Record<DrawingKind, () => Promise<SkillFigure>> = {
   }),
   domains: dish,
   forms: skill("build-a-lead-form"),
+  hub: own(() => import("../../lib/hairline/figures/hub.ts"), {
+    label: "A hub with eight tiles around it. The one under the pointer rises and its link turns solid.",
+    range: [10, 16, 24],
+    tour: [[205, 112], [328, 179], [201, 243], [76, 177], null],
+  }),
   inbox: own(() => import("../../lib/hairline/figures/drawer.ts"), {
     label: "A cabinet of three empty drawers. The one at the pointer's height slides out.",
     range: [12, 22, 34],
@@ -79,12 +89,28 @@ export const DRAWINGS: Record<DrawingKind, () => Promise<SkillFigure>> = {
     tour: [[140, 160], [220, 140], [260, 190], null],
   }),
   pages: skill("build-the-pieces"),
+  patch: own(() => import("../../lib/hairline/figures/patch.ts"), {
+    label: "A patch panel with cables. The cable under the pointer lifts and its neighbors lean away.",
+    range: [1, 2.5, 5],
+    tour: [[130, 160], [200, 180], [280, 200], null],
+  }),
   plug: own(() => import("../../lib/hairline/figures/plug.ts"), {
     label: "A plug on the floor by its socket. The pointer draws it up toward the wall.",
     range: [0.35, 0.6, 0.9],
     tour: [[260, 200], [160, 120], null],
   }),
   posts: skill("write-social-posts"),
+  settle: own(() => import("../../lib/hairline/figures/settle.ts"), {
+    label: "Twelve tiles lie crooked round a hub. As the pointer comes near they slide into order.",
+    range: [90, 120, 150],
+    tour: [[360, 40], [320, 120], [203, 155], null],
+  }),
+  stops: skill("where-people-stop"),
+  vault: own(() => import("../../lib/hairline/figures/vault.ts"), {
+    label: "A vault door. The pointer turns its dial, and on the right number the bolts draw back.",
+    range: [250, 600, 1500],
+    tour: [[240, 110], [270, 170], [200, 210], [150, 160], null],
+  }),
   visitors: skill("which-source-brings-sign-ups"),
   workflow: skill("welcome-workflow"),
   write: skill("write-a-post-from-notes"),

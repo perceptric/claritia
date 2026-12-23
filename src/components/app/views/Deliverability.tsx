@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { typedHost } from "@/lib/pages/siteWords";
 import { useSiteHint } from "../BrandLook";
-import { Lock } from "../../Icons";
+import { PlanPeek } from "../PlanLock";
 import { CopyButton } from "../CopyButton";
 import { askConfirm } from "../Dialogs";
 import { Wizard } from "../Wizard";
@@ -30,7 +30,7 @@ const PCT_DIGITS = 2;
 const pct = (part: number, of: number) => (of ? `${((part / of) * PERCENT).toFixed(PCT_DIGITS)}%` : "0%");
 const num = (x: number) => x.toLocaleString();
 
-export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" | "ws"> & { role: Role }) {
+export function TrackingDomain({ session, ws, role, onUpgrade }: Pick<ViewProps, "session" | "ws"> & { role: Role; onUpgrade?: () => void }) {
   const hint = useSiteHint();
   const key = `tracking_domain:${ws.id}`;
   const q = useQuery(key, () => getJson<TrackingState>(session, `/api/tracking-domain?workspaceId=${ws.id}`), { staleMs: 0 });
@@ -159,9 +159,9 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
           </>
         ) : null}
         {d && !domain && !d.paid ? (
-          <p className="flex items-center gap-2 text-[13px] text-muted">
-            <Lock size={13} /> A custom tracking domain is on Pro and up.
-          </p>
+          <div className="-mx-5 -my-4">
+            <PlanPeek feature="tracking_domain" owner={owner} onUpgrade={onUpgrade} quiet />
+          </div>
         ) : null}
         {d && !domain && d.paid && !owner ? <p className="text-[13px] text-muted">An owner adds the domain.</p> : null}
         {d && !domain && d.paid && owner ? (
@@ -175,7 +175,7 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
   );
 }
 
-export function InboxHealth({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
+export function InboxHealth({ sb, ws, role, onUpgrade }: Pick<ViewProps, "sb" | "ws"> & { role: Role; onUpgrade?: () => void }) {
   const q = useQuery(`inbox_health:${ws.id}`, async () => must(await sb.rpc("inbox_health", { p_ws: ws.id })) as Health);
   const h = q.data;
   return (
@@ -185,9 +185,9 @@ export function InboxHealth({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
         {q.error ? <ErrorNote message={q.error} onRetry={q.reload} /> : null}
         {!h && !q.error ? <Loading /> : null}
         {h && !h.allowed ? (
-          <p className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
-            <Lock size={13} /> <span className="min-w-0 break-words">{h.lock}</span>
-          </p>
+          <div className="-mx-5 -my-4">
+            <PlanPeek feature="inbox_health" owner={role === "owner"} onUpgrade={onUpgrade} quiet />
+          </div>
         ) : null}
         {h?.allowed ? (
           <>

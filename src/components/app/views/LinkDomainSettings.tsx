@@ -9,6 +9,7 @@ import { CopyButton } from "../CopyButton";
 import { askConfirm } from "../Dialogs";
 import { ago } from "../forms/formModel";
 import { DomainSheet } from "../pages/DomainCard";
+import { PlanPeek } from "../PlanLock";
 import { Badge, Button, CardHead, ErrorNote, errorText, getJson, Loading, Panel, postJson, useQuery, type Role, type Tone, type ViewProps } from "../ui";
 
 export type LinkDomainState = {
@@ -40,7 +41,7 @@ const lastErrorWords = (e: string) => (e.startsWith("Certificate:") ? "The certi
 
 const STATE: Record<string, [string, Tone]> = { pending: ["Waiting", "amber"], active: ["Live", "green"], failed: ["Not pointing", "red"] };
 
-export function LinkDomainSettings({ session, ws, role }: Pick<ViewProps, "session" | "ws"> & { role: Role }) {
+export function LinkDomainSettings({ session, ws, role, onBilling }: Pick<ViewProps, "session" | "ws"> & { role: Role; onBilling?: () => void }) {
   const q = useQuery(`link_domain:${ws.id}`, () => getLinkDomain(session, ws.id), { staleMs: 0 });
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState("");
@@ -142,7 +143,7 @@ export function LinkDomainSettings({ session, ws, role }: Pick<ViewProps, "sessi
             {domain.last_error && domain.status !== "active" ? <p className="text-[13px] text-muted">{lastErrorWords(domain.last_error)}</p> : null}
           </div>
         ) : !paid ? (
-          <p className="px-5 py-4 text-[13px] text-muted">Your own domain is on Scale.</p>
+          <PlanPeek feature="link_domain" owner={owner} onUpgrade={onBilling} />
         ) : owner ? (
           <div className="flex flex-wrap items-center gap-3 px-5 py-4">
             <span className="min-w-0 flex-1 basis-56 text-[13px] text-muted">Your forms and pages on your own address.</span>

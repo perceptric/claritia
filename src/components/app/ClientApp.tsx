@@ -51,6 +51,7 @@ import {
 } from "./Sidebar";
 import { AlertBell } from "./AlertBell";
 import { GetStarted } from "./GetStarted";
+import { PlanNudge } from "./PlanLock";
 import { PageLookProvider } from "./Hue";
 import { BrandLookProvider } from "./BrandLook";
 import { dockHere } from "@/lib/agent/chats";
@@ -549,7 +550,12 @@ export function ClientApp({
         wsId={ws.id}
         workspaces={workspaces}
         onPickWorkspace={pickWorkspace}
-        start={<GetStarted sb={sb} ws={ws} navigate={navigate} />}
+        start={
+          <>
+            <GetStarted sb={sb} ws={ws} navigate={navigate} />
+            <PlanNudge sb={sb} ws={ws} role={role} navigate={navigate} />
+          </>
+        }
         bell={<AlertBell sb={sb} ws={ws.id} navigate={navigate} />}
         email={email}
         theme={theme}

@@ -27,13 +27,13 @@ import { AUTOMATION_APPS } from "@/lib/oauth/apps";
 import { CopyButton } from "../CopyButton";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm } from "../Dialogs";
-import { Badge, Button, Empty, ErrorNote, errorText, Field, getJson, Input, must, postJson, timeAgo, useLoad, type ViewProps } from "../ui";
+import { Badge, Button, Empty, ErrorNote, errorText, Field, getJson, Input, must, Panel, postJson, timeAgo, useLoad, type ViewProps } from "../ui";
 import { Select } from "../Select";
 import { ExternalLink, Search } from "../../Icons";
 import { StripeButtons, StripeCard, StripeStatus, useStripe } from "./Stripe";
 import { ToolCard } from "../ToolCard";
 import { ToolSheet } from "../ToolSheet";
-import { PlanLock, planHas, usePlan } from "../PlanLock";
+import { PlanPeek, planHas, usePlan } from "../PlanLock";
 import { planFor, toolFeature, type Feature } from "@/lib/plans";
 
 type Source = { id: string; kind: string; name: string; account: string | null; status: string; settings?: { sync?: boolean } | null; last_run_at?: string | null };
@@ -606,7 +606,9 @@ export function SourcesSettings({
         account={on?.account && on.account !== e.label ? on.account : null}
         buttons={
           lock ? (
-            <PlanLock feature={lock} owner={owner} onUpgrade={toBilling} />
+            <Panel className="w-full">
+              <PlanPeek feature={lock} owner={owner} onUpgrade={toBilling} />
+            </Panel>
           ) : (
             buttonsOf(e)
           )

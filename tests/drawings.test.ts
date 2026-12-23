@@ -27,7 +27,7 @@ test("each figure from Hairline carries its notice, and is used", () => {
     "utf8",
   );
   const files = readdirSync(OWN);
-  assert.equal(files.length, 7);
+  assert.equal(files.length, 11);
   for (const f of files) {
     const text = readFileSync(new URL(f, OWN), "utf8");
     assert.match(text, /MIT © Lucas Marques; the notice is in \.\.\/LICENSE/, f);

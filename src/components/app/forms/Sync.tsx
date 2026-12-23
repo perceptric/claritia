@@ -14,10 +14,10 @@ import { CATALOG, entryOf, GROUPS } from "@/lib/sources/catalog";
 import { detailsOf } from "@/lib/sources/details";
 import { ToolAbout } from "../ToolSheet";
 import { toolFeature } from "@/lib/plans";
-import { PlanLock, planHas, usePlan } from "../PlanLock";
+import { PlanPeek, planHas, usePlan } from "../PlanLock";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm, askText, tell } from "../Dialogs";
-import { attempt, Badge, ErrorNote, errorText, must, postJson, Spinner, useQuery, type ViewProps } from "../ui";
+import { attempt, Badge, ErrorNote, errorText, must, Panel, postJson, Spinner, useQuery, type ViewProps } from "../ui";
 import { daysAgo, issuesOf } from "./formModel";
 import { Ic } from "./ic";
 import { BTN, CARD, CROW, GHOST_SM, GHOST_SM_RED, RowText, Seg, useNote, Tg } from "./parts";
@@ -106,7 +106,9 @@ export function Sync(props: Props) {
                 {cur.logo}
                 <H3>{cur.title}</H3>
               </div>
-              <PlanLock feature={lockedBy} owner={props.role === "owner"} onUpgrade={() => props.navigate("settings", "billing")} />
+              <Panel>
+                <PlanPeek feature={lockedBy} owner={props.role === "owner"} onUpgrade={() => props.navigate("settings", "billing")} />
+              </Panel>
               <About kind={curKind} />
             </>
           ) : cur.key.startsWith("connect:") ? (
