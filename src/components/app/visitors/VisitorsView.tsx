@@ -15,6 +15,12 @@ import {
   sittingsOf,
 } from "@/lib/visitors/story";
 import {
+  foldPages,
+  sourceKey,
+  topCounts,
+  visitsByDay,
+} from "@/lib/visitors/summary";
+import {
   PLATFORMS,
   ROUTES,
   doneText,
@@ -39,6 +45,7 @@ import {
   ArrowRight,
   ArrowUp,
   ArrowUpRight,
+  BookOpen,
   Building,
   CalendarIcon,
   Check,
@@ -54,7 +61,10 @@ import {
   FormIcon,
   Globe,
   Gauge,
+  Grid,
   History,
+  HomeIcon,
+  Layers,
   ListIcon,
   Mail,
   MailOpen,
@@ -80,7 +90,9 @@ import { AiAvatar, AiMark } from "../Ai";
 import { Mark } from "../../Logo";
 import { NetworkLogo } from "../NetworkLogo";
 import * as installApi from "./installApi";
+import { VisitsSummary } from "./VisitsSummary";
 import { CopyButton } from "../CopyButton";
+import { CountryFlag } from "../CountryFlag";
 import { Drawing } from "../Drawing";
 import { Sheet } from "../Sheet";
 import { Choice, WizardFrame, WizardScreen } from "../Wizard";
@@ -151,7 +163,7 @@ const sourceWords = (v: Visit) => {
 const firstPage = (v: Visit) =>
   [...v.pages].sort((a, b) => a.at - b.at)[0]?.path ?? "/";
 
-/** A person's initials, a company's building, and an unknown visitor's face: the emoji of their silly name. */
+/** A person's initials, a company's logo, and an unknown visitor's face: the emoji of their silly name. */
 function VisitorMark({ v, size }: { v: Visit; size: number }) {
   if (v.contact) return <Avatar label={v.contact.name} size={size} />;
   if (!v.company)
@@ -165,13 +177,7 @@ function VisitorMark({ v, size }: { v: Visit; size: number }) {
       </span>
     );
   return (
-    <span
-      aria-hidden="true"
-      className="flex shrink-0 items-center justify-center rounded-full bg-chip text-muted"
-      style={{ width: size, height: size }}
-    >
-      <Building size={Math.round(size * 0.5)} />
-    </span>
+    <CompanyLogo domain={v.company.domain} name={v.company.name} size={size} />
   );
 }
 
@@ -189,7 +195,46 @@ function pageName(path: string) {
     .join(" / ");
 }
 
-/** Where a visit came from, as an icon: a network's own logo where there is one. */
+/** What kind of page it is, by the first part of its address, so a row of pages reads at a glance. */
+const PAGE_ICONS: [RegExp, (p: { size?: number }) => React.ReactNode][] = [
+  [/^\/?$/, HomeIcon],
+  [/^\/(blog|articles?|news|guides?|resources)(\/|$)/, BookOpen],
+  [/^\/(contact|email|newsletter)/, Mail],
+  [/^\/(templates?|examples?|gallery)(\/|$)/, Grid],
+  [/^\/(platform|product|features?|solutions?|integrations?)(\/|$)/, Layers],
+];
+const pageIcon = (path: string) =>
+  PAGE_ICONS.find(([re]) => re.test(path))?.[1] ?? FileText;
+
+/** A site's own icon, or `children` while it has none. */
+function SiteLogo({
+  domain,
+  size,
+  children,
+}: {
+  domain: string;
+  size: number;
+  children: React.ReactNode;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return children;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`}
+      alt=""
+      width={size}
+      height={size}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(true)}
+      className="shrink-0 rounded-[3px]"
+      style={{ width: size, height: size }}
+    />
+  );
+}
+
+/** Where a visit came from, as an icon: the network's or the site's own logo where there is one. */
 function SourceIcon({
   v,
   size = 14,
@@ -210,11 +255,19 @@ function SourceIcon({
     Social: Share,
     Referral: LinkIcon,
   }[v.source];
-  return (
+  const icon = (
     <Icon
       size={size}
       className={v.source === "AI" ? "text-violet" : "text-muted"}
     />
+  );
+  const from = v.referrer.replace(/^www\./, "");
+  return okDomain(from) ? (
+    <SiteLogo key={from} domain={from} size={size}>
+      {icon}
+    </SiteLogo>
+  ) : (
+    icon
   );
 }
 
@@ -1475,11 +1528,16 @@ function Feed({
   const [show, setShow] = useState<Show>("all");
   const [stage, setStage] = useState<StageShow>("all");
   const [q, setQ] = useState("");
+  const [country, setCountry] = useState("");
+  const [source, setSource] = useState("");
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [openId, setOpenId] = useState<string | null>(null);
   const [openDomain, setOpenDomain] = useState<string | null>(null);
   // Visits on screen when the page opened don't slide in; ones a Refresh brings do.
   const [firstKeys] = useState<Set<string>>(() => new Set(visits.map(rowKey)));
+  // Today, for the days chart: when the page opened, or the newest visit when that's later (a page left open overnight).
+  const [opened] = useState(() => Date.now());
+  const openedAt = visits.reduce((m, v) => Math.max(m, v.at), opened);
   const live = sites.some((x) => x.seen);
   const site = sites.map((x) => x.domain).join(", ");
 
@@ -1495,7 +1553,9 @@ function Feed({
   const term = q.trim().toLowerCase();
   const fits = (...parts: (string | null | undefined)[]) =>
     !term || parts.filter(Boolean).join(" ").toLowerCase().includes(term);
-  const visitRows = visits.filter(
+  const inCountry = (v: Visit) => !country || v.country === country;
+  const inSource = (v: Visit) => !source || sourceKey(v) === source;
+  const found = visits.filter(
     (v) =>
       inShow(show, v) &&
       fits(
@@ -1503,11 +1563,13 @@ function Feed({
         v.company?.domain,
         v.contact?.email,
         v.city,
+        v.country ? countryName(v.country) : "",
         v.referrer,
         v.source,
         ...v.pages.map((p) => pageName(p.path)),
       ),
   );
+  const visitRows = found.filter((v) => inCountry(v) && inSource(v));
   const accountRows = accounts.filter(
     (a) =>
       (stage === "all" || a.stage === stage) &&
@@ -1539,6 +1601,8 @@ function Feed({
     setQ("");
     setShow("all");
     setStage("all");
+    setCountry("");
+    setSource("");
   };
   const toWorkflow = () => navigate("emails", "automations");
   const toAudiences = () => navigate("emails", "audiences");
@@ -1682,6 +1746,27 @@ function Feed({
               />
             </ListBar>
           )}
+          {view === "visits" ? (
+            <VisitsSummary
+              days={visitsByDay(visitRows, openedAt)}
+              countries={topCounts(
+                found.filter(inSource).map((v) => v.country),
+                country,
+              )}
+              sources={topCounts(
+                found.filter(inCountry).map(sourceKey),
+                source,
+              )}
+              country={country}
+              source={source}
+              onCountry={(c) => (setCountry(c), setPicked(new Set()))}
+              onSource={(x) => (setSource(x), setPicked(new Set()))}
+              sourceIcon={(k) => {
+                const v = visits.find((x) => sourceKey(x) === k);
+                return v ? <SourceIcon v={v} /> : null;
+              }}
+            />
+          ) : null}
           {!shown ? (
             <Empty
               drawing="nomatch"
@@ -1823,6 +1908,7 @@ function VisitsTable({
   onAccount: (domain: string) => void;
   onWorkflow: () => void;
 }) {
+  const longest = Math.max(1, ...visits.map((v) => v.active));
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[860px] border-collapse">
@@ -1859,29 +1945,33 @@ function VisitsTable({
               />
               <Td className="py-2 whitespace-normal">
                 <span className="flex min-w-[200px] items-center gap-2.5">
-                  <VisitorMark v={v} size={20} />
-                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <VisitorMark v={v} size={24} />
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                     <span
                       className={`font-medium break-words ${v.company ? "text-ink" : "text-muted"}`}
                     >
                       {nameOf(v)}
                     </span>
-                    <span className="text-[13px] text-faint">
-                      {v.contact
-                        ? [v.contact.title, v.company?.name]
-                            .filter(Boolean)
-                            .join(", ") || placeOf(v)
-                        : placeOf(v)}
-                    </span>
+                    <CountryFlag code={v.country} place={placeOf(v)} />
+                    {v.contact ? (
+                      <span className="text-[13px] text-faint">
+                        {[v.contact.title, v.company?.name]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </span>
+                    ) : null}
                     {v.contact ? <FormTag /> : null}
                   </span>
                 </span>
               </Td>
-              <Td className="max-w-[360px] whitespace-normal">
+              <Td className="max-w-[360px] py-2 whitespace-normal">
                 <PagePath paths={v.pages.map((p) => p.path)} />
               </Td>
               <Td className="text-right text-muted tabular-nums">
-                {activeTime(v.active)}
+                <span className="inline-flex items-center gap-2.5">
+                  {activeTime(v.active)}
+                  <Meter score={(v.active / longest) * 100} width={40} />
+                </span>
               </Td>
               <Td className="text-muted">
                 <span className="inline-flex items-center gap-2 whitespace-nowrap">
@@ -1913,27 +2003,46 @@ function VisitsTable({
   );
 }
 
-/** Pages as names with arrows between; the ones that show buying get a target and full ink. */
+/**
+ * Pages as names with their icon and arrows between; the ones that show buying get a target and full ink. The same page
+ * again reads "×3", and a long visit ends in how many more there are, with every page on hover and in the visit's panel.
+ */
 function PagePath({ paths, size = 12.5 }: { paths: string[]; size?: number }) {
+  const { shown, more } = foldPages(paths, isIntent);
   return (
     <span
-      className="flex flex-wrap items-center gap-x-1 gap-y-0.5"
+      className="flex flex-wrap items-center gap-x-1 gap-y-1"
       style={{ fontSize: size }}
       title={paths.map(pageName).join(", ")}
     >
-      {paths.map((p, i) => (
-        <span key={`${p}${i}`} className="inline-flex items-center gap-1">
-          {i ? <ChevronRight size={12} className="text-faint" /> : null}
-          {isIntent(p) ? (
-            <span className="inline-flex items-center gap-1 font-medium text-ink">
-              <Target size={12} />
-              {pageName(p)}
+      {shown.map((p, i) => {
+        const buying = isIntent(p.path);
+        const Icon = buying ? Target : pageIcon(p.path);
+        return (
+          <span key={`${p.path}${i}`} className="inline-flex items-center gap-1">
+            {i ? (
+              <ChevronRight size={12} className="shrink-0 text-faint" />
+            ) : null}
+            <span
+              className={`inline-flex items-center gap-1.5 ${buying ? "font-medium text-ink" : "text-muted"}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`flex shrink-0 ${buying ? "" : "text-faint"}`}
+              >
+                <Icon size={13} />
+              </span>
+              {pageName(p.path)}
+              {p.times > 1 ? (
+                <span className="text-faint tabular-nums">{`×${p.times}`}</span>
+              ) : null}
             </span>
-          ) : (
-            <span className="text-muted">{pageName(p)}</span>
-          )}
-        </span>
-      ))}
+          </span>
+        );
+      })}
+      {more ? (
+        <span className="ml-1 rounded-sm bg-chip px-1.5 text-[12px] text-body tabular-nums">{`+${more}`}</span>
+      ) : null}
     </span>
   );
 }
@@ -2109,8 +2218,9 @@ function VisitSheet({
             </Prop>
             <Prop icon={<MapPin size={15} />} label="Location">
               {v.country ? (
-                <span className="inline-flex min-w-0 flex-wrap items-baseline gap-x-2">
-                  <span>{[v.city, countryName(v.country)].filter(Boolean).join(", ")}</span>
+                <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
+                  <CountryFlag code={v.country} />
+                  <span>{placeOf(v)}</span>
                   {/* DB-IP's free database names the country (src/lib/visitors/geo.ts); its license asks for this link. */}
                   <a
                     href="https://db-ip.com"
@@ -2769,11 +2879,12 @@ function AccountsTable({
               />
               <Td className="py-2 whitespace-normal">
                 <span className="flex min-w-[200px] items-center gap-2.5">
-                  <AccountMark size={20} name={a.name} />
-                  <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                  <CompanyLogo domain={a.domain} size={24} name={a.name} />
+                  <span className="flex min-w-0 flex-wrap items-center gap-x-2">
                     <span className="font-medium break-words text-ink">
                       {a.name}
                     </span>
+                    <CountryFlag code={a.country} place={placeOf(a)} />
                     <span className="text-[13px] text-faint">{a.domain}</span>
                   </span>
                 </span>
@@ -2885,7 +2996,7 @@ function AccountSheet({
       onClose={onClose}
       head={
         <SheetHead
-          mark={<AccountMark size={28} name={a.name} />}
+          mark={<CompanyLogo domain={a.domain} size={28} name={a.name} />}
           name={a.name}
           badge={<StageBadge stage={a.stage} />}
           sub={[a.domain, placeOf(a)].filter(Boolean).join(", ")}

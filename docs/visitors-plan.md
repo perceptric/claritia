@@ -257,3 +257,19 @@ the next step (Part 4). Added cost: $0 at Beta and $0 at Growth beyond Part 6; C
   `claritia-web` (the same key as Omniscient's). Without the key, visits come in as Unknown.
 - **Cost:** sharing Omniscient's MoltSets account, $0 a month at Beta and about $600 at Growth, when that account moves
   from Team to Max (check). The beacons, the rows and the page add $0 on the OVH server. No Claude tokens. The country database adds $0 (about 8 MB in the image and in memory).
+
+## Part 9. More to see at a glance (December 23, 2026)
+
+- **Countries are flags** (`CountryFlag.tsx`), with the name on hover and for screen readers, on Visits, Accounts and a
+  visit's panel (which spells the name out too). The flags are SVG files in `public/flags` from country-flag-icons
+  1.6.20 (MIT, its notice beside them), 178 KB in all and one small file per country shown. Flag emoji weren't used:
+  Windows doesn't draw them.
+- **Three pictures over Visits** (`VisitsSummary.tsx`, counted in `src/lib/visitors/summary.ts`): visits on each of the
+  last 14 days, the top countries and the top sources. A click on a country or a source keeps only its visits. On a
+  phone only the days show.
+- **Rows:** a company's and a source site's own logo (Google's favicon service, as the panel already did; a letter or
+  the plain icon when there's none), an icon for each kind of page, repeats folded to "×3", long visits cut to four
+  pages and "+3" (a pricing page is never the one hidden), and a bar beside the active time against the longest visit
+  shown.
+- **Tests:** `tests/visitorsSummary.test.ts`.
+- **Cost:** $0 a month at Beta and at Growth. No paid service, no Claude tokens, and nothing new in the database.
