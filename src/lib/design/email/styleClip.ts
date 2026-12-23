@@ -144,3 +144,13 @@ export const ignoredBy = (p: Prop) => {
   const e = propDef(p).email;
   return Array.isArray(e) ? e : [];
 };
+
+/** The colors an email's own styles use, the most used first, for the color picker. */
+export function colorsIn(doc: { styles?: unknown }): string[] {
+  const count = new Map<string, number>();
+  for (const m of JSON.stringify(doc.styles ?? {}).matchAll(/#[0-9a-f]{3,8}\b|(?:rgb|hsl)a?\([^)"]+\)/gi)) {
+    const c = m[0].toLowerCase();
+    count.set(c, (count.get(c) ?? 0) + 1);
+  }
+  return [...count].sort((a, b) => b[1] - a[1]).map(([c]) => c);
+}

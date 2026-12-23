@@ -28,7 +28,7 @@ export function splitTop(v: string): string[] {
 }
 
 export function parseGradient(raw: string | null | undefined): Gradient | null {
-  const m = /^(linear|radial)-gradient\((.*)\)$/is.exec((raw ?? "").trim());
+  const m = /^(linear|radial)-gradient\((.*)\)$/i.exec((raw ?? "").trim());
   if (!m) return null;
   const kind = m[1]!.toLowerCase() as Gradient["kind"];
   const parts = splitTop(m[2]!);

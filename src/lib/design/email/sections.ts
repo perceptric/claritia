@@ -53,7 +53,10 @@ export function readyDoc(r: ReadySection): EmailDoc {
   const hero = typeof part !== "string" && part.kind === "hero";
   const from = part === "header" ? 0 : part === "footer" ? foot : hero ? 0 : top;
   const to = part === "header" ? foot : part === "footer" ? whole.sections.length : foot;
-  return { ...whole, sections: whole.sections.slice(from, to).map((s) => ({ ...s, id: s.id || newEmailId() })) };
+  // A title goes in without a second logo.
+  const logoOnly = (i: number) => whole.sections[i]!.columns.every((c) => c.blocks.every((b) => b.type === "logo"));
+  const start = hero && logoOnly(from) ? from + 1 : from;
+  return { ...whole, sections: whole.sections.slice(start, to).map((s) => ({ ...s, id: s.id || newEmailId() })) };
 }
 
 /** Puts a ready-made piece into an email at a section place, with new ids; returns the first section's id. */

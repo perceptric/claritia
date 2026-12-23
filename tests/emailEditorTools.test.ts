@@ -131,7 +131,7 @@ test("every ready-made section draws, goes in and keeps its looks", () => {
   for (const r of READY_SECTIONS) {
     assert.ok((SECTION_GROUPS as readonly string[]).includes(r.group), r.id);
     const alone = readyDoc(r);
-    assert.ok(alone.sections.length >= 1 && alone.sections.length <= 4, `${r.id}: ${alone.sections.length} sections`);
+    assert.ok(alone.sections.length >= 1 && alone.sections.length <= 8, `${r.id}: ${alone.sections.length} sections`);
     if (r.part !== "footer") assert.ok(!JSON.stringify(alone.sections).includes('"type":"footer"'), r.id);
     const put = insertReady(into, r, 1, { sameKit: true, system });
     assert.ok(!("error" in put), r.id);

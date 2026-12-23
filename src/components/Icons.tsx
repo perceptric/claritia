@@ -192,6 +192,39 @@ export const AlignLeft = (p: P) => (
   </Svg>
 );
 
+export const AlignCenter = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 6h16M7 10h10M4 14h16M7 18h10" />
+  </Svg>
+);
+
+export const AlignRight = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 6h16M10 10h10M4 14h16M10 18h10" />
+  </Svg>
+);
+
+export const AlignJustify = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+  </Svg>
+);
+
+/** An eyedropper, for picking a color from the screen. */
+export const Pipette = (p: P) => (
+  <Svg {...p}>
+    <path d="m11 8 5 5M13.5 5.5l1.6-1.6a2.4 2.4 0 0 1 3.4 0l1.6 1.6a2.4 2.4 0 0 1 0 3.4l-1.6 1.6zM12.5 9.5 5 17v2h2l7.5-7.5" />
+  </Svg>
+);
+
+/** A computer and a phone side by side. */
+export const Devices = (p: P) => (
+  <Svg {...p}>
+    <path d="M13 16H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v1M8 20h5M10.5 16v4" />
+    <rect x="16" y="10" width="6" height="10" rx="1.2" />
+  </Svg>
+);
+
 export const Hash = (p: P) => (
   <Svg {...p}>
     <path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16" />

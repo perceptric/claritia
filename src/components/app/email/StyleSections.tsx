@@ -9,11 +9,12 @@ import { literal, type Resolved } from "@/lib/design/cascade";
 import { evalSum, nudgeValue, parseLength, type Origin } from "@/lib/design/edit";
 import type { Variable } from "@/lib/design/model";
 import { CLIENT_LABEL, propDef, PROP_NAMES, type Group, type Prop } from "@/lib/design/props";
-import { Refresh, X } from "../../Icons";
+import { Refresh, Warn, X } from "../../Icons";
 import { Select } from "../Select";
-import { INPUT, PICK, Popover } from "../forms/controls";
+import { INPUT, PICK, Popover, Seg } from "../forms/controls";
 import { FONTS, fontStack } from "@/lib/design/fonts";
 import { ChevronDown, Diamond } from "../forms/icons";
+import { ColorButton } from "./StyleControls";
 
 // Where a value comes from, as the label's color (Part 5.3).
 const ORIGIN_CLASS: Record<Origin, string> = { here: "text-ink font-medium", inherited: "text-clay", class: "text-sky", global: "text-muted", default: "text-muted", none: "text-muted" };
@@ -34,6 +35,10 @@ export type StyleCtx = {
   setsAny: (props: Prop[]) => boolean;
   /** Write one value to several properties (linked sides); false when the value isn't allowed. */
   write: (props: Prop[], value: string, merge?: boolean) => boolean;
+  /** Write several properties at once, each its own value; false when one isn't allowed. */
+  writeAll: (values: Partial<Record<Prop, string>>, merge?: boolean) => boolean;
+  /** Colors already in the email, for the color picker. */
+  used?: string[];
   /** Emails: properties the email builder doesn't offer are hidden, and those some clients ignore are marked. */
   email?: boolean;
 };
@@ -127,17 +132,13 @@ export function PropRow({ ctx, prop, label, linked }: { ctx: Ctx; prop: Prop; la
   const own = ctx.own(prop);
   const name = label ?? propDef(prop).label;
   const kind = propDef(prop).kind;
-  // Emails: the clients that ignore this property (Part 5.4).
-  const ignored = ctx.email ? (propDef(prop).email || []).map((c) => CLIENT_LABEL[c]) : [];
   const scrubs = kind === "length" || kind === "number" || kind === "integer" || kind === "time";
   return (
     <div className="grid items-center gap-2" style={{ gridTemplateColumns: "88px minmax(0,1fr)" }}>
       <Scrub ctx={ctx} prop={prop} props={all} enabled={scrubs}>
-        <span className={`flex min-w-0 items-center gap-1 text-[12px] ${ORIGIN_CLASS[origin]}`} title={ctx.source(prop)}>
-          <span className="truncate">{name}</span>
-          {ignored.length ? (
-            <span role="img" aria-label={`${ignored.join(", ")} ${ignored.length === 1 ? "ignores" : "ignore"} this`} title={`${ignored.join(", ")} ${ignored.length === 1 ? "ignores" : "ignore"} this`} className="size-1.5 shrink-0 rounded-full bg-butter" />
-          ) : null}
+        <span className={`flex min-w-0 items-center gap-1 text-[12px] ${ORIGIN_CLASS[origin]} ${scrubs ? "hover:text-ink" : ""}`} title={ctx.source(prop)}>
+          <span>{name}</span>
+          {ctx.email ? <Ignored props={[prop]} /> : null}
         </span>
       </Scrub>
       <div className="flex min-w-0 items-center gap-1">
@@ -152,8 +153,26 @@ export function PropRow({ ctx, prop, label, linked }: { ctx: Ctx; prop: Prop; la
   );
 }
 
+/** The mail apps that leave these settings out (Part 5.4), as a small mark; named in full beside it with `words`. */
+export function Ignored({ props, words }: { props: Prop[]; words?: string }) {
+  const apps = [...new Set(props.flatMap((p) => propDef(p).email || []))].map((c) => CLIENT_LABEL[c]);
+  if (!apps.length) return null;
+  const list = apps.length > 1 ? `${apps.slice(0, -1).join(", ")} and ${apps[apps.length - 1]}` : apps[0]!;
+  if (words)
+    return (
+      <p className="flex items-start gap-1.5 text-[12px] text-warning">
+        <Warn size={12} className="mt-[3px] shrink-0" />
+        <span>
+          {list} {words}
+        </span>
+      </p>
+    );
+  const say = `${list} ${apps.length === 1 ? "ignores" : "ignore"} this`;
+  return <span role="img" aria-label={say} title={say} className="size-1.5 shrink-0 rounded-full bg-butter" />;
+}
+
 /** The current value to nudge from: this level's own, else what shows (when it's a plain number). */
-const baseOf = (ctx: Ctx, prop: Prop) => {
+export const baseOf = (ctx: Ctx, prop: Prop) => {
   const own = ctx.own(prop);
   const shown = own ?? ctx.resolved[prop]?.value;
   const lit = shown ? literal(shown, new Map(ctx.vars.map((v) => [v.id, v]))) : undefined;
@@ -162,7 +181,7 @@ const baseOf = (ctx: Ctx, prop: Prop) => {
 const unitOf = (prop: Prop) => (propDef(prop).kind === "length" && !propDef(prop).unitless ? "px" : "");
 
 /** A label that changes the number when dragged: 1 a step, Shift 10, Alt 0.1. */
-function Scrub({ ctx, prop, props, enabled, children }: { ctx: Ctx; prop: Prop; props: Prop[]; enabled: boolean; children: React.ReactNode }) {
+export function Scrub({ ctx, prop, props, enabled, children }: { ctx: Ctx; prop: Prop; props: Prop[]; enabled: boolean; children: React.ReactNode }) {
   if (!enabled) return <>{children}</>;
   return (
     <span
@@ -218,15 +237,14 @@ function Value({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; props: Prop[
   const kinds = VAR_KIND[d.kind];
   return (
     <>
-      {d.kind === "color" ? <Swatch ctx={ctx} prop={prop} props={props} label={label} /> : null}
-      <TextValue ctx={ctx} prop={prop} props={props} label={label} />
+      {d.kind === "color" ? <ColorValue ctx={ctx} prop={prop} props={props} label={label} /> : <TextValue ctx={ctx} prop={prop} props={props} label={label} />}
       {kinds && d.kind !== "color" ? <VarPick ctx={ctx} kinds={kinds} label={label} onPick={(v) => ctx.write(props, v)} /> : null}
     </>
   );
 }
 
 /** Text for any value: Enter or leaving the box saves, Escape puts it back, arrows nudge numbers, "16+8" is 24. */
-function TextValue({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; props: Prop[]; label: string }) {
+export function TextValue({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; props: Prop[]; label: string }) {
   const own = ctx.own(prop);
   const r = ctx.resolved[prop];
   const [draft, setDraft] = useState<string | null>(null);
@@ -251,20 +269,27 @@ function TextValue({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; props: P
         </button>
       </span>
     );
+  const now = own ?? r?.value;
+  const lit = now ? (now.startsWith("$") ? literal(now, new Map(ctx.vars.map((v) => [v.id, v]))) : now) : "";
+  // Pixels read as the number alone, with the unit beside it.
+  const px = kind === "length" && !propDef(prop).unitless && /^-?[\d.]+px$/.test(lit);
+  const plain = px ? lit.slice(0, -2) : lit;
   const commit = () => {
     if (cancel.current) return void (cancel.current = false);
     if (draft === null) return;
     const v = evalSum(draft);
-    if (v === (own ?? "") || ctx.write(props, v)) {
+    if (v === plain || ctx.write(props, v)) {
       setDraft(null);
       setBad(false);
     } else setBad(true);
   };
   return (
+    <span className="relative flex min-w-0 flex-1 items-center">
     <input
-      value={draft ?? own ?? ""}
-      placeholder={r ? name(r.value) : ""}
+      value={draft ?? plain}
+      placeholder={kind === "length" ? "Auto" : ""}
       aria-label={label}
+      onFocus={(ev) => ev.target.select()}
       aria-invalid={bad || undefined}
       title={bad ? "This value isn't allowed here" : undefined}
       onChange={(ev) => {
@@ -287,34 +312,21 @@ function TextValue({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; props: P
           if (next && ctx.write(props, next, true)) setDraft(null);
         }
       }}
-      className={`${INPUT} min-w-0 flex-1 tabular-nums ${bad ? "border-warning" : ""}`}
+      className={`${INPUT} min-w-0 flex-1 tabular-nums ${px && draft === null ? "pr-6" : ""} ${own === undefined && draft === null ? "text-muted" : ""} ${bad ? "border-warning" : ""}`}
     />
+      {px && draft === null ? <span className="pointer-events-none absolute right-2 text-[12px] text-faint">px</span> : null}
+    </span>
   );
 }
 
-/** A color's swatch: opens the variables, then any color typed. */
-function Swatch({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; props: Prop[]; label: string }) {
-  const btn = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+/** A color, with the picker behind it: the brand's colors, the email's own, or any other. */
+export function ColorValue({ ctx, prop, props, label }: { ctx: Ctx; prop: Prop; props: Prop[]; label: string }) {
+  const own = ctx.own(prop);
   const r = ctx.resolved[prop];
-  const map = new Map(ctx.vars.map((v) => [v.id, v]));
-  const shown = r ? literal(r.value, map) : "transparent";
-  return (
-    <>
-      <button ref={btn} type="button" aria-label={`${label} color`} aria-haspopup="dialog" onClick={() => setOpen((o) => !o)} className="press size-6 shrink-0 rounded-full border border-line-strong p-0.5">
-        <span className="block size-full rounded-full" style={{ background: shown }} />
-      </button>
-      <Popover anchor={btn} open={open} onClose={() => setOpen(false)} label={`${label} color`} width={232}>
-        <VarList
-          vars={ctx.vars.filter((v) => v.kind === "color")}
-          onPick={(v) => {
-            ctx.write(props, v);
-            setOpen(false);
-          }}
-        />
-      </Popover>
-    </>
-  );
+  const raw = own ?? r?.value ?? "";
+  const lit = raw ? literal(raw, new Map(ctx.vars.map((v) => [v.id, v]))) : "";
+  const inUse = raw.startsWith("$") ? raw : undefined;
+  return <ColorButton label={label} value={lit} inUse={inUse} name={own !== undefined && inUse ? ctx.vars.find((v) => `$${v.id}` === inUse)?.name : undefined} quiet={own === undefined} vars={ctx.vars} used={ctx.used ?? []} onPick={(v, merge) => ctx.write(props, v, merge)} />;
 }
 
 function VarPick({ ctx, kinds, label, onPick }: { ctx: Ctx; kinds: Variable["kind"][]; label: string; onPick: (v: string) => void }) {
@@ -366,35 +378,62 @@ function VarList({ vars, onPick }: { vars: Variable[]; onPick: (v: string) => vo
 
 // Spacing and borders ---------------------------------------------------------------------------------------------
 
-/** Margin outside, padding inside. Drag a value to change it; Alt changes both sides, Shift+Alt all four. */
-function BoxModel({ ctx }: { ctx: Ctx }) {
-  const cell = (kind: "margin" | "padding", side: (typeof SIDES)[number]) => <BoxCell key={`${kind}-${side}`} ctx={ctx} kind={kind} side={side} />;
-  return (
-    <div className="relative rounded-lg border border-dashed border-line-strong bg-paper px-1.5 py-1">
-      <span className="absolute top-1 left-2 text-[11px] text-faint">Margin</span>
-      <div className="flex justify-center">{cell("margin", "top")}</div>
-      <div className="flex items-center gap-1">
-        {cell("margin", "left")}
-        <div className="relative flex-1 rounded-md bg-card shadow-input px-1.5 py-1">
-          <span className="absolute top-1 left-2 text-[11px] text-faint">Padding</span>
-          <div className="flex justify-center">{cell("padding", "top")}</div>
-          <div className="flex items-center justify-between gap-1">
-            {cell("padding", "left")}
-            <span className="h-5 flex-1 rounded-[3px] bg-paper-deep" />
-            {cell("padding", "right")}
-          </div>
-          <div className="flex justify-center">{cell("padding", "bottom")}</div>
-        </div>
-        {cell("margin", "right")}
+type Reach = "one" | "pair" | "all";
+
+/**
+ * Margin outside, padding inside. Drag a value to change it, or type; the switch says which sides change together,
+ * and Alt changes both sides, Shift+Alt all four, whatever it says.
+ */
+export function BoxModel({ ctx, margins = true }: { ctx: Ctx; margins?: boolean }) {
+  const [reach, setReach] = useState<Reach>("one");
+  const cell = (kind: "margin" | "padding", side: (typeof SIDES)[number]) => <BoxCell key={`${kind}-${side}`} ctx={ctx} kind={kind} side={side} reach={reach} />;
+  const inner = (
+    <div className="relative flex-1 rounded-md bg-signal-soft px-1.5 py-1 shadow-outline">
+      <span className="absolute top-1 left-2 text-[12px] text-signal-text">Padding</span>
+      <div className="flex justify-center">{cell("padding", "top")}</div>
+      <div className="flex items-center justify-between gap-1">
+        {cell("padding", "left")}
+        <span className="h-6 flex-1 rounded-[3px] bg-card shadow-outline" />
+        {cell("padding", "right")}
       </div>
-      <div className="flex justify-center">{cell("margin", "bottom")}</div>
+      <div className="flex justify-center">{cell("padding", "bottom")}</div>
+    </div>
+  );
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex h-7">
+        <Seg<Reach>
+          label="Sides that change together"
+          value={reach}
+          options={[
+            { value: "one", label: "One side" },
+            { value: "pair", label: "Both sides", title: "Both sides (Alt)" },
+            { value: "all", label: "All sides", title: "All sides (Shift+Alt)" },
+          ]}
+          onChange={setReach}
+        />
+      </div>
+      {margins ? (
+        <div className="relative rounded-md bg-butter-wash px-1.5 py-1 shadow-outline">
+          <span className="absolute top-1 left-2 text-[12px] text-butter">Margin</span>
+          <div className="flex justify-center">{cell("margin", "top")}</div>
+          <div className="flex items-center gap-1">
+            {cell("margin", "left")}
+            {inner}
+            {cell("margin", "right")}
+          </div>
+          <div className="flex justify-center">{cell("margin", "bottom")}</div>
+        </div>
+      ) : (
+        <div className="flex">{inner}</div>
+      )}
     </div>
   );
 }
 
 const OPPOSITE = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
 
-function BoxCell({ ctx, kind, side }: { ctx: Ctx; kind: "margin" | "padding"; side: (typeof SIDES)[number] }) {
+function BoxCell({ ctx, kind, side, reach }: { ctx: Ctx; kind: "margin" | "padding"; side: (typeof SIDES)[number]; reach: Reach }) {
   const prop = `${kind}-${side}` as Prop;
   const origin = ctx.origin(prop);
   const own = ctx.own(prop);
@@ -402,19 +441,20 @@ function BoxCell({ ctx, kind, side }: { ctx: Ctx; kind: "margin" | "padding"; si
   const [draft, setDraft] = useState<string | null>(null);
   const [bad, setBad] = useState(false);
   const cancel = useRef(false);
-  const group = (alt: boolean, shift: boolean): Prop[] => (alt && shift ? SIDES.map((s) => `${kind}-${s}` as Prop) : alt ? [prop, `${kind}-${OPPOSITE[side]}` as Prop] : [prop]);
+  const group = (alt: boolean, shift: boolean): Prop[] => ((alt && shift) || reach === "all" ? SIDES.map((s) => `${kind}-${s}` as Prop) : alt || reach === "pair" ? [prop, `${kind}-${OPPOSITE[side]}` as Prop] : [prop]);
   const shown = own ?? (r ? literal(r.value, new Map(ctx.vars.map((v) => [v.id, v]))) : "");
   const commit = () => {
     if (cancel.current) return void (cancel.current = false);
     if (draft === null) return;
     const v = evalSum(draft);
-    if (ctx.write([prop], v)) {
+    if (ctx.write(group(false, false), v)) {
       setDraft(null);
       setBad(false);
     } else setBad(true);
   };
   return (
     <input
+      onFocus={(ev) => ev.target.select()}
       value={draft ?? (shown === "0px" ? "0" : shown.replace(/px$/, ""))}
       placeholder="0"
       aria-label={`${kind === "margin" ? "Margin" : "Padding"} ${side}`}
@@ -461,10 +501,10 @@ function BoxCell({ ctx, kind, side }: { ctx: Ctx; kind: "margin" | "padding"; si
         } else if (ev.key === "ArrowUp" || ev.key === "ArrowDown") {
           ev.preventDefault();
           const next = nudgeValue(baseOf(ctx, prop), ev.key === "ArrowUp" ? 1 : -1, { shift: ev.shiftKey }, "px", prop);
-          if (next && ctx.write([prop], next, true)) setDraft(null);
+          if (next && ctx.write(group(ev.altKey, false), next, true)) setDraft(null);
         }
       }}
-      className={`h-5 w-10 cursor-ns-resize rounded-[3px] bg-transparent text-center text-[12px] tabular-nums outline-none hover:bg-hover focus:cursor-text focus:bg-card ${ORIGIN_CLASS[origin]} ${bad ? "ring-1 ring-warning" : ""}`}
+      className={`h-6 w-10 cursor-ns-resize rounded-[3px] bg-transparent text-center text-[12px] tabular-nums outline-none hover:bg-hover focus:cursor-text focus:bg-card ${ORIGIN_CLASS[origin]} ${bad ? "ring-1 ring-warning" : ""}`}
     />
   );
 }

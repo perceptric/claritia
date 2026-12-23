@@ -12,6 +12,9 @@ import { findEl } from "@/lib/design/email/ops";
 import { emailPartDef, emailPartsOf, type EmailPartKey } from "@/lib/design/email/parts";
 import { resolveEmail, type EmailBp, type EmailState } from "@/lib/design/email/style";
 import type { Level } from "@/lib/design/edit";
+import type { Prop } from "@/lib/design/props";
+import { setMany } from "@/lib/design/email/many";
+import { colorsIn } from "@/lib/design/email/styleClip";
 import { allVariables, type DesignSystem } from "@/lib/design/model";
 import type { Tokens } from "@/lib/forms/brand";
 import { Plus, Refresh, X } from "../../Icons";
@@ -143,15 +146,26 @@ export function EmailStylePanel({
 
 /**
  * The style sections' context for one email part at one level, breakpoint and state: shared by this panel and the
- * canvas's Element panel (docs/email-canvas-b2.md section 3).
+ * canvas's Element panel (docs/email-canvas-b2.md section 3). With several `ids` it shows the first one's values
+ * and writes to all of them.
  */
-export function emailStyleCtx({ system, doc, tokens, level, id, part, bp, state, onEdit }: { system: DesignSystem; doc: EmailDoc; tokens: Partial<Tokens>; level: Level; id: string; part: EmailPartKey; bp: EmailBp; state?: EmailState; onEdit: (e: EmailEdit, merge?: string) => void }): StyleCtx {
+export function emailStyleCtx({ system, doc, tokens, level, id, ids, part, bp, state, onEdit }: { system: DesignSystem; doc: EmailDoc; tokens: Partial<Tokens>; level: Level; id: string; ids?: string[]; part: EmailPartKey; bp: EmailBp; state?: EmailState; onEdit: (e: EmailEdit, merge?: string) => void }): StyleCtx {
   const e: EmailEdit = { system, doc };
   const resolved = resolveEmail(system, doc, { id, part }, bp, state);
   const classes = system.email?.classes ?? [];
   const levelKey = level.kind === "class" ? `c${level.id}` : level.kind;
+  const writeAll = (values: Partial<Record<Prop, string>>, merge?: boolean) => {
+    const ps = Object.keys(values) as Prop[];
+    let next: EmailEdit | null = e;
+    for (const x of ps)
+      next = next && (ids && ids.length > 1 ? setMany(next, tokens, ids, part, bp, state, x, values[x] ?? "") : setEmailProp(next, tokens, level, id, part, bp, state, x, values[x] ?? ""));
+    if (!next) return false;
+    onEdit(next, merge ? `${ids?.join() ?? id}:${part}:${ps.join()}:${levelKey}:${bp}:${state ?? ""}` : undefined);
+    return true;
+  };
   return {
     email: true,
+    used: colorsIn(doc),
     vars: allVariables(system, tokens),
     resolved,
     own: (x) => emailOwnValue(e, level, id, part, bp, state, x),
@@ -163,12 +177,7 @@ export function emailStyleCtx({ system, doc, tokens, level, id, part, bp, state,
       return sourceText(r.source, system).replace("Form default", "Email default");
     },
     setsAny: (ps) => emailSetsAny(e, level, id, part, bp, state, ps),
-    write: (ps, value, merge) => {
-      let next: EmailEdit | null = e;
-      for (const x of ps) next = next && setEmailProp(next, tokens, level, id, part, bp, state, x, value);
-      if (!next) return false;
-      onEdit(next, merge ? `${id}:${part}:${ps.join()}:${levelKey}:${bp}:${state ?? ""}` : undefined);
-      return true;
-    },
+    write: (ps, value, merge) => writeAll(Object.fromEntries(ps.map((x) => [x, value])), merge),
+    writeAll,
   };
 }
