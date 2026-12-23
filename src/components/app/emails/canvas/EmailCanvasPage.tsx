@@ -16,7 +16,21 @@
 import { MenuIcon } from "../../actionIcons";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { boundsOf, dropSlot, firstView, nearView, rowLayout, snapWidth, toolbarSpot, toScreen, toWorld, type Box, type Camera, type Size } from "@/lib/canvas/view";
+import { boundsOf, dropSlot, firstView, nearView, readableView, rowLayout, snapWidth, toolbarSpot, toScreen, toWorld, type Box, type Camera, type Size } from "@/lib/canvas/view";
+import { distances, dragColumns, dragSpace } from "@/lib/canvas/measure";
+import { boardKey, boardOf, PAIR_GAP, PHONE, type ViewMode } from "./boards";
+import { setEmailProp } from "@/lib/design/email/edit";
+import { dropMany, duplicateMany, moveMany, outerPicked, rangeOf, removeMany, setMany } from "@/lib/design/email/many";
+import { insertReady } from "@/lib/design/email/sections";
+import { copyStyles, pasteStyles, type StyleClip } from "@/lib/design/email/styleClip";
+import { emailPartsOf } from "@/lib/design/email/parts";
+import { setColumns } from "@/lib/design/email/ops";
+import type { Client, Prop } from "@/lib/design/props";
+import { useFullWindow } from "../../fullWindow";
+import { CommandBar } from "../../CommandBar";
+import { TopBar } from "./TopBar";
+import { Breadcrumb } from "./Breadcrumb";
+import { useEditorCommands } from "./useEditorCommands";
 import { literal } from "@/lib/design/cascade";
 import { newBlock, newEmailId, newWidget, readBlock, readEmailDoc, type Block, type EmailDoc } from "@/lib/design/email/doc";
 import { addBlock, duplicateEl, findEl, removeEl, updateBlock, updateSection, type Place } from "@/lib/design/email/ops";
@@ -46,7 +60,7 @@ import type { DesignSystem } from "@/lib/design/model";
 import { useCanvasEditor } from "./useCanvasEditor";
 import { useCanvasDrag } from "./useCanvasDrag";
 import { DragLayer } from "./DragLayer";
-import { AddTiles, type AddItem } from "./AddPanel";
+import { InsertPanel, type AddItem } from "./AddPanel";
 import { LeftPanel, type LeftTab } from "./LeftPanel";
 import { CanvasChat, type PlanItem } from "./CanvasChat";
 import { addChip, type Chip } from "@/lib/design/email/turn";
@@ -80,22 +94,37 @@ export const UNGROUPED = "ungrouped";
 /** The workspace's System emails (docs/system-emails.md): one canvas, "campaigns/group/system". */
 /** The old System emails group (164): its meeting emails went with Scheduling, so it opens as not found. */
 const OLD_SYSTEM_GROUP = "system";
-const PHONE = 390;
 const TONE: Record<string, Tone> = { sent: "green", sending: "amber", scheduled: "sky", paused: "amber", draft: "gray" };
 const LABEL: Record<string, string> = { sent: "Sent", sending: "Sending", testing: "Testing", scheduled: "Scheduled", paused: "Paused", draft: "Draft" };
 type Menu = { anchor: HTMLElement; items: { label: string; run: () => void; danger?: boolean; hint?: string; group?: string; disabled?: boolean }[] } | null;
 /** The element picked inside the email being edited; null is the whole email. */
 type El = { email: string; id: string; part: EmailPartKey | null };
-type Boxes = { picked: LocalBox | null; hover: LocalBox | null; pad: Zone[]; img: LocalBox | null; pins: Record<string, { email: string; x: number; y: number }> };
-const NO_BOXES: Boxes = { picked: null, hover: null, pad: [], img: null, pins: {} };
+type Edges = Record<"top" | "right" | "bottom" | "left", number>;
+type Boxes = {
+  picked: LocalBox | null;
+  hover: LocalBox | null;
+  pad: Zone[];
+  img: LocalBox | null;
+  pins: Record<string, { email: string; x: number; y: number }>;
+  /** Padding and margin of the picked part, and the box its padding sits in, for the spacing handles. */
+  space: { padding: Edges; margin: Edges | null; inner: LocalBox } | null;
+  /** The lines between the columns of the picked section. */
+  cols: { box: LocalBox; row: number }[];
+  /** Every picked part, when there are several. */
+  many: { id: string; box: LocalBox }[];
+  /** The picked part on the other board, and what the picked part sits in. */
+  twin: LocalBox | null;
+  outer: LocalBox | null;
+};
+const NO_BOXES: Boxes = { picked: null, hover: null, pad: [], img: null, pins: {}, space: null, cols: [], many: [], twin: null, outer: null };
 // Built emails, by document and styles, so a change rebuilds only the emails it touched.
-const built = new WeakMap<EmailDoc, { system: DesignSystem; dark: boolean; kits: unknown; status: string; html: string }>();
-function htmlFor(row: CanvasRow, kits: CanvasKit[], doc: EmailDoc, system: DesignSystem, dark: boolean): string {
+const built = new WeakMap<EmailDoc, { system: DesignSystem; dark: boolean; client: Client | null; kits: unknown; status: string; html: string }>();
+function htmlFor(row: CanvasRow, kits: CanvasKit[], doc: EmailDoc, system: DesignSystem, dark: boolean, client: Client | null = null): string {
   const c = built.get(doc);
-  if (c && c.system === system && c.dark === dark && c.kits === kits && c.status === row.status) return c.html;
+  if (c && c.system === system && c.dark === dark && c.client === client && c.kits === kits && c.status === row.status) return c.html;
   const k = kits.find((x) => x.id === doc.kitId) ?? kits[0];
-  const html = previewHtml(row, kits, { doc, system, tokens: emailTokens(k?.tokens), dark });
-  built.set(doc, { system, dark, kits, status: row.status, html });
+  const html = previewHtml(row, kits, { doc, system, tokens: emailTokens(k?.tokens), dark, ...(client ? { client } : {}) });
+  built.set(doc, { system, dark, client, kits, status: row.status, html });
   return html;
 }
 const sameBox = (a: LocalBox | null, b: LocalBox | null) => (!a || !b ? a === b : a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h);
@@ -132,8 +161,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const auto = !!wfId;
   // One transactional email: "tx:<id>". It's added and removed in Workflows; its words change here.
   const txId = groupId.startsWith("tx:") ? groupId.slice(3) : null;
-  const fixed = auto || !!txId;
-  const FIXED_NOTE = txId ? "This email has a page of its own. Add more in Workflows." : "Workflow emails come and go with their steps. Change them in the workflow.";
+  // One campaign's email, from its Design tab: "em:<id>" (docs/email-editor-framer.md).
+  const emId = groupId.startsWith("em:") ? groupId.slice(3) : null;
+  const fixed = auto || !!txId || !!emId;
+  const oneId = txId ?? emId;
+  useFullWindow();
+  const FIXED_NOTE = emId ? "This email is part of its campaign." : txId ? "This email has a page of its own. Add more in Workflows." : "Workflow emails come and go with their steps. Change them in the workflow.";
   const group = useQuery(
     `email_group:${groupId}`,
     async () =>
@@ -144,6 +177,11 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           : txId
           ? await (async () => {
               const e = must(await sb.from("emails").select("id, name").eq("id", txId).eq("workspace_id", ws.id).eq("kind", "transactional").neq("status", "archived").maybeSingle()) as { id: string; name: string } | null;
+              return e ? { id: groupId, name: e.name } : null;
+            })()
+          : emId
+          ? await (async () => {
+              const e = must(await sb.from("emails").select("id, name").eq("id", emId).eq("workspace_id", ws.id).eq("kind", "broadcast").neq("status", "archived").maybeSingle()) as { id: string; name: string } | null;
               return e ? { id: groupId, name: e.name } : null;
             })()
           : wfId
@@ -161,6 +199,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     const q = sb.from("emails").select(txId ? `${base}, sample_data` : base).eq("workspace_id", ws.id);
     const r = txId
       ? await q.eq("id", txId).eq("kind", "transactional").neq("status", "archived")
+      : emId
+      ? await q.eq("id", emId).eq("kind", "broadcast").neq("status", "archived")
       : wfId
       ? await q.eq("kind", "journey").eq("workflow_id", wfId).order("group_position")
       : ungrouped
@@ -198,7 +238,21 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const groups = useQuery(`email_groups_list:${ws.id}`, async () => (must(await sb.from("email_groups").select("id, name").eq("workspace_id", ws.id).order("created_at")) ?? []) as { id: string; name: string }[]);
 
   const surface = useRef<SurfaceApi>(null);
-  const [phone, setPhone] = useState(false);
+  // Desktop and phone side by side, or one of them, remembered on this computer. One email opens as the pair.
+  const [mode, setModeRaw] = useState<ViewMode>(() => {
+    try {
+      const v = typeof window !== "undefined" ? window.localStorage.getItem("claritia:canvas-view") : null;
+      if (v === "both" || v === "desktop" || v === "phone") return v;
+    } catch {
+      /* private window */
+    }
+    return pick || oneId ? "both" : "desktop";
+  });
+  // The side being edited: what's picked, dragged and typed is on this one, and styles go to its screen size.
+  const [phone, setPhone] = useState(mode === "phone");
+  const side = useRef(phone);
+  /** Shows the emails as one mail app draws them; null as they're made. */
+  const [client, setClient] = useState<Client | null>(null);
   const [picked, setPicked] = useState<string[]>(() => (pick ? [pick] : []));
   const [hover, setHover] = useState<string | null>(null);
   const [heights, setHeights] = useState<Record<string, number>>({});
@@ -228,13 +282,24 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   // Editing inside one email (B2).
   const [el, setEl] = useState<El | null>(null);
   const [elHover, setElHover] = useState<string | null>(null);
+  // Several parts of one email picked at once: they count while the last one picked is the one in `el`.
+  const [more, setMore] = useState<{ anchor: string; ids: string[] }>({ anchor: "", ids: [] });
+  const [overPhone, setOverPhone] = useState(false);
+  // Alt shows distances to what's under the pointer.
+  const [alt, setAlt] = useState(false);
+  const [spacing, setSpacing] = useState<{ kind: "padding" | "margin"; side: keyof Edges } | null>(null);
+  const [colDrag, setColDrag] = useState<number | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [styleClip, setStyleClip] = useState<StyleClip | null>(null);
+  // Under 1,024 px the settings are a sheet that opens with a pick and closes with its X.
   const [panel, setPanel] = useState(true);
   // The left panel (Tia and the + panel's Add tab), remembered per canvas on this computer (B4, B5).
-  const leftKey = `claritia:canvas-left:${groupId}`;
+  const leftKey = `claritia:editor-left:${oneId ? "one" : groupId}`;
   const [left, setLeftRaw] = useState<LeftTab | null>(() => {
     try {
       const v = typeof window !== "undefined" ? window.localStorage.getItem(leftKey) : null;
-      return v === "tia" || v === "add" ? v : null;
+      if (v === "tia" || v === "insert" || v === "layers") return v;
+      return v === "" ? null : typeof window !== "undefined" && window.innerWidth >= 1024 ? "layers" : null;
     } catch {
       return null;
     }
@@ -247,8 +312,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       /* private window: just not remembered */
     }
   };
-  const addOpen = left === "add";
-  const setAddOpen = (v: boolean) => setLeft(v ? "add" : null);
+  const addOpen = left === "insert";
   // Tia (B5): the chips that say what she may change, emails she just changed (a green ring), and new emails she writes.
   const [chips, setChips] = useState<Chip[]>([]);
   const [flash, setFlash] = useState<string[]>([]);
@@ -264,13 +328,23 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const threadsRef = useRef<CommentRow[][]>([]);
   // A new text block types at once, after its frame shows it.
   const pendingType = useRef<{ email: string; id: string } | null>(null);
-  const [tab, setTab] = useState<"element" | "layout">("element");
   const [look, setLook] = useState<EmailState | undefined>(undefined);
   const [boxes, setBoxes] = useState<Boxes>(NO_BOXES);
   const [undoNote, setUndoNote] = useState<string>("");
   // What a screen reader hears after each change.
   const [announce, setAnnounce] = useState("");
+  // Every board's frame by its key (desktop and phone), and the edited side's by email.
+  const allFrames = useRef(new Map<string, HTMLIFrameElement>());
   const frames = useRef(new Map<string, HTMLIFrameElement>());
+  const switchSide = useCallback((ph: boolean) => {
+    side.current = ph;
+    frames.current.clear();
+    for (const [k, f] of allFrames.current) {
+      const b = boardOf(k);
+      if (b.phone === ph) frames.current.set(b.email, f);
+    }
+    setPhone(ph);
+  }, []);
   const [, setFrameTick] = useState(0);
   // Opens the picture library in the panel (a double-click on a picture, a new Image block), for one element.
   const [library, setLibrary] = useState<{ id: string; n: number } | null>(null);
@@ -328,13 +402,15 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   });
   // A picked element that's gone (undo, another tab) falls back to the email.
   const elNow = el && editDoc && el.email === editId && findEl(editDoc, el.id) ? el : null;
+  /** Every picked part, the last one picked at the end. */
+  const picks = elNow ? (more.anchor === elNow.id && editDoc ? [...more.ids.filter((x) => x !== elNow.id && findEl(editDoc, x)), elNow.id] : [elNow.id]) : [];
   // Each email as the canvas shows it: its document now, in its kit's styles as edited now (an "Every heading" change
   // shows on every email of that kit). Built again only when its document, styles or dark view change.
   const htmls: Record<string, string> = {};
   for (const r of list) {
     const doc = liveDoc(collab.held[r.id] ? collab.docs[r.id] : undefined) ?? editor.docOf(r.id);
     const k = doc ? editor.kitFor(doc) : null;
-    htmls[r.id] = doc && k?.state ? htmlFor(r, kitList, doc, k.state.system, look === "dark" && r.id === editId) : previewHtml(r, kitList);
+    htmls[r.id] = doc && k?.state ? htmlFor(r, kitList, doc, k.state.system, look === "dark" && (r.id === editId || list.length === 1), client) : previewHtml(r, kitList);
   }
   // A version being looked at shows in place of the email (B5c).
   const viewingDoc = useMemo(() => (viewing ? readEmailDoc(viewing.v.doc, { allowHtml: true }) : null), [viewing]);
@@ -343,15 +419,38 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     const k = editor.kitFor(viewingDoc).state;
     if (row && k) htmls[viewing.email] = htmlFor({ ...row, status: "draft" }, kitList, viewingDoc, k.system, false);
   }
-  const rects = useMemo(() => rowLayout(list.map((r) => ({ id: r.id, w: phone ? PHONE : (widths[r.id] ?? widthOf(r)), h: heights[r.id] ?? 900 }))), [list, phone, widths, heights]);
-  const all = useMemo(() => boundsOf(rects), [rects]);
-  const pickedBox = useMemo(() => boundsOf(rects.filter((r) => picked.includes(r.id))), [rects, picked]);
+  // One place in the row per email, holding its desktop board, its phone board or both.
+  const slots = useMemo(
+    () =>
+      rowLayout(
+        list.map((r) => {
+          const w = widths[r.id] ?? widthOf(r);
+          const h = (ph: boolean) => heights[boardKey(r.id, ph)] ?? 900;
+          return mode === "both" ? { id: r.id, w: w + PAIR_GAP + PHONE, h: Math.max(h(false), h(true)) } : { id: r.id, w: mode === "phone" ? PHONE : w, h: h(mode === "phone") };
+        }),
+      ),
+    [list, mode, widths, heights],
+  );
+  const boards = useMemo(
+    () =>
+      slots.flatMap((s) => {
+        const one = (ph: boolean, x: number, w: number) => ({ id: boardKey(s.id, ph), email: s.id, phone: ph, x, y: s.y, w, h: heights[boardKey(s.id, ph)] ?? 900 });
+        if (mode !== "both") return [one(mode === "phone", s.x, s.w)];
+        const w = s.w - PAIR_GAP - PHONE;
+        return [one(false, s.x, w), one(true, s.x + w + PAIR_GAP, PHONE)];
+      }),
+    [slots, mode, heights],
+  );
+  // The edited side's boards, by email: what picks, handles, comments and drops are placed on.
+  const rects = useMemo(() => boards.filter((b) => b.phone === phone).map(({ email, x, y, w, h }) => ({ id: email, x, y, w, h })), [boards, phone]);
+  const all = useMemo(() => boundsOf(slots), [slots]);
+  const pickedBox = useMemo(() => boundsOf(slots.filter((r) => picked.includes(r.id))), [slots, picked]);
   const firstIds = useMemo(() => (pick && list.some((r) => r.id === pick) ? [pick] : list.slice(0, 4).map((r) => r.id)), [list, pick]);
-  const measured = list.length === 0 || firstIds.every((id) => heights[id]);
+  const measured = list.length === 0 || firstIds.every((id) => (mode === "both" ? heights[id] && heights[boardKey(id, true)] : heights[boardKey(id, mode === "phone")]));
   const onView = useCallback(
     (c: Camera, view: Size) => {
-      const near1 = nearView(rects, c, view, 1);
-      const far3 = nearView(rects, c, view, 3);
+      const near1 = nearView(slots, c, view, 1);
+      const far3 = nearView(slots, c, view, 3);
       setLoaded((cur) => {
         let changed = false;
         const next = new Set(cur);
@@ -360,11 +459,22 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         return changed ? next : cur;
       });
     },
-    [rects],
+    [slots],
   );
   // A workflow's emails go back to the workflow; any other group to Workflows.
-  const back = () => (wfId ? navigate("emails", `automations/${wfId}`) : navigate("emails"));
-  const backLabel = wfId ? "Workflow" : "Workflows";
+  const back = () => (wfId ? navigate("emails", `automations/${wfId}`) : emId ? navigate("emails", `campaigns/${emId}/overview`) : txId ? navigate("emails", "transactional") : navigate("emails"));
+  const backLabel = wfId ? "Workflow" : emId ? "Campaign" : txId ? "Transactional" : "Workflows";
+  const setMode = (m: ViewMode) => {
+    setModeRaw(m);
+    if (m !== "both") switchSide(m === "phone");
+    try {
+      window.localStorage.setItem("claritia:canvas-view", m);
+    } catch {
+      /* private window: just not remembered */
+    }
+  };
+  /** Which screen size styles go to: the other board of the pair, or the other view. */
+  const setSide = (ph: boolean) => (mode === "both" ? switchSide(ph) : setMode(ph ? "phone" : "desktop"));
   const say = useCallback((t: string, ms = 2600) => {
     setNotice(t);
     window.setTimeout(() => setNotice((n) => (n === t ? "" : n)), ms);
@@ -384,7 +494,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   };
   const place = (id: string, gid: string | null, pos: number | null) => sb.rpc("email_group_place", { p_ws: ws.id, p_email: id, p_group: gid, p_position: pos }).then(must);
   const focusId = (id: string) => {
-    const r = rects.find((x) => x.id === id);
+    const r = slots.find((x) => x.id === id);
     if (r) surface.current?.focus({ x: r.x, y: r.y, r: r.x + r.w, b: r.y + r.h });
   };
 
@@ -400,8 +510,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   // The element under the pointer, found through the email's own frame: the innermost marked element that's in the
   // document (a component's inner blocks climb to their section), and the part clicked.
   const docFor = (email: string): EmailDoc | null => editor.latest(email);
-  const hitAt = (email: string, x: number, y: number): El | null => {
-    const f = frames.current.get(email);
+  const hitAt = (email: string, x: number, y: number, ph = side.current): El | null => {
+    const f = allFrames.current.get(boardKey(email, ph));
     const d = f?.contentDocument;
     const doc = docFor(email);
     if (!f || !d || !doc) return null;
@@ -424,8 +534,13 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     return null;
   };
   const onFrame = useCallback((id: string, f: HTMLIFrameElement | null) => {
-    if (f) frames.current.set(id, f);
-    else frames.current.delete(id);
+    const b = boardOf(id);
+    if (f) allFrames.current.set(id, f);
+    else allFrames.current.delete(id);
+    if (b.phone === side.current) {
+      if (f) frames.current.set(b.email, f);
+      else frames.current.delete(b.email);
+    }
     setFrameTick((t) => t + 1);
   }, []);
   // Typing { in a transactional email opens its Data menu.
@@ -526,6 +641,11 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       return { doc: { ...doc, sections: [...doc.sections.slice(0, index), sec, ...doc.sections.slice(index)] }, id: sec.id };
     }
     void email;
+    if (item.kind === "ready") {
+      const kit = editor.kitNow(doc);
+      const r = insertReady(doc, item.ready, index, { sameKit: true, system: kit.system, tokens: kit.tokens });
+      return "error" in r ? null : r;
+    }
     return insertComponent(doc, editor.kitNow(doc).system, item.componentId, index);
   };
   const afterAdd = (email: string, id: string, item: AddItem) => {
@@ -536,7 +656,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     if (["heading", "text", "button", "list", "quote"].includes(item.type)) pendingType.current = { email, id };
     else if (item.type === "image") {
       setPanel(true);
-      setTab("element");
       setLibrary((l) => ({ id, n: (l?.n ?? 0) + 1 }));
     }
   };
@@ -581,13 +700,14 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     setMenu({
       anchor,
       items: checks.length
-        ? checks.map((n) => ({ label: n.text, run: () => (n.id && editId ? (setEl({ email: editId, id: n.id, part: null }), setPanel(true)) : (setPanel(true), setTab("element"), setEl(null))) }))
+        ? checks.map((n) => ({ label: n.text, run: () => (n.id && editId ? (setEl({ email: editId, id: n.id, part: null }), setPanel(true)) : (setPanel(true), setEl(null))) }))
         : [{ label: "Nothing to fix", run: () => undefined, disabled: true }],
     });
   useEffect(() => {
     zoomRef.current = (id: string) => {
-      const r = rects.find((x) => x.id === id);
-      if (r) surface.current?.focus({ x: r.x, y: r.y, r: r.x + r.w, b: r.y + Math.min(r.h, 900) });
+      const r = slots.find((x) => x.id === id);
+      const sf = surface.current;
+      if (r && sf) sf.glide(readableView({ x: r.x, y: r.y, r: r.x + r.w, b: r.y + r.h }, sf.size()));
     };
   });
 
@@ -614,8 +734,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     const keys = items.map((_, i) => `w${stamp}${i}`);
     setWriting((w) => [...w, ...items.map((it, i) => ({ key: keys[i]!, name: it.name, failed: false }))]);
     const sf = surface.current;
-    if (sf && rects.length) {
-      const endAt = Math.max(...rects.map((r) => r.x + r.w)) + 80;
+    if (sf && slots.length) {
+      const endAt = Math.max(...slots.map((r) => r.x + r.w)) + 80;
       sf.focus({ x: Math.max(0, endAt - 700), y: 0, r: endAt + items.length * 680, b: 700 }, 0.6);
     }
     const one = async (i: number): Promise<void> => {
@@ -656,9 +776,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   };
   // Set once the menu code below is defined (handlers read it at event time).
   const openMenuRef = useRef<(email: string, id: string | null, x: number, y: number) => void>(() => undefined);
-  const handlers = useRef({ hitAt, editId, el: elNow, start: typer.start, canType, htmls: shown, press: dragger.press, dragIdOf, within, isPicture, commentMode, openMenu: (email: string, id: string | null, x: number, y: number) => openMenuRef.current(email, id, x, y) });
+  const handlers = useRef({ hitAt, editId, el: elNow, picks, start: typer.start, canType, htmls: shown, press: dragger.press, dragIdOf, within, isPicture, commentMode, openMenu: (email: string, id: string | null, x: number, y: number) => openMenuRef.current(email, id, x, y) });
   useEffect(() => {
-    handlers.current = { hitAt, editId, el: elNow, start: typer.start, canType, htmls: shown, press: dragger.press, dragIdOf, within, isPicture, commentMode, openMenu: (email, id, x, y) => openMenuRef.current(email, id, x, y) };
+    handlers.current = { hitAt, editId, el: elNow, picks, start: typer.start, canType, htmls: shown, press: dragger.press, dragIdOf, within, isPicture, commentMode, openMenu: (email, id, x, y) => openMenuRef.current(email, id, x, y) };
   });
   // Typing ends when the pick moves, and on a press anywhere outside the email's frame (but the format bar).
   const endTyping = typer.end;
@@ -675,9 +795,23 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     window.addEventListener("pointerdown", down, true);
     return () => window.removeEventListener("pointerdown", down, true);
   }, [typer.typing, endTyping]);
-  const onDown = useCallback((id: string, e: React.PointerEvent) => {
+  const onDown = useCallback((board: string, e: React.PointerEvent) => {
     if (e.button !== 0) return;
+    const { email: id, phone: ph } = boardOf(board);
+    // A press on the other board of a pair moves the editing there.
+    if (ph !== side.current) switchSide(ph);
     if (e.shiftKey) {
+      // With a part picked, Shift adds or takes away parts of that email; otherwise whole emails.
+      const h = handlers.current;
+      const add = h.el && h.editId === id ? h.hitAt(id, e.clientX, e.clientY) : null;
+      if (add) {
+        const has = h.picks.includes(add.id);
+        const ids = has ? h.picks.filter((x) => x !== add.id) : [...h.picks.filter((x) => !h.within(id, x, add.id) && !h.within(id, add.id, x)), add.id];
+        const last = ids[ids.length - 1];
+        if (!last) return setEl(null);
+        setEl({ email: id, id: last, part: null });
+        return setMore({ anchor: last, ids });
+      }
       setEl(null);
       return setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
     }
@@ -702,22 +836,29 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     setPanel(true);
     const drag = hit ? h.dragIdOf(id, hit.id, false) : null;
     h.press(drag ? { kind: "el", email: id, id: drag } : null, e);
-  }, []);
-  const onContext = useCallback((id: string, e: React.MouseEvent) => {
+  }, [switchSide]);
+  const onContext = useCallback((board: string, e: React.MouseEvent) => {
     e.preventDefault();
+    const { email: id, phone: ph } = boardOf(board);
+    if (ph !== side.current) switchSide(ph);
     const h = handlers.current;
     const hit = h.hitAt(id, e.clientX, e.clientY);
     setPicked([id]);
-    setEl(hit);
+    // A right-click on one of several picked parts keeps them all.
+    if (!hit || h.editId !== id || !h.picks.some((x) => h.within(id, x, hit.id))) setEl(hit);
     h.openMenu(id, hit?.id ?? null, e.clientX, e.clientY);
-  }, []);
-  const onMove = useCallback((id: string, e: React.PointerEvent) => {
+  }, [switchSide]);
+  const onMove = useCallback((board: string, e: React.PointerEvent) => {
+    const { email: id, phone: ph } = boardOf(board);
     const h = handlers.current;
-    const hit = id === h.editId ? h.hitAt(id, e.clientX, e.clientY) : null;
+    const hit = id === h.editId ? h.hitAt(id, e.clientX, e.clientY, ph) : null;
+    setOverPhone(ph);
+    setAlt(e.altKey);
     setElHover((cur) => (cur === (hit?.id ?? null) ? cur : (hit?.id ?? null)));
   }, []);
   const onBoardOpen = useCallback(
-    (id: string, e: React.MouseEvent) => {
+    (board: string, e: React.MouseEvent) => {
+      const { email: id } = boardOf(board);
       const h = handlers.current;
       // A double-click on a block that types starts typing where it landed.
       const hit = h.editId === id ? h.hitAt(id, e.clientX, e.clientY) : null;
@@ -730,14 +871,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       if (hit && h.isPicture(id, hit.id)) {
         setEl(hit);
         setPanel(true);
-        setTab("element");
         setLibrary((l) => ({ id: hit.id, n: (l?.n ?? 0) + 1 }));
         return;
       }
       // Other parts: their first field in the panel.
       if (h.el && h.editId === id) {
         setPanel(true);
-        setTab("element");
         window.setTimeout(() => document.querySelector<HTMLElement>("[data-canvas-panel] textarea, [data-canvas-panel] input:not([type='hidden']):not([type='file']), [data-canvas-panel] [contenteditable='true']")?.focus(), 0);
         return;
       }
@@ -760,22 +899,51 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         return { x: Math.round(b.left), y: Math.round(b.top), w: Math.round(b.width), h: Math.round(b.height) };
       };
       const pn = elNow ? nodeOf(elNow.id) : null;
-      const hn = elHover && elHover !== elNow?.id ? nodeOf(elHover) : null;
+      const hd = overPhone === phone ? d : allFrames.current.get(boardKey(editId!, overPhone))?.contentDocument;
+      const hn = elHover && (elHover !== elNow?.id || overPhone !== phone) ? hd?.querySelector(`[data-eid="${CSS.escape(elHover)}"]`) : null;
       let pad: Zone[] = [];
-      if (pn && elNow) {
+      let space: Boxes["space"] = null;
+      let pickedBoxNow = pn ? boxOf(pn) : null;
+      const cols: Boxes["cols"] = [];
+      const found = elNow ? findEl(editDoc, elNow.id) : null;
+      const kind = elNow ? kindOf(editDoc, elNow.id) : null;
+      if (pn && elNow && found && kind && kind !== "body" && kind !== "container") {
         const win = d.defaultView!;
-        for (const c of [pn, ...Array.from(pn.querySelectorAll(`[class*="c${elNow.id}-"]`)).slice(0, 3)]) {
-          const cs = win.getComputedStyle(c);
-          const p = { top: parseFloat(cs.paddingTop) || 0, right: parseFloat(cs.paddingRight) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0 };
-          if (p.top || p.right || p.bottom || p.left) {
-            pad = paddingZones(boxOf(c), p).map((z) => ({ ...z, value: Math.round(z.value) }));
-            break;
+        const parts = emailPartsOf(kind);
+        const part = elNow.part && parts.includes(elNow.part) ? elNow.part : parts[0];
+        // The node the part's own styles sit on: the cell itself for a section or column, a node inside for a block.
+        const inner = part ? (pn.matches(`.c${CSS.escape(elNow.id)}-${part}`) ? pn : (pn.querySelector(`.c${CSS.escape(elNow.id)}-${part}`) ?? pn)) : pn;
+        const edges = (n: Element): Edges => {
+          const cs = win.getComputedStyle(n);
+          return { top: parseFloat(cs.paddingTop) || 0, right: parseFloat(cs.paddingRight) || 0, bottom: parseFloat(cs.paddingBottom) || 0, left: parseFloat(cs.paddingLeft) || 0 };
+        };
+        // A block's margin is its cell's padding, so its own box is what's left.
+        const margin = found.block && inner !== pn ? edges(pn) : null;
+        if (margin && pickedBoxNow) pickedBoxNow = { x: pickedBoxNow.x + Math.round(margin.left), y: pickedBoxNow.y + Math.round(margin.top), w: pickedBoxNow.w - Math.round(margin.left + margin.right), h: pickedBoxNow.h - Math.round(margin.top + margin.bottom) };
+        if (inner !== pn || !found.block) {
+          const padding = edges(inner);
+          pad = paddingZones(boxOf(inner), padding).map((z) => ({ ...z, value: Math.round(z.value) }));
+          if (!draft.readOnly && part && (part !== "image" || found.block?.type !== "video")) space = { padding, margin, inner: boxOf(inner) };
+        }
+        // The lines between columns, where they stand side by side.
+        if (found.section.columns.length > 1 && (!found.section.component || found.section.component.edit) && !(phone && found.section.stackOnPhone)) {
+          const bs = found.section.columns.map((c) => nodeOf(c.id)).filter((n): n is Element => !!n).map(boxOf);
+          if (bs.length === found.section.columns.length) {
+            const top = Math.min(...bs.map((x) => x.y));
+            const bottom = Math.max(...bs.map((x) => x.y + x.h));
+            const row = bs[bs.length - 1]!.x + bs[bs.length - 1]!.w - bs[0]!.x;
+            for (let i = 0; i < bs.length - 1; i++) cols.push({ box: { x: Math.round((bs[i]!.x + bs[i]!.w + bs[i + 1]!.x) / 2), y: top, w: 0, h: Math.max(24, bottom - top) }, row });
           }
         }
       }
       // A picked picture's own box, for its corner handles (B4).
       const imgEl = pn && elNow ? d.querySelector(`.c${CSS.escape(elNow.id)}-image`) : null;
-      next = { picked: pn ? boxOf(pn) : null, hover: hn ? boxOf(hn) : null, pad, img: imgEl ? boxOf(imgEl) : null, pins: {} };
+      const many = picks.length > 1 ? picks.flatMap((x) => { const n = nodeOf(x); return n ? [{ id: x, box: boxOf(n) }] : []; }) : [];
+      const td = mode === "both" ? allFrames.current.get(boardKey(editId!, !phone))?.contentDocument : null;
+      const tn = elNow ? td?.querySelector(`[data-eid="${CSS.escape(elNow.id)}"]`) : null;
+      const on = elNow ? parentOf(editDoc, elNow.id) : null;
+      const outerNode = on ? nodeOf(on) : null;
+      next = { picked: pickedBoxNow, hover: hn ? boxOf(hn) : null, pad, img: imgEl ? boxOf(imgEl) : null, pins: {}, space, cols, many, twin: tn ? boxOf(tn) : null, outer: outerNode ? boxOf(outerNode) : null };
     }
     // Each comment pin at its part's top right, or its email's when the part is gone (B5d).
     const pinsNext: Boxes["pins"] = {};
@@ -788,7 +956,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       pinsNext[c.thread_id] = { email: c.email_id, x: Math.round(b.left + b.width - 6), y: Math.round(b.top + 6) };
     }
     next = { ...next, pins: pinsNext };
-    if (!sameBox(next.picked, boxes.picked) || !sameBox(next.hover, boxes.hover) || !sameBox(next.img, boxes.img) || JSON.stringify(next.pad) !== JSON.stringify(boxes.pad) || JSON.stringify(next.pins) !== JSON.stringify(boxes.pins)) setBoxes(next);
+    if (!sameBox(next.picked, boxes.picked) || !sameBox(next.hover, boxes.hover) || JSON.stringify(next) !== JSON.stringify(boxes)) setBoxes(next);
     // Keys moved the pick out of view: pan to it at the same zoom.
     if (elNow && next.picked && shownFor.current !== elNow.id) {
       shownFor.current = elNow.id;
@@ -825,9 +993,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       const c = s.camera();
       const p = s.point(e.clientX, e.clientY);
       const w = toWorld(c, p.x, p.y);
-      const me = rects.find((r) => r.id === drag.id);
+      const me = slots.find((r) => r.id === drag.id);
       if (!me) return;
-      const d = dropSlot(rects, drag.id, w.x);
+      const d = dropSlot(slots, drag.id, w.x);
       if (!drag.on) setPicked([drag.id]);
       setDrag({ ...drag, on: true, dx: w.x - me.x - me.w / 2, dy: w.y - 24, ...d });
     };
@@ -1042,6 +1210,18 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
 
   // Editing the picked element (B2) ---------------------------------------------------------------------------------
   const editable = !!editDoc && !draft.readOnly;
+  const setPicks = (ids: string[]) => {
+    const last = ids[ids.length - 1];
+    if (!editId) return;
+    setEl(last ? { email: editId, id: last, part: null } : null);
+    setMore({ anchor: last ?? "", ids });
+  };
+  /** Picks a part from the layer list: Shift takes everything between, ⌘ adds or takes away one. */
+  const pickLayer = (id: string, part: EmailPartKey | null, mod: { shift: boolean; cmd: boolean }) => {
+    if (id !== "email" && elNow && editDoc && mod.shift) return setPicks(rangeOf(editDoc, elNow.id, id));
+    if (id !== "email" && elNow && mod.cmd) return setPicks(picks.includes(id) ? picks.filter((x) => x !== id) : [...picks, id]);
+    pickEl(id, part);
+  };
   const pickEl = (id: string | null, part: EmailPartKey | null = null) => (editId ? setEl(id && id !== "email" ? { email: editId, id, part } : null) : undefined);
   const stepOut = () => {
     if (!elNow || !editDoc) return;
@@ -1050,11 +1230,18 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   };
   const moveEl = (id: string, dir: 1 | -1) => {
     if (!editable || !editDoc) return;
-    const n = moveStep(editDoc, id, dir);
+    const several = picks.length > 1 && picks.includes(id);
+    const n = several ? moveMany(editDoc, picks, dir) : moveStep(editDoc, id, dir);
     if (n !== editDoc) draft.apply({ doc: n });
   };
   const duplicateElement = (id: string) => {
     if (!editable || !editDoc) return;
+    if (picks.length > 1 && picks.includes(id)) {
+      const r = duplicateMany(editDoc, picks);
+      if (!r.ids.length) return;
+      draft.apply({ doc: r.doc });
+      return setPicks(r.ids);
+    }
     const r = duplicateEl(editDoc, id);
     if (!r.id) return;
     draft.apply({ doc: r.doc });
@@ -1063,8 +1250,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const noteTimer = useRef(0);
   const removeElement = (id: string) => {
     if (!editable || !editDoc) return;
+    const several = picks.length > 1 && picks.includes(id);
     const p = parentOf(editDoc, id);
-    const n = removeEl(editDoc, id);
+    const n = several ? removeMany(editDoc, picks) : removeEl(editDoc, id);
     if (n === editDoc) return;
     draft.apply({ doc: n });
     pickEl(p && findEl(n, p) ? p : null);
@@ -1074,6 +1262,88 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     setUndoNote(text);
     window.clearTimeout(noteTimer.current);
     noteTimer.current = window.setTimeout(() => setUndoNote(""), 5000);
+  };
+
+  // Spacing and columns dragged on the canvas (docs/email-editor-framer.md). Each move is worked out from how the email
+  // was at the press, and the whole drag is one step to undo.
+  const follow = (e: React.PointerEvent, move: (dx: number, dy: number, m: PointerEvent) => void, done: () => void) => {
+    const x0 = e.clientX;
+    const y0 = e.clientY;
+    const on = (m: PointerEvent) => {
+      const z = surface.current?.camera().z ?? 1;
+      move((m.clientX - x0) / z, (m.clientY - y0) / z, m);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", on);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      done();
+    };
+    window.addEventListener("pointermove", on);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+  const dragSpacing = (kind: "padding" | "margin", at: keyof Edges, e: React.PointerEvent) => {
+    const sp = boxes.space;
+    if (!elNow || !editDoc || !editable || !sp) return;
+    const from = kind === "padding" ? sp.padding : sp.margin;
+    if (!from) return;
+    const base = { system: draft.system, doc: editDoc };
+    const k = kindOf(editDoc, elNow.id);
+    const parts = k && k !== "body" && k !== "container" ? emailPartsOf(k) : [];
+    const part = elNow.part && parts.includes(elNow.part) ? elNow.part : parts[0];
+    if (!part) return;
+    const ids = picks;
+    const one = elNow.id;
+    const stamp = Date.now();
+    const out = kind === "margin" ? -1 : 1;
+    const opposite = { top: "bottom", bottom: "top", left: "right", right: "left" } as const;
+    setSpacing({ kind, side: at });
+    follow(
+      e,
+      (dx, dy, m) => {
+        const d = (at === "top" ? dy : at === "bottom" ? -dy : at === "left" ? dx : -dx) * out;
+        const v = dragSpace(from[at], d, m.shiftKey && !m.altKey ? 8 : 1);
+        const sides: (keyof Edges)[] = m.altKey && m.shiftKey ? ["top", "right", "bottom", "left"] : m.altKey ? [at, opposite[at]] : [at];
+        let next: typeof base | null = base;
+        for (const x of sides) {
+          const prop = `${kind}-${x}` as Prop;
+          next = next && (ids.length > 1 ? setMany(next, draft.tokens, ids, part, phone ? "phone" : "base", undefined, prop, `${v}px`) : setEmailProp(next, draft.tokens, { kind: "element" }, one, part, phone ? "phone" : "base", undefined, prop, `${v}px`));
+        }
+        if (next) draftRef.current.apply(next, `space:${stamp}`, kind === "padding" ? "Padding" : "Margin");
+      },
+      () => setSpacing(null),
+    );
+  };
+  const dragColumn = (i: number, e: React.PointerEvent) => {
+    const f = elNow && editDoc ? findEl(editDoc, elNow.id) : null;
+    const line = boxes.cols[i];
+    if (!f || !editDoc || !editable || !line) return;
+    const doc = editDoc;
+    const widthsNow = f.section.columns.map((c) => c.width);
+    const stamp = Date.now();
+    setColDrag(i);
+    follow(
+      e,
+      (dx, _dy, m) => draftRef.current.apply({ doc: setColumns(doc, f.section.id, dragColumns(widthsNow, i, (dx / Math.max(1, line.row)) * 100, m.altKey ? 1 : 5)) }, `cols:${stamp}`, "Column widths"),
+      () => setColDrag(null),
+    );
+  };
+  // Copied styles go on any part, in this email or another (⌘⌥C, ⌘⌥V).
+  const copyLook = () => {
+    if (!elNow || !editDoc) return say("Pick a part first");
+    const c = copyStyles({ system: draft.system, doc: editDoc }, elNow.id, elNow.part);
+    if (!c) return say("This part has no styles");
+    setStyleClip(c);
+    say("Styles copied");
+  };
+  const pasteLook = () => {
+    if (!styleClip) return say("Copy styles from a part first");
+    if (!elNow || !editDoc || !editable) return say("Pick a part first");
+    let next = { system: draft.system, doc: editDoc };
+    for (const x of picks) next = pasteStyles(next, draft.tokens, x, styleClip);
+    draft.apply(next, undefined, "Paste styles");
+    say("Styles pasted");
   };
 
   // Copy, cut and paste (B4).
