@@ -62,7 +62,6 @@ export function Track({ label, value, max, step = 1, text, background, thumb, on
       className="relative h-3 min-w-0 flex-1 cursor-pointer touch-none rounded-full shadow-outline outline-none focus-visible:shadow-focus"
       style={{ background: background ?? "var(--color-paper-deep)" }}
     >
-      {background ? null : <span className="absolute inset-y-0 left-0 rounded-full bg-ink/20" style={{ width: `${(value / max) * 100}%` }} />}
       <span className="pointer-events-none absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow-float" style={{ left: `calc(7px + (100% - 14px) * ${clamp01(value / max)})`, background: thumb ?? "var(--color-card)" }} />
     </div>
   );
@@ -184,7 +183,7 @@ function Swatches({ label, items, onPick }: { label: string; items: { key: strin
       <span className="text-[12px] text-muted">{label}</span>
       <div className="flex flex-wrap gap-1.5">
         {items.map((i) => (
-          <button key={i.key} type="button" aria-label={i.name} title={i.name} aria-pressed={i.on} onClick={() => onPick(i.value)} className={`rounded-sm p-0.5 ${i.on ? "shadow-picked" : "hover:shadow-outline"}`}>
+          <button key={i.key} type="button" aria-label={i.name} title={i.name} aria-pressed={i.on} onClick={() => onPick(i.value)} className={`rounded-sm p-0.5 ${i.on ? "shadow-picked" : "hover:bg-hover"}`}>
             <Chip color={i.color} />
           </button>
         ))}

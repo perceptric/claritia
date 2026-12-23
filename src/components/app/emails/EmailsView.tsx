@@ -36,6 +36,9 @@ export function EmailsView(props: ViewProps) {
         <Domains {...props} open={p.open} adding={p.adding} />
       ) : p.group ? (
         <EmailCanvasPage key={p.group} {...props} groupId={p.group} pick={typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("pick")} />
+      ) : p.open && p.tab === "design" ? (
+        // A campaign's Design tab is the full-window editor on its one email.
+        <EmailCanvasPage key={`em:${p.open}`} {...props} groupId={`em:${p.open}`} />
       ) : p.open ? (
         <CampaignPage key={p.open} {...props} emailId={p.open} tab={p.tab} />
       ) : (

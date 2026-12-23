@@ -13,6 +13,7 @@
 // the save is refused and this editor takes their copy (`onStale` reloads the rows). `onChange` says which emails just
 // changed here, so the canvas can show them to the others as they change.
 
+import { keepSaving } from "@/lib/emails/leaving";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { emptyHistory, push, redo as redoStep, undo as undoStep, dropKit, type History, type Snap } from "@/lib/canvas/history";
@@ -433,7 +434,7 @@ export function useCanvasEditor({ sb, session, ws, rows, kits, onSaved, onNotice
     document.addEventListener("visibilitychange", hide);
     return () => {
       document.removeEventListener("visibilitychange", hide);
-      void flush();
+      keepSaving(flush());
     };
   }, [flush]);
 

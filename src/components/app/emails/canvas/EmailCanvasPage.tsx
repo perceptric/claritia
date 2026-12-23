@@ -89,6 +89,8 @@ import { detailsOf, sampleOf, txEmails } from "@/lib/workflows/tx";
 import { EmailBuilder } from "../../email/EmailBuilder";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
 import { emailTokens } from "@/lib/design/email/look";
+import { savesDone } from "@/lib/emails/leaving";
+import { cache } from "@/lib/queryCache";
 import { UserError } from "@/lib/errors";
 
 export const UNGROUPED = "ungrouped";
@@ -216,7 +218,9 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     const sample = { ...Object.fromEntries(MERGE_KEYS.map((k) => [k, sampleOf(k)])), ...Object.fromEntries(detailsOf(body).map((d) => [d.key, sampleOf(d.key)])) };
     return found.map((x) => (x.step_id && sends.has(x.step_id) ? { ...x, sample_data: sample } : x));
   }
-  const rows = useQuery(`email_canvas:${groupId}`, async () => withRevs(sb, ws.id, await loadRows()), { staleMs: 0 });
+  const rows = useQuery(`email_canvas:${groupId}`, async () => (await savesDone(), withRevs(sb, ws.id, await loadRows())), { staleMs: 0 });
+  // Back on the campaign's own page, the email is read again.
+  useEffect(() => (emId ? () => cache.drop(`campaign:${emId}`) : undefined), [emId]);
   // What the automation's live version sends, to mark emails edited since it was published.
   const liveBody = useQuery(wfId ? `wf_live:${wfId}` : null, async () => {
     const w = must(await sb.from("workflows").select("live_version").eq("id", wfId!).maybeSingle()) as { live_version: number | null } | null;
@@ -1135,7 +1139,16 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       if (!r) return;
       const name = (await askText("Rename the email", { picture: "email", initial: r.name, ok: "Save" }))?.trim();
       if (!name || name === r.name) return;
+      await renameTo(id, name);
+    });
+  /** Names a draft; it saves with its document, the way a hand edit does. */
+  const renameTo = (id: string, name: string) =>
+    run(async () => {
+      await saved(id);
+      const r = rowsNow().find((x) => x.id === id);
+      if (!r) return;
       must(await sb.rpc("email_draft_save", { p_ws: ws.id, p_id: r.id, p_name: name, p_subject: r.subject, p_preheader: r.preheader ?? "", p_doc: r.doc }));
+      group.reload();
       reload();
     });
   const remove = (ids: string[]) =>
@@ -2050,9 +2063,11 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       </button>
       {!curDraft ? (
         <>
-          <Button size="sm" variant="ghost" onClick={() => navigate("emails", `campaigns/${cur.id}`)}>
-            Results
-          </Button>
+          {emId ? null : (
+            <Button size="sm" variant="ghost" onClick={() => navigate("emails", `campaigns/${cur.id}`)}>
+              Results
+            </Button>
+          )}
           {emId ? null : (
             <Button size="sm" variant="ghost" onClick={() => void duplicate(cur.id)}>
               Duplicate
@@ -2152,7 +2167,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         <TopBar
           back={{ label: backLabel, onClick: back }}
           name={g.name}
-          onRename={txId ? (name) => void run(async () => (await editor.flush(), must(await sb.rpc("transactional_update", { p_ws: ws.id, p_id: txId, p_name: name, p_slug: null, p_archive: false })), void group.reload(), rows.reload(), invalidate(`tx_emails:${ws.id}`))) : emId ? (name) => void run(async () => (await editor.flush(), must(await sb.from("emails").update({ name }).eq("id", emId).eq("workspace_id", ws.id)), void group.reload(), rows.reload(), invalidate(`campaign:${emId}`))) : ungrouped || fixed ? undefined : (name) => void run(async () => (must(await sb.rpc("email_group_save", { p_ws: ws.id, p_id: groupId, p_name: name })), void group.reload(), invalidate(`email_groups:${ws.id}`), void groups.reload()))}
+          onRename={txId ? (name) => void run(async () => (await editor.flush(), must(await sb.rpc("transactional_update", { p_ws: ws.id, p_id: txId, p_name: name, p_slug: null, p_archive: false })), void group.reload(), rows.reload(), invalidate(`tx_emails:${ws.id}`))) : emId ? (list[0] && status(list[0]) === "draft" ? (name) => void renameTo(emId, name) : undefined) : ungrouped || fixed ? undefined : (name) => void run(async () => (must(await sb.rpc("email_group_save", { p_ws: ws.id, p_id: groupId, p_name: name })), void group.reload(), invalidate(`email_groups:${ws.id}`), void groups.reload()))}
           undo={{ can: editor.canUndo, label: editor.undoLabel ?? null, run: () => historyGo("undo") }}
           redo={{ can: editor.canRedo, label: editor.redoLabel ?? null, run: () => historyGo("redo") }}
           onTools={setTools}

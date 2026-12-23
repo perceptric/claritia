@@ -1,8 +1,8 @@
 "use client";
 
 // A campaign's own page (docs/campaign-page-plan.md), laid out like Conversion's: the name with its status, Send test
-// and Send (or Schedule) on the right, and four tabs. Overview holds every setting, who gets it included; Design is
-// the email beside Tia's chat; Performance and Recipients show what happened once it's sent. A draft opens on
+// and Send (or Schedule) on the right, and four tabs. Overview holds every setting, who gets it included; Design
+// opens the email in the full-window editor (canvas/EmailCanvasPage.tsx, group em:<id>), whose Done comes back here; Performance and Recipients show what happened once it's sent. A draft opens on
 // Overview, a sent email on Performance; each tab has its own address (campaigns/<id>/<tab>).
 //
 // The shell owns the draft and its settings so every tab sees the same email: changes to the subject, preview text or
@@ -14,13 +14,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { readEmailDoc, type EmailDoc } from "@/lib/design/email/doc";
 import { checkRule } from "@/lib/emails/segmentSql";
 import type { CampaignTab } from "@/lib/nav";
+import { keepSaving, savesDone } from "@/lib/emails/leaving";
 import { askConfirm } from "../../Dialogs";
 import { useNow } from "../../people";
 import { toast } from "../../Toaster";
 import { abBody, abStart, type AbState } from "../AbTest";
 import { CAMPAIGN_LABEL, CAMPAIGN_TONE } from "../Campaigns";
 import { Badge, Button, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Tabs, useQuery, type ViewProps } from "../../ui";
-import { Design } from "./Design";
 import { Overview } from "./Overview";
 import { Performance } from "./Performance";
 import { readiness, sendAtOf } from "./ready";
@@ -41,7 +41,7 @@ export const campaignKey = (id: string) => `campaign:${id}`;
 
 export function CampaignPage(props: ViewProps & { emailId: string; tab?: CampaignTab }) {
   const { sb, ws, navigate, emailId } = props;
-  const row = useQuery(campaignKey(emailId), async () => must(await sb.from("emails").select(COLS).eq("id", emailId).eq("workspace_id", ws.id).eq("kind", "broadcast").maybeSingle()) as CampaignRow | null, { staleMs: 0 });
+  const row = useQuery(campaignKey(emailId), async () => (await savesDone(), must(await sb.from("emails").select(COLS).eq("id", emailId).eq("workspace_id", ws.id).eq("kind", "broadcast").maybeSingle()) as CampaignRow | null), { staleMs: 0 });
   const back = { label: "Emails", onClick: () => navigate("emails", "campaigns") };
   if (row.error) return <ErrorNote message={row.error} onRetry={row.reload} />;
   if (!row.loaded) return <Loading />;
@@ -57,7 +57,7 @@ export function CampaignPage(props: ViewProps & { emailId: string; tab?: Campaig
 function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: CampaignRow; reload: () => void }) {
   const { sb, session, ws, navigate, row, reload } = props;
   const draft = row.status === "draft";
-  const tab: CampaignTab = props.tab ?? (draft ? "overview" : "performance");
+  const tab = props.tab && props.tab !== "design" ? props.tab : draft ? "overview" : "performance";
   const now = useNow();
 
   // The draft ---------------------------------------------------------------------------------------------------------
@@ -143,8 +143,8 @@ function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: Ca
   // Leaving saves what's left.
   useEffect(
     () => () => {
-      void saveDraft();
-      void flushSetup();
+      keepSaving(saveDraft());
+      keepSaving(flushSetup());
     },
     [saveDraft, flushSetup],
   );
@@ -213,9 +213,8 @@ function Loaded(props: ViewProps & { emailId: string; tab?: CampaignTab; row: Ca
 
   const openTab = (t: CampaignTab) => navigate("emails", `campaigns/${row.id}/${t}`);
   const shared: CampaignProps = { ...props, row, draft, subject, preheader, doc, edit, setup, saveSetup, from, sender, preview, ab, setAb, openTab };
-  const BODY: Record<CampaignTab, React.ReactNode> = {
+  const BODY: Record<Exclude<CampaignTab, "design">, React.ReactNode> = {
     overview: <Overview {...shared} />,
-    design: <Design {...shared} />,
     performance: <Performance {...shared} />,
     recipients: <Recipients {...shared} />,
   };

@@ -158,6 +158,16 @@ export class QueryCache {
     return Promise.all(out);
   }
 
+  /** Forget a key: whoever shows it next loads it again, never the old copy first (it was changed on another screen). */
+  drop(key: string) {
+    const e = this.entries.get(key);
+    if (!e) return;
+    e.version++;
+    e.stale = true;
+    e.promise = null;
+    this.put(e, EMPTY);
+  }
+
   /** Read every entry whose key matches (to patch one row wherever it's listed). */
   keys(name: string) {
     return [...this.entries.keys()].filter((k) => matches(k, name));

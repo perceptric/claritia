@@ -158,3 +158,19 @@ test("a flaky server: retries after a failure share one fetch and the last answe
   assert.equal(c.get("k").data, 2);
   assert.equal(c.get("k").error, "");
 });
+
+test("a dropped key shows nothing until it's read again, and an answer from before the drop is left out", async () => {
+  const c = new QueryCache();
+  await c.fetch("campaign:1", async () => "old");
+  let late: (v: string) => void = () => undefined;
+  const slow = c.fetch("campaign:1", () => new Promise<string>((r) => (late = r)), true);
+  c.drop("campaign:1");
+  assert.equal(c.get("campaign:1").data, undefined);
+  assert.equal(c.get("campaign:1").at, 0);
+  await Promise.resolve();
+  late("older");
+  await slow;
+  assert.equal(c.get("campaign:1").data, undefined);
+  await c.fetch("campaign:1", async () => "new");
+  assert.equal(c.get<string>("campaign:1").data, "new");
+});
