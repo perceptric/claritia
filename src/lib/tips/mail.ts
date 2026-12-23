@@ -115,7 +115,7 @@ function faces(you: string) {
     `<td style="padding-right:6px"><div style="width:44px;height:44px;line-height:44px;border-radius:22px;background:${bg};border:2px solid ${border};color:${color};font-family:${FONT};font-size:15px;font-weight:600;text-align:center">${inner}</div></td>`;
   const row = ring(esc(initialsOf(you)), BRAND, "#ffffff") + ring("", "#ededed", FAINT) + ring("", "#ededed", FAINT) + ring("+", GREEN_SOFT, GREEN_TEXT);
   return card(
-    `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${row}</tr></table><div style="padding-top:12px;font-family:${FONT};font-size:15px;line-height:22px;font-weight:500;color:${INK}">Your team</div><div style="font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED}">Build forms and share meetings together</div>`,
+    `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${row}</tr></table><div style="padding-top:12px;font-family:${FONT};font-size:15px;line-height:22px;font-weight:500;color:${INK}">Your team</div><div style="font-family:${FONT};font-size:13px;line-height:20px;color:${MUTED}">Build forms and workflows together</div>`,
     "18px 18px 18px",
   );
 }
