@@ -115,7 +115,7 @@ export function Overlay({
                           e.preventDefault();
                           image.onCorner(k, e);
                         }}
-                        className="pointer-events-auto absolute size-2.5 rounded-[2px] bg-card shadow-[0_0_0_1.5px_var(--color-signal)] before:absolute before:-inset-2 before:content-['']"
+                        className="pointer-events-auto absolute z-[3] size-2.5 rounded-[2px] bg-card shadow-[0_0_0_1.5px_var(--color-signal)] before:absolute before:-inset-2 before:content-['']"
                         style={{ left: x - 5, top: y - 5, cursor }}
                       />
                     ))}
@@ -225,11 +225,13 @@ function Handles({ box: outer, inner, z, space }: { box: Spot; inner: Spot; z: n
     const across = side === "left" || side === "right";
     // The bar needs room along its side.
     if ((across ? box.height : box.width) < 28) return null;
+    const on = space.active?.kind === kind && space.active.side === side;
+    // Inside a low or narrow box the padding bars would sit on its words; they show once there's padding to drag.
+    if (kind === "padding" && !on && (across ? box.width : box.height) < 40 && value * z < 6) return null;
     const off = Math.max(0, value) * z;
     const inward = kind === "padding" ? off + 4 : -(off + 4);
     const x = side === "left" ? box.left + inward : side === "right" ? box.left + box.width - inward : box.left + box.width / 2;
     const y = side === "top" ? box.top + inward : side === "bottom" ? box.top + box.height - inward : box.top + box.height / 2;
-    const on = space.active?.kind === kind && space.active.side === side;
     return (
       <span
         key={`${kind}-${side}`}

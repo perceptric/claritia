@@ -50,10 +50,33 @@ const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_
 const shots = process.env.SHOTS;
 type Call = { mode: string; body: Record<string, unknown> };
 
-try {
-  const ctx = await browser.newContext({ viewport: { width: 1360, height: 860 } });
+const errors: string[] = [];
+const ids = (d: Doc) => d.sections.flatMap((x) => x.columns.flatMap((c) => c.blocks.map((b) => b.id)));
+type W = { calls: Call[]; db: { emails: { name: string; doc: Doc }[] } };
+type Doc = { sections: { id: string; columns: { id: string; blocks: { id: string; type: string }[] }[] }[]; styles?: Record<string, unknown> };
+type W4 = { calls: Call[]; failNext: unknown; db: { emails: { id: string; name: string; status: string; doc: Doc }[] } };
+type W5 = W4 & { db: W4["db"] & { email_versions: { ref: string; note: string; doc: Doc }[]; email_comments: unknown[] } };
+const readOrder = (d: Doc) => d.sections.flatMap((x) => x.columns.flatMap((c) => c.blocks.map((b) => b.id)));
+const openCanvas = async (pg: pw.Page, query = "") => {
+  await pg.goto(`http://localhost:${port}/${query}`);
+  await pg.waitForFunction(() => document.querySelectorAll("[data-email] iframe").length >= 2, null, { timeout: 15000 });
+  await pg.waitForTimeout(500);
+};
+
+/** The left panel's Insert tab, open. */
+const openInsert = async (pg: pw.Page) => {
+  const tab = pg.getByRole("tab", { name: "Insert" });
+  if (await tab.count()) await tab.click();
+  else await pg.getByRole("button", { name: "Insert", exact: true }).click();
+};
+
+// Each part has its own window, so it starts fresh; a few run at once. `node scripts/email-canvas-check.ts pick type`
+// runs just those.
+const parts: { name: string; run: (ctx: pw.BrowserContext) => Promise<void> }[] = [];
+const part = (name: string, run: (ctx: pw.BrowserContext) => Promise<void>) => parts.push({ name, run });
+
+part("view", async (ctx) => {
   const p = await ctx.newPage();
-  const errors: string[] = [];
   p.on("pageerror", (e) => errors.push(e.message));
   const calls = () => p.evaluate(() => (window as unknown as { calls: Call[] }).calls);
   const clear = () => p.evaluate(() => ((window as unknown as { calls: Call[] }).calls.length = 0));
@@ -134,9 +157,8 @@ try {
   await p.mouse.click(pick0.x + 40, pick0.y + 80);
   const tb = p.locator("[aria-label='Email actions']");
   check(await tb.isVisible(), "a click picks the email and shows the toolbar");
-  check((await tb.textContent())?.includes("Add to chat") && (await tb.textContent())?.includes("Test") && (await tb.textContent())?.includes("Send") ? true : false, "a draft's toolbar has Add to chat, Test and Send");
-  const tbb = (await tb.boundingBox())!;
-  check(tbb.y + tbb.height <= pick0.y && tbb.x < pick0.x + pick0.width && tbb.x + tbb.width > pick0.x, "the toolbar sits above the picked email");
+  check((await tb.getByRole("button", { name: "Test" }).count()) === 1 && (await p.getByRole("button", { name: "Send", exact: true }).count()) === 1, "a draft has Test and Send in the top bar");
+  check((await tb.boundingBox())!.y < (await stage()).y, "its actions are in the top bar, off the canvas");
   if (shots) await p.screenshot({ path: `${shots}/2-picked.png` });
   const pick1 = (await art(1).boundingBox())!;
   await p.keyboard.down("Shift");
@@ -220,16 +242,22 @@ try {
   check((await calls()).some((c) => c.mode === "email_draft_delete") && (await p.locator("[data-email]").count()) === 3, "confirmed, the draft goes");
   await clear();
 
-  // 9. The toolbar sticks to the top when the email's top is out of view
+  // 9. With two emails picked, their toolbar floats over the canvas and sticks to its top
   const t0 = (await art(0).boundingBox())!;
-  await p.mouse.click(t0.x + 40, t0.y + 60);
+  const t1b = (await art(1).boundingBox())!;
+  await p.keyboard.press("Escape");
+  await p.mouse.click(t0.x + 12, t0.y - 12);
+  await p.keyboard.down("Shift");
+  await p.mouse.click(t1b.x + 40, t1b.y + 60);
+  await p.keyboard.up("Shift");
   await p.keyboard.press("Shift+Digit0");
   await settle();
   await p.mouse.move(s.x + 400, s.y + 400);
   await p.mouse.wheel(0, 500);
   await p.waitForTimeout(80);
   const stuck = (await tb.boundingBox())!;
-  check(Math.abs(stuck.y - (s.y + 10)) < 3, "the toolbar sticks to the top of the canvas");
+  check((await tb.textContent())?.includes("2 emails") === true && Math.abs(stuck.y - (s.y + 10)) < 3, "two picked emails' toolbar sticks to the top of the canvas");
+  await p.keyboard.press("Escape");
   await p.keyboard.press("Shift+Digit1");
   await settle();
 
@@ -245,28 +273,28 @@ try {
   await clear();
 
   // 11. Phone shows every email at 390 px
-  const wide = (await art(0).boundingBox())!.width;
+  const wide = (await art(0).boundingBox())!.width / (await zoom());
   await p.locator("[role='radiogroup'][aria-label='Size'] [aria-label='Phone']").click();
   await settle();
-  const narrow = (await art(0).boundingBox())!.width;
+  await p.waitForTimeout(300);
+  const narrow = (await art(0).boundingBox())!.width / (await zoom());
   check(Math.abs(narrow / wide - 390 / 600) < 0.03 || Math.abs(narrow / wide - 390 / 640) < 0.03, "Phone shows the emails at phone width");
   check(errors.length === 0, `no page errors (${errors.join(" | ")})`);
+});
 
+part("pick", async (ctx) => {
   // B2 ----------------------------------------------------------------------------------------------------------------
   const q = await ctx.newPage();
   q.on("pageerror", (e) => errors.push(e.message));
   await q.goto(`http://localhost:${port}/`);
   await q.waitForFunction(() => document.querySelectorAll("[data-email] iframe").length >= 3, null, { timeout: 15000 });
   await q.waitForTimeout(400);
-  type W = { calls: Call[]; db: { emails: { name: string; doc: Doc }[] } };
-  type Doc = { sections: { id: string; columns: { id: string; blocks: { id: string; type: string }[] }[] }[]; styles?: Record<string, unknown> };
   const qcalls = () => q.evaluate(() => (window as unknown as W).calls);
   const qclear = () => q.evaluate(() => ((window as unknown as W).calls.length = 0));
   const saves = async () => (await qcalls()).filter((c) => c.mode === "email_draft_save");
   const docOf = (name: string) => q.evaluate((n) => (window as unknown as W).db.emails.find((e) => e.name === n)!.doc, name);
-  const readOrder = (d: Doc) => d.sections.flatMap((x) => x.columns.flatMap((c) => c.blocks.map((b) => b.id)));
   /** A part inside email i's frame, by its class: its page point and its element's id. */
-  const part = (i: number, kind: string, n = 0) =>
+  const at = (i: number, kind: string, n = 0) =>
     q.evaluate(
       ([i, kind, n]) => {
         const f = document.querySelectorAll<HTMLIFrameElement>("[data-email] iframe")[i as number]!;
@@ -284,10 +312,10 @@ try {
     q.evaluate(([i, sel, prop]) => getComputedStyle(document.querySelectorAll<HTMLIFrameElement>("[data-email] iframe")[i as number]!.contentDocument!.querySelector(sel as string)!).getPropertyValue(prop as string), [i, sel, prop] as const);
   const pickTag = async () => (await q.waitForTimeout(60), await q.locator("[data-canvas-tag='pick']").count()) ? await q.locator("[data-canvas-tag='pick']").textContent() : null;
   const pickedId = async () => (await q.waitForTimeout(60), q.locator("[data-canvas-pick]").first().getAttribute("data-canvas-pick", { timeout: 500 }).catch(() => null));
-  const panel = q.locator("aside[aria-label='Element']");
+  const panel = q.locator("aside[aria-label='Settings']");
   const group = (name: string) => panel.locator("fieldset > section").filter({ has: q.locator(`h3:text-is("${name}")`) });
   const openGroup = async (name: string) => {
-    const g = group(name).locator("button[aria-expanded]");
+    const g = group(name).locator("button[aria-expanded]").first();
     if ((await g.getAttribute("aria-expanded")) !== "true") await g.click();
   };
   const setField = async (scope: ReturnType<typeof group>, label: string, v: string) => {
@@ -299,13 +327,13 @@ try {
   const welcome = await docOf("Welcome");
 
   // 14. A click inside an email picks the innermost element: outline, tag, element bar, the panel
-  const h1 = await part(0, "heading");
+  const h1 = await at(0, "heading");
   await q.mouse.click(h1.x, h1.y);
   await q.waitForTimeout(120);
   check((await pickedId()) === h1.id && (await pickTag()) === "Heading", "a click inside an email picks the heading under the pointer");
   check((await q.locator("[aria-label='Element actions']").isVisible()) && (await panel.locator("h2").first().textContent()) === "Heading", "the element bar and the panel show for it");
   if (shots) await q.screenshot({ path: `${shots}/6-b2-picked.png` });
-  const t1 = await part(0, "text", 1);
+  const t1 = await at(0, "text", 1);
   await q.mouse.move(t1.x, t1.y);
   await q.waitForTimeout(80);
   check((await q.locator("[data-canvas-hover]").count()) === 1 && (await q.locator("[data-canvas-tag='hover']").textContent()) === "Text", "hover outlines the element under the pointer with its kind");
@@ -342,7 +370,8 @@ try {
   await setField(text, "Size", "40");
   check((await css(0, `.c${h1.id}-heading`, "font-size")) === "40px", "a new size shows in the frame at once");
   await text.locator("[aria-label='Color color']").click();
-  await q.getByRole("dialog", { name: "Color color" }).getByRole("button").filter({ hasText: "Accent" }).first().click();
+  await q.getByRole("dialog", { name: "Color color" }).getByRole("button", { name: "Accent", exact: true }).click();
+  await q.keyboard.press("Escape");
   await text.locator("[role='radio'][title='Uppercase']").click();
   await q.waitForTimeout(80);
   check((await css(0, `.c${h1.id}-heading`, "text-transform")) === "uppercase", "Case shows at once");
@@ -350,7 +379,7 @@ try {
   const sv = await saves();
   const st = JSON.stringify((sv[sv.length - 1]?.body.p_doc as Doc | undefined)?.styles?.[h1.id] ?? {});
   check(sv.length === 1 && st.includes("40px") && st.includes("$accent") && st.includes("uppercase"), `one save after typing stops, with the styles (${sv.length} saves)`);
-  const tx = await part(0, "text", 1);
+  const tx = await at(0, "text", 1);
   await q.mouse.click(tx.x, tx.y);
   const w0 = Number(await css(0, `.c${tx.id}-text`, "font-weight"));
   await panel.getByRole("group", { name: "Format" }).getByRole("button", { name: "Bold" }).click();
@@ -372,7 +401,7 @@ try {
   await q.waitForTimeout(320);
 
   // 18. Corners Round and Stroke Dashed on a button, padding Each side, Fit on a picture with a height
-  const bt = await part(0, "button");
+  const bt = await at(0, "button");
   await q.mouse.click(bt.x, bt.y);
   await openGroup("Corners");
   await group("Corners").locator("[role='radio']").filter({ hasText: "Round" }).last().click();
@@ -380,26 +409,26 @@ try {
   await group("Stroke").locator("[role='radio']").filter({ hasText: "Dashed" }).click();
   await setField(group("Stroke"), "Width", "2");
   const sp = group("Spacing");
-  await sp.locator("button").filter({ hasText: "Each side" }).first().click();
-  await setField(sp, "Top", "30");
+  await sp.locator("button").filter({ hasText: "One side" }).first().click();
+  await setField(sp, "Padding top", "30");
   await q.waitForTimeout(80);
   const bsel = `.c${bt.id}-button`;
   check((await css(0, bsel, "border-top-left-radius")) === "999px", "Corners Round rounds the button");
   check((await css(0, bsel, "border-top-style")) === "dashed" && (await css(0, bsel, "border-bottom-style")) === "dashed", "Stroke Dashed draws on every side");
-  check((await css(0, bsel, "padding-top")) === "30px" && (await css(0, bsel, "padding-bottom")) !== "30px", "padding Each side changes just the top");
+  check((await css(0, bsel, "padding-top")) === "30px" && (await css(0, bsel, "padding-bottom")) !== "30px", "padding on one side changes just the top");
   if (shots) await q.screenshot({ path: `${shots}/7-b2-button.png` });
-  const lg = await part(0, "image");
+  const lg = await at(0, "image");
   await q.mouse.click(lg.x, lg.y);
-  await openGroup("Layout");
-  check((await group("Layout").locator("[role='radio']").filter({ hasText: "Cover" }).count()) === 0, "Fit hides while the height is Auto");
-  await setField(group("Layout"), "Height", "60");
-  await group("Layout").locator("[role='radio']").filter({ hasText: "Cover" }).click();
+  await openGroup("Size");
+  check((await group("Size").locator("[role='radio']").filter({ hasText: "Cover" }).count()) === 0, "Fit hides while the height is Auto");
+  await setField(group("Size"), "Height", "60");
+  await group("Size").locator("[role='radio']").filter({ hasText: "Cover" }).click();
   await q.waitForTimeout(80);
   check((await css(0, `.c${lg.id}-image`, "object-fit")) === "cover", "Fit Cover on a picture with a height");
 
   // 19. Style for Every heading changes another email's heading and shows Publish styles
-  const other = await part(1, "heading");
-  const hh = await part(0, "heading", 1);
+  const other = await at(1, "heading");
+  const hh = await at(0, "heading", 1);
   await q.mouse.click(hh.x, hh.y);
   await panel.getByRole("button", { name: "Style for" }).click();
   await q.getByRole("option", { name: "Every heading" }).click();
@@ -418,8 +447,7 @@ try {
   check(pc.some((c) => c.mode === "design_save") && pc.some((c) => c.mode === "brand_kit_design_publish") && !(await pub.isVisible()), "Publish styles saves and publishes the brand's styles");
 
   // 20. The tree: click picks, keys move through rows, drag reorders and saves
-  await panel.getByRole("tab", { name: "Layout" }).click();
-  const tree = panel.locator("[role='treeitem']");
+  const tree = q.locator("[role='treeitem']");
   const levels = await tree.evaluateAll((els) => els.map((e) => ({ level: Number(e.getAttribute("aria-level")), text: e.textContent ?? "" })));
   const sec2 = levels.findIndex((r, i) => r.level === 3 && levels.slice(0, i).some((x) => x.level === 3));
   check(sec2 > 0 && levels[sec2 + 1]!.level === 4, "the tree shows Body, Container, sections and blocks");
@@ -442,8 +470,7 @@ try {
   check(dragged[0] === now0[1] && dragged[1] === now0[0] && (await saves()).length === 1, "dragging a row below the next one reorders and saves");
 
   // 21. Alt+Shift+↓ moves, ⌘D duplicates, Delete removes with Undo, ⌘Z brings it back
-  await panel.getByRole("tab", { name: "Element" }).click();
-  const mv = await part(0, "heading", 1);
+  const mv = await at(0, "heading", 1);
   await q.mouse.click(mv.x, mv.y);
   const beforeMove = readOrder(await docOf("Welcome"));
   await q.keyboard.press("Alt+Shift+ArrowDown");
@@ -468,7 +495,9 @@ try {
   check(readOrder(await docOf("Welcome")).length === afterMove.length, "the saved email matches what shows");
   if (shots) await q.screenshot({ path: `${shots}/8-b2-tree.png` });
   await q.close();
+});
 
+part("type", async (ctx) => {
   // B3 ----------------------------------------------------------------------------------------------------------------
   const t = await ctx.newPage();
   t.on("pageerror", (e) => errors.push(e.message));
@@ -613,7 +642,131 @@ try {
   check((await blockOf(hh2.id))?.text === runBefore, "one ⌘Z takes the whole run back");
   void tcalls;
   await t.close();
+});
 
+// The Framer-level parts (docs/email-editor-framer.md): one email opens as desktop beside phone, both editable; spacing
+// and column widths drag on the canvas; several parts at once; distances; styles copied; ⌘K; mail apps.
+part("editor", async (ctx) => {
+  const e = await ctx.newPage();
+  e.on("pageerror", (x) => errors.push(x.message));
+  await e.goto(`http://localhost:${port}/?group=em:e0000000-0000-4000-8000-000000000002`);
+  await e.waitForFunction(() => document.querySelectorAll("[data-email] iframe").length === 2, null, { timeout: 15000 });
+  await e.waitForTimeout(600);
+  const doc = () => e.evaluate(() => (window as unknown as W4).db.emails.find((x) => x.name === "Class reminder")!.doc);
+  const words = async (i: number, t: string) => (await e.locator("[data-email] iframe").nth(i).contentFrame().getByText(t, { exact: true }).first().boundingBox())!;
+  const click = async (b: { x: number; y: number; width: number; height: number }, shift = false) => {
+    if (shift) await e.keyboard.down("Shift");
+    await e.mouse.click(b.x + Math.min(20, b.width / 2), b.y + b.height / 2);
+    if (shift) await e.keyboard.up("Shift");
+    await e.waitForTimeout(150);
+  };
+  const pull = async (sel: string, dx: number, dy: number, keys: string[] = []) => {
+    const b = (await e.locator(sel).first().boundingBox())!;
+    await e.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    for (const k of keys) await e.keyboard.down(k);
+    await e.mouse.down();
+    await e.mouse.move(b.x + b.width / 2 + dx, b.y + b.height / 2 + dy, { steps: 6 });
+    await e.mouse.up();
+    for (const k of keys) await e.keyboard.up(k);
+    await e.waitForTimeout(150);
+  };
+  const crumbs = () => e.getByRole("navigation", { name: "Where it sits" }).getByRole("button").allTextContents();
+  const styleOf = async (id: string) => JSON.stringify((await doc()).styles?.[id] ?? {});
+  const boards = await e.locator("[data-email]").evaluateAll((x) => x.map((y) => (y as HTMLElement).offsetWidth));
+  check(boards[0] === 600 && boards[1] === 390, `one email opens as desktop beside phone (${boards.join(" and ")} px)`);
+  check((await e.locator("[aria-label='Zoom options']").textContent().then((x) => parseInt(x!, 10))) >= 50, "at a size you can read");
+  check((await e.locator("aside[aria-label='Settings'] h2").first().textContent()) === "Email" && (await e.locator("[role='treeitem']").count()) > 10, "with its settings on the right and its layers on the left");
+  check((await e.getByRole("button", { name: "Done" }).count()) === 1 && (await e.getByRole("button", { name: /Add email/ }).count()) === 0, "a campaign's own email has Done and no Add email");
+
+  await click(await words(0, "Faster"));
+  const id0 = (await e.locator("[data-canvas-pick]").getAttribute("data-canvas-pick"))!;
+  check((await crumbs()).join(" › ") === "Email › Section › Column › Heading", "the path under the canvas says where the part sits");
+  check((await e.locator("[data-canvas-twin]").count()) === 1, "the same part is outlined on the phone board");
+  const f0 = (await doc()).sections.flatMap((x) => (x.columns.length === 3 ? [x] : []))[0] as unknown as { id: string };
+  const widthsOf = async () => ((await doc()).sections.find((x) => x.id === f0.id)!.columns as unknown as { width: number }[]).map((c) => c.width);
+  const was = await widthsOf();
+  await pull("[data-column-line='0']", 40, 0);
+  await e.waitForTimeout(1000);
+  const now = await widthsOf();
+  check(now[0]! > was[0]! && now[1]! < was[1]! && now[2] === was[2] && Math.abs(now.reduce((a, b) => a + b, 0) - 100) < 2, `dragging a column line trades width between its two columns (${was.join("/")} to ${now.join("/")})`);
+  await pull("[data-space='margin-bottom']", 0, 24);
+  await e.waitForTimeout(1000);
+  check(/"margin-bottom":"\d\dpx"/.test(await styleOf(id0)), `dragging the margin bar saves it (${(await styleOf(id0)).slice(0, 120)})`);
+  await e.keyboard.press("Control+z");
+  await e.waitForTimeout(1000);
+  check(!/"margin-bottom":"[23]\dpx"/.test(await styleOf(id0)), "one ⌘Z takes the whole drag back");
+  const head = await words(0, "Faster");
+  const quote = await words(0, "What it does for you");
+  await e.keyboard.down("Alt");
+  await e.mouse.move(quote.x + 20, quote.y + quote.height / 2, { steps: 3 });
+  await e.waitForTimeout(150);
+  check((await e.locator("[data-distance]").count()) > 0, "Alt shows the distance to the part under the pointer");
+  await e.keyboard.up("Alt");
+  await e.waitForTimeout(100);
+  check((await e.locator("[data-distance]").count()) === 0, "and letting go hides it");
+
+  // Several parts
+  await click(head);
+  await click(await words(0, "Clearer"), true);
+  await click(await words(0, "Safer"), true);
+  check((await e.locator("[data-canvas-many]").count()) === 3 && (await e.locator("aside[aria-label='Settings'] h2").first().textContent()) === "3 headings", "Shift + click picks several parts");
+  const size = e.locator("aside[aria-label='Settings'] input[aria-label='Size']").first();
+  await size.fill("26");
+  await size.press("Enter");
+  await e.waitForTimeout(1000);
+  const all = await e.locator("[data-canvas-many]").evaluateAll((x) => x.map((y) => (y as HTMLElement).dataset.canvasMany!));
+  const sized = await Promise.all(all.map(styleOf));
+  check(sized.every((x) => x.includes('"font-size":"26px"')), "a size typed once goes on all of them");
+
+  // Copy and paste styles
+  await click(await words(0, "Faster"));
+  await e.keyboard.press("Control+Alt+c");
+  await click(await words(0, "What it does for you"));
+  const id1 = (await e.locator("[data-canvas-pick]").getAttribute("data-canvas-pick"))!;
+  await e.keyboard.press("Control+Alt+v");
+  await e.waitForTimeout(1000);
+  check((await styleOf(id1)).includes('"font-size":"26px"'), "⌥⌘C and ⌥⌘V carry styles to another part");
+
+  // The phone board
+  await click(await words(1, "Meet the new feature"));
+  const id2 = (await e.locator("[data-canvas-pick]").getAttribute("data-canvas-pick"))!;
+  check((await e.locator("aside[aria-label='Settings'] [role='radiogroup'][aria-label='Screen'] [aria-checked='true']").textContent()) === "Phone", "a click on the phone board edits phones");
+  await size.fill("21");
+  await size.press("Enter");
+  await e.waitForTimeout(1000);
+  const sizes = await Promise.all([0, 1].map((i) => e.locator("[data-email] iframe").nth(i).contentFrame().locator(`.c${id2}-heading`).evaluate((x) => getComputedStyle(x).fontSize)));
+  check(sizes[1] === "21px" && sizes[0] !== "21px", `the size changes on the phone board alone (${sizes.join(", ")})`);
+  const typed = await words(1, "Meet the new feature");
+  await e.mouse.dblclick(typed.x + 20, typed.y + 10);
+  await e.waitForTimeout(250);
+  await e.keyboard.press("Control+a");
+  await e.keyboard.type("Typed on a phone");
+  await e.waitForTimeout(400);
+  check((await e.locator("[data-email] iframe").nth(0).contentFrame().getByText("Typed on a phone").count()) === 1, "typing on one board shows on the other");
+  await e.keyboard.press("Escape");
+  await e.waitForTimeout(1000);
+  check(JSON.stringify(await doc()).includes("Typed on a phone"), "and saves");
+
+  // ⌘K, a ready-made section, and the mail apps
+  const before = (await doc()).sections.length;
+  await e.keyboard.press("Control+k");
+  await e.getByRole("textbox", { name: "Search" }).fill("centered title");
+  await e.keyboard.press("Enter");
+  await e.waitForTimeout(1100);
+  check((await doc()).sections.length === before + 1, "⌘K finds a ready-made section and puts it in");
+  await e.getByRole("tab", { name: "Insert" }).click();
+  await e.getByRole("radio", { name: "Sections" }).click();
+  await e.waitForTimeout(500);
+  check((await e.locator("aside[aria-label='Insert'] iframe").count()) > 3, "Insert shows sections as they'd look");
+  await e.getByRole("button", { name: "See as" }).click();
+  await e.getByRole("menuitemradio", { name: "Outlook for Windows" }).click();
+  await e.waitForTimeout(300);
+  check((await e.getByRole("button", { name: "See as" }).textContent())!.includes("Outlook for Windows"), "See as shows the email in one mail app");
+  if (shots) await e.screenshot({ path: `${shots}/22-editor.png` });
+  await e.close();
+});
+
+part("sent", async (ctx) => {
   // 22. A sent email's panel is read-only
   const sent = await ctx.newPage();
   sent.on("pageerror", (e) => errors.push(e.message));
@@ -623,37 +776,24 @@ try {
   const sl = (await sent.locator("[data-canvas-item]").filter({ hasText: "Weekly note #1" }).first().boundingBox())!;
   await sent.mouse.click(sl.x + 40, sl.y + sl.height + 80);
   await sent.waitForTimeout(120);
-  const sp2 = sent.locator("aside[aria-label='Element']");
+  const sp2 = sent.locator("aside[aria-label='Settings']");
   check((await sp2.locator("text=Sent emails can't change. Duplicate to edit.").count()) === 1 && (await sp2.locator("fieldset[disabled]").count()) === 1, "a sent email's panel is read-only");
   await sent.keyboard.press("Delete");
   await sent.waitForTimeout(200);
   check(!(await sent.evaluate(() => (window as unknown as W).calls.some((c) => c.mode === "email_draft_save"))), "keys change nothing in a sent email");
   await sent.close();
 
-  {
   // B4 ----------------------------------------------------------------------------------------------------------------
-  // Each new page starts fresh: the canvas remembers its view and left panel on this computer.
-  await ctx.addInitScript(() => {
-    try {
-      for (const k of Object.keys(localStorage)) if (k.startsWith("claritia:canvas")) localStorage.removeItem(k);
-    } catch {
-      /* no storage */
-    }
-  });
-  type W4 = { calls: Call[]; failNext: unknown; db: { emails: { id: string; name: string; status: string; doc: Doc }[] } };
+});
+
+part("drag", async (ctx) => {
   const g = await ctx.newPage();
   g.on("pageerror", (e) => errors.push(e.message));
-  const openCanvas = async (pg: typeof g, query = "") => {
-    await pg.goto(`http://localhost:${port}/${query}`);
-    await pg.waitForFunction(() => document.querySelectorAll("[data-email] iframe").length >= 2, null, { timeout: 15000 });
-    await pg.waitForTimeout(500);
-  };
   await openCanvas(g);
   const gcalls = () => g.evaluate(() => (window as unknown as W4).calls);
   const gclear = () => g.evaluate(() => ((window as unknown as W4).calls.length = 0));
   const gdoc = (name: string) => g.evaluate((n) => (window as unknown as W4).db.emails.find((e) => e.name === n)!.doc, name);
   const gid = (name: string) => g.evaluate((n) => (window as unknown as W4).db.emails.find((e) => e.name === n)!.id, name);
-  const ids = (d: Doc) => d.sections.flatMap((x) => x.columns.flatMap((c) => c.blocks.map((b) => b.id)));
   /** A part's or element's page box inside email i's frame: by part class (`kind`) or by element id (`#id`). */
   const gbox = (i: number, what: string, n = 0) =>
     g.evaluate(
@@ -797,7 +937,9 @@ try {
   check(!saves38.includes(welcomeId) && back38 && (await g.locator("[role='status']").filter({ hasText: "was sent, so the block stayed in Welcome" }).count()) === 1, "a gaining email sent meanwhile: the move is taken back, the loser never saves, and the message says so");
   if (shots) await g.screenshot({ path: `${shots}/12-b4-drag.png` });
   await g.close();
+});
 
+part("sentdrag", async (ctx) => {
   // 39. Dragging out of a sent email copies, and the sent email doesn't change
   const ug = await ctx.newPage();
   ug.on("pageerror", (e) => errors.push(e.message));
@@ -838,7 +980,9 @@ try {
   const after39 = { sent: await ug.evaluate(() => JSON.stringify((window as unknown as W4).db.emails.find((e) => e.status === "sent")!.doc)), count: await countOf(draftId) };
   check(chip39.includes("Copy") && after39.sent === sentBefore && after39.count === draftCount + 1, `a drag from a sent email copies and the sent email doesn't change (${chip39})`);
   await ug.close();
+});
 
+part("resize", async (ctx) => {
   // 40. Resize a picture by its corner: the width tag shows; release saves one width
   const rz = await ctx.newPage();
   rz.on("pageerror", (e) => errors.push(e.message));
@@ -891,7 +1035,7 @@ try {
   check(Math.abs(l3.lw - l2.lw) < 1, "Escape puts the picture back");
 
   // 42. A centered picture grows from both sides
-  await rz.locator("aside[aria-label='Element'] [role='radio']").filter({ hasText: "Center" }).first().click();
+  await rz.locator("aside[aria-label='Settings'] [role='radio']").filter({ hasText: "Center" }).first().click();
   await rz.waitForTimeout(1100);
   const l4 = await rzBox("^c[a-z0-9]+-image$");
   const h4 = (await rz.locator("[data-handle='br']").boundingBox())!;
@@ -910,6 +1054,9 @@ try {
   check(await rz.getByRole("dialog", { name: "Images" }).isVisible(), "a double-click on a picture opens its library");
   if (shots) await rz.screenshot({ path: `${shots}/13-b4-resize.png` });
   await rz.close();
+});
+
+part("add", async (ctx) => {
   // 44. The + panel: the button and A open it
   const ad = await ctx.newPage();
   ad.on("pageerror", (e) => errors.push(e.message));
@@ -930,18 +1077,18 @@ try {
       },
       [i, what, n] as const,
     );
-  await ad.getByRole("button", { name: "Add a block" }).click();
-  check(await ad.locator("aside[aria-label='Add']").isVisible(), "the + button opens the add panel");
-  await ad.locator("aside[aria-label='Add'] [aria-label='Close the add panel']").click();
+  await openInsert(ad);
+  check(await ad.locator("aside[aria-label='Insert']").isVisible(), "the + button opens the add panel");
+  await ad.locator("aside[aria-label='Insert'] [aria-label='Close the left panel']").click();
   await ad.locator("[role='application']").focus();
   await ad.keyboard.press("a");
-  check(await ad.locator("aside[aria-label='Add']").isVisible(), "A opens it too");
+  check(await ad.locator("aside[aria-label='Insert']").isVisible(), "A opens it too");
 
   // 45. With a block picked, click Heading: it lands right after, picked, typing with its words selected
   const at45 = (await adoc("Welcome")).sections[1]!.columns[0]!.blocks.map((b) => b.id);
   const pb = await abox(0, `#${at45[0]}`);
   await ad.mouse.click(pb.x + 30, pb.y + pb.h / 2);
-  await ad.locator("aside[aria-label='Add'] [data-add='heading']").click();
+  await ad.locator("aside[aria-label='Insert'] [data-add='heading']").click();
   await ad.waitForTimeout(250);
   const typingNow = await ad.evaluate(() => !!document.querySelectorAll<HTMLIFrameElement>("[data-email] iframe")[0]!.contentDocument!.querySelector("[contenteditable='true']"));
   await ad.keyboard.type("New title");
@@ -953,7 +1100,7 @@ try {
   // 46. Drag "2 columns" between two sections: a section with two empty columns and their dashed boxes
   const d46 = await adoc("Welcome");
   const secB = await abox(0, `#${d46.sections[3]!.id}`);
-  const tile = (await ad.locator("aside[aria-label='Add'] [data-add='c2']").boundingBox())!;
+  const tile = (await ad.locator("aside[aria-label='Insert'] [data-add='c2']").boundingBox())!;
   await ad.mouse.move(tile.x + tile.width / 2, tile.y + tile.height / 2);
   await ad.mouse.down();
   await ad.mouse.move(tile.x + tile.width / 2 + 10, tile.y + tile.height / 2 + 10, { steps: 3 });
@@ -968,7 +1115,7 @@ try {
 
   // 47. Drag a Text tile into an empty column's box
   const emptyBox = await abox(0, "[data-empty]", 1);
-  const tt47 = (await ad.locator("aside[aria-label='Add'] [data-add='text']").boundingBox())!;
+  const tt47 = (await ad.locator("aside[aria-label='Insert'] [data-add='text']").boundingBox())!;
   await ad.mouse.move(tt47.x + tt47.width / 2, tt47.y + tt47.height / 2);
   await ad.mouse.down();
   await ad.mouse.move(tt47.x + 20, tt47.y + 20, { steps: 3 });
@@ -991,7 +1138,9 @@ try {
     await ad.mouse.click(sb48.x + 60, sb48.y + sb48.h / 2);
     await ad.keyboard.press("Escape");
   }
-  await ad.locator("aside[aria-label='Add'] [data-add='cmp:cmp1']").click();
+  await ad.getByRole("radio", { name: "Sections" }).click();
+  await ad.locator("aside[aria-label='Insert'] [data-add='cmp:cmp1']").click();
+  await ad.getByRole("radio", { name: "Blocks" }).click();
   await ad.waitForTimeout(1100);
   const d48 = await adoc("Welcome") as unknown as { sections: { component?: { id: string } }[] };
   check(d48.sections.some((x) => x.component?.id === "cmp1"), "a component tile adds a use of the component");
@@ -1016,7 +1165,7 @@ try {
       for (const [k, v] of Object.entries(data)) dt.setData(k, v);
       (document.activeElement ?? document.body).dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true }));
     }, data);
-  await ad.locator("aside[aria-label='Add'] [aria-label='Close the add panel']").click();
+  await ad.locator("aside[aria-label='Insert'] [aria-label='Close the left panel']").click();
   const w49 = await adoc("Welcome");
   const plain49 = (w49.sections as (Doc["sections"][number] & { component?: unknown })[]).findIndex((x, i) => i >= 1 && !x.component && x.columns.length === 1 && x.columns[0]!.blocks.length > 1);
   const secC = await abox(0, `#${w49.sections[plain49]!.columns[0]!.blocks[0]!.id}`);
@@ -1096,7 +1245,7 @@ try {
   await ad.mouse.click(b55.x + 30, b55.y + b55.h / 2, { button: "right" });
   await ad.waitForTimeout(150);
   const menu55 = ad.getByRole("menu");
-  check((await menu55.getByRole("menuitem").allTextContents()).join("|").startsWith("Add to chat⌘L|CommentC|Copy⌘C|Cut⌘X|Paste⌘V|Duplicate⌘D|Delete⌫"), "right-click opens the menu with Add to chat, Comment, Copy, Cut, Paste, Duplicate, Delete");
+  check((await menu55.getByRole("menuitem").allTextContents()).join("|").startsWith("Add to chat⌘L|CommentC|Copy⌘C|Cut⌘X|Paste⌘V|Copy styles⌥⌘C|Paste styles⌥⌘V|Duplicate⌘D|Delete⌫"), "right-click opens the menu with Add to chat, Comment, Copy, Cut, Paste, Duplicate, Delete");
   await menu55.getByRole("menuitem", { name: /Delete/ }).click();
   await ad.waitForTimeout(1100);
   check(!ids(await adoc("Welcome")).includes(del55), "the menu's Delete removes it");
@@ -1129,7 +1278,9 @@ try {
   check(off57.x + off57.width < st57.x && on57.x + on57.width > st57.x && on57.x < st57.x + st57.width, "⌘Z of a change out of view pans back to it");
   void acalls;
   await ad.close();
+});
 
+part("sheet", async (ctx) => {
   // 58. The add panel is a sheet on a phone
   const ph = await browser.newContext({ viewport: { width: 390, height: 800 } });
   const pp = await ph.newPage();
@@ -1137,10 +1288,13 @@ try {
   await pp.goto(`http://localhost:${port}/`);
   await pp.waitForFunction(() => document.querySelectorAll("[data-email] iframe").length >= 1, null, { timeout: 15000 });
   await pp.waitForTimeout(300);
-  await pp.getByRole("button", { name: "Add a block" }).click();
-  const sheet58 = (await pp.locator("aside[aria-label='Add']").boundingBox())!;
+  await openInsert(pp);
+  const sheet58 = (await pp.locator("aside[aria-label='Insert']").boundingBox())!;
   check(sheet58.y > 300 && Math.abs(sheet58.width - 390) < 2, "on a phone the add panel is a sheet from the bottom");
   await ph.close();
+});
+
+part("tia", async (ctx) => {
   // B5 ----------------------------------------------------------------------------------------------------------------
   // 60. Add to chat on a heading, ask: only that heading changes; the email locks while Tia writes
   const ti = await ctx.newPage();
@@ -1175,7 +1329,7 @@ try {
   await ti.locator("aside[aria-label='Tia'] textarea").fill("Make it shorter");
   await ti.keyboard.press("Enter");
   await ti.waitForTimeout(250);
-  check((await ti.locator("[data-tia-writing]").count()) === 1 && (await ti.locator("aside[aria-label='Element']").textContent())!.includes("Tia is changing this email"), "while Tia writes, the email shows it and its panel is read-only");
+  check((await ti.locator("[data-tia-writing]").count()) === 1 && (await ti.locator("aside[aria-label='Settings']").textContent())!.includes("Tia is changing this email"), "while Tia writes, the email shows it and its panel is read-only");
   await ti.waitForTimeout(900);
   const sent60 = (await tcalls5()).find((c) => c.mode === "chat")?.body as { scope?: { kind: string; ids?: string[] } } | undefined;
   check(sent60?.scope?.kind === "parts" && sent60.scope.ids?.[0] === head60, "the turn is scoped to the heading");
@@ -1191,7 +1345,8 @@ try {
   for (const name of ["Welcome", "Class reminder"]) {
     const nb = await boardName(name);
     await ti.mouse.click(nb.x + 10, nb.y + nb.height / 2);
-    await ti.getByRole("toolbar", { name: "Email actions" }).getByRole("button", { name: /Add to chat/ }).click();
+    await ti.getByRole("toolbar", { name: "Email actions" }).getByRole("button", { name: "More" }).click();
+    await ti.getByRole("menuitem", { name: /Add to chat/ }).click();
   }
   await ti.locator("aside[aria-label='Tia'] textarea").fill("Make the headline warmer");
   await ti.keyboard.press("Enter");
@@ -1239,11 +1394,13 @@ try {
   check(order63.slice(-3).join(",") === "Series email 1,Series email 2,Series email 3" && (await ti.locator("[data-writing]").count()) === 0, `the new drafts land in the group in the planned order (${order63.join(", ")})`);
   if (shots) await ti.screenshot({ path: `${shots}/16-b5-series.png` });
   await ti.close();
+});
+
+part("versions", async (ctx) => {
   // 64. A hand edit, then picking another email, saves an "Edited" version
   const vp = await ctx.newPage();
   vp.on("pageerror", (e) => errors.push(e.message));
   await openCanvas(vp);
-  type W5 = W4 & { db: W4["db"] & { email_versions: { ref: string; note: string; doc: Doc }[]; email_comments: unknown[] } };
   const vdb = () => vp.evaluate(() => (window as unknown as W5).db);
   const vText = (i: number, id: string) => vp.evaluate(([i, id]) => document.querySelectorAll<HTMLIFrameElement>("[data-email] iframe")[i as number]!.contentDocument!.querySelector(`[data-eid="${id}"]`)?.textContent ?? "", [i, id] as const);
   const vBox = (i: number, id: string) =>
@@ -1340,6 +1497,9 @@ try {
   check((await vp.locator("[data-comment-pin]").count()) === 0 && (await vdb()).email_comments.length === 0, "deleting the first comment takes the thread");
   if (shots) await vp.screenshot({ path: `${shots}/17-b5-versions.png` });
   await vp.close();
+});
+
+part("check", async (ctx) => {
   // 67. Check: the count and the list; a note picks its part
   const ck = await ctx.newPage();
   ck.on("pageerror", (e) => errors.push(e.message));
@@ -1348,8 +1508,8 @@ try {
   await ck.mouse.click(ckName.x + 10, ckName.y + ckName.height / 2);
   const checkBtn = ck.getByRole("toolbar", { name: "Email actions" }).getByRole("button", { name: /^Check/ });
   const before67 = (await checkBtn.getAttribute("aria-label")) ?? "";
-  await ck.getByRole("button", { name: "Add a block" }).click();
-  await ck.locator("aside[aria-label='Add'] [data-add='image']").click();
+  await openInsert(ck);
+  await ck.locator("aside[aria-label='Insert'] [data-add='image']").click();
   await ck.waitForTimeout(300);
   await ck.keyboard.press("Escape");
   const nb67 = (await ck.locator("[data-canvas-item]").filter({ hasText: "Welcome" }).first().boundingBox())!;
@@ -1370,14 +1530,15 @@ try {
     return getComputedStyle(t).backgroundColor;
   });
   const light = await bg();
-  await ck.getByRole("toolbar", { name: "Email actions" }).getByRole("button", { name: "Dark" }).click();
+  await ck.getByRole("button", { name: "Dark", exact: true }).click();
   await ck.waitForTimeout(300);
   const dark = await bg();
-  check(light !== dark && (await ck.getByRole("toolbar", { name: "Email actions" }).getByRole("button", { name: "Light" }).getAttribute("aria-pressed")) === "true", `Dark shows the email in dark mode (${light} → ${dark})`);
+  check(light !== dark && (await ck.getByRole("button", { name: "Light", exact: true }).getAttribute("aria-pressed")) === "true", `Dark shows the email in dark mode (${light} → ${dark})`);
   if (shots) await ck.screenshot({ path: `${shots}/18-b5-check.png` });
   await ck.close();
-  }
+});
 
+part("workflow", async (ctx) => {
   // E3 ---------------------------------------------------------------------------------------------------------------
   // 69. An automation's emails on their own canvas: the Automation tag, no Add email or Send, edits allowed, and the
   // whole-email actions that belong to the automation say so instead.
@@ -1387,7 +1548,7 @@ try {
     await au.goto(`http://localhost:${port}/?group=wf:99999999-9999-4999-8999-999999999999`);
     await au.waitForFunction(() => document.querySelectorAll("[data-email] iframe").length >= 2, null, { timeout: 15000 });
     await au.waitForTimeout(400);
-    check((await au.getByText("Workflow", { exact: true }).count()) >= 1 && (await au.getByRole("button", { name: "Back to workflow" }).count()) === 1, "a workflow's canvas has its tag and Back to workflow");
+    check((await au.getByRole("button", { name: "Back to workflow", exact: true }).count()) === 1, "a workflow's canvas has Back to workflow");
     check((await au.getByRole("button", { name: /Add email/ }).count()) === 0, "no Add email on an automation's canvas");
     const names = await au.locator("[data-canvas-item]").allInnerTexts();
     check(names.some((n) => n.includes("Thanks") && n.includes("Changed since publish")) && names.some((n) => n.includes("Still there?") && !n.includes("Changed since publish")), `the email edited since the live version says so (${names.map((n) => n.replace(/\s+/g, " ")).join(" / ")})`);
@@ -1417,7 +1578,9 @@ try {
     if (shots) await au.screenshot({ path: `${shots}/19-e3-automation.png` });
     await au.close();
   }
+});
 
+part("system", async (ctx) => {
   // 70. The old System emails' canvas (164) went with Scheduling: its address shows no emails and no errors.
   {
     const se = await ctx.newPage();
@@ -1427,7 +1590,9 @@ try {
     check((await se.locator("[data-email]").count()) === 0, "the old System emails' address shows no emails");
     await se.close();
   }
+});
 
+part("write", async (ctx) => {
   // 10b. New email › Write it: Tia writes the whole email, it lands at the end of the group, named by its subject. A
   // failed write keeps the words and the draft, and trying again fills that draft in place of making another.
   {
@@ -1454,7 +1619,9 @@ try {
     if (shots) await tw.screenshot({ path: `${shots}/21-tia-wrote.png` });
     await tw.close();
   }
+});
 
+part("row", async (ctx) => {
   // 12. A row of 60 emails: only those near the view load
   const big = await ctx.newPage();
   big.on("pageerror", (e) => errors.push(e.message));
@@ -1468,7 +1635,9 @@ try {
   check(bz >= 25, `a long row opens at a size you can read (${bz}%)`);
   if (shots) await big.screenshot({ path: `${shots}/4-ungrouped.png` });
   await big.close();
+});
 
+part("phone", async (ctx) => {
   // 13. A narrow screen docks the toolbar at the bottom; dark mode; reduced motion jumps
   const small = await browser.newContext({ viewport: { width: 390, height: 800 }, colorScheme: "dark", reducedMotion: "reduce" });
   const m = await small.newPage();
@@ -1478,17 +1647,30 @@ try {
   await m.waitForTimeout(300);
   const mb = (await m.locator("[data-email]").first().boundingBox())!;
   await m.mouse.click(mb.x + mb.width / 2, mb.y + 40);
-  const mt = (await m.locator("[aria-label='Email actions']").boundingBox())!;
-  const sheet = (await m.locator("aside[aria-label='Element']").boundingBox())!;
-  check(sheet.y > 300 && Math.abs(sheet.width - 390) < 2 && mt.y + mt.height < sheet.y, "on a phone the panel is a sheet from the bottom and the toolbar stays above it");
-  await m.locator("aside[aria-label='Element'] [aria-label='Close the panel']").click();
-  await m.mouse.click(mb.x + mb.width / 2, mb.y - 12);
-  const mt2 = (await m.locator("[aria-label='Email actions']").boundingBox())!;
-  check(mt2.y > 600, "with the panel closed the toolbar docks at the bottom");
+  const top13 = (await m.locator("[data-canvas-top]").boundingBox())!;
+  const sheet = (await m.locator("aside[aria-label='Settings']").boundingBox())!;
+  check(sheet.y > 300 && Math.abs(sheet.width - 390) < 2 && top13.width <= 390 && top13.y + top13.height < sheet.y, "on a phone the settings are a sheet from the bottom and the top bar wraps above it");
+  await m.locator("aside[aria-label='Settings'] [aria-label='Close the panel']").click();
+  check(!(await m.locator("aside[aria-label='Settings']").isVisible()), "its X closes it");
   await m.keyboard.press("Shift+Digit0");
   check((await m.locator("[aria-label='Zoom options']").textContent()) === "100%", "with reduced motion, zoom jumps at once");
   if (shots) await m.screenshot({ path: `${shots}/5-phone-dark.png` });
   await small.close();
+});
+
+const only = process.argv.slice(2);
+const queue = parts.filter((x) => !only.length || only.includes(x.name));
+try {
+  await Promise.all(
+    [0, 1, 2].map(async () => {
+      for (let next = queue.shift(); next; next = queue.shift()) {
+        const ctx = await browser.newContext({ viewport: { width: 1800, height: 900 } });
+        ctx.setDefaultTimeout(5000);
+        await next.run(ctx).catch((e: Error) => check(false, `${next!.name} ran to its end (${e.message.split("\n").slice(0, 4).join(" ")})`));
+        await ctx.close();
+      }
+    }),
+  );
   check(errors.length === 0, `no page errors anywhere (${errors.join(" | ")})`);
 } finally {
   await browser.close();
