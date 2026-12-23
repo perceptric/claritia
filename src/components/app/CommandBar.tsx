@@ -11,10 +11,12 @@ export type Command = {
   run: () => void;
   /** Shown only once something is typed (chats: there can be hundreds). */
   searchOnly?: boolean;
+  /** Its keys, shown at the end of the row. */
+  keys?: string;
 };
 
 /** ⌘K: a floating search, mounted while open; results slide in, arrows and Enter pick one. */
-export function CommandBar({ onClose, commands }: { onClose: () => void; commands: Command[] }) {
+export function CommandBar({ onClose, commands, placeholder = "Go to a page or find a chat" }: { onClose: () => void; commands: Command[]; placeholder?: string }) {
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
   const list = useRef<HTMLUListElement>(null);
@@ -48,7 +50,7 @@ export function CommandBar({ onClose, commands }: { onClose: () => void; command
               setQ(e.target.value);
               setActive(0);
             }}
-            placeholder="Go to a page or find a chat"
+            placeholder={placeholder}
             aria-label="Search"
             className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-faint"
             onKeyDown={(e) => {
@@ -81,6 +83,7 @@ export function CommandBar({ onClose, commands }: { onClose: () => void; command
               >
                 <span className="text-muted">{c.icon}</span>
                 <span className="flex-1 truncate">{c.label}</span>
+                {c.keys ? <kbd className="font-sans text-[12px] text-muted">{c.keys}</kbd> : null}
                 <span className="text-[12px] text-faint">{c.group}</span>
               </li>
             ))}

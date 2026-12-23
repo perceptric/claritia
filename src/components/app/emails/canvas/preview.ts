@@ -6,6 +6,7 @@ import { compileEmail } from "@/lib/design/email/compile";
 import { readEmailDoc, type EmailDoc } from "@/lib/design/email/doc";
 import { designFonts, fontUrl } from "@/lib/design/fonts";
 import { readSystem, type DesignSystem } from "@/lib/design/model";
+import type { Client } from "@/lib/design/props";
 import type { Tokens } from "@/lib/forms/brand";
 import { emailTokens } from "@/lib/design/email/look";
 import { fillData } from "@/lib/workflows/merge";
@@ -28,11 +29,11 @@ export const docOf = (row: Pick<CanvasRow, "doc">): EmailDoc => readEmailDoc(row
 export const widthOf = (row: Pick<CanvasRow, "doc">): number => (row.doc ? docOf(row).settings.width : 600);
 
 /** A document built in its brand: the draft styles (or the given live ones), with the canvas's marks when `marks`. */
-export function buildDoc(doc: EmailDoc, kits: CanvasKit[], o: { system?: DesignSystem; tokens?: Partial<Tokens>; marks?: boolean; dark?: boolean } = {}): string {
+export function buildDoc(doc: EmailDoc, kits: CanvasKit[], o: { system?: DesignSystem; tokens?: Partial<Tokens>; marks?: boolean; dark?: boolean; client?: Client } = {}): string {
   const kit = kits.find((k) => k.id === doc.kitId) ?? kits[0];
   const tokens = o.tokens ?? emailTokens(kit?.tokens);
   const system = o.system ?? readSystem(kit?.design ?? {}, tokens);
-  return compileEmail(system, doc, { tokens, logo: kit?.logo_url ?? null, fontUrl: fontUrl(designFonts(system, doc.styles ?? null)), ...(o.marks ? { preview: true } : {}), ...(o.dark ? { forceDark: true } : {}) }).html;
+  return compileEmail(system, doc, { tokens, logo: kit?.logo_url ?? null, fontUrl: fontUrl(designFonts(system, doc.styles ?? null)), ...(o.marks ? { preview: true } : {}), ...(o.dark ? { forceDark: true } : {}), ...(o.client ? { client: o.client } : {}) }).html;
 }
 
 /** The HTML that goes out (no editing marks), for the code view. */
@@ -45,12 +46,12 @@ export function sourceHtml(row: Pick<CanvasRow, "doc" | "status" | "html">, kits
  * What the canvas shows: a sent email as sent; a draft built with the canvas's marks (so a click finds its parts),
  * from its live document and styles while it's being edited. Merge tags show their fallback.
  */
-export function previewHtml(row: Pick<CanvasRow, "doc" | "status" | "html" | "sample_data">, kits: CanvasKit[], live?: { doc: EmailDoc; system: DesignSystem; tokens: Partial<Tokens>; dark?: boolean }): string {
+export function previewHtml(row: Pick<CanvasRow, "doc" | "status" | "html" | "sample_data">, kits: CanvasKit[], live?: { doc: EmailDoc; system: DesignSystem; tokens: Partial<Tokens>; dark?: boolean; client?: Client }): string {
   // A transactional email shows its sample data's values.
   const fill = row.sample_data !== undefined ? (h: string) => sampleFilled(h, row.sample_data ?? null) : filled;
   try {
     if (row.status !== "draft" && row.html) return fill(row.html);
-    return fill(live ? buildDoc(live.doc, kits, { system: live.system, tokens: live.tokens, marks: true, dark: live.dark }) : buildDoc(docOf(row), kits, { marks: true }));
+    return fill(live ? buildDoc(live.doc, kits, { system: live.system, tokens: live.tokens, marks: true, dark: live.dark, client: live.client }) : buildDoc(docOf(row), kits, { marks: true }));
   } catch {
     return "";
   }

@@ -10,7 +10,10 @@
 import { memo, useEffect, useRef, useState } from "react";
 
 type Props = {
+  /** The board: the email's id, or its id with @phone for the phone beside it. */
   id: string;
+  /** The email on it. */
+  email: string;
   name: string;
   html: string;
   x: number;
@@ -34,7 +37,7 @@ type Props = {
   onFrame: (id: string, frame: HTMLIFrameElement | null, version: number) => void;
 };
 
-export const Artboard = memo(function Artboard({ id, name, html, x, w, h, shift, lift, live, typing = false, onHeight, onDown, onMove, onOpen, onHover, onContext, onFrame }: Props) {
+export const Artboard = memo(function Artboard({ id, email, name, html, x, w, h, shift, lift, live, typing = false, onHeight, onDown, onMove, onOpen, onHover, onContext, onFrame }: Props) {
   const frame = useRef<HTMLIFrameElement>(null);
   // The frame starts from the HTML it first had; later HTML is written into it.
   const [first, setFirst] = useState(html);
@@ -89,7 +92,8 @@ export const Artboard = memo(function Artboard({ id, name, html, x, w, h, shift,
   return (
     <div
       data-canvas-item=""
-      data-email={id}
+      data-email={email}
+      data-board={id}
       role="button"
       tabIndex={-1}
       aria-label={name}

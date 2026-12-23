@@ -26,6 +26,7 @@ import { AuthScreen, isAuthPath, takeNext } from "./AuthScreen";
 import { OAuthApprove } from "./OAuthApprove";
 import { ClaimForm } from "./ClaimForm";
 import { AiMark } from "./Ai";
+import { useIsFullWindow } from "./fullWindow";
 import { CommandBar, type Command } from "./CommandBar";
 import { DialogHost } from "./Dialogs";
 import { NAVIGATE_EVENT } from "./wizardStack";
@@ -220,6 +221,7 @@ export function ClientApp({
   const [loc, setLoc] = useState<Loc>({ ...START });
   const [error, setError] = useState("");
   const [searching, setSearching] = useState(false);
+  const fullWindow = useIsFullWindow();
   const { theme, flip } = useTheme();
   const route = loc.route;
 
@@ -541,7 +543,8 @@ export function ClientApp({
       {searching ? (
         <CommandBar onClose={() => setSearching(false)} commands={commands} />
       ) : null}
-      {/* Side rail on wide screens, a top bar on phones */}
+      {/* Side rail on wide screens, a top bar on phones; away while a page takes the whole window */}
+      <div className={fullWindow ? "hidden" : "contents"}>
       <Sidebar
         route={route}
         id={loc.id}
@@ -566,10 +569,11 @@ export function ClientApp({
         onPreload={preloadView}
         create={create}
       />
+      </div>
       <main
         data-page=""
         data-dock={dockHere(route, loc.id ?? "") ? "" : undefined}
-        className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-card transition-[margin] duration-200 ease-out motion-reduce:transition-none md:my-2 md:mr-2 md:rounded-xl md:shadow-rest"
+        className={`relative min-h-0 min-w-0 flex-1 overflow-hidden bg-card ${fullWindow ? "" : "transition-[margin] duration-200 ease-out motion-reduce:transition-none md:my-2 md:mr-2 md:rounded-xl md:shadow-rest"}`}
       >
         {error ? (
           <div className="border-b border-line p-3">
