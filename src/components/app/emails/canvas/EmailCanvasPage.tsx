@@ -300,7 +300,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const [leaving, setLeaving] = useState(false);
   const [styleClip, setStyleClip] = useState<StyleClip | null>(null);
   // Under 1,024 px the settings are a sheet that opens with a pick and closes with its X.
-  const [panel, setPanel] = useState(true);
+  // On a small window the settings are a sheet over the email, so they wait for a click.
+  const [panel, setPanel] = useState(() => typeof window === "undefined" || window.innerWidth >= 1024);
   // The left panel (Tia and the + panel's Add tab), remembered per canvas on this computer (B4, B5).
   const leftKey = `claritia:editor-left:${oneId ? "one" : groupId}`;
   const [left, setLeftRaw] = useState<LeftTab | null>(() => {

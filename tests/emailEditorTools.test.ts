@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
+import { PHOTO_SHAPES } from "../src/lib/design/email/gallery/photos.ts";
 import { distances, dragColumns, dragSpace } from "../src/lib/canvas/measure.ts";
 import { readableView } from "../src/lib/canvas/view.ts";
 import { fromHsva, mixColor, parseColor, sameColor, toHsva, writeColor } from "../src/lib/design/color.ts";
@@ -143,4 +145,14 @@ test("every ready-made section draws, goes in and keeps its looks", () => {
     assert.equal(put.doc.sections[1]!.id, put.id);
     assert.ok(compileEmail(system, put.doc).html.length > 500, r.id);
   }
+});
+
+test("every photo Insert shows is one that's hosted", () => {
+  const panel = readFileSync("src/components/app/emails/canvas/AddPanel.tsx", "utf8");
+  const named = [...panel.matchAll(/galleryPhotoUrl\("([a-z-]+)", "([a-z]+)"\)/g)].map((m) => `${m[1]}-${m[2]}`);
+  // Matches: the photo's file name in ".../email-photos/sunny-room-photo.jpg" ; rejects: a logo's address.
+  const used = [...JSON.stringify(READY_SECTIONS.map((r) => readyDoc(r))).matchAll(/email-photos\/([a-z0-9-]+)\.jpg/g)].map((m) => m[1]!);
+  const hosted = new Set(Object.entries(PHOTO_SHAPES).flatMap(([n, shapes]) => shapes.map((s) => `${n}-${s}`)));
+  assert.ok(named.length > 0 && used.length > 0);
+  assert.deepEqual([...new Set([...named, ...used])].filter((f) => !hosted.has(f)), []);
 });

@@ -65,8 +65,8 @@ export type PreviewLook = { system: DesignSystem; tokens: Partial<Tokens>; kits:
 function sampleBlock(it: Extract<AddItem, { kind: "block" }>): Block | null {
   if (["spacer", "html", "video", "logo", "social"].includes(it.type)) return null;
   const b = it.widget ? newWidget(it.widget) : newBlock(it.type);
-  if (b.type === "image") return { ...b, src: galleryPhotoUrl("sunny-room", "wide"), alt: "" };
-  if (b.type === "product" && "image" in b && !b.image) return { ...b, image: galleryPhotoUrl("coffee-pour", "photo") } as Block;
+  if (b.type === "image") return { ...b, src: galleryPhotoUrl("sunny-room", "photo"), alt: "" };
+  if (b.type === "product" && "image" in b && !b.image) return { ...b, image: galleryPhotoUrl("coffee-pour", "square") } as Block;
   return b;
 }
 

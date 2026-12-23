@@ -72,7 +72,7 @@ export function TopBar({
   const rule = <span aria-hidden="true" className="mx-1 hidden h-5 w-px bg-line md:block" />;
   return (
     <header data-canvas-top="" className="relative z-[7] flex min-h-[52px] shrink-0 flex-wrap items-center gap-x-3 gap-y-1 bg-card px-3 py-1.5 shadow-[0_1px_0_var(--color-line)]">
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+      <div className="flex min-w-0 basis-full flex-wrap items-center gap-1 md:flex-1">
         <button type="button" aria-label={`Back to ${back.label}`} title={back.label} onClick={back.onClick} className={icon}>
           <ChevronLeft size={16} />
         </button>
@@ -125,7 +125,7 @@ export function TopBar({
           <ChevronDown size={11} className="text-muted" />
         </button>
       </div>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1.5">
+      <div className="flex min-w-0 basis-full flex-wrap items-center gap-1.5 md:flex-1 md:justify-end">
         {state}
         <button type="button" aria-label="Search, ⌘K" title="Search (⌘K)" onClick={onSearch} className={icon}>
           <Search size={15} />

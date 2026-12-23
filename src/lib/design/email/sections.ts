@@ -20,7 +20,7 @@ export const READY_SECTIONS: ReadySection[] = [
   { id: "quote", name: "Quote", group: "Text", part: { kind: "quote", text: "Add a customer's own words here.", cite: "Name, Company" } },
   { id: "photo", name: "Photo", group: "Pictures", part: { kind: "photo", photo: "sunny-room" } },
   { id: "photo-edge", name: "Edge to edge photo", group: "Pictures", part: { kind: "photo", photo: "house-dusk", edge: true } },
-  { id: "photos", name: "Two photos", group: "Pictures", part: { kind: "photos", photos: ["coffee-pour", "sunny-room"] } },
+  { id: "photos", name: "Two photos", group: "Pictures", part: { kind: "photos", photos: ["coffee-pour", "kitchen-lemons"] } },
   { id: "split", name: "Photo and text", group: "Pictures", part: { kind: "split", photo: "coffee-pour", title: "One thing worth showing", text: "A few words next to the picture.", link: "Take a look" } },
   { id: "split-flip", name: "Text and photo", group: "Pictures", part: { kind: "split", photo: "coffee-pour", title: "One thing worth showing", text: "A few words next to the picture.", link: "Take a look", flip: true } },
   { id: "list", name: "Checklist", group: "Lists", part: { kind: "list", heading: "What's included", items: ["First thing", "Second thing", "Third thing"] } },
