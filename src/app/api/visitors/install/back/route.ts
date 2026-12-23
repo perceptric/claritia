@@ -14,5 +14,5 @@ export function GET(request: Request) {
       ? { connected: route }
       : { error: "Access was not allowed." },
   );
-  return Response.redirect(`${appBase()}/visitors?${next}`, 302);
+  return Response.redirect(`${appBase()}/identity?${next}`, 302);
 }

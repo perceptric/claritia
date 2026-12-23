@@ -32,9 +32,13 @@ const CHROME =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 
-test("/visitors opens Visitors, from its one sidebar item", () => {
-  assert.deepEqual(resolveRoute("visitors", ""), { route: "visitors", id: "" });
-  assert.equal(NAV.filter((n) => n.route === "visitors").length, 1);
+test("Identity opens on Visitors, with Accounts beside it, from its one sidebar item", () => {
+  assert.deepEqual(resolveRoute("identity", ""), { route: "identity", id: "" });
+  assert.deepEqual(resolveRoute("identity", "accounts"), { route: "identity", id: "accounts" });
+  assert.deepEqual(resolveRoute("identity", "nothing"), { route: "identity", id: "" });
+  // Its old name.
+  assert.deepEqual(resolveRoute("visitors", ""), { route: "identity", id: "" });
+  assert.equal(NAV.filter((n) => n.route === "identity").length, 1);
 });
 
 test("a page's path keeps no query, hash or email", () => {

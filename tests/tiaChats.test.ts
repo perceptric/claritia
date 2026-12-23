@@ -11,7 +11,8 @@ test("the box shows on lists and settings, not where Tia already is or in full-p
     ["forms", ""],
     ["templates", "forms"],
     ["blog", ""],
-    ["visitors", ""],
+    ["identity", ""],
+    ["identity", "accounts"],
     ["settings", "brand"],
   ])
     assert.equal(dockHere(route, id), true, `${route}/${id}`);

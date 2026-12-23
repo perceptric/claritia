@@ -1,7 +1,7 @@
 "use client";
 
-// Visitors (docs/visitors-plan.md): the setup steps, then the visits the tag on the team's site sends (227,
-// /api/visits/<key>), as Accounts and Visits. The page reads the workspace's visits when it opens and on Refresh;
+// Identity (docs/visitors-plan.md; called Visitors before): the setup steps, then the visits the tag on the team's site sends (227,
+// /api/visits/<key>), as two tabs, Visitors and Accounts. The page reads the workspace's visits when it opens and on Refresh;
 // nothing moves until a click.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -38,6 +38,7 @@ import {
   type Stage,
   type Touch,
 } from "@/lib/visitors/accounts";
+import { identityPage, type IdentityTab } from "@/lib/nav";
 import { useSiteHint } from "../BrandLook";
 import {
   ArrowDown,
@@ -101,7 +102,6 @@ import { BrowserPicture } from "../WizardPictures";
 import { typedHost } from "@/lib/pages/siteWords";
 import { ListBar, PickedBar, SearchBox } from "../emails/ListBar";
 import { PageLookProvider } from "../Hue";
-import { Select } from "../Select";
 import { MoreMenu } from "../StatCards";
 import {
   Avatar,
@@ -128,7 +128,6 @@ const CHECK_MS = 1200;
 
 type Saved = { site: string; key: string; tagged: boolean };
 type Show = "all" | "forms" | "companies" | "ai" | "unknown";
-type View = "accounts" | "visits";
 type StageShow = "all" | Stage;
 
 const keyOf = (ws: string) => `claritia:visitors-setup:${ws}`;
@@ -302,14 +301,14 @@ function useSaved(wsId: string) {
   return [saved, save] as const;
 }
 
-/** Visitors isn't in the sidebar, so it sets its own hue and icon beside the title. */
+/** The page's hue and icon beside its title. */
 const LOOK = { hue: "rose" as const, icon: <Radar size={14} /> };
 
 /** A platform name inside a sentence: "your own code", not "Your own code". */
 const inText = (p: Platform) =>
   p === "html" ? "your own code" : PLATFORMS[p].label;
 
-export function VisitorsView({ ws, session, navigate }: ViewProps) {
+export function VisitorsView({ ws, session, navigate, id }: ViewProps) {
   const [saved, save] = useSaved(ws.id);
   const [data, setData] = useState<{
     sites: installApi.Site[];
@@ -347,7 +346,7 @@ export function VisitorsView({ ws, session, navigate }: ViewProps) {
   if (!data)
     return (
       <PageLookProvider look={LOOK}>
-        <Page title="Visitors">
+        <Page title="Identity">
           {loadErr ? (
             <div className="flex flex-col items-center gap-3 py-24">
               <p role="alert" className="text-[13px] text-danger">
@@ -373,6 +372,7 @@ export function VisitorsView({ ws, session, navigate }: ViewProps) {
     <PageLookProvider look={LOOK}>
       {live && !adding ? (
         <Feed
+          view={identityPage(id).tab}
           visits={data.visits}
           sites={data.sites}
           busy={busy}
@@ -1397,7 +1397,7 @@ function Setup({
   const address = screen === "site" ? typedHost(domain) : site;
   return (
     <WizardFrame
-      name="Set up Visitors"
+      name="Set up Identity"
       about={screen === "site" ? undefined : look?.name || site}
       step={STEP[screen]}
       of={STEPS}
@@ -1511,6 +1511,7 @@ function Beacon({ live = true }: { live?: boolean }) {
 // The feed --------------------------------------------------------------------------------------------------------
 
 function Feed({
+  view,
   visits,
   sites,
   busy,
@@ -1518,6 +1519,7 @@ function Feed({
   onRefresh,
   onAddSite,
 }: {
+  view: IdentityTab;
   visits: Visit[];
   sites: installApi.Site[];
   busy: boolean;
@@ -1525,7 +1527,6 @@ function Feed({
   onRefresh: () => void;
   onAddSite: () => void;
 }) {
-  const [view, setView] = useState<View>("accounts");
   const [show, setShow] = useState<Show>("all");
   const [stage, setStage] = useState<StageShow>("all");
   const [q, setQ] = useState("");
@@ -1593,11 +1594,15 @@ function Feed({
       return x;
     });
   const pickAll = () => setPicked(allPicked ? new Set() : new Set(keys));
-  const switchView = (v: View) => {
-    setView(v);
+  // The tab is in the address, so Back and a shared link open the same one. A new tab starts with nothing picked.
+  const [was, setWas] = useState(view);
+  if (was !== view) {
+    setWas(view);
     setPicked(new Set());
     setQ("");
-  };
+    setOpenId(null);
+    setOpenDomain(null);
+  }
   const clear = () => {
     setQ("");
     setShow("all");
@@ -1609,7 +1614,7 @@ function Feed({
   const toAudiences = () => navigate("emails", "audiences");
 
   const head = {
-    title: "Visitors",
+    title: "Identity",
     actions: (
       <>
         <IconButton label="Add a site" onClick={onAddSite}>
@@ -1628,57 +1633,28 @@ function Feed({
       </Page>
     );
 
-  const railButton = (
-    key: View,
-    name: string,
-    count: number,
-    icon: React.ReactNode,
-  ) => {
-    const on = view === key;
-    return (
-      <button
-        key={key}
-        type="button"
-        aria-current={on ? "page" : undefined}
-        onClick={() => switchView(key)}
-        className={`flex min-h-8 items-center gap-2 rounded-sm py-1.5 pr-3 pl-2.5 text-left text-[13px] focus-visible:shadow-focus ${on ? "bg-hover font-medium text-ink" : "text-muted hover:bg-hover hover:text-ink"}`}
-      >
-        {icon}
-        <span className="min-w-0 flex-1 break-words">{name}</span>
-        <span className="text-[12px] text-faint tabular-nums">{count}</span>
-      </button>
-    );
-  };
   const shown = view === "accounts" ? accountRows.length : visitRows.length;
 
   return (
-    <Page
-      {...head}
-      count={view === "accounts" ? accounts.length : visits.length}
-      flush
-    >
-      <div className="flex min-h-full flex-col md:flex-row">
-        <nav
-          aria-label="Views"
-          className="hidden w-56 shrink-0 flex-col gap-0.5 border-r border-line px-2 py-3 md:flex"
-        >
-          {railButton(
-            "accounts",
-            "Accounts",
-            accounts.length,
-            <Building size={14} className="shrink-0 text-faint" />,
-          )}
-          {railButton(
-            "visits",
-            "Visits",
-            visits.length,
-            <Eye size={14} className="shrink-0 text-faint" />,
-          )}
-          <span className="mt-auto flex items-center gap-2 px-2.5 pt-3 text-[13px] text-muted">
+    <Page {...head} flush>
+      <div className="flex min-h-full flex-col">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 border-b border-line pr-4 pl-1.5 md:pl-3.5">
+          <Tabs<IdentityTab>
+            bare
+            value={view}
+            onChange={(t) =>
+              navigate("identity", t === "accounts" ? "accounts" : "")
+            }
+            tabs={[
+              { value: "visitors", label: "Visitors", count: visits.length },
+              { value: "accounts", label: "Accounts", count: accounts.length },
+            ]}
+          />
+          <span className="ml-auto hidden min-w-0 items-center gap-2 text-[13px] text-muted sm:flex">
             <Beacon live={live} />
             <span className="min-w-0 break-words">{site}</span>
           </span>
-        </nav>
+        </div>
         <div className="min-w-0 flex-1">
           {picked.size ? (
             <PickedBar count={picked.size} onClear={() => setPicked(new Set())}>
@@ -1688,19 +1664,6 @@ function Feed({
             </PickedBar>
           ) : (
             <ListBar>
-              <span className="md:hidden">
-                <Select<View>
-                  ariaLabel="View"
-                  value={view}
-                  onChange={switchView}
-                  options={[
-                    { value: "accounts", label: "Accounts" },
-                    { value: "visits", label: "Visits" },
-                  ]}
-                  menuWidth={200}
-                  className="h-8 rounded-sm bg-card px-2.5 text-[13px] font-medium text-ink shadow-chip"
-                />
-              </span>
               {view === "accounts" ? (
                 <FilterSelect<StageShow>
                   label="Stage"
@@ -1781,12 +1744,12 @@ function Feed({
                 value={q}
                 onChange={setQ}
                 placeholder={
-                  view === "accounts" ? "Search accounts" : "Search visits"
+                  view === "accounts" ? "Search accounts" : "Search visitors"
                 }
               />
             </ListBar>
           )}
-          {view === "visits" ? (
+          {view === "visitors" ? (
             <VisitsSummary days={visitsByDay(visitRows, openedAt)} />
           ) : null}
           {!shown ? (

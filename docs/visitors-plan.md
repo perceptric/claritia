@@ -1,4 +1,7 @@
-# Visitors: see who's on your site, and who filled your form (plan)
+# Identity (called Visitors before): see who's on your site, and who filled your form (plan)
+
+**Renamed December 23, 2026 (Part 10):** the page is **Identity** in the sidebar, at `/identity`, with two tabs: Visitors
+and Accounts. Below, "Visitors" is the page's old name. The code's folders, the tag and the WordPress plugin keep it.
 
 Status: built, December 21, 2026 (227). The tag sends each page view to `/api/visits/<key>`, the server keeps one row
 per visitor per site per day in `site_visits` with the company from MoltSets, a form fill on the site names that day's
@@ -273,3 +276,14 @@ the next step (Part 4). Added cost: $0 at Beta and $0 at Growth beyond Part 6; C
   pages and "+3" (a pricing page is never the one hidden).
 - **Tests:** `tests/visitorsSummary.test.ts`.
 - **Cost:** $0 a month at Beta and at Growth. No paid service, no Claude tokens, and nothing new in the database.
+
+## Part 10. Identity, with two tabs (December 23, 2026)
+
+- **Name:** Identity in the sidebar, the page title and the setup. `/visitors` still opens it.
+- **Tabs:** Visitors (`/identity`, where it opens) and Accounts (`/identity/accounts`), under the title with their counts
+  (`identityPage` in `src/lib/nav.ts`). They took the place of the list on the left, so the table has the full width.
+  The site and its live dot sit at the end of that row. The tab is in the address, so Back and a shared link work.
+- **What keeps the old name:** the tag in teams' sites, the WordPress plugin, the pull request it opens, and the tables. A
+  new name there would make a second install miss the first.
+- **Tests:** `tests/visitorsTrack.test.ts`, `tests/nav.test.ts`.
+- **Cost:** $0 a month at Beta (50 teams) and at Growth (500 teams).

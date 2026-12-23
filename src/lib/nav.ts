@@ -2,12 +2,12 @@ import { isReady } from "./emails/audienceWords.ts";
 import { isUuid } from "./uuid.ts";
 // The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): Chat at the top, then Marketing:
 // Audiences, Emails (Workflows, Transactional, Performance, Domains; docs/email-workflows-plan.md,
-// docs/transactional-build.md), Forms, Blog, Visitors, Templates (Forms and Emails; docs/templates-page.md) and Ads, with Apps
+// docs/transactional-build.md), Forms, Blog, Identity, Templates (Forms and Emails; docs/templates-page.md) and Ads, with Apps
 // and Settings at the very bottom. Each item is a route and a page, with its own address; the pages have no tab rows.
 // The app opens on Emails › Workflows. Old addresses keep working: they forward to their new page, and the removed
-// CRM, Enrichment, Scoring and Scheduling open Workflows. Visitors is back as a demo at /visitors (docs/visitors-plan.md).
+// CRM, Enrichment, Scoring and Scheduling open Workflows. Identity (docs/visitors-plan.md) was called Visitors: /visitors opens it.
 
-export type Route = "chat" | "skills" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "blog" | "ads" | "visitors" | "templates" | "apps" | "settings";
+export type Route = "chat" | "skills" | "campaigns" | "social" | "workflows" | "forms" | "emails" | "pages" | "blog" | "ads" | "identity" | "templates" | "apps" | "settings";
 
 /** "top": Chat, above everything. "main": the Marketing items. "settings": Apps and Settings, at the bottom. */
 export type GroupKey = "top" | "main" | "settings";
@@ -64,8 +64,8 @@ export const NAV: NavItem[] = [
   // Blog (docs/blog-plan.md): posts Tia writes in the brand's voice, published to the team's own CMS. It took Landing
   // pages' place; /pages still opens them until they're removed.
   item("main", "blog", "Blog"),
-  // Visitors (docs/visitors-plan.md): a demo, marked Demo on its page, until its tracking is built.
-  item("main", "visitors", "Visitors"),
+  // Identity (docs/visitors-plan.md): who's on the team's site, as Visitors and Accounts.
+  item("main", "identity", "Identity"),
   // Every form and email template on one page with two sections (docs/templates-page.md): /templates/forms and
   // /templates/emails.
   item("main", "templates", "Templates"),
@@ -267,6 +267,12 @@ export function pagesPage(id: string): { page: "list" | "sites" | "page"; id: st
   return isUuid(a) ? { page: "page", id: a } : { page: "list", id: "" };
 }
 
+/** Identity's two tabs (docs/visitors-plan.md): Visitors (""), and Accounts ("accounts"). Anything else opens Visitors. */
+export type IdentityTab = "visitors" | "accounts";
+export function identityPage(id: string): { tab: IdentityTab; id: string } {
+  return id.split("/")[0] === "accounts" ? { tab: "accounts", id: "accounts" } : { tab: "visitors", id: "" };
+}
+
 // Old addresses ---------------------------------------------------------------------------------------------------
 
 /** Old first parts of an address and where they open now: the route, and the page inside it. */
@@ -308,8 +314,8 @@ const REMOVED = new Set(["scheduling", "meetings", "routing", "reps", "availabil
 
 /**
  * The screen for an address's first part and the rest. Unknown and removed addresses (the CRM, Enrichment, Scoring
- * and the old testing screens) open Email › Campaigns; moved ones open their new home. /visitors opens the Visitors
- * demo, whatever follows it.
+ * and the old testing screens) open Email › Campaigns; moved ones open their new home. /visitors, Identity's
+ * old name, opens Identity.
  */
 export function resolveRoute(first: string, id: string): { route: Route; id: string } {
   const [a = "", ...rest] = id.split("/");
@@ -326,7 +332,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
   // addresses open Workflows. Its old Webhooks page is Settings › Webhooks.
   if (first === "scheduling" && (a === "webhooks" || (a === "settings" && rest[0] === "webhooks"))) return { route: "settings", id: "webhooks" };
   if (REMOVED.has(first)) return { ...WORKFLOWS };
-  if (first === "visitors") return { route: "visitors", id: "" };
+  if (first === "identity" || first === "visitors") return { route: "identity", id: identityPage(id).id };
   if (first === "settings" && SETTINGS_MOVED[a]) return { ...SETTINGS_MOVED[a] };
   if (first === "reports") return REPORTS[a] ?? REPORTS[""]!;
   // Workflows live in Emails › Automations: folders of workflows, one open beside them (/emails/automations/<id>);
@@ -351,7 +357,7 @@ export function resolveRoute(first: string, id: string): { route: Route; id: str
 export type Hue = "lilac" | "pink" | "sky" | "teal" | "amber" | "indigo" | "sage" | "rose" | "orange" | "cyan" | "gray";
 
 /** Each part of the app's hue: Chat is Tia's lilac, each Marketing item its own, Apps and Settings gray. */
-const HUES: Record<string, Hue> = { chat: "lilac", skills: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", pages: "orange", blog: "orange", ads: "cyan", visitors: "rose", templates: "cyan" };
+const HUES: Record<string, Hue> = { chat: "lilac", skills: "lilac", campaigns: "pink", social: "sky", audiences: "teal", emails: "amber", workflows: "indigo", forms: "sage", pages: "orange", blog: "orange", ads: "cyan", identity: "rose", templates: "cyan" };
 
 /** A sidebar item's hue: its section's, else its own key's, else its route's. */
 export const hueOf = (n: Pick<NavItem, "key" | "route" | "section">): Hue => HUES[n.section ?? ""] ?? HUES[n.key] ?? HUES[n.route] ?? "gray";

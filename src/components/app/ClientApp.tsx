@@ -12,6 +12,7 @@ import {
   NAV,
   campaignsPage,
   socialPage,
+  identityPage,
   pagesPage,
   templatesPage,
   resolveRoute,
@@ -78,7 +79,7 @@ const LOADERS = {
   pages: () => import("./pages/PagesView").then((m) => m.PagesView),
   blog: () => import("./blog/BlogView").then((m) => m.BlogView),
   ads: () => import("./ads/AdsView").then((m) => m.AdsView),
-  visitors: () => import("./visitors/VisitorsView").then((m) => m.VisitorsView),
+  identity: () => import("./visitors/VisitorsView").then((m) => m.VisitorsView),
   apps: () => import("./views/AppsView").then((m) => m.AppsView),
   workflows: () =>
     import("./workflows/WorkflowsView").then((m) => m.WorkflowsView),
@@ -100,7 +101,7 @@ const VIEWS: Record<ViewRoute, React.ComponentType<ViewProps>> = {
   pages: dynamic(LOADERS.pages, { ssr: false, loading }),
   blog: dynamic(LOADERS.blog, { ssr: false, loading }),
   ads: dynamic(LOADERS.ads, { ssr: false, loading }),
-  visitors: dynamic(LOADERS.visitors, { ssr: false, loading }),
+  identity: dynamic(LOADERS.identity, { ssr: false, loading }),
   workflows: dynamic(LOADERS.workflows, { ssr: false, loading }),
   emails: dynamic(LOADERS.emails, { ssr: false, loading }),
   forms: dynamic(LOADERS.forms, { ssr: false, loading }),
@@ -144,6 +145,7 @@ const readLoc = (): Loc => {
   if (r.route === "campaigns")
     return { route: r.route, id: campaignsPage(r.id).id };
   if (r.route === "social") return { route: r.route, id: socialPage(r.id).id };
+  if (r.route === "identity") return { route: r.route, id: identityPage(r.id).id };
   // A skill's page: /skills/<slug>.
   if (r.route === "skills")
     return { route: r.route, id: /^[a-z0-9-]{2,64}$/.test(a) ? a : "" };
@@ -596,7 +598,9 @@ export function ClientApp({
             NAV.find(
               (n) =>
                 n.route === route &&
-                (n.page || "") === (loc.id ?? "").split("/")[0],
+                // Identity's tabs are one page with one name.
+                (route === "identity" ||
+                  (n.page || "") === (loc.id ?? "").split("/")[0]),
             )?.label ?? ""
           }
         />

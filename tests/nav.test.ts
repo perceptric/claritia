@@ -34,13 +34,13 @@ test("Templates has two sections, Forms and Emails, and every older address of a
     assert.deepEqual(resolveRoute(route, id), { route: "templates", id: to }, `/${route}/${id}`);
 });
 
-test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (Audiences, Email, Workflows, Forms, Blog, Visitors; Ads hidden), with Apps and Settings at the bottom", () => {
+test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (Audiences, Email, Workflows, Forms, Blog, Identity; Ads hidden), with Apps and Settings at the bottom", () => {
   assert.deepEqual(
     GROUPS.map((g) => g.key),
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Skills", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Transactional", "Performance", "Domains", "Forms", "Blog", "Visitors", "Templates", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Skills", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Transactional", "Performance", "Domains", "Forms", "Blog", "Identity", "Templates", "Apps", "Settings"]);
   assert.deepEqual(by("top"), ["Chat", "Skills"]);
   // Every page of the emails route but Campaigns is an item: one-time sends live in Workflows (docs/email-workflows-plan.md).
   assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).filter((v) => v !== "campaigns").sort());
@@ -66,8 +66,8 @@ test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (
   // The CRM, Enrichment, Scoring and Segments are gone: their addresses open where the app starts, Chat.
   for (const gone of ["companies", "opportunities", "objects", "enrichment", "scoring", "segments", "signals", "leads", "people", "accounts"])
     assert.deepEqual(resolveRoute(gone, "11111111-1111-4111-8111-111111111111"), { route: "chat", id: "" }, gone);
-  // Visitors is back as a demo (docs/visitors-plan.md): its old addresses, with a visit's id, open the demo.
-  assert.deepEqual(resolveRoute("visitors", "11111111-1111-4111-8111-111111111111"), { route: "visitors", id: "" });
+  // Identity was called Visitors (docs/visitors-plan.md): its old addresses, with a visit's id, open it.
+  assert.deepEqual(resolveRoute("visitors", "11111111-1111-4111-8111-111111111111"), { route: "identity", id: "" });
   assert.equal(defaultRoute, "chat");
   assert.deepEqual(START, { route: "chat", id: "" }, "the app always opens on Chat");
   assert.equal(START_PATH, "/chat");
@@ -151,7 +151,7 @@ test("every page lights its one sidebar item", () => {
   assert.deepEqual(resolveRoute("workflows", "folder/11111111-1111-4111-8111-111111111111"), { route: "emails", id: "automations/folder/11111111-1111-4111-8111-111111111111" }, "a folder's address");
   assert.equal(activeItem("settings", "team")?.label, "Settings");
   assert.equal(activeItem("forms")?.label, "Forms");
-  assert.equal(activeItem("visitors")?.label, "Visitors");
+  assert.equal(activeItem("identity", "accounts")?.label, "Identity");
 });
 
 test("Apps holds Integrations, and its old addresses open it (docs/audienceful-gaps-plan.md G2)", () => {
