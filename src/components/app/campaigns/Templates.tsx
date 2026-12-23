@@ -47,7 +47,7 @@ export function Templates(props: ViewProps) {
     <Page title="Templates" icon={<Copy size={16} />} trail={[back]}>
       <div className="mx-auto flex w-full max-w-[880px] min-w-0 flex-col gap-4 pb-16">
         <ErrorNote message={error} onClose={() => setError("")} />
-        {q.error ? <ErrorNote message={errorText(q.error)} onRetry={q.reload} /> : null}
+        {q.error ? <ErrorNote message={q.error} onRetry={q.reload} /> : null}
         {!q.data && !q.error ? <Loading /> : null}
         {q.data && !q.data.length ? <Empty title="No templates yet">Open a campaign and pick Save as template from its menu.</Empty> : null}
         {q.data?.length ? (

@@ -8,7 +8,7 @@ import { loadTasks, loadTeam, loadViews, tasksKey, teamKey, viewsKey } from "@/l
 import type { TaskRow } from "@/lib/campaigns/shape";
 import { ListIcon } from "../../Icons";
 import { DbView } from "../db/DbView";
-import { ErrorNote, errorText, Loading, Page, useQuery, type ViewProps } from "../ui";
+import { ErrorNote, Loading, Page, useQuery, type ViewProps } from "../ui";
 import { TaskPeek } from "./TaskPeek";
 import { taskActions, taskColumns } from "./tasks";
 import { useViewConfig, ViewTabs } from "./ViewTabs";
@@ -24,7 +24,7 @@ export function AllTasks(props: ViewProps & { view: string }) {
   const [config, setConfig] = useViewConfig(sb, view);
   const actions = taskActions({ sb, session, ws: ws.id, q });
   const back = { label: "Campaigns", onClick: () => navigate("campaigns") };
-  if (q.error || views.error) return <Page title="All tasks" trail={[back]}><ErrorNote message={errorText(q.error || views.error)} onRetry={() => { q.reload(); views.reload(); }} /></Page>;
+  if (q.error || views.error) return <Page title="All tasks" trail={[back]}><ErrorNote message={q.error || views.error} onRetry={() => { q.reload(); views.reload(); }} /></Page>;
   if (!q.data || !views.data || !view) return <Page title="All tasks" trail={[back]}><Loading /></Page>;
   const rows = q.data;
   const columns = taskColumns({ team: team.data ?? [], set: actions.set, campaign: true, openCampaign: (r) => navigate("campaigns", r.plan_id) });

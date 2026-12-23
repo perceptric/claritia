@@ -18,6 +18,8 @@ const MAX_TEXT = 20_000;
 const MAX_CHANNELS = 20;
 const MAX_THREAD = 20;
 const DAY_MS = 86_400_000;
+/** Capybaroar lists at most 92 days of posts in one call, so a longer time is read in parts of 90. */
+const SPAN_MS = 90 * DAY_MS;
 /** Fills read for sign-ups from social; more than this in 180 days is counted up to it. */
 const FILL_CAP = 50_000;
 /**
@@ -107,11 +109,19 @@ export async function piecesOf(db: SupabaseClient, ws: string, refs: string[]): 
   );
 }
 
+/** Every post between from and to, read in parts of at most SPAN_MS; one on the edge of two parts counts once. */
+async function postsBetween(call: BrandCaller, from: Date, to: Date): Promise<Post[]> {
+  const parts = Array.from({ length: Math.ceil((to.getTime() - from.getTime()) / SPAN_MS) }, (_, i) => {
+    const start = from.getTime() + i * SPAN_MS;
+    return { from: new Date(start).toISOString(), to: new Date(Math.min(start + SPAN_MS, to.getTime())).toISOString() };
+  });
+  const got = await Promise.all(parts.map((p) => call<{ posts: (Post & Record<string, unknown>)[] }>(`/posts?from=${encodeURIComponent(p.from)}&to=${encodeURIComponent(p.to)}`)));
+  return [...new Map(got.flatMap((r) => (r.posts ?? []).map(postOf)).map((p) => [p.id, p])).values()];
+}
+
 /** Posts between from and to, the accounts, each post's campaign piece and the next free slot. */
 export async function postsView(db: SupabaseClient, ws: string, call: BrandCaller, from: Date, to: Date): Promise<PostsView> {
-  const q = `?from=${encodeURIComponent(from.toISOString())}&to=${encodeURIComponent(to.toISOString())}`;
-  const [chs, ps, slot] = await Promise.all([channels(call), call<{ posts: (Post & Record<string, unknown>)[] }>(`/posts${q}`), call<{ publish_at: string | null }>("/queue").catch(() => ({ publish_at: null }))]);
-  const posts = (ps.posts ?? []).map(postOf);
+  const [chs, posts, slot] = await Promise.all([channels(call), postsBetween(call, from, to), call<{ publish_at: string | null }>("/queue").catch(() => ({ publish_at: null }))]);
   return { channels: chs, posts, pieces: await piecesOf(db, ws, posts.map((p) => p.id)), slot: slot.publish_at ?? null };
 }
 

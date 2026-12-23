@@ -50,7 +50,7 @@ export function PostsPage(props: ViewProps) {
   };
 
   const body = () => {
-    if (q.error) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
+    if (q.error) return <ErrorNote message={q.error} onRetry={q.reload} />;
     if (!q.data) return <Loading />;
     const { channels, posts, pieces } = q.data;
     if (!posts.some((p) => p.status !== "deleted")) return <Empty drawing="posts" title="No posts yet" />;

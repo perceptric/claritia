@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { INSIGHT_DAYS, type Insights } from "@/lib/social/shape";
 import { SubscriberChart } from "../emails/SubscriberChart";
-import { Empty, ErrorNote, errorText, getJson, Loading, Page, Segmented, Td, Th, useQuery, type ViewProps } from "../ui";
+import { Empty, ErrorNote, getJson, Loading, Page, Segmented, Td, Th, useQuery, type ViewProps } from "../ui";
 import { NoAccounts, noAccounts, useAccounts } from "./parts";
 
 type Days = Insights["days"];
@@ -44,11 +44,14 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
   const [days, setDays] = useState<Days>(DEFAULT_DAYS);
   const q = useQuery(`social-insights:${ws.id}:${days}`, () => getJson<Insights>(session, `/api/social/insights?workspaceId=${ws.id}&days=${days}`));
 
+  const d = q.data;
+  const empty = !!d && !d.current.posts && !d.previous.posts && !d.signups.total && !d.signups.previous;
+
   const body = () => {
-    if (q.error) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
+    if (q.error) return <ErrorNote message={q.error} onRetry={q.reload} />;
     if (!q.data) return <Loading />;
     const { current: c, previous: p, signups, best_times, top_posts } = q.data;
-    if (!c.posts && !p.posts && !signups.total && !signups.previous) return <Empty drawing="dashboards" title="No numbers yet" />;
+    if (empty) return <Empty drawing="dashboards" title="No numbers yet" />;
     const kpis = [
       { label: "Reach", value: nf(c.reach), delta: change(c.reach, p.reach) },
       { label: "Engagements", value: nf(c.engagements), delta: change(c.engagements, p.engagements) },
@@ -140,7 +143,7 @@ export function AnalyticsPage({ session, ws, navigate }: ViewProps) {
   };
 
   return (
-    <Page title="Analytics" well actions={noAccounts(accounts) ? null : <Segmented size="sm" label="Period" value={String(days)} onChange={(v) => setDays(Number(v) as Days)} options={INSIGHT_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))} />}>
+    <Page title="Analytics" well={!!d && !empty && !noAccounts(accounts)} actions={noAccounts(accounts) ? null : <Segmented size="sm" label="Period" value={String(days)} onChange={(v) => setDays(Number(v) as Days)} options={INSIGHT_DAYS.map((d) => ({ value: String(d), label: `${d} days` }))} />}>
       {noAccounts(accounts) ? <NoAccounts q={accounts} navigate={navigate} drawing="dashboards" title="No numbers yet" /> : <div className="flex min-w-0 flex-col gap-4 pb-16">{body()}</div>}
     </Page>
   );

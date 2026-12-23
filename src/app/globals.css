@@ -2139,6 +2139,11 @@ main[data-dock],
 main:has([data-tia-foot]) {
   padding-bottom: 68px;
 }
+/* On a gray report the foot is gray too, so the page doesn't end in a white strip. */
+main[data-dock]:has([data-well]),
+main:has([data-tia-foot]):has([data-well]) {
+  background: var(--color-paper);
+}
 /* With the page's tag, a file or a skill on it, the box is a line taller. */
 main[data-dock]:has(> [data-tia-dock] [data-chips]),
 main:has([data-tia-foot] [data-chips]) {

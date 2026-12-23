@@ -23,7 +23,7 @@ export function InboxPage({ session, ws, navigate }: ViewProps) {
   const [open, setOpen] = useState<InboxThread | null>(null);
 
   const body = () => {
-    if (q.error) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
+    if (q.error) return <ErrorNote message={q.error} onRetry={q.reload} />;
     if (!q.data) return <Loading />;
     if (!q.data.on) return <p className="text-[13px] text-muted">The inbox isn&apos;t on yet.</p>;
     const chans = new Map(q.data.channels.map((c) => [c.id, c]));
@@ -125,7 +125,7 @@ function Conversation({ session, ws, thread, account }: { session: ViewProps["se
           {thread.open_count ? "Done" : "Open again"}
         </Button>
       </div>
-      {q.error ? <ErrorNote message={errorText(q.error)} onRetry={q.reload} /> : null}
+      {q.error ? <ErrorNote message={q.error} onRetry={q.reload} /> : null}
       {!q.data && !q.error ? <Loading /> : null}
       <ol className="flex min-w-0 flex-col gap-3">
         {items.map((i) => (

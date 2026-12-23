@@ -186,7 +186,7 @@ export function activityLine(a: Activity, emails: Record<string, string>): strin
 export function ActivityFeed({ sb, ws, plan, task, team }: { sb: SupabaseClient; ws: string; plan: string; task?: string; team: Teammate[] }) {
   const q = useQuery(activityKey(plan, task ?? ""), () => loadActivity(sb, ws, plan, task));
   const emails = Object.fromEntries(team.map((m) => [m.user_id, m.email]));
-  if (q.error) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
+  if (q.error) return <ErrorNote message={q.error} onRetry={q.reload} />;
   const list = q.data ?? [];
   if (!list.length) return <p className="text-[13px] text-muted">No changes yet.</p>;
   return (

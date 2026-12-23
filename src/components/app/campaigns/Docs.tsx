@@ -31,7 +31,7 @@ export function Docs({ sb, ws, plan, docId, me, team, cards, open, onOpenCard, o
       setError(errorText(e));
     }
   };
-  if (list.error) return <ErrorNote message={errorText(list.error)} onRetry={list.reload} />;
+  if (list.error) return <ErrorNote message={list.error} onRetry={list.reload} />;
   if (!list.data) return <Loading />;
   if (!list.data.length)
     return (
@@ -91,7 +91,7 @@ function OneDoc({ sb, ws, plan, id, me, team, cards, onOpenCard, onMakeTask, onG
     invalidate(docsKey(plan));
     onGone();
   };
-  if (q.error) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
+  if (q.error) return <ErrorNote message={q.error} onRetry={q.reload} />;
   if (!q.data) return <Loading />;
   const shown = title ?? q.data.title;
   return (

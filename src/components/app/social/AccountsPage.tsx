@@ -75,7 +75,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
   const names = new Map((q.data?.networks ?? []).map((n) => [n.id, n.name]));
   const nameOf = (id: string) => names.get(id) ?? id;
   const body = () => {
-    if (q.error) return <ErrorNote message={errorText(q.error)} onRetry={q.reload} />;
+    if (q.error) return <ErrorNote message={q.error} onRetry={q.reload} />;
     if (!q.data) return <Loading />;
     if (!q.data.on) return <p className="text-[13px] text-muted">Social accounts aren&apos;t set up on this server yet.</p>;
     const { channels, networks } = q.data;

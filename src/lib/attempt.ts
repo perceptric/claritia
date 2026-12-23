@@ -5,8 +5,11 @@ import { GENERIC, newRef, userMessage } from "./errors.ts";
 /**
  * What a screen shows for an error: our own message, or GENERIC with a short ref ("(Ref 7KQ2M)") while the details
  * go to the browser console under the same ref, so a person can send it to support and we can find it.
+ *
+ * Takes what was thrown, never a string: a query's `error` (useQuery) is already these words, and putting it through
+ * here again would hide them behind GENERIC. The type refuses it.
  */
-export function errorText(e: unknown): string {
+export function errorText<E>(e: E extends string ? never : E): string {
   const known = userMessage(e);
   if (known) return known;
   const ref = newRef();

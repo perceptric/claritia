@@ -133,7 +133,7 @@ export function CampaignPage(props: ViewProps & { planId: string; tab?: PlanTab;
   };
   const back = { label: "Campaigns", onClick: () => navigate("campaigns") };
 
-  if (q.error) return <Page title="Campaign" trail={[back]}><ErrorNote message={errorText(q.error)} onRetry={q.reload} /></Page>;
+  if (q.error) return <Page title="Campaign" trail={[back]}><ErrorNote message={q.error} onRetry={q.reload} /></Page>;
   if (!q.data) return <Page title="Campaign" trail={[back]}><Loading /></Page>;
   const { plan, items, signups } = q.data;
   const tasks = tq.data ?? [];

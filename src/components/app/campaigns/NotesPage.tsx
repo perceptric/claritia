@@ -8,7 +8,7 @@ import { NOTE_KINDS, type Note, type NoteKind } from "@/lib/campaigns/shape";
 import { Trash } from "../../Icons";
 import { AiTag } from "../Ai";
 import { Select } from "../Select";
-import { Button, ErrorNote, errorText, IconButton, Input, Loading, must, Page, useQuery, type ViewProps } from "../ui";
+import { Button, ErrorNote, IconButton, Input, Loading, must, Page, useQuery, type ViewProps } from "../ui";
 
 const KIND_LABEL: Record<NoteKind, string> = { goal: "Goal", audience: "Audience", lesson: "Lesson", fact: "Fact" };
 const NOTE_MAX = 500;
@@ -45,7 +45,7 @@ export function NotesPage({ sb, ws, navigate }: ViewProps) {
   return (
     <Page title="Tia's notes" count={q.data?.length || undefined} trail={[{ label: "Campaigns", onClick: () => navigate("campaigns") }]}>
       <div className="mx-auto flex max-w-[720px] min-w-0 flex-col gap-4">
-        <ErrorNote message={error || (q.error ? errorText(q.error) : "")} onClose={() => setError("")} />
+        <ErrorNote message={error || q.error} onClose={() => setError("")} />
         <form
           className="flex min-w-0 flex-wrap items-center gap-2"
           onSubmit={async (e) => {

@@ -43,7 +43,7 @@ export function PostEditor(props: ViewProps & { postId: string }) {
         <NoAccounts q={accounts} navigate={props.navigate} drawing="plug" title="No account to post as" />
       </Page>
     );
-  if (q.error) return <Page title="Post" trail={[back]}><ErrorNote message={errorText(q.error)} onRetry={q.reload} /></Page>;
+  if (q.error) return <Page title="Post" trail={[back]}><ErrorNote message={q.error} onRetry={q.reload} /></Page>;
   if (!q.data) return <Page title="Post" trail={[back]}><Loading /></Page>;
   return <Editor key={`${postId}:${q.data.post?.text ?? ""}:${q.data.post?.publish_at ?? ""}`} {...props} data={q.data} back={back} reload={q.reload} />;
 }

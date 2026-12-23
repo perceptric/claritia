@@ -539,6 +539,7 @@ export function Page({
     );
   return (
     <div
+      data-well={well ? "" : undefined}
       className={`flex h-full min-h-0 flex-col ${well ? "bg-paper" : "bg-card"}`}
     >
       <header className="flex min-h-[64px] shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-line bg-card px-4 py-3 md:px-6">

@@ -81,7 +81,7 @@ export function CalendarPage(props: ViewProps) {
               Today
             </Button>
           </div>
-          <ErrorNote message={error || (q.error ? errorText(q.error) : "")} onClose={() => setError("")} onRetry={q.error ? q.reload : undefined} />
+          <ErrorNote message={error || q.error} onClose={() => setError("")} onRetry={q.error ? q.reload : undefined} />
           {waiting.length ? (
             <div className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl bg-card px-4 py-3 shadow-rest">
               <AiMark size={16} />

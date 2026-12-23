@@ -513,7 +513,7 @@ function CampaignsList(props: ViewProps & { view: string }) {
     if (rows.error || views.error)
       return (
         <ErrorNote
-          message={errorText(rows.error || views.error)}
+          message={rows.error || views.error}
           onRetry={() => {
             rows.reload();
             views.reload();

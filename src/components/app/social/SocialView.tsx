@@ -7,7 +7,7 @@
 import { socialPage } from "@/lib/nav";
 import type { SocialView as Accounts } from "@/lib/social/shape";
 import { TiaPanel, useTiaHandle } from "../campaigns/TiaPanel";
-import { ErrorNote, errorText, getJson, invalidate, Loading, Page, useQuery, type ViewProps } from "../ui";
+import { ErrorNote, getJson, invalidate, Loading, Page, useQuery, type ViewProps } from "../ui";
 import { AccountsPage, socialKey } from "./AccountsPage";
 import { AnalyticsPage } from "./AnalyticsPage";
 import { CalendarPage } from "./CalendarPage";
@@ -34,7 +34,7 @@ export function SocialView(props: ViewProps) {
 
   const body = () => {
     if (p.page === "accounts") return <AccountsPage {...props} />;
-    if (accounts.error) return <Page title="Social"><ErrorNote message={errorText(accounts.error)} onRetry={accounts.reload} /></Page>;
+    if (accounts.error) return <Page title="Social"><ErrorNote message={accounts.error} onRetry={accounts.reload} /></Page>;
     if (!accounts.data) return <Page title="Social"><Loading /></Page>;
     if (p.page === "post") return <PostEditor {...props} postId={p.post} />;
     if (p.page === "posts") return <PostsPage {...props} />;

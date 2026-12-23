@@ -2,7 +2,7 @@
 // the inbox before the social service has it, and the calendar's week helpers.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cleanInput, countSignups, inboxView, SocialError, v1Caller } from "../src/lib/social/brandApi.ts";
+import { cleanInput, countSignups, inboxView, postsView, SocialError, v1Caller } from "../src/lib/social/brandApi.ts";
 import { approvable, dayKey, inTab, parseDay, pieceStatus, postTitle, weekDays, weekStart, type Post } from "../src/lib/social/shape.ts";
 
 const HTTP_OK = 200;
@@ -104,4 +104,27 @@ test("weeks start on Monday and posts sort into tabs", () => {
   assert.equal(pieceStatus("review"), "ready");
   assert.equal(postTitle("\n  First line\nsecond"), "First line");
   assert.equal(postTitle(""), "Untitled post");
+});
+
+/** Capybaroar's own cap on one /posts call (its src/lib/api/input.ts, MAX_RANGE_DAYS). */
+const PARTNER_MAX_DAYS = 92;
+const POSTS_PAGE_DAYS = 120;
+
+test("Posts' 120 days are read in parts the social service takes, each post once and none missed", async () => {
+  const start = Date.parse("2026-10-24T04:39:00Z");
+  const all = [0, 45, 60, 90, 119].map((d) => ({ id: `p${d}`, status: "published", text: "Hi", publish_at: new Date(start + d * DAY_MS).toISOString(), media_ids: [], thread: [], channels: [] }));
+  const fetcher = (async (url: string) => {
+    const u = new URL(url);
+    if (u.pathname.endsWith("/channels")) return Response.json({ channels: [] });
+    if (u.pathname.endsWith("/queue")) return Response.json({ publish_at: null });
+    const from = Date.parse(u.searchParams.get("from")!);
+    const to = Date.parse(u.searchParams.get("to")!);
+    if (to - from > PARTNER_MAX_DAYS * DAY_MS) return Response.json({ error: { message: `A range can be up to ${PARTNER_MAX_DAYS} days` } }, { status: HTTP_BAD });
+    // Both ends count, so a post right where two parts meet comes back twice.
+    return Response.json({ posts: all.filter((p) => Date.parse(p.publish_at) >= from && Date.parse(p.publish_at) <= to) });
+  }) as typeof fetch;
+  const rows = { select: () => rows, eq: () => rows, in: () => Promise.resolve({ data: [], error: null }) };
+  const db = { from: () => rows } as unknown as Parameters<typeof postsView>[0];
+  const v = await postsView(db, "ws", v1Caller("key", { fetcher, base: "https://social.test" }), new Date(start), new Date(start + POSTS_PAGE_DAYS * DAY_MS));
+  assert.deepEqual(v.posts.map((p) => p.id), all.map((p) => p.id));
 });

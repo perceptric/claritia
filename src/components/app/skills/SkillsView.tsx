@@ -31,7 +31,6 @@ import {
   Button,
   Empty,
   ErrorNote,
-  errorText,
   getJson,
   Loading,
   Page,
@@ -85,7 +84,7 @@ function SkillsHome({ session, ws, navigate }: ViewProps) {
       {skills.error ? (
         <div className="p-4">
           <ErrorNote
-            message={errorText(skills.error)}
+            message={skills.error}
             onRetry={skills.reload}
           />
         </div>
@@ -196,7 +195,7 @@ function SkillPage({
   if (one.error)
     return (
       <Page title="Skill" back={back}>
-        <ErrorNote message={errorText(one.error)} onRetry={one.reload} />
+        <ErrorNote message={one.error} onRetry={one.reload} />
       </Page>
     );
   if (!s)
