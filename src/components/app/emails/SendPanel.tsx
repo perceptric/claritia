@@ -254,8 +254,8 @@ export function SendPanel({
                   <span className="text-[18px] font-semibold text-ink tabular-nums">
                     {n(p.ready)} {p.ready === 1 ? "person" : "people"}
                   </span>
-                  {left.length ? <span className="text-[12.5px] break-words text-muted">Left out: {left.join(", ")}</span> : null}
-                  {over ? <span className="text-[12.5px] text-muted">{n(p.ready - (p.room ?? 0))} wait until next month</span> : null}
+                  {left.length ? <span className="text-[13px] break-words text-muted">Left out: {left.join(", ")}</span> : null}
+                  {over ? <span className="text-[13px] text-muted">{n(p.ready - (p.room ?? 0))} wait until next month</span> : null}
                 </>
               )}
             </div>
@@ -324,7 +324,7 @@ export function SendPanel({
         ) : (
           <>
             <div role="radiogroup" aria-label="When" className="flex flex-col gap-1">
-              {option("now", "Send now", warm && warm.days > 1 && dom ? <span className="text-[12.5px] break-words text-muted">Goes out over {warm.days} days, until {dayWords(warm.last)}, while {dom.domain} warms up</span> : null)}
+              {option("now", "Send now", warm && warm.days > 1 && dom ? <span className="text-[13px] break-words text-muted">Goes out over {warm.days} days, until {dayWords(warm.last)}, while {dom.domain} warms up</span> : null)}
               {option(
                 "later",
                 "Schedule",
@@ -336,7 +336,7 @@ export function SendPanel({
               {ab.on ? null : option(
                 "smart",
                 "Intelligent Send",
-                <span className="flex flex-col gap-0.5 text-[12.5px] break-words text-muted">
+                <span className="flex flex-col gap-0.5 text-[13px] break-words text-muted">
                   <span>
                     Between {at(new Date(now))} and {at(new Date(now + 86_400_000))}
                   </span>
@@ -348,7 +348,7 @@ export function SendPanel({
               {ab.on ? null : option(
                 "gradual",
                 "Gradual Send",
-                <span className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+                <span className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
                   <span>Over</span>
                   <Select<number> ariaLabel="Hours" value={hours} onChange={setHours} options={HOURS.map((h) => ({ value: h, label: `${h} hours` }))} menuWidth={140} className="h-8 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input" />
                   {p ? (
@@ -375,7 +375,7 @@ export function SendPanel({
             {check.warns.length ? (
               <ul aria-label="To look at" className="flex flex-col gap-1.5">
                 {check.warns.map((w) => (
-                  <li key={w} className="flex items-start gap-2 text-[12.5px] break-words text-muted">
+                  <li key={w} className="flex items-start gap-2 text-[13px] break-words text-muted">
                     <span aria-hidden="true" className="mt-[7px] size-1.5 shrink-0 rounded-full bg-warning" />
                     <span className="min-w-0">{w}</span>
                   </li>

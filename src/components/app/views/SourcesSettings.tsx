@@ -375,7 +375,7 @@ export function SourcesSettings({
         </Button>
       ) : null
     ) : (
-      <a href={a.url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-7 shrink-0 items-center rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-outline hover:bg-paper">
+      <a href={a.url} target="_blank" rel="noopener noreferrer" className="press inline-flex h-7 shrink-0 items-center rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-outline hover:bg-paper">
         Connect
       </a>
     );
@@ -647,7 +647,7 @@ export function SourcesSettings({
           value={cat}
           onChange={setCat}
           ariaLabel="Category"
-          className="h-9 w-56 shrink-0 rounded-md bg-card px-3 text-[13.5px] text-ink shadow-input"
+          className="h-9 w-56 shrink-0 rounded-md bg-card px-3 text-[14px] text-ink shadow-input"
           options={[
             { value: "all", label: "All integrations" },
             { value: "connected", label: `Connected ${connected.size + (appKeys.data?.length ? 1 : 0) || ""}`.trim() },
@@ -804,7 +804,7 @@ export function ConnectForm({ session, wsId, entry, note, signIn, onDone }: { se
       ) : null}
       {entry.grant ? (
         <Field label="Read-only user">
-          <pre className="overflow-x-auto rounded-sm border border-line bg-card px-3 py-2 font-mono text-[11.5px] leading-relaxed whitespace-pre text-body">{entry.grant}</pre>
+          <pre className="overflow-x-auto rounded-sm border border-line bg-card px-3 py-2 font-mono text-[12px] leading-relaxed whitespace-pre text-body">{entry.grant}</pre>
         </Field>
       ) : null}
       <div className="flex min-w-0 flex-wrap items-center gap-3">

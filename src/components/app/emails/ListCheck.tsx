@@ -77,7 +77,7 @@ export function ListCheckBar({ sb, ws, list, owner, onChanged }: { sb: SupabaseC
     });
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-      <span className="min-w-0 text-[12.5px] break-words text-muted">
+      <span className="min-w-0 text-[13px] break-words text-muted">
         {going ? `Checking ${plural(run!.total, "address", "addresses")}…` : null}
         {run?.status === "done" ? summary(run) : null}
         {!run ? "Not checked yet" : null}
@@ -88,7 +88,7 @@ export function ListCheckBar({ sb, ws, list, owner, onChanged }: { sb: SupabaseC
             Leave out invalid
           </Button>
         ) : null}
-        {run?.status === "done" && run.cleaned !== null ? <span className="text-[12.5px] text-muted">{plural(run.cleaned, "left out", "left out")}</span> : null}
+        {run?.status === "done" && run.cleaned !== null ? <span className="text-[13px] text-muted">{plural(run.cleaned, "left out", "left out")}</span> : null}
         <Button size="sm" variant="ghost" disabled={busy || going} busy={busy && !going} onClick={() => void start()}>
           {run ? "Check again" : "Check list"}
         </Button>

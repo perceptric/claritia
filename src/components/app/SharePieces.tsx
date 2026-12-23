@@ -37,7 +37,7 @@ export function LinkRow({ url, disabled = false, primary = true }: { url: string
   const shown = url.replace(/^https?:\/\//, "");
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <a href={disabled ? undefined : url} target="_blank" rel="noopener" data-share-link className="min-w-0 flex-1 basis-[240px] truncate rounded-[6px] border border-line bg-paper px-3 py-[7px] font-mono text-[12.5px] text-ink hover:border-line-strong" title={url}>
+      <a href={disabled ? undefined : url} target="_blank" rel="noopener" data-share-link className="min-w-0 flex-1 basis-[240px] truncate rounded-[6px] border border-line bg-paper px-3 py-[7px] font-mono text-[13px] text-ink hover:border-line-strong" title={url}>
         {shown}
       </a>
       <Button size="sm" variant={primary ? "primary" : "ghost"} disabled={disabled} onClick={() => void copy("link", url)}>
@@ -87,7 +87,7 @@ export function BuilderPick({ value, onChange }: { value: Plat; onChange: (v: Pl
       ariaLabel="Site builder"
       down
       menuWidth={320}
-      className="h-[28px] rounded-sm border border-line px-[8px] text-[12.5px] text-ink hover:border-line-strong"
+      className="h-[28px] rounded-sm border border-line px-[8px] text-[13px] text-ink hover:border-line-strong"
       shown={
         <span className="inline-flex h-[26px] items-center gap-[7px] align-middle leading-none">
           <PlatMark p={cur} />

@@ -17,7 +17,7 @@ export type ChoiceGroup = { label: string; /** What the menu says with nothing p
 
 /** How many of a long group show before "Show more". */
 const FIRST = 12;
-const MENU = "press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-card px-3 text-[13px] text-body shadow-outline hover:text-ink";
+const MENU = "press inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-md bg-card px-3 text-[14px] text-body shadow-outline hover:text-ink";
 const n = (x: number) => x.toLocaleString("en-US");
 
 function Row({ c, onPick, deep = false }: { c: Choice; onPick: (key: string) => void; deep?: boolean }) {
@@ -27,11 +27,11 @@ function Row({ c, onPick, deep = false }: { c: Choice; onPick: (key: string) => 
       data-choice={c.key}
       aria-pressed={c.on}
       onClick={() => onPick(c.key)}
-      className={`flex min-h-8 w-full items-center gap-2 rounded-sm py-1.5 pr-2.5 text-left text-[13.5px] font-medium transition-colors duration-[120ms] focus-visible:shadow-focus ${deep ? "pl-8" : "pl-2.5"} ${c.on ? "bg-chip text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
+      className={`flex min-h-[32px] w-full items-center gap-2 rounded-sm py-1.5 pr-2.5 text-left text-[14px] transition-colors duration-[120ms] focus-visible:shadow-focus ${deep ? "pl-8" : "pl-2.5"} ${c.on ? "bg-chip font-semibold text-ink" : "font-medium text-body hover:bg-hover hover:text-ink"}`}
     >
       {c.icon ? <span className={`flex shrink-0 [&_svg]:size-[15px] ${c.on ? "text-ink" : "text-muted"}`}>{c.icon}</span> : null}
       <span className="min-w-0 flex-1 break-words">{c.label}</span>
-      <span className="text-[12.5px] font-normal text-muted tabular-nums">{n(c.count)}</span>
+      <span className="text-[13px] font-normal text-muted tabular-nums">{n(c.count)}</span>
     </button>
   );
 }
@@ -70,7 +70,7 @@ function GroupMenu({ g, top = [], onPick }: { g: ChoiceGroup; top?: Choice[]; on
     ...g.choices.map((c) => ({ value: c.key, label: `${c.label} (${n(c.count)})`, ...(top.length ? { group: g.label } : {}) })),
   ];
   // Any of them: the picked one again lets go of it.
-  return <Select<string> ariaLabel={g.label} value={on?.key ?? ""} options={options} onChange={(v) => onPick(v || (on?.key ?? ""))} down menuWidth={240} className={`${MENU} ${on && !top.includes(on) ? "text-ink shadow-focus" : ""}`} shown={on?.label ?? g.any} />;
+  return <Select<string> ariaLabel={g.label} value={on?.key ?? ""} options={options} onChange={(v) => onPick(v || (on?.key ?? ""))} down menuWidth={240} className={`${MENU} ${on && !top.includes(on) ? "text-ink shadow-picked" : ""}`} shown={on?.label ?? g.any} />;
 }
 
 export function Gallery({
@@ -120,16 +120,16 @@ export function Gallery({
               <GroupMenu g={groups[0]} top={top} onPick={onPick} />
               <GroupMenu g={groups[1]} onPick={onPick} />
             </span>
-            <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[14px] font-medium text-ink max-lg:sr-only">
+            <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-[16px] font-bold tracking-[-0.018em] text-ink max-lg:sr-only">
               {heading}
-              <span role="status" className="text-[13px] font-normal text-muted tabular-nums">
+              <span role="status" className="text-[13px] font-normal tracking-normal text-muted tabular-nums">
                 {n(count)}
               </span>
             </h2>
             <span className="flex-1" />
             {tools ? <span className="flex flex-wrap items-center gap-2 max-sm:hidden">{tools}</span> : null}
             {filters ? (
-              <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${MENU} ${filters.picked ? "text-ink shadow-focus" : ""}`}>
+              <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={`${MENU} ${filters.picked ? "text-ink shadow-picked" : ""}`}>
                 <Funnel size={14} />
                 Filters
                 {filters.picked ? <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-[5px] text-[11px] text-on-brand tabular-nums">{filters.picked}</span> : null}

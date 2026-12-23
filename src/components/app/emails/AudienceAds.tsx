@@ -96,8 +96,8 @@ function PlatformCard({
   const head = (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5 px-4 py-3">
       <BrandLogo domain={p.domain} name={p.name} size={LOGO} />
-      <span className="min-w-0 flex-1 text-[13.5px] font-semibold break-words text-ink">{p.name}</span>
-      {connected ? null : <span className="text-[12.5px] text-muted">Not connected</span>}
+      <span className="min-w-0 flex-1 text-[14px] font-semibold break-words text-ink">{p.name}</span>
+      {connected ? null : <span className="text-[13px] text-muted">Not connected</span>}
       {!connected && owner ? (
         <Button size="sm" variant="ghost" onClick={onConnect}>
           Connect
@@ -134,14 +134,14 @@ function PlatformCard({
                 <dl className="grid grid-cols-2 gap-3">
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <dt className="text-[12px] text-muted">Sent</dt>
-                    <dd className="text-[15px] font-semibold text-ink tabular-nums">{count(a.sent)}</dd>
+                    <dd className="text-[16px] font-semibold text-ink tabular-nums">{count(a.sent)}</dd>
                   </div>
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <dt className="text-[12px] text-muted">Synced</dt>
                     <dd className="text-[13px] text-body">{a.synced_at ? timeAgo(a.synced_at) : "Not yet"}</dd>
                   </div>
                 </dl>
-                {a.error ? <p className="min-w-0 text-[12.5px] break-words text-body">{a.error}</p> : null}
+                {a.error ? <p className="min-w-0 text-[13px] break-words text-body">{a.error}</p> : null}
               </li>
             );
           })}

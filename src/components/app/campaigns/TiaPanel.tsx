@@ -111,7 +111,7 @@ export function TiaPanel({
   const { t } = h;
   if (!h.open)
     return box ? (
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 md:px-4 md:pb-4">
+      <div data-tia-foot="" className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-3 md:px-4 md:pb-4">
         <div className="anim-rise-sm pointer-events-auto w-full max-w-[600px]">
           <TiaInput
             t={askOpens(h)}
@@ -131,8 +131,8 @@ export function TiaPanel({
     >
       <div className="flex min-h-12 shrink-0 items-center gap-2 border-b border-line py-2 pr-2 pl-3">
         <AiAvatar size={24} working={t.busy === "ask"} />
-        <span className="ml-0.5 text-[13.5px] font-medium text-ink">Tia</span>
-        <span className="min-w-0 flex-1 text-[12.5px] break-words text-muted">
+        <span className="ml-0.5 text-[14px] font-medium text-ink">Tia</span>
+        <span className="min-w-0 flex-1 text-[13px] break-words text-muted">
           {title}
         </span>
         <IconButton label="New chat" onClick={t.fresh}>

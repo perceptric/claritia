@@ -1,0 +1,64 @@
+/* A published landing page's own look (docs/landing-sites-plan.md): the app's grays and shadows as they were before
+   version 6 of the brand guide, so a change to the app never changes a customer's live site. On /l/<slug> and the
+   editor's page through .page-look, and in the plain copy's stylesheet (scripts/build-pages-css.mts, light only). */
+.page-look {
+  --color-paper: #fafafa;
+  --color-paper-deep: #f5f5f5;
+  --color-card: #ffffff;
+  --color-chip: #ededed;
+  --color-ink: #0f0f0f;
+  --color-text: #171717;
+  --color-body: #333333;
+  --color-muted: #737373;
+  --color-faint: #a3a3a3;
+  --color-line: #ebebeb;
+  --color-line-strong: #d4d4d4;
+  --color-line-light: #f2f2f2;
+  --color-brand: #0a0a0a;
+  --color-brand-hover: #262626;
+  --color-on-brand: #ffffff;
+  --lift-xs: 0 1px 2px rgb(0 0 0 / 0.05);
+  --lift-rest: 0 4px 4px -12px rgb(0 0 0 / 0.02), 0 12px 12px -6px rgb(0 0 0 / 0.02),
+    0 6px 6px -3px rgb(0 0 0 / 0.02), 0 3px 3px -1.5px rgb(0 0 0 / 0.02),
+    0 1px 1px -0.5px rgb(0 0 0 / 0.04), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --lift-hover: 0 24px 24px -12px rgb(0 0 0 / 0.04), 0 12px 12px -6px rgb(0 0 0 / 0.02),
+    0 6px 6px -3px rgb(0 0 0 / 0.04), 0 3px 3px -1.5px rgb(0 0 0 / 0.08),
+    0 1px 1px -0.5px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.08);
+  --lift-chip: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --lift-tile: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --lift-picked: 0 0 0 1.5px #0a0a0a;
+  --lift-pill: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(0 0 0 / 0.08);
+  --lift-outline: 0 0 0 1px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.16);
+  --lift-primary: 0 0 0 1px #0a0a0a, 0 1px 2px rgb(0 0 0 / 0.3),
+    0 4px 10px -2px rgb(0 0 0 / 0.18);
+  --lift-input: 0 0 0 1px rgb(0 0 0 / 0.1), 0 1px 3px rgb(0 0 0 / 0.16);
+  --lift-input-hover: 0 0 0 1px rgb(0 0 0 / 0.18), 0 1px 3px rgb(0 0 0 / 0.16);
+  --lift-focus: 0 0 0 1px #0a0a0a, 0 1px 3px rgb(0 0 0 / 0.16),
+    0 0 0 3px rgb(10 10 10 / 0.12);
+  --lift-error: 0 0 0 1px rgb(220 38 38 / 0.6), 0 1px 3px rgb(0 0 0 / 0.16),
+    0 0 0 3px rgb(220 38 38 / 0.12);
+  --lift-menu: 0 12px 32px -6px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(111 107 107 / 0.1),
+    0 1px 3px rgb(63 70 75 / 0.1);
+  --lift-modal: 0 0 0 1px rgb(0 0 0 / 0.04), 0 1px 1px -0.5px rgb(0 0 0 / 0.04),
+    0 6px 6px -3px rgb(0 0 0 / 0.04), 0 12px 12px -6px rgb(0 0 0 / 0.03),
+    0 24px 24px -12px rgb(0 0 0 / 0.02), 0 32px 64px -16px rgb(0 0 0 / 0.18);
+  letter-spacing: -0.006em;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="dark"] .page-look {
+  --color-paper: #1a1a18;
+  --color-paper-deep: #161614;
+  --color-card: #1f1f1d;
+  --color-chip: #2c2c29;
+  --color-ink: #f5f5f0;
+  --color-text: #e8e8e3;
+  --color-body: #d9d9d4;
+  --color-muted: #9a9a95;
+  --color-faint: #6b6b67;
+  --color-line: #2c2c29;
+  --color-line-strong: #3d3d39;
+  --color-line-light: #242422;
+  --color-brand: #f5f5f0;
+  --color-brand-hover: #e5e5e0;
+  --color-on-brand: #171717;
+}

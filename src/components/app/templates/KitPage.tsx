@@ -51,8 +51,8 @@ export function KitPage({ k, forms, pages, ws, session, navigate, onClose, onPic
           <li key={t.id}>
             <button type="button" disabled={busy} onClick={() => onPick(t)} aria-label={`Preview ${t.name}`} className="flex w-full items-center gap-3 px-4 py-3 text-left first:rounded-t-xl hover:bg-hover focus-visible:shadow-focus">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-[13.5px] font-medium text-ink">{t.name}</span>
-                <span className="text-[12.5px] text-muted">{t.blurb}</span>
+                <span className="text-[14px] font-semibold text-ink">{t.name}</span>
+                <span className="text-[13px] text-muted">{t.blurb}</span>
               </span>
               <ChevronRight size={16} className="shrink-0 text-faint" />
             </button>

@@ -87,7 +87,7 @@ function BuilderStep({ kind, site, shopifyApp, busy, error, fields }: { kind: Bu
           <NetworkLogo id={kind} name={BUILDER_NAME[kind]} size={ROW_LOGO} />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="font-medium break-words text-ink">{BUILDER_NAME[kind]}</span>
-            <span className="min-w-0 truncate text-[12.5px] text-muted" title={site.site}>
+            <span className="min-w-0 truncate text-[13px] text-muted" title={site.site}>
               {site.site}
             </span>
           </span>

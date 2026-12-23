@@ -248,7 +248,7 @@ const fieldGlyph = (label: string, fallback: IconT, size: number, className: str
 /** A field's heading: its icon, then its words. A heading with no word we know gets lines of text. */
 export function FieldName({ children, className = "" }: { children: string; className?: string }) {
   return (
-    <span className={`flex min-w-0 items-center gap-1.5 text-[12.5px] font-medium text-body ${className}`}>
+    <span className={`flex min-w-0 items-center gap-1.5 text-[13px] font-medium text-body ${className}`}>
       {fieldGlyph(children, AlignLeft, SIZE, "text-muted")}
       <span className="min-w-0 break-words">{children}</span>
     </span>

@@ -352,7 +352,7 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
                 className="flex h-8 items-center justify-between gap-3 rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover disabled:text-faint"
               >
                 {o.label}
-                {o.hint ? <span className="font-mono text-[11.5px] text-faint">{o.hint}</span> : null}
+                {o.hint ? <span className="font-mono text-[12px] text-faint">{o.hint}</span> : null}
               </button>
             ))}
           </div>

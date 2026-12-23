@@ -236,7 +236,7 @@ export function WebhooksPage({
                         {st.label}
                       </Badge>
                     </span>
-                    <span className="truncate text-[12.5px] text-muted">
+                    <span className="truncate text-[13px] text-muted">
                       {[
                         e.description,
                         e.events.map((x) => EVENT_LABEL[x]).join(", "),
@@ -354,13 +354,13 @@ export function WebhooksPage({
                 />
               </div>
               {e.last_error && st.label === "Failing" ? (
-                <p className="border-t border-line px-4 py-2 text-[12.5px] text-danger">
+                <p className="border-t border-line px-4 py-2 text-[13px] text-danger">
                   {e.last_error}
                 </p>
               ) : null}
               {!e.active && e.off_reason ? (
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2">
-                  <span className="min-w-0 text-[12.5px] text-danger">
+                  <span className="min-w-0 text-[13px] text-danger">
                     {OFF_TEXT[e.off_reason]}
                   </span>
                   <Button
@@ -491,10 +491,10 @@ function Sends({
               {open === s.id ? (
                 <div className="flex flex-col gap-2 px-4 pb-3">
                   {s.error ? (
-                    <p className="text-[12.5px] text-danger">{s.error}</p>
+                    <p className="text-[13px] text-danger">{s.error}</p>
                   ) : null}
                   {s.status === "retrying" && s.next_at ? (
-                    <p className="text-[12.5px] text-muted">
+                    <p className="text-[13px] text-muted">
                       Next try {when(s.next_at)}
                     </p>
                   ) : null}
@@ -503,12 +503,12 @@ function Sends({
                       <span className="text-[12px] font-medium text-muted">
                         Answer
                       </span>
-                      <pre className="max-h-40 overflow-auto rounded-sm bg-paper-deep p-3 font-mono text-[11.5px] leading-relaxed whitespace-pre-wrap text-body [overflow-wrap:anywhere]">
+                      <pre className="max-h-40 overflow-auto rounded-sm bg-paper-deep p-3 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-body [overflow-wrap:anywhere]">
                         {s.answer_head}
                       </pre>
                     </>
                   ) : null}
-                  <pre className="max-h-72 overflow-auto rounded-sm bg-paper-deep p-3 font-mono text-[11.5px] leading-relaxed text-body">
+                  <pre className="max-h-72 overflow-auto rounded-sm bg-paper-deep p-3 font-mono text-[12px] leading-relaxed text-body">
                     {JSON.stringify(s.body, null, 2)}
                   </pre>
                 </div>
@@ -649,7 +649,7 @@ function EndpointDialog({
                       <span className="min-w-0 flex-1 text-[14px] text-ink">
                         {EVENT_LABEL[ev]}
                       </span>
-                      <span className="font-mono text-[11.5px] text-faint">
+                      <span className="font-mono text-[12px] text-faint">
                         {ev}
                       </span>
                       <Toggle

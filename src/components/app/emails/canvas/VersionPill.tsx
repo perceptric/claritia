@@ -29,7 +29,7 @@ export function VersionPill({ sb, ws, email, viewing, onHover, onPick }: { sb: S
         aria-haspopup="menu"
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className={`pointer-events-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 text-[11.5px] font-medium transition-colors duration-[140ms] ${viewing ? "bg-signal-pale text-signal-text" : "bg-paper-deep text-muted hover:text-ink"}`}
+        className={`pointer-events-auto inline-flex h-5 shrink-0 items-center gap-1 rounded-sm px-1.5 text-[12px] font-medium transition-colors duration-[140ms] ${viewing ? "bg-signal-pale text-signal-text" : "bg-paper-deep text-muted hover:text-ink"}`}
       >
         <History size={11} />
         {viewing ? versionTime(viewing.created_at) : "Latest"}
@@ -45,7 +45,7 @@ export function VersionPill({ sb, ws, email, viewing, onHover, onPick }: { sb: S
         >
           <div role="menu" data-canvas-ui="" aria-label="Versions" className="flex flex-col p-1" onPointerLeave={() => onHover(null)}>
             {list.error ? <ErrorNote message={list.error} onRetry={list.reload} /> : null}
-            {list.data && !list.data.length ? <p className="px-2.5 py-3 text-[12.5px] text-muted">No versions yet</p> : null}
+            {list.data && !list.data.length ? <p className="px-2.5 py-3 text-[13px] text-muted">No versions yet</p> : null}
             {(list.data ?? []).map((v) => (
               <button
                 key={v.id}
@@ -58,7 +58,7 @@ export function VersionPill({ sb, ws, email, viewing, onHover, onPick }: { sb: S
                 }}
                 className={`flex min-h-10 flex-col items-start gap-0.5 rounded-md px-2.5 py-1.5 text-left hover:bg-hover ${viewing?.id === v.id ? "bg-signal-pale" : ""}`}
               >
-                <span className="flex flex-wrap items-center gap-1.5 text-[12.5px] font-medium text-ink">
+                <span className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-ink">
                   {versionTime(v.created_at)} <span className="font-normal text-faint">{timeAgo(v.created_at)}</span>
                   {v.by_ai ? <AiTag /> : null}
                 </span>

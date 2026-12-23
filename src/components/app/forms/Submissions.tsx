@@ -563,7 +563,7 @@ function Check({ on, label, onClick }: { on: boolean; label: string; onClick: (e
 
 function BulkBtn({ children, onClick, label }: { children: React.ReactNode; onClick: () => void; label?: string }) {
   return (
-    <button type="button" aria-label={label} onClick={onClick} className="press h-[28px] rounded-sm border border-card/20 px-[12px] text-[12.5px] text-card hover:bg-card/10">
+    <button type="button" aria-label={label} onClick={onClick} className="press h-[28px] rounded-sm border border-card/20 px-[12px] text-[13px] text-card hover:bg-card/10">
       {children}
     </button>
   );
@@ -664,7 +664,7 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
           </PanelSection>
         ) : (
           <PanelSection icon={<Ic n="user" />} title="Lead" summary={rep && rep !== "Not routed" ? `Routed to ${rep}` : "Not routed"} open={open === "lead"} onToggle={() => toggle("lead")}>
-            <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-[10px] gap-y-[6px] text-[12.5px]">
+            <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-[10px] gap-y-[6px] text-[13px]">
               <span className="text-muted">Person</span>
               <span>{name || "None"}</span>
               <span className="text-muted">Routed to</span>
@@ -683,7 +683,7 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
             open={open === "sync"}
             onToggle={() => toggle("sync")}
           >
-            <div className="flex items-center gap-[10px] text-[12.5px]">
+            <div className="flex items-center gap-[10px] text-[13px]">
               <BrandLogo domain="tryclaritia.com" name="Claritia" size={18} />
               <span className="min-w-0 flex-1">
                 <b className="block font-medium text-ink">Claritia contact</b>
@@ -698,7 +698,7 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
               )}
             </div>
             {s.deliveries.map((d) => (
-              <div key={d.id} className="flex items-center gap-[10px] text-[12.5px]">
+              <div key={d.id} className="flex items-center gap-[10px] text-[13px]">
                 {destLogo(d.destination_id)}
                 <span className="min-w-0 flex-1">
                   <b className="block font-medium text-ink">{destName(d.destination_id)}</b>
@@ -725,9 +725,9 @@ function RowPanel({ s, form, name, rep, dests, destName, destLogo, onClose, onRe
           </PanelSection>
         )}
         <PanelSection icon={<Ic n="globe" />} title="Where it came from" summary={page || "Hosted page"} open={open === "src"} onToggle={() => toggle("src")}>
-          <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-[10px] gap-y-[6px] text-[12.5px]">
+          <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-[10px] gap-y-[6px] text-[13px]">
             <span className="text-muted">Page</span>
-            <span className="truncate font-mono text-[11.5px]">{page || "Hosted page"}</span>
+            <span className="truncate font-mono text-[12px]">{page || "Hosted page"}</span>
             <span className="text-muted">Campaign</span>
             <span>{s.hidden.utm_campaign || s.hidden.utm_source || "None"}</span>
             <span className="text-muted">Came by</span>

@@ -95,7 +95,7 @@ export function SkillTile({
 }
 
 const SpeedTag = ({ speed }: { speed: SkillMeta["speed"] }) => (
-  <span className="shrink-0 rounded-sm bg-paper-deep px-1.5 py-0.5 text-[11.5px] font-medium text-muted">
+  <span className="shrink-0 rounded-sm bg-paper-deep px-1.5 py-0.5 text-[12px] font-medium text-muted">
     {speed === "deep" ? "Deep" : "Quick"}
   </span>
 );
@@ -249,7 +249,7 @@ export function SlashMenu({
           <SkillGlyph group={s.group} />
           <span className="min-w-0 flex-1 break-words">{s.title}</span>
           {why ? (
-            <span className="shrink-0 text-[11.5px] text-faint">{why}</span>
+            <span className="shrink-0 text-[12px] text-faint">{why}</span>
           ) : (
             <SpeedTag speed={s.speed} />
           )}
@@ -292,7 +292,7 @@ export function SlashMenu({
             {lit.title}
           </p>
           <p
-            className="line-clamp-5 text-[12.5px] leading-relaxed text-muted"
+            className="line-clamp-5 text-[13px] leading-relaxed text-muted"
             title={lit.description}
           >
             {lit.description}
@@ -355,7 +355,7 @@ export function SkillCards({
             role="tab"
             aria-selected={tab === g.key}
             onClick={() => setTab(g.key)}
-            className={`press h-7 rounded-sm px-2.5 text-[12.5px] font-medium transition-colors duration-[120ms] focus-visible:shadow-focus ${tab === g.key ? "bg-brand text-on-brand" : "text-muted hover:bg-hover hover:text-ink"}`}
+            className={`press h-7 rounded-sm px-2.5 text-[13px] font-medium transition-colors duration-[120ms] focus-visible:shadow-focus ${tab === g.key ? "bg-tile text-ink shadow-tile" : "text-muted hover:bg-hover hover:text-ink"}`}
           >
             {g.label}
           </button>
@@ -397,17 +397,17 @@ export function SkillCard({
       ) : null}
       <span className="flex min-w-0 items-center gap-2.5">
         <SkillTile group={s.group} size={28} />
-        <span className="min-w-0 flex-1 text-[13.5px] font-semibold break-words text-ink">
+        <span className="min-w-0 flex-1 text-[14px] font-semibold break-words text-ink">
           {s.title}
         </span>
         {why ? (
-          <span className="shrink-0 rounded-sm bg-paper-deep px-1.5 py-0.5 text-[11.5px] font-medium text-faint">
+          <span className="shrink-0 rounded-sm bg-paper-deep px-1.5 py-0.5 text-[12px] font-medium text-faint">
             {why}
           </span>
         ) : null}
       </span>
       <span
-        className="line-clamp-2 text-[12.5px] leading-relaxed text-muted"
+        className="line-clamp-2 text-[13px] leading-relaxed text-muted"
         title={s.description}
       >
         {s.description}

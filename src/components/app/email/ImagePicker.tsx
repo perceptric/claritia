@@ -125,7 +125,7 @@ export function ImagePicker({ label, value, onChange, ctx, placeholder }: { labe
                 ))}
               </div>
             ) : (
-              <p className="px-3 py-6 text-center text-[12.5px] text-muted">No images yet</p>
+              <p className="px-3 py-6 text-center text-[13px] text-muted">No images yet</p>
             )}
           </Popover>
         </div>

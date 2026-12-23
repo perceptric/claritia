@@ -13,7 +13,7 @@ type Card = { key: string; label: string; value: number; open?: () => void };
 function Number({ label, value, open }: Card) {
   const body = (
     <>
-      <span className="flex items-center gap-1.5 text-[20px] font-semibold text-ink tabular-nums">
+      <span className="flex items-center gap-1.5 text-[22px] font-semibold text-ink tabular-nums">
         {value.toLocaleString()}
         {value === 0 ? <CheckCircle size={16} className="text-success" /> : null}
       </span>

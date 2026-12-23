@@ -45,7 +45,7 @@ export function Avatars({ peers }: { peers: Peer[] }) {
         </span>
       ))}
       {people.length > shown.length ? (
-        <span className="-ml-1.5 grid size-7 place-items-center rounded-full bg-paper-deep text-[11.5px] font-medium text-ink shadow-[0_0_0_2px_var(--color-card)]">
+        <span className="-ml-1.5 grid size-7 place-items-center rounded-full bg-paper-deep text-[12px] font-medium text-ink shadow-[0_0_0_2px_var(--color-card)]">
           +{people.length - shown.length}
         </span>
       ) : null}
@@ -97,7 +97,7 @@ export function Cursors({
               />
             </svg>
             <span
-              className="mt-3 rounded-full px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap text-white"
+              className="mt-3 rounded-full px-2 py-0.5 text-[12px] font-medium whitespace-nowrap text-white"
               style={{ background: colorOf(p) }}
             >
               {p.name}

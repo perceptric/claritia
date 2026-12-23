@@ -8,9 +8,10 @@ import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, us
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Grip, Pencil } from "../../Icons";
 import { IconButton, Td, Th } from "../ui";
+import { fitWidths } from "@/lib/db/fitWidths";
 import type { Group } from "@/lib/db/viewQuery";
 import type { ViewConfig } from "@/lib/campaigns/shape";
 import { Cell, TextEdit } from "./cells/Cell";
@@ -18,9 +19,9 @@ import { GroupLabel } from "./cells/chips";
 import { AddLine, RowMenu } from "./parts";
 import type { Column, ColumnKind, DbProps } from "./types";
 
-const ROW_H = 44;
-const GROUP_H = 40;
-const ADD_H = 40;
+const ROW_H = 52;
+const GROUP_H = 44;
+const ADD_H = 44;
 const OVERSCAN = 12;
 const GRIP_W = 32;
 const MENU_W = 44;
@@ -65,6 +66,7 @@ function TitleCell<R extends { id: string }>({ col, row, onOpen }: { col: Column
     );
   return (
     <span className="group/title flex min-w-0 items-center gap-1">
+      {col.lead?.(row)}
       <button type="button" onClick={() => onOpen(row)} title={text} className="min-w-0 truncate text-left font-medium text-ink hover:underline hover:decoration-line-strong hover:underline-offset-2">
         {col.render ? col.render(row) : text}
       </button>
@@ -159,7 +161,20 @@ export function DbTable<R extends { id: string }>({ groups, columns, config, onC
   const groupCol = columns.find((c) => c.key === config.group);
   const titleCol = columns.find((c) => c.kind === "title");
   const shown = columns.filter((c) => !(config.hidden ?? []).includes(c.key));
-  const widthOf = (c: Column<R>) => (live?.key === c.key ? live.width : (config.widths?.[c.key] ?? c.width ?? WIDTH[c.kind]));
+  const [room, setRoom] = useState(0);
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    const watch = new ResizeObserver(() => setRoom(box.clientWidth));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, []);
+  const widths = fitWidths(
+    shown.map((c) => ({ key: c.key, width: c.width ?? WIDTH[c.kind] })),
+    { ...config.widths, ...(live ? { [live.key]: live.width } : {}) },
+    room - GRIP_W - MENU_W,
+  );
+  const widthOf = (c: Column<R>) => widths[c.key]!;
   const total = GRIP_W + MENU_W + shown.reduce((n, c) => n + widthOf(c), 0);
 
   const items = useMemo<Item<R>[]>(() => {

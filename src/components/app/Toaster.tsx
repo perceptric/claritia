@@ -53,7 +53,7 @@ export function ToastHost() {
                 setItem(null);
                 void run();
               }}
-              className="press h-7 shrink-0 rounded-full px-3 text-[12.5px] font-semibold text-paper underline-offset-2 hover:underline"
+              className="press h-7 shrink-0 rounded-full px-3 text-[13px] font-semibold text-paper underline-offset-2 hover:underline"
             >
               {item.action.label}
             </button>

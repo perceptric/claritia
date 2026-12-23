@@ -83,7 +83,7 @@ export function Sync(props: Props) {
       <div className="flex flex-col gap-[2px] overflow-y-auto border-r border-line px-[8px] py-[12px] max-[860px]:flex-row max-[860px]:overflow-x-auto max-[860px]:border-r-0 max-[860px]:border-b max-[860px]:p-[8px]">
         {items.map((i, n) => (
           <Fragment key={i.key}>
-            {i.group && i.group !== items[n - 1]?.group ? <span className="px-[10px] pt-[14px] pb-[4px] text-[11.5px] font-medium text-muted max-[860px]:hidden">{i.group}</span> : null}
+            {i.group && i.group !== items[n - 1]?.group ? <span className="px-[10px] pt-[14px] pb-[4px] text-[12px] font-medium text-muted max-[860px]:hidden">{i.group}</span> : null}
             <LeftItem
               on={pick === i.key}
               onClick={() => setPick(i.key)}
@@ -132,8 +132,8 @@ export function Sync(props: Props) {
   );
 }
 
-const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 flex-1 text-[15px] font-semibold tracking-[-0.01em] text-ink">{children}</h3>;
-const Sub = ({ children }: { children: React.ReactNode }) => <p className="-mt-[10px] mb-0 text-[12.5px] text-muted">{children}</p>;
+const H3 = ({ children }: { children: React.ReactNode }) => <h3 className="m-0 flex-1 text-[16px] font-bold tracking-[-0.018em] text-ink">{children}</h3>;
+const Sub = ({ children }: { children: React.ReactNode }) => <p className="-mt-[10px] mb-0 text-[13px] text-muted">{children}</p>;
 
 /** What a tool that isn't sending this form's leads yet is, and what people do with it (src/lib/sources/details.ts). */
 function About({ kind }: { kind: string | null }) {
@@ -152,7 +152,7 @@ function Start({ logo, name, kind = null, button, onClick, busy = false }: { log
         {logo}
         <H3>{name}</H3>
       </div>
-      <p className="m-0 text-[12.5px] text-muted">{`Send every lead from this form to ${name}.`}</p>
+      <p className="m-0 text-[13px] text-muted">{`Send every lead from this form to ${name}.`}</p>
       <button type="button" className={`${BTN} self-start`} onClick={onClick} disabled={busy}>
         {busy ? <Spinner size={12} /> : null}
         {button}
@@ -208,7 +208,7 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
         {d.paused ? <Badge tone="amber">Paused</Badge> : <Badge tone="green" dot>{d.config.host ? `Connected to ${d.config.host}` : "Connected"}</Badge>}
       </div>
       {list.length ? (
-        <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[12.5px]">
+        <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[13px]">
           <span className="min-w-0 flex-1 text-body [overflow-wrap:anywhere]">
             <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "lead didn't" : "leads didn't"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
           </span>
@@ -272,7 +272,7 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
                   <td className="border-b border-line px-[12px] py-[9px]">{link ? (p?.label ?? link.label ?? link.property) : <span className="text-faint">Not sent</span>}</td>
                   <td className="border-b border-line px-[12px] py-[9px] text-right">
                     {issue ? (
-                      <button type="button" onClick={() => onFix(f.id)} className={`inline-flex h-[22px] items-center rounded-sm px-[10px] text-[11.5px] font-medium ${issue.lvl === "bad" ? "bg-rose-wash text-rose" : "bg-butter-wash text-butter"}`}>
+                      <button type="button" onClick={() => onFix(f.id)} className={`inline-flex h-[22px] items-center rounded-sm px-[10px] text-[12px] font-medium ${issue.lvl === "bad" ? "bg-rose-wash text-rose" : "bg-butter-wash text-butter"}`}>
                         {issue.lvl === "bad" ? "Fix" : "Check choices"}
                       </button>
                     ) : link ? (
@@ -396,7 +396,7 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
         {d.paused ? <Badge tone="amber">Paused</Badge> : <Badge tone="green" dot>Connected</Badge>}
       </div>
       {list.length ? (
-        <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[12.5px]">
+        <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[13px]">
           <span className="min-w-0 flex-1 text-body [overflow-wrap:anywhere]">
             <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "lead didn't" : "leads didn't"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
           </span>
@@ -437,7 +437,7 @@ function ListPane({ sb, session, ws, formId, dests, failed, reload, source, logo
                     }
                   }}
                   onBlur={addTag}
-                  className="h-[28px] w-[140px] rounded-[8px] bg-card px-[10px] text-[12.5px] text-ink shadow-input outline-none placeholder:text-faint"
+                  className="h-[28px] w-[140px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
                 />
               ) : null}
             </div>
@@ -1002,7 +1002,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
           takeTable();
         }
       }}
-      className="h-[32px] min-w-0 flex-1 rounded-[8px] bg-card px-[10px] font-mono text-[12.5px] text-ink shadow-input outline-none placeholder:text-faint"
+      className="h-[32px] min-w-0 flex-1 rounded-[8px] bg-card px-[10px] font-mono text-[13px] text-ink shadow-input outline-none placeholder:text-faint"
     />
   );
 
@@ -1058,7 +1058,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
         {d.paused ? <Badge tone="amber">Paused</Badge> : <Badge tone="green" dot>Connected</Badge>}
       </div>
       {list.length ? (
-        <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[12.5px]">
+        <div className="flex w-full flex-wrap items-center gap-[10px] rounded-lg bg-warning-soft px-[12px] py-[10px] text-[13px]">
           <span className="min-w-0 flex-1 text-body [overflow-wrap:anywhere]">
             <b className="font-semibold text-ink">{`${week || list.length} ${(week || list.length) === 1 ? "fill didn't" : "fills didn't"} reach ${source.name}${week ? " this week" : ""}.`}</b> {list[0]!.error ?? ""}
           </span>
@@ -1072,7 +1072,7 @@ function RowsPane({ sb, session, ws, form, formId, dests, failed, reload, source
         <div className={CROW}>
           <RowText title={word} />
           {sql ? (
-            <span className="min-w-0 font-mono text-[12.5px] text-ink [overflow-wrap:anywhere]">{target.name}</span>
+            <span className="min-w-0 font-mono text-[13px] text-ink [overflow-wrap:anywhere]">{target.name}</span>
           ) : google ? (
             <div className="flex min-w-0 flex-wrap items-center justify-end gap-[6px]">
               <span className="min-w-0 text-[13px] text-ink [overflow-wrap:anywhere]">{target.name}</span>

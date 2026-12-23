@@ -13,7 +13,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: "Workspace",
     tabs: [
-      { id: "workspace", label: "Workspace", line: "Your workspace's name" },
+      { id: "workspace", label: "Workspace", line: "Your team's home in Claritia" },
       { id: "team", label: "Team", line: "Who works in this workspace and their role" },
     ],
   },

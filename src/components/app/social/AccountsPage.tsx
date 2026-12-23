@@ -83,15 +83,15 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
       <>
         {pick ? <PickAccounts pick={pick} name={nameOf(pick.network)} session={session} ws={ws.id} done={() => { setPick(null); q.reload(); }} /> : null}
         <section aria-label="Connected" className="flex min-w-0 flex-col gap-3">
-          <h2 className="text-[15px] font-semibold text-ink">Connected</h2>
+          <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Connected</h2>
           {channels.length ? (
             <ul className="flex min-w-0 flex-col overflow-hidden rounded-xl bg-card shadow-rest">
               {channels.map((c) => (
                 <li key={c.id} className="flex min-w-0 flex-wrap items-center gap-3 border-b border-line-light px-4 py-3 last:border-b-0">
                   <NetworkLogo id={c.network} name={nameOf(c.network)} size={32} />
-                  <span className="min-w-[160px] flex-1 text-[13.5px] break-words text-ink">
+                  <span className="min-w-[160px] flex-1 text-[14px] break-words text-ink">
                     <span className="font-medium">{c.name}</span>
-                    <span className="block text-[12.5px] text-muted">{nameOf(c.network)}</span>
+                    <span className="block text-[13px] text-muted">{nameOf(c.network)}</span>
                   </span>
                   {c.status === "reconnect" ? <Badge tone="amber">Needs reconnect</Badge> : <Badge tone="green">Connected</Badge>}
                   <span className="flex shrink-0 flex-wrap gap-1.5">
@@ -112,7 +112,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
           )}
         </section>
         <section aria-label="Add an account" className="flex min-w-0 flex-col gap-3">
-          <h2 className="text-[15px] font-semibold text-ink">Add an account</h2>
+          <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Add an account</h2>
           <ul className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {networks.map((n: Network) => (
               <li key={n.id} className="min-w-0">
@@ -120,7 +120,7 @@ export function AccountsPage({ session, ws, navigate }: ViewProps) {
                   type="button"
                   disabled={!!busy}
                   onClick={() => void connect(n.id)}
-                  className="lift group flex w-full min-w-0 items-center gap-3 rounded-xl bg-card px-3.5 py-3 text-left text-[13.5px] text-ink shadow-rest focus-visible:shadow-focus disabled:opacity-60"
+                  className="lift group flex w-full min-w-0 items-center gap-3 rounded-xl bg-card px-3.5 py-3 text-left text-[14px] text-ink shadow-rest focus-visible:shadow-focus disabled:opacity-60"
                 >
                   <NetworkLogo id={n.id} name={n.name} size={32} />
                   <span className="min-w-0 flex-1 font-medium break-words">{n.name}</span>
@@ -191,7 +191,7 @@ function PickAccounts({ pick, name, session, ws, done }: { pick: Pick; name: str
         {pick.options.map((o) => (
           <li key={o.id} className="flex min-w-0 py-3 first:pt-0">
             <Checkbox on={on.has(o.id)} onChange={(v) => flip(o.id, v)}>
-              <span className="text-[15px] break-words text-ink">{o.name}</span>
+              <span className="text-[16px] break-words text-ink">{o.name}</span>
             </Checkbox>
           </li>
         ))}

@@ -73,7 +73,7 @@ export function Flow(p: {
         <span className="mt-1 block text-[14px] font-medium text-ink">{triggerTitle(p.body.trigger)}</span>
         <span className="mt-0.5 block text-[13px] text-body [overflow-wrap:anywhere]">{triggerDetail(p.body.trigger, p.names)}</span>
         {p.triggerProblems?.length ? (
-          <span className="mt-1 flex items-start gap-1.5 text-[12.5px] text-butter">
+          <span className="mt-1 flex items-start gap-1.5 text-[13px] text-butter">
             <Warn size={13} className="mt-0.5 shrink-0" />
             <span className="min-w-0">{p.triggerProblems[0]}</span>
           </span>
@@ -143,13 +143,13 @@ function Card(p: ListProps & { step: Step; first: boolean; last: boolean }) {
           <Icon size={14} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[13.5px] font-medium text-ink">{title}</span>
-          <span className="flex flex-wrap items-center gap-x-2 text-[12.5px] text-body tabular-nums">
+          <span className="text-[14px] font-medium text-ink">{title}</span>
+          <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-body tabular-nums">
             <span className="min-w-0 [overflow-wrap:anywhere]">{detail}</span>
             {p.counts[s.id] ? <span className="text-muted">{p.counts[s.id]!.toLocaleString("en-US")} this week</span> : null}
           </span>
           {probs.length ? (
-            <span className="mt-0.5 flex items-start gap-1.5 text-[12.5px] text-butter">
+            <span className="mt-0.5 flex items-start gap-1.5 text-[13px] text-butter">
               <Warn size={13} className="mt-0.5 shrink-0" />
               <span className="min-w-0">{probs[0]}</span>
             </span>
@@ -218,7 +218,7 @@ function Joint({ words, onAdd, onDrop, readOnly, end = false }: { words: string 
       }}
     >
       <span className={`h-3 w-px ${over ? "bg-signal" : "bg-line-strong"}`} />
-      {words && !end ? <span className="py-0.5 text-[11.5px] text-faint">{words}</span> : null}
+      {words && !end ? <span className="py-0.5 text-[12px] text-faint">{words}</span> : null}
       {/* The + stays in place while a card is over it (swapping it out would lose the drop); the green line shows. */}
       {!readOnly ? (
         <span className="relative flex items-center justify-center">
@@ -275,7 +275,7 @@ function AddMenu({ onPick }: { onPick: (k: StepKind) => void }) {
       <div className="flex max-h-[380px] flex-col overflow-y-auto">
         {GROUPS.filter((g) => shown.some((k) => k.group === g)).map((g) => (
           <div key={g} className="flex flex-col">
-            <span className="px-2.5 pt-2 pb-1 text-[11.5px] font-medium text-faint">{g}</span>
+            <span className="px-2.5 pt-2 pb-1 text-[12px] font-medium text-faint">{g}</span>
             {shown
               .filter((k) => k.group === g)
               .map((k) => {
@@ -294,7 +294,7 @@ function AddMenu({ onPick }: { onPick: (k: StepKind) => void }) {
               })}
           </div>
         ))}
-        {!shown.length ? <p className="px-2.5 py-3 text-[12.5px] text-muted">No matches</p> : null}
+        {!shown.length ? <p className="px-2.5 py-3 text-[13px] text-muted">No matches</p> : null}
       </div>
     </div>
   );

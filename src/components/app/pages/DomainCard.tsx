@@ -177,7 +177,7 @@ export function DomainSheet({ session, ws, role, state, onState, onClose }: Prop
       >
         {d ? (
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="min-w-0 text-[15px] font-medium break-all text-ink">{d.hostname}</span>
+            <span className="min-w-0 text-[16px] font-medium break-all text-ink">{d.hostname}</span>
             <Badge tone={active ? "green" : domainWords(d.status).tone} dot>
               {active ? "Active" : domainWords(d.status).label}
             </Badge>
@@ -191,7 +191,7 @@ export function DomainSheet({ session, ws, role, state, onState, onClose }: Prop
         {blocked && !d ? <p className="text-[13px] break-words text-muted">{blocked}</p> : null}
         {host && target ? <AddRecord hostname={host} target={target} registrar={registrar} found={d ? d.dns_ok : undefined} onDeveloper={() => setDeveloper(true)} /> : null}
         {d ? <Steps d={d} /> : null}
-        {d?.last_error && !active ? <p className="text-[12.5px] break-words text-muted">{lastErrorWords(d.last_error)}</p> : null}
+        {d?.last_error && !active ? <p className="text-[13px] break-words text-muted">{lastErrorWords(d.last_error)}</p> : null}
         {error ? <ErrorNote message={error} onClose={() => setError("")} /> : null}
       </form>
     </Wizard>

@@ -96,7 +96,7 @@ export function Domains(props: ViewProps & { open?: string; adding?: true }) {
           </table>
         </div>
       ) : (
-        <ToolIntro drawing="links" title="Send from your own domain" lead="Add your domain, then copy its records into your DNS. Campaigns, workflows and transactional emails can all use it." action={addButton} />
+        <ToolIntro drawing="domains" title="Send from your own domain" lead="Add your domain, then copy its records into your DNS. Campaigns, workflows and transactional emails can all use it." action={addButton} />
       )}
       {tester ? (
         <div className="p-4">

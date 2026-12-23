@@ -144,7 +144,7 @@ function Home(props: ViewProps & { logs?: boolean; send?: string }) {
         ) : logs ? (
           <Logs sb={sb} session={session} ws={ws} navigate={navigate} emails={list} open={send} />
         ) : empty ? (
-          <ToolIntro drawing="campaigns" mini="chat" title="Send emails from your app" lead="Receipts, sign-in codes and shipping updates. Design them here, then send them with one API call." action={newEmail} />
+          <ToolIntro drawing="app-emails" title="Send emails from your app" lead="Receipts, sign-in codes and shipping updates. Design them here, then send them with one API call." action={newEmail} />
         ) : (
           <div ref={box} className="@container flex min-h-0 min-w-0 flex-1">
             <div className="min-h-0 min-w-0 flex-1 overflow-auto">
@@ -198,7 +198,7 @@ function Home(props: ViewProps & { logs?: boolean; send?: string }) {
               <aside aria-label={e.name} className="hidden w-[min(440px,56%)] shrink-0 flex-col border-l border-line @min-[700px]:flex">
                 <div className="flex min-w-0 flex-col gap-0.5 border-b border-line px-5 py-3">
                   <span className="text-[13px] font-medium text-ink [overflow-wrap:anywhere]">{fillData(e.subject, asWords(row.data?.sample_data)) || "No subject"}</span>
-                  <span className="text-[12.5px] text-muted [overflow-wrap:anywhere]">{from?.email ? `${from.name} <${from.email}>` : "No sender yet"}</span>
+                  <span className="text-[13px] text-muted [overflow-wrap:anywhere]">{from?.email ? `${from.name} <${from.email}>` : "No sender yet"}</span>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto bg-paper p-5">{row.data && row.data.id === e.id && kits.data ? <Mail row={row.data} kits={kits.data} data={row.data.sample_data} title={e.name} /> : <Loading />}</div>
                 <div className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">

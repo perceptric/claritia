@@ -597,14 +597,14 @@ function RulesLine({ sb, ws, segment, onTia, onEdit }: { sb: ViewProps["sb"]; ws
   const keep = groups.filter((g) => !g.exclude);
   const leave = groups.filter((g) => g.exclude);
   const word = (w: string, k: string) => (
-    <span key={k} className="text-[12.5px] text-muted">
+    <span key={k} className="text-[13px] text-muted">
       {w}
     </span>
   );
   const chips = (g: GroupWords, gi: number) =>
     g.conds.flatMap((c, ci) => [
       ...(ci ? [word(g.match === "any" ? "or" : "and", `w${gi}:${ci}`)] : []),
-      <span key={`c${gi}:${ci}`} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm bg-card px-2 py-1 text-[12.5px] break-words text-ink shadow-chip">
+      <span key={`c${gi}:${ci}`} className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-sm bg-card px-2 py-1 text-[13px] break-words text-ink shadow-chip">
         <span className="font-medium">{c.head}</span>
         <span className="text-muted">{c.op}</span>
         {c.value ? <span>{c.value}</span> : null}
@@ -709,7 +709,7 @@ function PeopleArea(a: AreaProps) {
     <div className="flex flex-wrap items-center gap-2 border-b border-line py-2 pr-3 pl-4">
       <SearchBox value={a.q} onChange={a.setQ} label="Search people" />
       {tagIds.map((tid) => (
-        <span key={tid} className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-sm pr-1 pl-2.5 text-[12.5px] font-medium text-ink shadow-[0_0_0_1px_var(--color-brand)]">
+        <span key={tid} className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-sm pr-1 pl-2.5 text-[13px] font-medium text-ink shadow-[0_0_0_1px_var(--color-brand)]">
           <Hash size={13} />
           <span className="min-w-0 break-words">Tag is {a.tagName(tid)}</span>
           <button type="button" aria-label={`Remove Tag is ${a.tagName(tid)}`} title={`Remove Tag is ${a.tagName(tid)}`} onClick={() => a.setTagIds((t) => t.filter((x) => x !== tid))} className="inline-flex size-5 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-ink">
@@ -752,7 +752,7 @@ function PeopleArea(a: AreaProps) {
           onChange={a.onAddTo}
           options={otherLists.map((l) => ({ value: l.id, label: l.name }))}
           menuWidth={220}
-          className="h-7 rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+          className="h-7 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-chip"
         />
       ) : null}
       {a.tags.length ? (
@@ -764,7 +764,7 @@ function PeopleArea(a: AreaProps) {
           onChange={a.onTag}
           options={a.tags.map((t) => ({ value: t.id, label: t.name }))}
           menuWidth={220}
-          className="h-7 rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+          className="h-7 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-chip"
         />
       ) : null}
       {list ? (
@@ -835,7 +835,7 @@ function PeopleArea(a: AreaProps) {
                       <button type="button" onClick={() => a.onOpen(p)} className="rounded-sm text-left font-medium break-words text-ink hover:underline">
                         {name || p.email}
                       </button>
-                      {name ? <span className="text-[12.5px] wrap-anywhere text-muted">{p.email}</span> : null}
+                      {name ? <span className="text-[13px] wrap-anywhere text-muted">{p.email}</span> : null}
                     </span>
                     {isRoleAddress(p.email) ? <Badge>Shared inbox</Badge> : null}
                   </span>

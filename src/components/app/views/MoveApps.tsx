@@ -62,7 +62,7 @@ export function MoveApps({ sb, session, ws, role }: ViewProps) {
 
   return (
     <section aria-label="Move from another tool" className="flex min-w-0 flex-col gap-3">
-      <p className="text-[13.5px] text-muted">Consent, tags and sign-up dates come across. People who left stay unsubscribed.</p>
+      <p className="text-[14px] text-muted">Consent, tags and sign-up dates come across. People who left stay unsubscribed.</p>
       <ul className="flex min-w-0 flex-col gap-3">
         {MOVE_TOOLS.map((t) => (
           <MoveCard
@@ -282,7 +282,7 @@ function Progress({ move, onRetry }: { move: Move; onRetry?: () => void }) {
           );
         })}
       </ul>
-      {move.status !== "running" ? <p className="text-[12.5px] text-muted">{summary}</p> : null}
+      {move.status !== "running" ? <p className="text-[13px] text-muted">{summary}</p> : null}
     </div>
   );
 }

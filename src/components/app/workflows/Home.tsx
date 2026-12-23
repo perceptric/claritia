@@ -253,7 +253,6 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         {dialogs}
         <ToolIntro
           drawing="workflow"
-          mini="clock"
           title="Make your first workflow"
           lead="Send an email once, or on its own when someone fills a form or joins a list."
           action={
@@ -298,7 +297,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           </span>
         </Td>
         <Td className="py-2 whitespace-normal">
-          <span className={`flex min-w-[200px] flex-wrap items-center gap-x-2 gap-y-0.5`}>
+          <span className={`flex min-w-[160px] flex-wrap items-center gap-x-2 gap-y-0.5`}>
             <a
               href={it.kind === "send" ? `/emails/campaigns/${it.id}` : `/emails/automations/${it.id}`}
               onClick={(e) => {
@@ -339,7 +338,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
 
   const table = (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[1040px] border-collapse">
+      <table className="w-full min-w-[860px] border-collapse">
         <thead>
           <tr>
             <Th className="w-10">
@@ -445,7 +444,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
                   onChange={go}
                   options={[{ value: ALL, label: "Workflows" }, ...rail.map((g) => ({ value: g.id, label: g.name }))]}
                   menuWidth={220}
-                  className="h-7 rounded-sm bg-card px-3 text-[12.5px] font-medium text-ink shadow-chip"
+                  className="h-7 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-chip"
                 />
               </span>
               <Tabs<ListTab> inline value={tab} onChange={(t) => (setTab(t), setPicked(new Set()))} tabs={LIST_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: scope.filter((it) => inTab(t, it.status)).length }))} />
@@ -468,7 +467,7 @@ function MoveDialog({ folders, onClose, onMove }: { folders: FolderRow[]; onClos
     <Wizard title="Move to folder" stage={<NamePicture icon={<Folder size={20} />} />} onClose={onClose}>
       <div className="flex flex-col gap-2">
         {choices.map((c) => (
-          <button key={c.id ?? NONE} type="button" data-move={c.id ?? NONE} onClick={() => onMove(c.id)} className="press flex min-h-12 items-center gap-3 rounded-xl bg-card px-4 text-left text-[13.5px] font-medium text-ink shadow-rest hover:shadow-hover focus-visible:shadow-focus">
+          <button key={c.id ?? NONE} type="button" data-move={c.id ?? NONE} onClick={() => onMove(c.id)} className="press flex min-h-12 items-center gap-3 rounded-xl bg-card px-4 text-left text-[14px] font-medium text-ink shadow-rest hover:shadow-hover focus-visible:shadow-focus">
             <Folder size={14} className="shrink-0 text-faint" />
             <span className="min-w-0 break-words">{c.name}</span>
           </button>

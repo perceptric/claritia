@@ -127,10 +127,10 @@ export function SettingsSheet({ sb, ws, role, navigate, email, usage, domains, r
           </div>
         </Group>
         <Group title="Sample data">
-          <textarea aria-label="Sample data" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => void saveSample()} rows={ROWS} spellCheck={false} className="w-full resize-y rounded-md bg-card px-3 py-2 font-mono text-[12.5px] leading-[1.6] text-ink shadow-input outline-none" />
+          <textarea aria-label="Sample data" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => void saveSample()} rows={ROWS} spellCheck={false} className="w-full resize-y rounded-md bg-card px-3 py-2 font-mono text-[13px] leading-[1.6] text-ink shadow-input outline-none" />
           <ErrorNote message={sampleError} />
           {gone.length ? (
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px] text-muted">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-muted">
               Not in the sample:
               {gone.map((k) => (
                 <Badge key={k} tone="amber">

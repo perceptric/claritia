@@ -389,7 +389,7 @@ export function SegmentEditor({ sb, ws, start, onClose, onSaved }: { sb: Sb; ws:
           <Plus size={14} /> Add group
         </Button>
         {preview.data?.rows.length ? (
-          <ul className="flex flex-col gap-1 text-[12.5px] text-muted @[880px]:hidden">
+          <ul className="flex flex-col gap-1 text-[13px] text-muted @[880px]:hidden">
             {preview.data.rows.map((r) => (
               <li key={r.id} className="break-all">
                 {r.name ? `${r.name}, ${r.email}` : r.email}

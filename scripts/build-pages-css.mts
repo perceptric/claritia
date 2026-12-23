@@ -47,13 +47,21 @@ export function themeBlock(globals: string): string {
   return m[0].replace('--font-sans: "Inter",', '--font-sans: "Claritia Inter", "Inter",');
 }
 
+/** The page's own look (src/app/page-look.css), light only, as the root's tokens: they win over the app's below. */
+export function pageLook(css: string): string {
+  const at = css.indexOf(".page-look {");
+  if (at < 0) throw new Error("No .page-look block in src/app/page-look.css");
+  return `:root ${css.slice(css.indexOf("{", at), css.indexOf("}", at) + 1)}`;
+}
+
 /** Tailwind's input: the blocks' classes, the plain copy's own wrapper classes, the tokens and the app's base. */
-export function input(globals: string): string {
+export function input(globals: string, look: string): string {
   return [
     '@import "tailwindcss" source(none);',
     `@source "${join(root, "src", "components", "app", "pages", "render.tsx")}";`,
     '@source inline("min-h-screen bg-card text-text font-sans antialiased");',
     themeBlock(globals),
+    `@layer base { ${pageLook(look)} }`,
     "@layer base { h1, h2, h3 { font-weight: 500; letter-spacing: -0.025em; } }",
     // A theme's own sizes for text (`.entry-content p { font-size: 1.8rem }`) don't reach the page: text inherits,
     // as it does on /l/<slug>, until a utility says otherwise.
@@ -93,7 +101,8 @@ ${SCOPE}{font-size:${ROOT_PX}px;letter-spacing:-0.006em;font-feature-settings:"c
 
 export async function buildSiteCss(): Promise<string> {
   const globals = readFileSync(join(root, "src", "app", "globals.css"), "utf8");
-  const built = await postcss([tailwind({ base: root, optimize: { minify: true } })]).process(input(globals), { from: join(root, "src", "app", "pages-site.css") });
+  const look = readFileSync(join(root, "src", "app", "page-look.css"), "utf8");
+  const built = await postcss([tailwind({ base: root, optimize: { minify: true } })]).process(input(globals, look), { from: join(root, "src", "app", "pages-site.css") });
   const css = scopeCss(postcss.parse(built.css)).toString();
   return `${css}\n${ROOT_CSS}\n`;
 }

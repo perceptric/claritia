@@ -78,7 +78,7 @@ export function Inspector({
       <div className="flex shrink-0 items-center gap-1 px-3 pt-3 pb-2">
         <div role="tablist" aria-label="Panel" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
           {(["element", "layout"] as const).map((t) => (
-            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTab(t)} className={`h-7 rounded-sm px-3 text-[12.5px] font-medium transition-colors duration-[140ms] ${tab === t ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
+            <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTab(t)} className={`h-7 rounded-sm px-3 text-[13px] font-medium transition-colors duration-[140ms] ${tab === t ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
               {t === "element" ? "Element" : "Layout"}
             </button>
           ))}
@@ -153,7 +153,7 @@ function ElementTab({
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
           <h2 className="text-[14px] font-semibold text-ink">{title}</h2>
           {where ? (
-            <span className="text-[12.5px] text-muted">
+            <span className="text-[13px] text-muted">
               in{" "}
               <button type="button" onClick={() => onPick(where.id)} className="text-body underline decoration-line-strong underline-offset-2 hover:text-ink">
                 {where.label}
@@ -161,7 +161,7 @@ function ElementTab({
             </span>
           ) : null}
         </div>
-        {draft.readOnly ? <p className="rounded-md bg-paper-deep px-2.5 py-2 text-[12.5px] text-body">{draft.locked ? "Tia is changing this email" : "Sent emails can't change. Duplicate to edit."}</p> : null}
+        {draft.readOnly ? <p className="rounded-md bg-paper-deep px-2.5 py-2 text-[13px] text-body">{draft.locked ? "Tia is changing this email" : "Sent emails can't change. Duplicate to edit."}</p> : null}
         {ctx && !draft.readOnly ? (
           <>
             <div className="grid items-center gap-2" style={{ gridTemplateColumns: "72px minmax(0,1fr)" }}>
@@ -279,7 +279,7 @@ function Group({ label, ctx, props, open, onOpen, children }: { label: string; c
       <div className="flex min-h-10 items-center gap-1.5 px-3">
         <button type="button" aria-expanded={open} onClick={() => onOpen(!open)} className="flex flex-1 items-center gap-1.5 py-2 text-left">
           <ChevronDown size={12} className={`text-muted transition-transform duration-[140ms] motion-reduce:transition-none ${open ? "" : "-rotate-90"}`} />
-          <h3 className="text-[12.5px] font-medium text-ink">{label}</h3>
+          <h3 className="text-[13px] font-medium text-ink">{label}</h3>
           {set ? <span aria-label="Has styles" className="size-1.5 rounded-full bg-signal" /> : null}
         </button>
         {set && ctx ? (
@@ -333,7 +333,7 @@ function TextGroup({ ctx }: { ctx: StyleCtx }) {
   const italic = shown(ctx, "font-style") === "italic";
   const deco = shown(ctx, "text-decoration-line");
   const toggle = (on: boolean, label: React.ReactNode, title: string, run: () => void) => (
-    <button key={title} type="button" aria-pressed={on} aria-label={title} title={title} onClick={run} className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-sm text-[12.5px] transition-colors duration-[140ms] ${on ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
+    <button key={title} type="button" aria-pressed={on} aria-label={title} title={title} onClick={run} className={`flex h-6 min-w-0 flex-1 items-center justify-center rounded-sm text-[13px] transition-colors duration-[140ms] ${on ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
       {label}
     </button>
   );

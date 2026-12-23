@@ -141,7 +141,7 @@ try {
       check(errors.length === 0, `${where} has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
       const spilled = await spills();
       check(spilled.length === 0, `${where} has nothing spilling${spilled.length ? `: ${spilled.slice(0, SHOWN_SPILLS).join(" | ")}` : ""}`);
-      if (s.drawing && theme === "light" && width === OPEN_WIDTH) check((await page.locator("main svg[data-drawing]").count()) > 0, `${s.name} first screen shows its drawing`);
+      if (s.drawing && theme === "light" && width === OPEN_WIDTH) check((await page.locator("main [data-drawing]").count()) > 0, `${s.name} first screen shows its drawing`);
       await shot(`empty-${s.name}-${theme}-${width}`);
     });
   });
@@ -153,12 +153,12 @@ try {
   await open("/emails/audiences");
   await until(async () => (await page.getByText("person0@acme.io").count()) > 0, PAGE_WAIT_MS, "the people list");
   check(true, "Audiences lists people");
-  check((await page.locator("main svg[data-drawing]").count()) === 0, "Audiences with people shows no drawing");
+  check((await page.locator("main [data-drawing]").count()) === 0, "Audiences with people shows no drawing");
   await shot("full-audiences");
   const search = page.locator("main input[type=search], main input[placeholder*=Search i]").first();
   if (await search.count()) {
     await search.fill("nobody-matches-this");
-    await until(async () => (await page.locator('main svg[data-drawing="nomatch"]').count()) > 0, PAGE_WAIT_MS, "the nomatch drawing");
+    await until(async () => (await page.locator('main [data-drawing="nomatch"]').count()) > 0, PAGE_WAIT_MS, "the nomatch drawing");
     check(true, "a search with no results shows the nomatch drawing");
     await shot("nomatch-audiences");
   } else check(false, "Audiences has a search box");

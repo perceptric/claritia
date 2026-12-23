@@ -572,7 +572,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
         />
       ) : null}
       {saving === "offline" ? (
-        <div className="flex min-h-[44px] shrink-0 flex-wrap items-center gap-[10px] border-b border-line bg-paper py-[6px] pr-[12px] pl-[16px] text-[12.5px]">
+        <div className="flex min-h-[44px] shrink-0 flex-wrap items-center gap-[10px] border-b border-line bg-paper py-[6px] pr-[12px] pl-[16px] text-[13px]">
           <span className="inline-flex size-[24px] shrink-0 items-center justify-center rounded-[7px] bg-butter-wash text-butter">
             <Ic n="warn" s={13} />
           </span>
@@ -642,7 +642,7 @@ function PublishDialog({ name, checks, live, onClose, onPublish, onGo, error }: 
             </span>
             <span className="min-w-0 flex-1">
               <b className="block font-medium text-ink">{c.t}</b>
-              {c.s ? <span className="text-[12.5px] text-muted">{c.s}</span> : null}
+              {c.s ? <span className="text-[13px] text-muted">{c.s}</span> : null}
             </span>
             {c.q ? (
               <button type="button" className={GHOST_SM} onClick={() => onGo(c.q!)}>

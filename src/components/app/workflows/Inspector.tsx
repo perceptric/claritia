@@ -29,7 +29,7 @@ import { EmailInPanel } from "./EmailInPanel";
 import type { CanvasKit } from "../emails/canvas/preview";
 import { toast } from "../Toaster";
 
-const area = "min-h-24 w-full rounded-md bg-card shadow-input px-3 py-2 text-[13.5px] leading-relaxed text-ink outline-none";
+const area = "min-h-24 w-full rounded-md bg-card shadow-input px-3 py-2 text-[14px] leading-relaxed text-ink outline-none";
 
 function Row({ name, children }: { name: string; children: React.ReactNode }) {
   return (
@@ -67,7 +67,7 @@ export function InsertData({ onInsert, disabled, fields }: { onInsert: (tag: str
         disabled={disabled}
         aria-haspopup="menu"
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="press inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-2.5 text-[12.5px] font-medium text-muted hover:bg-hover hover:text-ink disabled:opacity-45"
+        className="press inline-flex h-7 shrink-0 items-center gap-1 rounded-sm px-2.5 text-[13px] font-medium text-muted hover:bg-hover hover:text-ink disabled:opacity-45"
       >
         <Plus size={12} /> Insert data
       </button>
@@ -76,7 +76,7 @@ export function InsertData({ onInsert, disabled, fields }: { onInsert: (tag: str
           <div role="menu" aria-label="Insert data" className="flex flex-col p-1.5">
             {groups.map((g) => (
               <div key={g.group || "fields"} className="flex flex-col">
-                {g.group ? <span className="px-2.5 pt-2 pb-1 text-[11.5px] font-medium text-faint">{g.group}</span> : null}
+                {g.group ? <span className="px-2.5 pt-2 pb-1 text-[12px] font-medium text-faint">{g.group}</span> : null}
                 {g.keys.map(([k, label]) => (
                   <button
                     key={k}
@@ -115,7 +115,7 @@ function Pills({ options, value, onChange, disabled }: { options: { value: strin
             aria-pressed={on}
             disabled={disabled}
             onClick={() => onChange(on ? value.filter((x) => x !== o.value) : [...value, o.value])}
-            className={`press inline-flex h-7 items-center rounded-sm border px-2.5 text-[12px] font-medium transition-colors duration-[140ms] disabled:opacity-60 ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-body hover:text-ink"}`}
+            className={`press inline-flex h-7 items-center rounded-sm px-2.5 text-[12px] font-medium transition-[box-shadow,color] duration-[140ms] disabled:opacity-60 ${on ? "bg-tile text-ink shadow-picked" : "bg-card text-body shadow-chip hover:text-ink"}`}
           >
             {o.label}
           </button>
@@ -152,7 +152,7 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
   return (
     <div className="flex flex-col gap-5">
       {problems.length ? (
-        <p role="alert" className="flex items-start gap-2 rounded-lg bg-butter-wash px-3 py-2.5 text-[12.5px] text-butter">
+        <p role="alert" className="flex items-start gap-2 rounded-lg bg-butter-wash px-3 py-2.5 text-[13px] text-butter">
           <Warn size={14} className="mt-px shrink-0" />
           <span className="min-w-0">{problems[0]}</span>
         </p>
@@ -188,7 +188,7 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
           {names.forms.length ? (
             <Pills options={names.forms.map((f) => ({ value: f.id, label: f.name }))} value={t.forms.filter((id) => names.forms.some((f) => f.id === id))} onChange={(forms) => set({ forms })} disabled={readOnly} />
           ) : (
-            <span className="text-[12.5px] text-muted">No forms yet</span>
+            <span className="text-[13px] text-muted">No forms yet</span>
           )}
         </Group>
       ) : null}
@@ -325,7 +325,7 @@ export function Conditions({ conds, onChange, readOnly }: { conds: Cond[]; onCha
         );
       })}
       {!readOnly ? (
-        <button type="button" onClick={() => onChange([...conds, { field: "contact.title", op: "contains", value: "" }])} className="press inline-flex h-8 w-fit items-center gap-1 rounded-sm border border-dashed border-line-strong px-3 text-[12.5px] font-medium text-body hover:text-ink">
+        <button type="button" onClick={() => onChange([...conds, { field: "contact.title", op: "contains", value: "" }])} className="press inline-flex h-8 w-fit items-center gap-1 rounded-sm border border-dashed border-line-strong px-3 text-[13px] font-medium text-body hover:text-ink">
           <Plus size={13} /> Condition
         </button>
       ) : null}
@@ -369,7 +369,7 @@ export function EmailForm({ email, onChange, readOnly, builder, noSubject = fals
           <Button variant="ghost" disabled={readOnly || !builder} onClick={() => setOpen(true)}>
             Open in the classic editor
           </Button>
-          <span className="text-[12.5px] text-muted">{email.doc.sections.reduce((n, s) => n + s.columns.reduce((m, c) => m + c.blocks.length, 0), 0)} blocks</span>
+          <span className="text-[13px] text-muted">{email.doc.sections.reduce((n, s) => n + s.columns.reduce((m, c) => m + c.blocks.length, 0), 0)} blocks</span>
         </div>
         {built}
       </div>
@@ -398,7 +398,7 @@ export function EmailForm({ email, onChange, readOnly, builder, noSubject = fals
               const last = email.paragraphs.length - 1;
               onChange({ ...email, paragraphs: email.paragraphs.map((p, i) => (i === last ? `${p}{{${k}|}}` : p)) }, "body");
             }}
-            className="press inline-flex h-7 items-center rounded-sm bg-card shadow-outline px-2.5 font-mono text-[11.5px] text-body hover:text-ink disabled:opacity-60"
+            className="press inline-flex h-7 items-center rounded-sm bg-card shadow-outline px-2.5 font-mono text-[12px] text-body hover:text-ink disabled:opacity-60"
           >
             {`{{${k}}}`}
           </button>
@@ -569,7 +569,7 @@ export function StepPanel(p: {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2">
-        <span className="text-[15px] font-semibold tracking-[-0.02em] text-ink">{STEP_KINDS.find((k) => k.kind === s.kind)?.label}</span>
+        <span className="text-[16px] font-semibold tracking-[-0.02em] text-ink">{STEP_KINDS.find((k) => k.kind === s.kind)?.label}</span>
         {s.kind === "email" && s.ai ? <AiMark size={14} /> : null}
         {!p.readOnly ? (
           <IconButton label="Delete" onClick={p.onRemove} className="ml-auto">
@@ -577,11 +577,11 @@ export function StepPanel(p: {
           </IconButton>
         ) : null}
       </div>
-      <p className="-mt-3 text-[12.5px] text-muted">{STEP_LINE[s.kind]}</p>
+      <p className="-mt-3 text-[13px] text-muted">{STEP_LINE[s.kind]}</p>
       {probs.length ? (
         <ul className="flex flex-col gap-1">
           {probs.map((x) => (
-            <li key={x} className="text-[12.5px] text-butter">
+            <li key={x} className="text-[13px] text-butter">
               {x}
             </li>
           ))}
@@ -655,7 +655,7 @@ export function StepPanel(p: {
             <div className="flex flex-col gap-1 rounded-lg bg-butter-wash px-3 py-2.5">
               <FieldName>{"Tia's notes"}</FieldName>
               {s.notes.map((n) => (
-                <span key={n} className="text-[12.5px] text-body">
+                <span key={n} className="text-[13px] text-body">
                   {n}
                 </span>
               ))}
@@ -775,7 +775,7 @@ export function StepPanel(p: {
       {s.kind === "whatsapp" ? (
         <>
           <Row name="Template Content SID">
-            <Input value={s.template} onChange={(e) => p.onPatch({ template: e.target.value.trim() } as Partial<Step>, "template")} placeholder="HXxxxxxxxx" className="h-9 font-mono text-[12.5px]" disabled={p.readOnly} />
+            <Input value={s.template} onChange={(e) => p.onPatch({ template: e.target.value.trim() } as Partial<Step>, "template")} placeholder="HXxxxxxxxx" className="h-9 font-mono text-[13px]" disabled={p.readOnly} />
           </Row>
           {s.vars.map((v, i) => (
             <Row key={i} name={`Variable ${i + 1}`}>

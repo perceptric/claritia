@@ -16,7 +16,7 @@ export function DragLayer({ view }: { view: DragView }) {
           <span className="absolute -top-0.5 -right-[3px] size-1.5 rounded-full bg-signal" />
         </div>
       ) : null}
-      <div aria-hidden="true" data-drag-chip="" className="absolute z-[7] flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-[12.5px] font-medium whitespace-nowrap text-ink shadow-float" style={{ left: chip.x, top: chip.above ? chip.y - 52 : chip.y }}>
+      <div aria-hidden="true" data-drag-chip="" className="absolute z-[7] flex items-center gap-1.5 rounded-full bg-card px-3 py-1 text-[13px] font-medium whitespace-nowrap text-ink shadow-float" style={{ left: chip.x, top: chip.above ? chip.y - 52 : chip.y }}>
         {chip.label}
         {chip.note ? <span className={chip.note === "Copy" ? "text-signal-text" : "text-muted"}>{chip.note}</span> : null}
       </div>

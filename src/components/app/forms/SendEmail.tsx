@@ -140,7 +140,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
           <div className="relative">
             <div data-share-to="" onClick={() => input.current?.focus()} className="flex min-h-[40px] w-full min-w-0 cursor-text flex-wrap items-center gap-[6px] rounded-md bg-card px-[8px] py-[6px] shadow-input">
               {to.map((p) => (
-                <span key={p.email} title={OK.test(p.email) ? p.email : "This isn't an email"} data-chip={p.email} className={`inline-flex h-[26px] max-w-full min-w-0 items-center gap-[6px] rounded-sm pr-[4px] pl-[4px] text-[12.5px] ${OK.test(p.email) ? "bg-chip text-ink" : "bg-warning-soft text-warning"}`}>
+                <span key={p.email} title={OK.test(p.email) ? p.email : "This isn't an email"} data-chip={p.email} className={`inline-flex h-[26px] max-w-full min-w-0 items-center gap-[6px] rounded-sm pr-[4px] pl-[4px] text-[13px] ${OK.test(p.email) ? "bg-chip text-ink" : "bg-warning-soft text-warning"}`}>
                   <span aria-hidden="true" className="inline-flex size-[18px] shrink-0 items-center justify-center rounded-full bg-card text-[9.5px] font-medium text-muted">
                     {initials(p)}
                   </span>
@@ -234,7 +234,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
               { value: "team", label: teamName },
             ]}
           />
-          {address ? <span className="min-w-0 text-[12.5px] text-muted wrap-anywhere">{address}</span> : null}
+          {address ? <span className="min-w-0 text-[13px] text-muted wrap-anywhere">{address}</span> : null}
         </div>
         <div className={CROW}>
           <label htmlFor="share-subject" className="w-[84px] shrink-0">
@@ -249,7 +249,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
           <textarea id="share-note" value={message} onChange={(e) => setMessage(e.target.value)} rows={3} maxLength={1000} className={`${IN} h-auto py-[8px]`} />
         </div>
         <div className={CROW}>
-          <span data-share-count="" className={`flex-1 text-[12.5px] ${bad || good.length > MAX_TO ? "text-warning" : "text-muted"}`}>
+          <span data-share-count="" className={`flex-1 text-[13px] ${bad || good.length > MAX_TO ? "text-warning" : "text-muted"}`}>
             {bad ? (bad === 1 ? "1 isn't an email" : `${bad} aren't emails`) : good.length > MAX_TO ? `${good.length} people, ${MAX_TO} at most` : good.length ? (good.length === 1 ? "1 person" : `${good.length} people`) : "No one yet"}
           </span>
           <button type="button" className={BTN} disabled={busy || !good.length || !!bad || good.length > MAX_TO || !row.version} onClick={() => void send()}>
@@ -269,7 +269,7 @@ export function SendEmail({ sb, session, ws, form, row }: Props) {
               </div>
               {s.people.map((p) => (
                 <div key={p.email} className="flex flex-wrap items-center gap-[10px] border-t border-line px-[16px] py-[9px]">
-                  <span className="min-w-0 flex-1 text-[12.5px] text-body wrap-anywhere">{p.email}</span>
+                  <span className="min-w-0 flex-1 text-[13px] text-body wrap-anywhere">{p.email}</span>
                   <Badge tone={TONE[p.status]}>{SEND_STATUS[p.status]}</Badge>
                 </div>
               ))}

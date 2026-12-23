@@ -76,7 +76,7 @@ export function CalendarPage(props: ViewProps) {
             <IconButton label="Next week" onClick={() => setStart(addDays(start, WEEK))}>
               <ArrowRight size={15} />
             </IconButton>
-            <h2 className="text-[15px] font-semibold text-ink tabular-nums">{range}</h2>
+            <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink tabular-nums">{range}</h2>
             <Button size="sm" variant="ghost" onClick={() => setStart(weekStart(new Date()))}>
               Today
             </Button>
@@ -154,14 +154,14 @@ function PostCard({ post, account, more, piece, open }: { post: Post; account: P
         <Account c={account} />
         {more > 0 ? <span className="text-muted">{`and ${more} more`}</span> : null}
       </span>
-      <span className="line-clamp-4 text-[12.5px] leading-[18px] break-words text-body" title={post.text}>
+      <span className="line-clamp-4 text-[13px] leading-[18px] break-words text-body" title={post.text}>
         {post.text.trim() || postTitle(post.text)}
       </span>
       <span className="flex min-w-0 flex-wrap items-center gap-1">
         <PostStatusTag status={post.status} />
         {piece?.made_by === "tia" ? <AiTag /> : null}
       </span>
-      {piece ? <span className="text-[11.5px] break-words text-muted">{piece.plan_name}</span> : null}
+      {piece ? <span className="text-[12px] break-words text-muted">{piece.plan_name}</span> : null}
     </button>
   );
 }

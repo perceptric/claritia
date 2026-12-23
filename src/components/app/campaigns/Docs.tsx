@@ -103,7 +103,7 @@ function OneDoc({ sb, ws, plan, id, me, team, cards, onOpenCard, onMakeTask, onG
           maxLength={200}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => shown.trim() && shown.trim() !== q.data!.title && void save({ title: shown.trim() })}
-          className="min-w-0 flex-1 bg-transparent text-[24px] leading-tight font-semibold tracking-[-0.02em] text-ink outline-none"
+          className="min-w-0 flex-1 bg-transparent text-[22px] leading-tight font-semibold tracking-[-0.02em] text-ink outline-none"
         />
         <IconButton label="Delete doc" onClick={() => void remove()}>
           <Trash size={14} />

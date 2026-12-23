@@ -143,7 +143,7 @@ export function AbTest({
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-paper-deep text-[12px] font-semibold text-ink">
                   {KEYS[i]}
                 </span>
-                <span className="min-w-0 flex-1 text-[12.5px] font-medium text-muted">
+                <span className="min-w-0 flex-1 text-[13px] font-medium text-muted">
                   Version {KEYS[i]}
                 </span>
                 {ab.versions.length > 1 ? (
@@ -248,7 +248,7 @@ export function AbTest({
             />
           </div>
           {each !== null && inTest !== null && ready !== null ? (
-            <span className="text-[12.5px] break-words text-muted">
+            <span className="text-[13px] break-words text-muted">
               {n(inTest)} in the test, {n(each)} each. The winner goes to{" "}
               {n(ready - inTest)} more at{" "}
               {pickAt.toLocaleString("en-US", {

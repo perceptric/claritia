@@ -141,12 +141,12 @@ function Schedule({ setup, saveSetup, abOn, ready, now }: { setup: Setup; saveSe
       </div>
     ),
     smart: (
-      <span className="text-[12.5px] break-words text-muted">
+      <span className="text-[13px] break-words text-muted">
         Between {dayTime(now)} and {dayTime(now + DAY_MS)}
       </span>
     ),
     gradual: (
-      <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-muted">
+      <div className="flex flex-wrap items-center gap-2 text-[13px] text-muted">
         <span>Over</span>
         <Select<number> ariaLabel="Hours" value={hours} onChange={(h) => saveSetup({ hours: h })} options={HOUR_OPTIONS} menuWidth={140} className="h-9 rounded-sm bg-card px-3 text-[13px] text-ink shadow-input" />
         {ready ? (
@@ -213,8 +213,8 @@ function Recipients(props: CampaignProps & { onEdit: () => void }) {
         ) : null}
         {!p && !preview.error ? <span className="text-[13px] text-muted">Counting…</span> : null}
       </div>
-      {left.length ? <span className="text-[12.5px] break-words text-muted">Left out: {left.join(", ")}</span> : null}
-      {over && p ? <span className="text-[12.5px] text-muted">{n(p.ready - (p.room ?? 0))} wait until next month</span> : null}
+      {left.length ? <span className="text-[13px] break-words text-muted">Left out: {left.join(", ")}</span> : null}
+      {over && p ? <span className="text-[13px] text-muted">{n(p.ready - (p.room ?? 0))} wait until next month</span> : null}
       <ErrorNote message={preview.error} onRetry={preview.reload} />
     </Row>
   );
@@ -240,7 +240,7 @@ const CondLine = ({ c }: { c: CondWords }) => <Line icon={KIND_ICON[c.kind]} hea
 function Line({ icon, head, op, value }: { icon: React.ReactNode; head: string; op?: string; value?: string }) {
   return (
     <div className="flex min-h-9 min-w-0 flex-wrap items-center gap-1.5 rounded-md bg-card px-2 py-1.5 shadow-input">
-      <span className="inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-sm bg-paper-deep px-2 text-[12.5px] font-medium text-ink">
+      <span className="inline-flex h-[26px] shrink-0 items-center gap-1.5 rounded-sm bg-paper-deep px-2 text-[13px] font-medium text-ink">
         <span className="text-muted">{icon}</span>
         {head}
       </span>
@@ -267,7 +267,7 @@ function MergeField({ value, onChange, what, counter = false }: { value: string;
   };
   return (
     <span className="flex h-9 min-w-0 items-center gap-1 rounded-md bg-card pr-1 shadow-input">
-      <input ref={ref} aria-label={what} value={value} maxLength={TEXT_MAX} onChange={(e) => onChange(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-3 text-[13.5px] text-ink outline-none disabled:text-muted" />
+      <input ref={ref} aria-label={what} value={value} maxLength={TEXT_MAX} onChange={(e) => onChange(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent px-3 text-[14px] text-ink outline-none disabled:text-muted" />
       {counter ? <span className="shrink-0 text-[12px] text-faint tabular-nums">{value.length}/{TEXT_MAX}</span> : null}
       <Select<string>
         ariaLabel={`Add a merge value to the ${what.toLowerCase()}`}
@@ -467,11 +467,11 @@ function ReadyCard({ checks, problem, subject, preheader, fromName, onDesign }: 
   return (
     <aside aria-label="Ready to send" className="w-full shrink-0 min-[1100px]:sticky min-[1100px]:top-5 min-[1100px]:w-[300px]">
       <section className="rounded-xl bg-card px-4 py-3 shadow-rest">
-        <h2 className="text-[13px] font-semibold text-ink">Ready to send</h2>
+        <h2 className="text-[16px] font-bold tracking-[-0.018em] text-ink">Ready to send</h2>
         <div aria-hidden="true" className="mt-3 flex justify-center rounded-lg bg-paper-deep p-3">
           <div className="flex w-[170px] max-w-full flex-col gap-1 rounded-[4px] bg-card p-2.5 shadow-rest">
             <span className="text-[10px] break-words text-muted">{fromName}</span>
-            <span className="text-[11.5px] leading-tight font-semibold break-words text-ink">{subject || "No subject"}</span>
+            <span className="text-[12px] leading-tight font-semibold break-words text-ink">{subject || "No subject"}</span>
             {preheader ? <span className="text-[10.5px] leading-tight break-words text-muted">{preheader}</span> : null}
             <span className="mt-1.5 h-7 rounded-[3px] bg-paper-deep" />
             <span className="h-1 rounded-full bg-line" />

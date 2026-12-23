@@ -21,7 +21,7 @@ import type { FormTemplate } from "@/lib/forms/gallery/types";
 import { Box, ChevronRight, Grid, Sun } from "../../Icons";
 import { AiMark } from "../Ai";
 import { Select } from "../Select";
-import { Button, Empty, Field, postJson, type ViewProps } from "../ui";
+import { Button, Empty, Field, Input, postJson, type ViewProps } from "../ui";
 import { FormTemplatePage } from "./FormTemplatePage";
 import { CardStyles, FormThumb, PagesSwitch } from "./formParts";
 import { Gallery, Tiles, useAddress, type Choice, type ChoiceGroup } from "./Gallery";
@@ -41,7 +41,7 @@ const MORE: Menu[] = ["kind", "team", "does", "feature", "length"];
 const INSIDE = { family: "category", industry: "sub" } as const;
 type Side = keyof typeof INSIDE;
 const MIN_SEASON = 3;
-const PICK = "press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-card px-3 text-[13px] text-body shadow-outline hover:text-ink";
+const PICK = "press inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-md bg-card px-3 text-[14px] text-body shadow-outline hover:text-ink";
 
 const listed = (k: Kit) => k.templates.map((x) => templateById(x)).filter((x): x is FormTemplate => !!x);
 const kitOf = (industry: string | undefined) => (industry ? kitById(industry === "general" ? "any-business" : industry.replace(/_/g, "-")) : undefined);
@@ -64,7 +64,7 @@ function MoreMenus({ picks, setPicks, counts }: { picks: Picks; setPicks: (p: Pi
         ariaLabel={label}
         down
         menuWidth={220}
-        className={`${PICK} ${on.length ? "text-ink shadow-focus" : ""}`}
+        className={`${PICK} ${on.length ? "text-ink shadow-picked" : ""}`}
         shown={
           <span className="inline-flex items-center gap-1.5">
             {label}
@@ -131,7 +131,7 @@ function Describe({ ws, session, navigate, seed, onPick }: Pick<ViewProps, "ws" 
       }}
     >
       <Field label="Form description">
-        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="A deposit form for custom cake orders" />
+        <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="A deposit form for custom cake orders" />
       </Field>
       <span className="flex flex-wrap gap-2">
         <Button type="submit">Build with AI</Button>
@@ -266,7 +266,7 @@ export function FormTemplates(props: ViewProps & { open: string | null }) {
                   <Box size={16} />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-                  <span className="text-[13.5px] font-medium text-ink">{kitHere.name}</span>
+                  <span className="text-[14px] font-semibold text-ink">{kitHere.name}</span>
                   <span className="text-[13px] text-muted">{listed(kitHere).length} forms in one go</span>
                 </span>
                 <ChevronRight size={16} className="shrink-0 text-faint" />
@@ -296,12 +296,12 @@ export function FormTemplates(props: ViewProps & { open: string | null }) {
             drawing="nomatch"
             title="No matches"
             action={
-              <>
+              <span className="flex max-w-full flex-col items-center gap-3">
                 {text.trim() ? <Describe key={text} ws={props.ws} session={props.session} navigate={navigate} seed={text} onPick={setOpen} /> : null}
                 <Button variant={text.trim() ? "plain" : "ghost"} onClick={clear}>
                   Clear filters
                 </Button>
-              </>
+              </span>
             }
           />
         )}

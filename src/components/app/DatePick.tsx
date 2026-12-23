@@ -66,7 +66,7 @@ export function DatePick({
         className={
           plain
             ? `${LINE_FIELD} inline-flex shrink-0 items-center tabular-nums ${value ? "" : "text-faint"} ${className}`
-            : `press inline-flex h-9 shrink-0 items-center gap-2 rounded-sm border px-3.5 text-[13px] font-medium tabular-nums transition-colors duration-[140ms] ${on ? "border-ink bg-ink text-paper" : "border-line-strong bg-card text-ink hover:border-ink/40"} ${className}`
+            : `press inline-flex h-9 shrink-0 items-center gap-2 rounded-sm px-3.5 text-[13px] font-medium tabular-nums transition-shadow duration-[140ms] ${on ? "bg-tile text-ink shadow-picked" : "bg-card text-ink shadow-input hover:shadow-input-hover"} ${className}`
         }
       >
         {plain ? null : <CalendarIcon size={13} />}
@@ -123,7 +123,7 @@ export function MonthPick({ value, min, max, onPick }: { value: string; min?: st
           </button>
         </span>
       </div>
-      <div className="grid grid-cols-7 text-center font-mono text-[10px] tracking-[0.06em] text-faint uppercase" aria-hidden="true">
+      <div className="grid grid-cols-7 text-center font-mono text-[11px] tracking-[0.06em] text-faint uppercase" aria-hidden="true">
         {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((d) => (
           <span key={d}>{d}</span>
         ))}
@@ -155,7 +155,7 @@ export function MonthPick({ value, min, max, onPick }: { value: string; min?: st
               aria-pressed={d === value}
               aria-label={dayWords(d, { weekday: "long", month: "long", day: "numeric" })}
               onClick={() => onPick(d)}
-              className={`relative flex aspect-square items-center justify-center rounded-full text-[12.5px] tabular-nums transition-colors duration-[120ms] outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:opacity-30 ${d === value ? "bg-ink font-semibold text-paper" : "text-ink hover:bg-hover"}`}
+              className={`relative flex aspect-square items-center justify-center rounded-full text-[13px] tabular-nums transition-colors duration-[120ms] outline-none focus-visible:ring-2 focus-visible:ring-ink disabled:opacity-30 ${d === value ? "bg-ink font-semibold text-paper" : "text-ink hover:bg-hover"}`}
             >
               {Number(d.slice(8))}
               {d === today && d !== value ? <span aria-hidden="true" className="absolute bottom-1 size-1 rounded-full bg-signal" /> : null}

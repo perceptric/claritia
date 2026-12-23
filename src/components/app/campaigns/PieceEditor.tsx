@@ -182,7 +182,7 @@ function SocialEditor({ session, ws, planId, piece, social }: ViewProps & { plan
 function PostBox({ label, value, onChange, limit }: { label: string; value: string; onChange: (v: string) => void; limit: number }) {
   return (
     <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="flex min-w-0 items-center justify-between gap-2 text-[12.5px] font-medium text-muted">
+      <span className="flex min-w-0 items-center justify-between gap-2 text-[13px] font-medium text-muted">
         {label}
         <Counter text={value} limit={limit} />
       </span>

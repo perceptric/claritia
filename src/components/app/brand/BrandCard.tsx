@@ -109,8 +109,8 @@ export function BrandCard({ sb, kit, reading, onChanged, onReadAgain }: Props) {
                   <span key={c.role} className="flex min-w-[96px] flex-col overflow-hidden rounded-[10px] shadow-rest">
                     <span className="h-10" style={{ background: c.hex }} />
                     <span className="flex flex-col px-2.5 py-1.5">
-                      <span className="text-[12.5px] text-ink">{ROLE_LABEL[c.role]}</span>
-                      <span className="font-mono text-[11.5px] text-muted">{c.hex}</span>
+                      <span className="text-[13px] text-ink">{ROLE_LABEL[c.role]}</span>
+                      <span className="font-mono text-[12px] text-muted">{c.hex}</span>
                     </span>
                   </span>
                 ))}
@@ -160,7 +160,7 @@ export function BrandCard({ sb, kit, reading, onChanged, onReadAgain }: Props) {
             value={text}
             onChange={(e) => setText(e.target.value.slice(0, part.max))}
             rows={part.rows}
-            className="w-full resize-y rounded-md bg-card px-3 py-2 font-mono text-[12.5px] leading-relaxed text-ink shadow-input outline-none"
+            className="w-full resize-y rounded-md bg-card px-3 py-2 font-mono text-[13px] leading-relaxed text-ink shadow-input outline-none"
           />
           <span className="flex flex-wrap items-center gap-2">
             <Button size="sm" busy={busy} onClick={() => void save()}>
@@ -235,7 +235,7 @@ function Samples({ card, name }: { card: Card; name: string }) {
     <div className="flex min-w-0 flex-col gap-3">
       <span className="label-mono">Samples</span>
       <div className="flex flex-col gap-3 rounded-[10px] p-5 shadow-rest" style={{ background: surface, color: ink, fontFamily: card.fonts.bodyStack }}>
-        <span className="text-[20px] font-semibold" style={{ fontFamily: card.fonts.headingStack }}>
+        <span className="text-[22px] font-semibold" style={{ fontFamily: card.fonts.headingStack }}>
           Get in touch
         </span>
         <span className="h-10 px-3 text-[13px] leading-10" style={{ border: `1px solid ${hairline}`, borderRadius: card.field?.radius ?? "6px", color: muted }}>

@@ -37,8 +37,8 @@ function Way({ hue, icon, title, line, children }: { hue: Hue; icon: React.React
         {icon}
       </HueTile>
       <div className="flex min-w-[180px] flex-1 flex-col">
-        <h2 className="text-[13.5px] font-medium break-words text-ink">{title}</h2>
-        <p className="text-[12.5px] break-words text-muted">{line}</p>
+        <h2 className="text-[14px] font-medium break-words text-ink">{title}</h2>
+        <p className="text-[13px] break-words text-muted">{line}</p>
       </div>
       {children ? <div className="flex min-w-0 flex-wrap items-center gap-2">{children}</div> : null}
     </div>
@@ -129,7 +129,7 @@ export function SitesView(props: ViewProps) {
   return (
     <Page title="Publishing" back={{ label: "Landing pages", onClick: () => navigate("pages") }}>
       <div className="mx-auto flex w-full max-w-[640px] min-w-0 flex-col gap-4 py-2">
-        <h1 className="text-[20px] font-semibold tracking-[-0.02em] text-ink">Publishing</h1>
+        <h1 className="text-[22px] leading-[1.25] font-bold tracking-[-0.028em] text-ink">Publishing</h1>
         {failed ? <ErrorNote message={failed.error ?? ""} onRetry={failed.reload} /> : null}
         {ready ? null : <Loading />}
         {ready && address ? <LiveBar address={address} /> : null}

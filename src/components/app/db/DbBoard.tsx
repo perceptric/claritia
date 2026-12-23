@@ -40,7 +40,7 @@ function CardBody<R extends { id: string }>({ row, fields, title, onOpen, rowMen
         </span>
       </div>
       {shown.length ? (
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[12.5px] text-body">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-body">
           {shown.map((c) => (
             <span key={c.key} className="inline-flex min-w-0 max-w-full">
               <ValueView col={c} row={row} />

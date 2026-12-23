@@ -18,9 +18,9 @@ import { SourcesSettings } from "./SourcesSettings";
 import { KeysPanel } from "./ApiKeys";
 import { MailboxPanel } from "./MailboxPanel";
 import { WebhooksPage } from "./WebhooksPage";
+import { WorkspacePage } from "./WorkspacePage";
 import {
   Avatar,
-  Badge,
   Button,
   CardHead,
   ErrorNote,
@@ -79,7 +79,7 @@ function TipsPanel({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
     <Panel>
       <CardHead label="Emails" />
       <div className="flex items-center gap-3 px-5 py-4">
-        <span className="min-w-0 flex-1 text-[13.5px] font-medium">
+        <span className="min-w-0 flex-1 text-[14px] font-medium">
           Getting-started tips
         </span>
         <Toggle
@@ -178,52 +178,29 @@ export function SettingsView(props: ViewProps) {
     ),
     team: <TeamPanel sb={sb} ws={ws} role={role} session={session} />,
     workspace: (
-      <Panel>
-        <CardHead
-          label="Workspace"
-          count={
-            members.data
-              ? `${members.data.length} ${members.data.length === 1 ? "member" : "members"}`
-              : undefined
-          }
-        >
-          {role === "owner" ? (
-            <Button
-              variant="plain"
-              className="h-7 px-2"
-              onClick={() =>
-                act(async () => {
-                  const name = await askText("Workspace name", {
-                    initial: ws.name,
-                  });
-                  if (!name || name === ws.name) return;
-                  // The new name shows at once (sidebar and here); it goes back if the save fails.
-                  const was = ws.name;
-                  onWorkspace?.({ name });
-                  try {
-                    must(
-                      await sb
-                        .from("workspaces")
-                        .update({ name })
-                        .eq("id", ws.id),
-                    );
-                  } catch (e) {
-                    onWorkspace?.({ name: was });
-                    throw e;
-                  }
-                  if (!onWorkspace) window.location.reload();
-                })
-              }
-            >
-              Rename
-            </Button>
-          ) : null}
-        </CardHead>
-        <div className="flex items-center gap-2 px-5 py-4">
-          <span className="text-[15px] font-medium">{ws.name}</span>
-          <Badge>{role}</Badge>
-        </div>
-      </Panel>
+      <WorkspacePage
+        sb={sb}
+        ws={ws}
+        role={role}
+        members={members.data?.length}
+        onOpen={pick}
+        onRename={() =>
+          act(async () => {
+            const name = await askText("Workspace name", { initial: ws.name });
+            if (!name || name === ws.name) return;
+            // The new name shows at once (sidebar and here); it goes back if the save fails.
+            const was = ws.name;
+            onWorkspace?.({ name });
+            try {
+              must(await sb.from("workspaces").update({ name }).eq("id", ws.id));
+            } catch (e) {
+              onWorkspace?.({ name: was });
+              throw e;
+            }
+            if (!onWorkspace) window.location.reload();
+          })
+        }
+      />
     ),
     keys: <KeysPanel sb={sb} session={session} ws={ws} />,
     brand: (
@@ -240,7 +217,7 @@ export function SettingsView(props: ViewProps) {
           <CardHead label="Account" />
           <div className="flex items-center gap-3 px-5 py-4">
             <Avatar label={session.user.email ?? "?"} size={28} />
-            <span className="min-w-0 flex-1 truncate text-[13.5px]">
+            <span className="min-w-0 flex-1 truncate text-[14px]">
               {session.user.email}
             </span>
             <Button
@@ -268,8 +245,8 @@ export function SettingsView(props: ViewProps) {
   const head = (action?: React.ReactNode) => (
     <header className="flex flex-wrap items-start gap-3">
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-0.5">
-        <h2 className="text-[15px] leading-6 font-semibold tracking-[-0.01em] break-words text-ink">{current.label}</h2>
-        <p className="text-[13px] break-words text-muted">{current.line}</p>
+        <h2 className="text-[18px] leading-6 font-bold tracking-[-0.02em] break-words text-ink">{current.label}</h2>
+        <p className="text-[14px] break-words text-muted">{current.line}</p>
       </div>
       {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
     </header>

@@ -26,6 +26,8 @@ export type Column<R> = {
   /** For "custom", or to change how a read-only cell looks. */
   render?: (row: R) => ReactNode;
   width?: number;
+  /** For "title": a control before the name, outside the button that opens the row. */
+  lead?: (row: R) => ReactNode;
   icon?: ReactNode;
   /** Shown in the toolbar's filter and sort menus. Default true. */
   filterable?: boolean;

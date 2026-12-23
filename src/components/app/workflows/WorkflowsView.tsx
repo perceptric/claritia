@@ -85,7 +85,7 @@ function Card({ name, line, onClick, disabled, busy }: { name: string; line: str
         {busy ? <Spinner size={12} /> : null}
         {name}
       </span>
-      <span className="text-[12.5px] text-muted">{line}</span>
+      <span className="text-[13px] text-muted">{line}</span>
     </button>
   );
 }

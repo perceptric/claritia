@@ -94,7 +94,7 @@ export function DbCalendar<R extends { id: string }>({ rows, dateCol, titleCol, 
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="text-[15px] font-medium text-ink">{dayLabel(`${month}${MID_MONTH}`, { month: "long", year: "numeric" })}</span>
+        <span className="text-[16px] font-medium text-ink">{dayLabel(`${month}${MID_MONTH}`, { month: "long", year: "numeric" })}</span>
         <span className="flex items-center gap-0.5">
           <IconButton label="Previous month" onClick={() => setMonth(shiftMonth(month, -1))} className="size-7">
             <ChevronRight size={ICON} className="rotate-180" />

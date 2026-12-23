@@ -26,7 +26,7 @@ import type { Pickable } from "./data";
 export type Patch = (change: Partial<Block>, field: string) => void;
 type Common = Pick<ViewProps, "session" | "ws" | "navigate"> & { forms: Pickable[] };
 
-const AREA = "w-full resize-y rounded-md bg-card px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none placeholder:text-faint";
+const AREA = "w-full resize-y rounded-md bg-card px-3 py-2 text-[14px] leading-relaxed text-ink shadow-input outline-none placeholder:text-faint";
 
 function Text({ label, value, onChange, max, placeholder, rows = 0 }: { label: string; value: string; onChange: (v: string) => void; max: number; placeholder?: string; rows?: number }) {
   return (
@@ -75,7 +75,7 @@ function LinkField({ link, onChange }: { link: Link; onChange: (v: Link) => void
         {mode === "web" ? (
           <Input value={text} placeholder="https://example.com" maxLength={2000} onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} aria-label="Web address" />
         ) : null}
-        {error ? <p className="text-[12.5px] text-rose">{error}</p> : null}
+        {error ? <p className="text-[13px] text-rose">{error}</p> : null}
       </div>
     </Field>
   );
@@ -139,7 +139,7 @@ function PictureFields({ b, patch, session, ws }: { b: BlockOf<"picture">; patch
             <Upload size={14} /> Upload
           </Button>
           <Input value={url} placeholder="Or paste its web address" maxLength={2000} onChange={(e) => setUrl(e.target.value)} onBlur={commit} onKeyDown={(e) => e.key === "Enter" && commit()} aria-label="Picture's web address" />
-          {error ? <p className="text-[12.5px] text-rose">{error}</p> : null}
+          {error ? <p className="text-[13px] text-rose">{error}</p> : null}
         </div>
       </Field>
       <Text label="What it shows" value={b.alt} max={LINE_MAX} onChange={(v) => patch({ alt: v }, "alt")} placeholder="For people who can't see it" />
@@ -214,7 +214,7 @@ function Fields({ block: b, patch, ...c }: { block: Block; patch: Patch } & Comm
 export function BlockSettings(props: { block: Block; patch: Patch } & Common) {
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4">
-      <h2 className="text-[13.5px] font-medium text-ink">{blockLabel(props.block.type)}</h2>
+      <h2 className="text-[14px] font-medium text-ink">{blockLabel(props.block.type)}</h2>
       <Fields {...props} />
     </div>
   );

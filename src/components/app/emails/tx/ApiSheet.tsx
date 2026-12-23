@@ -127,7 +127,7 @@ export function ApiSheet({ session, ws, role, email, sample, onClose }: Pick<Vie
               {SEND_OPTIONS.map((o) => {
                 const on = options.includes(o.id);
                 return (
-                  <button key={o.id} type="button" aria-pressed={on} onClick={() => flip(o.id)} className={`press inline-flex h-7 items-center rounded-sm px-2.5 text-[12.5px] font-medium ${on ? "bg-brand text-on-brand" : "bg-card text-body shadow-outline hover:bg-paper hover:text-ink"}`}>
+                  <button key={o.id} type="button" aria-pressed={on} onClick={() => flip(o.id)} className={`press inline-flex h-7 items-center rounded-sm px-2.5 text-[13px] font-medium ${on ? "bg-tile text-ink shadow-picked" : "bg-card text-body shadow-outline hover:bg-paper hover:text-ink"}`}>
                     {o.label}
                   </button>
                 );

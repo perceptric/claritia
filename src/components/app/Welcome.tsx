@@ -52,7 +52,7 @@ async function retry<T>(fn: () => Promise<T>, tries = 3): Promise<T> {
   }
 }
 
-const pick = "press flex min-h-11 w-full min-w-0 items-center gap-3 rounded-sm bg-card px-4 text-left text-[13.5px] font-medium text-ink shadow-outline hover:bg-hover disabled:opacity-50";
+const pick = "press flex min-h-11 w-full min-w-0 items-center gap-3 rounded-sm bg-card px-4 text-left text-[14px] font-medium text-ink shadow-outline hover:bg-hover disabled:opacity-50";
 
 /** Each step's tint, the hue of the part of the app it sets up. */
 const LOOKS: Record<SetupStep, PageLook> = {
@@ -281,7 +281,7 @@ function ToolsStep({ sb, session, ws, next, page }: StepProps) {
         <div className="flex min-w-0 flex-col gap-3 border-b border-line p-3">
           <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="Tool groups">
             {SETUP_GROUPS.map((g) => (
-              <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className={`press rounded-sm px-3 py-1 text-[12.5px] focus-visible:shadow-focus ${group === g.id ? "bg-brand text-on-brand" : "bg-card text-body shadow-chip hover:bg-hover"}`}>
+              <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className={`press rounded-sm px-3 py-1 text-[13px] focus-visible:shadow-focus ${group === g.id ? "bg-tile font-semibold text-ink shadow-picked" : "bg-card text-body shadow-chip hover:bg-hover"}`}>
                 {g.label}
               </button>
             ))}
@@ -300,7 +300,7 @@ function ToolsStep({ sb, session, ws, next, page }: StepProps) {
                   <BrandLogo domain={t.domain} name={t.label} size={32} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-[14px] font-medium text-ink">{t.label}</span>
-                    <span className="text-[12.5px] text-muted">{GROUP_LABEL[t.group] ?? ""}</span>
+                    <span className="text-[13px] text-muted">{GROUP_LABEL[t.group] ?? ""}</span>
                   </span>
                   <span aria-hidden="true" className={`flex size-5 shrink-0 items-center justify-center rounded-full ${on ? "bg-brand text-on-brand" : "shadow-chip"}`}>
                     {on ? <Check size={12} /> : null}
@@ -311,7 +311,7 @@ function ToolsStep({ sb, session, ws, next, page }: StepProps) {
           })}
           {shown.length ? null : <li className="px-4 py-6 text-center text-[13px] text-muted">No tools match.</li>}
         </ul>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[12.5px] text-muted">
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5 text-[13px] text-muted">
           <span>{picked.length ? `${picked.length} picked` : "Pick as many as you use."}</span>
           <button type="button" className="font-medium text-ink underline-offset-2 hover:underline" onClick={() => setAsking(true)}>
             Don&apos;t see yours?

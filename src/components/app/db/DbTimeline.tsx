@@ -96,7 +96,7 @@ export function DbTimeline<R extends { id: string }>({ groups, grouped, groupCol
                         type="button"
                         onClick={() => onOpen(r)}
                         title={`${title}: ${dayLabel(span.start)} → ${dayLabel(span.end)}`}
-                        className="press absolute top-1.5 bottom-1.5 min-w-0 truncate rounded-sm bg-paper-deep px-2 text-left text-[12.5px] font-medium text-ink shadow-chip hover:bg-hover"
+                        className="press absolute top-1.5 bottom-1.5 min-w-0 truncate rounded-sm bg-paper-deep px-2 text-left text-[13px] font-medium text-ink shadow-chip hover:bg-hover"
                         style={{ left: LABEL_W + x(span.start), width: (daysBetween(span.start, span.end) + 1) * DAY_W }}
                       >
                         {title}

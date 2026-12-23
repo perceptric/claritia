@@ -77,14 +77,14 @@ export function AiPanel({
       <div className="flex flex-1 flex-col gap-3 px-3 py-3">
         {log.map((l, i) =>
           l.role === "user" ? (
-            <p key={i} className="self-end rounded-2xl bg-paper-deep px-3 py-2 text-[12.5px] text-ink">
+            <p key={i} className="self-end rounded-2xl bg-paper-deep px-3 py-2 text-[13px] text-ink">
               {l.text}
             </p>
           ) : (
             <div key={i} className="flex gap-2">
               <AiAvatar size={24} />
               <div className="flex min-w-0 flex-col gap-1">
-                {l.text ? <p className="text-[12.5px] leading-snug text-ink">{l.text}</p> : null}
+                {l.text ? <p className="text-[13px] leading-snug text-ink">{l.text}</p> : null}
                 {l.lines?.length ? (
                   <ul className="flex flex-col gap-0.5">
                     {l.lines.map((x, j) => (
@@ -102,12 +102,12 @@ export function AiPanel({
         {busy ? (
           <div className="flex items-center gap-2">
             <AiAvatar size={24} working />
-            <span className="text-[12.5px] text-muted">{busy === "three" ? "Making three versions" : "Working"}</span>
+            <span className="text-[13px] text-muted">{busy === "three" ? "Making three versions" : "Working"}</span>
           </div>
         ) : null}
         {ask ? (
           <div className="flex flex-col gap-1.5">
-            <p className="text-[12.5px] font-medium text-ink">{ask.question}</p>
+            <p className="text-[13px] font-medium text-ink">{ask.question}</p>
           </div>
         ) : null}
         <ErrorNote message={error} onClose={() => setError("")} />
@@ -131,7 +131,7 @@ export function AiPanel({
           rows={3}
           aria-label="What to change"
           placeholder="Make the intro shorter and add a booking button"
-          className="w-full resize-none rounded-md bg-card shadow-input px-2 py-1.5 text-[12.5px] text-ink outline-none placeholder:text-faint"
+          className="w-full resize-none rounded-md bg-card shadow-input px-2 py-1.5 text-[13px] text-ink outline-none placeholder:text-faint"
         />
         <div className="flex flex-wrap items-center gap-1.5">
           <Button type="submit" busy={busy === "one"} disabled={!!busy || !text.trim()}>
@@ -206,7 +206,7 @@ function Variants({ variants, system, tokens, onPick, onClose }: { variants: AiO
           return (
             <div key={i} className="flex min-h-0 flex-col gap-2">
               <div className="flex items-center gap-2">
-                <span className="flex-1 truncate text-[12.5px] font-medium text-ink">{v.subject || `Version ${i + 1}`}</span>
+                <span className="flex-1 truncate text-[13px] font-medium text-ink">{v.subject || `Version ${i + 1}`}</span>
                 <Button onClick={() => onPick(v)}>Use this</Button>
               </div>
               <iframe title={`Version ${i + 1}`} srcDoc={html} sandbox="" className="min-h-[560px] w-full flex-1 rounded-lg bg-card shadow-rest" />

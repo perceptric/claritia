@@ -25,7 +25,7 @@ export type MenuItem = { label: string; icon?: React.ReactNode; run: () => void;
 const MENU_WIDTH = 220;
 
 /** A button with a ▾ that opens its menu: New on the table, Add people on a list. */
-export function ButtonMenu({ label, icon, items, variant = "primary" }: { label: string; icon?: React.ReactNode; items: (MenuItem | null)[]; variant?: "primary" | "ghost" }) {
+export function ButtonMenu({ label, icon, items, variant = "primary" }: { label: string; icon?: React.ReactNode; items: (MenuItem | null)[]; variant?: "primary" | "ghost" | "plain" }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const rows = items.filter((i): i is MenuItem => !!i);
   return (
@@ -85,7 +85,7 @@ export function FilterMenu({ tags, onPick, onManage }: { tags: TagRow[]; onPick:
         aria-haspopup="menu"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
-        className="press inline-flex h-7 items-center gap-1.5 rounded-sm border border-dashed border-line-strong px-2.5 text-[12.5px] font-medium text-body transition-colors duration-[120ms] hover:bg-hover hover:text-ink"
+        className="press inline-flex h-7 items-center gap-1.5 rounded-sm border border-dashed border-line-strong px-2.5 text-[13px] font-medium text-body transition-colors duration-[120ms] hover:bg-hover hover:text-ink"
       >
         <Plus size={13} /> Filter
       </button>

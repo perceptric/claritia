@@ -204,7 +204,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
                 <img src={brand.logo_url} alt="" className="h-12 max-w-[180px] object-contain" />
               ) : null}
               <div className="flex min-w-0 flex-col">
-                <span className="text-[20px] font-semibold text-ink" style={{ fontFamily: headFont }}>
+                <span className="text-[22px] font-semibold text-ink" style={{ fontFamily: headFont }}>
                   {book?.name ?? brand.name}
                 </span>
                 {book?.tagline ? <span className="text-[13px] text-muted">{book.tagline}</span> : null}
@@ -218,9 +218,9 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
                   <div key={`${c.role}${c.hex}`} className="flex flex-col overflow-hidden rounded-[10px] shadow-rest">
                     <span className="h-16" style={{ background: c.hex }} />
                     <span className="flex flex-col px-3 py-2">
-                      <span className="text-[12.5px] font-medium text-ink">{c.name || ROLE_WORDS[c.role]}</span>
+                      <span className="text-[13px] font-medium text-ink">{c.name || ROLE_WORDS[c.role]}</span>
                       {c.name ? <span className="text-[12px] text-muted">{ROLE_WORDS[c.role]}</span> : null}
-                      <span className="font-mono text-[11.5px] text-muted">{c.hex}</span>
+                      <span className="font-mono text-[12px] text-muted">{c.hex}</span>
                     </span>
                   </div>
                 ))}
@@ -232,7 +232,7 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
               <div className="flex flex-col gap-3 rounded-[10px] shadow-rest px-4 py-4">
                 {(book?.type.scale.length ? book.type.scale : [{ role: "h1", size: "40px", weight: "600", lineHeight: "1.15", letterSpacing: "0" }, { role: "body", size: "16px", weight: "400", lineHeight: "1.5", letterSpacing: "0" }]).map((s) => (
                   <div key={s.role} className="flex flex-wrap items-baseline gap-4">
-                    <span className="w-10 font-mono text-[11.5px] text-muted uppercase">{s.role}</span>
+                    <span className="w-10 font-mono text-[12px] text-muted uppercase">{s.role}</span>
                     <span className="min-w-0 truncate text-ink" style={{ fontFamily: s.role === "body" ? bodyFont : headFont, fontSize: `min(${/^\d/.test(s.size) || s.size.startsWith("clamp") ? s.size : "32px"}, 48px)`, fontWeight: Number(s.weight) || 500, lineHeight: s.lineHeight, letterSpacing: s.letterSpacing }}>
                       {s.role === "body" ? "Answer a few questions and get your estimate." : book?.tagline || "The quick brown fox"}
                     </span>
@@ -246,11 +246,11 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
             <section className="flex flex-col gap-2">
               <span className="label-mono">Buttons</span>
               <div className="flex flex-wrap items-center gap-3">
-                <span className="inline-flex h-11 items-center px-6 text-[15px]" style={{ background: pb?.gradient ?? t.buttonBg, color: pb?.text ?? t.buttonText, borderRadius: pb?.radius ?? t.buttonRadius, fontFamily: bodyFont, fontWeight: t.buttonWeight }}>
+                <span className="inline-flex h-11 items-center px-6 text-[16px]" style={{ background: pb?.gradient ?? t.buttonBg, color: pb?.text ?? t.buttonText, borderRadius: pb?.radius ?? t.buttonRadius, fontFamily: bodyFont, fontWeight: t.buttonWeight }}>
                   {book?.voice.ctas[0] ?? "Book a demo"}
                 </span>
                 {book?.buttons.secondary ? (
-                  <span className="inline-flex h-11 items-center px-6 text-[15px]" style={{ background: book.buttons.secondary.bg, color: book.buttons.secondary.text, border: book.buttons.secondary.border || undefined, borderRadius: book.buttons.secondary.radius, fontFamily: bodyFont }}>
+                  <span className="inline-flex h-11 items-center px-6 text-[16px]" style={{ background: book.buttons.secondary.bg, color: book.buttons.secondary.text, border: book.buttons.secondary.border || undefined, borderRadius: book.buttons.secondary.radius, fontFamily: bodyFont }}>
                     {book.voice.ctas[1] ?? "Learn more"}
                   </span>
                 ) : null}
@@ -263,8 +263,8 @@ export function BrandSettings({ sb, session, ws }: Pick<ViewProps, "sb" | "sessi
                 <div className="flex flex-col gap-1.5">
                   <span className="label-mono">Voice</span>
                   <p className="text-[13px] text-ink">{book.voice.tone}</p>
-                  {book.voice.words.length ? <p className="text-[12.5px] text-muted">{`Says: ${book.voice.words.join(", ")}`}</p> : null}
-                  {book.voice.avoid.length ? <p className="text-[12.5px] text-muted">{`Avoids: ${book.voice.avoid.join(", ")}`}</p> : null}
+                  {book.voice.words.length ? <p className="text-[13px] text-muted">{`Says: ${book.voice.words.join(", ")}`}</p> : null}
+                  {book.voice.avoid.length ? <p className="text-[13px] text-muted">{`Avoids: ${book.voice.avoid.join(", ")}`}</p> : null}
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <span className="label-mono">Imagery</span>
@@ -366,7 +366,7 @@ export function BrandVoice({ sb, ws }: Pick<ViewProps, "sb" | "ws">) {
         onBlur={() => void save()}
         rows={4}
         placeholder="Warm and calm. Short sentences. Speaks to one person by first name. No hype words."
-        className="w-full resize-none rounded-md bg-card px-3 py-2 text-[13.5px] leading-relaxed text-ink shadow-input outline-none"
+        className="w-full resize-none rounded-md bg-card px-3 py-2 text-[14px] leading-relaxed text-ink shadow-input outline-none"
       />
       <ErrorNote message={error} />
     </div>

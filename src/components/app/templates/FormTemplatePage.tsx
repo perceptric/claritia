@@ -146,7 +146,7 @@ export function FormTemplatePage({
             <PagesSwitch value={pages} onChange={setPages} />
           </Field>
           {shown.schema.pages.length > 1 ? (
-            <ol aria-label="Page list" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-muted">
+            <ol aria-label="Page list" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted">
               {shown.schema.pages.map((p, i) => (
                 <li key={i} className="flex items-center gap-1.5">
                   <span className="text-faint tabular-nums">{i + 1}</span>

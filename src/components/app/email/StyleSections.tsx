@@ -353,7 +353,7 @@ function VarList({ vars, onPick }: { vars: Variable[]; onPick: (v: string) => vo
     <ul className="flex max-h-[280px] flex-col overflow-y-auto py-1">
       {vars.map((v) => (
         <li key={v.id}>
-          <button type="button" onClick={() => onPick(`$${v.id}`)} className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[12.5px] text-ink hover:bg-hover">
+          <button type="button" onClick={() => onPick(`$${v.id}`)} className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-[13px] text-ink hover:bg-hover">
             {v.kind === "color" ? <span className="size-4 shrink-0 rounded-full border border-line" style={{ background: v.value }} /> : null}
             <span className="flex-1 truncate">{v.name}</span>
             <span className="max-w-[90px] truncate font-mono text-[11px] text-muted">{v.value}</span>
@@ -371,12 +371,12 @@ function BoxModel({ ctx }: { ctx: Ctx }) {
   const cell = (kind: "margin" | "padding", side: (typeof SIDES)[number]) => <BoxCell key={`${kind}-${side}`} ctx={ctx} kind={kind} side={side} />;
   return (
     <div className="relative rounded-lg border border-dashed border-line-strong bg-paper px-1.5 py-1">
-      <span className="absolute top-1 left-2 text-[10.5px] text-faint">Margin</span>
+      <span className="absolute top-1 left-2 text-[11px] text-faint">Margin</span>
       <div className="flex justify-center">{cell("margin", "top")}</div>
       <div className="flex items-center gap-1">
         {cell("margin", "left")}
         <div className="relative flex-1 rounded-md bg-card shadow-input px-1.5 py-1">
-          <span className="absolute top-1 left-2 text-[10.5px] text-faint">Padding</span>
+          <span className="absolute top-1 left-2 text-[11px] text-faint">Padding</span>
           <div className="flex justify-center">{cell("padding", "top")}</div>
           <div className="flex items-center justify-between gap-1">
             {cell("padding", "left")}
@@ -464,7 +464,7 @@ function BoxCell({ ctx, kind, side }: { ctx: Ctx; kind: "margin" | "padding"; si
           if (next && ctx.write([prop], next, true)) setDraft(null);
         }
       }}
-      className={`h-5 w-10 cursor-ns-resize rounded-[3px] bg-transparent text-center text-[11.5px] tabular-nums outline-none hover:bg-hover focus:cursor-text focus:bg-card ${ORIGIN_CLASS[origin]} ${bad ? "ring-1 ring-warning" : ""}`}
+      className={`h-5 w-10 cursor-ns-resize rounded-[3px] bg-transparent text-center text-[12px] tabular-nums outline-none hover:bg-hover focus:cursor-text focus:bg-card ${ORIGIN_CLASS[origin]} ${bad ? "ring-1 ring-warning" : ""}`}
     />
   );
 }
@@ -484,13 +484,13 @@ function Borders({ ctx }: { ctx: Ctx }) {
         <>
           {SIDES.map((s) => (
             <div key={s} className="flex flex-col gap-1.5">
-              <span className="pt-1 text-[11.5px] font-medium text-body capitalize">{s}</span>
+              <span className="pt-1 text-[12px] font-medium text-body capitalize">{s}</span>
               <PropRow ctx={ctx} prop={`border-${s}-width` as Prop} label="Width" />
               <PropRow ctx={ctx} prop={`border-${s}-style` as Prop} label="Style" />
               <PropRow ctx={ctx} prop={`border-${s}-color` as Prop} label="Color" />
             </div>
           ))}
-          <span className="pt-1 text-[11.5px] font-medium text-body">Corners</span>
+          <span className="pt-1 text-[12px] font-medium text-body">Corners</span>
           {corners.map((p) => (
             <PropRow key={p} ctx={ctx} prop={p} label={shortLabel(p).replace(/^Corner /, "")} />
           ))}

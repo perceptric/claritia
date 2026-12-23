@@ -68,7 +68,7 @@ export function ViewTabs({ sb, ws, scope, plan, views, current, onPick, kinds = 
           );
         })}
       </div>
-      <ButtonMenu label="Add view" icon={<Plus size={ICON} />} variant="ghost" items={kinds.map((k) => ({ label: KIND_NAME[k], icon: VIEW_ICON[k], run: () => add(k) }))} />
+      <ButtonMenu label="Add view" icon={<Plus size={ICON} />} variant="plain" items={kinds.map((k) => ({ label: KIND_NAME[k], icon: VIEW_ICON[k], run: () => add(k) }))} />
       <span className="flex-1" />
       {error ? <span className="text-[12px] text-danger">{error}</span> : null}
       {open ? (

@@ -52,7 +52,7 @@ export function TemplateGallery({ session, ws, brand, start = null, onMade, onBa
       {listed ? (
         <Wizard name="Email templates" label="Email templates" title="Choose a template" size="full" stage={false} onBack={onBack} onClose={onClose}>
           <Filters picks={picks} setPicks={setPicks} text={text} setText={setText} />
-          <p className="pt-5 pb-2.5 text-[12.5px] text-muted tabular-nums" role="status">{list.length === 1 ? "1 template" : `${list.length} templates`}</p>
+          <p className="pt-5 pb-2.5 text-[13px] text-muted tabular-nums" role="status">{list.length === 1 ? "1 template" : `${list.length} templates`}</p>
           {list.length ? (
             <div className="grid gap-3.5 @[520px]:grid-cols-2 @[720px]:grid-cols-3 @[1000px]:grid-cols-4">
               {list.map((t) => (

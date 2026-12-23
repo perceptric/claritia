@@ -28,7 +28,7 @@ export function ToolCard({
         {status}
       </div>
       <div className="pointer-events-none relative flex min-w-0 flex-col gap-1">
-        <span className="text-[15px] font-semibold text-ink wrap-break-word">{name}</span>
+        <span className="text-[16px] font-semibold text-ink wrap-break-word">{name}</span>
         <span className="leading-snug text-muted">{blurb}</span>
         {account ? (
           <span className="truncate font-mono text-[11px] text-faint" title={account}>

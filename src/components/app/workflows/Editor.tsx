@@ -333,11 +333,11 @@ export function WorkflowEditor({
         </Badge>
       ) : null}
       {saveState === "retry" ? (
-        <span role="status" className="text-[12.5px] text-warning">
+        <span role="status" className="text-[13px] text-warning">
           Not saved. Retrying…
         </span>
       ) : saveState === "saved" && !dirty ? (
-        <span key={savedN} role="status" className="anim-fade text-[12.5px] text-muted">
+        <span key={savedN} role="status" className="anim-fade text-[13px] text-muted">
           Saved
         </span>
       ) : null}

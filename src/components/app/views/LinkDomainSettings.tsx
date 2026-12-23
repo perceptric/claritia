@@ -121,14 +121,14 @@ export function LinkDomainSettings({ session, ws, role }: Pick<ViewProps, "sessi
                   </thead>
                   <tbody>
                     <tr>
-                      <td className="px-4 py-2.5 font-mono text-[12.5px]">CNAME</td>
-                      <td className="px-4 py-2.5 font-mono text-[12.5px]">
+                      <td className="px-4 py-2.5 font-mono text-[13px]">CNAME</td>
+                      <td className="px-4 py-2.5 font-mono text-[13px]">
                         <span className="inline-flex items-center gap-1">
                           {name}
                           <CopyButton text={name} label="Copy name" size={13} />
                         </span>
                       </td>
-                      <td className="px-4 py-2.5 font-mono text-[12.5px]">
+                      <td className="px-4 py-2.5 font-mono text-[13px]">
                         <span className="inline-flex items-center gap-1">
                           {target}
                           <CopyButton text={target} label="Copy value" size={13} />
@@ -139,7 +139,7 @@ export function LinkDomainSettings({ session, ws, role }: Pick<ViewProps, "sessi
                 </table>
               </div>
             ) : null}
-            {domain.last_error && domain.status !== "active" ? <p className="text-[12.5px] text-muted">{lastErrorWords(domain.last_error)}</p> : null}
+            {domain.last_error && domain.status !== "active" ? <p className="text-[13px] text-muted">{lastErrorWords(domain.last_error)}</p> : null}
           </div>
         ) : !paid ? (
           <p className="px-5 py-4 text-[13px] text-muted">Your own domain is on Scale.</p>

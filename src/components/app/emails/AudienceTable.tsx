@@ -408,7 +408,7 @@ export function PersonSheet({
         {person ? (
           <div className="flex flex-col gap-1.5">
             <FieldName>Email</FieldName>
-            <span className="text-[13.5px] wrap-anywhere text-ink">
+            <span className="text-[14px] wrap-anywhere text-ink">
               {person.email}
             </span>
           </div>

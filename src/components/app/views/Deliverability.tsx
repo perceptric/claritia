@@ -142,7 +142,7 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
               ) : null}
             </div>
             {domain.status !== "active" ? (
-              <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12.5px] text-ink">
+              <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[13px] text-ink">
                 <span>CNAME</span>
                 <span className="inline-flex items-center gap-1">
                   {name}
@@ -154,7 +154,7 @@ export function TrackingDomain({ session, ws, role }: Pick<ViewProps, "session" 
                 </span>
               </div>
             ) : null}
-            {domain.last_error && domain.status !== "active" ? <p className="text-[12.5px] break-words text-muted">{domain.last_error}</p> : null}
+            {domain.last_error && domain.status !== "active" ? <p className="text-[13px] break-words text-muted">{domain.last_error}</p> : null}
             {domain.checked_at ? <p className="text-[12px] text-faint">Checked {timeAgo(domain.checked_at)}</p> : null}
           </>
         ) : null}

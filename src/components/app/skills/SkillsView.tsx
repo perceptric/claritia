@@ -123,12 +123,12 @@ function SkillsHome({ session, ws, navigate }: ViewProps) {
                             e.stopPropagation();
                             navigate("skills", s.slug);
                           }}
-                          className="w-fit rounded-sm text-[13.5px] font-medium break-words text-ink focus-visible:shadow-focus"
+                          className="w-fit rounded-sm text-[14px] font-medium break-words text-ink focus-visible:shadow-focus"
                         >
                           {s.title}
                         </a>
                         <span
-                          className="line-clamp-2 max-w-[640px] text-[12.5px] leading-relaxed text-muted"
+                          className="line-clamp-2 max-w-[640px] text-[13px] leading-relaxed text-muted"
                           title={s.description}
                         >
                           {s.description}
@@ -237,7 +237,7 @@ function SkillPage({
             <div className="flex min-w-0 flex-1 flex-col gap-3">
               <SkillTile group={s.group} size={44} />
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <h1 className="min-w-0 text-[24px] leading-[30px] font-semibold tracking-[-0.02em] break-words text-ink">
+                <h1 className="min-w-0 text-[22px] leading-[1.25] font-bold tracking-[-0.028em] break-words text-ink">
                   {s.title}
                 </h1>
                 {why ? <Badge>{why}</Badge> : null}
@@ -383,12 +383,12 @@ function BlockView({ b }: { b: Block }) {
   switch (b.kind) {
     case "heading":
       return b.level === 1 ? (
-        <h2 className="text-[20px] leading-[26px] font-semibold tracking-[-0.015em] break-words text-ink">
+        <h2 className="text-[22px] leading-[1.25] font-bold tracking-[-0.028em] break-words text-ink">
           <Line text={b.text} />
         </h2>
       ) : (
         <h3
-          className={`pt-2 font-semibold break-words text-ink ${b.level === 2 ? "text-[15px]" : "text-[13.5px]"}`}
+          className={`pt-2 font-semibold break-words text-ink ${b.level === 2 ? "text-[16px]" : "text-[14px]"}`}
         >
           <Line text={b.text} />
         </h3>
@@ -434,7 +434,7 @@ function BlockView({ b }: { b: Block }) {
 function Markdown({ md }: { md: string }) {
   const list = useMemo(() => blocks(md), [md]);
   return (
-    <div className="flex min-w-0 flex-col gap-3 text-[13.5px] leading-relaxed text-body">
+    <div className="flex min-w-0 flex-col gap-3 text-[14px] leading-relaxed text-body">
       {list.map((b, i) => (
         <BlockView key={i} b={b} />
       ))}

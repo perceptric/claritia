@@ -142,7 +142,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
           ) : null}
         </CardHead>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-4">
-          <span className="text-[15px] font-medium text-ink">{current.name}</span>
+          <span className="text-[16px] font-medium text-ink">{current.name}</span>
           {!trial ? <Badge>{s.interval === "year" ? "Yearly" : "Monthly"}</Badge> : null}
           {s.status === "past_due" ? <Badge tone="red">Payment due</Badge> : null}
           {trial ? (
@@ -194,10 +194,10 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
                   {on ? <Badge tone="green">Current</Badge> : null}
                 </div>
                 <div className="flex flex-wrap items-baseline gap-1.5">
-                  <span className="text-[24px] leading-none font-semibold tracking-[-0.02em] text-ink">{money(monthlyTotal(p, interval))}</span>
-                  <span className="text-[12.5px] text-muted">/month</span>
+                  <span className="text-[28px] leading-none font-bold tracking-[-0.035em] text-ink">{money(monthlyTotal(p, interval))}</span>
+                  <span className="text-[13px] text-muted">/month</span>
                 </div>
-                <div className="flex flex-col gap-1 text-[12.5px] text-body">
+                <div className="flex flex-col gap-1 text-[13px] text-body">
                   <span>{amount(p.sends)} emails/month</span>
                   <span>{amount(p.aiCredits)} AI credits/month</span>
                   <span>{amount(p.submissions)} submissions/month</span>
@@ -214,8 +214,8 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
           })}
           <div className="flex min-w-0 flex-col gap-3 rounded-lg p-4 shadow-rest">
             <span className="text-[14px] font-medium text-ink">Enterprise</span>
-            <span className="text-[24px] leading-none font-semibold tracking-[-0.02em] text-ink">Custom</span>
-            <div className="flex flex-col gap-1 text-[12.5px] text-body">
+            <span className="text-[28px] leading-none font-bold tracking-[-0.035em] text-ink">Custom</span>
+            <div className="flex flex-col gap-1 text-[13px] text-body">
               <span>Custom email volume</span>
               <span>Custom social accounts</span>
               <span>A named account manager</span>
@@ -242,7 +242,7 @@ export function BillingSettings({ sb, session, ws, role }: Pick<ViewProps, "sb" 
               <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
                 <div className="flex min-w-0 flex-col">
                   <span className="text-[13px] text-ink">+{p.sends.toLocaleString("en-US")} emails/month</span>
-                  <span className="text-[12.5px] text-muted">{money(s.interval === "year" ? p.monthly * 12 : p.monthly)}/{s.interval === "year" ? "year" : "month"} each</span>
+                  <span className="text-[13px] text-muted">{money(s.interval === "year" ? p.monthly * 12 : p.monthly)}/{s.interval === "year" ? "year" : "month"} each</span>
                 </div>
                 <NumberField label={`${p.sends.toLocaleString("en-US")} email packs`} value={packs[p.id] ?? 0} min={0} max={20} disabled={!owner || !!busy} onChange={(n) => setDraft({ ...packs, [p.id]: n })} />
               </div>
