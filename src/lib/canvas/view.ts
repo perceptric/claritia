@@ -155,3 +155,15 @@ export function columnView(b: Box, view: Size): Camera {
   const z = Math.max(0.4, clampZ(Math.min(1, (view.w - PAD * 2) / bw)));
   return { z, x: (view.w - bw * z) / 2 - b.x * z, y: PAD - b.y * z };
 }
+
+/**
+ * Opening emails to work on: the first one, or the desktop and phone pair, at a size you can read (50% to 100%), from
+ * the top. A long email scrolls down from there.
+ */
+export function readableView(b: Box, view: Size): Camera {
+  const bw = Math.max(1, b.r - b.x);
+  const side = 40;
+  const z = Math.max(0.5, clampZ(Math.min(1, (view.w - side * 2) / bw)));
+  const w = bw * z;
+  return { z, x: (w + side * 2 > view.w ? side : (view.w - w) / 2) - b.x * z, y: LABEL_ROOM + 20 - b.y * z };
+}
