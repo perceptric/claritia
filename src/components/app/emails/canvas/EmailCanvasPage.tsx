@@ -27,10 +27,9 @@ import { emailPartsOf } from "@/lib/design/email/parts";
 import { setColumns } from "@/lib/design/email/ops";
 import type { Client, Prop } from "@/lib/design/props";
 import { useFullWindow } from "../../fullWindow";
-import { CommandBar } from "../../CommandBar";
 import { TopBar } from "./TopBar";
 import { Breadcrumb } from "./Breadcrumb";
-import { useEditorCommands } from "./useEditorCommands";
+import { EditorSearch, type Act } from "./editorCommands";
 import { literal } from "@/lib/design/cascade";
 import { newBlock, newEmailId, newWidget, readBlock, readEmailDoc, type Block, type EmailDoc } from "@/lib/design/email/doc";
 import { addBlock, duplicateEl, findEl, removeEl, updateBlock, updateSection, type Place } from "@/lib/design/email/ops";
@@ -41,7 +40,7 @@ import { paddingZones, partFromClasses, type Box as LocalBox, type Zone } from "
 import { resolveEmail, type EmailState } from "@/lib/design/email/style";
 import { applyDrop, firstChildOf, KIND_LABEL, kindOf, layerTree, moveStep, nextInOrder, parentOf, siblingOf } from "@/lib/design/email/tree";
 import { allVariables } from "@/lib/design/model";
-import { ChevronDown, Grip, Monitor, MoreHorizontal, Phone, Plus, Redo, Send, Undo } from "../../../Icons";
+import { ChevronDown, Grip, Layers, Mail, MoreHorizontal, Plus, Send, Undo } from "../../../Icons";
 import { Surface, type SurfaceApi } from "../../canvas/Surface";
 import { askConfirm, askText } from "../../Dialogs";
 import { Popover } from "../../FilterBar";
@@ -69,7 +68,7 @@ import { Avatars, Cursors, HeldMark } from "./Presence";
 import { useCollab } from "./useCollab";
 import { VersionPill, versionTime, type Version } from "./VersionPill";
 import { Composer, Pin, ThreadCard, type CommentRow } from "./Comments";
-import { Check, Message, Moon, Sun, Warn } from "../../../Icons";
+import { Check, Message, Warn } from "../../../Icons";
 import { compileEmail } from "@/lib/design/email/compile";
 import { useImageResize } from "./useImageResize";
 import { ComposeDialog } from "./ComposeDialog";
@@ -290,6 +289,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const [spacing, setSpacing] = useState<{ kind: "padding" | "margin"; side: keyof Edges } | null>(null);
   const [colDrag, setColDrag] = useState<number | null>(null);
   const [finding, setFinding] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [styleClip, setStyleClip] = useState<StyleClip | null>(null);
   // Under 1,024 px the settings are a sheet that opens with a pick and closes with its X.
   const [panel, setPanel] = useState(true);
@@ -312,7 +312,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       /* private window: just not remembered */
     }
   };
-  const addOpen = left === "insert";
   // Tia (B5): the chips that say what she may change, emails she just changed (a green ring), and new emails she writes.
   const [chips, setChips] = useState<Chip[]>([]);
   const [flash, setFlash] = useState<string[]>([]);
@@ -504,6 +503,37 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     if (!id) setElHover(null);
   }, []);
   // Campaign drafts are edited here (B5e): "opening" an email zooms to it.
+  // The top bar's place for the canvas's tools and zoom.
+  const [tools, setTools] = useState<HTMLElement | null>(null);
+  /** Clears the pick; with one email on the canvas it stays picked, so its settings stay open. */
+  const clearPick = () => {
+    if (list.length !== 1) setPicked([]);
+    setEl(null);
+  };
+  const onlyId = list.length === 1 ? list[0]!.id : null;
+  useEffect(() => {
+    if (onlyId) setPicked((cur) => (cur.length ? cur : [onlyId]));
+  }, [onlyId]);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Alt") setAlt(e.type === "keydown");
+      if (e.type === "keydown" && (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") {
+        // The editor's own search, ahead of the app's.
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        setFinding((v) => !v);
+      }
+    };
+    const off = () => setAlt(false);
+    window.addEventListener("keydown", key, true);
+    window.addEventListener("keyup", key, true);
+    window.addEventListener("blur", off);
+    return () => {
+      window.removeEventListener("keydown", key, true);
+      window.removeEventListener("keyup", key, true);
+      window.removeEventListener("blur", off);
+    };
+  }, []);
   const zoomRef = useRef<(id: string) => void>(() => undefined);
   const open = useCallback((id: string) => zoomRef.current(id), []);
 
@@ -600,8 +630,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   };
   const dragger = useCanvasDrag({
     surface,
-    frames,
-    rects,
+    frames: allFrames,
+    rects: boards,
     editor,
     labelOf: labelFor,
     onDone: (email, id, said) => {
@@ -710,6 +740,15 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       if (r && sf) sf.glide(readableView({ x: r.x, y: r.y, r: r.x + r.w, b: r.y + r.h }, sf.size()));
     };
   });
+
+  // Another view (Desktop, Both, Phone) is brought into sight again, since its boards stand elsewhere.
+  const lastMode = useRef(mode);
+  useEffect(() => {
+    if (lastMode.current === mode || !measured) return;
+    lastMode.current = mode;
+    if (editId) zoomRef.current(editId);
+    else surface.current?.fit();
+  }, [mode, measured, editId]);
 
   // Tia (B5): Add to chat, the green ring on emails she changed, and new emails from a plan.
   const addToChat = (email: string, id: string | null) => {
@@ -1506,6 +1545,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             { label: "Copy", hint: "⌘C", run: () => void clipboard.copy({ email, id }) },
             { label: "Cut", hint: "⌘X", disabled: locked, run: () => clipboard.cut({ email, id }) },
             { label: "Paste", hint: "⌘V", disabled: !clipboard.hasClip, run: () => void clipboard.paste({ email, id }) },
+            { label: "Copy styles", hint: "⌥⌘C", run: copyLook },
+            { label: "Paste styles", hint: "⌥⌘V", disabled: !styleClip || locked, run: pasteLook },
             { label: "Duplicate", hint: "⌘D", disabled: locked || (!!f?.column && !f.block), run: () => elementAct.duplicate(email, id) },
             { label: "Delete", hint: "⌫", danger: true, disabled: locked, run: () => elementAct.remove(email, id) },
             { label: "Move up", hint: "⌥⇧↑", disabled: moveStep(doc, id, -1) === doc, run: () => elementAct.move(email, id, -1) },
@@ -1588,7 +1629,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   };
   /** Pans to an email at the same zoom when it's out of view. */
   const panTo = (id: string) => {
-    const r = rects.find((x) => x.id === id);
+    const r = slots.find((x) => x.id === id);
     const sf = surface.current;
     const host = document.querySelector("[data-email-canvas] [role='application']") as HTMLElement | null;
     if (!r || !sf || !host) return;
@@ -1612,7 +1653,19 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       return true;
     }
     if (!mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "a") {
-      setAddOpen(true);
+      setLeft("insert");
+      return true;
+    }
+    if (mod && e.key === "\\") {
+      e.preventDefault();
+      setLeft(left ? null : "layers");
+      return true;
+    }
+    // By the key's place: Alt changes its letter on a Mac.
+    if (mod && e.altKey && (e.code === "KeyC" || e.code === "KeyV")) {
+      e.preventDefault();
+      if (e.code === "KeyC") copyLook();
+      else pasteLook();
       return true;
     }
     if (e.key === "Escape" && (viewing?.hold || commentMode)) {
@@ -1627,7 +1680,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     if (e.key === "Escape") {
       if (drag) setDrag(null);
       else if (elNow) stepOut();
-      else (setPicked([]), setEl(null));
+      else clearPick();
       return true;
     }
     if (elNow && editDoc) {
@@ -1726,11 +1779,11 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   const screen = (c: Camera, view: Size) => {
     const z = c.z;
     const c0 = c;
-    const near = nearView(rects, c, view);
+    const near = nearView(slots, c, view);
     const one = picked.length === 1 ? rowOf(picked[0]!) : undefined;
     return (
       <>
-        {rects.map((r) => {
+        {slots.map((r) => {
           if (drag?.on && r.id === drag.id) return null;
           const row = rowOf(r.id)!;
           const shift = drag?.on ? (drag.shift[r.id] ?? 0) : 0;
@@ -1771,7 +1824,15 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                   Tia is writing
                 </span>
               ) : null}
-              {on && !drag?.on ? <div className={`absolute ${elNow && r.id === editId ? "shadow-[0_0_0_1px_var(--color-signal-line)]" : "shadow-[0_0_0_2px_var(--color-signal)]"}`} style={{ left: a.x, top: a.y, width: r.w * z, height: r.h * z }} /> : null}
+              {on && !drag?.on
+                ? boards
+                    .filter((b) => b.email === r.id)
+                    .map((b) => {
+                      const at = toScreen(c, b.x, b.y);
+                      const strong = !elNow && (list.length > 1 || mode === "both") && b.phone === phone;
+                      return <div key={b.id} data-board-ring={b.phone ? "phone" : "desktop"} className={`absolute ${strong ? "shadow-[0_0_0_2px_var(--color-signal)]" : "shadow-[0_0_0_1px_var(--color-signal-line)]"}`} style={{ left: at.x, top: at.y, width: b.w * z, height: b.h * z }} />;
+                    })
+                : null}
             </div>
           );
         })}
@@ -1816,13 +1877,18 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           : null}
         {drag?.on ? (() => {
           const a = toScreen(c, drag.lineX, 0);
-          return <div className="absolute w-0.5 rounded-full bg-signal" style={{ left: a.x - 1, top: a.y, height: Math.min(view.h, Math.max(...rects.map((r) => r.h)) * z) }} />;
+          return <div className="absolute w-0.5 rounded-full bg-signal" style={{ left: a.x - 1, top: a.y, height: Math.min(view.h, Math.max(...slots.map((r) => r.h)) * z) }} />;
         })() : null}
         {editId && editDoc && !drag?.on && !resize
           ? (() => {
               const r = rects.find((x) => x.id === editId);
               if (!r) return null;
               const id = elNow?.id;
+              const several = picks.length > 1;
+              const columnsNow = id ? (findEl(editDoc, id)?.section.columns ?? []) : [];
+              const to = (overPhone === phone ? boxes.hover : null) ?? boxes.outer ?? { x: 0, y: 0, w: r.w, h: r.h };
+              const measureTo = boxes.picked ? distances(boxes.picked, to) : null;
+              const round = several && boxes.many.length ? boundsOf(boxes.many.map((m) => m.box)) : null;
               return (
                 <Overlay
                   c={c}
@@ -1832,22 +1898,26 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                       ? { box: boxes.img, tag: resizer.tag, onCorner: (corner, e) => resizer.start(editId, id, corner, e) }
                       : undefined
                   }
-                  onGrip={id && !typingHere && !dragger.dragging && !resizer.resizing ? (e) => {
+                  onGrip={id && !several && !typingHere && !dragger.dragging && !resizer.resizing ? (e) => {
                     const d = dragIdOf(editId, id, true);
                     if (d) dragger.press({ kind: "el", email: editId, id: d }, e);
                   } : undefined}
-                  hover={boxes.hover && elHover && !dragger.dragging ? { box: boxes.hover, tag: tagOf(elHover) } : null}
-                  picked={boxes.picked && id ? { id, box: boxes.picked, tag: typingHere ? "" : tagOf(id) } : null}
-                  pad={boxes.pad}
+                  hover={boxes.hover && elHover && !dragger.dragging && overPhone === phone && !spacing && colDrag === null ? { box: boxes.hover, tag: tagOf(elHover) } : null}
+                  many={boxes.many}
+                  space={boxes.space && editable && !typingHere && !dragger.dragging && !resizer.resizing && z >= 0.4 ? { ...boxes.space, active: spacing, onDrag: dragSpacing } : null}
+                  cols={boxes.cols.length && editable && !typingHere && !dragger.dragging && !spacing ? { lines: boxes.cols.map((l, i) => ({ i, box: l.box, left: columnsNow[i]?.width ?? 0, right: columnsNow[i + 1]?.width ?? 0 })), active: colDrag, onDrag: dragColumn } : null}
+                  lines={alt && !spacing && !dragger.dragging && boxes.picked ? measureTo : null}
+                  picked={boxes.picked && id ? { id, box: round ? { x: round.x, y: round.y, w: round.r - round.x, h: round.b - round.y } : boxes.picked, tag: typingHere ? "" : several ? `${picks.length} parts` : tagOf(id) } : null}
+                  pad={several ? [] : boxes.pad}
                   actions={
                     typingHere || dragger.dragging
                       ? null
                       : id && editable
                       ? {
-                          chat: () => addToChat(editId, id),
-                          parent: stepOut,
-                          up: moveStep(editDoc, id, -1) !== editDoc ? () => moveEl(id, -1) : undefined,
-                          down: moveStep(editDoc, id, 1) !== editDoc ? () => moveEl(id, 1) : undefined,
+                          chat: several ? undefined : () => addToChat(editId, id),
+                          parent: several ? undefined : stepOut,
+                          up: (several ? moveMany(editDoc, picks, -1) : moveStep(editDoc, id, -1)) !== editDoc ? () => moveEl(id, -1) : undefined,
+                          down: (several ? moveMany(editDoc, picks, 1) : moveStep(editDoc, id, 1)) !== editDoc ? () => moveEl(id, 1) : undefined,
                           duplicate: findEl(editDoc, id)?.column && !findEl(editDoc, id)?.block ? undefined : () => duplicateElement(id),
                           remove: () => removeElement(id),
                         }
@@ -1856,6 +1926,23 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
                         : null
                   }
                 />
+              );
+            })()
+          : null}
+        {/* The same part on the board beside it, and what's under the pointer there. */}
+        {editId && editDoc && mode === "both" && !drag?.on && !dragger.dragging
+          ? (() => {
+              const o = boards.find((b) => b.email === editId && b.phone !== phone);
+              if (!o) return null;
+              const ring = (b: LocalBox) => {
+                const at = toScreen(c, o.x + b.x, o.y + b.y);
+                return { left: at.x, top: at.y, width: b.w * z, height: b.h * z };
+              };
+              return (
+                <>
+                  {boxes.twin ? <div data-canvas-twin="" aria-hidden="true" className="absolute shadow-[0_0_0_1px_var(--color-signal-line)]" style={ring(boxes.twin)} /> : null}
+                  {boxes.hover && overPhone !== phone ? <div data-canvas-hover="" aria-hidden="true" className="absolute shadow-[0_0_0_1px_var(--color-signal)]" style={ring(boxes.hover)} /> : null}
+                </>
               );
             })()
           : null}
@@ -1897,16 +1984,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               return <FormatBar box={{ left: a.x, top: a.y, width: boxes.picked.w * z, height: boxes.picked.h * z }} below={boxes.picked.y * z < 48} mode={typingHere.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} dataFields={dataFields} menu={dataMenu} onMenuDone={() => setDataMenu(false)} />;
             })()
           : null}
-        {pickedBox && !drag?.on && !resize ? toolbarFor(pickedBox, c, view) : null}
+        {pickedBox && picked.length > 1 && !drag?.on && !resize ? toolbarFor(pickedBox, c, view) : null}
       </>
     );
   };
   const toolbarFor = (b: Box, c: Camera, view: Size) => {
     const spot = toolbarSpot(b, c, view, tbw);
-    const many = picked.length > 1;
-    const r = many ? undefined : rowOf(picked[0]!);
-    if (!many && !r) return null;
-    const draft = r ? status(r) === "draft" : false;
     const docked = view.w < 640;
     return (
       <div
@@ -1914,79 +1997,97 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         data-canvas-ui=""
         role="toolbar"
         aria-label="Email actions"
-        className="anim-rise-sm pointer-events-auto absolute flex items-center gap-0.5 rounded-full bg-card p-1 whitespace-nowrap shadow-float"
-        style={docked ? { left: "50%", ...(panel && editDoc ? { top: 12 } : { bottom: 64 }), transform: "translateX(-50%)" } : { left: spot.x, top: spot.y, transform: "translateX(-50%)" }}
+        className="anim-rise-sm pointer-events-auto absolute flex flex-wrap items-center gap-0.5 rounded-lg bg-card p-1 shadow-float"
+        style={docked ? { left: "50%", bottom: 64, transform: "translateX(-50%)" } : { left: spot.x, top: spot.y, transform: "translateX(-50%)" }}
       >
-        {many ? (
+        <span className="px-2.5 text-[13px] font-medium text-ink">{picked.length} emails</span>
+        {fixed ? null : (
           <>
-            <span className="px-2.5 text-[13px] font-medium text-ink">{picked.length} emails</span>
-            {fixed ? null : (
-              <>
-                <span className="mx-0.5 h-4 w-px bg-line" />
-                <Button size="sm" variant="plain" onClick={(e) => moveMenu(e.currentTarget, picked)}>
-                  Move to group
-                </Button>
-                <Button size="sm" variant="plain" onClick={() => void remove(picked)}>
-                  Delete
-                </Button>
-              </>
-            )}
-          </>
-        ) : draft ? (
-          <>
-            <button type="button" aria-label="Comment" title="Comment (C)" onClick={() => setCommentMode(true)} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
-              <Message size={14} />
-            </button>
-            <Button size="sm" variant="plain" onClick={() => addToChat(r!.id, null)}>
-              <AiMark size={13} /> Add to chat
-            </Button>
-            {r!.id === editId ? (
-              <button type="button" aria-label={`Check${checks.length ? `, ${checks.length} to fix` : ""}`} title="Check" onClick={(e) => checkMenu(e.currentTarget)} className={`flex h-7 items-center gap-1 rounded-sm px-2 text-[13px] font-medium hover:bg-hover ${checks.length ? "text-warning" : "text-muted hover:text-ink"}`}>
-                {checks.length ? <Warn size={13} /> : <Check size={13} />}
-                {checks.length ? checks.length : null}
-              </button>
-            ) : null}
-            <button type="button" aria-label={look === "dark" && r!.id === editId ? "Light" : "Dark"} aria-pressed={look === "dark" && r!.id === editId} title={look === "dark" && r!.id === editId ? "Show light" : "Show dark"} onClick={() => (r!.id === editId ? setLook(look === "dark" ? undefined : "dark") : (setPicked([r!.id]), setLook("dark")))} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
-              {look === "dark" && r!.id === editId ? <Sun size={14} /> : <Moon size={14} />}
-            </button>
-            {txId ? null : (
-              <Button size="sm" variant="plain" onClick={() => void test(r!.id)}>
-                Test
-              </Button>
-            )}
-            {fixed ? null : (
-              <Button size="sm" onClick={() => void run(async () => (await saved(r!.id), setSending(rowsNow().find((x) => x.id === r!.id) ?? r!)))}>
-                <Send size={13} /> Send
-              </Button>
-            )}
             <span className="mx-0.5 h-4 w-px bg-line" />
-            <button type="button" aria-label="More" title="More" onClick={(e) => moreMenu(e.currentTarget, r!.id)} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
-              <MoreHorizontal size={15} />
-            </button>
-          </>
-        ) : (
-          <>
-            <button type="button" aria-label="Comment" title="Comment (C)" onClick={() => setCommentMode(true)} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
-              <Message size={14} />
-            </button>
-            <Button size="sm" variant="plain" onClick={() => navigate("emails", `campaigns/${r!.id}`)}>
-              Results
+            <Button size="sm" variant="plain" onClick={(e) => moveMenu(e.currentTarget, picked)}>
+              Move to group
             </Button>
-            <Button size="sm" variant="plain" onClick={() => void duplicate(r!.id)}>
-              Duplicate
+            <Button size="sm" variant="plain" onClick={() => void remove(picked)}>
+              Delete
             </Button>
-            <span className="mx-0.5 h-4 w-px bg-line" />
-            <button type="button" aria-label="More" title="More" onClick={(e) => moreMenu(e.currentTarget, r!.id)} className="flex size-7 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
-              <MoreHorizontal size={15} />
-            </button>
           </>
         )}
       </div>
     );
   };
 
+  // The picked email's own actions, in the top bar.
+  const cur = picked.length === 1 ? rowOf(picked[0]!) : undefined;
+  const curDraft = !!cur && status(cur) === "draft";
+  const oneDark = look === "dark";
+  const toggleDark = cur ? () => setLook(oneDark ? undefined : "dark") : undefined;
+  const sendNow = (r: CanvasRow) => void run(async () => (await saved(r.id), setSending(rowsNow().find((x) => x.id === r.id) ?? r)));
+  const round = "flex size-8 shrink-0 items-center justify-center rounded-full text-body hover:bg-hover hover:text-ink";
+  const emailActions = cur ? (
+    <span role="toolbar" aria-label="Email actions" className="flex min-w-0 flex-wrap items-center gap-1">
+      {curDraft && cur.id === editId ? (
+        <button type="button" aria-label={`Check${checks.length ? `, ${checks.length} to fix` : ""}`} title="Check" onClick={(e) => checkMenu(e.currentTarget)} className={`flex h-8 items-center gap-1 rounded-sm px-2 text-[13px] font-medium hover:bg-hover ${checks.length ? "text-warning" : "text-body hover:text-ink"}`}>
+          {checks.length ? <Warn size={14} /> : <Check size={14} />}
+          {checks.length ? checks.length : null}
+        </button>
+      ) : null}
+      <button type="button" aria-label="Comment" title="Comment (C)" aria-pressed={commentMode} onClick={() => setCommentMode(!commentMode)} className={`${round} ${commentMode ? "bg-hover" : ""}`}>
+        <Message size={15} />
+      </button>
+      <button type="button" aria-label="More" title="More" onClick={(e) => moreMenu(e.currentTarget, cur.id)} className={round}>
+        <MoreHorizontal size={16} />
+      </button>
+      {!curDraft ? (
+        <>
+          <Button size="sm" variant="ghost" onClick={() => navigate("emails", `campaigns/${cur.id}`)}>
+            Results
+          </Button>
+          {emId ? null : (
+            <Button size="sm" variant="ghost" onClick={() => void duplicate(cur.id)}>
+              Duplicate
+            </Button>
+          )}
+        </>
+      ) : txId ? null : (
+        <Button size="sm" variant="ghost" onClick={() => void test(cur.id)}>
+          Test
+        </Button>
+      )}
+    </span>
+  ) : null;
+  const components = (() => {
+    const em = editId ?? list[0]?.id ?? null;
+    const doc = em ? editor.docOf(em) : null;
+    const kit = doc ? editor.kitNow(doc) : null;
+    return {
+      list: kit?.system.email?.components?.map((c) => ({ id: c.id, name: c.name })) ?? [],
+      look: { system: kit?.system ?? draft.system, tokens: kit?.tokens ?? draft.tokens, kits: kitList, kitId: kit?.kitId ?? null },
+    };
+  })();
+  const acts = (): Act[] => {
+    const id = elNow?.id;
+    return [
+      ...(id && editId
+        ? [
+            ...(editable
+              ? [
+                  { label: "Duplicate", keys: "⌘D", run: () => duplicateElement(id) },
+                  { label: "Delete", keys: "⌫", run: () => removeElement(id) },
+                  { label: "Copy styles", keys: "⌥⌘C", run: copyLook },
+                  ...(styleClip ? [{ label: "Paste styles", keys: "⌥⌘V", run: pasteLook }] : []),
+                ]
+              : []),
+            { label: "Add to chat", keys: "⌘L", run: () => addToChat(editId, id) },
+          ]
+        : []),
+      ...(cur ? [{ label: "Comment", keys: "C", run: () => setCommentMode(true) }, { label: "Code", run: () => setCode({ html: sourceHtml(cur, kits.data ?? []), name: cur.name }) }] : []),
+      ...(cur && curDraft && !txId ? [{ label: "Test", run: () => void test(cur.id) }] : []),
+      ...(cur && curDraft && !fixed ? [{ label: "Send", run: () => sendNow(cur) }] : []),
+    ];
+  };
+
   // New emails Tia is writing (B5b): placeholders after the row, each with its name and the loader.
-  const endX = rects.length ? Math.max(...rects.map((r) => r.x + r.w)) + 80 : 0;
+  const endX = slots.length ? Math.max(...slots.map((r) => r.x + r.w)) + 80 : 0;
   const placeholders = writing.map((w, i) => (
     <div key={w.key} data-writing={w.failed ? "failed" : "writing"} className="absolute top-0 flex flex-col items-center justify-center gap-3 bg-card shadow-rest" style={{ left: endX + i * 680, width: 600, height: 700 }}>
       <span className="absolute -top-8 left-0 text-[13px] font-medium text-muted">{w.name}</span>
@@ -2005,22 +2106,23 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       )}
     </div>
   ));
-  const world = rects.map((r) => {
-    const row = rowOf(r.id)!;
-    const lifted = drag?.on && drag.id === r.id ? { dx: drag.dx, dy: drag.dy } : null;
+  const world = boards.map((r) => {
+    const row = rowOf(r.email)!;
+    const lifted = drag?.on && drag.id === r.email ? { dx: drag.dx, dy: drag.dy } : null;
     return (
       <Artboard
         key={r.id}
         id={r.id}
-        name={row.name}
-        html={shown[r.id] ?? ""}
-        typing={typingHere?.email === r.id}
+        email={r.email}
+        name={mode === "both" ? `${row.name}, ${r.phone ? "phone" : "desktop"}` : row.name}
+        html={(r.phone === phone ? shown : htmls)[r.email] ?? ""}
+        typing={typingHere?.email === r.email && r.phone === phone}
         x={r.x}
         w={r.w}
         h={r.h}
-        shift={drag?.on ? (drag.shift[r.id] ?? 0) : 0}
+        shift={drag?.on ? (drag.shift[r.email] ?? 0) : 0}
         lift={lifted}
-        live={loaded.has(r.id) || r.id === editId || (!measured && firstIds.includes(r.id))}
+        live={loaded.has(r.email) || r.email === editId || (!measured && firstIds.includes(r.email))}
         onHeight={onHeight}
         onDown={onDown}
         onMove={onMove}
@@ -2033,34 +2135,41 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   });
 
   return (
-    <Page
-      title={g.name}
-      count={tx ? undefined : list.length}
-      flush
-      back={{ label: backLabel, onClick: back }}
-      onRename={txId ? (name) => void run(async () => (await editor.flush(), must(await sb.rpc("transactional_update", { p_ws: ws.id, p_id: txId, p_name: name, p_slug: null, p_archive: false })), void group.reload(), rows.reload(), invalidate(`tx_emails:${ws.id}`))) : ungrouped || fixed ? undefined : (name) => void run(async () => (must(await sb.rpc("email_group_save", { p_ws: ws.id, p_id: groupId, p_name: name })), void group.reload(), invalidate(`email_groups:${ws.id}`), void groups.reload()))}
-      actions={
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
-          <Avatars peers={collab.peers} />
-          {editor.saving ? <span className="text-[13px] text-muted">Saving…</span> : null}
-          {editor.failed.length ? (
-            <span role="alert" className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-warning">
-              <span className="min-w-0 break-words">{editor.failed.length === 1 ? `${editor.failed[0]!.name} wasn't saved` : `${editor.failed.length} emails weren't saved`}</span>
-              <button type="button" onClick={editor.retry} className="font-medium text-ink underline underline-offset-2">
-                Try again
-              </button>
-            </span>
-          ) : null}
-          <span className="flex items-center gap-0.5">
-            <button type="button" aria-label="Undo" title={editor.undoLabel ? `Undo ${editor.undoLabel} (⌘Z)` : "Undo (⌘Z)"} disabled={!editor.canUndo} onClick={() => historyGo("undo")} className="flex size-8 items-center justify-center rounded-full text-body hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35">
-              <Undo size={15} />
-            </button>
-            <button type="button" aria-label="Redo" title={editor.redoLabel ? `Redo ${editor.redoLabel} (⇧⌘Z)` : "Redo (⇧⌘Z)"} disabled={!editor.canRedo} onClick={() => historyGo("redo")} className="flex size-8 items-center justify-center rounded-full text-body hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35">
-              <Redo size={15} />
-            </button>
-          </span>
+    <>
+      <div className="flex h-full min-h-0 min-w-0 flex-col">
+        <TopBar
+          back={{ label: backLabel, onClick: back }}
+          name={g.name}
+          onRename={txId ? (name) => void run(async () => (await editor.flush(), must(await sb.rpc("transactional_update", { p_ws: ws.id, p_id: txId, p_name: name, p_slug: null, p_archive: false })), void group.reload(), rows.reload(), invalidate(`tx_emails:${ws.id}`))) : emId ? (name) => void run(async () => (await editor.flush(), must(await sb.from("emails").update({ name }).eq("id", emId).eq("workspace_id", ws.id)), void group.reload(), rows.reload(), invalidate(`campaign:${emId}`))) : ungrouped || fixed ? undefined : (name) => void run(async () => (must(await sb.rpc("email_group_save", { p_ws: ws.id, p_id: groupId, p_name: name })), void group.reload(), invalidate(`email_groups:${ws.id}`), void groups.reload()))}
+          undo={{ can: editor.canUndo, label: editor.undoLabel ?? null, run: () => historyGo("undo") }}
+          redo={{ can: editor.canRedo, label: editor.redoLabel ?? null, run: () => historyGo("redo") }}
+          onTools={setTools}
+          mode={mode}
+          onMode={setMode}
+          dark={oneDark}
+          onDark={toggleDark}
+          client={client}
+          onClient={setClient}
+          onSearch={() => setFinding(true)}
+          state={
+            <>
+              <Avatars peers={collab.peers} />
+              {editor.saving ? <span className="text-[13px] text-muted">Saving…</span> : null}
+              {editor.failed.length ? (
+                <span role="alert" className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px] text-warning">
+                  <span className="min-w-0 break-words">{editor.failed.length === 1 ? `${editor.failed[0]!.name} wasn't saved` : `${editor.failed.length} emails weren't saved`}</span>
+                  <button type="button" onClick={editor.retry} className="font-medium text-ink underline underline-offset-2">
+                    Try again
+                  </button>
+                </span>
+              ) : null}
+            </>
+          }
+        >
+          {emailActions}
           {editor.stylesChanged() ? (
             <Button
+              size="sm"
               variant="ghost"
               busy={publishing}
               onClick={() => {
@@ -2075,34 +2184,29 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               Publish styles
             </Button>
           ) : null}
-          <div role="radiogroup" aria-label="Size" className="flex items-center gap-0.5 rounded-full bg-paper-deep p-0.5">
-            {(
-              [
-                [false, "Desktop", <Monitor key="d" size={14} />],
-                [true, "Phone", <Phone key="p" size={14} />],
-              ] as const
-            ).map(([v, label, icon]) => (
-              <button key={label} type="button" role="radio" aria-checked={phone === v} aria-label={label} title={label} onClick={() => setPhone(v)} className={`flex size-7 items-center justify-center rounded-full transition-colors duration-[140ms] ${phone === v ? "bg-card text-ink shadow-chip" : "text-muted hover:text-ink"}`}>
-                {icon}
-              </button>
-            ))}
-          </div>
           {txId ? (
             tx?.actions
           ) : auto ? (
-            <>
-              <Badge tone="violet">Workflow</Badge>
-              <Button onClick={() => navigate("emails", `automations/${wfId}`)}>Back to workflow</Button>
-            </>
-          ) : (
-            <Button onClick={(e) => addMenu(e.currentTarget)}>
-              Add email <ChevronDown size={13} />
+            <Button size="sm" onClick={back}>
+              Back to workflow
             </Button>
+          ) : emId ? (
+            <Button size="sm" busy={leaving} onClick={() => (setLeaving(true), void editor.flush().finally(back))}>
+              Done
+            </Button>
+          ) : (
+            <>
+              <Button size="sm" variant={cur && curDraft ? "ghost" : undefined} onClick={(e) => addMenu(e.currentTarget)}>
+                Add email <ChevronDown size={13} />
+              </Button>
+              {cur && curDraft ? (
+                <Button size="sm" onClick={() => sendNow(cur)}>
+                  <Send size={13} /> Send
+                </Button>
+              ) : null}
+            </>
           )}
-        </span>
-      }
-    >
-      <div className="flex h-full min-h-0 min-w-0 flex-col">
+        </TopBar>
       {tx?.notice}
       <div data-email-canvas="" className="relative flex min-h-0 min-w-0 flex-1 flex-wrap lg:flex-nowrap">
         <div aria-live="polite" className="sr-only">
@@ -2117,16 +2221,60 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
               (document.querySelector("[data-email-canvas] [role='application']") as HTMLElement | null)?.focus();
             }}
           >
-            {left === "add" ? (
-              <AddTiles
-                components={(() => {
-                  const em = editId ?? list[0]?.id ?? null;
-                  const doc = em ? editor.docOf(em) : null;
-                  return (doc ? editor.kitFor(doc).state?.system.email?.components : undefined)?.map((c) => ({ id: c.id, name: c.name })) ?? [];
-                })()}
-                onAdd={addClick}
-                onPress={addPress}
-              />
+            {left === "insert" ? (
+              <InsertPanel components={components.list} look={components.look} onAdd={addClick} onPress={addPress} />
+            ) : left === "layers" ? (
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4">
+                {list.length > 1 ? (
+                  <div role="listbox" aria-label="Emails" className="flex flex-col gap-px px-2 pb-2">
+                    {list.map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        role="option"
+                        aria-selected={picked.includes(r.id)}
+                        onClick={() => {
+                          setPicked([r.id]);
+                          setEl(null);
+                          panTo(r.id);
+                        }}
+                        onDoubleClick={() => open(r.id)}
+                        className={`flex min-h-8 items-center gap-2 rounded-md px-2 py-1 text-left text-[13px] font-medium ${picked.includes(r.id) ? "bg-signal-pale text-ink" : "text-body hover:bg-hover hover:text-ink"}`}
+                      >
+                        <Mail size={13} className="shrink-0 text-muted" />
+                        <span className="min-w-0 break-words">{r.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {editId && editDoc ? (
+                  <LayerTree
+                    tree={layerTree(editDoc, (cid) => draft.system.email?.components?.find((c) => c.id === cid)?.name)}
+                    picked={elNow ? { id: elNow.id, part: null } : { id: "email", part: "content" }}
+                    also={picks}
+                    readOnly={!editable}
+                    dot={(id) => {
+                      const v = resolveEmail(draft.system, editDoc, { id, part: "button" }, "base")["background-color"]?.value;
+                      return v ? literal(v, new Map(allVariables(draft.system, draft.tokens).map((x) => [x.id, x]))) : undefined;
+                    }}
+                    onPick={(id, _part, mod) => pickLayer(id, null, mod ?? { shift: false, cmd: false })}
+                    onHover={(id) => (setOverPhone(phone), setElHover(id))}
+                    onDrop={(id, d) => editable && draft.apply({ doc: picks.length > 1 && picks.includes(id) ? dropMany(editDoc, picks, d) : applyDrop(editDoc, id, d) })}
+                    onStep={moveEl}
+                    onDelete={removeElement}
+                    onDuplicate={duplicateElement}
+                    onHide={hideElement}
+                    clip={{
+                      copy: (id) => void clipboard.copy({ email: editId, id }),
+                      cut: (id) => clipboard.cut({ email: editId, id }),
+                      paste: (id) => void clipboard.paste({ email: editId, id }),
+                      canPaste: clipboard.hasClip,
+                    }}
+                  />
+                ) : (
+                  <p className="px-4 py-6 text-[13px] text-muted">Pick an email to see its parts</p>
+                )}
+              </div>
             ) : (
               <CanvasChat
                 session={session}
@@ -2167,17 +2315,16 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         <ErrorBoundary className="min-h-0 flex-1 p-4">
         <Surface
           ref={surface}
-          storageKey={`claritia:canvas:${groupId}`}
+          storageKey={`claritia:editor:${groupId}`}
+          fresh={!!pick}
+          bar={tools}
           label={`${g.name}: ${list.length} ${list.length === 1 ? "email" : "emails"}`}
           all={all}
           picked={pickedBox}
           ready={measured}
           first={(view) => {
-            if (pick) {
-              const r = rects.find((x) => x.id === pick);
-              if (r) return { ...firstView([r], view) };
-            }
-            return firstView(rects, view);
+            const r = pick ? slots.find((x) => x.id === pick) : slots.length === 1 ? slots[0] : undefined;
+            return r ? readableView({ x: r.x, y: r.y, r: r.x + r.w, b: r.y + r.h }, view) : firstView(slots, view);
           }}
           world={
             <>
@@ -2188,16 +2335,24 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           screen={screen}
           onView={onView}
           onKey={onKey}
-          onBackground={() => (setPicked([]), setEl(null))}
+          onBackground={clearPick}
         >
-          <div data-canvas-ui="" className="absolute top-1/2 left-3 z-[4] flex -translate-y-1/2 flex-col gap-2">
-            <button type="button" aria-label="Add a block" aria-expanded={addOpen} title="Add a block (A)" onClick={() => setAddOpen(!addOpen)} className={`flex size-9 items-center justify-center rounded-full shadow-float transition-colors duration-[140ms] ${addOpen ? "bg-ink text-paper" : "bg-card text-ink hover:bg-hover"}`}>
-              <Plus size={16} />
-            </button>
-            <button type="button" aria-label="Tia" aria-expanded={left === "tia"} title="Ask Tia (⌘L adds the pick)" onClick={() => setLeft(left === "tia" ? null : "tia")} className={`flex size-9 items-center justify-center rounded-full shadow-float transition-colors duration-[140ms] ${left === "tia" ? "bg-lilac-wash" : "bg-card hover:bg-hover"}`}>
-              <AiMark size={16} />
-            </button>
-          </div>
+          {left ? null : (
+            <div data-canvas-ui="" className="absolute top-3 left-3 z-[4] flex flex-col gap-1 rounded-lg bg-card p-1 shadow-float">
+              {(
+                [
+                  ["layers", "Layers", <Layers key="l" size={15} />, "⌘\\"],
+                  ["insert", "Insert", <Plus key="i" size={15} />, "A"],
+                  ["tia", "Tia", <AiMark key="t" size={15} />, "⌘L"],
+                ] as const
+              ).map(([id, label, icon, keys]) => (
+                <button key={id} type="button" aria-label={label} title={`${label} (${keys})`} onClick={() => setLeft(id)} className="flex size-8 items-center justify-center rounded-sm text-body hover:bg-hover hover:text-ink">
+                  {icon}
+                </button>
+              ))}
+            </div>
+          )}
+          {editId && editDoc ? <Breadcrumb doc={editDoc} id={elNow?.id ?? null} count={picks.length} onPick={(id) => pickEl(id)} onHover={(id) => (setOverPhone(phone), setElHover(id))} /> : null}
           {!list.length ? (
             <div className="absolute inset-0 z-[2] flex min-w-0 flex-wrap items-center justify-center">
               <div data-canvas-ui="" className="flex flex-col items-center gap-4 px-6 text-center">
@@ -2215,12 +2370,12 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             </div>
           ) : null}
           {notice ? (
-            <div role="status" className="anim-rise-sm pointer-events-none absolute bottom-4 left-4 z-[4] max-w-[calc(100%-32px)] rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-medium text-on-brand shadow-float">
+            <div role="status" className="anim-rise-sm pointer-events-none absolute bottom-14 left-3 z-[4] max-w-[calc(100%-32px)] rounded-full bg-brand px-3.5 py-1.5 text-[13px] font-medium text-on-brand shadow-float">
               {notice}
             </div>
           ) : null}
           {undoNote ? (
-            <div data-canvas-ui="" role="status" className="anim-rise-sm absolute bottom-4 left-4 z-[4] flex items-center gap-2 rounded-full bg-brand py-1 pr-1 pl-3.5 text-[13px] font-medium text-on-brand shadow-float">
+            <div data-canvas-ui="" role="status" className="anim-rise-sm absolute bottom-14 left-3 z-[4] flex items-center gap-2 rounded-full bg-brand py-1 pr-1 pl-3.5 text-[13px] font-medium text-on-brand shadow-float">
               {undoNote}
               <button
                 type="button"
@@ -2238,47 +2393,22 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
         </Surface>
         </ErrorBoundary>
         </div>
-        {panel && editId && editDoc ? (
-          <div data-canvas-panel="" className="contents">
-            <ErrorBoundary className="w-[400px] max-w-full shrink-0 bg-card p-4">
-            <Inspector
-              draft={draft}
-              kits={kitList.map((k) => ({ id: k.id, name: k.name }))}
-              pick={elNow ? { id: elNow.id, part: elNow.part } : { id: "email", part: null }}
-              onPick={(id, part) => pickEl(id, part ?? null)}
-              phone={phone}
-              onPhone={setPhone}
-              state={look}
-              onState={setLook}
-              tab={tab}
-              onTab={setTab}
-              onClose={() => setPanel(false)}
-              assets={{ session, sb, workspaceId: ws.id, ...(library && elNow?.id === library.id ? { openLibrary: library.n } : {}) }}
-              layout={
-                <LayerTree
-                  tree={layerTree(editDoc, (cid) => draft.system.email?.components?.find((c) => c.id === cid)?.name)}
-                  picked={elNow ? { id: elNow.id, part: null } : { id: "email", part: "content" }}
-                  readOnly={!editable}
-                  dot={(id) => {
-                    const v = resolveEmail(draft.system, editDoc, { id, part: "button" }, "base")["background-color"]?.value;
-                    return v ? literal(v, new Map(allVariables(draft.system, draft.tokens).map((x) => [x.id, x]))) : undefined;
-                  }}
-                  onPick={(id) => pickEl(id)}
-                  onHover={setElHover}
-                  onDrop={(id, d) => editable && draft.apply({ doc: applyDrop(editDoc, id, d) })}
-                  onStep={moveEl}
-                  onDelete={removeElement}
-                  onDuplicate={duplicateElement}
-                  onHide={hideElement}
-                  clip={{
-                    copy: (id) => void clipboard.copy({ email: editId, id }),
-                    cut: (id) => clipboard.cut({ email: editId, id }),
-                    paste: (id) => void clipboard.paste({ email: editId, id }),
-                    canPaste: clipboard.hasClip,
-                  }}
-                />
-              }
-            />
+        {list.length ? (
+          <div data-canvas-panel="" className={panel && editId && editDoc ? "contents" : "contents max-lg:hidden"}>
+            <ErrorBoundary className="w-[320px] max-w-full shrink-0 bg-card p-4">
+              <Inspector
+                draft={editId && editDoc ? draft : null}
+                kits={kitList.map((k) => ({ id: k.id, name: k.name }))}
+                pick={elNow ? { id: elNow.id, part: elNow.part } : { id: "email", part: null }}
+                ids={picks}
+                onPick={(id, part) => pickEl(id, part ?? null)}
+                phone={phone}
+                onPhone={setSide}
+                state={look}
+                onState={setLook}
+                onClose={() => setPanel(false)}
+                assets={{ session, sb, workspaceId: ws.id, ...(library && elNow?.id === library.id ? { openLibrary: library.n } : {}) }}
+              />
             </ErrorBoundary>
           </div>
         ) : null}
@@ -2357,6 +2487,28 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
           }}
         />
       ) : null}
+      {finding ? (
+        <EditorSearch
+          onClose={() => setFinding(false)}
+          options={() => ({
+            canAdd: !!list.length && !(editId && editor.readOnly(editId)),
+            components: components.list,
+            onAdd: addClick,
+            tree: editDoc ? layerTree(editDoc, (cid) => draft.system.email?.components?.find((c) => c.id === cid)?.name) : null,
+            onPart: (id) => pickEl(id),
+            emails: list.map((r) => ({ id: r.id, name: r.name })),
+            onEmail: (id) => (setPicked([id]), setEl(null), open(id)),
+            onMode: setMode,
+            onDark: toggleDark,
+            onClient: setClient,
+            onFit: () => surface.current?.fit(),
+            onPanel: setLeft,
+            ...(editor.canUndo ? { undo: () => historyGo("undo") } : {}),
+            ...(editor.canRedo ? { redo: () => historyGo("redo") } : {}),
+            acts: acts(),
+          })}
+        />
+      ) : null}
       {code ? <CodeView html={code.html} name={code.name} onClose={() => setCode(null)} /> : null}
       {compose ? <ComposeDialog busy={compose.busy} error={compose.error} onWrite={(about) => void addNew(about)} onBlank={() => void addNew(null)} onClose={() => ((composed.current = null), setCompose(null))} brand={templateBrand} onTemplate={(t) => ((composed.current = null), setCompose(null), setGallery({ start: t }))} /> : null}
       {gallery ? <TemplateGallery session={session} ws={ws.id} brand={templateBrand} start={gallery.start} onMade={addMade} onBack={() => (setGallery(null), setCompose({ busy: false, error: null }))} onClose={() => setGallery(null)} /> : null}
@@ -2381,6 +2533,6 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
             );
           })()
         : null}
-    </Page>
+    </>
   );
 }

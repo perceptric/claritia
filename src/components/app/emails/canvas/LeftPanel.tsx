@@ -30,7 +30,7 @@ export function LeftPanel({ tab, onTab, onClose, children }: { tab: LeftTab; onT
             </button>
           ))}
         </div>
-        <button type="button" aria-label="Close the left panel" title="Close (⌘\\)" onClick={onClose} className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
+        <button type="button" aria-label="Close the left panel" title={"Close (⌘\\)"} onClick={onClose} className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink">
           <X size={14} />
         </button>
       </div>

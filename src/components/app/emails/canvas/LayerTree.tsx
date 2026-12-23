@@ -1,6 +1,6 @@
 "use client";
 
-// The Layout tab of the canvas's panel (docs/email-canvas-b2.md section 4): the email as a tree, Body › Container ›
+// The Layers tab of the left panel (docs/email-canvas-b2.md section 4, docs/email-editor-framer.md): the email as a tree, Body › Container ›
 // Section › Column › blocks. Click picks on the canvas, hover outlines there. Drag a row to reorder it (a green line
 // shows where it lands; sections only move among sections; Escape cancels). Keys: ↑ and ↓ through rows, ← and → close
 // and open, Enter picks, Alt+Shift+↑ and ↓ move, Delete removes. Right-click or ⋯ for Duplicate, Delete and Hide.
@@ -8,7 +8,7 @@
 import { MenuIcon } from "../../actionIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { KIND_LABEL, type Drop, type Layer, type LayerKind } from "@/lib/design/email/tree";
-import { AlignLeft, Box, ChevronDown, CircleDot, Grid, Layers, ListIcon, Mail, Minus, MoreHorizontal, TypeIcon } from "../../../Icons";
+import { AlignLeft, Box, CalendarIcon, ChevronDown, CircleDot, Code, Footer, Globe, Grid, ImageIcon, Layers, ListIcon, LogoIcon, Mail, Minus, MoreHorizontal, QuoteIcon, Star, TypeIcon, User, Video } from "../../../Icons";
 import { Popover } from "../../FilterBar";
 
 type Row = { layer: Layer; depth: number; key: string; parent: string | null; section: number; column?: string; index?: number; count?: number };
@@ -21,7 +21,16 @@ const ICON: Partial<Record<LayerKind, (p: { size: number }) => React.ReactNode>>
   heading: TypeIcon,
   text: AlignLeft,
   list: ListIcon,
-  quote: AlignLeft,
+  quote: QuoteIcon,
+  image: ImageIcon,
+  logo: LogoIcon,
+  video: Video,
+  social: Globe,
+  product: Star,
+  event: CalendarIcon,
+  signature: User,
+  footer: Footer,
+  html: Code,
   button: CircleDot,
   meeting: CircleDot,
   divider: Minus,
@@ -47,6 +56,7 @@ function flatten(root: Layer, open: (key: string) => boolean): Row[] {
 export function LayerTree({
   tree,
   picked,
+  also = [],
   readOnly,
   dot,
   onPick,
@@ -60,10 +70,12 @@ export function LayerTree({
 }: {
   tree: Layer;
   picked: { id: string; part: string | null } | null;
+  /** The other picked parts when there are several. */
+  also?: string[];
   readOnly: boolean;
   /** A button's fill, for its dot. */
   dot: (id: string) => string | undefined;
-  onPick: (id: string, part: "body" | "content" | null) => void;
+  onPick: (id: string, part: "body" | "content" | null, mod?: { shift: boolean; cmd: boolean }) => void;
   onHover: (id: string | null) => void;
   onDrop: (id: string, drop: Drop) => void;
   onStep: (id: string, dir: 1 | -1) => void;
@@ -179,11 +191,11 @@ export function LayerTree({
       }
       setDrag({ ...drag, on: true, drop, lineY, lineX });
     };
-    const up = () => {
+    const up = (e: PointerEvent) => {
       const d = drag;
       setDrag(null);
       if (d.on && d.drop) onDrop(d.row.layer.id, d.drop);
-      else if (!d.on) onPick(d.row.layer.id, d.row.layer.part);
+      else if (!d.on) onPick(d.row.layer.id, d.row.layer.part, { shift: e.shiftKey, cmd: e.metaKey || e.ctrlKey });
     };
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -224,7 +236,7 @@ export function LayerTree({
       {rows.map((r) => {
         const l = r.layer;
         const Icon = ICON[l.kind] ?? Box;
-        const on = isPicked(r);
+        const on = isPicked(r) || also.includes(l.id);
         const open = !closed.has(r.key);
         const fill = l.kind === "button" || l.kind === "meeting" ? dot(l.id) : undefined;
         const name = l.kind === "column" ? `Column ${l.words}` : l.component ? `${l.component} (component)` : KIND_LABEL[l.kind];
@@ -244,7 +256,7 @@ export function LayerTree({
             onPointerDown={(e) => {
               if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
               if (movable(r)) setDrag({ row: r, y0: e.clientY, on: false, drop: null, lineY: 0, lineX: 0 });
-              else onPick(l.id, l.part);
+              else onPick(l.id, l.part, { shift: e.shiftKey, cmd: e.metaKey || e.ctrlKey });
             }}
             onContextMenu={(e) => {
               if (!movable(r)) return;

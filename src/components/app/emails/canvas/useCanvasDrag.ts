@@ -21,8 +21,9 @@ export type DragSource =
   /** A new block, columns or component from the + panel; `make` puts it into a document at a place. */
   | { kind: "new"; label: string; section: boolean; adds: number; make: (doc: EmailDoc, at: Place, email: string) => { doc: EmailDoc; id: string } | null; after?: (email: string, id: string) => void };
 export type DragView = { chip: { x: number; y: number; label: string; note: "Copy" | "Sent" | "Full" | null; above: boolean }; line: { x: number; y: number; w: number } | null };
-type Target = { email: string; drop: Drop | null; line: { x: number; y: number; w: number } | null; note: "Sent" | "Full" | null };
-type Rect = { id: string; x: number; y: number; w: number; h: number };
+type Target = { board: string; email: string; drop: Drop | null; line: { x: number; y: number; w: number } | null; note: "Sent" | "Full" | null };
+/** One board: its key (the frame's), and the email on it. */
+type Rect = { id: string; email: string; x: number; y: number; w: number; h: number };
 type Env = {
   surface: React.RefObject<SurfaceApi | null>;
   frames: React.RefObject<Map<string, HTMLIFrameElement>>;
@@ -88,7 +89,7 @@ export function useCanvasDrag(env: Env) {
     target: Target | null;
     geo: Map<string, Geometry | null>;
     raf: number;
-    dim: HTMLStyleElement | null;
+    dim: HTMLStyleElement[];
     off: AbortController;
     onClick?: () => void;
   } | null>(null);
@@ -110,9 +111,9 @@ export function useCanvasDrag(env: Env) {
     const w = toWorld(cam, p.x, p.y);
     const r = e.rects.find((x) => w.x >= x.x && w.x <= x.x + x.w && w.y >= x.y && w.y <= x.y + x.h);
     if (!r) return null;
-    if (e.editor.readOnly(r.id)) return { email: r.id, drop: null, line: null, note: "Sent" };
+    if (e.editor.readOnly(r.email)) return { board: r.id, email: r.email, drop: null, line: null, note: "Sent" };
     const frame = e.frames.current?.get(r.id);
-    const doc = e.editor.latest(r.id);
+    const doc = e.editor.latest(r.email);
     if (!frame || !doc) return null;
     if (!c.geo.has(r.id)) c.geo.set(r.id, readGeometry(frame, doc));
     const geo = c.geo.get(r.id);
@@ -122,16 +123,16 @@ export function useCanvasDrag(env: Env) {
     const drop: Drop = section ? { section: sectionSlot(geo, local) } : blockSlot(geo, local, 8 / cam.z);
     // Room: moving inside one email adds nothing; anything else adds its blocks (and maybe a section).
     const src = c.source;
-    const same = src.kind === "el" && src.email === r.id && !c.alt && !e.editor.readOnly(src.email);
+    const same = src.kind === "el" && src.email === r.email && !c.alt && !e.editor.readOnly(src.email);
     if (!same) {
       const adds = src.kind === "new" ? src.adds : (() => {
         const d = e.editor.latest(src.email);
         const f = d ? findEl(d, src.id) : null;
         return f?.block ? 1 : f ? f.section.columns.reduce((n, col) => n + col.blocks.length, 0) : 0;
       })();
-      if (blockCount(doc) + adds > EMAIL_LIMITS.blocks || (("section" in drop) && doc.sections.length >= EMAIL_LIMITS.sections)) return { email: r.id, drop: null, line: null, note: "Full" };
+      if (blockCount(doc) + adds > EMAIL_LIMITS.blocks || (("section" in drop) && doc.sections.length >= EMAIL_LIMITS.sections)) return { board: r.id, email: r.email, drop: null, line: null, note: "Full" };
     }
-    return { email: r.id, drop, line: lineFor(geo, drop), note: null };
+    return { board: r.id, email: r.email, drop, line: lineFor(geo, drop), note: null };
   };
 
   const render = () => {
@@ -142,7 +143,7 @@ export function useCanvasDrag(env: Env) {
     const cam = sf.camera();
     const p = sf.point(c.x, c.y);
     const t = c.target;
-    const r = t ? e.rects.find((x) => x.id === t.email) : null;
+    const r = t ? e.rects.find((x) => x.id === t.board) : null;
     const line = t?.line && r ? { x: cam.x + (r.x + t.line.x) * cam.z, y: cam.y + (r.y + t.line.y) * cam.z, w: t.line.w * cam.z } : null;
     const copy = c.alt || (c.source.kind === "el" && e.editor.readOnly(c.source.email));
     const label = c.source.kind === "new" ? c.source.label : e.labelOf(c.source.email, c.source.id);
@@ -154,7 +155,7 @@ export function useCanvasDrag(env: Env) {
     if (!c) return;
     cancelAnimationFrame(c.raf);
     c.off.abort();
-    c.dim?.remove();
+    c.dim.forEach((x) => x.remove());
     document.body.style.removeProperty("cursor");
     cur.current = null;
     setView(null);
@@ -231,12 +232,13 @@ export function useCanvasDrag(env: Env) {
     document.body.style.cursor = "grabbing";
     // The source stays in place at 40% (a sent email stays as it is).
     if (c.source.kind === "el" && !envRef.current.editor.readOnly(c.source.email)) {
-      const d = envRef.current.frames.current?.get(c.source.email)?.contentDocument;
-      if (d?.head) {
+      for (const r of envRef.current.rects) {
+        const d = r.email === c.source.email ? envRef.current.frames.current?.get(r.id)?.contentDocument : null;
+        if (!d?.head) continue;
         const st = d.createElement("style");
         st.textContent = `[data-eid="${CSS.escape(c.source.id)}"]{opacity:.4!important}`;
         d.head.append(st);
-        c.dim = st;
+        c.dim.push(st);
       }
     }
     c.raf = requestAnimationFrame(tick);
@@ -251,7 +253,7 @@ export function useCanvasDrag(env: Env) {
       if (onClick) window.addEventListener("pointerup", () => (off.abort(), onClick()), { ...o, once: true });
       return;
     }
-    cur.current = { source, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, alt: !!e.altKey, on: false, target: null, geo: new Map(), raf: 0, dim: null, off, onClick };
+    cur.current = { source, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, alt: !!e.altKey, on: false, target: null, geo: new Map(), raf: 0, dim: [], off, onClick };
     window.addEventListener(
       "pointermove",
       (ev) => {

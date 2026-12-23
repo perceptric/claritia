@@ -21,6 +21,8 @@ export type SpaceKind = "padding" | "margin";
 export type SpaceHandles = {
   padding: Edges;
   margin: Edges | null;
+  /** The box the padding is inside, when it isn't the whole pick (a button in its cell). */
+  inner?: Box;
   /** What's being dragged, for its number. */
   active: { kind: SpaceKind; side: Side } | null;
   onDrag: (kind: SpaceKind, side: Side, e: React.PointerEvent) => void;
@@ -86,7 +88,7 @@ export function Overlay({
           })}
           {space?.margin ? <Margins box={place(picked.box)} z={z} m={space.margin} /> : null}
           <div data-canvas-pick={picked.id} aria-hidden="true" className={`absolute ${many?.length ? "shadow-[0_0_0_1px_var(--color-signal)]" : "shadow-[0_0_0_2px_var(--color-signal)]"}`} style={place(picked.box)} />
-          {space ? <Handles box={place(picked.box)} z={z} space={space} /> : null}
+          {space ? <Handles box={place(picked.box)} inner={place(space.inner ?? picked.box)} z={z} space={space} /> : null}
           {picked.tag ? <Tag box={place(picked.box)} text={picked.tag} inside={picked.box.y * z < 26} /> : null}
           {actions ? <Bar box={place(picked.box)} actions={actions} below={picked.box.y * z < 48} /> : null}
           {image
@@ -216,8 +218,9 @@ function Margins({ box, z, m }: { box: Spot; z: number; m: Edges }) {
 }
 
 /** Small bars on the inner edge of the padding and the outer edge of the margin: drag one to change that side. */
-function Handles({ box, z, space }: { box: Spot; z: number; space: SpaceHandles }) {
+function Handles({ box: outer, inner, z, space }: { box: Spot; inner: Spot; z: number; space: SpaceHandles }) {
   const make = (kind: SpaceKind, side: Side) => {
+    const box = kind === "padding" ? inner : outer;
     const value = (kind === "padding" ? space.padding : space.margin!)[side];
     const across = side === "left" || side === "right";
     // The bar needs room along its side.

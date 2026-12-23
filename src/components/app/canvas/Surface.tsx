@@ -8,8 +8,9 @@
 // The math is in src/lib/canvas/view.ts.
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { between, fitBox, offScreen, stepZoom, wheelFactor, zoomAt, type Box, type Camera, type Size } from "@/lib/canvas/view";
-import { Cursor, Fit, Hand, Minus, Plus } from "../../Icons";
+import { ChevronDown, Cursor, Fit, Hand, Minus, Plus } from "../../Icons";
 import { Popover } from "../FilterBar";
 
 export type Tool = "select" | "hand";
@@ -35,6 +36,8 @@ type Props = {
   picked: Box | null;
   /** The camera for a first visit, once the items are measured. */
   first: (view: Size) => Camera;
+  /** Opens on `first` even when a view was kept here (one email was asked for). */
+  fresh?: boolean;
   /** Ready to place the camera: the items have their sizes. */
   ready: boolean;
   world: React.ReactNode;
@@ -48,6 +51,8 @@ type Props = {
   label: string;
   className?: string;
   children?: React.ReactNode;
+  /** Where the tools and zoom go when the page has its own top bar (null until it's there). Left out: they float. */
+  bar?: HTMLElement | null;
 };
 
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -166,7 +171,7 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
       const v = JSON.parse(localStorage.getItem(p.storageKey) ?? "null") as Camera | null;
       if (v && Number.isFinite(v.x) && Number.isFinite(v.y) && v.z > 0) saved = v;
     } catch {}
-    put(saved ?? p.first(view));
+    put((p.fresh ? null : saved) ?? p.first(view));
   }, [p, view, put]);
 
   // Wheel: pan, or zoom toward the pointer with Cmd/Ctrl (a trackpad pinch sends ctrlKey).
@@ -312,7 +317,30 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
       </div>
       <div className="pointer-events-none absolute inset-0">{cam ? p.screen(c, view) : null}</div>
       {p.children}
-      <div data-canvas-ui="" role="toolbar" aria-label="Tools" aria-orientation="vertical" className="absolute top-1/2 right-3 z-[4] hidden -translate-y-1/2 flex-col gap-0.5 rounded-full bg-card p-1 shadow-float md:flex">
+      {p.bar
+        ? createPortal(
+            <span data-canvas-ui="" className="flex flex-wrap items-center gap-0.5">
+              <span role="toolbar" aria-label="Tools" className="hidden items-center gap-0.5 md:flex">
+                <ToolButton label="Select" keys="V" on={tool === "select"} onClick={() => setTool("select")}>
+                  <Cursor size={15} />
+                </ToolButton>
+                <ToolButton label="Hand" keys="H" on={tool === "hand"} onClick={() => setTool("hand")}>
+                  <Hand size={15} />
+                </ToolButton>
+              </span>
+              <span role="group" aria-label="Zoom" className="flex items-center gap-0.5">
+                <button type="button" aria-label="Zoom options" aria-haspopup="menu" title="Zoom" onClick={(e) => setZoomMenu(zoomMenu ? null : e.currentTarget)} className="flex h-8 min-w-16 items-center justify-center gap-1 rounded-sm px-2 text-[13px] font-medium text-ink tabular-nums hover:bg-hover">
+                  {Math.round(c.z * 100)}%
+                  <ChevronDown size={11} className="text-muted" />
+                </button>
+              </span>
+            </span>,
+            p.bar,
+          )
+        : null}
+      {p.bar !== undefined ? null : (
+        <>
+          <div data-canvas-ui="" role="toolbar" aria-label="Tools" aria-orientation="vertical" className="absolute top-1/2 right-3 z-[4] hidden -translate-y-1/2 flex-col gap-0.5 rounded-full bg-card p-1 shadow-float md:flex">
         <ToolButton label="Select" keys="V" on={tool === "select"} onClick={() => setTool("select")}>
           <Cursor size={15} />
         </ToolButton>
@@ -334,6 +362,8 @@ export const Surface = forwardRef<SurfaceApi, Props>(function Surface(p, ref) {
           <Plus size={14} />
         </ToolButton>
       </div>
+        </>
+      )}
       {zoomMenu ? (
         <Popover anchor={zoomMenu} onClose={() => setZoomMenu(null)} width={200}>
           <div role="menu" className="flex flex-col p-1" data-canvas-ui="">
