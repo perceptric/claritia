@@ -77,9 +77,13 @@ export function sendBody(o: SnippetInput): Record<string, unknown> {
 }
 
 /** The call to send this email, in one language: to one address, or to a list with `batch`. */
-export function sendSnippet(lang: SnippetLang, o: SnippetInput): string {
-  const url = `${o.base.replace(/\/$/, "")}/api/v1/emails/${o.batch ? "send-batch" : "send"}`;
-  const body = sendBody(o);
+export const sendSnippet = (lang: SnippetLang, o: SnippetInput): string => callSnippet(lang, `${o.base.replace(/\/$/, "")}/api/v1/emails/${o.batch ? "send-batch" : "send"}`, sendBody(o));
+
+/** The call that starts a workflow with an event from the app (docs/transactional-workflows.md). */
+export const eventSnippet = (lang: SnippetLang, base: string, event: object): string => callSnippet(lang, `${base.replace(/\/$/, "")}/api/v1/events`, event);
+
+/** A POST to the API in one language. */
+function callSnippet(lang: SnippetLang, url: string, body: object): string {
   switch (lang) {
     case "curl":
       return `curl ${url} \\\n  -H "Authorization: Bearer $CLARITIA_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '${json(body, 2).replace(/'/g, "'\\''")}'`;

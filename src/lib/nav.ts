@@ -1,7 +1,7 @@
 import { isReady } from "./emails/audienceWords.ts";
 import { isUuid } from "./uuid.ts";
 // The sidebar (docs/conversion-layout-plan.md Part 1, laid out like Conversion's): Chat at the top, then Marketing:
-// Audiences, Emails (Workflows, Transactional, Performance, Domains; docs/email-workflows-plan.md,
+// Audiences, Emails (Workflows, Performance, Domains; docs/email-workflows-plan.md,
 // docs/transactional-build.md), Forms, Blog, Identity, Templates (Forms and Emails; docs/templates-page.md) and Ads, with Apps
 // and Settings at the very bottom. Each item is a route and a page, with its own address; the pages have no tab rows.
 // The app opens on Emails › Workflows. Old addresses keep working: they forward to their new page, and the removed
@@ -56,9 +56,9 @@ export const NAV: NavItem[] = [
   // Emails (docs/email-workflows-plan.md): every email lives in a workflow, and a one-time send is a workflow of one
   // email, so Workflows is the one list of them; its old Campaigns page and canvas addresses still open.
   pageItem("emails", "emails", "automations", "Workflows"),
-  // Emails an app sends through the API, and the domains every email goes from (docs/transactional-build.md).
-  pageItem("emails", "emails", "transactional", "Transactional"),
+  // Transactional emails are in it too (docs/transactional-workflows.md): their old addresses light Workflows.
   pageItem("emails", "emails", "analytics", "Performance"),
+  // The domains every email goes from (docs/transactional-build.md).
   pageItem("emails", "emails", "domains", "Domains"),
   item("main", "forms", "Forms"),
   // Blog (docs/blog-plan.md): posts Tia writes in the brand's voice, published to the team's own CMS. It took Landing
@@ -106,7 +106,7 @@ export function activeItem(route: Route, id = ""): NavItem | null {
   if (route === "emails") {
     const p = emailsPage(id);
     // One-time sends, their canvas and every workflow's emails are part of Workflows.
-    if (p.page === "campaigns") return find("emails", "automations");
+    if (p.page === "campaigns" || p.page === "transactional") return find("emails", "automations");
     return find("emails", p.page);
   }
   return NAV.find((n) => n.route === route) ?? null;
@@ -173,7 +173,7 @@ export const EMAILS_TABS: Tab<EmailsPageKey>[] = [
   { value: "analytics", label: "Performance" },
   { value: "automations", label: "Workflows" },
   { value: "audiences", label: "Audiences" },
-  { value: "transactional", label: "Transactional" },
+  { value: "transactional", label: "Logs" },
   { value: "domains", label: "Domains" },
 ];
 
@@ -225,10 +225,10 @@ export function templatesPage(id: string): { section: TemplatesSection; id: stri
   return TEMPLATE_SLUG.test(b) ? { section, id: `${section}/${b}`, open: b } : { section, id: section };
 }
 
-/** Transactional's address: the list, one email's editor (transactional/<id>), the logs and one send in them. */
-function transactionalPage(b: string, c: string): { page: "transactional"; id: string; open?: string; logs?: true; send?: string } {
+/** Transactional addresses: one email's editor (transactional/<id>), the logs and one send in them. The old list opens Workflows, which holds them all. */
+function transactionalPage(b: string, c: string): { page: "transactional" | "automations"; id: string; open?: string; logs?: true; send?: string } {
   if (b === "logs") return isUuid(c) ? { page: "transactional", id: `transactional/logs/${c}`, logs: true, send: c } : { page: "transactional", id: "transactional/logs", logs: true };
-  return isUuid(b) ? { page: "transactional", id: `transactional/${b}`, open: b } : { page: "transactional", id: "transactional" };
+  return isUuid(b) ? { page: "transactional", id: `transactional/${b}`, open: b } : { page: "automations", id: "automations" };
 }
 
 export function emailsPage(id: string): { page: EmailsPageKey; id: string; open?: string; group?: string; wf?: string; tab?: CampaignTab; view?: AudienceView; logs?: true; send?: string; adding?: true } {

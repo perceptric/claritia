@@ -122,7 +122,7 @@ createRoot(document.getElementById("root")!).render(
   <>
     <DialogHost />
     <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
-      <WorkflowEditor sb={sb} session={{ access_token: "t", user: { id: "u1" } } as never} ws={{ id: "ws1", name: "Juniper", features: [] } as never} navigate={(r: string, i?: string) => calls.push({ fn: "navigate", body: { r, i } })} data={data} reload={async () => {}} />
+      <WorkflowEditor role="owner" sb={sb} session={{ access_token: "t", user: { id: "u1" } } as never} ws={{ id: "ws1", name: "Juniper", features: [] } as never} navigate={(r: string, i?: string) => calls.push({ fn: "navigate", body: { r, i } })} data={data} reload={async () => {}} />
     </div>
   </>
   ),

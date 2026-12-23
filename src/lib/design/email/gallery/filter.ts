@@ -38,10 +38,13 @@ const FROM_BROAD: Record<IndustryKey, Industry> = { saas: "saas", agency: "agenc
 export const galleryIndustry = (p: Pick<BrandProfile, "industry" | "sector"> | null): Industry => p?.sector ?? FROM_BROAD[p?.industry ?? "general"];
 
 const HOW_MANY = 3;
+/** The ones that answer something a person just did, for a transactional email (docs/transactional-workflows.md). */
+const TX_FIRST = ["thanks-for-your-order", "booking-confirmed", "payment-reminder"];
 const GENERAL_FIRST = ["monthly-newsletter", "announcement", "sale"];
 
 /** Three to start from: the industry's own, those that fit how it will be sent first, filled up from Any business. */
-export function suggest(industry: Industry, sends: EmailTemplate["sends"]): EmailTemplate[] {
+export function suggest(industry: Industry, sends: EmailTemplate["sends"] | "tx"): EmailTemplate[] {
+  if (sends === "tx") return TX_FIRST.map((s) => EMAIL_TEMPLATES.find((t) => t.slug === s)).filter((t): t is EmailTemplate => !!t);
   const own = industry === "general" ? [] : templatesIn({ industry });
   const general = templatesIn({ industry: "general" });
   const firstOfEach = general.filter((t, i) => general.findIndex((x) => x.useCase === t.useCase && x.sends === t.sends) === i);

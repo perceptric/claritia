@@ -210,6 +210,7 @@ const FIELDS: [string, IconT][] = [
   ["group", Folder],
   ["chat", Message],
   ["view", Eye],
+  ["details", ListIcon],
   ["field", Columns],
   ["emails", Mail],
   ["email", Mail],

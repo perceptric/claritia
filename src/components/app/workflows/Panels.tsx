@@ -8,6 +8,7 @@ import { cleanBody } from "@/lib/workflows/check";
 import { diffWords, resultWords, stepWords, type Names as WordNames } from "@/lib/workflows/explain";
 import { find } from "@/lib/workflows/tree";
 import { emailSteps } from "@/lib/workflows/stepEmails";
+import { txEmails } from "@/lib/workflows/tx";
 import type { Body } from "@/lib/workflows/types";
 import { BoxIcon } from "../fieldIcons";
 import { Bolt, Search } from "../../Icons";
@@ -174,7 +175,7 @@ export function TryPanel({ sb, session, ws, body, names, onPath, onClose }: { sb
 
 // History ---------------------------------------------------------------------------------------------------------
 
-type Run = { id: string; version: number; status: "active" | "waiting" | "done" | "exited" | "failed"; exit_reason: string | null; error: string | null; started_at: string; ended_at: string | null; next_at: string; contacts: { email: string | null; first_name: string | null; last_name: string | null } | null };
+type Run = { id: string; version: number; status: "active" | "waiting" | "done" | "exited" | "failed"; exit_reason: string | null; error: string | null; started_at: string; ended_at: string | null; next_at: string; to_email: string | null; contacts: { email: string | null; first_name: string | null; last_name: string | null } | null };
 type Done = { run_id: string; step_id: string; visit: number; status: string; result: Record<string, unknown> | null; at: string };
 type Filter = "all" | "active" | "done" | "exited" | "failed";
 
@@ -186,7 +187,7 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
   const [error, setError] = useState("");
   const [tick, setTick] = useState(0);
   const runs = useQuery(`workflow_runs:${id}:${filter}:${tick}`, async () => {
-    let q = sb.from("workflow_runs").select("id, version, status, exit_reason, error, started_at, ended_at, next_at, contacts(email, first_name, last_name)").eq("workflow_id", id).order("started_at", { ascending: false }).limit(100);
+    let q = sb.from("workflow_runs").select("id, version, status, exit_reason, error, started_at, ended_at, next_at, to_email, contacts(email, first_name, last_name)").eq("workflow_id", id).order("started_at", { ascending: false }).limit(100);
     if (filter === "active") q = q.in("status", ["active", "waiting"]);
     else if (filter !== "all") q = q.eq("status", filter);
     return (must(await q) ?? []) as unknown as Run[];
@@ -237,7 +238,7 @@ export function HistoryDrawer({ sb, id, versions, live, names, onClose }: { sb: 
         ) : (
           <ul className="flex flex-col">
             {runs.data.map((r) => {
-              const who = [r.contacts?.first_name, r.contacts?.last_name].filter(Boolean).join(" ") || r.contacts?.email || "Deleted contact";
+              const who = [r.contacts?.first_name, r.contacts?.last_name].filter(Boolean).join(" ") || r.contacts?.email || r.to_email || "Deleted contact";
               const body = bodies.get(r.version) ?? live;
               return (
                 <li key={r.id} className="flex flex-col">
@@ -327,6 +328,7 @@ export function PublishDialog({ session, id, live, draft, names, next, thumbs = 
   const changes = useMemo(() => diffWords(live, draft, names), [live, draft, names]);
   // Every email once, as it will go: this is the look before anything sends.
   const emails = useMemo(() => emailSteps(draft), [draft]);
+  const tx = useMemo(() => txEmails(draft), [draft]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -365,7 +367,7 @@ export function PublishDialog({ session, id, live, draft, names, next, thumbs = 
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="text-[14px] font-medium break-words text-ink">{s.email.subject || "No subject yet"}</span>
-                  <span className="text-[13px] text-muted">{s.from === "owner" ? "From their owner" : "From your team"}</span>
+                  <span className="text-[13px] text-muted">{tx.has(s.id) ? "Transactional" : s.from === "owner" ? "From their owner" : "From your team"}</span>
                 </span>
               </li>
             ))}

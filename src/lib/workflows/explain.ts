@@ -4,6 +4,7 @@
 import { clockLabel } from "./times.ts";
 import { BASE_FIELDS, ruleWords } from "../router/conditions.ts";
 import { find, walk } from "./tree.ts";
+import { isTx } from "./tx.ts";
 import { APP_EVENTS, type Body, type Step, type Trigger } from "./types.ts";
 
 export type Names = { lists?: Record<string, string>; forms?: Record<string, string>; segments?: Record<string, string>; people?: Record<string, string>; emails?: Record<string, string>; chats?: Record<string, string>; events?: Record<string, string> };
@@ -172,6 +173,8 @@ export function diffWords(live: Body | null, draft: Body, n: Names = {}): string
   const out: string[] = [];
   if (JSON.stringify(live.trigger) !== JSON.stringify(draft.trigger)) out.push(`Trigger: ${triggerTitle(draft.trigger)}, ${triggerDetail(draft.trigger, n)}`);
   if (JSON.stringify(live.entry) !== JSON.stringify(draft.entry)) out.push(draft.entry.mode === "once" ? "Re-entry: once" : `Re-entry: repeat after ${plural(draft.entry.gapDays, "day")}`);
+  if (isTx(live) !== isTx(draft)) out.push(isTx(draft) ? "Transactional: on" : "Transactional: off");
+  else if (isTx(draft) && live.tx?.hide !== draft.tx?.hide) out.push(draft.tx?.hide ? "Hides details after sending" : "Keeps details after sending");
   const before = new Map<string, Step>();
   walk(live.steps, (s) => before.set(s.id, s));
   const after = new Map<string, Step>();

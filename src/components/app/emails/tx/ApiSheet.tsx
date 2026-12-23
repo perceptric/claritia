@@ -17,8 +17,11 @@ type Many = "one" | "batch";
 const BATCH = ["ana@example.com", "leo@example.com", "sam@example.com"];
 const KEY_NAME_MAX = 60;
 
-/** A new key that may only send, as a setup page: its name, live or test, then the key itself, shown once. */
-function NewKey({ session, ws, onClose }: Pick<ViewProps, "session" | "ws"> & { onClose: () => void }) {
+type KeyScope = "emails:send" | "events:write";
+const SCOPE_LINE: Record<KeyScope, string> = { "emails:send": "Sends emails", "events:write": "Sends events" };
+
+/** A new key that may do one thing, as a setup page: its name, live or test, then the key itself, shown once. */
+export function NewKey({ session, ws, scope = "emails:send", onClose }: Pick<ViewProps, "session" | "ws"> & { scope?: KeyScope; onClose: () => void }) {
   const [name, setName] = useState("");
   const [test, setTest] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,7 +32,7 @@ function NewKey({ session, ws, onClose }: Pick<ViewProps, "session" | "ws"> & { 
     setBusy(true);
     setError("");
     try {
-      setKey((await postJson<{ key: string }>(session, "/api/keys", { workspaceId: ws.id, name: name.trim(), expires: "never", scopes: ["emails:send"], test })).key);
+      setKey((await postJson<{ key: string }>(session, "/api/keys", { workspaceId: ws.id, name: name.trim(), expires: "never", scopes: [scope], test })).key);
       invalidate(`api_keys:${ws.id}`);
     } catch (e) {
       setError(errorText(e));
@@ -46,7 +49,7 @@ function NewKey({ session, ws, onClose }: Pick<ViewProps, "session" | "ws"> & { 
       of={2}
       title={done ? `Copy ${name.trim()} now` : "Name the key"}
       sub={done ? "It won't show again." : undefined}
-      stage={<KeyPicture name={name.trim()} lines={["Sends emails", "Never expires", ...(test ? ["Test"] : [])]} />}
+      stage={<KeyPicture name={name.trim()} lines={[SCOPE_LINE[scope], "Never expires", ...(test ? ["Test"] : [])]} />}
       onClose={onClose}
       footer={
         done ? (

@@ -73,6 +73,7 @@ const SAMPLES: Record<string, string> = { first_name: "Ana", last_name: "Silva",
 export function sampleOf(key: string): string {
   if (SAMPLES[key]) return SAMPLES[key];
   if (/code|otp|pin/i.test(key)) return "482913";
+  if (/minutes|hours|days|left/i.test(key)) return "10";
   if (/url|link/i.test(key)) return "https://example.com";
   if (/date|day|time|expires/i.test(key)) return "Friday, March 6";
   if (/amount|total|price/i.test(key)) return "$49.00";

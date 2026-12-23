@@ -49,7 +49,7 @@ export function TemplateCard({ t, brand, onPick, small = false }: { t: EmailTemp
 
 /** "Start from a template": three that suit the business, and the way to all of them. It goes under a setup page's
     buttons, in its footer, so the next step stays in view. */
-export function Suggested({ brand, sends, onPick, onAll }: { brand: TemplateBrand | null; sends: EmailTemplate["sends"]; onPick: (slug: string) => void; onAll: () => void }) {
+export function Suggested({ brand, sends, onPick, onAll }: { brand: TemplateBrand | null; sends: EmailTemplate["sends"] | "tx"; onPick: (slug: string) => void; onAll: () => void }) {
   const list = useMemo(() => suggest(brand?.industry ?? "general", sends), [brand?.industry, sends]);
   return (
     <section aria-label="Start from a template" className="flex min-w-0 basis-full flex-col gap-2 pt-7">

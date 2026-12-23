@@ -40,11 +40,11 @@ test("the sidebar is laid out like Conversion: Chat and Skills, then Marketing (
     ["top", "main", "settings"],
   );
   const by = (g: string) => NAV.filter((n) => n.group === g).map((n) => n.label);
-  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Skills", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Transactional", "Performance", "Domains", "Forms", "Blog", "Identity", "Templates", "Apps", "Settings"]);
+  assert.deepEqual(NAV.map((n) => n.label), ["Chat", "Skills", "Campaigns", "Calendar", "Posts", "Inbox", "Analytics", "Accounts", "Audiences", "Workflows", "Performance", "Domains", "Forms", "Blog", "Identity", "Templates", "Apps", "Settings"]);
   assert.deepEqual(by("top"), ["Chat", "Skills"]);
-  // Every page of the emails route but Campaigns is an item: one-time sends live in Workflows (docs/email-workflows-plan.md).
-  assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).filter((v) => v !== "campaigns").sort());
-  assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.label), ["Workflows", "Transactional", "Performance", "Domains"]);
+  // Every page of the emails route is an item but Campaigns and Transactional: both live in Workflows (docs/email-workflows-plan.md, docs/transactional-workflows.md).
+  assert.deepEqual(NAV.filter((n) => n.route === "emails").map((n) => n.page).sort(), EMAILS_TABS.map((t) => t.value).filter((v) => v !== "campaigns" && v !== "transactional").sort());
+  assert.deepEqual(NAV.filter((n) => n.section === "emails").map((n) => n.label), ["Workflows", "Performance", "Domains"]);
   assert.deepEqual(by("settings"), ["Apps", "Settings"]);
   // Social is a section of its own (docs/social-plan.md); its accounts moved there from Campaigns.
   assert.deepEqual(NAV.filter((n) => n.section === "social").map((n) => n.page), ["", "posts", "inbox", "analytics", "accounts"]);
@@ -174,9 +174,9 @@ test("Analytics is an Email page, and Newsletters and Email › Brand are gone (
   assert.ok(!NAV.some((n) => ["Newsletters", "Brand"].includes(n.label)), "no Newsletters or Brand item");
 });
 
-test("Transactional and Domains are Email pages (docs/transactional-build.md)", () => {
+test("transactional emails, their Logs and Domains are Email pages (docs/transactional-build.md)", () => {
   const id = "11111111-1111-4111-8111-111111111111";
-  for (const own of ["transactional", "transactional/logs", `transactional/${id}`, `transactional/logs/${id}`, "domains", `domains/${id}`, "domains/new", `domains/new/${id}`]) assert.deepEqual(resolveRoute("emails", own), { route: "emails", id: own }, own);
+  for (const own of ["transactional/logs", `transactional/${id}`, `transactional/logs/${id}`, "domains", `domains/${id}`, "domains/new", `domains/new/${id}`]) assert.deepEqual(resolveRoute("emails", own), { route: "emails", id: own }, own);
   assert.equal(emailsPage(`transactional/${id}`).open, id);
   assert.equal(emailsPage("transactional/logs").logs, true);
   assert.equal(emailsPage(`transactional/logs/${id}`).send, id);
@@ -186,9 +186,10 @@ test("Transactional and Domains are Email pages (docs/transactional-build.md)", 
   assert.equal(emailsPage("domains/new").open, undefined);
   assert.deepEqual([emailsPage(`domains/new/${id}`).adding, emailsPage(`domains/new/${id}`).open], [true, id]);
   assert.equal(activeItem("emails", "domains/new")?.label, "Domains");
-  assert.deepEqual(resolveRoute("emails", "transactional/nope"), { route: "emails", id: "transactional" });
+  // The list itself is Workflows now.
+  for (const old of ["transactional", "transactional/nope"]) assert.deepEqual(resolveRoute("emails", old), { route: "emails", id: "automations" }, old);
   assert.deepEqual(resolveRoute("emails", "domains/nope"), { route: "emails", id: "domains" });
-  assert.equal(activeItem("emails", `transactional/logs/${id}`)?.label, "Transactional");
+  assert.equal(activeItem("emails", `transactional/logs/${id}`)?.label, "Workflows");
   assert.equal(activeItem("emails", `domains/${id}`)?.label, "Domains");
   // Sending domains were at Settings › Sending.
   for (const old of ["sending", "domains"]) assert.deepEqual(resolveRoute("settings", old), { route: "emails", id: "domains" }, old);

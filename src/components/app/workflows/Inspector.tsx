@@ -15,12 +15,14 @@ import { BASE_FIELDS, isPast, needsValue, opsFor } from "@/lib/router/conditions
 import { OPS, type Cond } from "@/lib/router/types";
 import { stepProblems } from "@/lib/workflows/check";
 import { MERGE_KEYS } from "@/lib/workflows/merge";
+import { withoutFooter } from "@/lib/workflows/stepEmails";
+import { detailsOf, isTx, sampleOf, txEmails } from "@/lib/workflows/tx";
 import { segments, STOP_LINE } from "@/lib/texts/words";
 import { APP_EVENTS, STEP_KINDS, STEP_LINE, TRIGGERS, type AppEvent, type Body, type EmailBody, type Step, type Trigger, type TriggerKind } from "@/lib/workflows/types";
 import { Bolt, CalendarIcon, Clock, Copy, Fit, FormIcon, ListIcon, Mail, Plug, Plus, Signpost, Trash, Warn, X } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { AiMark } from "../Ai";
-import { askLines } from "../Dialogs";
+import { askLines, askText } from "../Dialogs";
 import { Select } from "../Select";
 import { Badge, Button, ErrorNote, errorText, IconButton, Input, NumberField, postJson, Segmented, Toggle } from "../ui";
 import { timeOptions, uses12h } from "@/lib/workflows/times";
@@ -57,7 +59,7 @@ const DATA: { group: string; keys: [string, string][] }[] = [
 
 /** Insert data: a merge field at the end of a message, with an empty fallback so a blank never leaves a gap. */
 /** Insert data as a small pill beside a field's label: the contact's fields, or a given list (an event's). */
-export function InsertData({ onInsert, disabled, fields }: { onInsert: (tag: string) => void; disabled?: boolean; fields?: { tag: string; label: string }[] }) {
+export function InsertData({ onInsert, disabled, fields, newField }: { onInsert: (tag: string) => void; disabled?: boolean; fields?: { tag: string; label: string }[]; /** Asks for a new detail the app sends, and answers its tag. */ newField?: () => Promise<string | null> }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const groups = fields ? [{ group: "", keys: fields.map((f) => [f.tag, f.label] as [string, string]) }] : DATA;
   return (
@@ -89,11 +91,24 @@ export function InsertData({ onInsert, disabled, fields }: { onInsert: (tag: str
                     className="flex h-8 items-center justify-between gap-3 rounded-md px-2.5 text-left text-[13px] text-ink hover:bg-hover"
                   >
                     {label}
-                    <span className="font-mono text-[11px] text-faint">{k}</span>
+                    <span className="font-mono text-[11px] text-faint">{k.replace(/\|$/, "")}</span>
                   </button>
                 ))}
               </div>
             ))}
+            {newField ? (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setAnchor(null);
+                  void newField().then((tag) => tag && onInsert(tag));
+                }}
+                className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-left text-[13px] font-medium text-ink hover:bg-hover"
+              >
+                <Plus size={12} /> New detail
+              </button>
+            ) : null}
           </div>
         </Popover>
       ) : null}
@@ -146,7 +161,7 @@ function blankTrigger(kind: TriggerKind): Trigger {
   }
 }
 
-export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }: { body: Body; names: Names; onChange: (b: Body, key?: string) => void; readOnly: boolean; problems?: string[] }) {
+export function TriggerPanel({ body, names, onChange, readOnly, problems = [], onApi }: { body: Body; names: Names; onChange: (b: Body, key?: string) => void; readOnly: boolean; problems?: string[]; /** Opens the call that starts it. */ onApi?: () => void }) {
   const t = body.trigger;
   const set = (patch: Partial<Trigger>) => onChange({ ...body, trigger: { ...t, ...patch } as Trigger });
   return (
@@ -210,12 +225,15 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
         </Group>
       ) : null}
       {t.kind === "event" ? <EventTrigger t={t} known={names.apiEvents ?? []} set={(patch) => set(patch)} readOnly={readOnly} /> : null}
+      {t.kind === "event" ? <TxSettings body={body} onChange={onChange} readOnly={readOnly} onApi={onApi} /> : null}
       {t.kind === "routed" ? (
         <Group name="Result">
           <Segmented value={t.result} options={[{ value: "routed", label: "Assigned" }, { value: "unassigned", label: "Unassigned" }, { value: "any", label: "Either" }]} onChange={(result) => set({ result })} />
         </Group>
       ) : null}
 
+      {/* A transactional workflow answers every call, so there's no limit on coming back. */}
+      {isTx(body) ? null : (
       <div className="flex flex-col gap-3 border-t border-line pt-4">
         <FieldName>Enroll</FieldName>
         <Segmented
@@ -232,17 +250,71 @@ export function TriggerPanel({ body, names, onChange, readOnly, problems = [] }:
           </Group>
         ) : null}
       </div>
+      )}
     </div>
   );
 }
 
-/** Insert data for a workflow an API event starts: the person's fields, then the event's properties from its last call. */
-function eventFields(t: Trigger | undefined, names: Names): { tag: string; label: string }[] | undefined {
-  if (t?.kind !== "event") return undefined;
-  const props = Object.keys(names.apiEvents?.find((e) => e.name === t.name)?.properties ?? {});
-  const person = DATA.flatMap((g) => g.keys).map(([k, label]) => ({ tag: `${k}|`, label }));
-  return [...person, ...props.map((k) => ({ tag: `event.${k}|`, label: `Event: ${k}` }))];
+/** A setting that's on or off: its words, then the switch. */
+function Switch({ label, on, onChange, disabled }: { label: string; on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  return (
+    <div className="flex min-w-0 items-center justify-between gap-3 text-[13px] text-ink">
+      <span>{label}</span>
+      <Toggle label={label} on={on} onChange={onChange} disabled={disabled} />
+    </div>
+  );
 }
+
+/** An event trigger's sending (docs/transactional-workflows.md): Transactional, hiding what was sent, and the details the call must carry. */
+function TxSettings({ body, onChange, readOnly, onApi }: { body: Body; onChange: (b: Body, key?: string) => void; readOnly: boolean; onApi?: () => void }) {
+  const on = isTx(body);
+  const details = detailsOf(body);
+  return (
+    <div className="flex flex-col gap-4 border-t border-line pt-4">
+      <Switch label="Transactional" on={on} onChange={(v) => onChange({ ...body, tx: v ? { hide: true } : undefined })} disabled={readOnly} />
+      {on ? <Switch label="Hide details after sending" on={body.tx!.hide} onChange={(hide) => onChange({ ...body, tx: { hide } })} disabled={readOnly} /> : null}
+      {details.length ? (
+        <Group name="Details your app sends">
+          <ul className="m-0 flex list-none flex-col divide-y divide-line rounded-xl bg-card p-0 shadow-rest" data-details="">
+            {details.map((d) => (
+              <li key={d.key} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 px-3 py-2">
+                <code className="min-w-0 flex-1 font-mono text-[13px] [overflow-wrap:anywhere] text-ink">{d.key}</code>
+                <span className="min-w-0 text-[13px] [overflow-wrap:anywhere] text-muted">{sampleOf(d.key)}</span>
+                {d.required ? null : <Badge>Optional</Badge>}
+              </li>
+            ))}
+          </ul>
+        </Group>
+      ) : null}
+      {onApi ? (
+        <div>
+          <Button size="sm" variant="ghost" onClick={onApi}>
+            API
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * Insert data for a workflow an API event starts: the person's fields, then the details the app sends, the ones in the
+ * emails already and the ones in its last call. A transactional email's detail has no fallback: a call without it is refused.
+ */
+function eventFields(body: Body, names: Names, tx: boolean): { tag: string; label: string }[] | undefined {
+  const t = body.trigger;
+  if (t.kind !== "event") return undefined;
+  const person = DATA.flatMap((g) => g.keys).map(([k, label]) => ({ tag: `${k}|`, label }));
+  const own = new Set(person.map((f) => f.tag));
+  const keys = [...new Set([...detailsOf(body).map((d) => d.key), ...Object.keys(names.apiEvents?.find((e) => e.name === t.name)?.properties ?? {})])].filter((k) => !own.has(`${k}|`));
+  return [...person, ...keys.map((k) => ({ tag: `event.${k}${tx ? "" : "|"}`, label: `Event: ${k}` }))];
+}
+
+/** Asks what the app calls a new detail, and answers its tag. */
+const newDetail = async (tx: boolean): Promise<string | null> => {
+  const name = (await askText("Name the detail", { placeholder: "order_id", ok: "Add" }))?.trim().replace(/[^A-Za-z0-9_]+/g, "_").slice(0, 60);
+  return name ? `{{event.${name}${tx ? "" : "|"}}}` : null;
+};
 
 /** The API event trigger (T10): the event's name, typed or picked from the last 30 days, and tests on its properties. */
 function EventTrigger({ t, known, set, readOnly }: { t: Extract<Trigger, { kind: "event" }>; known: { name: string; properties: Record<string, unknown> | null }[]; set: (p: Partial<Trigger>) => void; readOnly: boolean }) {
@@ -524,23 +596,35 @@ export function StepPanel(p: {
   changedSinceLive?: boolean;
   /** The workspace's brand kits, to show the email as it will look. */
   kits?: CanvasKit[];
-  /** The workflow's trigger: an API event's properties join Insert data. */
-  trigger?: Trigger;
+  /** The whole workflow: an API event's details join Insert data, and a transactional one changes how its emails send. */
+  body: Body;
 }) {
   const s = p.step;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [templates, setTemplates] = useState(false);
-  const probs = stepProblems(s);
+  const onEvent = p.body.trigger.kind === "event";
+  const tx = txEmails(p.body).has(s.id);
+  const probs = stepProblems(s, tx);
+  const fields = eventFields(p.body, p.names, tx);
+  const newField = onEvent ? () => newDetail(tx) : undefined;
   const people = [{ value: "owner", label: "Their owner" }, ...p.names.members.map((m) => ({ value: m.id, label: m.name || m.email }))];
 
   const draft = async () => {
     if (s.kind !== "email") return;
-    const brief = await askLines("Describe this email", { picture: "email", placeholder: "Who it's for, what you offer, and what's true about it", ok: "Write it" });
+    const brief = await askLines("Describe this email", { picture: "email", placeholder: tx ? "Their sign-in code. It works for 10 minutes." : "Who it's for, what you offer, and what's true about it", ok: "Write it" });
     if (!brief) return;
     setBusy(true);
     setError("");
     try {
+      if (tx) {
+        // A transactional email is written with the details the app sends, the ones in use kept by name.
+        const used = detailsOf({ ...p.body, steps: [{ ...s, tx: true }] }).map((d) => `{{event.${d.key}}}`);
+        const r = await postJson<{ body: Body }>(p.session, "/api/emails/automation", { workspaceId: p.ws, words: `One email. ${brief}${used.length ? `\nDetails the app already sends: ${used.join(", ")}` : ""}`, tx: true });
+        const made = r.body.steps.find((x) => x.kind === "email");
+        if (made) p.onPatch({ email: made.email, ai: true } as Partial<Step>);
+        return;
+      }
       const r = await postJson<{ steps: { subject: string; preheader: string; paragraphs: string[]; cta_label: string; cta_url: string; review_notes: string[] }[] }>(p.session, "/api/workflows/draft", { workspaceId: p.ws, brief, count: 1 });
       const d = r.steps[0];
       if (d) p.onPatch({ email: { subject: d.subject, preheader: d.preheader, paragraphs: d.paragraphs, cta_label: d.cta_label, cta_url: d.cta_url }, ai: true, notes: d.review_notes } as Partial<Step>);
@@ -591,6 +675,8 @@ export function StepPanel(p: {
       {s.kind === "email" ? (
         <>
           {/* One email (docs/workflows.md): the words here, the full design on the Emails canvas. */}
+          {isTx(p.body) ? <Switch label="Transactional" on={tx} onChange={(v) => p.onPatch({ tx: v } as Partial<Step>)} disabled={p.readOnly} /> : null}
+          {tx ? null : (
           <Group name="From">
             <Select
               value={s.from}
@@ -604,10 +690,11 @@ export function StepPanel(p: {
               className="h-9 w-full"
             />
           </Group>
+          )}
           <div className="flex flex-col gap-1.5">
             <div className="flex min-h-7 flex-wrap items-center justify-between gap-2">
               <FieldName>Subject</FieldName>
-              <InsertData disabled={p.readOnly} onInsert={(t) => p.onPatch({ email: { ...s.email, subject: withTag(s.email.subject, t) } } as Partial<Step>)} />
+              <InsertData disabled={p.readOnly} fields={fields} newField={newField} onInsert={(t) => p.onPatch({ email: { ...s.email, subject: withTag(s.email.subject, t) } } as Partial<Step>)} />
             </div>
             <Input aria-label="Subject" value={s.email.subject} onChange={(e) => p.onPatch({ email: { ...s.email, subject: e.target.value } } as Partial<Step>, "subject")} className="h-9" disabled={p.readOnly} />
           </div>
@@ -622,7 +709,7 @@ export function StepPanel(p: {
               ) : null}
             </div>
             {s.email.doc ? (
-              p.kits ? <EmailInPanel doc={s.email.doc} kits={p.kits} onChange={(doc) => p.onPatch({ email: { ...s.email, doc } } as Partial<Step>, "doc")} readOnly={p.readOnly} fields={eventFields(p.trigger, p.names)} /> : <div className="h-40 rounded-[10px] bg-paper-deep" />
+              p.kits ? <EmailInPanel doc={s.email.doc} kits={p.kits} onChange={(doc) => p.onPatch({ email: { ...s.email, doc } } as Partial<Step>, "doc")} readOnly={p.readOnly} fields={fields} newField={newField} footer={!tx} /> : <div className="h-40 rounded-[10px] bg-paper-deep" />
             ) : (
               <EmailForm email={s.email} onChange={(email, key) => p.onPatch({ email } as Partial<Step>, key)} readOnly={p.readOnly} noSubject />
             )}
@@ -643,7 +730,7 @@ export function StepPanel(p: {
                   session={p.session}
                   ws={p.ws}
                   onMade={(e) => {
-                    p.onPatch({ email: { ...s.email, subject: e.subject, preheader: e.preheader, doc: e.doc } } as Partial<Step>);
+                    p.onPatch({ email: { ...s.email, subject: e.subject, preheader: e.preheader, doc: tx ? withoutFooter(e.doc) : e.doc } } as Partial<Step>);
                     setTemplates(false);
                   }}
                   onClose={() => setTemplates(false)}

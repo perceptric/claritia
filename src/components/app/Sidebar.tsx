@@ -82,7 +82,6 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   "emails-automations": <Branch size={14} />,
   "emails-analytics": <BarChart size={14} />,
   "emails-audiences": <Users size={14} />,
-  "emails-transactional": <Send size={14} />,
   "emails-domains": <Globe size={14} />,
 };
 

@@ -365,6 +365,8 @@ export function docFromBody(body: { preheader: string; paragraphs: string[]; cta
   const paras = body.paragraphs.map((p) => p.trim()).filter(Boolean);
   const blocks: Block[] = paras.length ? [{ id: newEmailId(), type: "text", html: paras.map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join("") }] : [];
   if (body.cta_label.trim() && body.cta_url.trim()) blocks.push({ id: newEmailId(), type: "button", label: body.cta_label.trim(), url: safeHref(body.cta_url) ?? "", align: "left" });
+  // A blank email has a place to type.
+  if (!blocks.length) blocks.push({ id: newEmailId(), type: "text", html: "<p><br></p>" });
   return { v: 1, settings: { ...DEFAULT_SETTINGS, preheader: body.preheader.trim().slice(0, 200) }, sections: [newSection(blocks)] };
 }
 

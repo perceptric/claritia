@@ -4,7 +4,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkEvent, eventRefusal } from "../src/lib/workflows/apiEvents.ts";
-import { cleanBody, problems } from "../src/lib/workflows/check.ts";
+import { eventSnippet, SNIPPET_LANGS } from "../src/lib/api/snippets.ts";
+import { docFromBody } from "../src/lib/design/email/doc.ts";
+import { cleanBody, docProblems, problems, stepProblems } from "../src/lib/workflows/check.ts";
+import { withFooter, withoutFooter } from "../src/lib/workflows/stepEmails.ts";
 import { detailsOf, exampleCall, txEmails } from "../src/lib/workflows/tx.ts";
 import type { Body, Step } from "../src/lib/workflows/types.ts";
 
@@ -51,4 +54,31 @@ test("the call takes a send's extras and names what's wrong", () => {
   assert.equal(eventRefusal("workflow_paused")?.status, 409);
   assert.equal(eventRefusal("rate_limited:7")?.retryAfterS, 7);
   assert.equal(eventRefusal("domain_not_verified:acme.com"), null, "the sender's own words answer it");
+});
+
+test("a button may open a link the app sends, in a transactional email only", () => {
+  const step = (url: string): Step => ({ id: "e1", kind: "email", from: "team", approved: true, email: { subject: "Reset your password", preheader: "", paragraphs: ["Here it is."], cta_label: "Reset", cta_url: url } });
+  assert.deepEqual(stepProblems(step("{{event.reset_link}}"), true), []);
+  assert.deepEqual(stepProblems(step("javascript:{{event.x}}"), true), ["The button needs an https:// link"]);
+  assert.deepEqual(stepProblems(step("{{event.reset_link}}"), false), ["The button needs an https:// link"]);
+  const doc = docFromBody({ subject: "x", preheader: "", paragraphs: ["Hi"], cta_label: "Reset", cta_url: "{{event.reset_link}}" });
+  assert.deepEqual([docProblems(doc, true), docProblems(doc)], [[], ["The button needs an https:// link"]]);
+});
+
+test("a template's footer is left out of a transactional email", () => {
+  const plain = docFromBody({ subject: "x", preheader: "", paragraphs: ["Hi"], cta_label: "", cta_url: "" });
+  const with_ = withFooter(plain);
+  assert.equal(with_.sections.length, plain.sections.length + 1);
+  assert.deepEqual(withoutFooter(with_), plain);
+  assert.deepEqual(withoutFooter(plain), plain);
+});
+
+test("the call to paste, in every language, carries the details as samples", () => {
+  const call = { event: "login_code", email: "ana@example.com", properties: { code: "482913" } };
+  for (const l of SNIPPET_LANGS) {
+    const s = eventSnippet(l.id, "https://app.test/", call);
+    assert.match(s, /https:\/\/app\.test\/api\/v1\/events/, l.id);
+    assert.match(s, /482913/, l.id);
+    assert.ok(!s.includes("clr_"), "no key in it");
+  }
 });

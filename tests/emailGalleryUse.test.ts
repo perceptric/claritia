@@ -39,6 +39,10 @@ test("three suggestions for every industry, the business's own first", () => {
   }
 });
 
+test("a transactional email starts from an order, a booking or a payment, whatever the business", () => {
+  assert.deepEqual(suggest("faith", "tx").map((t) => t.slug), ["thanks-for-your-order", "booking-confirmed", "payment-reminder"]);
+});
+
 test("a brand's industry: the closer pick when it's known, Any business when the broad one can't say", () => {
   assert.equal(galleryIndustry(readProfile({ industry: "events", sector: "food" })), "food");
   assert.equal(galleryIndustry(readProfile({ industry: "events" })), "general");

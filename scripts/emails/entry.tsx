@@ -126,7 +126,7 @@ function FlowPage() {
         {sel === "trigger" ? (
           <TriggerPanel body={body} names={names} problems={gone.map((g) => g.text)} onChange={(b) => setBody(b)} readOnly={false} />
         ) : step ? (
-          <StepPanel step={step} names={names} onPatch={(patch) => setBody((b) => patchStep(b, step.id, patch))} readOnly={false} session={props.session} ws="ws1" workflowId={null} onRemove={() => {}} onEditEmail={mail.copies.has(step.id) ? () => calls.push({ fn: "edit_email", body: { copy: mail.copies.get(step.id)!.id } }) : undefined} />
+          <StepPanel body={body} step={step} names={names} onPatch={(patch) => setBody((b) => patchStep(b, step.id, patch))} readOnly={false} session={props.session} ws="ws1" workflowId={null} onRemove={() => {}} onEditEmail={mail.copies.has(step.id) ? () => calls.push({ fn: "edit_email", body: { copy: mail.copies.get(step.id)!.id } }) : undefined} />
         ) : null}
       </aside>
     </div>

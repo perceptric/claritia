@@ -52,7 +52,7 @@ export const API_ROUTES: ApiRoute[] = [
     method: "POST", path: "/api/v1/emails/send", group: "Emails", scope: "emails:send", summary: "Send a transactional email",
     params: [IDEMPOTENCY],
     body: [
-      { name: "email", type: "string", required: true, description: "The email's ID, from Emails › Transactional." },
+      { name: "email", type: "string", required: true, description: "The email's ID, from its row in Emails › Workflows." },
       { name: "to", type: "string", required: true, description: "One address." },
       { name: "data", type: "object", description: "The values the email uses, as {{name}}. Up to 50." },
       { name: "subject", type: "string", description: "Up to 255 characters. Left out, the email's own." },

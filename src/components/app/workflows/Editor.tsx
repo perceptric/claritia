@@ -23,6 +23,9 @@ import { HistoryDrawer, PublishDialog, TryPanel, VersionsDrawer } from "./Panels
 import { useEmailCopies } from "./emailCopies";
 import { designOf, emailSteps, sameEmail, withFooter } from "@/lib/workflows/stepEmails";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
+import { detailsOf, isTx, sampleOf, txEmails } from "@/lib/workflows/tx";
+import { CallSheet } from "./CallSheet";
+import { TxTest } from "./TxTest";
 import { draftSync } from "@/lib/workflows/draftSync";
 import { errorText } from "@/lib/attempt";
 import { dbError } from "@/lib/errors";
@@ -39,12 +42,13 @@ export function WorkflowEditor({
   sb,
   session,
   ws,
+  role,
   navigate,
   data,
   reload,
   patch,
   home,
-}: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & {
+}: Pick<ViewProps, "sb" | "session" | "ws" | "role" | "navigate"> & {
   data: Loaded;
   reload: () => Promise<void>;
   /** Change the loaded workflow on screen (a status flip shows at once). */
@@ -62,7 +66,7 @@ export function WorkflowEditor({
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [attempt, setAttempt] = useState(0);
   const [savedN, setSavedN] = useState(0);
-  const [panel, setPanel] = useState<"try" | "history" | "versions" | "publish" | null>(null);
+  const [panel, setPanel] = useState<"try" | "history" | "versions" | "publish" | "api" | null>(null);
   const [lit, setLit] = useState<Set<string> | null>(null);
   const [viewing, setViewing] = useState<Version | null>(null);
   // The panel shows the picked node's settings or what it would do for one person (docs/email-unify-plan.md, E4).
@@ -80,7 +84,10 @@ export function WorkflowEditor({
   const thumbs = useMemo(() => {
     const out: Record<string, string> = {};
     if (!kits.data) return out;
-    for (const s of emailSteps(body)) if (s.email.doc) out[s.id] = previewHtml({ doc: withFooter(s.email.doc), status: "draft", html: "" }, kits.data);
+    // A transactional email has no footer added, and shows its details as samples.
+    const tx = txEmails(body);
+    const sample = Object.fromEntries(detailsOf(body).map((d) => [d.key, sampleOf(d.key)]));
+    for (const s of emailSteps(body)) if (s.email.doc) out[s.id] = previewHtml(tx.has(s.id) ? { doc: s.email.doc, status: "draft", html: "", sample_data: sample } : { doc: withFooter(s.email.doc), status: "draft", html: "" }, kits.data);
     return out;
   }, [body, kits.data]);
   // Emails whose words differ from the live version's.
@@ -322,6 +329,19 @@ export function WorkflowEditor({
   const shown = viewing ? cleanBody(viewing.body) : body;
   const selStep: Step | null = sel && sel !== "trigger" && !viewing ? (find(body.steps, sel)?.step ?? null) : null;
 
+  const tx = txEmails(shown);
+  // What Test sends in a transactional workflow: the picked email, or the first one while the trigger is picked.
+  const firstTx = emailSteps(shown).find((s) => tx.has(s.id));
+  const txStep = selStep ? (selStep.kind === "email" && tx.has(selStep.id) ? selStep : null) : (firstTx ?? null);
+  /** Test: a transactional workflow tests its picked email (or its first) with sample details; the rest walk one person through. */
+  const test = () => {
+    if (!isTx(body)) return setPanel("try");
+    const first = txStep ?? firstTx;
+    if (!first) return setPanel("try");
+    setSel(first.id);
+    setTab("test");
+  };
+
   const actions = (
     <>
       <Badge tone={STATUS[status][1]} dot>
@@ -358,7 +378,7 @@ export function WorkflowEditor({
       <IconButton label="Versions" onClick={() => setPanel("versions")}>
         <History size={14} />
       </IconButton>
-      <Button variant="ghost" aria-pressed={panel === "try"} onClick={() => setPanel("try")}>
+      <Button variant="ghost" aria-pressed={panel === "try"} disabled={!!viewing} onClick={test}>
         <Play size={13} /> Test
       </Button>
       {status === "live" ? (
@@ -469,7 +489,9 @@ export function WorkflowEditor({
                 />
               </div>
             )}
-            {viewing ? null : tab === "test" ? (
+            {viewing ? null : tab === "test" && txStep ? (
+              <TxTest key={txStep.id} sb={sb} session={session} ws={ws.id} workflowId={id} body={body} step={txStep} kits={kits.data ?? []} navigate={navigate} />
+            ) : tab === "test" ? (
               <StepTest sb={sb} session={session} ws={ws.id} body={body} sel={sel ?? "trigger"} names={data.words} />
             ) : selStep ? (
               <StepPanel
@@ -486,16 +508,17 @@ export function WorkflowEditor({
                 onEditEmail={mail.copies.has(selStep.id) ? () => void editEmail(selStep.id) : undefined}
                 changedSinceLive={changedSinceLive.has(selStep.id)}
                 kits={kits.data ?? undefined}
-                trigger={body.trigger}
+                body={body}
               />
             ) : (
-              <TriggerPanel body={body} names={data.names} problems={gone.map((x) => x.text)} onChange={(b, key) => edit(b, key ? `trigger:${key}` : undefined)} readOnly={false} />
+              <TriggerPanel body={body} names={data.names} problems={[...gone, ...(isTx(body) ? probs.filter((x) => !x.step) : [])].map((x) => x.text)} onApi={() => setPanel("api")} onChange={(b, key) => edit(b, key ? `trigger:${key}` : undefined)} readOnly={false} />
             )}
             </ErrorBoundary>
           </aside>
         </div>
 
         {panel === "try" ? <TryPanel sb={sb} session={session} ws={ws.id} body={body} names={data.words} onPath={setLit} onClose={() => setPanel(null)} /> : null}
+        {panel === "api" ? <CallSheet session={session} ws={ws} role={role} body={body} onClose={() => setPanel(null)} /> : null}
         {panel === "history" ? <HistoryDrawer sb={sb} id={id} versions={data.versions} live={live} names={data.words} onClose={() => setPanel(null)} /> : null}
         {panel === "versions" ? (
           <VersionsDrawer

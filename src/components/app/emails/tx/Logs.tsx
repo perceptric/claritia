@@ -1,6 +1,6 @@
 "use client";
 
-// Emails › Transactional › Logs (docs/transactional-build.md): every send, newest first, with filters for the email,
+// Emails › Workflows › Logs (docs/transactional-build.md): every transactional send, newest first, with filters for the email,
 // its state and the address. A row opens the send: what happened and when, the email as that person got it, its data,
 // and Send again. An email that hides its data shows dots in its place and can't go again from here.
 
@@ -19,6 +19,8 @@ const COLS = "id, to_email, status, skip_reason, error, created_at, send_after, 
 type Row = TxLog & { emails: { name: string; subject: string } };
 const PAGE = 100;
 const ALL = "";
+/** The email filter's prefix for a transactional workflow: all of its emails, in every version. */
+const WF = "wf:";
 const STATES = [
   { value: ALL, label: "Any status" },
   { value: "queued", label: "Queued" },
@@ -41,9 +43,13 @@ export function Logs({ sb, session, ws, navigate, emails, open }: Pick<ViewProps
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(PAGE);
   const q = useDebounced(search.trim().toLowerCase());
+  const flows = useQuery(`tx_flows:${ws.id}`, async () => (must(await sb.from("workflows").select("id, name").eq("workspace_id", ws.id).not("draft->tx", "is", null).order("name")) ?? []) as { id: string; name: string }[]);
   const logs = useQuery(`tx_logs:${ws.id}:${only}:${status}:${limit}:${q}`, async () => {
     let r = sb.from("email_messages").select(COLS).eq("workspace_id", ws.id).eq("tx", true);
-    if (only) r = r.eq("email_id", only);
+    if (only.startsWith(WF)) {
+      const sent = (must(await sb.from("workflow_emails").select("email_id").eq("workflow_id", only.slice(WF.length)).order("version", { ascending: false }).limit(PAGE)) ?? []) as { email_id: string }[];
+      r = r.in("email_id", sent.map((x) => x.email_id));
+    } else if (only) r = r.eq("email_id", only);
     if (status) r = r.eq("status", status);
     // The address as typed, its % _ and \ taken literally: "ana_1" finds "ana_1@x.com", never "anaX1@x.com".
     if (q) r = r.ilike("to_email", `%${q.replace(/[%_\\]/g, (c) => `\\${c}`)}%`);
@@ -55,7 +61,7 @@ export function Logs({ sb, session, ws, navigate, emails, open }: Pick<ViewProps
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2.5">
-        <Select<string> value={only} ariaLabel="Email" className={PICK} options={[{ value: ALL, label: "Every email" }, ...emails.map((e) => ({ value: e.id, label: e.name }))]} onChange={setOnly} />
+        <Select<string> value={only} ariaLabel="Email" className={PICK} options={[{ value: ALL, label: "Every email" }, ...(flows.data ?? []).map((w) => ({ value: `${WF}${w.id}`, label: w.name })), ...emails.map((e) => ({ value: e.id, label: e.name }))]} onChange={setOnly} />
         <Select<string> value={status} ariaLabel="Status" className={PICK} options={STATES} onChange={setStatus} />
         <div className="w-60 max-w-full">
           <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by address" aria-label="Search by address" autoCapitalize="none" spellCheck={false} />

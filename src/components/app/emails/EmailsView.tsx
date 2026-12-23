@@ -1,7 +1,7 @@
 "use client";
 
 // Emails (docs/email-studio-plan.md Part 1, docs/redesign-plan.md): routes Campaigns (Campaigns.tsx), Performance
-// (Analytics.tsx), Workflows (../workflows), Audiences (AudiencesView.tsx), Transactional (tx), Domains (domains), the campaign canvas and a campaign's own
+// (Analytics.tsx), Workflows (../workflows), Audiences (AudiencesView.tsx), transactional emails' editor and Logs (tx), Domains (domains), the campaign canvas and a campaign's own
 // page (campaign/CampaignPage.tsx).
 
 import { useState } from "react";
@@ -31,7 +31,7 @@ export function EmailsView(props: ViewProps) {
       ) : p.page === "analytics" ? (
         <AnalyticsPage {...props} />
       ) : p.page === "transactional" ? (
-        <Transactional {...props} open={p.open} logs={p.logs} send={p.send} />
+        <Transactional {...props} open={p.open} send={p.send} />
       ) : p.page === "domains" ? (
         <Domains {...props} open={p.open} adding={p.adding} />
       ) : p.group ? (
@@ -51,11 +51,11 @@ export function EmailsView(props: ViewProps) {
 
 function Automations(props: ViewProps & { wf: string }) {
   const { sb, session, ws, navigate, wf } = props;
-  return <WorkflowsView {...props} id={wf} describe={(done) => <Describe sb={sb} session={session} ws={ws.id} navigate={navigate} onDone={done} />} />;
+  return <WorkflowsView {...props} id={wf} describe={(done, tx) => <Describe sb={sb} session={session} ws={ws.id} navigate={navigate} onDone={done} tx={tx} />} />;
 }
 
-/** Describe an automation: Tia builds a draft workflow from the words, which opens beside the others. */
-function Describe({ sb, session, ws, navigate, onDone }: Pick<ViewProps, "sb" | "session" | "navigate"> & { ws: string; onDone?: () => void }) {
+/** Describe an automation, or a transactional email (`tx`): Tia builds a draft workflow from the words, which opens beside the others. */
+function Describe({ sb, session, ws, navigate, onDone, tx = false }: Pick<ViewProps, "sb" | "session" | "navigate"> & { ws: string; onDone?: () => void; tx?: boolean }) {
   const [words, setWords] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -63,7 +63,7 @@ function Describe({ sb, session, ws, navigate, onDone }: Pick<ViewProps, "sb" | 
     setBusy(true);
     setError("");
     try {
-      const r = await postJson<{ name: string; body: unknown }>(session, "/api/emails/automation", { workspaceId: ws, words });
+      const r = await postJson<{ name: string; body: unknown }>(session, "/api/emails/automation", { workspaceId: ws, words, tx });
       const saved = must(await sb.rpc("workflow_save", { p_ws: ws, p_id: null, p_name: r.name, p_draft: r.body, p_revision: null })) as { id: string };
       invalidate(`email_automations:${ws}`);
       onDone?.();
@@ -85,7 +85,7 @@ function Describe({ sb, session, ws, navigate, onDone }: Pick<ViewProps, "sb" | 
             if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && words.trim().length >= 8 && !busy) void build();
           }}
           rows={5}
-          placeholder="When someone signs up for the workshop, send what to bring two days before. Stop if they book a private class."
+          placeholder={tx ? "When someone asks to sign in, send their code. It works for 10 minutes." : "When someone signs up for the workshop, send what to bring two days before. Stop if they book a private class."}
           className="w-full resize-none rounded-lg bg-card pr-3.5 pl-10 py-3 text-[14px] leading-relaxed text-ink shadow-input outline-none placeholder:text-faint focus:shadow-input-hover"
         />
       </BoxIcon>

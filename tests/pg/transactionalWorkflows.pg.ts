@@ -256,3 +256,38 @@ test("only the server can call the new functions or read what was sent", { skip:
     assert.deepEqual(r, { a: false, b: false, c: false });
   }
 });
+
+test("a test of the email being written: sent for real, marked, hidden after, counted nowhere", { skip: !url }, async () => {
+  const s = await setup();
+  const values = { name: "Codes", subject: "Your code is {{event.code}}", preheader: "", html: "<html><body><p>Hi</p></body></html>", text: "Hi", links: [], hide: true };
+  const test_ = (u: string, to: string[]) => one<{ r: { to: string; id: string; status: string }[] }>("select workflow_email_test($1, $2, $3, $4, $5) r", [s.ws, u, JSON.stringify(values), to, JSON.stringify({ code: "482913" })]);
+  const { r } = await test_(s.u, ["Ana@x.com", "leo@x.com"]);
+  assert.deepEqual(r.map((x) => [x.to, x.status]), [["ana@x.com", "queued"], ["leo@x.com", "queued"]]);
+  const sent = await deliver(s.ws);
+  assert.equal(sent.length, 2);
+  const m = await one<{ test: boolean; tx: boolean; vars: Record<string, string>; name: string }>("select m.test, m.tx, m.vars, e.name from email_messages m join emails e on e.id = m.email_id where m.id = $1", [r[0]!.id]);
+  assert.deepEqual([m.test, m.tx, m.name], [true, true, "Codes"]);
+  assert.ok(!JSON.stringify(m.vars).includes("482913"), "hidden once it went");
+  assert.equal((await q("select 1 from tx_month where workspace_id = $1", [s.ws])).length, 0);
+  assert.equal((await runs(s.ws)).length, 0, "no workflow started");
+  assert.match(await refused(test_(randomUUID(), ["a@x.com"])), /Workspace not found/);
+  assert.match(await refused(test_(s.u, [])), /1 to 5 addresses/);
+});
+
+test("an email sent by its ID goes in a workflow folder; a workflow's own copy doesn't", { skip: !url }, async () => {
+  const s = await setup();
+  const c = await pool!.connect();
+  try {
+    await c.query("begin");
+    await c.query("select set_config('request.jwt.claim.sub', $1, true), set_config('request.jwt.claims', $2, true)", [s.u, JSON.stringify({ sub: s.u })]);
+    const made = (await c.query("select transactional_new($1, 'Receipt', '{}') r", [s.ws])).rows[0].r as { id: string };
+    const folder = (await c.query("insert into workflow_folders (workspace_id, name, position) values ($1, 'App', 0) returning id", [s.ws])).rows[0].id as string;
+    const put = async (id: string) => (await c.query("select email_set_folder($1, $2, $3) r", [s.ws, id, folder])).rows[0].r as boolean;
+    assert.equal(await put(made.id), true);
+    assert.equal(await put((await c.query("select email_id from workflow_emails where workflow_id = $1", [s.wf])).rows[0].email_id), false);
+    assert.equal((await c.query("select transactional_overview($1) r", [s.ws])).rows[0].r[0].folder_id, folder);
+  } finally {
+    await c.query("rollback");
+    c.release();
+  }
+});

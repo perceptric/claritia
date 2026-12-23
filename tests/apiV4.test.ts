@@ -119,6 +119,6 @@ test("fallbacks: quoted, with &quot; from the editor, a bar inside quotes, a mis
   assert.deepEqual(usedData('{{order}}', '{{event.order}} {{name | "x"}}'), ["order", "name"]);
 });
 
-test("old Transactional addresses open Transactional", () => {
-  for (const old of ["transactional/requests", "transactional/approve/Ab3_x-Ab3_x-Ab3_x-Ab3_x-Ab3"]) assert.deepEqual(resolveRoute("emails", old), { route: "emails", id: "transactional" }, old);
+test("old Transactional addresses open Workflows, which holds them now", () => {
+  for (const old of ["transactional/requests", "transactional/approve/Ab3_x-Ab3_x-Ab3_x-Ab3_x-Ab3"]) assert.deepEqual(resolveRoute("emails", old), { route: "emails", id: "automations" }, old);
 });

@@ -7,6 +7,7 @@
 
 import { useMemo, useState } from "react";
 import { stepProblems } from "@/lib/workflows/check";
+import { isTx, txEmails } from "@/lib/workflows/tx";
 import { STEP_TITLE, stepDetail, triggerDetail, triggerTitle, type Names as WordNames } from "@/lib/workflows/explain";
 import { pathsOf, type At, type PathName } from "@/lib/workflows/tree";
 import { STEP_KINDS, STEP_LINE, type Body, type Step, type StepKind } from "@/lib/workflows/types";
@@ -69,6 +70,7 @@ export function Flow(p: {
       >
         <span className="flex items-center gap-1.5 text-[12px] font-medium text-signal">
           <Bolt size={12} /> Trigger
+          {isTx(p.body) ? <Badge>Transactional</Badge> : null}
         </span>
         <span className="mt-1 block text-[14px] font-medium text-ink">{triggerTitle(p.body.trigger)}</span>
         <span className="mt-0.5 block text-[13px] text-body [overflow-wrap:anywhere]">{triggerDetail(p.body.trigger, p.names)}</span>
@@ -81,12 +83,12 @@ export function Flow(p: {
           p.entered ? <span className="mt-1 block text-[12px] text-muted tabular-nums">{p.entered.toLocaleString("en-US")} enrolled this week</span> : null
         )}
       </button>
-      <List {...p} steps={p.body.steps} parent={null} path={undefined} />
+      <List {...p} tx={txEmails(p.body)} steps={p.body.steps} parent={null} path={undefined} />
     </div>
   );
 }
 
-type ListProps = Parameters<typeof Flow>[0] & { steps: Step[]; parent: string | null; path: PathName | undefined };
+type ListProps = Parameters<typeof Flow>[0] & { /** The emails that go as transactional (tx.ts). */ tx: Set<string>; steps: Step[]; parent: string | null; path: PathName | undefined };
 
 function List(p: ListProps) {
   return (
@@ -118,7 +120,8 @@ function List(p: ListProps) {
 function Card(p: ListProps & { step: Step; first: boolean; last: boolean }) {
   const s = p.step;
   const Icon = ICON[s.kind];
-  const probs = stepProblems(s);
+  const tx = p.tx.has(s.id);
+  const probs = stepProblems(s, tx);
   const on = p.sel === s.id;
   const lit = p.lit?.has(s.id);
   const title = STEP_TITLE[s.kind];
@@ -146,6 +149,7 @@ function Card(p: ListProps & { step: Step; first: boolean; last: boolean }) {
           <span className="text-[14px] font-medium text-ink">{title}</span>
           <span className="flex flex-wrap items-center gap-x-2 text-[13px] text-body tabular-nums">
             <span className="min-w-0 [overflow-wrap:anywhere]">{detail}</span>
+            {tx ? <Badge>Transactional</Badge> : null}
             {p.counts[s.id] ? <span className="text-muted">{p.counts[s.id]!.toLocaleString("en-US")} this week</span> : null}
           </span>
           {probs.length ? (

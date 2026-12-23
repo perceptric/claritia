@@ -8,12 +8,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { findEl } from "@/lib/design/email/ops";
 import { typable, type TypeMode } from "@/lib/design/email/typing";
-import type { EmailDoc } from "@/lib/design/email/doc";
+import { elements, type EmailDoc } from "@/lib/design/email/doc";
 import { MERGE_KEYS } from "@/lib/workflows/merge";
 import { withFooter } from "@/lib/workflows/stepEmails";
 import { buildDoc, type CanvasKit } from "../emails/canvas/preview";
 import { useTyping } from "../emails/canvas/useTyping";
-import { Link, User } from "../../Icons";
+import { Link, Plus, User } from "../../Icons";
 import { Popover } from "../FilterBar";
 
 const WIDTH = 600;
@@ -28,6 +28,7 @@ export function EmailInPanel({
   readOnly,
   fill = fallbacks,
   fields,
+  newField,
   footer = true,
 }: {
   doc: EmailDoc;
@@ -38,6 +39,8 @@ export function EmailInPanel({
   fill?: (html: string) => string;
   /** The merge values Insert data offers; a contact's when left out. */
   fields?: { tag: string; label: string }[];
+  /** Asks for a new detail the app sends, and answers its tag. */
+  newField?: () => Promise<string | null>;
   /** Show the Footer block added for you (an automation email). */
   footer?: boolean;
 }) {
@@ -81,7 +84,7 @@ export function EmailInPanel({
     if (!typing) return;
     const down = (e: MouseEvent) => {
       const t = e.target as Element | null;
-      if (t?.closest?.("[data-email-in-panel], [data-typing-keep]")) return;
+      if (t?.closest?.("[data-email-in-panel], [data-typing-keep], [aria-modal='true']")) return;
       end();
     };
     window.addEventListener("mousedown", down, true);
@@ -107,7 +110,10 @@ export function EmailInPanel({
       setH(Math.max(160, Math.ceil(bottom)));
       if (readOnly) return;
       d.addEventListener("mousedown", (e) => {
-        const id = (e.target as Element | null)?.closest?.("[data-eid]")?.getAttribute("data-eid");
+        const hit = (e.target as Element | null)?.closest?.("[data-eid]")?.getAttribute("data-eid");
+        // An email of one block starts typing wherever it's clicked: a blank one has little to aim at.
+        const only = [...elements(latest.current)].flatMap((x) => x.block?.id ?? []);
+        const id = only.length === 1 ? only[0] : hit;
         const b = id ? findEl(latest.current, id)?.block : undefined;
         if (!id || !b || !typable(b)) return;
         e.preventDefault();
@@ -130,7 +136,7 @@ export function EmailInPanel({
 
   return (
     <div className="flex flex-col gap-2">
-      {typing ? <Bar mode={typing.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} fields={fields} /> : null}
+      {typing ? <Bar mode={typing.mode} marks={typer.marks} onExec={typer.exec} onLink={() => void typer.link()} onInsert={typer.insert} fields={fields} newField={newField} /> : null}
       <div ref={box} data-email-in-panel="" className="relative overflow-hidden rounded-[10px] bg-paper-deep shadow-rest" style={{ height: h * zoom }}>
         {html ? (
           <iframe
@@ -151,7 +157,7 @@ export function EmailInPanel({
 }
 
 /** Bold, italic, link and merge values while typing (the canvas's format bar, in a row). */
-function Bar({ mode, marks, onExec, onLink, onInsert, fields }: { mode: TypeMode; marks: { bold: boolean; italic: boolean; link: boolean }; onExec: (c: "bold" | "italic") => void; onLink: () => void; onInsert: (t: string) => void; fields?: { tag: string; label: string }[] }) {
+function Bar({ mode, marks, onExec, onLink, onInsert, fields, newField }: { mode: TypeMode; marks: { bold: boolean; italic: boolean; link: boolean }; onExec: (c: "bold" | "italic") => void; onLink: () => void; onInsert: (t: string) => void; fields?: { tag: string; label: string }[]; newField?: () => Promise<string | null> }) {
   const [open, setOpen] = useState<HTMLElement | null>(null);
   const keep = (e: React.MouseEvent) => e.preventDefault();
   const btn = "flex h-7 min-w-7 items-center justify-center rounded-sm px-2 text-[13px] text-muted hover:bg-hover hover:text-ink aria-pressed:bg-hover aria-pressed:text-ink";
@@ -191,6 +197,20 @@ function Bar({ mode, marks, onExec, onLink, onInsert, fields }: { mode: TypeMode
                 {f.label}
               </button>
             ))}
+            {newField ? (
+              <button
+                type="button"
+                role="menuitem"
+                onMouseDown={keep}
+                onClick={() => {
+                  setOpen(null);
+                  void newField().then((tag) => tag && onInsert(tag));
+                }}
+                className="flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-left text-[13px] font-medium text-ink hover:bg-hover"
+              >
+                <Plus size={12} /> New detail
+              </button>
+            ) : null}
           </div>
         </Popover>
       ) : null}

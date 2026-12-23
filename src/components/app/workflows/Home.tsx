@@ -1,6 +1,7 @@
 "use client";
 
-// Emails › Workflows (docs/email-workflows-plan.md): every workflow and every one-time send in one list. A rail of
+// Emails › Workflows (docs/email-workflows-plan.md): every workflow, one-time send and transactional email
+// (docs/transactional-workflows.md) in one list. A rail of
 // folders on the left (Workflows for all of them, each folder with its count and menu, New folder), tabs for All,
 // Live, Scheduled, Paused and Drafts and a search over the table. Each row shows what starts it, its state, its
 // emails, how many went and the share opened and clicked, and when it last changed; its menu opens, renames,
@@ -19,7 +20,7 @@ import { askConfirm, askText } from "../Dialogs";
 import { Select } from "../Select";
 import { MoreMenu } from "../StatCards";
 import { ToolIntro } from "../ToolIntro";
-import { Badge, Button, Checkbox, Empty, ErrorNote, Loading, Page, postJson, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
+import { Badge, Button, Checkbox, Empty, ErrorNote, invalidate, Loading, Page, postJson, Tabs, Td, Th, useQuery, type Tone, type ViewProps } from "../ui";
 import { useToast } from "../useToast";
 import { Wizard } from "../Wizard";
 import { FlowPicture, NamePicture } from "../WizardPictures";
@@ -28,7 +29,7 @@ import { dayWords, ListBar, PickedBar, SearchBox } from "../emails/ListBar";
 import { loadWorkflow } from "./data";
 import { WorkflowEditor } from "./Editor";
 import { inTab, itemsOf, LIST_TABS, loadList, loadStats, numbersOf, startsWords, TAB_LABEL, type FolderRow, type Item, type ListData, type ListTab, type Stats } from "./listData";
-import { createSend, NewWorkflowDialog } from "./NewWorkflow";
+import { createSend, createTx, NewWorkflowDialog } from "./NewWorkflow";
 import { isUuid } from "@/lib/uuid";
 import { errorText } from "@/lib/attempt";
 import { dbError } from "@/lib/errors";
@@ -51,6 +52,8 @@ const rate = (part: number, whole: number) => `${Math.round((part / whole) * PER
 /** A row's state: a workflow's Live, Paused or Draft, a one-time send's Sent, Scheduled and the rest. */
 function statusOf(it: Item): [string, Tone] {
   if (it.kind === "send") return [CAMPAIGN_LABEL[it.status] ?? it.status, CAMPAIGN_TONE[it.status] ?? "gray"];
+  if (it.tx?.sender_state === "no_sender") return ["No sender", "amber"];
+  if (it.tx?.sender_state === "no_domain") return ["Domain not ready", "amber"];
   return FLOW_STATUS[it.status] ?? FLOW_STATUS.draft!;
 }
 
@@ -62,12 +65,14 @@ function railOf(items: Item[], folders: FolderRow[]) {
   return loose ? [...out, { id: NONE, name: "No folder", folder: null, count: loose }] : out;
 }
 
-export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void) => React.ReactNode }) {
+export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void, tx: boolean) => React.ReactNode }) {
   const { sb, ws, navigate } = props;
   const id = props.id ?? "";
   const data = useQuery(`workflows_home:${ws.id}`, () => loadList(sb, ws.id), { staleMs: 0 });
   const flows = data.data?.flows ?? null;
-  const stats = useQuery(flows?.length ? `workflows_stats:${ws.id}:${flows.map((r) => r.id).join(",")}` : null, () => loadStats(sb, ws.id, flows ?? []), { staleMs: STATS_STALE_MS });
+  const tx = data.data?.tx ?? [];
+  const counted = [...(flows ?? []), ...tx].map((r) => r.id).join(",");
+  const stats = useQuery(counted ? `workflows_stats:${ws.id}:${counted}` : null, () => loadStats(sb, ws.id, flows ?? [], tx), { staleMs: STATS_STALE_MS });
 
   // One workflow, at full width.
   if (isUuid(id)) {
@@ -86,12 +91,14 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void)
   return <WorkflowList {...props} data={data.data} stats={stats.data ?? undefined} reload={data.reload} at={id.startsWith(FOLDER_PREFIX) ? id.slice(FOLDER_PREFIX.length) : null} />;
 }
 
-type ListProps = ViewProps & { describe?: (done: () => void) => React.ReactNode; data: ListData; stats: Stats | undefined; reload: () => void; at: string | null };
+type ListProps = ViewProps & { describe?: (done: () => void, tx: boolean) => React.ReactNode; data: ListData; stats: Stats | undefined; reload: () => void; at: string | null };
 
 function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload, at }: ListProps) {
   const [dialog, setDialog] = useState<"new" | "describe" | "emails" | null>(null);
   // The email template the gallery opens on: the card that was picked.
   const [template, setTemplate] = useState<string | null>(null);
+  // The new workflow is a transactional email.
+  const [forTx, setForTx] = useState(false);
   const brand = useTemplateBrand(sb, ws.id, ws.name);
   const [moving, setMoving] = useState<Item[] | null>(null);
   const [tab, setTab] = useState<ListTab>("all");
@@ -117,23 +124,27 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         setError(errorText(e));
       }
       setPicked(new Set());
+      invalidate(`tx_emails:${ws.id}`);
       reload();
     },
-    [reload],
+    [reload, ws.id],
   );
 
-  const openItem = (it: Item) => (it.kind === "send" ? navigate("emails", `campaigns/${it.id}`) : navigate("workflows", it.id));
+  const openItem = (it: Item) => (it.kind === "send" ? navigate("emails", `campaigns/${it.id}`) : it.kind === "email" ? navigate("emails", `transactional/${it.id}`) : navigate("workflows", it.id));
+  /** A transactional email's name and ID, or taking it away. */
+  const txUpdate = (it: Item, v: { name?: string; slug?: string; archive?: boolean }) =>
+    sb.rpc("transactional_update", { p_ws: ws.id, p_id: it.id, p_name: v.name ?? it.name, p_slug: v.slug ?? null, p_archive: v.archive ?? false });
   const rpcFor = {
-    rename: (it: Item, name: string) => (it.kind === "send" ? sb.rpc("email_rename", { p_ws: ws.id, p_id: it.id, p_name: name }) : sb.rpc("workflow_rename", { p_id: it.id, p_name: name })),
+    rename: (it: Item, name: string) => (it.kind === "email" ? txUpdate(it, { name }) : it.kind === "send" ? sb.rpc("email_rename", { p_ws: ws.id, p_id: it.id, p_name: name }) : sb.rpc("workflow_rename", { p_id: it.id, p_name: name })),
     duplicate: (it: Item) => (it.kind === "send" ? sb.rpc("email_duplicate", { p_ws: ws.id, p_id: it.id }) : sb.rpc("workflow_duplicate", { p_id: it.id })),
-    move: (it: Item, to: string | null) => (it.kind === "send" ? sb.rpc("email_set_folder", { p_ws: ws.id, p_id: it.id, p_folder: to }) : sb.rpc("workflow_set_folder", { p_ws: ws.id, p_id: it.id, p_folder: to })),
+    move: (it: Item, to: string | null) => (it.kind !== "workflow" ? sb.rpc("email_set_folder", { p_ws: ws.id, p_id: it.id, p_folder: to }) : sb.rpc("workflow_set_folder", { p_ws: ws.id, p_id: it.id, p_folder: to })),
     pause: (it: Item, pause: boolean) =>
       it.kind === "send" ? sb.rpc("email_campaign_pause", { p_ws: ws.id, p_email: it.id, p_pause: pause }) : sb.rpc("workflow_set_status", { p_id: it.id, p_status: pause ? "paused" : "live" }),
-    remove: (it: Item) => (it.kind === "send" ? sb.rpc("email_draft_delete", { p_ws: ws.id, p_id: it.id }) : sb.rpc("workflow_delete", { p_id: it.id })),
+    remove: (it: Item) => (it.kind === "email" ? txUpdate(it, { archive: true }) : it.kind === "send" ? sb.rpc("email_draft_delete", { p_ws: ws.id, p_id: it.id }) : sb.rpc("workflow_delete", { p_id: it.id })),
   };
   const can = {
-    duplicate: (it: Item) => Boolean(it.id),
-    pause: (it: Item) => (it.kind === "send" ? ["scheduled", "sending", "testing"].includes(it.status) : it.status === "live"),
+    duplicate: (it: Item) => it.kind !== "email",
+    pause: (it: Item) => (it.kind === "send" ? ["scheduled", "sending", "testing"].includes(it.status) : it.kind === "workflow" && it.status === "live"),
     resume: (it: Item) => it.status === "paused",
     remove: (it: Item) => it.kind !== "send" || it.status === "draft",
   };
@@ -141,6 +152,10 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   const rename = async (it: Item) => {
     const name = (await askText("Rename", { initial: it.name, ok: "Save" }))?.trim();
     if (name && name !== it.name) await act(() => rpcFor.rename(it, name));
+  };
+  const changeId = async (it: Item) => {
+    const slug = (await askText("Change the ID", { initial: it.tx?.slug, ok: "Save", body: "Calls with the old ID stop working." }))?.trim();
+    if (slug && slug !== it.tx?.slug) await act(() => txUpdate(it, { slug }));
   };
   const pause = async (list: Item[], on: boolean) => {
     const one = list.length === 1 ? list[0]! : null;
@@ -151,7 +166,9 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   const remove = async (list: Item[]) => {
     const one = list.length === 1 ? list[0]! : null;
     const title = one ? `Delete ${one.name}` : `Delete ${plural(list.length, "item", "items")}`;
-    if (!(await askConfirm(title, { body: "Its history goes too.", ok: "Delete", danger: true }))) return;
+    // An app may still be calling these: say so before they go.
+    const called = list.some((it) => it.transactional && it.status === "live");
+    if (!(await askConfirm(title, { body: called ? "Calls from your app that send it stop working." : "Its history goes too.", ok: "Delete", danger: true }))) return;
     await act(() => Promise.all(list.map(rpcFor.remove)));
   };
   const cancel = async (it: Item) => {
@@ -173,6 +190,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   const menuOf = (it: Item) => [
     { label: "Open", run: () => openItem(it) },
     { label: "Rename", run: () => void rename(it) },
+    it.tx ? { label: "Change ID", run: () => void changeId(it) } : null,
     can.duplicate(it) ? { label: "Duplicate", run: () => void act(() => rpcFor.duplicate(it)) } : null,
     { label: "Move to folder", run: () => setMoving([it]) },
     it.kind === "send" ? { label: "Send a test", run: () => void sendTest(it) } : null,
@@ -218,10 +236,10 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           folder={folderId}
           onClose={() => setDialog(null)}
           open={(to) => navigate(to.route, to.id)}
-          onDescribe={describe ? () => setDialog("describe") : undefined}
+          onDescribe={describe ? (tx) => (setForTx(tx), setDialog("describe")) : undefined}
           onTemplates={() => navigate("workflows", "new", folderId ? `folder=${folderId}` : undefined)}
           brand={brand}
-          onEmail={(t) => (setTemplate(t), setDialog("emails"))}
+          onEmail={(t, tx) => (setTemplate(t), setForTx(tx), setDialog("emails"))}
         />
       ) : null}
       {dialog === "emails" ? (
@@ -231,7 +249,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
           brand={brand}
           start={template}
           onMade={async (e) => {
-            const to = await createSend(sb, ws.id, folderId, e);
+            const to = await (forTx ? createTx : createSend)(sb, ws.id, folderId, e);
             navigate(to.route, to.id);
           }}
           onBack={() => setDialog("new")}
@@ -239,8 +257,8 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         />
       ) : null}
       {dialog === "describe" && describe ? (
-        <Wizard name="New workflow" title="Describe a workflow" stage={<FlowPicture start={{ icon: <Bolt size={18} />, label: null }} />} onBack={() => setDialog("new")} onClose={() => setDialog(null)}>
-          {describe(() => setDialog(null))}
+        <Wizard name="New workflow" title={forTx ? "Describe the email" : "Describe a workflow"} stage={<FlowPicture start={{ icon: <Bolt size={18} />, label: null }} />} onBack={() => setDialog("new")} onClose={() => setDialog(null)}>
+          {describe(() => setDialog(null), forTx)}
         </Wizard>
       ) : null}
       {moving ? <MoveDialog folders={folders} onClose={() => setMoving(null)} onMove={(to) => (setMoving(null), void act(() => Promise.all(moving.map((it) => rpcFor.move(it, to)))))} /> : null}
@@ -254,12 +272,12 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         <ToolIntro
           drawing="workflow"
           title="Make your first workflow"
-          lead="Send an email once, or on its own when someone fills a form or joins a list."
+          lead="Send an email once, or on its own when someone fills a form, joins a list or does something in your app."
           action={
             <>
               {newButton}
               {describe ? (
-                <Button variant="ghost" onClick={() => setDialog("describe")}>
+                <Button variant="ghost" onClick={() => (setForTx(false), setDialog("describe"))}>
                   <AiMark size={13} /> Describe a workflow
                 </Button>
               ) : null}
@@ -271,7 +289,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
 
   const scope = at ? items.filter((it) => folderOf(it) === at) : items;
   const term = q.trim().toLowerCase();
-  const fits = (it: Item) => !term || it.name.toLowerCase().includes(term) || startsWords(it).toLowerCase().includes(term);
+  const fits = (it: Item) => !term || it.name.toLowerCase().includes(term) || startsWords(it).toLowerCase().includes(term) || (it.transactional && "transactional".includes(term)) || !!it.tx?.slug.includes(term);
   const shown = scope.filter((it) => inTab(tab, it.status) && fits(it));
   const pickedItems = items.filter((it) => picked.has(it.key));
   const allPicked = shown.length > 0 && shown.every((it) => picked.has(it.key));
@@ -288,7 +306,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
   const row = (it: Item) => {
     const nums = numbersOf(it, stats);
     const [label, tone] = statusOf(it);
-    const Icon = it.trigger ? TRIGGER_ICON[it.trigger.kind] : Send;
+    const Icon = it.trigger ? TRIGGER_ICON[it.trigger.kind] : it.tx ? Code : Send;
     return (
       <tr key={it.key} data-item={it.key} className="cursor-pointer hover:[&>td]:bg-paper" onClick={() => openItem(it)}>
         <Td>
@@ -299,7 +317,7 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
         <Td className="py-2 whitespace-normal">
           <span className={`flex min-w-[160px] flex-wrap items-center gap-x-2 gap-y-0.5`}>
             <a
-              href={it.kind === "send" ? `/emails/campaigns/${it.id}` : `/emails/automations/${it.id}`}
+              href={it.kind === "send" ? `/emails/campaigns/${it.id}` : it.kind === "email" ? `/emails/transactional/${it.id}` : `/emails/automations/${it.id}`}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -309,7 +327,9 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
             >
               {it.name}
             </a>
+            {it.transactional ? <Badge>Transactional</Badge> : null}
           </span>
+          {it.tx ? <code className="block font-mono text-[12px] text-muted [overflow-wrap:anywhere]">{it.tx.slug}</code> : null}
         </Td>
         <Td className="whitespace-normal text-muted">
           <span className="flex min-w-[160px] items-center gap-2">
@@ -396,6 +416,11 @@ function WorkflowList({ sb, session, ws, navigate, describe, data, stats, reload
       flush
       actions={
         <>
+          {items.some((it) => it.transactional) ? (
+            <Button variant="ghost" onClick={() => navigate("emails", "transactional/logs")}>
+              Logs
+            </Button>
+          ) : null}
           <Button variant="ghost" onClick={() => navigate("workflows", "new", folderId ? `folder=${folderId}` : undefined)}>
             Templates
           </Button>
@@ -477,7 +502,7 @@ function MoveDialog({ folders, onClose, onMove }: { folders: FolderRow[]; onClos
   );
 }
 
-function OpenWorkflow({ sb, session, ws, navigate, id, back }: ViewProps & { id: string; back: { label: string; go: () => void } }) {
+function OpenWorkflow({ sb, session, ws, role, navigate, id, back }: ViewProps & { id: string; back: { label: string; go: () => void } }) {
   const res = useQuery(`workflow:${ws.id}:${id}`, () => loadWorkflow(sb, ws.id, id), { staleMs: 0 });
   const { reload, set } = res;
   if (!res.data)
@@ -487,5 +512,5 @@ function OpenWorkflow({ sb, session, ws, navigate, id, back }: ViewProps & { id:
         {res.error ? null : <Loading />}
       </Page>
     );
-  return <WorkflowEditor patch={set} sb={sb} session={session} ws={ws} navigate={navigate} data={res.data} reload={async () => reload()} home={back} />;
+  return <WorkflowEditor patch={set} sb={sb} session={session} ws={ws} role={role} navigate={navigate} data={res.data} reload={async () => reload()} home={back} />;
 }

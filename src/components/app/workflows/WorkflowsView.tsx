@@ -13,7 +13,7 @@ import { WorkflowsHome } from "./Home";
 import { isUuid } from "@/lib/uuid";
 import { dbError } from "@/lib/errors";
 
-export function WorkflowsView(p: ViewProps & { describe?: (done: () => void) => React.ReactNode }) {
+export function WorkflowsView(p: ViewProps & { describe?: (done: () => void, tx: boolean) => React.ReactNode }) {
   if (p.id === "new") return <TemplatePicker {...p} />;
   return <WorkflowsHome {...p} />;
 }

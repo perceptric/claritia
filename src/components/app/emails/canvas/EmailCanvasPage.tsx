@@ -69,6 +69,8 @@ import { useTyping } from "./useTyping";
 import { typable } from "@/lib/design/email/typing";
 import { cleanBody } from "@/lib/workflows/check";
 import { emailSteps, sameEmail } from "@/lib/workflows/stepEmails";
+import { MERGE_KEYS } from "@/lib/workflows/merge";
+import { detailsOf, sampleOf, txEmails } from "@/lib/workflows/tx";
 import { EmailBuilder } from "../../email/EmailBuilder";
 import { kitsBrandFirst } from "@/lib/brand/workspaceKit";
 import { emailTokens } from "@/lib/design/email/look";
@@ -128,10 +130,10 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   // are sent by the automation, so this canvas has no Send, Add email, Duplicate, Delete or moving between groups.
   const wfId = groupId.startsWith("wf:") ? groupId.slice(3) : null;
   const auto = !!wfId;
-  // One transactional email: "tx:<id>". It's added and removed on Emails › Transactional; its words change here.
+  // One transactional email: "tx:<id>". It's added and removed in Workflows; its words change here.
   const txId = groupId.startsWith("tx:") ? groupId.slice(3) : null;
   const fixed = auto || !!txId;
-  const FIXED_NOTE = txId ? "Add or remove emails on the Transactional page." : "Workflow emails come and go with their steps. Change them in the workflow.";
+  const FIXED_NOTE = txId ? "This email has a page of its own. Add more in Workflows." : "Workflow emails come and go with their steps. Change them in the workflow.";
   const group = useQuery(
     `email_group:${groupId}`,
     async () =>
@@ -164,7 +166,14 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       : ungrouped
         ? await q.eq("kind", "broadcast").neq("status", "archived").is("group_id", null).is("ab_of", null).order("updated_at", { ascending: false }).limit(300)
         : await q.eq("kind", "broadcast").neq("status", "archived").eq("group_id", groupId).order("group_position").order("created_at");
-    return (must(r) ?? []) as unknown as CanvasRow[];
+    const found = (must(r) ?? []) as unknown as CanvasRow[];
+    if (!wfId || !found.length) return found;
+    // A transactional workflow's emails (docs/transactional-workflows.md) show the details the app sends as samples, and their Data menu lists them.
+    const w = must(await sb.from("workflows").select("draft").eq("id", wfId).maybeSingle()) as { draft: unknown } | null;
+    const body = cleanBody(w?.draft);
+    const sends = txEmails(body);
+    const sample = { ...Object.fromEntries(MERGE_KEYS.map((k) => [k, sampleOf(k)])), ...Object.fromEntries(detailsOf(body).map((d) => [d.key, sampleOf(d.key)])) };
+    return found.map((x) => (x.step_id && sends.has(x.step_id) ? { ...x, sample_data: sample } : x));
   }
   const rows = useQuery(`email_canvas:${groupId}`, async () => withRevs(sb, ws.id, await loadRows()), { staleMs: 0 });
   // What the automation's live version sends, to mark emails edited since it was published.
@@ -354,8 +363,8 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
     [rects],
   );
   // A workflow's emails go back to the workflow; any other group to Workflows.
-  const back = () => (txId ? navigate("emails", "transactional") : wfId ? navigate("emails", `automations/${wfId}`) : navigate("emails"));
-  const backLabel = txId ? "Transactional" : wfId ? "Workflow" : "Workflows";
+  const back = () => (wfId ? navigate("emails", `automations/${wfId}`) : navigate("emails"));
+  const backLabel = wfId ? "Workflow" : "Workflows";
   const say = useCallback((t: string, ms = 2600) => {
     setNotice(t);
     window.setTimeout(() => setNotice((n) => (n === t ? "" : n)), ms);
@@ -421,10 +430,15 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
   }, []);
   // Typing { in a transactional email opens its Data menu.
   const [dataMenu, setDataMenu] = useState(false);
-  const dataFields = txId ? Object.keys(list[0]?.sample_data ?? {}).map((k) => ({ tag: k, label: k })) : undefined;
+  const wfSample = wfId ? list.find((x) => x.id === editId)?.sample_data : undefined;
+  const dataFields = txId
+    ? Object.keys(list[0]?.sample_data ?? {}).map((k) => ({ tag: k, label: k }))
+    : wfSample
+      ? Object.keys(wfSample).map((k) => ({ tag: (MERGE_KEYS as readonly string[]).includes(k) ? `${k}|` : `event.${k}`, label: k }))
+      : undefined;
   // Typing in place (B3): the frame's HTML is held while typing, so the caret stays.
   const typer = useTyping({
-    onTrigger: txId ? () => setDataMenu(true) : undefined,
+    onTrigger: dataFields ? () => setDataMenu(true) : undefined,
     frames,
     doc: () => draftRef.current.latest(),
     apply: (d, merge) => draftRef.current.apply({ doc: d }, merge),
@@ -552,7 +566,7 @@ export function EmailCanvasPage({ sb, session, ws, role, navigate, groupId, pick
       () => addClick(item),
     );
   // Check (B5e): what's wrong with the picked email, as the Email Studio's check list shows it; a note picks its part.
-  const plainTx = !!tx && !tx.marketing;
+  const plainTx = (!!tx && !tx.marketing) || !!wfSample;
   const checks = useMemo(() => {
     if (!editDoc || draft.readOnly) return [];
     const seen = new Set<string>();

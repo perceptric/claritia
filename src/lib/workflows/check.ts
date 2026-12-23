@@ -22,6 +22,10 @@ const https = (u: string) => {
   }
 };
 
+/** A button's link: an https:// address, or in a transactional email one detail the app sends, like {{event.reset_link}}. */
+const DETAIL_LINK = /^\{\{\s*(event\.)?[a-z_][a-z0-9_]{0,60}\s*\}\}$/i;
+const opens = (u: string, tx: boolean) => https(u) || (tx && DETAIL_LINK.test(u.trim()));
+
 export function problems(body: Body): Problem[] {
   const out: Problem[] = [];
   const t = body.trigger;
@@ -59,12 +63,13 @@ export function goneProblems(body: Body, known: { forms?: Record<string, string>
 }
 
 /** What stops an email built with blocks from going out (the parts of the design check that don't need its styles). */
-export function docProblems(doc: EmailDoc): string[] {
+export function docProblems(doc: EmailDoc, tx = false): string[] {
   const out: string[] = [];
   const blocks = doc.sections.flatMap((s) => s.columns.flatMap((c) => c.blocks));
-  if (!blocks.some((b) => b.type !== "footer" && b.type !== "divider" && b.type !== "spacer")) out.push("Write the email");
+  const says = (b: (typeof blocks)[number]) => (b.type === "text" ? !!b.html.replace(/<[^>]*>|&nbsp;/g, "").trim() : b.type !== "footer" && b.type !== "divider" && b.type !== "spacer");
+  if (!blocks.some(says)) out.push("Write the email");
   for (const b of blocks) {
-    if ((b.type === "button" || b.type === "product" || b.type === "event") && !https(b.url)) out.push("The button needs an https:// link");
+    if ((b.type === "button" || b.type === "product" || b.type === "event") && !opens(b.url, tx)) out.push("The button needs an https:// link");
     if (b.type === "text" && !linksWork(b.html)) out.push("A link in the text has no working address");
     if ((b.type === "image" || b.type === "video") && !(b.type === "image" ? b.src : b.thumb)) out.push("Add the image or remove its block");
   }
@@ -79,10 +84,10 @@ export function stepProblems(s: Step, tx = false): string[] {
     case "email": {
       const e = s.email;
       if (!e.subject.trim()) out.push("Write a subject");
-      if (e.doc) out.push(...docProblems(e.doc));
+      if (e.doc) out.push(...docProblems(e.doc, tx));
       else {
         if (!e.paragraphs.some((p) => p.trim())) out.push("Write the email");
-        if (e.cta_label.trim() && !https(e.cta_url)) out.push("The button needs an https:// link");
+        if (e.cta_label.trim() && !opens(e.cta_url, tx)) out.push("The button needs an https:// link");
       }
       const gaps = tx ? [] : [e.subject, e.preheader, ...(e.doc ? [e.doc.settings.preheader, emailText(e.doc)] : [...e.paragraphs, e.cta_label])].flatMap(mergeGaps).filter((g) => !/\{\{\s*(unsubscribe_url|company_address)\s*\}\}/.test(g));
       if (gaps.length) out.push(`Give ${gaps[0]} a fallback, like {{first_name|there}}`);

@@ -4,7 +4,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type Anthropic from "@anthropic-ai/sdk";
+import { problems } from "../src/lib/workflows/check.ts";
 import { automationFromWords, bodyFromTool, type FromWordsCtx } from "../src/lib/workflows/fromWords.ts";
+import { detailsOf } from "../src/lib/workflows/tx.ts";
 
 const ctx: FromWordsCtx = {
   forms: [{ id: "f1", name: "Workshop sign-up", url: "https://app.test/f/f1?via=email" }],
@@ -54,4 +56,26 @@ test("one model call with the ids and the brand; no tool call is a plain error",
   assert.match(seen[0]!, /Brief: Warm and calm/);
   const none = await automationFromWords(async () => reply([{ type: "text", text: "Sure" }]), "x", ctx);
   assert.ok("error" in none);
+});
+
+test("an event from their app: transactional with its details, a link the app sends, and a follow-up that isn't", () => {
+  const code = bodyFromTool(
+    { name: "Sign-in code", trigger: { kind: "event", event_name: "Sign in requested" }, transactional: true, steps: [email({ subject: "Your code is {{event.code}}", paragraphs: ["It works for 10 minutes."], button_label: "Reset it", link_kind: "detail", link_id: "{{event.reset_link}}" })] },
+    ctx,
+    "send a sign-in code",
+  );
+  assert.ok("body" in code);
+  if (!("body" in code)) return;
+  assert.deepEqual(code.body.trigger, { kind: "event", name: "sign_in_requested" });
+  assert.deepEqual(code.body.tx, { hide: true });
+  assert.equal(code.body.entry.mode, "repeat");
+  assert.deepEqual(problems(code.body), [], "ready to publish: a detail with no fallback, and a button the app's link fills");
+  assert.deepEqual(detailsOf(code.body), [{ key: "code", required: true }, { key: "reset_link", required: true }]);
+
+  const trial = bodyFromTool({ name: "Trial", trigger: { kind: "event", event_name: "trial_ending" }, steps: [email({ paragraphs: ["{{event.days_left|A few}} days left."] })] }, ctx, "when a trial ends");
+  assert.ok("body" in trial && !trial.body.tx, "marketing unless it's asked for");
+  const picked = bodyFromTool({ name: "x", trigger: { kind: "event", event_name: "x" }, steps: [email()] }, { ...ctx, tx: true }, "x");
+  assert.ok("body" in picked && picked.body.tx, "picked as a transactional email");
+  const form = bodyFromTool({ name: "x", trigger: { kind: "form" }, transactional: true, steps: [email({ button_label: "Go", link_kind: "detail", link_id: "x" })] }, ctx, "x");
+  assert.ok("body" in form && !form.body.tx && form.body.steps[0]!.kind === "email" && form.body.steps[0]!.email.cta_url === "", "only an event from the app can be");
 });

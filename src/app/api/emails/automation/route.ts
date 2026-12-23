@@ -9,7 +9,7 @@ import { serviceClient } from "@/lib/serviceClient";
 import { AUTOMATION_SYSTEM, AUTOMATION_TOOLS, automationFromWords, type FromWords, type FromWordsCtx } from "@/lib/workflows/fromWords";
 import { bad, publicMessage } from "@/lib/http";
 
-// An automation from a sentence (docs/email-studio-plan.md Part 6): POST { workspaceId, words } answers { name, body }
+// An automation from a sentence (docs/email-studio-plan.md Part 6): POST { workspaceId, words, tx } answers { name, body }
 // for a draft workflow, or { error }. The workspace's forms and lists (by id, with the forms' public addresses)
 // and its brand brief go to the model through the step cache, so the same words on the
 // same workspace replay without a call. The person's own client saves the draft, so nothing is saved here.
@@ -17,7 +17,7 @@ import { bad, publicMessage } from "@/lib/http";
 export async function POST(request: Request) {
   const auth = await requireUser(request);
   if ("denied" in auth) return auth.denied;
-  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; words?: unknown };
+  const b = (await request.json().catch(() => ({}))) as { workspaceId?: unknown; words?: unknown; tx?: unknown };
   if (!(await isMember(auth, b.workspaceId))) return bad("Workspace not found.", 404);
   const ws = b.workspaceId as string;
   const words = typeof b.words === "string" ? b.words.trim().slice(0, 2000) : "";
@@ -39,6 +39,8 @@ export async function POST(request: Request) {
     forms: ((forms.data ?? []) as { id: string; name: string; status: string }[]).map((f) => ({ id: f.id, name: f.name, ...(f.status === "live" ? { url: viaLink(`${base}/f/${f.id}`, "email") } : {}) })),
     lists: (lists.data ?? []) as { id: string; name: string }[],
     brand: k ? { name: k.name, brief: k.brief || (k.notes ?? []).join("\n") } : null,
+    // Picked as a transactional email (docs/transactional-workflows.md), or a rewrite of one.
+    ...(b.tx === true ? { tx: true } : {}),
   };
   const rpc = (fn: string, args: Record<string, unknown>) => db.rpc(fn, args);
   try {

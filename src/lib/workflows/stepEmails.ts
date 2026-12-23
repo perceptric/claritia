@@ -72,6 +72,15 @@ export function firstMismatch(body: Body, copies: EmailCopy[]): EmailStep | null
   return emailSteps(body).find((s) => by.has(s.id) && !sameEmail(s.email, by.get(s.id)!)) ?? null;
 }
 
+const isFooter = (b: { type: string }) => b.type === "footer";
+/** A design without its Footer block, for a transactional email: a template's comes with one. */
+export function withoutFooter(doc: EmailDoc): EmailDoc {
+  const sections = doc.sections
+    .map((s) => ({ ...s, columns: s.columns.map((c) => ({ ...c, blocks: c.blocks.filter((b) => !isFooter(b)) })) }))
+    .filter((s, i) => s.columns.some((c) => c.blocks.length) || !doc.sections[i]!.columns.some((c) => c.blocks.some(isFooter)));
+  return { ...doc, sections };
+}
+
 /**
  * The email with a Footer block (the sender's address and the unsubscribe link) at the end, added for you when it
  * has none: the panel shows it and Publish builds with it, so no email goes out without one.

@@ -342,7 +342,7 @@ begin
   v := coalesce((select max(version) from workflow_versions where workflow_id = p_id), 0) + 1;
   insert into workflow_versions (workflow_id, workspace_id, version, body, note, published_by) values (p_id, w.workspace_id, v, p_body, left(p_note, 300), p_user);
   for e in select * from jsonb_array_elements(coalesce(p_emails, '[]')) loop
-    eid := email_create(w.workspace_id, p_user, jsonb_build_object('kind', case when coalesce((e->>'tx')::boolean, false) then 'transactional' else 'journey' end, 'name', left(w.name || ': ' || coalesce(e->>'subject', ''), 200), 'subject', e->>'subject',
+    eid := email_create(w.workspace_id, p_user, jsonb_build_object('kind', case when coalesce((e->>'tx')::boolean, false) then 'transactional' else 'journey' end, 'name', case when coalesce((e->>'tx')::boolean, false) then left(w.name, 200) else left(w.name || ': ' || coalesce(e->>'subject', ''), 200) end, 'subject', e->>'subject',
       'preheader', e->>'preheader', 'html', e->>'html', 'text', e->>'text', 'links', coalesce(e->'links', '[]'), 'marketing', not coalesce((e->>'tx')::boolean, false)));
     if coalesce((e->>'tx')::boolean, false) and coalesce((e->>'hide')::boolean, true) then update emails set hide_data = true where id = eid; end if;
     insert into workflow_emails (workflow_id, version, step_id, email_id, needs)
@@ -478,7 +478,7 @@ begin
     select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at), '[]')
     from (
       select e.id, e.name, e.slug, e.subject, e.created_at, e.updated_at, e.marketing, e.hide_data, e.group_id,
-        e.from_name, e.from_email, e.reply_to, tx_sender_state(p_ws, coalesce(e.from_email, s.from_email), e.marketing) as sender_state,
+        e.folder_id, e.from_name, e.from_email, e.reply_to, tx_sender_state(p_ws, coalesce(e.from_email, s.from_email), e.marketing) as sender_state,
         count(m.id) as sends,
         count(m.id) filter (where m.status in ('delivered', 'complained')) as delivered,
         count(m.id) filter (where m.first_open_at is not null and not coalesce(m.bot_open, false)) as opened,
@@ -534,11 +534,51 @@ begin
 end;
 $$;
 
+/*
+ * A test of a transactional workflow's email as it's being written: it goes through the transactional sender with the
+ * details typed in the editor, marked test, so it counts toward no limit and changes no one.
+ */
+create or replace function public.workflow_email_test(p_ws uuid, p_user uuid, p_values jsonb, p_to text[], p_data jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  eid uuid;
+  addr text;
+  one jsonb;
+  out jsonb := '[]';
+  max_to constant int := 5;
+  per_hour constant int := 100;
+begin
+  if not exists (select 1 from workspace_members where workspace_id = p_ws and user_id = p_user) then raise exception 'Workspace not found'; end if;
+  if coalesce(array_length(p_to, 1), 0) = 0 or array_length(p_to, 1) > max_to then raise exception 'Send a test to 1 to 5 addresses'; end if;
+  if (select count(*) from email_messages where workspace_id = p_ws and tx and test and created_at > now() - interval '1 hour') + array_length(p_to, 1) > per_hour then
+    raise exception 'Too many tests this hour. Try again later';
+  end if;
+  eid := email_create(p_ws, p_user, p_values || '{"kind": "transactional", "marketing": false}');
+  if coalesce((p_values->>'hide')::boolean, true) then update emails set hide_data = true where id = eid; end if;
+  foreach addr in array p_to loop
+    one := transactional_send_v2(p_ws, eid, addr, p_data, 'test:' || eid || ':' || lower(btrim(addr)), null, '{"test": true}', null);
+    out := out || jsonb_build_object('to', lower(btrim(addr)), 'id', one->>'id', 'status', one->>'status');
+  end loop;
+  return out;
+end;
+$$;
+
+/* Transactional emails sit in the Workflows list with the rest (233), so they go in its folders too. */
+create or replace function public.email_set_folder(p_ws uuid, p_id uuid, p_folder uuid) returns boolean
+language plpgsql security definer set search_path = public as $$
+begin
+  if not is_member(p_ws) then raise exception 'Workspace not found'; end if;
+  if p_folder is not null and not exists (select 1 from workflow_folders where id = p_folder and workspace_id = p_ws) then raise exception 'Folder not found'; end if;
+  update emails set folder_id = p_folder where id = p_id and workspace_id = p_ws and (kind = 'broadcast' or (kind = 'transactional' and slug is not null));
+  return found;
+end;
+$$;
+
 do $$
 declare
   f text;
 begin
-  foreach f in array array['event_scalars(jsonb)', 'contact_words(uuid)', 'workflow_email_tx(uuid, text, jsonb, jsonb)',
+  foreach f in array array['workflow_email_test(uuid, uuid, jsonb, text[], jsonb)', 'event_scalars(jsonb)', 'contact_words(uuid)', 'workflow_email_tx(uuid, text, jsonb, jsonb)',
     'api_event_send(uuid, text, text, jsonb, jsonb, boolean, text, jsonb, jsonb)', 'api_event_add(uuid, text, text, jsonb, jsonb, boolean, text)',
     'workflow_claim_run(uuid)', 'workflow_run_event(uuid)'] loop
     execute 'revoke execute on function public.' || f || ' from public, anon, authenticated';

@@ -68,7 +68,7 @@ createRoot(document.getElementById("root")!).render(
     <DialogHost />
     {view === "step" ? (
       <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
-        <WorkflowEditor sb={sb} session={session} ws={ws} navigate={() => {}} data={data} reload={async () => {}} />
+        <WorkflowEditor role="owner" sb={sb} session={session} ws={ws} navigate={() => {}} data={data} reload={async () => {}} />
       </div>
     ) : view === "compose" ? (
       <Compose />
