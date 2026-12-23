@@ -5,8 +5,8 @@ import { createPortal } from "react-dom";
 import { Check, ChevronDown, ChevronsUpDown } from "../Icons";
 
 /** `hint`: a gray line under the label. `group`: a small heading shown above the first option of each group. */
-/** `icon`: drawn before the label (a model's logo). */
-export type Option<T extends string | number> = { value: T; label: string; hint?: string; group?: string; icon?: React.ReactNode };
+/** `icon`: drawn before the label (a model's logo). `count`: a gray number at the end of the row. */
+export type Option<T extends string | number> = { value: T; label: string; hint?: string; group?: string; icon?: React.ReactNode; count?: number };
 
 /** The box of a picker that was given nothing but its size, so none ever shows as loose text. */
 const BOX = "rounded-md bg-card px-3 text-[14px] text-ink shadow-input transition-shadow duration-[var(--duration-quick)] hover:shadow-input-hover";
@@ -186,6 +186,7 @@ export function Select<T extends string | number>({
                     <span className="whitespace-nowrap text-ink">{o.label}</span>
                     {o.hint ? <span className="max-w-[260px] text-[12px] leading-snug text-muted">{o.hint}</span> : null}
                   </span>
+                  {o.count === undefined ? null : <span className="shrink-0 pl-4 text-muted tabular-nums">{o.count.toLocaleString("en-US")}</span>}
                   {picked(o.value) ? <Check size={13} className={`shrink-0 text-ink ${o.hint ? "mt-0.5" : ""}`} /> : <span className="w-[13px] shrink-0" />}
                 </li>,
               ])}

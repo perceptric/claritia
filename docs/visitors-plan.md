@@ -264,10 +264,10 @@ the next step (Part 4). Added cost: $0 at Beta and $0 at Growth beyond Part 6; C
   visit's panel (which spells the name out too). The flags are SVG files in `public/flags` from country-flag-icons
   1.6.20 (MIT, its notice beside them), 178 KB in all and one small file per country shown. Flag emoji weren't used:
   Windows doesn't draw them.
-- **Three pictures over Visits** (`VisitsSummary.tsx`, counted in `src/lib/visitors/summary.ts`): visits on each of the
-  last 14 days as bars, then the top countries and the top sources as chips with their counts (no bars: the number
-  says it). A click on a country or a source keeps only its visits. On a
-  phone only the days show.
+- **Filters are dropdowns, with one chart under them** (`VisitsSummary.tsx`, counted in `src/lib/visitors/summary.ts`):
+  All visitors, All countries and All sources on Visits, All accounts (by stage) on Accounts, each with how many every
+  choice keeps, and Clear filters once one is on. They took the place of the tabs and the country and source chips.
+  Under them, visits on each of the last 14 days as bars.
 - **Rows:** a company's and a source site's own logo (Google's favicon service, as the panel already did; a letter or
   the plain icon when there's none), an icon for each kind of page, repeats folded to "×3", long visits cut to four
   pages and "+3" (a pricing page is never the one hidden).

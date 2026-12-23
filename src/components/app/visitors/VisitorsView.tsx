@@ -90,7 +90,7 @@ import { AiAvatar, AiMark } from "../Ai";
 import { Mark } from "../../Logo";
 import { NetworkLogo } from "../NetworkLogo";
 import * as installApi from "./installApi";
-import { VisitsSummary } from "./VisitsSummary";
+import { FilterSelect, VisitsSummary } from "./VisitsSummary";
 import { Meter } from "../Chart";
 import { CopyButton } from "../CopyButton";
 import { CountryFlag } from "../CountryFlag";
@@ -1698,45 +1698,84 @@ function Feed({
                     { value: "visits", label: "Visits" },
                   ]}
                   menuWidth={200}
-                  className="h-7 rounded-sm bg-card px-3 text-[13px] font-medium text-ink shadow-chip"
+                  className="h-8 rounded-sm bg-card px-2.5 text-[13px] font-medium text-ink shadow-chip"
                 />
               </span>
               {view === "accounts" ? (
-                <Tabs<StageShow>
-                  inline
+                <FilterSelect<StageShow>
+                  label="Stage"
+                  all={{
+                    value: "all",
+                    label: "All accounts",
+                    count: accounts.length,
+                  }}
                   value={stage}
-                  onChange={(s) => (setStage(s), setPicked(new Set()))}
-                  tabs={[
-                    { value: "all", label: "All", count: accounts.length },
-                    {
-                      value: "Ready to buy",
-                      label: "Ready to buy",
-                      count: countStage("Ready to buy"),
-                    },
-                    {
-                      value: "Engaged",
-                      label: "Engaged",
-                      count: countStage("Engaged"),
-                    },
-                    {
-                      value: "Aware",
-                      label: "Aware",
-                      count: countStage("Aware"),
-                    },
-                  ]}
-                />
-              ) : (
-                <Tabs<Show>
-                  inline
-                  value={show}
-                  onChange={(s) => (setShow(s), setPicked(new Set()))}
-                  tabs={SHOWS.map(([value, label]) => ({
-                    value,
-                    label,
-                    count: visits.filter((v) => inShow(value, v)).length,
+                  onChange={(x) => (setStage(x), setPicked(new Set()))}
+                  rows={STAGES.map((x) => ({
+                    value: x,
+                    label: x,
+                    count: countStage(x),
                   }))}
                 />
+              ) : (
+                <>
+                  <FilterSelect<Show>
+                    label="Visitors"
+                    all={{
+                      value: "all",
+                      label: "All visitors",
+                      count: visits.length,
+                    }}
+                    value={show}
+                    onChange={(x) => (setShow(x), setPicked(new Set()))}
+                    rows={SHOWS.map(([value, label]) => ({
+                      value,
+                      label,
+                      count: visits.filter((v) => inShow(value, v)).length,
+                    }))}
+                  />
+                  <FilterSelect
+                    label="Country"
+                    all={{ value: "", label: "All countries" }}
+                    value={country}
+                    onChange={(x) => (setCountry(x), setPicked(new Set()))}
+                    rows={topCounts(
+                      found.filter(inSource).map((v) => v.country),
+                      country,
+                      Infinity,
+                    ).map((c) => ({
+                      value: c.key,
+                      label: countryName(c.key),
+                      count: c.n,
+                      icon: <CountryFlag code={c.key} />,
+                    }))}
+                  />
+                  <FilterSelect
+                    label="Source"
+                    all={{ value: "", label: "All sources" }}
+                    value={source}
+                    onChange={(x) => (setSource(x), setPicked(new Set()))}
+                    rows={topCounts(
+                      found.filter(inCountry).map(sourceKey),
+                      source,
+                      Infinity,
+                    ).map((c) => {
+                      const v = visits.find((x) => sourceKey(x) === c.key);
+                      return {
+                        value: c.key,
+                        label: c.key,
+                        count: c.n,
+                        icon: v ? <SourceIcon v={v} /> : null,
+                      };
+                    })}
+                  />
+                </>
               )}
+              {(view === "accounts" ? stage !== "all" : show !== "all" || country || source) ? (
+                <Button size="sm" variant="plain" className="-my-px" onClick={clear}>
+                  Clear filters
+                </Button>
+              ) : null}
               <span className="flex-1" />
               <SearchBox
                 value={q}
@@ -1748,25 +1787,7 @@ function Feed({
             </ListBar>
           )}
           {view === "visits" ? (
-            <VisitsSummary
-              days={visitsByDay(visitRows, openedAt)}
-              countries={topCounts(
-                found.filter(inSource).map((v) => v.country),
-                country,
-              )}
-              sources={topCounts(
-                found.filter(inCountry).map(sourceKey),
-                source,
-              )}
-              country={country}
-              source={source}
-              onCountry={(c) => (setCountry(c), setPicked(new Set()))}
-              onSource={(x) => (setSource(x), setPicked(new Set()))}
-              sourceIcon={(k) => {
-                const v = visits.find((x) => sourceKey(x) === k);
-                return v ? <SourceIcon v={v} /> : null;
-              }}
-            />
+            <VisitsSummary days={visitsByDay(visitRows, openedAt)} />
           ) : null}
           {!shown ? (
             <Empty
@@ -1835,8 +1856,8 @@ function Feed({
   );
 }
 
+const STAGES: Stage[] = ["Ready to buy", "Engaged", "Aware"];
 const SHOWS: [Show, string][] = [
-  ["all", "All"],
   ["forms", "Filled a form"],
   ["companies", "With a company"],
   ["ai", "From AI"],
