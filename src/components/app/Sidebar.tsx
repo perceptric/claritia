@@ -4,9 +4,10 @@
 // Skills, then Forms and each part from src/lib/nav.ts, and every chat below them in groups (ChatsNav.tsx). Social and
 // Emails show their pages beside the row while the pointer is on it, and a click opens them under the row and keeps them
 // open. Apps and Settings sit at the very bottom above the account, whose menu holds the theme and Sign out. The open
-// item is a white tile on a ring shadow, raised off the gray shell. It folds to icons between 768 and 1,280 px and while
-// Form Studio is open (docs/studio-v2-plan.md, Part 1: the Studio sends "claritia:studio"); folded, it opens over the
-// page while the pointer is on it and folds again when the pointer leaves.
+// item is a white tile on a ring shadow, raised off the gray shell. The button beside the logo collapses it to icons (kept
+// on this computer) and opens it again. It folds by itself between 768 and 1,280 px and while Form Studio is open
+// (docs/studio-v2-plan.md, Part 1: the Studio sends "claritia:studio"), where the button keeps it open until that changes;
+// folded, it opens over the page while the pointer is on it and folds again when the pointer leaves.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -46,6 +47,7 @@ import {
   Plus,
   Send,
   Settings,
+  SidebarIcon,
   Sun,
   Users,
   Wand,
@@ -87,7 +89,9 @@ export const NAV_ICONS: Record<string, React.ReactNode> = {
   "emails-domains": <Globe size={14} />,
 };
 
-/** Folded to icons on wide screens too, while Form Studio is open. */
+const RAIL_KEY = "claritia:nav-rail";
+
+/** Whether Form Studio is open: the sidebar folds for it. */
 function useStudioOpen(): boolean {
   const [studio, setStudio] = useState(false);
   useEffect(() => {
@@ -96,6 +100,34 @@ function useStudioOpen(): boolean {
     return () => window.removeEventListener("claritia:studio", on);
   }, []);
   return studio;
+}
+
+/**
+ * Open or collapsed. With room for it, the person's choice (kept on this computer). Where it folds by itself (a narrower
+ * window, Form Studio), it's folded until they open it, and only until they leave that window or the Studio.
+ */
+function useCollapse(auto: boolean): [boolean, () => void] {
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return typeof window !== "undefined" && localStorage.getItem(RAIL_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [held, setHeld] = useState(false);
+  const [was, setWas] = useState(auto);
+  if (was !== auto) {
+    setWas(auto);
+    setHeld(false);
+  }
+  const toggle = () => {
+    if (auto) return setHeld(!held);
+    setCollapsed(!collapsed);
+    try {
+      localStorage.setItem(RAIL_KEY, collapsed ? "0" : "1");
+    } catch {}
+  };
+  return [auto ? held : !collapsed, toggle];
 }
 
 /** True on screens 1,280 px and wider, where the sidebar can stay open. */
@@ -114,20 +146,30 @@ function useWideScreen(): boolean {
   return on;
 }
 
-/** Open while the pointer is on the folded sidebar, folded again when it leaves. A short wait on each side stops flicker. */
+/** How long the pointer rests on the folded sidebar before it opens (ms). */
+const PEEK_IN = 80;
+
+/**
+ * Open while the pointer is on the folded sidebar, folded again when it leaves. A short wait on each side stops flicker.
+ * Resting on the collapse button doesn't open it, so a click there lands (`hold`, `resume`), and collapsing folds it at
+ * once and keeps it folded until the pointer has left and come back (`shut`).
+ */
 function usePeek(): [
   boolean,
+  { hold: () => void; resume: (e: React.PointerEvent) => void; shut: () => void },
   {
     onPointerEnter: (e: React.PointerEvent) => void;
     onPointerLeave: (e: React.PointerEvent) => void;
-    onFocus: () => void;
+    onFocus: (e: React.FocusEvent) => void;
     onBlur: (e: React.FocusEvent) => void;
   },
 ] {
   const [peek, setPeek] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const quiet = useRef(false);
+  const hold = () => void (timer.current && clearTimeout(timer.current));
   const later = (v: boolean, ms: number) => {
-    if (timer.current) clearTimeout(timer.current);
+    hold();
     timer.current = setTimeout(() => setPeek(v), ms);
   };
   useEffect(
@@ -137,9 +179,21 @@ function usePeek(): [
   return [
     peek,
     {
-      onPointerEnter: (e) => e.pointerType !== "touch" && later(true, 80),
+      hold,
+      resume: (e) => e.pointerType !== "touch" && !quiet.current && later(true, PEEK_IN),
+      shut: () => {
+        hold();
+        quiet.current = true;
+        setPeek(false);
+      },
+    },
+    {
+      onPointerEnter: (e) => {
+        quiet.current = false;
+        if (e.pointerType !== "touch") later(true, PEEK_IN);
+      },
       onPointerLeave: (e) => e.pointerType !== "touch" && later(false, 180),
-      onFocus: () => later(true, 0),
+      onFocus: (e) => !(e.target as Element).closest("[data-collapse]") && later(true, 0),
       onBlur: (e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node | null))
           later(false, 0);
@@ -283,14 +337,14 @@ export function Sidebar(p: SidebarProps) {
   const studio = useStudioOpen();
   const [opened, toggleSection] = useSections();
   const wideScreen = useWideScreen();
-  const [peek, peekOn] = usePeek();
+  const [peek, { hold, resume, shut: shutPeek }, peekOn] = usePeek();
   const { fly, show, leave, stay, close } = useFlyout();
   const [q, setQ] = useState("");
   const ws = p.wsId ?? "";
   const skills = useSkills(p.session as Session, ws, !!p.session && !!ws).data?.length;
   const newChat = p.onNewChat ?? (() => p.navigate("chat"));
-  // Pinned open on a wide screen. Folded, it opens over the page while the pointer is on it.
-  const pinned = wideScreen && !studio;
+  // Pinned open, it has its own room. Folded, it opens over the page while the pointer is on it.
+  const [pinned, toggleCollapse] = useCollapse(!wideScreen || studio);
   const wide = pinned || peek;
   const rail = !wide;
   // On phones the sidebar is a top row with labels; from 768 px it shows labels only when open.
@@ -307,7 +361,19 @@ export function Sidebar(p: SidebarProps) {
       >
         {/* The mark and the name, never cut; the workspace on its own line, in full. Folded to icons: the mark alone. */}
         <div className={`flex flex-col gap-1 px-2 ${md("md:items-center")}`}>
-          <Logo nameClass={md("md:hidden")} />
+          <div className={`flex items-center justify-between gap-2 ${md("md:flex-col")}`}>
+            <Logo nameClass={md("md:hidden")} />
+            <CollapseButton
+              open={pinned}
+              onClick={() => {
+                close();
+                shutPeek();
+                toggleCollapse();
+              }}
+              onPointerEnter={rail ? hold : undefined}
+              onPointerLeave={rail ? resume : undefined}
+            />
+          </div>
           {p.wsName && (p.workspaces?.length ?? 0) > 1 && p.onPickWorkspace ? (
             <WorkspaceSwitch
               name={p.wsName}
@@ -488,6 +554,26 @@ export function Sidebar(p: SidebarProps) {
         </div>
       </aside>
     </div>
+  );
+}
+
+/** Collapses the sidebar to icons, or keeps it open. Beside the logo; under the mark when folded. Not on phones. */
+function CollapseButton({ open, onClick, onPointerEnter, onPointerLeave }: { open: boolean; onClick: () => void; onPointerEnter?: () => void; onPointerLeave?: (e: React.PointerEvent) => void }) {
+  const label = open ? "Collapse sidebar" : "Expand sidebar";
+  return (
+    <button
+      type="button"
+      data-collapse=""
+      aria-label={label}
+      title={label}
+      aria-expanded={open}
+      onClick={onClick}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+      className="press hidden size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-hover hover:text-ink md:flex"
+    >
+      <SidebarIcon size={16} />
+    </button>
   );
 }
 

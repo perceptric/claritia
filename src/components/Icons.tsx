@@ -837,6 +837,14 @@ export const Columns = (p: P) => (
   </Svg>
 );
 
+/** The app's sidebar: a window with a column on the left. */
+export const SidebarIcon = (p: P) => (
+  <Svg {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M9 4v16" />
+  </Svg>
+);
+
 export const QuoteIcon = (p: P) => (
   <Svg {...p}>
     <path d="M7 7H4v5h3v3l2-3V7H7ZM18 7h-3v5h3v3l2-3V7h-2Z" />

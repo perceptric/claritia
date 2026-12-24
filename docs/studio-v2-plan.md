@@ -29,7 +29,7 @@ thank-you now takes the form's place after the send, and the consent line sits a
 
 ## Part 1. Room: the sidebar and the chat fold away
 
-- The app sidebar gets a collapse button at its foot. Collapsed, it's the icon rail it already is on mid-size
+- The app sidebar gets a collapse button (beside the logo since December 24, 2026). Collapsed, it's the icon rail it already is on mid-size
   screens (68px, `Sidebar.tsx`), on every screen size. The choice is kept per person (localStorage).
 - The Studio opens with the sidebar collapsed. Leaving the Studio puts it back the way the person had it.
 - The chat column folds too: a button in its bar hides it to a thin strip with Tia's face. Click the face to open.

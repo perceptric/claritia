@@ -29,7 +29,7 @@ Two changes, learned from Arrowsterr (one chat list) and Omniscient (a box on ev
 ## Checks
 
 - `tests/tiaChats.test.ts`: where the box shows, the groups, newest first, search by every word. `tests/chatName.test.ts`: when a chat is named, what a name may hold, and that a person's name stays. `tests/pg/chatNames.pg.ts`: 236 on a real database.
-- `scripts/sidebar-check.ts` (browser): the groups, naming, search, pin, rename, delete, Emails' and Social's menus and the account menu, light and dark, folded and on a phone.
+- `scripts/sidebar-check.ts` (browser): the groups, naming, search, pin, rename, delete, Emails' and Social's menus and the account menu, the collapse button, light and dark, folded and on a phone.
 - `npm run typecheck`, `npm run lint`, `npm test`.
 
 ## Running cost
