@@ -10,6 +10,7 @@ import {
 } from "@/lib/agent/agent";
 import { agentTools } from "@/lib/agent/tools";
 import type { Topic } from "@/lib/agent/chats";
+import { businessContext } from "@/lib/business/server";
 import { memoryLines } from "@/lib/agent/campaignTools";
 import { catalogText, usable } from "@/lib/agent/skills/format";
 import { SYSTEM_SKILLS, systemSkill } from "@/lib/agent/skills/system";
@@ -113,13 +114,16 @@ function pageOf(v: unknown): PageCtx | undefined {
 
 const planOf = (v: unknown) => (typeof v === "string" && isUuid(v) ? v : null);
 
-/** What this team's chat adds to Tia's instructions: today, her skills, her notes, the apps on and the campaign. */
+/** What this team's chat adds to Tia's instructions: today, the business, her notes, the apps on and the campaign. */
 async function extraFor(
   ctx: AgentDeps["ctx"],
   connected: SuiteApp[],
   planId: string | null,
 ): Promise<string> {
-  const notes = await memoryLines(ctx);
+  const [notes, business] = await Promise.all([
+    memoryLines(ctx),
+    businessContext(ctx.sb, ctx.workspaceId),
+  ]);
   const { data: plan } = planId
     ? await ctx.sb
         .from("campaign_plans")
@@ -131,7 +135,8 @@ async function extraFor(
   const p = plan as { id: string; name: string } | null;
   return [
     `Today is ${new Date().toISOString().slice(0, 10)} (UTC).`,
-    catalogText(SYSTEM_SKILLS, connected),
+    business ||
+      "This business has no map or brand yet: they can import their website in Settings › Business.",
     notes
       ? `What you remember about this team:\n${notes}`
       : "You have no notes about this team yet.",
@@ -293,7 +298,7 @@ async function nameChats(db: NonNullable<ReturnType<typeof serviceClient>>, ws: 
     ((data ?? []) as (NamedChat & { id: string })[]).map(async (c) => {
       try {
         if (!nameDue(c)) {
-          // Renamed by the person before 235 kept track of it.
+          // Renamed by the person before 236 kept track of it.
           if (!c.named_at && !c.renamed && c.messages.length) await db.from("agent_chats").update({ renamed: true }).eq("id", c.id);
           return null;
         }
@@ -447,6 +452,7 @@ export async function POST(request: Request) {
     const message = typeof b.message === "string" ? b.message.trim() : "";
     if (!message) return bad("Enter a message.");
     const history = chat?.messages ?? [];
+    deps.shared = catalogText(SYSTEM_SKILLS, connected);
     deps.extra = await extraFor(ctx, connected, plan);
     const file = fileOf(b.file);
     // The file's words go to Tia with this question only; the chat keeps its name.

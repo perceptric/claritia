@@ -25,7 +25,7 @@ const MAX_TOKENS = 2000;
 const asked = (messages: AgentMsg[]) => messages.filter((m) => m.role === "user").length;
 
 export type NamedChat = { title: string; messages: AgentMsg[]; named_at: number; renamed: boolean };
-/** Whether the name is still the first message cut short, as every chat before 235 has until it's renamed. */
+/** Whether the name is still the first message cut short, as every chat before 236 has until it's renamed. */
 const isFirstLine = (c: NamedChat) => c.title.length >= TITLE || !c.title || c.title === c.messages.find((m) => m.role === "user")?.text.slice(0, TITLE);
 
 /** Whether Tia should name this chat now. */

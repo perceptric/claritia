@@ -4,7 +4,9 @@ import { BillingSettings } from "./BillingSettings";
 import { BrandSettings, BrandVoice } from "./BrandSettings";
 import { LinkDomainSettings } from "./LinkDomainSettings";
 import { useEffect, useState, type ComponentType } from "react";
-import { Building, Card, Columns, Hash, Key, Link, LogOut, Mail, Palette, User, Users, Webhook } from "../../Icons";
+import {
+  Target, Building, Card, Columns, Hash, Key, Link, LogOut, Mail, Palette, User, Users, Webhook } from "../../Icons";
+import { BusinessPage } from "../business/BusinessPage";
 import { FieldsPage, TagsPage } from "../emails/AudienceSetup";
 import { askText } from "../Dialogs";
 import { SendingSettings } from "./SendingSettings";
@@ -106,6 +108,7 @@ const ICONS: Record<SettingsTab, ComponentType<{ size?: number }>> = {
   tags: Hash,
   sender: Mail,
   brand: Palette,
+  business: Target,
   link_domain: Link,
   billing: Card,
   keys: Key,
@@ -252,10 +255,11 @@ export function SettingsView(props: ViewProps) {
       {action ? <div className="flex flex-wrap items-center gap-2">{action}</div> : null}
     </header>
   );
-  // Fields and Tags put their one button in the title row; every other page has none there.
+  // Fields, Tags and Business put their buttons in the title row; every other page has none there.
   const withHead: Partial<Record<SettingsTab, React.ReactNode>> = {
     fields: <FieldsPage sb={sb} ws={ws.id} head={head} />,
     tags: <TagsPage sb={sb} ws={ws.id} head={head} />,
+    business: <BusinessPage sb={sb} session={session} ws={ws} head={head} />,
   };
 
   return (

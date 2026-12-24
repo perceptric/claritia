@@ -53,7 +53,10 @@ export type Post = {
 };
 /** What Claritia knows about a post: the campaign it's on and who wrote it (campaign_items, app capybaroar). */
 export type PostPiece = { item: string; plan: string; plan_name: string; made_by: "tia" | "person" };
-export type PostsView = { channels: PostChannel[]; posts: Post[]; pieces: Record<string, PostPiece>; slot: string | null };
+/** A picture or video in the brand's library. `url` is a link that works for about an hour, so it's never kept. */
+export type PostMedia = { id: string; name: string; mime: string; alt: string | null; url: string | null };
+/** `media` holds the files these posts use, by id. A post whose file isn't there shows its words. */
+export type PostsView = { channels: PostChannel[]; posts: Post[]; pieces: Record<string, PostPiece>; slot: string | null; media: Record<string, PostMedia> };
 
 /** The fields the editor sends. mode: draft keeps it a draft, schedule sends it at publish_at, queue takes the next free slot. */
 export type PostInput = {
@@ -61,6 +64,8 @@ export type PostInput = {
   channel_ids: string[];
   channel_text: Record<string, string>;
   thread: string[];
+  /** The post's pictures and videos. Left out, the post keeps the ones it has. */
+  media_ids?: string[];
   publish_at: string | null;
   mode: "draft" | "schedule" | "queue";
   plan_id: string | null;
@@ -96,7 +101,6 @@ const TITLE_MAX = 120;
 /** A post's title in lists: its first line. */
 export const postTitle = (text: string) => (text.split("\n").find((l) => l.trim()) ?? "").trim().slice(0, TITLE_MAX) || "Untitled post";
 
-const DAY_MS = 86_400_000;
 const WEEK_DAYS = 7;
 /** Monday 00:00 (this computer's time) of the week holding `d`. */
 export function weekStart(d: Date): Date {
@@ -116,7 +120,45 @@ export function parseDay(v: string | null | undefined): Date | null {
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   return Number.isNaN(d.getTime()) ? null : d;
 }
-export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY_MS);
+/** The same clock time `n` days on, counted by the calendar, so the day a clock changes is still one day. */
+export const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
+
+/** The first day of the month `n` months from the one holding `d`. */
+export const monthOf = (d: Date, n = 0) => new Date(d.getFullYear(), d.getMonth() + n, 1);
+/** Every day a month's page shows: whole weeks from Monday, with the ends of the months around it. */
+export function monthDays(d: Date): Date[] {
+  const start = weekStart(monthOf(d));
+  const after = monthOf(d, 1);
+  const weeks = Math.ceil(Math.round((Date.UTC(after.getFullYear(), after.getMonth(), after.getDate()) - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())) / 86_400_000) / WEEK_DAYS);
+  return Array.from({ length: weeks * WEEK_DAYS }, (_, i) => addDays(start, i));
+}
+
+/** Posts a person can drag to another time: not out yet, and not going out this minute. */
+export const movable = (p: Pick<Post, "status">) => p.status === "draft" || p.status === "review" || p.status === "scheduled";
+/** A post's time on another day, at the same time of day, or at `time` ("18:30"). */
+export function timeOn(iso: string | null, day: string, time?: string): string | null {
+  const d = parseDay(day);
+  if (!d) return null;
+  const at = iso ? new Date(iso) : null;
+  const [h, m] = time ? time.split(":").map(Number) : [at?.getHours() ?? NOON, at?.getMinutes() ?? 0];
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).toISOString();
+}
+const NOON = 12;
+
+/** "Tue" → 2, as Date counts days. */
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** A best time ("Tue", 9) on the day `d`, or null when it's another weekday. */
+export const bestOn = (d: Date, times: Insights["best_times"]) => times.filter((t) => DAY_NAMES.indexOf(t.weekday.slice(0, 3)) === d.getDay()).map((t) => t.hour);
+/** The next time a best time comes round. */
+export function nextBest(t: Insights["best_times"][number], now = new Date()): Date | null {
+  const w = DAY_NAMES.indexOf(t.weekday.slice(0, 3));
+  if (w < 0) return null;
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + ((w - now.getDay() + WEEK_DAYS) % WEEK_DAYS), t.hour);
+  return at.getTime() > now.getTime() ? at : addDays(at, WEEK_DAYS);
+}
+
+/** True for a time still ahead. */
+export const isoAhead = (iso: string | null) => !!iso && new Date(iso).getTime() > Date.now();
 
 /** Posts a team can approve in one go: drafts with a time still ahead. */
 export const approvable = (posts: Post[], now = Date.now()) => posts.filter((p) => p.status === "draft" && !!p.publish_at && new Date(p.publish_at).getTime() > now);
@@ -131,7 +173,11 @@ export type Insights = {
   current: Totals;
   previous: Totals;
   best_times: { weekday: string; hour: number }[];
-  top_posts: { id: string; channel_id: string; published_at: string; text: string; url: string | null; engagements: number; engagement_rate: number | null }[];
+  top_posts: { id: string; channel_id: string; published_at: string; text: string; url: string | null; engagements: number; engagement_rate: number | null; media: PostMedia | null }[];
+  /** Each account's own results over the period. An account the social service couldn't answer for is left out. */
+  accounts: { id: string; network: string; network_name: string; name: string; totals: Totals }[];
+  /** The posts that went out in the period, oldest first. */
+  posted: { id: string; at: string; text: string; media: PostMedia | null }[];
   signups: { total: number; previous: number; by_day: { day: string; n: number }[]; by_source: { source: string; n: number }[] };
 };
 

@@ -29,13 +29,17 @@ export type Made = { verb: string; kind: string; name: string; href: string };
 export type AgentMsg = { role: "user" | "assistant"; text: string; made?: Made[]; skill?: { key: string; title: string } };
 export type Pending = { token: string; tool: string; args: Record<string, unknown>; summary: string };
 export type PageCtx = { route: string; id?: string; title?: string };
-/** `extra`: what this team's chat adds to the instructions (today, skills, Tia's notes, the campaign it's about). */
+/**
+ * `shared`: instructions that are the same for every workspace (the skills catalog), kept with SYSTEM in one cached block.
+ * `extra`: what this team's chat adds (today, the business map, the brand, Tia's notes, the campaign it's about).
+ */
 export type AgentDeps = {
   model: Model | null;
   rpc: Rpc;
   ctx: ApiCaller & { userId: string };
   role: string | null;
   tools: Tool<ApiCaller>[];
+  shared?: string;
   extra?: string;
   /** The model picked in the chat box; Sonnet when left out. */
   modelId?: string;
@@ -52,6 +56,7 @@ export const SYSTEM = [
   "You are Tia, the assistant inside Claritia. Claritia is emails, workflows, forms and campaigns: forms turn visitors into leads, and workflows, campaigns and emails follow up. The people you work with run or market a small business, and most aren't technical.",
   "",
   "How you work:",
+  "- Your instructions say what this business is, sells and stands for, from its business map and brand. Build on that, and don't ask for what it already tells you. What it leaves out you don't know.",
   "- Work out what they want to end up with, then do as much of it as you can now. A good first draft helps people more than a list of questions.",
   "- Look things up before you answer or make something. Never guess a number, name, date or setting a tool can tell you, and never say something is done unless a tool said so.",
   "- Ask only when the answer would change the whole piece and no tool can tell you. Ask one short question, and offer your best guess with it.",
@@ -106,11 +111,14 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
   if (!d.model) return { reply: "The AI isn't set up on this server.", pending: null, ran: [], usage: zero(), made: [], skill: null };
   const byName = new Map(d.tools.map((t) => [t.name, t]));
   const defs = toolDefs(d.tools);
-  // The picked skill goes last, so everything before it stays cached.
+  const fixed = [SYSTEM, d.shared].filter(Boolean).join("\n\n");
+  // What the turn's later calls read again at the cached price (docs/tia-business-map-plan.md Part 10): the tools and the fixed
+  // instructions, shared by every workspace; then this team's part with the picked skill last; then the chat so far, which
+  // the call itself marks (`cacheChat`). Claude allows four marks, and these are the four.
+  const team = [d.extra, d.skill ? skillPrompt(d.skill) : ""].filter((t): t is string => !!t);
   const system: Anthropic.Beta.BetaTextBlockParam[] = [
-    { type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } },
-    ...(d.extra ? [{ type: "text" as const, text: d.extra }] : []),
-    ...(d.skill ? [{ type: "text" as const, text: skillPrompt(d.skill) }] : []),
+    { type: "text", text: fixed, cache_control: { type: "ephemeral" } },
+    ...team.map((t, i) => ({ type: "text" as const, text: t, ...(i === team.length - 1 ? { cache_control: { type: "ephemeral" as const } } : {}) })),
   ];
   const picked = d.skill ? `${d.skill.key}:${skillHash(d.skill.files)}` : "";
   let used: UsedSkill | null = d.skill ? { key: d.skill.key, title: d.skill.title } : null;
@@ -127,11 +135,11 @@ export async function agentTurn(d: AgentDeps, input: { message: string; history:
   const made: Made[] = [];
 
   for (let round = 0; round < MAX_ROUNDS; round++) {
-    const key = hashKey(modelId, "agent-2", SYSTEM, d.extra ?? "", picked, defs, messages, d.ctx.userId);
+    const key = hashKey(modelId, "agent-3", fixed, d.extra ?? "", picked, defs, messages, d.ctx.userId);
     const call = model!;
     const id = modelId;
     const step = await cachedStep(d.rpc, d.ctx.workspaceId, "agent_chat", key, async () => {
-      const res = await call({ system, tools: defs, messages });
+      const res = await call({ system, tools: defs, messages, cacheChat: true });
       return { result: { content: res.content, stop: res.stop_reason }, model: id, usage: usageOf(res.usage), keep: res.stop_reason !== "refusal" };
     });
     usage = addUsage(usage, step.usage);

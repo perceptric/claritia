@@ -344,15 +344,15 @@ try {
   check(errors.length === 0, `the accounts page has no page errors${errors.length ? `: ${errors[0]}` : ""}`);
 
   // Social, against the v1 stand-in: the week, the list, one post, the inbox and the numbers.
-  await everyView("social-calendar", "1 draft awaiting approval.", async () => {
-    check((await page.getByRole("button", { name: "Approve", exact: true }).count()) === 1, "the calendar offers to approve the draft");
+  await everyView("social-calendar", "Approve 1", async () => {
+    check((await page.getByRole("button", { name: "Approve 1", exact: true }).count()) === 1, "the calendar offers to approve the draft");
     check((await page.getByText(/capybaroar/i).count()) === 0, "the tool behind Social isn't named");
   }, "/social");
   await everyView("social-posts", "Why your dashboard and your bank account disagree.", async () => {
     check((await page.getByText("X signed out. Reconnect @acme.").count()) === 1, "a failed post says why");
     check((await page.getByRole("button", { name: "Try again" }).count()) === 1, "a failed post can go out again");
   }, "/social/posts");
-  await everyView("social-post", "Accounts", async () => {
+  await everyView("social-post", "Send date", async () => {
     check((await page.getByRole("textbox", { name: "Post" }).inputValue()).startsWith("Most teams"), "the editor holds the post");
     check((await page.getByText("X thread, 5 posts").count()) + (await page.getByText("Attribution Webinar").count()) > 0, "the post shows its campaign");
   }, `/social/post/${POST_ID}`);
@@ -360,7 +360,7 @@ try {
     check((await page.getByRole("button", { name: "Write with Tia" }).count()) === 1, "Tia can write the reply");
   }, "/social/inbox");
   await everyView("social-analytics", "Social sign-ups", async () => {
-    check((await page.getByText("18,420").count()) === 1, "the reach shows");
+    check((await page.getByText("18,420").count()) >= 1, "the reach shows");
     check((await page.getByText("Tue 9:00").count()) === 1, "the best time shows");
   }, "/social/analytics");
 

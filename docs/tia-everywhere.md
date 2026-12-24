@@ -23,12 +23,12 @@ Two changes, learned from Arrowsterr (one chat list) and Omniscient (a box on ev
 ## Data
 
 - `supabase/migrations/229_tia_chats.sql`: `agent_chats.place` (route, id and title of the page a chat started on, at most 500 characters).
-- `supabase/migrations/235_chat_names.sql`: `topic`, `named_at` (questions it had when last named), `renamed` (a person's name stays) and `pinned_at`.
+- `supabase/migrations/236_chat_names.sql`: `topic`, `named_at` (questions it had when last named), `renamed` (a person's name stays) and `pinned_at`.
 - `/api/agent`: `GET ?list=1` lists chats (300 newest), `GET ?chatId=` opens one, `PATCH` renames or pins, `POST` with `name` (up to 10 ids) has Tia name them, `DELETE` removes. Each checks the chat is the person's own. Everything works before 229 runs: without the column the list has no places and new chats are saved without one.
 
 ## Checks
 
-- `tests/tiaChats.test.ts`: where the box shows, the groups, newest first, search by every word. `tests/chatName.test.ts`: when a chat is named, what a name may hold, and that a person's name stays. `tests/pg/chatNames.pg.ts`: 235 on a real database.
+- `tests/tiaChats.test.ts`: where the box shows, the groups, newest first, search by every word. `tests/chatName.test.ts`: when a chat is named, what a name may hold, and that a person's name stays. `tests/pg/chatNames.pg.ts`: 236 on a real database.
 - `scripts/sidebar-check.ts` (browser): the groups, naming, search, pin, rename, delete, Emails' and Social's menus and the account menu, light and dark, folded and on a phone.
 - `npm run typecheck`, `npm run lint`, `npm test`.
 

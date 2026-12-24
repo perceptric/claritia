@@ -1,7 +1,7 @@
 "use client";
 
-// Social (docs/social-plan.md): its own sidebar section of Calendar, Posts, Inbox, Analytics and Accounts, with Tia
-// on the right of every page. Posts live in Capybaroar, reached through the workspace's brand key; nobody sees
+// Social (docs/social-plan.md): its own sidebar section of Calendar, Posts, Inbox, Analytics and Accounts, a page to
+// approve drafts one by one, and Tia on the right of every page. Posts live in Capybaroar, reached through the workspace's brand key; nobody sees
 // Capybaroar or a key. Before any account is connected each page shows its own screen under a line to connect one.
 
 import { socialPage } from "@/lib/nav";
@@ -15,10 +15,12 @@ import { InboxPage } from "./InboxPage";
 import { isPostKey, useSocialTia } from "./parts";
 import { PostEditor } from "./PostEditor";
 import { PostsPage } from "./PostsPage";
+import { ReviewPage } from "./ReviewPage";
 
 const TIA: Record<string, { title: string; ideas: string[] }> = {
   calendar: { title: "Calendar", ideas: ["Plan a month of LinkedIn posts", "Fill next week's available slots", "Turn my last email into posts"] },
   post: { title: "This post", ideas: ["Shorten the form", "Write a stronger first line", "Write two more versions"] },
+  review: { title: "Drafts", ideas: ["Shorten every draft", "Check the drafts for mistakes", "Spread the drafts over two weeks"] },
   posts: { title: "Posts", ideas: ["Rank this month's top posts", "Explain why a post failed", "Write three posts based on the top performer"] },
   inbox: { title: "Inbox", ideas: ["Draft replies to simple messages", "List comments that need my reply", "Like all positive comments"] },
   analytics: { title: "Analytics", ideas: ["Recommend the best time to post on X", "Compare networks by sign-ups", "Compare with last month"] },
@@ -36,11 +38,12 @@ export function SocialView(props: ViewProps) {
     if (p.page === "accounts") return <AccountsPage {...props} />;
     if (accounts.error) return <Page title="Social"><ErrorNote message={accounts.error} onRetry={accounts.reload} /></Page>;
     if (!accounts.data) return <Page title="Social"><Loading /></Page>;
-    if (p.page === "post") return <PostEditor {...props} postId={p.post} />;
+    if (p.page === "post") return <PostEditor {...props} postId={p.post} tia={tia} />;
+    if (p.page === "review") return <ReviewPage {...props} />;
     if (p.page === "posts") return <PostsPage {...props} />;
     if (p.page === "inbox") return <InboxPage {...props} />;
     if (p.page === "analytics") return <AnalyticsPage {...props} />;
-    return <CalendarPage {...props} />;
+    return <CalendarPage {...props} tia={tia} />;
   };
 
   return (

@@ -1272,7 +1272,7 @@ export function Segmented<T extends string>({
   size = "md",
 }: {
   value: T;
-  options: { value: T; label: string; disabled?: boolean }[];
+  options: { value: T; label: string; disabled?: boolean; icon?: React.ReactNode }[];
   onChange: (v: T) => void;
   label?: string;
   size?: "sm" | "md";
@@ -1309,8 +1309,9 @@ export function Segmented<T extends string>({
           aria-checked={value === o.value}
           disabled={o.disabled}
           onClick={() => onChange(o.value)}
-          className={`relative inline-flex items-center rounded-sm px-3 text-[13px] whitespace-nowrap transition-colors duration-[320ms] disabled:cursor-default disabled:opacity-45 ${sm ? "h-[26px]" : "h-7"} ${value === o.value ? "font-semibold text-ink" : "font-medium text-muted hover:text-ink"} ${at ? "" : value === o.value ? "bg-tile shadow-tile" : ""}`}
+          className={`relative inline-flex items-center gap-1.5 rounded-sm px-3 text-[13px] whitespace-nowrap transition-colors duration-[320ms] disabled:cursor-default disabled:opacity-45 ${sm ? "h-[26px]" : "h-7"} ${value === o.value ? "font-semibold text-ink" : "font-medium text-muted hover:text-ink"} ${at ? "" : value === o.value ? "bg-tile shadow-tile" : ""}`}
         >
+          {o.icon ? <span className="flex shrink-0 items-center [&_svg]:size-3.5">{o.icon}</span> : null}
           {o.label}
         </button>
       ))}

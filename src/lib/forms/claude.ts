@@ -29,6 +29,7 @@ export function claudeChat(model?: string): Model | null {
       thinking: { type: "adaptive" },
       output_config: { effort: "medium" },
       ...(model?.startsWith("claude-haiku") ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }),
+      ...(p.cacheChat ? { cache_control: { type: "ephemeral" as const } } : {}),
       system: p.system,
       tools: p.tools,
       messages: p.messages,

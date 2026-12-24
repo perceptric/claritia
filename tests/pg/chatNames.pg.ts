@@ -1,4 +1,4 @@
-// Chats in groups with names of their own (235_chat_names.sql): old chats start unnamed and unpinned, only the known
+// Chats in groups with names of their own (236_chat_names.sql): old chats start unnamed and unpinned, only the known
 // topics are kept, and a person still reads only their own.
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
