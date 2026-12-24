@@ -1,22 +1,54 @@
-# Salesforce import: the full plan
+# Salesforce: the full plan
 
-How to make the Salesforce import hold up with real, messy Salesforce accounts. It covers reading, cleaning, matching, deciding, saving, and what goes back to Salesforce, because Two-way is the default. Nothing here is built yet.
+How Claritia and Salesforce stay the same without hurting each other. Rewritten in December 2026 around one idea, after reading how Conversion does it: **import everything, and let Salesforce be the boss.**
 
-It builds on two audits: `docs/salesforce-robust-plan.md` (rows 1 to 50) and `docs/data-stages-plan.md` (A, B, C and the lettered rows). Every Salesforce finding has a step here. The list at the end shows which.
+Steps 0 and 1 are built (`supabase/migrations/237_salesforce_safety.sql`, `tests/pg/salesforceSafety.pg.ts`). The rest is not. It builds on two audits: `docs/salesforce-robust-plan.md` (rows 1 to 50) and `docs/data-stages-plan.md` (A, B, C and the lettered rows). The list at the end says which step fixes which finding.
+
+## The rules
+
+| # | Rule | Today |
+|---|---|---|
+| 1 | Everything in Salesforce comes in: every Lead, Contact and Account. A record with no email is kept too, and just can't be emailed. | Step 2 |
+| 2 | Salesforce is the boss. Before writing, Claritia reads the record as it is now, and fills only what's empty. | Built |
+| 3 | A newer value of ours replaces theirs only when the owner picked Two-way or Claritia always for that field. On Two-way, only if nobody changed it there since both sides last agreed. | Built |
+| 4 | New people from forms go out as Leads. Uploaded lists don't, unless the owner picks one list or everyone, with the number shown first. | Built |
+| 5 | Opt-outs always go both ways, whatever direction is picked. Only the person can undo one. | Built |
+| 6 | When Salesforce doesn't answer, Claritia looks the person up before trying again. | Built |
+| 7 | One person in Claritia per Salesforce record, even when several share an email. An address still gets one email, and one unsubscribe covers them all. | Step 2 |
+| 8 | A Contact's company is the Account it belongs to, not a guess from its name. | Step 2 |
+| 9 | Nothing disappears without a line saying why. | Partly, step 3 |
 
 ## What goes wrong, in one picture
 
 | Cause in the code | What it leads to | Fixed by |
 |---|---|---|
-| The database allows one Salesforce record per person, and one Account per company | Two Accounts for one company stop the whole import. Merged people split again. | Part 1 |
-| Claritia trusts what it remembers, not what the record says now | A rep's fresh edits get overwritten | Part 5, Part 6 |
-| It forgets deletes, merges and old emails | Deleted and merged people come back | Part 1 |
-| One bad record stops everything after it | 0 of 30 people imported | Part 2 |
-| Every failure looks the same | "Sign in again" when only one record was refused | Part 7 |
+| It wrote from what it remembered, not from the record as it is now | A rep's fresh edits were overwritten | Step 1, built |
+| It sent the same create again when Salesforce was slow | One person became 3 Leads | Step 1, built |
+| The database allows one Salesforce record per person, and one Account per company | Two Accounts for one company stop the whole import. Merged people split again. | Step 2 |
+| It picks what to keep while reading, and forgets the rest | Shared emails, deleted people and records with no email are lost | Step 2 |
+| One bad record stops everything after it | 0 of 30 people imported | Step 3 |
+| Every failure looks the same | "Sign in again" when only one record was refused | Step 3 |
 
-## New findings
+## How Conversion does it
 
-Found while writing this plan, by running the real import code against a fake Salesforce. **Seen** means it happened in the test. **Read** means it comes from the code.
+From their own documentation. "Not said" means their documentation doesn't cover it.
+
+| | Conversion | Claritia |
+|---|---|---|
+| Finding the person | Salesforce id first, then the same email, most recently updated | The same, and a Contact beats a Lead |
+| Values both sides have | Fills only what's empty, by default | The same, built |
+| Before writing | Reads the record first | The same, built |
+| Same email on several records | One contact each. Emails and unsubscribes count per address. | Step 2 |
+| Unticking Email Opt Out in Salesforce | Doesn't subscribe them again | The same |
+| At the daily call limit | Changes wait in a queue | The round waits today. A queue in step 5. |
+| A record that failed | A log with the reason, and a button to send it again | The same, plus retrying by itself in step 3 |
+| A field added later | Old records don't get it | Fill it in for everyone, step 3 |
+| An Account deleted in Salesforce | Deletes the company | Keep the company and its people |
+| Records merged in Salesforce | Not said | Followed, built |
+
+## Findings from the first version of this plan
+
+Found by running the real import code against a fake Salesforce. **Seen** means it happened in the test. **Read** means it comes from the code.
 
 | # | What goes wrong | Proof |
 |---|---|---|
@@ -34,29 +66,32 @@ These already work: a Lead restored from the recycle bin, a Lead that gets its e
 
 ## Eight promises
 
-The logic must keep these in every case. Each one becomes an automatic test that runs on thousands of random situations.
+The logic must keep these in every case. The ones that hold today run on random situations in every test run (`random days` in `tests/pg/salesforceSafety.pg.ts`; `SF_WORLDS` runs more of them).
 
-1. Someone who opted out on either side is never emailed.
-2. No record disappears without a line saying why. Records read = added + updated + unchanged + set aside.
-3. One bad record never stops the others.
-4. The same person never becomes two Leads, even when Salesforce is slow or two jobs overlap.
-5. A newer value is never replaced by an older one, unless the field rule says so.
-6. Someone deleted or merged stays that way until a person brings them back.
-7. Running the import twice gives the same result as running it once.
-8. When both sides are quiet, they agree on every field, or the log says why they don't.
+| # | Promise | Tested |
+|---|---|---|
+| 1 | Someone who opted out on either side is never emailed. | Yes |
+| 2 | No record disappears without a line saying why. | Step 3 |
+| 3 | One bad record never stops the others. | Step 3 |
+| 4 | The same person never becomes two Leads, even when Salesforce is slow or two jobs overlap. | Yes |
+| 5 | A value typed in Salesforce is never replaced, unless the field's rule says so. | Yes, for phone |
+| 6 | Someone deleted or merged stays that way until a person brings them back. | Step 2 |
+| 7 | When nobody changes anything, nothing is written. | Yes |
+| 8 | When both sides are quiet, they agree on every field, or the log says why they don't. | Opt-outs only. The rest in step 5. |
 
-## Part 1: remember more
+## Part 1: keep a full copy
 
-**People and companies can have several Salesforce records.**
-- One record is the main one. The others are kept as extra links.
-- A Contact beats a Lead. Between two of the same kind, the current main one stays, so it doesn't jump back and forth.
-- The main record sets the values. Extra records only fill blanks. An opt-out on any of them counts.
+**Every Lead, Contact and Account is copied as it is in Salesforce,** in a table of its own: its id, its values, when it changed, and whether it is live, converted, merged, deleted or hidden. People and companies in Claritia are made from that copy.
 
-**Links keep a state:** live, deleted, merged, hidden or held. A deleted link is remembered, not forgotten.
+This is what fixes most of the bugs at once. Today Claritia decides what to keep while it reads, so anything it can't place is lost. With a copy, nothing is lost, and a new rule or field can be applied again without reading Salesforce again.
 
-**Every email a person had is remembered.** An old or merged address leads back to the same person.
+**One person per Salesforce record.**
+- Three Contacts on info@fern.com are three people, each with their own name, company and history.
+- Emails count per address: one email, one unsubscribe, one bounce for all three.
+- A form fill joins the Contact before the Lead, then the one changed last.
+- Two records of the same human show under Possible duplicates. Merging happens in Salesforce, and Claritia follows it.
 
-**Contacts follow their Account.** Read the Account's id and use that link, instead of guessing from the company name.
+**A Contact's company is its Account.** Several Accounts can share a website. A renamed Account renames its company. A Person Account never makes a company.
 
 ## Part 2: read
 
@@ -103,83 +138,75 @@ Tried in this order. The first hit wins.
 |---|---|---|
 | 1 | The record is already linked | Same person, whatever changed |
 | 2 | It's a Lead that became a Contact, or was merged in Salesforce | Move the link to the new record |
-| 3 | Same cleaned email as a person | Link to them |
-| 4 | Same email as one a person used to have | Link to them |
-| 5 | Similar name with the same phone or company | Add the person, and suggest a duplicate |
-| 6 | Nothing | Add the person |
+| 3 | Same email as a person with no Salesforce record yet | Link to them |
+| 4 | Same email as a person who has a record | A person of their own, sharing the address |
+| 5 | Nothing | Add the person |
 
 | Situation | What should happen |
 |---|---|
-| Several people share one email, like info@ | One person in Claritia, because an address can only get one email. All the records are linked, the log names each, and Health lists them. Nobody's name overwrites another's. |
-| The email changes to a new address | Update it and remember the old one. |
-| The email changes to one another person has | Change nothing, suggest a duplicate, and don't create a Lead. |
-| A linked record loses its email | Keep the person and their email, still take the other changes, and still take the opt-out. |
-| The record never had an email | Set aside as "No email", counted, and picked up when it gets one. |
+| The email changes in Salesforce | Update it. A block on the old address stays on the old address, but an opt-out follows the person. |
+| A linked record loses its email | Keep the person, take the other changes, and take the opt-out (the opt-out is built). |
+| The record never had an email | Kept, counted as "No email", and mailable once it gets one. |
 | The person was deleted in Claritia | Stay deleted. Show them under Set aside, with Bring back. |
 | The person asked to be erased | Never comes back, and nothing about them is kept except the block. |
-| Both sides merged people in opposite ways | Follow Salesforce for its records, keep one person here, and log it. |
-| One side of a merge is already gone | Skip that merge and continue. |
+| The Account was deleted | Keep the company and its people. |
 | Merge of two people where one opted out | The merged person is opted out. |
-
-**Companies:** the linked Account first, then the website, then the name together with the country. Several Accounts can point at one company. A renamed Account renames its company. Person Accounts never make a company.
 
 ## Part 5: decide
 
-One function picks every value. It looks at four things: the value both sides last agreed on, Salesforce now, Claritia now, and the field's rule.
+Claritia reads the record, then looks at the field's rule.
 
-| What changed | Two-way | Salesforce unless empty | Salesforce always | Claritia always |
+| Field in Salesforce | Salesforce unless empty (default) | Two-way | Salesforce always | Claritia always |
 |---|---|---|---|---|
-| Nothing | Leave | Leave | Leave | Leave |
-| Only Salesforce | Take it | Take it | Take it | Keep ours, send it back |
-| Only Salesforce, now empty | Clear ours | Keep ours, send it back | Clear ours | Keep ours, send it back |
-| Only Claritia | Send it | Send only if theirs is empty | Not allowed, field is locked here | Send it |
-| Only Claritia, now empty | Clear theirs | Take theirs back | Not allowed | Clear theirs |
-| Both | Newest wins, Salesforce on a tie | Salesforce | Salesforce | Ours |
-| First time they meet, one is empty | Fill the empty one | Fill the empty one | Take theirs. If theirs is empty, keep ours here only | Ours, or theirs if ours is empty |
-| First time they meet, both filled | Salesforce | Salesforce | Salesforce | Ours |
+| Empty, and we have a value | Fill it | Fill it, unless a rep just cleared it | Leave | Fill it |
+| Has a value, and we changed ours | Leave, and take theirs | Send ours, if nobody changed theirs since both last agreed. Otherwise theirs. | Take theirs | Send ours |
+| Has a value, first time they meet | Take theirs | Take theirs | Take theirs | Send ours |
+| We cleared ours | Take theirs back | Clear theirs (step 5) | Take theirs | Clear theirs (step 5) |
 
-- **Junk counts as empty before this table is used.** "N/A" can never win.
-- **Same after cleaning means unchanged.** "(415) 555-2671" and "+14155552671" are the same phone.
+- "[not provided]" counts as empty (built). "N/A", "-" and the like in step 4.
+- "(415) 555-2671" and "+14155552671" are the same phone, so nothing is written.
 - **Off** means the field is never read or written.
-- **Each decision saves its reason,** so the log can say "Kept: typed by Ana on 3 March".
+
+**A form can be stricter than the field rules, never looser.** Skip never touches a record that exists. Update fills only what's empty. Built for Salesforce and HubSpot. Pipedrive, Attio, Close and the others still work the old way.
 
 **Opt-outs have their own rule. The strictest side wins.**
 
-| Situation | What should happen |
-|---|---|
-| Opted out on either side | Blocked here and ticked in Salesforce |
-| Unticked in Salesforce | Still blocked here |
-| The person opts in again on a form | Send one confirmation email. Both sides open up when they click it. |
-| Complaint or erasure | Never reopened |
-| Bounced address | Blocks that address only. A new address starts clean. |
+| Situation | What happens | |
+|---|---|---|
+| Opted out on either side | Blocked here and ticked in Salesforce | Built |
+| Unticked in Salesforce | Still blocked here | Built |
+| An opted-out person ticks a consent box on a form | Nothing opens up, on either side | Built |
+| The person signs up again from their own link | Opened here, and unticked in Salesforce | Built |
+| Complaint or erasure | Never reopened | Built |
+| Bounced address | Blocked here. Not ticked as an opt-out in Salesforce. | Built |
 
 ## Part 6: write
 
-**Into Claritia.** Each page is saved whole with its links and its place in the list, so a crash repeats a page and never half-saves one.
+**What goes out**
 
-**Into Salesforce.** One gatekeeper makes every write: the sync, form deliveries, activity and Campaigns.
-
-1. Take the customer's turn. One write at a time per customer.
-2. Read the records as they are now.
-3. Use the decision table again.
-4. Send only the fields that differ.
-5. Check each answer on its own, and save it.
-
-| Situation | What should happen |
+| Where the person came from | Becomes a Lead |
 |---|---|
-| No answer after sending a new Lead | Look it up by email before trying again. |
-| Someone edits the record between our read and our write | The gap is kept as short as possible, and only our changed fields are sent. The next round sees their edit. |
-| The record was deleted meanwhile | Remember it, and don't create it again. A new form fill by the person can. |
-| A Lead was converted meanwhile | Follow it to the Contact and write there. |
-| "Do not sync" is ticked, or can't be read | Don't write. |
-| One field is refused | Save the others, and log that field. |
-| A required field is missing | Use the default the owner set. If there is none, set the person aside and name the field. |
-| A duplicate rule stops the Lead | Link to the record Salesforce names. |
-| The owner is inactive | Create it without an owner. |
-| The record is locked | Try again, up to 5 times. |
-| A form is set to Skip | Never touch an existing record. |
+| A form, a booked meeting, or added by hand | Yes, from the moment the setting is picked |
+| An uploaded list, another app or the API | No, until they fill a form, or the owner picks their list or Everyone |
+| Anyone Salesforce already has | Linked to that record, never made again |
+| Opted out | Goes in with Email Opt Out ticked |
 
-**Safety stop.** If one round would remove or clear more than 10% of linked people, and at least 50, it stops and asks the owner. This catches a wrong mapping, a permission change or a mass delete.
+| Situation | What should happen | |
+|---|---|---|
+| No answer after sending a new Lead | Look it up twice, then wait 10 minutes before trying again | Built |
+| A form and the sync at the same moment | One of them holds the email, the other waits | Built |
+| No answer after sending a Task | Marked unknown, never sent twice | Built |
+| "Do not sync" is ticked, or the box can't be read | Don't write, and never let a held-back record go | Built |
+| A Lead was converted or merged meanwhile | Write to the record it became | Built |
+| Someone edits the record between our read and our write | The gap is kept short, and only our changed fields are sent. The next round sees their edit. | Built |
+| The record was deleted meanwhile | Remember it, and don't create it again. A new form fill can. | Step 2 |
+| The daily limit is reached | Changes wait in a queue and go out in order | Step 5 |
+| One field is refused | Save the others, and log that field | Step 5 |
+| A required field is missing | Use the default the owner set, or set the person aside and name the field | Step 5 |
+| A duplicate rule stops the Lead | Link to the record Salesforce names | Step 5 |
+| The owner is inactive | Create it without an owner | Step 5 |
+
+**Safety stop** (step 7). If one round would remove or clear more than 10% of linked people, and at least 50, it stops and asks the owner.
 
 ## Part 7: say what went wrong
 
@@ -197,49 +224,45 @@ Only the first one needs the owner to act right away. The sheet always shows the
 ## The first import
 
 1. **Connect.** Check what the user can read, and name anything missing.
-2. **Import.** People and companies come in. Nothing is sent to Salesforce yet.
-3. **Result.** "41,200 read: 36,900 added, 2,100 updated, 1,900 with no email, 300 set aside." The four numbers add up.
-4. **Choose what goes out.** Nobody, new people from now on, one list, or everyone, with the number of new Leads next to each. New people from now on is picked.
-5. **Undo.** For 30 days the owner can undo the first import. People changed since then stay.
+2. **Import.** Everything comes in. Nothing is sent to Salesforce yet.
+3. **Result.** "41,200 read: 36,900 added, 2,100 updated, 1,900 with no email, 300 set aside." The numbers add up.
+4. **New Leads.** New people, One list or Everyone, with the number of new Leads before it saves. New people is picked. (Built.)
 
 ## Build steps
 
-Each step is finished, tested and merged before the next one starts.
+Each step is finished and tested before the next one starts.
 
-| Step | What | Main places | Done when |
-|---|---|---|---|
-| 0 | **Safety net.** Put the fake Salesforce and the random simulation in the test suite, add slow answers, refusals and shared emails, and add fast-check. Write the eight promises as tests. | `tests/pg` | The tests fail for the known reasons |
-| 1 | **Stop the harm.** Form overwrite, opt-outs in both directions, opt-out with no email, "Do not sync", and no mass send when Sync is turned on. | `delivery/rules.ts`, `salesforce.ts`, `sync.ts` | Promise 1 passes |
-| 2 | **Memory.** Several records per person and company, link states, old emails, Account links, Person Accounts. | Two migrations, `sync.ts`, `contacts_merge_server` and the 15 other database functions that use links | Promise 6 passes |
-| 3 | **Reading that never stops.** Place by time and id, readable fields, split and set aside, kinds of failure, waits, fair turns. | `salesforce.ts`, `ctx.ts`, `run.ts`, `crmSync.ts`, `sources_due` | Promises 2 and 3 pass |
-| 4 | **One cleaner.** | `contacts/clean.ts`, `email/address.ts`, `emails/people.ts`, `forms/submit.ts`, the API route | Same person, same result from every way in |
-| 5 | **One decision and one gatekeeper.** | New `sources/decide.ts` and `sources/gate.ts`, replacing the rules in `map.ts`, `sync.ts` and `delivery` | Promises 4, 5, 7 and 8 pass |
-| 6 | **Screens.** First import, Set aside, the reason in the log, shared emails and duplicates in Health, undo, locked fields on the person. | `SalesforceSync`, `SalesforceLog`, `SalesforceHealth` | Every set-aside record can be seen and fixed |
-| 7 | **Checks that keep running.** Weekly id comparison, safety stop, better duplicate rules, quieter log and Tasks. | A weekly job, `contact_dupes_find` | A purged record is found within a week |
-| 8 | **Real Salesforce.** One full run on a free Developer account, with the cases above. | `scripts/salesforce-sync-check.ts` | The checklist passes |
+| Step | What | State |
+|---|---|---|
+| 0 | **Tests.** A fake Salesforce that is slow, refuses, converts and shares emails, and random days run against it. | Built |
+| 1 | **Stop the harm.** Read before writing, fill blanks only, forms obey Skip and Update, opt-outs both ways, "Do not sync", no double Leads or Tasks, and only new people go out. | Built |
+| 2 | **Full copy, and one person per record.** The copy table, shared emails, Accounts, deleted and merged people remembered. | The biggest step. Every screen and send that finds a person by email has to change. |
+| 3 | **Reading that never stops.** A bad record is set aside, the place is kept by time and id, failures say what they are, and a field turned on later is filled in. | |
+| 4 | **One cleaner** for Salesforce, files, forms and the API. | |
+| 5 | **A queue for writing.** Waits at the limit, retries one record at a time, clears values, handles required fields, duplicate rules and inactive owners. | |
+| 6 | **Screens.** The import's result, Set aside, and the reason in the log. | |
+| 7 | **Checks that keep running.** Weekly id comparison, safety stop, better duplicate rules. | |
+| 8 | **Real Salesforce.** One full run on a free Developer account, with the cases above. Can be done any time, and best before step 2. | Everything so far ran on a fake one |
 
-HubSpot and the other tools share `sync.ts`. Their existing tests must pass at every step, and the new behavior stays on Salesforce until step 8 is done.
+HubSpot and the other tools share `sync.ts`. Their tests must pass at every step.
 
-## Turning it on safely
+## Going live
 
-1. **Practice mode.** For each connected customer, step 5 runs next to the old logic for a few days. It writes nothing and logs where it would decide differently.
-2. **Our own workspace first,** then one customer, then everyone.
-3. **One switch per customer** goes back to the old logic. The new tables stay, so nothing is lost either way.
-4. **Migrations only add things.** The old "one record" rule is removed after the new code is live. Migrations still run by hand, so step 2 needs a server run.
-5. **After the switch,** one full read fills what the old logic missed.
+- **Migration 237 runs before the new code.** The new code asks for columns and functions it adds.
+- **Teams already set to send everyone** are switched to New people, counted from the moment the migration runs. Their uploaded lists stop going out until the owner picks them. Nobody already in Salesforce is touched.
+- Steps 2 and 5 go to our own workspace first, then one customer, then everyone, with a switch per customer back to the old logic.
+- Migrations only add things. An old rule is removed after the new code is live.
 
 ## Choices already made
 
-These are the defaults. Any of them can be changed before building.
-
 | Question | Default |
 |---|---|
-| Someone is deleted in Salesforce | They stay in Claritia, marked "Removed from Salesforce" |
-| Several people share an email | One person with several records |
-| Someone who opted out signs up again | A confirmation email first |
+| Someone is deleted in Salesforce | They stay in Claritia |
+| An Account is deleted | The company stays |
+| Several people share an email | One person per record, one email per address |
+| Someone who opted out ticks consent on a form | Still opted out. Only their own unsubscribe page reopens it. |
 | Turning Sync on | Only new people from now on go out |
 | People from Salesforce with no recorded consent | Can't be emailed, as today |
-| Records set aside | Kept 90 days |
 
 ## Not in this plan
 
@@ -255,21 +278,22 @@ Deals, custom objects, Salesforce flows and an AppExchange listing. Problems tha
 
 | Item | Beta (50 teams) | Growth (500 teams) |
 |---|---|---|
-| Server and database | $0 | $0 |
+| Server and database, steps 0 and 1 | $0 | $0 |
+| The full copy, step 2: about 1 KB a record, on the server we have | $0 | $0, unless the disk fills (check when step 2 starts) |
 | AI calls | $0, none are used | $0, none are used |
 | Salesforce calls | $0 | $0 |
 | **Added by this plan** | **$0** | **$0** |
 
-Salesforce calls count against each customer's own daily limit. The weekly check of 200,000 records uses about 100 calls, and reading before writing adds up to 2 calls for every 200 people.
+Salesforce calls count against each customer's own daily limit. Reading before writing adds 1 or 2 calls for every 200 people sent, a few more when some were converted (measured on the fake Salesforce). With To Salesforce, reading opt-outs adds 2 calls every 5 minutes, about 580 a day.
 
 ## Where each finding is fixed
 
 | Step | Findings |
 |---|---|
-| 1 | 4, 5, 6, 7, 8, 31, 46, 58, B |
+| 1, built | 1, 2, 4, 5, 6, 7, 8, 31, 33, 34, 46, 58, B, D3 for writes, W1 for people and Tasks |
 | 2 | 3, 24, 26, 32, 35, 42, 45, 51, 52, 53, 57, 59, M3, M4, M6 |
-| 3 | 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 37, 38, 39, 40, 41, 55, R6 |
+| 3 | 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 37, 38, 39, 40, 41, 55, 56, R6 |
 | 4 | 19, C1, C2, C3, C4, C5, C6, C7, C8, D1, M5 |
-| 5 | 1, 2, 20, 21, 22, 28, 33, 34, 44, 47, 56, D3, W1, W2 |
+| 5 | 20, 21, 22, 28, 44, 47, W2 |
 | 6 | 29, 30, 43, 48, 49, 50 |
 | 7 | 23, 25, 27, 36, 54, C, M1, M2 |

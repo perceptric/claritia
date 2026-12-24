@@ -5,7 +5,7 @@
 
 import { composioFetch } from "./composio.ts";
 import { OAUTH, oauthRefresh } from "./oauth.ts";
-import { AuthError, RateLimited, type Creds, type Ctx, type SourceRow } from "./types.ts";
+import { AuthError, RateLimited, Unclear, type Creds, type Ctx, type SourceRow } from "./types.ts";
 import { setTimeout as wait } from "node:timers/promises";
 
 export type CtxOpts = {
@@ -58,8 +58,8 @@ export function makeCtx(o: CtxOpts): Ctx {
     return "";
   }
 
-  async function api<T>(url: string, init: RequestInit & { auth?: boolean; timeoutMs?: number } = {}): Promise<T> {
-    const { auth = true, timeoutMs, ...rest } = init;
+  async function api<T>(url: string, init: RequestInit & { auth?: boolean; timeoutMs?: number; once?: boolean } = {}): Promise<T> {
+    const { auth = true, timeoutMs, once, ...rest } = init;
     const limit = timeoutMs ?? o.callTimeoutMs ?? CALL_TIMEOUT_MS;
     let refreshed = false;
     for (let attempt = 0; ; attempt++) {
@@ -78,6 +78,8 @@ export function makeCtx(o: CtxOpts): Ctx {
         res = await via(auth)(url, { ...rest, headers, signal: o.signal ? AbortSignal.any([o.signal, timer]) : timer });
       } catch (e) {
         if (o.signal?.aborted) throw new Error("Stopped");
+        // It may have landed: sending a create again could make a second record.
+        if (once) throw new Unclear("The tool didn't answer; trying again later.");
         if (attempt >= BACKOFF_S.length) throw e;
         await sleep(BACKOFF_S[attempt] * 1000);
         continue;
@@ -87,6 +89,7 @@ export function makeCtx(o: CtxOpts): Ctx {
         await refreshNow();
         continue;
       }
+      if (once && res.status >= 500) throw new Unclear(`The tool answered ${res.status}; trying again later.`);
       if (res.status === 429 || res.status >= 500) {
         const after = Number(res.headers.get("retry-after"));
         const asked = Number.isFinite(after) && after > 0 ? after : 0;
@@ -99,7 +102,10 @@ export function makeCtx(o: CtxOpts): Ctx {
         await sleep((Number.isFinite(after) && after > 0 ? Math.min(after, 60) : BACKOFF_S[attempt]) * 1000);
         continue;
       }
-      const text = await res.text();
+      const text = await res.text().catch((e) => {
+        if (once && !o.signal?.aborted) throw new Unclear("The tool stopped answering; trying again later.");
+        throw e;
+      });
       let data: unknown = null;
       try {
         data = text ? JSON.parse(text) : null;
@@ -137,6 +143,7 @@ export function makeCtx(o: CtxOpts): Ctx {
     api,
     raw,
     token,
+    wait: sleep,
     secret: (name) => (creds.type === "key" ? (creds.values[name] ?? "") : creds.type === "oauth" || creds.type === "composio" ? (creds.extra?.[name] ?? "") : ""),
     signal: o.signal,
     local: o.local,

@@ -520,7 +520,7 @@ export function SourcesSettings({
         }
         form={
           on && !lock && e.kind === "salesforce" ? (
-            <SalesforceSync sb={sb} sourceId={on.id} name={on.name} owner={owner} start={search().get("tab")} onAudience={onAudience} />
+            <SalesforceSync sb={sb} wsId={ws.id} sourceId={on.id} name={on.name} owner={owner} start={search().get("tab")} onAudience={onAudience} />
           ) : null
         }
         error={error}

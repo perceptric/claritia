@@ -53,6 +53,7 @@ export function pushOptions(rules: SyncRules | null, consentGiven: boolean): Pus
     owner: rules.assign === "crm" ? "none" : rules.owner === "keep" ? "keep" : "set",
     autoAssign: rules.assign === "crm",
     create: rules.create,
+    exists: rules.exists,
     optIn: rules.consent && consentGiven,
     // Email tools: with consent on, only people who ticked the box get marketing email; off, everyone does.
     marketing: rules.consent ? consentGiven : true,

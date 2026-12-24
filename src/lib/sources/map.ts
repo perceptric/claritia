@@ -68,8 +68,10 @@ type Local = Partial<Pick<ContactInput, "email_clean" | "first_name" | "last_nam
   owner_crm?: string | null;
 };
 
-// Company and website stay as the tool has them: a contact's company on our side is a shared record.
+// Company and website stay as the tool has them: a contact's company on our side is a shared record. A Salesforce Lead
+// holds its own, so they go on Leads (ON_LEAD, 237).
 const PUSHABLE = new Set(["email", "first_name", "last_name", "title", "phone", "country", "region", "timezone", "lifecycle", "lead_status", "score", "score_band", "owner_crm"]);
+export const ON_LEAD = new Set(["company", "website"]);
 export const pushable = (t: string) => PUSHABLE.has(t) || t.startsWith("f.");
 
 function norm(v: unknown): unknown {
@@ -112,7 +114,7 @@ export function agreed(cols: Col[], c: Local): Record<string, unknown> {
 /** Only the keys a push may send. */
 export const pushPart = (v: Record<string, unknown> | null | undefined) => Object.fromEntries(Object.entries(v ?? {}).filter(([k]) => pushable(k)));
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+export const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 // Which side wins -------------------------------------------------------------------------------------------
 // Three-way, against the values both sides last agreed on: a field changed on one side only goes across; a field
@@ -166,12 +168,12 @@ export function changedKeys(before: Record<string, unknown> | null | undefined, 
 }
 
 /** A contact in the tool's columns, for a push. Value maps run backwards. */
-export function toRemote(cols: Col[], c: Local & { email?: string | null }): Record<string, unknown> {
+export function toRemote(cols: Col[], c: Local & { email?: string | null }, sends: (t: string) => boolean = pushable): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const m of cols) {
     let v: unknown;
     if (m.target === "name") v = [c.first_name, c.last_name].filter(Boolean).join(" ") || undefined;
-    else if (!pushable(m.target)) continue;
+    else if (!sends(m.target)) continue;
     else v = m.target === "email" ? (c.email ?? c.email_clean) : localValue(m.target, c);
     if (v === undefined || v === null) continue;
     if (typeof v === "string" && Object.keys(m.valueMap).length) {

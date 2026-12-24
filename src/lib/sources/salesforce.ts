@@ -1,14 +1,15 @@
 // Salesforce, two-way (docs/contact-sources.md Part 4). Leads that aren't converted and Contacts come in through
 // queryAll on SystemModstamp (oldest first, 5 minutes of overlap, deleted rows included so deletes come across),
 // Accounts as companies. Changes go out through Composite sObject collections, 200 per call; new contacts are
-// created as Leads unless Salesforce already has the email. Change Data Capture (Pub/Sub API) comes later; until
+// created as Leads unless Salesforce already has the email. Every write reads the record first, and a create that got no
+// answer is looked up, never sent again (237, docs/salesforce-import-plan.md). Change Data Capture (Pub/Sub API) comes later; until
 // then the pull runs every few minutes.
 
 import { activityText } from "./activity.ts";
 import { readCursor } from "./ctx.ts";
 import { dealRecord, day, num } from "./opportunities.ts";
 import { describeSObject, SF_API } from "./properties.ts";
-import type { ActivityItem, ActivityResult, Connector, Ctx, MemberResult, MemberRow, Page, PushChange, PushOptions, PushResult, RawRecord, SyncReason } from "./types.ts";
+import { Unclear, type ActivityItem, type ActivityResult, type ConsentResult, type ConsentRow, type Connector, type Ctx, type MemberResult, type MemberRow, type Page, type PushChange, type PushOptions, type PushResult, type RawRecord, type SyncReason } from "./types.ts";
 import { UserError } from "../errors.ts";
 
 const V = SF_API;
@@ -33,13 +34,17 @@ const soqlTime = (iso: string) => new Date(iso).toISOString().replace(/\.\d{3}Z$
 
 // Leads and Contacts share one set of column names, so one mapping fits both. A converted Lead, a record marked Do
 // not sync and one merged away in Salesforce carry what the sync needs to follow them (221).
+// The stand-in Claritia sends for a last name or company Salesforce requires reads as blank. DoNotSync is undefined
+// when the box couldn't be read, which never counts as unticked.
+const STAND_IN = "[not provided]";
+const given = (v: unknown) => (v === STAND_IN ? null : v);
 function person(type: "Lead" | "Contact", r: Row): RawRecord {
   const acc = (r.Account ?? {}) as Record<string, unknown>;
-  const marks = { ConvertedContactId: r.IsConverted ? (r.ConvertedContactId ?? null) : null, MasterRecordId: r.MasterRecordId ?? null, DoNotSync: r[DO_NOT_SYNC] === true };
+  const marks = { ConvertedContactId: r.IsConverted ? (r.ConvertedContactId ?? null) : null, MasterRecordId: r.MasterRecordId ?? null, DoNotSync: DO_NOT_SYNC in r ? r[DO_NOT_SYNC] === true : undefined };
   const data =
     type === "Lead"
-      ? { Type: "Lead", Email: r.Email, FirstName: r.FirstName, LastName: r.LastName, Title: r.Title, Phone: r.Phone, Company: r.Company, Website: r.Website, Country: r.Country, State: r.State, LeadStatus: r.Status, OwnerId: r.OwnerId, HasOptedOutOfEmail: r.HasOptedOutOfEmail, EmailBouncedReason: r.EmailBouncedReason, ...marks }
-      : { Type: "Contact", Email: r.Email, FirstName: r.FirstName, LastName: r.LastName, Title: r.Title, Phone: r.Phone, Company: acc.Name, Website: acc.Website, Country: r.MailingCountry, State: r.MailingState, OwnerId: r.OwnerId, HasOptedOutOfEmail: r.HasOptedOutOfEmail, EmailBouncedReason: r.EmailBouncedReason, ...marks };
+      ? { Type: "Lead", Email: r.Email, FirstName: r.FirstName, LastName: given(r.LastName), Title: r.Title, Phone: r.Phone, Company: given(r.Company), Website: r.Website, Country: r.Country, State: r.State, LeadStatus: r.Status, OwnerId: r.OwnerId, HasOptedOutOfEmail: r.HasOptedOutOfEmail, EmailBouncedReason: r.EmailBouncedReason, ...marks }
+      : { Type: "Contact", Email: r.Email, FirstName: r.FirstName, LastName: given(r.LastName), Title: r.Title, Phone: r.Phone, Company: acc.Name, Website: acc.Website, Country: r.MailingCountry, State: r.MailingState, OwnerId: r.OwnerId, HasOptedOutOfEmail: r.HasOptedOutOfEmail, EmailBouncedReason: r.EmailBouncedReason, ...marks };
   return { id: r.Id, updatedAt: r.SystemModstamp, deleted: !!r.IsDeleted, data };
 }
 
@@ -52,7 +57,7 @@ async function pullPeople(ctx: Ctx, cursor: string | null): Promise<Page> {
   const c = readCursor<Cur>(cursor, { phase: "Lead", since: {}, next: null, max: "" });
   const since = c.since[c.phase] ?? "1970-01-01T00:00:00.000Z";
   // Converted Leads come too, so their links can move to the Contact. The Do not sync box is read where the org has it.
-  const marked = (await customFields(ctx, c.phase))?.has(DO_NOT_SYNC) ? `, ${DO_NOT_SYNC}` : "";
+  const marked = (await hasBox(ctx, c.phase)) ? `, ${DO_NOT_SYNC}` : "";
   const soql =
     c.phase === "Lead"
       ? `SELECT ${LEAD}${marked} FROM Lead WHERE SystemModstamp >= ${soqlTime(since)} ORDER BY SystemModstamp ASC`
@@ -107,7 +112,7 @@ async function pullOpportunities(ctx: Ctx, cursor: string | null): Promise<Page>
 
 // Our column names to each object's fields, for writes. Custom fields (ending in __c) go as they are.
 const OUT: Record<"Lead" | "Contact", Record<string, string>> = {
-  Lead: { Email: "Email", FirstName: "FirstName", LastName: "LastName", Title: "Title", Phone: "Phone", Country: "Country", State: "State", LeadStatus: "Status", OwnerId: "OwnerId", ClaritiaScore: "Claritia_Score__c", ClaritiaBand: "Claritia_Band__c" },
+  Lead: { Email: "Email", FirstName: "FirstName", LastName: "LastName", Title: "Title", Phone: "Phone", Company: "Company", Website: "Website", Country: "Country", State: "State", LeadStatus: "Status", OwnerId: "OwnerId", ClaritiaScore: "Claritia_Score__c", ClaritiaBand: "Claritia_Band__c" },
   Contact: { Email: "Email", FirstName: "FirstName", LastName: "LastName", Title: "Title", Phone: "Phone", Country: "MailingCountry", State: "MailingState", OwnerId: "OwnerId", ClaritiaScore: "Claritia_Score__c", ClaritiaBand: "Claritia_Band__c" },
 };
 const typeOf = (id: string) => (id.startsWith("00Q") ? "Lead" : "Contact");
@@ -121,21 +126,38 @@ const fieldsFor = (type: "Lead" | "Contact", values: Record<string, unknown>, ha
   return out;
 };
 
-// Custom fields each object has, read once an hour per org.
-const described = new Map<string, { at: number; fields: Set<string> }>();
-async function customFields(ctx: Ctx, type: "Lead" | "Contact"): Promise<Set<string> | null> {
+// Custom fields each object has, read once an hour per org: all of them, and the ones the sign-in may write.
+type Custom = { all: Set<string>; writable: Set<string> };
+const described = new Map<string, Custom & { at: number }>();
+async function customFields(ctx: Ctx, type: "Lead" | "Contact"): Promise<Custom | null> {
   const key = `${ctx.secret("instance_url")}|${type}`;
   const hit = described.get(key);
-  if (hit && Date.now() - hit.at < 3_600_000) return hit.fields;
+  if (hit && Date.now() - hit.at < 3_600_000) return hit;
   try {
-    const fields = new Set((await describeSObject(ctx, type)).filter((f) => f.name.endsWith("__c") && (f.updateable || f.createable)).map((f) => f.name));
-    described.set(key, { at: Date.now(), fields });
-    return fields;
+    const fields = (await describeSObject(ctx, type)).filter((f) => f.name.endsWith("__c"));
+    const read = { at: Date.now(), all: new Set(fields.map((f) => f.name)), writable: new Set(fields.filter((f) => f.updateable || f.createable).map((f) => f.name)) };
+    described.set(key, read);
+    return read;
   } catch {
-    return new Set();
+    return null;
   }
 }
-const needsCustom = (changes: PushChange[]) => changes.some((c) => Object.keys(c.values).some((k) => k.startsWith("Claritia") || k.endsWith("__c")));
+
+/**
+ * Whether records have the Do not sync box. With the field list unreadable the box itself is asked for: only "No such
+ * column" means there is none, and any other failure stops the round rather than sync people someone held back.
+ */
+async function hasBox(ctx: Ctx, type: "Lead" | "Contact"): Promise<boolean> {
+  const c = await customFields(ctx, type);
+  if (c) return c.all.has(DO_NOT_SYNC);
+  try {
+    await ctx.api(`${base(ctx)}/query?q=${encodeURIComponent(`SELECT ${DO_NOT_SYNC} FROM ${type} LIMIT 1`)}`);
+    return true;
+  } catch (e) {
+    if (/No such column/i.test(String((e as Error).message))) return false;
+    throw e;
+  }
+}
 const soqlList = (xs: string[]) => xs.map((x) => `'${x.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`).join(",");
 
 type SaveResult = { id?: string; success: boolean; errors?: { statusCode: string; message: string; fields?: string[] }[] };
@@ -153,65 +175,241 @@ const failure = (r: SaveResult | undefined): { error: string; reason?: SyncReaso
   return { error: e?.message ?? "Salesforce rejected this contact.", ...(e && REASONS[e.statusCode] ? { reason: REASONS[e.statusCode] } : {}) };
 };
 
+// A create is sent once: Salesforce can't refuse a second copy, so no clear answer throws Unclear (237).
+const CREATE_TIMEOUT_MS = 60_000;
 async function collection(ctx: Ctx, method: "POST" | "PATCH", records: Record<string, unknown>[], autoAssign?: boolean) {
   // Salesforce's own assignment rules run on new records only when asked (the Sforce-Auto-Assign header).
   const headers = autoAssign === undefined ? undefined : { "Sforce-Auto-Assign": autoAssign ? "TRUE" : "FALSE" };
-  return ctx.api<SaveResult[]>(`${base(ctx)}/composite/sobjects`, { method, body: JSON.stringify({ allOrNone: false, records }), ...(headers ? { headers } : {}) });
+  return ctx.api<SaveResult[]>(`${base(ctx)}/composite/sobjects`, { method, body: JSON.stringify({ allOrNone: false, records }), ...(headers ? { headers } : {}), ...(method === "POST" ? { once: true, timeoutMs: CREATE_TIMEOUT_MS } : {}) });
 }
 
-/** The fields a push writes, shaped by the sync rules: the owner kept or left out, and the consent box. */
+/** The fields a push writes, shaped by the sync rules: the owner and the lead status kept or left out. */
 function shaped(fields: Record<string, unknown>, o: PushOptions | undefined, existing: boolean): Record<string, unknown> {
   const out = { ...fields };
   if (o?.owner === "none" || (o?.owner === "keep" && existing)) delete out.OwnerId;
   if (o?.keepStatus && existing) delete out.Status;
-  if (o?.optIn) out.HasOptedOutOfEmail = false;
   return out;
 }
 
+/**
+ * The Email Opt Out box one write sets. Someone who unsubscribed here is ticked. A ticked consent box never clears an
+ * opt-out on either side, since anyone can type another person's address into a form: they sign up again from their
+ * own link.
+ */
+function optOutBox(c: PushChange, o: PushOptions | undefined, live: Row | null): Record<string, unknown> {
+  if (live?.HasOptedOutOfEmail === true) return {};
+  if (c.optOut) return { HasOptedOutOfEmail: true };
+  return o?.optIn ? { HasOptedOutOfEmail: false } : {};
+}
+
+// Reading records before writing them (237) ------------------------------------------------------------------------
+
+type Kind = "Lead" | "Contact";
+/** A long list of ids or emails goes in several reads, so no address passes Salesforce's 16,384 characters. */
+const READ_CHARS = 6_000;
+function reads(xs: string[]): string[][] {
+  const out: string[][] = [];
+  let size = Infinity;
+  for (const x of xs) {
+    if (size + x.length > READ_CHARS) {
+      out.push([]);
+      size = 0;
+    }
+    out[out.length - 1]!.push(x);
+    size += x.length + 10;
+  }
+  return out;
+}
+
+/** The columns one read asks for: the usual ones, the box when the org has it, and the custom fields about to change. */
+async function columnsOf(ctx: Ctx, type: Kind, changes: PushChange[]): Promise<string> {
+  const custom = await customFields(ctx, type);
+  const wanted = new Set(changes.flatMap((c) => Object.keys(c.values)).filter((k) => k.endsWith("__c") && k !== DO_NOT_SYNC && custom?.all.has(k)));
+  return [type === "Lead" ? LEAD : CONTACT, ...((await hasBox(ctx, type)) ? [DO_NOT_SYNC] : []), ...wanted].join(", ");
+}
+
+const key15 = (id: string) => id.slice(0, 15);
+
+/** Records by id as they are now, deleted ones included. One Salesforce doesn't return isn't in the map. */
+async function readByIds(ctx: Ctx, ids: string[], changes: PushChange[]): Promise<Map<string, Row>> {
+  const out = new Map<string, Row>();
+  for (const type of ["Lead", "Contact"] as const) {
+    const mine = ids.filter((id) => typeOf(id) === type);
+    if (!mine.length) continue;
+    const cols = await columnsOf(ctx, type, changes);
+    for (const some of reads(mine)) {
+      const d = await query(ctx, `SELECT ${cols} FROM ${type} WHERE Id IN (${soqlList(some)})`, null);
+      for (const r of d.records) out.set(key15(r.Id), r);
+    }
+  }
+  return out;
+}
+
+/** Records by email, Contacts first, the last changed one when several share it. `held`: any of them is ticked Do not sync. */
+async function readByEmail(ctx: Ctx, emails: string[], changes: PushChange[]): Promise<Map<string, { row: Row; held: boolean }>> {
+  const out = new Map<string, { row: Row; held: boolean }>();
+  if (!emails.length) return out;
+  for (const type of ["Contact", "Lead"] as const) {
+    const cols = await columnsOf(ctx, type, changes);
+    const open = type === "Lead" ? " AND IsConverted = false" : "";
+    for (const some of reads(emails)) {
+      const d = await ctx.api<QueryOut>(`${base(ctx)}/query?q=${encodeURIComponent(`SELECT ${cols} FROM ${type} WHERE Email IN (${soqlList(some)})${open} ORDER BY SystemModstamp DESC`)}`);
+      for (const r of d.records) {
+        const email = String(r.Email ?? "").toLowerCase();
+        if (!email) continue;
+        const had = out.get(email);
+        const held = r[DO_NOT_SYNC] === true;
+        if (had) had.held ||= held;
+        else out.set(email, { row: r, held });
+      }
+    }
+  }
+  return out;
+}
+
+const emailOf = (c: PushChange) => String(c.values.Email ?? "").toLowerCase();
+const HELD = "Marked Do not sync in Salesforce.";
+/** How long to give a create with no answer before looking for its records. */
+const SETTLE_MS = [5_000, 15_000];
+
+type Target = { c: PushChange; id: string; row: Row | null };
+
+async function writeUpdates(ctx: Ctx, targets: Target[], o: PushOptions | undefined): Promise<PushResult[]> {
+  const out: PushResult[] = [];
+  const todo: { t: Target; fields: Record<string, unknown> }[] = [];
+  for (const t of targets) {
+    const type = typeOf(t.id);
+    const live = t.row ? person(type, t.row) : null;
+    if (live) for (const k of Object.keys(t.c.values)) if (k.endsWith("__c") && k in t.row!) live.data[k] = t.row![k];
+    const values = t.c.allow ? t.c.allow(live) : t.c.values;
+    const custom = Object.keys(values).some((k) => k.startsWith("Claritia") || k.endsWith("__c")) ? ((await customFields(ctx, type))?.writable ?? new Set<string>()) : null;
+    const box = o?.exists === "never" && !t.c.optOut ? {} : optOutBox(t.c, o, t.row);
+    const fields = Object.fromEntries(Object.entries({ ...shaped(fieldsFor(type, values, custom), o, true), ...box }).filter(([f, v]) => !t.row || t.row[f] !== v));
+    // Salesforce already holds all of it: linked, nothing to write.
+    if (Object.keys(fields).length) todo.push({ t, fields });
+    else out.push({ localId: t.c.localId, externalId: t.id });
+  }
+  if (!todo.length) return out;
+  // One type after the other: Salesforce refuses a call that switches types more than 10 times.
+  todo.sort((a, b) => typeOf(b.t.id).localeCompare(typeOf(a.t.id)));
+  const res = await collection(ctx, "PATCH", todo.map(({ t, fields }) => ({ attributes: { type: typeOf(t.id) }, id: t.id, ...fields })));
+  todo.forEach(({ t }, j) => {
+    const r = res[j];
+    if (r?.success) out.push({ localId: t.c.localId, externalId: t.id });
+    else if (r?.errors?.some((e) => e.statusCode === "ENTITY_IS_DELETED" || e.statusCode === "NOT_FOUND" || e.statusCode === "INVALID_CROSS_REFERENCE_KEY")) out.push({ localId: t.c.localId, gone: true });
+    else out.push({ localId: t.c.localId, ...failure(r) });
+  });
+  return out;
+}
+
+/** New records, each sent once. With no clear answer they're looked for by email; one not found is unsure, never re-sent. */
+async function writeCreates(ctx: Ctx, creates: PushChange[], o: PushOptions | undefined): Promise<PushResult[]> {
+  if (!creates.length) return [];
+  const type: Kind = o?.create === "Contact" ? "Contact" : "Lead";
+  const custom = creates.some((c) => Object.keys(c.values).some((k) => k.startsWith("Claritia") || k.endsWith("__c"))) ? ((await customFields(ctx, type))?.writable ?? new Set<string>()) : null;
+  const records = creates.map((c) => ({
+    attributes: { type },
+    ...shaped(fieldsFor(type, c.values, custom), o, false),
+    ...optOutBox(c, o, null),
+    LastName: c.values.LastName || STAND_IN,
+    ...(type === "Lead" ? { Company: c.values.Company || STAND_IN } : {}),
+  }));
+  try {
+    const res = await collection(ctx, "POST", records, o?.autoAssign);
+    return creates.map((c, j) => {
+      const r = res[j];
+      return r?.success && r.id ? { localId: c.localId, externalId: r.id, created: true } : { localId: c.localId, ...failure(r) };
+    });
+  } catch (e) {
+    if (!(e instanceof Unclear)) throw e;
+  }
+  const found = new Map<string, string>();
+  for (const ms of SETTLE_MS) {
+    await ctx.wait?.(ms);
+    const left = creates.map(emailOf).filter((x) => !found.has(x));
+    if (!left.length) break;
+    const seen = await readByEmail(ctx, left, []).catch(() => new Map<string, { row: Row }>());
+    for (const [email, x] of seen) found.set(email, x.row.Id);
+  }
+  return creates.map((c) => {
+    const id = found.get(emailOf(c));
+    return id ? { localId: c.localId, externalId: id, created: true } : { localId: c.localId, unsure: true, error: "Salesforce didn't confirm the new record; trying again later." };
+  });
+}
+
+/**
+ * People out, 200 at a time. Every record is read as it is now before it's written: one held back, deleted, converted
+ * or merged is followed or left alone, and a new person is looked up by email before a record is made (237).
+ */
 async function pushAll(ctx: Ctx, changes: PushChange[], o?: PushOptions): Promise<PushResult[]> {
   const out: PushResult[] = [];
   for (let i = 0; i < changes.length; i += 200) {
     const part = changes.slice(i, i + 200);
-    // New ones: link to a Contact or Lead Salesforce already has with that email, else create a Lead.
     const fresh = part.filter((c) => !c.externalId);
-    const emails = fresh.map((c) => String(c.values.Email ?? "").toLowerCase()).filter(Boolean);
-    const existing = new Map<string, string>();
-    if (emails.length) {
-      for (const obj of ["Contact", "Lead"] as const) {
-        const where = obj === "Lead" ? " AND IsConverted = false" : "";
-        const d = await ctx.api<QueryOut>(`${base(ctx)}/query?q=${encodeURIComponent(`SELECT Id, Email FROM ${obj} WHERE Email IN (${soqlList(emails)})${where}`)}`);
-        for (const r of d.records) if (r.Email && !existing.has(String(r.Email).toLowerCase())) existing.set(String(r.Email).toLowerCase(), r.Id);
+    const emails = [...new Set(fresh.map(emailOf).filter(Boolean))];
+    // Held before the look-up, so two calls can't both find nobody and make one each.
+    const mine = new Set(emails.length && o?.claim ? await o.claim(emails) : emails);
+    let holding: string[] = [];
+    try {
+      const byId = await readByIds(ctx, part.flatMap((c) => (c.externalId ? [c.externalId] : [])), part);
+      // A converted Lead is its Contact now, and a merged record is the one it was merged into.
+      const next = (r: Row) => (r.IsConverted ? r.ConvertedContactId : r.IsDeleted ? r.MasterRecordId : null) as string | null | undefined;
+      const onward = [...byId.values()].flatMap((r) => next(r) ?? []);
+      const moved = onward.length ? await readByIds(ctx, onward, part) : new Map<string, Row>();
+      const byEmail = await readByEmail(ctx, emails, part);
+      const targets: Target[] = [];
+      const creates: PushChange[] = [];
+      for (const c of part) {
+        const hit = c.externalId ? null : byEmail.get(emailOf(c));
+        let id = c.externalId ?? hit?.row.Id ?? null;
+        let row = (c.externalId ? byId.get(key15(c.externalId)) : hit?.row) ?? null;
+        if (row && next(row)) {
+          id = next(row)!;
+          row = moved.get(key15(id)) ?? null;
+        }
+        if (row?.IsDeleted) out.push({ localId: c.localId, gone: true });
+        else if (hit?.held || row?.[DO_NOT_SYNC] === true) out.push({ localId: c.localId, ...(c.externalId ? { externalId: c.externalId } : {}), skipped: HELD, reason: "do_not_sync" });
+        else if (id) targets.push({ c, id, row });
+        // Another call is making this record, or one never got an answer: the next round looks again.
+        else if (emailOf(c) && !mine.has(emailOf(c))) out.push({ localId: c.localId, unsure: true, error: "Salesforce is still saving this person; trying again later." });
+        else creates.push(c);
       }
-    }
-    const updates = part.map((c) => ({ c, id: c.externalId ?? existing.get(String(c.values.Email ?? "").toLowerCase()) ?? null })).filter((x) => x.id);
-    const creates = part.filter((c) => !c.externalId && !existing.has(String(c.values.Email ?? "").toLowerCase()));
-    const custom = needsCustom(part) ? { Lead: await customFields(ctx, "Lead"), Contact: await customFields(ctx, "Contact") } : { Lead: null, Contact: null };
-    if (updates.length) {
-      const res = await collection(ctx, "PATCH", updates.map(({ c, id }) => ({ attributes: { type: typeOf(id!) }, id, ...shaped(fieldsFor(typeOf(id!), c.values, custom[typeOf(id!)]), o, true) })));
-      updates.forEach(({ c, id }, j) => {
-        const r = res[j];
-        if (r?.success) out.push({ localId: c.localId, externalId: id! });
-        else if (r?.errors?.some((e) => e.statusCode === "ENTITY_IS_DELETED" || e.statusCode === "NOT_FOUND" || e.statusCode === "INVALID_CROSS_REFERENCE_KEY")) out.push({ localId: c.localId, gone: true });
-        else out.push({ localId: c.localId, ...failure(r) });
-      });
-    }
-    if (creates.length) {
-      const res = await collection(
-        ctx,
-        "POST",
-        creates.map((c) =>
-          o?.create === "Contact"
-            ? { attributes: { type: "Contact" }, ...shaped(fieldsFor("Contact", c.values, custom.Contact), o, false), LastName: c.values.LastName || "[not provided]" }
-            : { attributes: { type: "Lead" }, ...shaped(fieldsFor("Lead", c.values, custom.Lead), o, false), LastName: c.values.LastName || "[not provided]", Company: c.values.Company || "[not provided]" },
-        ),
-        o?.autoAssign,
-      );
-      creates.forEach((c, j) => {
-        const r = res[j];
-        out.push(r?.success && r.id ? { localId: c.localId, externalId: r.id } : { localId: c.localId, ...failure(r) });
-      });
+      out.push(...(await writeUpdates(ctx, targets, o)));
+      holding = creates.map(emailOf);
+      const made = await writeCreates(ctx, creates, o);
+      const unsure = new Set(made.filter((r) => r.unsure).map((r) => r.localId));
+      holding = creates.filter((c) => unsure.has(c.localId)).map(emailOf);
+      out.push(...made);
+    } catch (e) {
+      // Only a create cut off part way (the job stopped) keeps its hold; anything else sent nothing new.
+      if (!ctx.signal?.aborted) holding = [];
+      throw e;
+    } finally {
+      const done = emails.filter((x) => !holding.includes(x) && (mine.has(x) || out.some((r) => r.externalId && fresh.some((c) => c.localId === r.localId && emailOf(c) === x))));
+      if (done.length) await o?.free?.(done);
     }
   }
+  // In the order they came.
+  const at = new Map(changes.map((c, i) => [c.localId, i]));
+  return out.sort((a, b) => at.get(a.localId)! - at.get(b.localId)!);
+}
+
+/** Unsubscribes ticked and new sign-ups unticked, on records that don't already say so (237). */
+async function consents(ctx: Ctx, rows: ConsentRow[]): Promise<ConsentResult[]> {
+  const live = await readByIds(ctx, rows.map((r) => r.external_id), []);
+  const out: ConsentResult[] = [];
+  const todo: ConsentRow[] = [];
+  for (const r of rows) {
+    const row = live.get(key15(r.external_id));
+    if (row?.[DO_NOT_SYNC] === true) out.push({ external_id: r.external_id, ok: false });
+    // A deleted or converted record has nothing to tell: the link moves or goes, and a new one is checked again.
+    else if (row && (row.IsDeleted || row.IsConverted || (row.HasOptedOutOfEmail === true) === r.out)) out.push({ external_id: r.external_id, ok: true });
+    else todo.push(r);
+  }
+  if (!todo.length) return out;
+  todo.sort((a, b) => typeOf(a.external_id).localeCompare(typeOf(b.external_id)));
+  const res = await collection(ctx, "PATCH", todo.map((r) => ({ attributes: { type: typeOf(r.external_id) }, id: r.external_id, HasOptedOutOfEmail: r.out })));
+  todo.forEach((r, j) => out.push(res[j]?.success ? { external_id: r.external_id, ok: true, changed: true } : { external_id: r.external_id, ok: false, error: failure(res[j]).error }));
   return out;
 }
 
@@ -227,6 +425,7 @@ export const salesforce: Connector = {
   },
   pull: (ctx, object, cursor) => (object === "companies" ? pullAccounts(ctx, cursor) : object === "opportunities" ? pullOpportunities(ctx, cursor) : pullPeople(ctx, cursor)),
   push: pushAll,
+  consents,
   async similar(ctx, p) {
     const out: { id: string; email: string | null; name: string }[] = [];
     for (const obj of ["Contact", "Lead"] as const) {
