@@ -7,7 +7,7 @@ const r = { required: true };
 const CAR = ["Car", "SUV or truck", "Van or 3-row"];
 const bizWho = () => [fullName(), email(), company("Company", { required: true }), phone()];
 const eventWho = () => [fullName(), email("Email"), phone(), text("Event date", { half: true }), text("Event location", { half: true })];
-const carWho = () => [fullName(), email("Email"), phone("Phone", { required: true }), text("Year, make and model")];
+const carWho = () => [fullName(), email("Email"), phone(), text("Year, make and model")];
 
 export const WAVE4_CALC_MORE = [
   // Auto
@@ -24,7 +24,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), text("Year, make and model"), date("Day you'd like")],
     submit: "Send my price",
-    end: ["Your price is on its way", "We'll reach out to set a time for your detail."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set a time for your detail."],
   }),
   calcForm("automotive.ceramic-coating-calculator", "automotive", "Ceramic coating calculator", "Price a ceramic coating by vehicle, years and paint prep.", {
     cats: "calculator quote",
@@ -39,7 +39,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone("Phone", { required: true }), text("Color and age of the car")],
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a drop-off day."],
+    end: ["Your price is on its way", "We'll call within one business day to set a day for drop-off."],
   }),
   calcForm("automotive.car-wrap-calculator", "automotive", "Car wrap calculator", "Price a vehicle wrap by size, coverage, film and fleet.", {
     cats: "calculator quote",
@@ -69,7 +69,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: carWho(),
     submit: "Send my price",
-    end: ["Your price is on its way", "We'll reach out to set up your install."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up your install."],
   }),
   calcForm("automotive.dent-repair-calculator", "automotive", "Paintless dent repair calculator", "Price dent repair by count, size and spot.", {
     cats: "calculator estimate",
@@ -96,7 +96,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: carWho(),
     submit: "Send my price",
-    end: ["Your price is on its way", "We'll reach out to set up the install."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up the install."],
   }),
   calcForm("automotive.fleet-washing-calculator", "automotive", "Fleet washing calculator", "Price recurring fleet washes by vehicles and schedule.", {
     cats: "calculator subscription quote",
@@ -113,7 +113,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: bizWho(),
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set up a call to set the schedule."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set up a call to set the schedule."],
   }),
 
   // Events
@@ -131,7 +131,7 @@ export const WAVE4_CALC_MORE = [
       calc("Your day at our venue", "total", "round((6000 + {guests} * 18) * {day} * {season} + {hours} + ifempty({extras}, 0))"),
     ],
     who: [fullName(), email("Email"), phone(), date("Wedding date")],
-    end: ["Your estimate is on its way", "We'll reach out to set up a tour of the venue."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a tour of the venue."],
   }),
   calcForm("events.bar-service-calculator", "events", "Bar service calculator", "Price a bar by guests, hours and drinks, with bartenders.", {
     cats: "calculator quote party",
@@ -163,7 +163,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: eventWho(),
     submit: "Send my price",
-    end: ["Your price is on its way", "We'll reach out to set up a call to check your date."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up a call to check your date."],
   }),
   calcForm("events.photo-booth-calculator", "events", "Photo booth calculator", "Price a photo booth by type, hours and extras.", {
     cats: "calculator rental party",
@@ -177,7 +177,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), date("Party date", { required: true })],
     submit: "Send my price",
-    end: ["Your price is on its way", "We'll reach out to set up a call to hold your date."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up a call to hold your date."],
   }),
   calcForm("events.party-rental-calculator", "events", "Party rental calculator", "Tables, chairs and tents, added up as you go.", {
     cats: "calculator rental order",
@@ -193,7 +193,7 @@ export const WAVE4_CALC_MORE = [
   ],
     who: eventWho(),
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set up a call to lock in your date."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set up a call to lock in your date."],
   }),
   calcForm("events.event-planner-calculator", "events", "Event planner fee calculator", "Price planning by service, event type and guests.", {
     cats: "calculator consultation",
@@ -208,7 +208,7 @@ export const WAVE4_CALC_MORE = [
       calc("Estimated fee", "total", "round({svc} * {event} + max({guests} - 100, 0) * 10 + {away})"),
     ],
     who: eventWho(),
-    end: ["Your estimate is on its way", "We'll reach out to set up a free planning call."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free planning call."],
   }),
   calcForm("events.wedding-florist-calculator", "events", "Wedding flowers calculator", "Price bouquets, centerpieces and ceremony flowers.", {
     cats: "calculator wedding order",
@@ -225,7 +225,7 @@ export const WAVE4_CALC_MORE = [
       calc("Estimated price", "total", "round({bouquet} + {maids} * 85 + {bouts} * 25 + {tables} * {style} + ifempty({ceremony}, 0))"),
     ],
     who: eventWho(),
-    end: ["Your estimate is on its way", "We'll reach out to set up a design consult."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a design consult."],
   }),
   calcForm("food.food-truck-calculator", "food", "Food truck booking calculator", "Price a food truck by guests, menu, hours and travel.", {
     cats: "calculator booking party",
@@ -241,7 +241,7 @@ export const WAVE4_CALC_MORE = [
       calc("The truck for your event", "total", "round(max({guests} * {menu}, 1500) + max({hours} - 3, 0) * 100 + {trip})"),
     ],
     who: [fullName(), email("Email"), phone(), date("Event date", { required: true }), address("Where should we park?")],
-    end: ["Your estimate is on its way", "We'll reach out to set up a call to hold the truck for your date."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a call to hold the truck for your date."],
   }),
   calcForm("creative.wedding-video-calculator", "creative", "Wedding videography calculator", "Price wedding video by hours, film and crew.", {
     cats: "calculator wedding quote",
@@ -257,7 +257,7 @@ export const WAVE4_CALC_MORE = [
       calc("Your wedding film", "total", "round(({hours} + {film}) * {crew} + ifempty({extras}, 0))"),
     ],
     who: [fullName(), email("Email"), date("Wedding date", { required: true }), text("Venue")],
-    end: ["Your estimate is on its way", "We'll reach out to set up a call to check your date."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a call to check your date."],
   }),
   calcForm("events.bounce-house-calculator", "events", "Bounce house rental calculator", "Price a bounce house or slide by hours and extras.", {
     cats: "calculator rental party",
@@ -273,7 +273,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone("Phone", { required: true }), date("Party day", { required: true }), address("Where's the party?")],
     submit: "Send my price",
-    end: ["Your price is on its way", "We'll reach out to set up a call to reserve your date."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up a call to reserve your date."],
   }),
 
   // Business services
@@ -292,7 +292,7 @@ export const WAVE4_CALC_MORE = [
       calc("Care plan each month", "monthly", "{care}"),
     ],
     who: [fullName(), email(), company(), website("Current website")],
-    end: ["Your estimate is on its way", "We'll reach out to set up a call to scope the project."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a call to scope the project."],
   }),
   calcForm("agency.seo-pricing-calculator", "agency", "SEO pricing calculator", "Price a monthly SEO plan by site, locations and extras.", {
     cats: "calculator subscription quote",
@@ -308,7 +308,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email(), company(), website()],
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set up a free site review."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set up a free site review."],
   }),
   calcForm("agency.ad-management-calculator", "agency", "Ad management fee calculator", "Price ad management by monthly spend and platforms.", {
     cats: "calculator subscription quote",
@@ -323,7 +323,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email(), company(), website()],
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set up a free ad account review."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set up a free ad account review."],
   }),
   calcForm("agency.social-media-calculator", "agency", "Social media management calculator", "Price social media by channels, posts and extras.", {
     cats: "calculator subscription quote",
@@ -340,7 +340,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email(), company(), website()],
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set up a call to plan your content."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set up a call to plan your content."],
   }),
   calcForm("accounting.bookkeeping-calculator", "accounting", "Bookkeeping price calculator", "Price monthly bookkeeping by volume, accounts and catch-up.", {
     cats: "calculator subscription quote",
@@ -357,7 +357,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: bizWho(),
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set up a call to get started."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set up a call to get started."],
   }),
   calcForm("accounting.tax-prep-calculator", "accounting", "Tax prep fee calculator", "Price a tax return by type, forms and records.", {
     cats: "calculator quote",
@@ -372,7 +372,7 @@ export const WAVE4_CALC_MORE = [
       calc("Estimated fee", "total", "round(({ret} + ifempty({forms}, 0)) * {records})"),
     ],
     who: [fullName(), email("Email"), phone()],
-    end: ["Your estimate is on its way", "We'll reach out to set up a time to go over your return."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a time to go over your return."],
   }),
   calcForm("hr.payroll-pricing-calculator", "hr", "Payroll service calculator", "Price payroll by employees, pay schedule and plan.", {
     cats: "calculator subscription quote",
@@ -389,7 +389,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: bizWho(),
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set up payroll with you."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set up payroll with you."],
   }),
   calcForm("hr.recruiting-fee-calculator", "hr", "Recruiting fee calculator", "Price a search by salary, roles and fee model.", {
     cats: "calculator quote",
@@ -404,7 +404,7 @@ export const WAVE4_CALC_MORE = [
       calc("Fee to fill the roles", "total", "round({salary} * {fee} * {roles} * {rush} * if({roles} >= 3, 0.9, 1))"),
     ],
     who: [fullName(), email("Email"), company("Company", { required: true })],
-    end: ["Your estimate is on its way", "We'll reach out to set up a call to start the search."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a call to start the search."],
   }),
   calcForm("general.translation-calculator", "general", "Translation price calculator", "Price a translation by words, languages and subject.", {
     cats: "calculator quote",
@@ -439,7 +439,7 @@ export const WAVE4_CALC_MORE = [
       calc("Estimated price", "total", "{pkg} + ifempty({extras}, 0) + {rev} + {rush}"),
     ],
     who: [fullName(), email(), company(), website()],
-    end: ["Your estimate is on its way", "We'll reach out to set up a kickoff call."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a kickoff call."],
   }),
   calcForm("retail.print-order-calculator", "retail", "Print order calculator", "Price business cards, flyers and more by quantity and paper.", {
     cats: "calculator order",
@@ -475,7 +475,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone(), company()],
     submit: "Send my price",
-    end: ["Your price is on its way", "We'll reach out to set up a call to go over the design."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up a call to go over the design."],
   }),
   calcForm("logistics.office-move-calculator", "logistics", "Office move calculator", "Price a business move by staff, distance and services.", {
     cats: "calculator estimate",
@@ -490,7 +490,7 @@ export const WAVE4_CALC_MORE = [
       calc("Estimated price", "total", "round(max({emp} * (175 + ifempty({extras}, 0)) * {dist} * {access}, 1500))"),
     ],
     who: bizWho(),
-    end: ["Your estimate is on its way", "We'll reach out to set up a walk-through of your office."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a walk-through of your office."],
   }),
   calcForm("general.shredding-calculator", "general", "Document shredding calculator", "Price a one-time purge or a shredding schedule.", {
     cats: "calculator quote subscription",
@@ -506,7 +506,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: bizWho(),
     submit: "Send my quote",
-    end: ["Your quote is on its way", "Pick a pickup day."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set a day for the pickup."],
   }),
   calcForm("it.app-development-calculator", "it", "App development cost calculator", "Price an app by platforms, screens, features and design.", {
     cats: "calculator estimate",
@@ -523,7 +523,7 @@ export const WAVE4_CALC_MORE = [
       calc("Rough timeline (weeks)", "weeks", "round(({screens} * 0.6 + 6) * max({plat} / 1.3, 1))", "number"),
     ],
     who: [fullName(), email(), company(), website()],
-    end: ["Your estimate is on its way", "We'll reach out to set up a call to scope the build."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a call to scope the build."],
   }),
   calcForm("insurance.business-insurance-calculator", "insurance", "Business insurance estimate", "Estimate a yearly premium by industry, revenue, staff and cover.", {
     cats: "calculator quote",
@@ -539,7 +539,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: bizWho(),
     submit: "Send my estimate",
-    end: ["Your estimate is on its way", "We'll reach out to set up a call with an agent to get real quotes."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a call with an agent to get real quotes."],
   }),
 
   // People and care
@@ -556,7 +556,7 @@ export const WAVE4_CALC_MORE = [
       calc("Price per session", "each", "round({len} * {fmt} * {term})"),
       calc("Monthly price", "total", "round({each} * {spw} * 4.33)"),
     ],
-    end: ["Your price is on its way", "We'll reach out to set up a free first session."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up a free first session."],
     submit: "Send my price",
   }),
   calcForm("education.tutoring-calculator", "education", "Tutoring price calculator", "Price tutoring by subject, level, hours and package.", {
@@ -574,7 +574,7 @@ export const WAVE4_CALC_MORE = [
       calc("Price per hour", "each", "round({level} * {subj} * {fmt} * {pack})"),
       calc("Monthly price", "total", "round({each} * {hours} * 4.33)"),
     ],
-    end: ["Your price is on its way", "We'll reach out to set up a free first session."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up a free first session."],
     submit: "Send my price",
   }),
   calcForm("education.daycare-tuition-calculator", "education", "Daycare tuition calculator", "Price childcare by age, days, hours and siblings.", {
@@ -591,7 +591,7 @@ export const WAVE4_CALC_MORE = [
       yesno("Add meals?", { ...r, key: "meals", points: [120, 0] }),
       calc("Monthly tuition", "total", "round({age} * {days} * {hours} * {sib} + {meals})"),
     ],
-    end: ["Your tuition is on its way", "We'll reach out to set up a tour."],
+    end: ["Your tuition is on its way", "We'll reach out within one business day to set up a tour."],
     submit: "Send my tuition",
   }),
   calcForm("education.summer-camp-calculator", "education", "Summer camp cost calculator", "Price camp by weeks, camp type, kids and extended care.", {
@@ -610,7 +610,7 @@ export const WAVE4_CALC_MORE = [
       yesno("Signing up before March 1?", { ...r, key: "early", points: [0.9, 1] }),
       calc("Your total", "total", "round({weeks} * ({camp} * {day} + {care}) * {kids} * if({kids} > 1, 0.95, 1) * {early})"),
     ],
-    end: ["Your total is on its way", "We'll reach out to set up a call to save your spots."],
+    end: ["Your total is on its way", "We'll reach out within one business day to set up a call to save your spots."],
     submit: "Send my total",
   }),
   calcForm("education.driving-school-calculator", "education", "Driving lesson calculator", "Price driving lessons by count, length and road test.", {
@@ -625,7 +625,7 @@ export const WAVE4_CALC_MORE = [
       yesno("Pick up from home or school?", { ...r, key: "pick", points: [15, 0] }),
       calc("Your price", "total", "round({lessons} * ({len} + {pick}) + {pkg})"),
     ],
-    end: ["Your price is on its way", "We'll reach out to set up your first lesson."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up your first lesson."],
     submit: "Send my price",
   }),
   calcForm("pets.dog-boarding-calculator", "pets", "Dog boarding calculator", "Price a stay by nights, dogs, size, room and extras.", {
@@ -642,7 +642,7 @@ export const WAVE4_CALC_MORE = [
       yesno("Bath before pickup?", { ...r, key: "bath", points: [40, 0] }),
       calc("Your total", "total", "round({nights} * ({size} + {room} + ifempty({extras}, 0)) * (1 + ({dogs} - 1) * 0.75) + {bath} * {dogs})"),
     ],
-    end: ["Your total is on its way", "We'll reach out to set up a meet-and-greet."],
+    end: ["Your total is on its way", "We'll reach out within one business day to set up a meet-and-greet."],
     submit: "Send my total",
   }),
   calcForm("pets.dog-grooming-calculator", "pets", "Dog grooming calculator", "Price a groom by size, coat, service and extras.", {
@@ -658,7 +658,7 @@ export const WAVE4_CALC_MORE = [
       many("Also add", ["Nail grinding", "Teeth brushing", "De-shedding", "Flea bath", "Paw balm"], { key: "extras", points: [12, 10, 30, 20, 8] }),
       calc("Your price", "total", "round(({size} + {coat}) * {svc} + {mats} + ifempty({extras}, 0))"),
     ],
-    end: ["Your price is on its way", "We'll reach out to set a time for the groom."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set a time for the groom."],
     submit: "Send my price",
   }),
   calcForm("pets.dog-walking-calculator", "pets", "Dog walking plan calculator", "Price a walking plan by walks, length, dogs and type.", {
@@ -674,7 +674,7 @@ export const WAVE4_CALC_MORE = [
       calc("Price per walk", "each", "round(({len} + ({dogs} - 1) * 10) * {type})"),
       calc("Monthly price", "total", "round({each} * {wpw} * 4.33)"),
     ],
-    end: ["Your price is on its way", "We'll reach out to set up a meet-and-greet."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up a meet-and-greet."],
     submit: "Send my price",
   }),
   calcForm("healthcare.home-care-calculator", "healthcare", "Home care cost calculator", "Price in-home care by hours, care level and schedule.", {
@@ -691,7 +691,7 @@ export const WAVE4_CALC_MORE = [
       calc("Monthly cost", "total", "round({weekly} * 4.33)"),
     ],
     who: [fullName(), email("Email"), phone("Phone", { required: true }), text("Who is the care for?")],
-    end: ["Your estimate is on its way", "We'll reach out to set up a free care consultation."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free care consultation."],
   }),
   calcForm("beauty.med-spa-calculator", "beauty", "Med spa treatment calculator", "Price a treatment by type, areas and sessions.", {
     cats: "calculator consultation",
@@ -705,7 +705,7 @@ export const WAVE4_CALC_MORE = [
       calc("Estimated price", "total", "round({tx} * {areas} * {sessions})"),
     ],
     who: [fullName(), email("Email"), phone()],
-    end: ["Your estimate is on its way", "We'll reach out to set up your consult."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up your consult."],
   }),
   calcForm("beauty.laser-hair-removal-calculator", "beauty", "Laser hair removal calculator", "Price laser hair removal by areas and package.", {
     cats: "calculator consultation",
@@ -719,7 +719,7 @@ export const WAVE4_CALC_MORE = [
       calc("Package price", "total", "round({areas} * {pack})"),
     ],
     who: [fullName(), email("Email"), phone()],
-    end: ["Your price is on its way", "We'll reach out to set up a free consult and patch test."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up a free consult and patch test."],
     submit: "Send my price",
   }),
   calcForm("wellness.aligner-payment-calculator", "wellness", "Clear aligner payment calculator", "Work out a monthly payment for clear aligners.", {
@@ -737,7 +737,7 @@ export const WAVE4_CALC_MORE = [
       calc("Monthly payment", "total", "round(max({cost} - ifempty({down}, 0), 0) / {months})"),
     ],
     who: [fullName(), email("Email"), phone()],
-    end: ["Your plan is on its way", "We'll reach out to set up a free consult and scan."],
+    end: ["Your plan is on its way", "We'll reach out within one business day to set up a free consult and scan."],
     submit: "Send my plan",
   }),
 
@@ -758,7 +758,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone(), text("Home address")],
     submit: "Send my net sheet",
-    end: ["Your net sheet is on its way", "We'll reach out to set up a call to price your home."],
+    end: ["Your net sheet is on its way", "We'll reach out within one business day to set up a call to price your home."],
   }),
   calcForm("real_estate.home-value-calculator", "real_estate", "Home value estimate", "Estimate a home's value from a nearby sale and its differences.", {
     cats: "calculator lead-generation",
@@ -776,7 +776,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone(), text("Home address", { required: true })],
     submit: "Get my estimate",
-    end: ["Your estimate is on its way", "We'll reach out to set up a free walk-through for a full market analysis."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free walk-through for a full market analysis."],
   }),
   calcForm("real_estate.property-management-calculator", "real_estate", "Property management fee calculator", "Price property management by units, rent and leasing.", {
     cats: "calculator quote",
@@ -793,7 +793,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone(), text("Property address")],
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set up a call about your property."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set up a call about your property."],
   }),
   calcForm("hospitality.rental-management-calculator", "hospitality", "Short-term rental management calculator", "Show an owner revenue, fees and take-home each month.", {
     cats: "calculator quote",
@@ -811,7 +811,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone(), text("Rental address")],
     submit: "Send my numbers",
-    end: ["Your numbers are on their way", "We'll reach out to set up a call about your rental."],
+    end: ["Your numbers are on their way", "We'll reach out within one business day to set up a call about your rental."],
   }),
   calcForm("real_estate.home-staging-calculator", "real_estate", "Home staging calculator", "Price staging by home size, type and months.", {
     cats: "calculator quote",
@@ -826,7 +826,7 @@ export const WAVE4_CALC_MORE = [
       calc("Estimated price", "total", "round({size} * {type} * {months} + {outdoor})"),
     ],
     who: [fullName(), email("Email"), phone(), text("Home address")],
-    end: ["Your estimate is on its way", "We'll reach out to set up a free walk-through."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free walk-through."],
   }),
   calcForm("finance.loan-payment-calculator", "finance", "Loan payment calculator", "Work out a monthly loan payment and total interest.", {
     cats: "calculator lead-generation",
@@ -841,7 +841,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone()],
     submit: "Send my numbers",
-    end: ["Your numbers are on their way", "We'll reach out to set up a call to see the rate you qualify for."],
+    end: ["Your numbers are on their way", "We'll reach out within one business day to set up a call to see the rate you qualify for."],
   }),
   calcForm("finance.refinance-calculator", "finance", "Refinance savings calculator", "Show monthly savings and break-even from a mortgage refinance.", {
     cats: "calculator lead-generation",
@@ -861,7 +861,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone()],
     submit: "Send my numbers",
-    end: ["Your numbers are on their way", "We'll reach out to set up a call to lock in a rate."],
+    end: ["Your numbers are on their way", "We'll reach out within one business day to set up a call to lock in a rate."],
   }),
   calcForm("insurance.life-insurance-calculator", "insurance", "Life insurance calculator", "Work out coverage needed and a rough monthly premium.", {
     cats: "calculator quote",
@@ -882,7 +882,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone()],
     submit: "Send my numbers",
-    end: ["Your numbers are on their way", "We'll reach out to set up a call with an agent for real quotes."],
+    end: ["Your numbers are on their way", "We'll reach out within one business day to set up a call with an agent for real quotes."],
   }),
   calcForm("retail.custom-framing-calculator", "retail", "Custom framing calculator", "Price a custom frame by size, frame, glass and mat.", {
     cats: "calculator order",
@@ -900,7 +900,7 @@ export const WAVE4_CALC_MORE = [
     ],
     who: [fullName(), email("Email"), phone()],
     submit: "Send my price",
-    end: ["Your price is on its way", "We'll reach out to set a time to drop off your piece."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set a time to drop off your piece."],
   }),
   calcForm("ecommerce.wholesale-order-calculator", "ecommerce", "Wholesale order calculator", "Cases of each size with the volume price worked out.", {
     cats: "calculator order",

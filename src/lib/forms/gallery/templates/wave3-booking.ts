@@ -8,7 +8,7 @@ export const WAVE3_BOOKING = [
     text("What for", { key: "what_for", required: true, placeholder: "a fitting, a check-up" }), date("Preferred day", { required: true, key: "day" }),
     drop("Time of day", ["in the morning", "at midday", "in the afternoon", "in the evening"], { required: true, key: "time_of_day", placeholder: "time of day" }),
     fullName(), email("Email"),
-  ], "Request", ["Thanks, we got it", "We'll email you to confirm a time."], { say: ["I'd like an appointment for {what_for}.","{day} would suit me, {time_of_day}.","My name is {name} and my email is {email}."], also: ["wellness", "beauty"] }),
+  ], "Request my appointment", ["Thanks, we got it", "We'll email you to confirm a time."], { say: ["I'd like an appointment for {what_for}.","{day} would suit me, {time_of_day}.","My name is {name} and my email is {email}."], also: ["wellness", "beauty"] }),
   tpl("beauty.salon-quick-book", "beauty", "Salon quick book", ["booking"], "Service, stylist and day in two sentences.", {
     cats: "appointment", teams: "operations", added: "2026-11-08",
     parts: [
@@ -19,7 +19,7 @@ export const WAVE3_BOOKING = [
       ["You", text("Your first name", { required: true, key: "first", placeholder: "first name" }), phone("Phone", { required: true }), email("Email")],
     ],
     say: ["I'd like {service} with {stylist} on {day}.", "I'm {first}. Text me on {phone} or write to {email}."],
-    submit: "Request", end: ["Thanks, we got it", "We'll text or email to confirm."],
+    submit: "Request my appointment", end: ["Thanks, we got it", "We'll text or email to confirm."],
   }),
   quick("healthcare.new-visit-request", "healthcare", "New visit request", ["booking"], "Ask for a visit without a stack of boxes.", "appointment", "care", [
     fullName(), date("Date of birth", { required: true, key: "born" }),
@@ -32,7 +32,7 @@ export const WAVE3_BOOKING = [
     text("Reason for the visit", { required: true, key: "reason", placeholder: "what's going on" }),
     drop("When", ["today", "in the next few days", "in the next two weeks"], { required: true, key: "when", placeholder: "when" }),
     fullName("Your name"), email("Email"), phone(),
-  ], "Request", ["Thanks, we got it", "We'll call to set a time."], { say: ["{pet} is my {kind}, and needs to see the vet {when}.","The reason: {reason}.","I'm {name}. My email is {email}, and my phone is {phone}."] }),
+  ], "Request my visit", ["Thanks, we got it", "We'll call within one business day to set a time."], { say: ["{pet} is my {kind}, and needs to see the vet {when}.","The reason: {reason}.","I'm {name}. My email is {email}, and my phone is {phone}."] }),
 
   // Booking
   tpl("general.pick-a-time-window", "general", "Pick a time window", ["booking"], "Tap the windows that suit you this week.", {
@@ -55,7 +55,7 @@ export const WAVE3_BOOKING = [
       ],
       ["You", fullName(), email("Email")],
     ],
-    submit: "Pick a time", end: { title: "Thanks, we got it", text: "We'll reach out to set up your session." },
+    submit: "Pick a time", end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set up your session." },
   }),
   tpl("creative.mini-session", "creative", "Mini session booking", ["booking"], "Pick a session and prints, and see the price.", {
     cats: "booking", teams: "operations", added: "2026-11-08",
@@ -78,7 +78,7 @@ export const WAVE3_BOOKING = [
       ],
       ["You", text("Car and year", { required: true }), fullName(), email("Email")],
     ],
-    submit: "Request", end: ["Thanks, we got it", "We'll confirm your slot by email."],
+    submit: "Request my slot", end: ["Thanks, we got it", "We'll confirm your slot by email."],
   }),
 
   // Reservation
@@ -113,7 +113,7 @@ export const WAVE3_BOOKING = [
       ["The list", matrix("What do you need?", ["Tables", "Chairs", "A tent", "Heaters", "Lights", "Dance floor"], ["Yes", "Maybe", "No"], { required: true })],
       ["The party", date("Day of the party", { required: true }), slider("Guests on the day", 10, 300, { step: 10 }), fullName(), email("Email")],
     ],
-    submit: "Request", end: ["Thanks, we got it", "We'll email a price and availability."],
+    submit: "Request my rental", end: ["Thanks, we got it", "We'll email a price and availability."],
   }),
   tpl("real_estate.short-stay-inquiry", "real_estate", "Short stay inquiry", ["booking", "request"], "Slide the guests and nightly budget, and pick dates.", {
     cats: "rental", teams: "sales", also: ["hospitality"], added: "2026-11-08",
@@ -130,7 +130,7 @@ export const WAVE3_BOOKING = [
     drop("Experience", ["my first time", "a while since my last one", "something I do every week"], { key: "experience", placeholder: "how new you are" }),
     fullName(), email("Email"),
   ], "Save my spot", ["You're in", "We'll email you a reminder."], { say: ["Save me a spot in {class} on {date}.","It's {experience}.","I'm {name}, at {email}."] }),
-  quick("education.trial-lesson", "education", "Trial lesson request", ["booking", "registration"], "Ask for a first lesson.", "class", "teachers", [fullName("Student name"), email("Email"), one("Subject", ["Music", "Math", "Reading", "Language", "Other"], { required: true }), one("Best time", DAYPART)], "Request", ["Thanks, we got it", "We'll email to set up the lesson."]),
+  quick("education.trial-lesson", "education", "Trial lesson request", ["booking", "registration"], "Ask for a first lesson.", "class", "teachers", [fullName("Student name"), email("Email"), one("Subject", ["Music", "Math", "Reading", "Language", "Other"], { required: true }), one("Best time", DAYPART)], "Request my trial lesson", ["Thanks, we got it", "We'll email to set up the lesson."]),
   quick("sports.swim-lesson-signup", "sports", "Swim lesson sign-up", ["booking", "registration"], "Level, age and the lesson times you'd like.", "class", "teachers", [
     num("Swimmer's age", { required: true, min: 0, max: 99, half: true, key: "age" }),
     one("Level", ["New to water", "Beginner", "Can swim a length"], { required: true }),
@@ -214,16 +214,16 @@ export const WAVE3_MONEY = [
       ["You", fullName(), email("Email")],
     ],
     say: ["I'm paying invoice {invoice}, ${sum}, by {method}.", "It should reach you by {day}.", "I'm {name}. Send the receipt to {email}."],
-    submit: "Continue", end: ["Thanks, we got it", "We'll email a link to pay."],
+    submit: "Get my payment link", end: ["Thanks, we got it", "We'll email a link to pay."],
   }),
-  quick("education.tuition-payment-notice", "education", "Tuition payment notice", ["order"], "Tell the school a payment was sent.", "payment", "finance", [fullName("Student name"), email("Email"), money("Amount sent", { required: true }), date("Date sent", { required: true })], "Send", ["Thanks, we got it", "We'll email a receipt once it clears."]),
+  quick("education.tuition-payment-notice", "education", "Tuition payment notice", ["order"], "Tell the school a payment was sent.", "payment", "finance", [fullName("Student name"), email("Email"), money("Amount sent", { required: true }), date("Date sent", { required: true })], "Send my payment details", ["Thanks, we got it", "We'll email a receipt once it clears."]),
   tpl("real_estate.rent-payment-note", "real_estate", "Rent payment note", ["order"], "A line for each payment, so nothing gets lost.", {
     cats: "payment", teams: "finance operations", added: "2026-11-08",
     parts: [
       ["Your payments", text("Your home or unit", { required: true }), rows("Payments you've made", ["Month", "Amount:number", "Paid by", "Date:date"], "Add a payment", { required: true })],
       ["You", file("A receipt"), fullName(), email("Email")],
     ],
-    submit: "Send", end: ["Thanks, we got it", "We'll confirm when it arrives."],
+    submit: "Send my payment note", end: ["Thanks, we got it", "We'll confirm when it arrives."],
   }),
 
   // Donation
@@ -273,7 +273,7 @@ export const WAVE3_MONEY = [
       ],
       ["You", fullName(), email("Email")],
     ],
-    submit: "Continue", end: ["Thanks, we got it", "We'll email you a link to pay the deposit."],
+    submit: "Get my payment link", end: ["Thanks, we got it", "We'll email you a link to pay the deposit."],
   }),
   quick("automotive.vehicle-hold", "automotive", "Vehicle hold", ["order"], "Hold a car until you can get there.", "deposit", "sales", [
     text("Stock number or car", { required: true, key: "car", placeholder: "the car or stock number" }), drop("Until", ["tonight", "tomorrow", "the weekend"], { required: true, key: "until", placeholder: "when" }),
@@ -313,9 +313,9 @@ export const WAVE3_MONEY = [
       ],
       ["You", one("Have you sponsored before?", ["Yes", "This is our first"]), fullName(), email(), company("Company", { required: true })],
     ],
-    submit: "Send", end: ["Thanks for your interest", "We'll email the sponsor packet."],
+    submit: "Ask about sponsoring", end: ["Thanks for your interest", "We'll email the sponsor packet."],
   }),
-  quick("sports.team-sponsor-interest", "sports", "Team sponsor interest", ["lead"], "Local businesses ask about sponsoring a team.", "sponsorship", "volunteers", [text("Business name", { required: true }), one("Level", ["Jersey logo", "Banner", "Season sponsor"]), fullName(), email()], "Send", ["Thanks for your interest", "A coach or board member will follow up."], { also: ["education"] }),
+  quick("sports.team-sponsor-interest", "sports", "Team sponsor interest", ["lead"], "Local businesses ask about sponsoring a team.", "sponsorship", "volunteers", [text("Business name", { required: true }), one("Level", ["Jersey logo", "Banner", "Season sponsor"]), fullName(), email()], "Sponsor the team", ["Thanks for your interest", "A coach or board member will follow up."], { also: ["education"] }),
   quick("nonprofit.sponsor-a-table", "nonprofit", "Sponsor a table", ["lead"], "Sponsor a table at a gala or dinner.", "sponsorship", "events finance", [text("Name on the table", { required: true }), one("Table", ["Silver, 8 seats", "Gold, 10 seats"], { required: true }), fullName(), email()], "Sponsor", ["Thank you", "We'll email the invoice and details."]),
 
   // Calculator

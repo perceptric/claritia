@@ -436,7 +436,7 @@ export const WAVE1_LEGAL = [
     email2("Personal email for final documents", { required: true, key: "personal_email" }), address("Mailing address for tax forms"),
     agree("I have returned all company property and kept no confidential files."), sign("Employee signature"),
   ],
-    submit: "Save",
+    submit: "Save checklist",
     end: ["Saved", "The checklist is in the employee's file."],
   }),
   tpl("hr.background-check-consent", "hr", "Background check consent", ["intake"], "What a check covers, and permission to run it.", {

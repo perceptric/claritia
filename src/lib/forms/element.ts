@@ -815,7 +815,9 @@ export class ClaritiaForm extends Base {
       const j = r?.ok ? ((await r.json().catch(() => null)) as { answers?: Record<string, unknown>; step?: number } | null) : null;
       if (j?.answers) {
         this.answers = { ...this.answers, ...j.answers };
-        this.step = Math.min(Math.max(Number(j.step) || 0, 0), this.data.body.steps.length - 1);
+        // A studio page's own pages aren't the form's steps: drawPage opens the one they stopped on.
+        if (this.data.body.page) this.back = Math.max(Number(j.step) || 0, 0);
+        else this.step = Math.min(Math.max(Number(j.step) || 0, 0), this.data.body.steps.length - 1);
         this.covered = true;
       }
     }
@@ -916,6 +918,8 @@ export class ClaritiaForm extends Base {
   // A studio page (docs/forms-chat-plan.md): the page's own HTML in the brand's CSS, drawn once and kept, so answers
   // stay put while the send draws again. The answers go by field id through the usual send.
   private pg: { wrap: HTMLElement; run: PageRun; blocks: { holder: HTMLElement; f: Field }[] } | null = null;
+  /** The page a saved fill stopped on, until it's back on screen. */
+  private back: number | null = null;
   /** The page's language on screen: the visitor's own when the form has it, else the page's. */
   private pgLang = "";
   private drawPage(form: Form, style: HTMLStyleElement) {
@@ -1051,6 +1055,8 @@ export class ClaritiaForm extends Base {
     const { wrap, run, blocks } = this.pg;
     // Drawn again each time, so an upload, an error or a picked day shows; the brand's classes style them.
     for (const { holder, f } of blocks) this.drawBlock(holder, f, form);
+    if (this.back !== null) this.comeBack(form);
+    this.pageLater(form);
     // A slider always shows a number, so the prices that read it are right from the start.
     if (wrap.querySelector("input[type=range]")) this.pageLive(form);
     const names = Object.fromEntries(Object.entries(p.ids).map(([n, id]) => [id, n]));
@@ -1084,6 +1090,77 @@ export class ClaritiaForm extends Base {
       wear(".pl", (x) => (x.getAttribute("aria-pressed") === "true" ? "btn" : "btn-secondary"));
       if (end.parentNode !== spot) spot.replaceChildren(end);
     }
+  }
+
+  /**
+   * A saved fill, back on the page: its answers in the page's inputs, then the page they stopped on. The blocks are
+   * drawn first (they read this.answers), so a show-if on a date of birth or a price already has its value.
+   */
+  private comeBack(form: Form) {
+    const page = this.back!;
+    this.back = null;
+    const { wrap, run } = this.pg!;
+    wrap.querySelectorAll<HTMLInputElement>("input[name],textarea[name],select[name]").forEach((x) => {
+      const id = form.page!.ids[x.name];
+      const v = id ? this.answers[id] : undefined;
+      if (v === undefined || v === null || x.closest("[data-cl-field]")) return;
+      if (x.type === "radio" || x.type === "checkbox") x.checked = v === true || listOf(v).includes(x.value);
+      else if (typeof v !== "object") x.value = String(v);
+    });
+    this.pageLive(form);
+    run.open(page);
+  }
+
+  /** "Save and finish later" under a studio page of several pages: their email, then a link back to this page. */
+  private pageLater(form: Form) {
+    const { wrap, run } = this.pg!;
+    const steps = wrap.querySelectorAll<HTMLElement>("[data-cl-step]");
+    let row = wrap.querySelector<HTMLElement>(".cl-later");
+    if (!form.resume || steps.length < 2 || this.quiet) return row?.remove();
+    if (!row) steps[steps.length - 1]!.after((row = el("div", { class: "cl-later" })));
+    row.hidden = this.done;
+    if (row.dataset.s === this.later_) return;
+    row.dataset.s = this.later_;
+    if (this.later_ === "sent") return row.replaceChildren(el("p", { class: "text", role: "status", text: "We emailed you a link to finish later." }));
+    if (this.later_ !== "ask") {
+      const b = el("button", { type: "button", class: "cl-ask", text: "Save and finish later" });
+      b.addEventListener("click", () => {
+        this.later_ = "ask";
+        this.pageLater(form);
+        row!.querySelector("input")?.focus();
+      });
+      return row.replaceChildren(b);
+    }
+    const key = allFields(form).find((f) => f.key === "email")?.id;
+    const has = key ? this.answers[key] : "";
+    // No name: it isn't one of the form's answers.
+    const mail = el("input", { class: "field", type: "email", autocomplete: "email", "aria-label": "Your email", placeholder: "Your email", value: typeof has === "string" ? has : "" }) as HTMLInputElement;
+    const go = el("button", { type: "button", class: "btn-secondary", text: "Email me a link" }) as HTMLButtonElement;
+    const says = el("p", { class: "error", role: "alert" });
+    const save = async () => {
+      if (go.disabled) return;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.value.trim())) {
+        says.textContent = "Enter a valid email.";
+        return mail.focus();
+      }
+      go.disabled = true;
+      says.textContent = "";
+      const { answers } = this.readPage(form, pageValues(wrap));
+      const res = await fetch(`${this.base}/api/forms/${this.data!.id}/resume`, { method: "POST", headers: { "content-type": "application/json" }, credentials: "omit", body: JSON.stringify({ email: mail.value.trim(), answers, step: run.at(), page: location.href }) }).catch(() => null);
+      go.disabled = false;
+      // Nothing they typed is lost on a miss: the page stays as it is, and the button tries again.
+      if (!res?.ok) return void (says.textContent = "Couldn't save it. Try again.");
+      this.later_ = "sent";
+      this.pageLater(form);
+    };
+    go.addEventListener("click", () => void save());
+    mail.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      // Enter here saves for later; it never sends the form.
+      e.preventDefault();
+      void save();
+    });
+    row.replaceChildren(mail, go, says);
   }
 
   /** One block in the page: the form's own input or number, in the brand's classes. */

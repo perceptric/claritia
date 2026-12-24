@@ -14,7 +14,7 @@ export const WAVE3_LEADS = [
       ["You", fullName(), email("Email")],
     ],
     say: ["Hello, I'm writing about {about}.", "{note}", "Please write back to {name} at {email}."],
-    submit: "Send", end: ["Thanks, we got it", "We'll reply by email soon."],
+    submit: "Send my message", end: ["Thanks, we got it", "We'll reply by email within one business day."],
   }),
   tpl("legal.short-contact", "legal", "Short contact form", ["lead"], "The kind of help you need, and times we can reach you.", {
     cats: "contact", teams: "sales founders", also: ["accounting"], added: "2026-11-08",
@@ -22,7 +22,7 @@ export const WAVE3_LEADS = [
       ["Your question", one("Kind of help", ["Family", "Work", "Property", "Business", "Something else"], { required: true }), long("A few words about it", { required: true })],
       ["Reaching you", times("Good times to reach you", DAYS, ["Morning", "Midday", "Afternoon"]), fullName(), email("Email"), phone()],
     ],
-    submit: "Send", end: ["Thanks, we got it", "Someone from the office will reply within one business day."],
+    submit: "Send my message", end: ["Thanks, we got it", "Someone from the office will reply within one business day."],
   }),
   tpl("food.ask-the-kitchen", "food", "Ask the kitchen", ["lead"], "Ask about a dish, and mark what you can't eat.", {
     cats: "contact", teams: "operations", also: ["hospitality"], added: "2026-11-08",
@@ -30,7 +30,7 @@ export const WAVE3_LEADS = [
       ["Your question", text("Dish you're asking about"), long("Your question for the kitchen", { required: true })],
       ["Allergies", matrix("Can everyone at the table eat these?", ["Nuts", "Dairy", "Gluten", "Shellfish"], ["Yes", "No"]), fullName(), email("Email")],
     ],
-    submit: "Send", end: ["Thanks for asking", "We'll write back soon."],
+    submit: "Ask the kitchen", end: ["Thanks for asking", "We'll write back within one business day."],
   }),
 
   // Lead generation
@@ -43,7 +43,7 @@ export const WAVE3_LEADS = [
       ],
       ["You", fullName(), email("Email")],
     ],
-    submit: "Send", end: ["Thanks, we got it", "We'll be in touch within one business day."],
+    submit: "Send my message", end: ["Thanks, we got it", "We'll be in touch within one business day."],
   }),
   tpl("saas.get-started", "saas", "Get started", ["lead"], "Slide in the team, rank what to fix, and start.", {
     cats: "lead-generation", teams: "sales", added: "2026-11-08",
@@ -73,14 +73,14 @@ export const WAVE3_LEADS = [
       ],
       ["Where to send it", address("Home address", { required: true }), fullName(), email("Email")],
     ],
-    submit: "Get my estimate", end: ["Thanks, we got it", "We'll send your home value by email."],
+    submit: "Get my estimate", end: ["Thanks, we got it", "We'll email your home value within one business day."],
   }),
 
   // Demo request
   quick("saas.short-demo-request", "saas", "Short demo request", ["lead"], "A demo request that reads like a note.", "demo-request", "sales", [
     fullName(), company("Company", { required: true, placeholder: "your company" }), num("Team size", { min: 1, key: "team", placeholder: "12" }),
     text("What do you want to see?", { required: true, key: "see", placeholder: "what you want to see" }), text("What you use now", { key: "now", placeholder: "what you use today" }), email(),
-  ], "Request a demo", ["Thanks, we got it", "We'll email you times for a demo."], { say: ["I'm {name} from {company}, a team of {team}.","I'd like to see {see}.","Today we use {now}.","Send times to {email}."] }),
+  ], "Request a demo", ["Thanks, we got it", "We'll email you times for a demo within one business day."], { say: ["I'm {name} from {company}, a team of {team}.","I'd like to see {see}.","Today we use {now}.","Send times to {email}."] }),
   tpl("it.product-tour-request", "it", "Product tour request", ["lead"], "Pick what to see, then get the tour.", {
     cats: "demo-request", teams: "sales", also: ["saas"], added: "2026-11-08",
     parts: [
@@ -90,7 +90,7 @@ export const WAVE3_LEADS = [
       ],
       ["You", fullName(), email()],
     ],
-    submit: "Request a tour", end: ["Thanks, we got it", "We'll email you to set up the tour."],
+    submit: "Request a tour", end: ["Thanks, we got it", "We'll email you within one business day to set up the tour."],
   }),
   tpl("manufacturing.see-it-run", "manufacturing", "See it run", ["lead"], "Slide in your numbers and see the machine run.", {
     cats: "demo-request", teams: "sales", also: ["agriculture"], added: "2026-11-08",
@@ -126,9 +126,9 @@ export const WAVE3_LEADS = [
       ],
       ["Photos and details", files("Photos of the job"), fullName(), email("Email"), phone()],
     ],
-    submit: "Get a quote", end: ["Thanks, we got it", "We'll call or email with a quote soon."],
+    submit: "Get a quote", end: ["Thanks, we got it", "We'll call or email with a quote within one business day."],
   }),
-  quick("logistics.freight-price-check", "logistics", "Freight price check", ["lead", "request"], "From, to and weight for a quick freight price.", "quote", "sales", [email(), text("Ship from (city or ZIP)", { required: true, half: true }), text("Ship to (city or ZIP)", { required: true, half: true }), text("About how much does it weigh?")], "Get a price", ["Thanks, we got it", "We'll email you a price within a few hours."]),
+  quick("logistics.freight-price-check", "logistics", "Freight price check", ["lead", "request"], "From, to and weight for a quick freight price.", "quote", "sales", [text("Ship from (city or ZIP)", { required: true, half: true }), text("Ship to (city or ZIP)", { required: true, half: true }), text("About how much does it weigh?"), email()], "Get a price", ["Thanks, we got it", "We'll email you a price within a few hours."]),
   tpl("events.catering-quote-request", "events", "Catering quote request", ["lead", "request"], "Slide the guests and the budget, and pick a style of food.", {
     cats: "quote", teams: "sales", also: ["food"], added: "2026-11-08",
     parts: [
@@ -153,7 +153,7 @@ export const WAVE3_LEADS = [
       ],
       ["Where to send it", fullName(), email("Email")],
     ],
-    submit: "Get an estimate", end: ["Thanks, we got it", "We'll email a ballpark range soon."],
+    submit: "Get an estimate", end: ["Thanks, we got it", "We'll email a ballpark range within one business day."],
   }),
   tpl("automotive.repair-estimate-request", "automotive", "Repair estimate request", ["lead", "request"], "Say what the car is doing, and we'll write back with a price.", {
     cats: "estimate", teams: "sales operations", added: "2026-11-08",
@@ -166,7 +166,7 @@ export const WAVE3_LEADS = [
     ],
     submit: "Get an estimate", end: ["Thanks, we got it", "We'll email an estimate within one business day."],
   }),
-  quick("logistics.moving-estimate", "logistics", "Moving estimate", ["lead", "request"], "Move date, home size and email for a moving estimate.", "estimate", "sales", [text("Move date"), one("Home size", ["Studio", "1 bedroom", "2 bedrooms", "3 or more bedrooms"], { required: true }), fullName(), email("Email")], "Get an estimate", ["Thanks, we got it", "We'll send your moving estimate by email."]),
+  quick("logistics.moving-estimate", "logistics", "Moving estimate", ["lead", "request"], "Move date, home size and email for a moving estimate.", "estimate", "sales", [text("Move date"), one("Home size", ["Studio", "1 bedroom", "2 bedrooms", "3 or more bedrooms"], { required: true }), fullName(), email("Email")], "Get an estimate", ["Thanks, we got it", "We'll email your moving estimate within one business day."]),
 
   // Consultation
   tpl("consulting.free-consultation", "consulting", "Free consultation request", ["lead", "booking"], "Rate how things are going, then name one thing to fix.", {
@@ -178,7 +178,7 @@ export const WAVE3_LEADS = [
       ],
       ["The call", long("The one thing you'd fix first", { required: true }), fullName(), email("Email")],
     ],
-    submit: "Request a call", end: ["Thanks, we got it", "We'll email you times for a call."],
+    submit: "Request a call", end: ["Thanks, we got it", "We'll email you times for a call within one business day."],
   }),
   tpl("legal.quick-case-review", "legal", "Quick case review", ["lead", "booking"], "Three quick facts, then what happened.", {
     cats: "consultation", teams: "sales", added: "2026-11-08",
@@ -197,7 +197,7 @@ export const WAVE3_LEADS = [
       ["How you're doing", slider("Energy on most days", 0, 10, { required: true }), slider("Stress this month", 0, 10, { required: true }), slider("Time you have for yourself", 0, 10)],
       ["The call", text("What would feel like a win?"), fullName(), email("Email")],
     ],
-    submit: "Request a call", end: { title: "Thanks, we got it", text: "We'll reach out to set up your call." },
+    submit: "Request a call", end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set up your call." },
   }),
   tpl("architecture.design-chat", "architecture", "Design chat request", ["lead", "booking"], "Rate how your home works today, then pick a day to talk.", {
     cats: "consultation", teams: "sales founders", added: "2026-11-08",
@@ -205,7 +205,7 @@ export const WAVE3_LEADS = [
       ["Your home today", stars("Light", { required: true }), stars("Storage", { required: true }), stars("Flow from room to room", { required: true }), text("The room you'd change first")],
       ["The chat", date("Day that suits you"), fullName(), email("Email")],
     ],
-    submit: "Request a chat", end: ["Thanks, we got it", "We'll email to set up a time."],
+    submit: "Request a chat", end: ["Thanks, we got it", "We'll email within one business day to set up a time."],
   }),
 
   // Qualification
@@ -218,7 +218,7 @@ export const WAVE3_LEADS = [
       ],
       ["Your plans", one("When would you switch?", ["This month", "This quarter", "Just looking"], { required: true, points: [3, 2, 0] }), email()],
     ],
-    submit: "Check fit", end: { title: "Your fit", text: "We'll write to you with what we'd suggest.", score: [{ min: 7, title: "A great fit", text: "Teams like yours get going in a day. We'll write to set you up." }, { min: 4, title: "A good fit", text: "It should work well. We'll send a short guide for teams like yours." }, { min: 0, title: "Maybe later", text: "You may not need us yet. We'll send a free template to use until then." }] },
+    submit: "Check fit", end: { title: "Your fit", text: "We'll write within one business day with what we'd suggest.", score: [{ min: 7, title: "A great fit", text: "Teams like yours get going in a day. We'll write to set you up." }, { min: 4, title: "A good fit", text: "It should work well. We'll send a short guide for teams like yours." }, { min: 0, title: "Maybe later", text: "You may not need us yet. We'll send a free template to use until then." }] },
   }),
   tpl("agency.budget-check", "agency", "Budget check", ["lead"], "Slide the budget and show where it goes today.", {
     cats: "qualify", teams: "sales", added: "2026-11-08",
@@ -229,7 +229,7 @@ export const WAVE3_LEADS = [
       ],
       ["You", fullName(), email("Email")],
     ],
-    submit: "Send", end: ["Thanks, we got it", "We'll reply within one business day."],
+    submit: "Check my budget", end: ["Thanks, we got it", "We'll reply within one business day."],
   }),
   tpl("finance.quick-qualifier", "finance", "Quick qualifier", ["lead"], "Slide in the amount and the years, and we'll match you.", {
     cats: "qualify", teams: "sales", added: "2026-11-08",
@@ -240,7 +240,7 @@ export const WAVE3_LEADS = [
       ],
       ["You", one("What is it for?", ["Retirement", "A home", "School", "Not sure yet"], { required: true }), fullName(), email("Email")],
     ],
-    submit: "Send", end: ["Thanks, we got it", "An advisor will be in touch soon."],
+    submit: "Check if I qualify", end: ["Thanks, we got it", "An advisor will be in touch within one business day."],
   }),
 
   // Waitlist
@@ -280,8 +280,8 @@ export const WAVE3_LEADS = [
     text("Friend's name", { required: true, key: "friend", placeholder: "their name" }), email2("Friend's email", { required: true, key: "friend_email", placeholder: "their email" }),
     text("Why they'd like it", { key: "why", placeholder: "why you thought of them" }),
     fullName("Your name"), email("Your email"),
-  ], "Send referral", ["Thanks for the referral", "We'll reach out to your friend."], { say: ["Meet {friend}. You can reach them at {friend_email}.","I thought of them because {why}.","I'm {name}, and I'm at {email}."], also: ["fitness", "finance"] }),
-  quick("real_estate.send-a-referral", "real_estate", "Send a referral", ["lead"], "Pass along a buyer or seller in a few questions.", "referral", "sales", [text("Their name", { required: true }), phone2("Their phone"), one("Are they buying or selling?", ["Buying", "Selling", "Both"]), fullName("Your name"), email("Your email")], "Send referral", ["Thanks for the referral", "We'll reach out and keep you posted."]),
+  ], "Send referral", ["Thanks for the referral", "We'll reach out to your friend within one business day."], { say: ["Meet {friend}. You can reach them at {friend_email}.","I thought of them because {why}.","I'm {name}, and I'm at {email}."], also: ["fitness", "finance"] }),
+  quick("real_estate.send-a-referral", "real_estate", "Send a referral", ["lead"], "Pass along a buyer or seller in a few questions.", "referral", "sales", [text("Their name", { required: true }), phone2("Their phone"), one("Are they buying or selling?", ["Buying", "Selling", "Both"]), fullName("Your name"), email("Your email")], "Send referral", ["Thanks for the referral", "We'll reach out within one business day and keep you posted."]),
   quick("healthcare.patient-referral-short", "healthcare", "Short patient referral", ["lead"], "A provider's quick referral of a new patient.", "referral", "care", [text("Patient's name", { required: true }), date("Patient's date of birth", { required: true }), text("Reason for referral", { required: true }), fullName("Your name"), email("Your email")], "Send referral", ["Thanks, we got it", "We'll contact the patient within two business days."], { phi: true, version: 2 }),
 
   // Partner application
@@ -294,10 +294,10 @@ export const WAVE3_LEADS = [
       ],
       ["Your company", company("Company", { required: true }), website(), email()],
     ],
-    submit: "Send", end: ["Thanks for your interest", "Our partner team will reply within a week."],
+    submit: "Ask about partnering", end: ["Thanks for your interest", "Our partner team will reply within a week."],
   }),
-  quick("ecommerce.wholesale-interest", "ecommerce", "Wholesale interest", ["lead", "application"], "Stores ask to carry your products.", "partner", "sales", [company("Store name", { required: true }), website("Store website"), fullName(), email()], "Send", ["Thanks for your interest", "We'll send our wholesale terms by email."], { also: ["retail", "food"] }),
-  quick("media.creator-collab", "media", "Creator collab request", ["lead", "application"], "Creators and brands ask to work together.", "partner", "marketing", [text("Your channel or handle", { required: true }), long("Your idea"), fullName(), email()], "Send", ["Thanks, we got it", "We'll reply if it's a fit."]),
+  quick("ecommerce.wholesale-interest", "ecommerce", "Wholesale interest", ["lead", "application"], "Stores ask to carry your products.", "partner", "sales", [company("Store name", { required: true }), website("Store website"), fullName(), email()], "Get wholesale terms", ["Thanks for your interest", "We'll email our wholesale terms within one business day."], { also: ["retail", "food"] }),
+  quick("media.creator-collab", "media", "Creator collab request", ["lead", "application"], "Creators and brands ask to work together.", "partner", "marketing", [text("Your channel or handle", { required: true }), long("Your idea"), fullName(), email()], "Pitch my collab", ["Thanks, we got it", "We'll reply if it's a fit."]),
 
   // Content download
   quick("general.get-the-guide", "general", "Get the guide", ["lead"], "Email for a free guide.", "content-download", "marketing", [text("First name"), email(), jobTitle()], "Get the guide", ["It's on its way", "Check your inbox for the guide."], { also: ["saas", "consulting"] }),

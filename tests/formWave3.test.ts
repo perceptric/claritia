@@ -38,11 +38,20 @@ test("new multi-page forms: 3 to 6 titled pages, opening on page 1", () => {
 });
 
 // Forms rebuilt as a new kind left the list: their questions changed on purpose (docs/diverse-forms-plan.md, steps 3 and 4).
+// Forms that opened on contact details now ask what the person wants first: the same questions, in a new order.
+const REORDERED = new Set<string>([
+  "general.contact-us", "saas.demo-request", "legal.case-evaluation", "events.wedding-planner-inquiry", "construction.moving-cost-calculator",
+  "saas.enterprise-demo", "creative.video-brief", "legal.family-law-intake", "solar.savings-calculator", "insurance.auto-quote",
+  "insurance.home-quote", "general.franchise-inquiry", "hospitality.trip-planner",
+]);
+
 test("a form split into pages, like every template before wave 3, keeps its questions in the same order", () => {
   for (const [id, keys] of Object.entries(keysBefore)) {
     const t = TEMPLATES.find((x) => x.id === id);
     assert.ok(t, `${id} is still in the gallery`);
-    assert.deepEqual(t!.schema.pages.flatMap((p) => p.fields.map((f) => f.key)), keys, `${id} keeps its question keys and order`);
+    const now = t!.schema.pages.flatMap((p) => p.fields.map((f) => f.key));
+    if (REORDERED.has(id)) assert.deepEqual([...now].sort(), [...keys].sort(), `${id} keeps its questions`);
+    else assert.deepEqual(now, keys, `${id} keeps its question keys and order`);
   }
 });
 

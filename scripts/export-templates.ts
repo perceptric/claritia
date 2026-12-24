@@ -10,9 +10,15 @@ import { KITS } from "../src/lib/forms/gallery/kits.ts";
 import { CARD_FONTS, cardCss, cardHtml, cardPages } from "../src/lib/forms/gallery/card.ts";
 import { pageEach, pagesOf, withPages } from "../src/lib/forms/gallery/pages.ts";
 import { CATEGORIES, DOES, FAMILIES, FEATURES, LENGTHS, MIN_SHOWN, SUBS, TEAMS, seconds } from "../src/lib/forms/gallery/taxonomy.ts";
+import { nextStep } from "../src/lib/forms/gallery/nextStep.ts";
+import { publishRefusals } from "../src/lib/studio/publishCheck.ts";
+import { templateDraft } from "../src/lib/studio/templatePage.ts";
 import { filterTemplates } from "../src/lib/forms/gallery/filter.ts";
 import { kindOf, TEMPLATE_KINDS } from "../src/lib/forms/gallery/kinds.ts";
 import { INDUSTRIES, KIND_LABEL, USE_CASES } from "../src/lib/forms/gallery/types.ts";
+
+// A patient's form can't be saved for later in the app (templatePage.ts), so the website doesn't offer it either.
+const shown = <S extends { resume?: boolean }>(s: S, phi?: boolean): S => (phi && s.resume ? { ...s, resume: undefined } : s);
 
 const out = {
   industries: INDUSTRIES,
@@ -51,16 +57,20 @@ const out = {
     theme: templateTheme(t),
     phi: !!t.phi,
     internal: !!t.internal,
+    // Asks what the app doesn't publish yet (publishCheck.ts), so its page says to take those questions out first.
+    held: publishRefusals(templateDraft(t, "")).length > 0,
+    // The button its thank-you takes once the team adds a link (nextStep.ts).
+    next: nextStep(t),
     // Whether it offers news by email, under the button (convert.ts).
     news: asksNews(t),
     ...facets(t),
     seconds: seconds(t),
     added: t.added ?? "",
     // The website has no one-question-at-a-time screen: those come as pages of one question each.
-    schema: pageEach(t).schema,
+    schema: shown(pageEach(t).schema, t.phi),
     // One page or multi-page: how it comes, the form the other way (pages.ts), and how many pages multi-page has.
     pages: pagesOf(t),
-    alt: pageEach(withPages(t, pagesOf(t) === "one" ? "multi" : "one")).schema,
+    alt: shown(pageEach(withPages(t, pagesOf(t) === "one" ? "multi" : "one")).schema, t.phi),
     count: cardPages(t),
     kind: kindOf(t),
     card: cardHtml(t),

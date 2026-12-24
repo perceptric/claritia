@@ -5,6 +5,8 @@ import { APP_URL } from "../site.ts";
 import { applyStrict, describeOp, type Op } from "./ops.ts";
 import { checkForm, emptyForm, unsetConstants, type Form } from "./schema.ts";
 import { publishLocks } from "./planLocks.ts";
+import { KEEP } from "../studio/liveForm.ts";
+import { publishRefusals } from "../studio/publishCheck.ts";
 import { readPlan } from "../planGate.ts";
 import { TEMPLATES } from "./templates.ts";
 import { DEFAULT_BRAND_CSS } from "../studio/brandDefault.ts";
@@ -17,11 +19,11 @@ import { dbError, UserError } from "../errors.ts";
 // create_form makes one, set_form_page writes its HTML under the same contract Tia writes to, and edit_form's ops only
 // change forms made before the Studio. Publishing needs a key made by a workspace owner.
 
-type Row = { id: string; name: string; status: string; version: number; draft: Form; draft_rev: number };
+type Row = { id: string; name: string; status: string; version: number; draft: Form; draft_rev: number; brand_kit_id: string | null };
 
 async function findForm(ctx: ApiCaller, ref: unknown): Promise<Row> {
   if (typeof ref !== "string" || !ref.trim()) throw new ToolError("Pass form: the form's name or id.");
-  const q = ctx.sb.from("forms").select("id, name, status, version, draft, draft_rev").eq("workspace_id", ctx.workspaceId);
+  const q = ctx.sb.from("forms").select("id, name, status, version, draft, draft_rev, brand_kit_id").eq("workspace_id", ctx.workspaceId);
   const { data, error } = isUuid(ref.trim()) ? await q.eq("id", ref.trim()) : await q.ilike("name", ref.trim().replace(/[%_\\]/g, "\\$&"));
   if (error) throw dbError(error);
   const rows = (data ?? []) as Row[];
@@ -117,7 +119,7 @@ export const formTools: Tool<ApiCaller>[] = [
       if (typeof args.html !== "string" || !args.html.trim()) throw new ToolError("Pass html: the whole page.");
       const { form: next, questions } = pageForm({ html: args.html, css: typeof args.css === "string" ? args.css : page.css, brand: page.brand, after: (page.after ?? { kind: "thanks" }) as PageAfter, title: f.name, prevIds: page.ids });
       if (!questions.length) throw new ToolError("The page has no questions to send.");
-      for (const k of ["reply", "keep", "notify", "share", "consent", "spam"] as const) if (f.draft[k] !== undefined) (next as Record<string, unknown>)[k] = f.draft[k];
+      for (const k of KEEP) if (f.draft[k] !== undefined) (next as Record<string, unknown>)[k] = f.draft[k];
       const check = checkForm(next, { custom: await customOf(ctx) });
       if ("errors" in check) throw new ToolError(`The page was refused: ${check.errors.join(" ")}`);
       const { data, error } = await ctx.sb.from("forms").update({ draft: check.form, draft_rev: f.draft_rev + 1, updated_at: new Date().toISOString() }).eq("id", f.id).eq("draft_rev", f.draft_rev).select("id");
@@ -155,6 +157,10 @@ export const formTools: Tool<ApiCaller>[] = [
       if (m?.role !== "owner") throw new ToolError(ctx.userId ? "Only a workspace owner can publish a form." : "Publishing needs a key made by a workspace owner. Publish it in the app instead.");
       const check = checkForm(f.draft, { custom: await customOf(ctx) });
       if ("errors" in check) throw new ToolError(`Fix these first: ${check.errors.join(" ")}`);
+      // What a form may never ask for (health records, ID numbers, logins), as the Studio's own check says it.
+      const { data: kit } = f.brand_kit_id ? await ctx.sb.from("brand_kits").select("studio_profile").eq("id", f.brand_kit_id).eq("workspace_id", ctx.workspaceId).maybeSingle() : { data: null };
+      const never = publishRefusals(check.form, (kit as { studio_profile?: unknown } | null)?.studio_profile);
+      if (never.length) throw new ToolError(`Fix these first: ${never.join(" ")}`);
       const unset = unsetConstants(check.form);
       if (unset.length) throw new ToolError(`Set these first: ${unset.map((c) => c.name).join(", ")}.`);
       // Signatures and payments are on Growth and up (docs/pricing.md).

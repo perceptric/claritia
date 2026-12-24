@@ -19,7 +19,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
       { title: "Service", fields: [yesno("Have you contacted us for help?", { key: "helped" }), stars("How helpful were we?", { show: when("helped", "is", true) }), stars("How fast did we answer?", { show: when("helped", "is", true) })] },
       { title: "Value", fields: [scale("Is it worth what you pay?", "No", "Yes", { required: true }), nps("How likely are you to recommend us?"), OPT_EMAIL()] },
     ],
-    submit: "Send",
+    submit: "Send my answers",
     end: ["Thank you", "Your answers help us get better."],
   }),
   tpl("saas.product-feedback-feature-pages", "saas", "Product feedback with feature pages", ["feedback"], "Rate each part of a product on its own page.", {
@@ -32,7 +32,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
       { title: "What's missing", fields: [long("What would you add?"), text("What would you remove?")] },
       { title: "Overall", fields: [nps("How likely are you to recommend us?", { required: true }), yesno("Would you join a 20-minute research call?")] },
     ],
-    submit: "Send",
+    submit: "Send my feedback",
     end: ["Thank you", "The product team reads every answer."],
   }),
   tpl("saas.bug-report-steps-environment", "saas", "Bug report with steps and environment", ["request"], "What happened, steps to repeat it and the setup it happened on.", {
@@ -60,7 +60,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
       { title: "Your team", fields: [one("My manager supported me", AGREE5), one("I felt part of the team", AGREE5), long("Anything about your team we should know?")] },
       { title: "Last words", fields: [yesno("Would you come back?"), yesno("Would you recommend working here?"), long("Anything else?")] },
     ],
-    submit: "Send",
+    submit: "Send my answers",
     end: ["Thank you", "Your answers are kept private within HR."],
   }),
   tpl("hr.engagement-survey-parts", "hr", "Engagement survey in four parts", ["survey"], "Work, growth, team and wellbeing in four short parts.", {
@@ -75,7 +75,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
       { title: "Team", fields: [matrix("How much do you agree?", ["My team works well together", "I trust my manager", "I feel heard"], AGREE5, { required: true })] },
       { title: "Wellbeing", fields: [scale("How is your workload?", "Too light", "Too heavy"), scale("How stressed do you feel?", "Not at all", "Very"), long("One thing we should change")] },
     ],
-    submit: "Send",
+    submit: "Send my answers",
     end: ["Thank you", "Your answers are anonymous."],
   }),
   tpl("general.market-research-survey", "general", "Market research survey", ["survey"], "Who you are, what you use, what you'd pay.", {
@@ -89,7 +89,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
       { title: "What you need", fields: [long("What's the hardest part today?", { required: true }), many("Must-haves", ["Low price", "Easy to learn", "Works on phone", "Good support", "Privacy"])] },
       { title: "Price", fields: [one("What would you pay a month?", ["Nothing", "Under $10", "$10 to $30", "$30 to $100", "Over $100"], { required: true }), OPT_EMAIL()] },
     ],
-    submit: "Send",
+    submit: "Send my answers",
     end: ["Thank you", "Your answers help us build the right thing."],
   }),
 
@@ -130,6 +130,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
     added: ADDED,
     internal: true,
     also: ["general"],
+    resume: true,
     pages: [
       { title: "About you", fields: [fullName("Legal name"), text("Preferred name"), email("Personal email"), phone("Phone", { required: true }), address("Home address", { required: true })] },
       { title: "Pay", fields: [one("Pay by", ["Direct deposit", "Check"], { required: true, key: "pay" }), text("Bank name", { show: when("pay", "is", "Direct deposit") }), file("Voided check or bank letter", { show: when("pay", "is", "Direct deposit") })] },
@@ -137,7 +138,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
       { title: "Your first day", fields: [one("Shirt size", ["S", "M", "L", "XL", "XXL"]), text("Dietary needs for team lunches"), many("Equipment", ["Laptop", "Phone", "Badge", "Parking pass"])] },
       { title: "Policies", fields: [agree("I've read the employee handbook."), agree("I agree to the code of conduct."), sign("Signature")] },
     ],
-    submit: "Submit",
+    submit: "Finish my packet",
     end: ["Thanks", "HR will email your first-day plan."],
   }),
   tpl("hr.offboarding-handover", "hr", "Offboarding with handover", ["intake"], "Last day, open work, accounts and equipment to return.", {
@@ -148,10 +149,10 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
     pages: [
       { title: "About you", fields: [fullName(), email(), text("Team"), date("Last day", { required: true })] },
       { title: "Handover", fields: [long("Open work and who takes it", { required: true }), text("Where are your files?"), text("Who should clients contact now?")] },
-      { title: "Accounts", fields: [many("Accounts to close", ["Email", "Chat", "Shared drives", "Sales tools", "Admin access"]), long("Passwords or keys to hand over (where they're kept)")] },
+      { title: "Accounts", fields: [many("Accounts to close", ["Email", "Chat", "Shared drives", "Sales tools", "Admin access"]), long("Who gets your keys and shared logins")] },
       { title: "Equipment", fields: [many("Items to return", ["Laptop", "Phone", "Badge", "Keys", "Card"], { required: true }), one("How?", ["Drop off", "Ship it"], { required: true, key: "how" }), address("Shipping address for the box", { show: when("how", "is", "Ship it") })] },
     ],
-    submit: "Submit",
+    submit: "Send my handover",
     end: ["Thanks", "HR and IT will email your final steps."],
   }),
   tpl("agency.detailed-project-brief", "agency", "Detailed project brief", ["intake", "request"], "Goals, audience, scope and timing for a new project.", {
@@ -174,13 +175,14 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
     teams: "success finance",
     added: ADDED,
     also: ["agency", "accounting"],
+    resume: true,
     pages: [
       { title: "Contacts", fields: [fullName("Main contact"), email(), phone(), jobTitle(), text("Other people to include")] },
-      { title: "Access", fields: [many("Tools we'll need access to", ["Website", "Analytics", "Ad accounts", "Email platform", "Shared drive"]), long("Anything we shouldn't touch?")] },
+      { title: "Access", fields: [many("Tools we'll need access to", ["Website", "Analytics", "Ad accounts", "Email platform", "Shared drive"]), long("Anything we shouldn't touch?", { show: when("Tools we'll need access to", "answered") })] },
       { title: "Billing", fields: [company("Legal company name", { required: true }), address("Billing address", { required: true }), email2("Billing email", { required: true }), text("PO number")] },
       { title: "Kickoff", fields: [date("Preferred kickoff date"), long("Top goals for the first 90 days", { required: true }), agree("I agree to the service terms.")] },
     ],
-    submit: "Submit",
+    submit: "Finish onboarding",
     end: ["Welcome aboard", "We'll email to set up the kickoff."],
   }),
 
@@ -198,7 +200,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
       { title: "Cause", fields: [many("Causes", ["Equipment", "Training", "Process", "Rushing", "Weather", "Other"]), long("Root cause")] },
       { title: "Fix", fields: [long("What will change?", { required: true }), text("Owner"), date("Done by"), text("Investigated by", { required: true })] },
     ],
-    submit: "Submit",
+    submit: "Save investigation",
     end: ["Saved", "The report is filed."],
   }),
   tpl("hr.time-off-coverage", "hr", "Time-off request with coverage", ["request"], "Dates, type and who covers your work.", {
@@ -212,7 +214,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
       { title: "Dates", fields: [range("Dates off", { required: true }), one("Type", ["Vacation", "Sick", "Personal", "Parental", "Unpaid"], { required: true }), yesno("Half days?")] },
       { title: "Coverage", fields: [text("Who's covering?", { required: true }), long("What they need to know"), yesno("Will you check messages?")] },
     ],
-    submit: "Request",
+    submit: "Request my time off",
     end: ["Request sent", "Your manager will reply by email."],
   }),
   tpl("it.onboarding-request", "it", "IT onboarding request", ["request"], "Accounts, hardware and access for a new team member.", {
@@ -226,7 +228,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
       { title: "Accounts", fields: [many("Accounts", ["Email", "Chat", "Video calls", "Shared drive", "Sales tools", "Code tools"], { required: true }), text("Email groups to join")] },
       { title: "Access", fields: [long("Folders or systems they need"), text("Approving manager", { required: true }), email2("Manager's email")] },
     ],
-    submit: "Request",
+    submit: "Request this setup",
     end: ["Request sent", "IT will email when everything is ready."],
   }),
   tpl("manufacturing.equipment-inspection-area", "manufacturing", "Equipment inspection by area", ["request"], "Guards, power and wear, checked area by area.", {
@@ -246,7 +248,7 @@ export const WAVE3_MULTIPAGE_B: FormTemplate[] = [
     ] },
     { title: "The result", fields: [one("Overall", ["OK to run", "Run with care", "Tag out"], { required: true }), files("Photos"), long("Notes")] },
   ],
-    submit: "Save",
+    submit: "Save inspection",
     end: ["Saved", "The inspection is logged."],
   }),
 

@@ -585,6 +585,7 @@ function AnswersPart({ sb, session, form, apply, formId, subs, name }: Props) {
             </p>
           ) : null}
         </Row>
+        <Row icon="mail" title="Save and finish later" tip="On a form with two pages or more, people can email themselves a link and come back where they stopped. The link works for 30 days." control={<Tg label="Save and finish later" on={!!form.resume} onChange={(v) => apply({ op: "set_kind", resume: v }, v ? "People can finish later" : "People finish in one go")} />} />
         <Row icon="clock" title="How long to keep answers" tip="After this, old answers are deleted for good. Pick a limit if your privacy page promises one." control={<Seg label="How long to keep answers" value={String(days ?? "forever")} onChange={(v) => apply({ op: "set_keep", keep: { days: v === "forever" ? null : Number(v) } })} options={KEEP} />} />
         <Row
           icon="down"

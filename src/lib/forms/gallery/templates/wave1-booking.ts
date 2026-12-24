@@ -23,10 +23,10 @@ export const WAVE1_BOOKING = [
       one("Budget for this visit", ["Under $150", "$150–$250", "$250–$400", "Over $400"], { save: "budget" }),
       fullName(),
       email("Email"),
-      phone("Phone", { required: true }),
+      phone(),
     ],
     submit: "Request a consultation",
-    end: { title: "Thanks, we have your photos", text: "We'll reach out to set up your consultation." },
+    end: { title: "Thanks, we have your photos", text: "We'll reach out within one business day to set up your consultation." },
   }),
   tpl("beauty.bridal-hair-makeup", "beauty", "Bridal hair and makeup", ["booking", "order", "lead"], "Price hair and makeup for the whole bridal party and take a deposit.", {
     cats: "booking deposit wedding",
@@ -82,7 +82,7 @@ export const WAVE1_BOOKING = [
         fullName(), email("Email"), phone(),
       ],
     ],
-    submit: "Check availability", end: { title: "Choose your arrival time", text: "We'll reach out to set a time and hold your treatment rooms." },
+    submit: "Check availability", end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set a time and hold your treatment rooms." },
   }),
   tpl("beauty.massage-appointment", "beauty", "Massage appointment", ["booking", "intake"], "Book massages with the type, pressure and health notes therapists need.", {
     phi: true,
@@ -112,8 +112,8 @@ export const WAVE1_BOOKING = [
         ],
       },
     ],
-    submit: "Continue",
-    end: { title: "Thanks, we got it", text: "We'll reach out to set up your massage." },
+    submit: "Request my massage",
+    end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set up your massage." },
   }),
 
   // Beauty: tattoo and piercing
@@ -146,7 +146,7 @@ export const WAVE1_BOOKING = [
       },
     ],
     submit: "Send my idea",
-    end: { title: "Thanks, we'll review your idea", text: "We'll reach out to set up a consultation to talk through the design with an artist." },
+    end: { title: "Thanks, we'll review your idea", text: "We'll reach out within one business day to set up a consultation to talk through the design with an artist." },
   }),
   tpl("beauty.piercing-appointment", "beauty", "Piercing appointment", ["booking"], "Book piercings with jewelry choice and an age check.", {
     cats: "appointment consent",
@@ -199,7 +199,7 @@ export const WAVE1_BOOKING = [
         title: "The visit",
         fields: [
           long("What have you noticed, and since when?", { show: when("Reason for visit", "any", ["Sick or not eating", "Injury", "Skin or ears"]) }),
-          file("Past vaccine or medical records", { show: when("Has your pet been here before?", "is", "No") }),
+          file("Past vaccine or vet records", { show: when("Has your pet been here before?", "is", "No") }),
           date("Preferred date", { half: true }),
           drop("Preferred time", DAYPART, { half: true }),
         ],
@@ -248,8 +248,8 @@ export const WAVE1_BOOKING = [
         ],
       },
     ],
-    submit: "Continue",
-    end: { title: "Pick a drop-off time", text: "We'll reach out to set a time. The final price depends on coat condition." },
+    submit: "Request my appointment",
+    end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set a time. The final price depends on coat condition." },
   }),
   tpl("pets.boarding", "pets", "Pet boarding reservation", ["booking", "order"], "Reserve boarding stays with vaccine records and a deposit.", {
     cats: "reservation deposit",
@@ -301,7 +301,7 @@ export const WAVE1_BOOKING = [
     ] },
     { title: "Your details", fields: [address("Home address", { required: true }), fullName(), email("Email"), phone("Phone", { required: true })] },
   ],
-    submit: "Continue",
+    submit: "Request my sitter",
     end: { title: "Thanks, we got it", text: "We'll reach out to meet your pets before the first visit." },
   }),
 
@@ -524,7 +524,7 @@ export const WAVE1_BOOKING = [
       },
     ],
     submit: "Buy my pack",
-    end: ["Your pack is ready", "Your classes are on your account. We'll reach out to set up your first one."],
+    end: ["Your pack is ready", "Your classes are on your account. We'll reach out within one business day to set up your first one."],
   }),
   tpl("fitness.private-session", "fitness", "Private session booking", ["booking", "lead"], "Book private yoga and Pilates sessions at the studio, at home or online.", {
     cats: "appointment class",
@@ -542,8 +542,8 @@ export const WAVE1_BOOKING = [
       email("Email"),
       phone(),
     ],
-    submit: "Continue",
-    end: { title: "Pick your first session", text: "Your instructor will reach out to set a time." },
+    submit: "Request my session",
+    end: { title: "Thanks, we got it", text: "Your instructor will reach out to set a time." },
   }),
   tpl("fitness.trainer-callback", "fitness", "Personal trainer callback", ["lead", "request"], "Get a call back from a trainer about goals, schedule and budget.", {
     cats: "callback consultation",
@@ -617,7 +617,7 @@ export const WAVE1_BOOKING = [
         ],
       },
     ],
-    submit: "Continue",
+    submit: "Request my lessons",
     end: { title: "Thanks, we got it", text: "We'll reach out to set a weekly time and match you with a teacher." },
   }),
 
@@ -686,7 +686,7 @@ export const WAVE1_BOOKING = [
       },
     ],
     submit: "Request my session",
-    end: { title: "Pick your session time", text: "Your retainer is in. We'll reach out to set a time and send a guide to prepare." },
+    end: { title: "Thanks, we got it", text: "Your retainer is in. We'll reach out within one business day to set a time and send a guide to prepare." },
   }),
 
   // Automotive
@@ -733,7 +733,7 @@ export const WAVE1_BOOKING = [
       ],
       ["You", fullName(), email("Email"), phone()],
     ],
-    submit: "Continue", end: { title: "Pick a tour time", text: "Our events team will reach out to walk the space with you." },
+    submit: "Request my tour", end: { title: "Thanks, we got it", text: "Our events team will reach out within one business day to walk the space with you." },
   }),
   tpl("events.party-rental", "events", "Party rental order", ["order", "request"], "Rent tables, chairs and tents with a live total and deposit.", {
     cats: "rental order deposit",

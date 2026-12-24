@@ -42,18 +42,8 @@ export const WAVE1_LEADS = [
     added: "2026-11-03",
     version: 2,
     intro: "Tell us about your rollout and we'll shape the demo around it.",
+    resume: true,
     pages: [
-      {
-        title: "About you",
-        fields: [
-          fullName(),
-          email(),
-          jobTitle(undefined, { required: true, half: true }),
-          phone(undefined, { half: true }),
-          company(undefined, { required: true, half: true }),
-          website(undefined, { half: true }),
-        ],
-      },
       {
         title: "Your team",
         fields: [
@@ -64,7 +54,7 @@ export const WAVE1_LEADS = [
           many("Which teams will use it?", ["Sales", "Marketing", "Support", "Operations", "Engineering", "Finance", "HR"]),
           one("Where are your users?", ["One country", "A few countries", "Worldwide"]),
         ],
-        jumps: [go("How many people will use it?", "lte", 10, "end")],
+        jumps: [go("How many people will use it?", "lte", 10, "About you")],
       },
       {
         title: "Your needs",
@@ -93,9 +83,20 @@ export const WAVE1_LEADS = [
           one("How long can you meet?", ["30 minutes", "45 minutes", "An hour"]),
         ],
       },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email(),
+          jobTitle(undefined, { required: true, half: true }),
+          phone(undefined, { half: true }),
+          company(undefined, { required: true, half: true }),
+          website(undefined, { half: true }),
+        ],
+      },
     ],
-    submit: "Continue",
-    end: { title: "Thanks, we got it", text: "A solutions specialist will reach out to meet with you." },
+    submit: "Request my demo",
+    end: { title: "Thanks, we got it", text: "A solutions specialist will reach out within one business day to meet with you." },
   }),
   tpl("saas.quick-demo", "saas", "Quick demo request", ["lead", "booking"], "Tap a time for a 15 minute demo.", {
     cats: "demo-request lead-generation", teams: "sales marketing", added: "2026-11-03",
@@ -106,7 +107,7 @@ export const WAVE1_LEADS = [
         fullName(), email(), company(),
       ],
     ],
-    submit: "See times", end: { title: "Thanks, we got it", text: "We'll reach out to set up a 20-minute demo, shaped around what you picked." },
+    submit: "See times", end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set up a 20-minute demo, shaped around what you picked." },
   }),
   tpl("saas.partner-program", "saas", "Partner program application", ["lead", "application"], "Say what you could do as a partner, line by line.", {
     cats: "partner referral", teams: "sales founders", added: "2026-11-03", comes: "multi",
@@ -120,6 +121,7 @@ export const WAVE1_LEADS = [
         website(), fullName(), email(),
       ],
     ],
+    submit: "Apply to partner",
     end: { title: "Application received", text: "Our partner team replies within a week." },
   }),
   tpl("saas.early-access", "saas", "Early access waitlist", ["lead", "registration"], "Rate the problem, and tell us what you use now.", {
@@ -151,8 +153,8 @@ export const WAVE1_LEADS = [
       company(undefined, { required: true, half: true }),
       website(undefined, { half: true }),
     ],
-    submit: "Continue",
-    end: { title: "Thanks, we got it", text: "We'll reach out to set up your strategy call." },
+    submit: "Request my call",
+    end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set up your strategy call." },
   }),
   tpl("agency.referral-partner", "agency", "Referral partner sign-up", ["lead", "application"], "Sign up freelancers and advisors who send you clients.", {
     cats: "referral partner",
@@ -168,7 +170,7 @@ export const WAVE1_LEADS = [
       fullName(),
       email(),
     ],
-    submit: "Sign up",
+    submit: "Join as a partner",
     end: ["Thanks for signing up", "We'll email your referral link and partner terms within two business days."],
   }),
 
@@ -224,7 +226,7 @@ export const WAVE1_LEADS = [
       phone(undefined, { half: true }),
     ],
     submit: "Get my quote",
-    end: { title: "Thanks, your estimate is saved", text: "We'll reach out to set up a short call so we can confirm the price for your setup." },
+    end: { title: "Thanks, your estimate is saved", text: "We'll reach out within one business day to set up a short call so we can confirm the price for your setup." },
   }),
 
   // Coaching
@@ -243,8 +245,8 @@ export const WAVE1_LEADS = [
       email("Email"),
       phone(),
     ],
-    submit: "Continue",
-    end: { title: "Thanks, we got it", text: "We'll reach out to set up your discovery call." },
+    submit: "Request my call",
+    end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set up your discovery call." },
   }),
   tpl("coaching.program-waitlist", "coaching", "Group program waitlist", ["lead", "registration"], "Tap the group sessions you could make.", {
     cats: "waitlist", teams: "founders marketing", added: "2026-11-03",
@@ -309,7 +311,7 @@ export const WAVE1_LEADS = [
       { title: "About you", fields: [fullName(), email(), company(undefined, { half: true }), phone(undefined, { half: true }), long("Anything else we should know?")] },
     ],
     submit: "Get my quote",
-    end: { title: "Thanks, we have your details", text: "We'll reach out for a scoping call to turn this estimate into a firm quote." },
+    end: { title: "Thanks, we have your details", text: "We'll reach out within one business day for a scoping call to turn this estimate into a firm quote." },
   }),
 
   // Architecture
@@ -323,7 +325,7 @@ export const WAVE1_LEADS = [
       ["What matters", rank("What matters most to you?", ["Natural light", "Space to gather", "Low energy bills", "Quiet", "The view"]), files("Photos or plans")],
       ["You", address("Site address"), fullName(), email("Email"), phone()],
     ],
-    submit: "Continue", end: { title: "Thanks, we got it", text: "We'll reach out to set up a first meeting with one of our architects." },
+    submit: "Request my consultation", end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set up a first meeting with one of our architects." },
   }),
   tpl("architecture.fee-estimate", "architecture", "Design fee estimate", ["lead", "request"], "Show a rough design fee from budget, services and complexity.", {
     cats: "estimate calculator",
@@ -342,7 +344,7 @@ export const WAVE1_LEADS = [
       long("Anything we should know?"),
     ],
     submit: "Send my estimate",
-    end: { title: "Thanks, your estimate is saved", text: "We'll reach out to set up a short call so we can confirm scope and fee." },
+    end: { title: "Thanks, your estimate is saved", text: "We'll reach out within one business day to set up a short call so we can confirm scope and fee." },
   }),
   tpl("architecture.planning-guide", "architecture", "Home design guide download", ["lead"], "Offer a planning guide to people thinking about building.", {
     cats: "content-download lead-generation",
@@ -414,10 +416,10 @@ export const WAVE1_LEADS = [
           long("Anything else we should know?"),
         ],
       },
-      { title: "About you", fields: [fullName(), email(), company(undefined, { required: true, half: true }), phone(undefined, { required: true, half: true })] },
+      { title: "About you", fields: [fullName(), email(), company(undefined, { required: true, half: true }), phone(undefined, { half: true })] },
     ],
     submit: "Send inquiry",
-    end: { title: "Thanks, we'll be in touch", text: "We'll reach out to set up a site walk with our account manager." },
+    end: { title: "Thanks, we'll be in touch", text: "We'll reach out within one business day to set up a site walk with our account manager." },
   }),
   tpl("security.camera-demo", "security", "Camera system demo", ["lead", "booking"], "Book on-site or online demos of video surveillance.", {
     cats: "demo-request consultation",
@@ -434,8 +436,8 @@ export const WAVE1_LEADS = [
       company(undefined, { half: true }),
       phone(undefined, { half: true }),
     ],
-    submit: "Continue",
-    end: { title: "Thanks, we got it", text: "We'll reach out to set up your demo." },
+    submit: "Request my demo",
+    end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set up your demo." },
   }),
 
   // Agriculture
@@ -466,7 +468,7 @@ export const WAVE1_LEADS = [
         ],
       },
     ],
-    submit: "Continue",
+    submit: "Request my demo",
     end: { title: "Thanks, we got it", text: "We'll call to set a day and place for your demo." },
   }),
   tpl("agriculture.market-report", "agriculture", "Market report sign-up", ["lead"], "Send grain and livestock prices to growers who ask for them.", {
@@ -478,7 +480,7 @@ export const WAVE1_LEADS = [
       one("Your operation", ["Grain", "Livestock", "Mixed", "Agribusiness", "Other"], { save: "operation_type" }),
       many("Which markets should we cover?", ["Corn", "Soybeans", "Wheat", "Cattle", "Hogs", "Dairy", "Fertilizer and inputs"], { required: true, save: "interests" }),
       one("How would you like it?", ["Daily email", "Weekly email", "Weekly email and text alerts"], { required: true, save: "email_frequency" }),
-      phone("Mobile for text alerts", { required: true, show: when("How would you like it?", "is", "Weekly email and text alerts") }),
+      phone("Mobile for text alerts", { show: when("How would you like it?", "is", "Weekly email and text alerts") }),
       fullName(),
       email("Email"),
     ],
@@ -523,6 +525,7 @@ export const WAVE1_LEADS = [
       email("Email"),
       phone(),
     ],
+    submit: "Send my message",
     end: ["Thanks, we got your message", "A business liaison will reply within two business days."],
   }),
 
@@ -606,7 +609,7 @@ export const WAVE1_LEADS = [
       ],
       ["You", one("How should we reach you?", ["Call", "Text", "Email"]), fullName(), email("Email"), phone()],
     ],
-    submit: "Send", end: THANKS("within two days"),
+    submit: "Send my message", end: THANKS("within two days"),
   }),
 
   // Food

@@ -22,7 +22,7 @@ export const WAVE1_FEEDBACK = [
       one("What should we focus on next?", ["Speed", "Ease of use", "More integrations", "Better reports", "Support", "Pricing"]),
       yesno("Can we contact you about your answer?"),
     ],
-    submit: "Send",
+    submit: "Send my score",
     end: ["Thanks for the feedback", "It goes straight to our product team."],
   }),
   tpl("saas.feature-vote", "saas", "Feature vote", ["survey", "feedback"], "100 points to spend on what we build next.", {
@@ -54,6 +54,7 @@ export const WAVE1_FEEDBACK = [
       long("What would you add before launch?"),
       one("Would you keep using it after the beta?", ["Yes", "Maybe", "No"]),
     ],
+    submit: "Send my feedback",
     end: ["Thanks for testing", "Your notes go to the team building this feature."],
   }),
 
@@ -72,6 +73,7 @@ export const WAVE1_FEEDBACK = [
       long("Anything we could do better?"),
       email("Email", { required: false }),
     ],
+    submit: "Send my answers",
     end: ["Thank you", "Your answers help us make the next order better."],
   }),
   tpl("ecommerce.subscription-cancel", "ecommerce", "Subscription cancellation survey", ["survey", "feedback"], "Learn why subscribers cancel and offer a pause instead.", {
@@ -94,7 +96,7 @@ export const WAVE1_FEEDBACK = [
       yesno("Would you come back in the future?"),
       long("Anything else we should know?"),
     ],
-    submit: "Continue",
+    submit: "Send my answers",
     end: ["Your answers are in", "We'll confirm any change to your subscription by email."],
   }),
   tpl("ecommerce.product-suggestion", "ecommerce", "Product suggestion", ["feedback", "survey"], "Ask shoppers what you should stock or make next.", {
@@ -111,6 +113,7 @@ export const WAVE1_FEEDBACK = [
       yesno("Should we email you if we add it?"),
       email("Email", { show: when("Should we email you if we add it?", "is", true) }),
     ],
+    submit: "Send my idea",
     end: ["Thanks for the idea", "We review every suggestion when we plan new products."],
   }),
 
@@ -130,6 +133,7 @@ export const WAVE1_FEEDBACK = [
       yesno("Would you like the front desk to call your room?"),
       time("Best time to call", { show: when("Would you like the front desk to call your room?", "is", true) }),
     ],
+    submit: "Send my check-in",
     end: ["Thank you", "If you asked for a call, the front desk will reach you soon."],
   }),
   tpl("hospitality.tour-review", "hospitality", "Tour review", ["feedback"], "Collect reviews and photos from guests after each tour.", {
@@ -177,6 +181,7 @@ export const WAVE1_FEEDBACK = [
       yesno("Would you choose a video visit again?"),
       long("What would make video visits better?"),
     ],
+    submit: "Send my answers",
     end: ["Thank you", "Your answers help us improve visits for everyone."],
   }),
 
@@ -196,6 +201,7 @@ export const WAVE1_FEEDBACK = [
       long("What did the teacher do well?"),
       long("What would make this class better?"),
     ],
+    submit: "Send my evaluation",
     end: ["Thank you", "Your teacher sees combined results, never names."],
   }),
   tpl("education.parent-survey", "education", "Parent satisfaction survey", ["survey", "feedback"], "Hear from families on teaching, safety and school updates.", {
@@ -211,6 +217,7 @@ export const WAVE1_FEEDBACK = [
       yesno("Do you feel welcome at the school?"),
       long("Anything else you'd like the school to know?"),
     ],
+    submit: "Send my answers",
     end: ["Thank you", "We share what we learn and what we'll change at the next family meeting."],
   }),
   tpl("education.graduate-story", "education", "Graduate success story", ["feedback"], "Gather results and quotes from course graduates for your site.", {
@@ -264,6 +271,7 @@ export const WAVE1_FEEDBACK = [
       scale("How connected do you feel to your team?", "Not connected", "Very connected"),
       long("Anything you'd like leadership to know?"),
     ],
+    submit: "Send my answers",
     end: ["Thanks", "Answers are anonymous and shared as team totals."],
   }),
   tpl("hr.enps", "hr", "Employee NPS", ["survey"], "The anonymous eNPS question, with the reasons behind each score.", {
@@ -279,6 +287,7 @@ export const WAVE1_FEEDBACK = [
       drop("Your team", ["Sales", "Marketing", "Product", "Engineering", "Operations", "Customer support", "Finance", "Other"]),
       one("How long have you worked here?", ["Less than 1 year", "1–2 years", "3–5 years", "Over 5 years"]),
     ],
+    submit: "Send my score",
     end: ["Thank you", "Your answer is anonymous."],
   }),
   tpl("hr.manager-feedback", "hr", "Upward feedback for managers", ["survey", "feedback"], "Team members rate their manager, with no names attached.", {
@@ -294,6 +303,7 @@ export const WAVE1_FEEDBACK = [
       long("What should they keep doing?"),
       long("What should they start or stop doing?"),
     ],
+    submit: "Send my feedback",
     end: ["Thanks", "Your feedback is combined with your team's before your manager sees it."],
   }),
 
@@ -340,6 +350,7 @@ export const WAVE1_FEEDBACK = [
         ],
       },
     ],
+    submit: "Send my answers",
     end: ["Thank you", "Your answers shape what we cover next."],
   }),
 
@@ -358,6 +369,7 @@ export const WAVE1_FEEDBACK = [
       one("How often do you visit us?", ["First time", "Monthly", "Weekly", "More than weekly"]),
       email("Email", { required: false }),
     ],
+    submit: "Send my answers",
     end: ["Thank you", "See you next time."],
   }),
 
@@ -395,6 +407,7 @@ export const WAVE1_FEEDBACK = [
       long("What should the club change?"),
       email("Email", { required: false }),
     ],
+    submit: "Send my answers",
     end: ["Thanks for a great season", "We'll share sign-up dates for next season soon."],
   }),
 
@@ -410,6 +423,7 @@ export const WAVE1_FEEDBACK = [
     yesno("Would you use childcare during services?", { key: "childcare" }),
     long("Anything else we should consider?", { key: "anything_else" }),
   ],
+    submit: "Send my vote",
     end: ["Thank you", "We'll share the new schedule once the results are in."],
   }),
 
@@ -430,6 +444,7 @@ export const WAVE1_FEEDBACK = [
       one("How would you like to hear from us?", ["Email", "Mail", "Phone", "Please don't contact me"], { save: "contact_pref" }),
       long("Anything else you'd like us to know?"),
     ],
+    submit: "Send my answers",
     end: ["Thank you", "We're grateful for every gift you've made."],
   }),
 
@@ -449,6 +464,7 @@ export const WAVE1_FEEDBACK = [
       long("What would you like it to do?", { required: true, show: when("type", "is", "An idea or request") }),
       long("How would it help your team?", { show: when("type", "is", "An idea or request") }),
     ],
+    submit: "Send my feedback",
     end: ["Thanks, it's logged", "IT reviews new reports every working day."],
   }),
 
@@ -466,6 +482,7 @@ export const WAVE1_FEEDBACK = [
     long("What would stop you from buying it?"),
     yesno("Can we contact you when it launches?", { key: "contact_ok" }), email("Email", { show: { key: "contact_ok", op: "is", value: true } }),
   ],
+    submit: "Send my thoughts",
     end: ["Thanks for your thoughts", "Your answers help us decide what to build."],
   }),
   tpl("general.website-feedback", "general", "Website feedback", ["feedback", "request"], "Let visitors flag broken links, typos and pages that don't work.", {
@@ -481,6 +498,7 @@ export const WAVE1_FEEDBACK = [
       scale("How easy is our site to use?", "Very hard", "Very easy"),
       email("Email", { required: false }),
     ],
+    submit: "Send my feedback",
     end: ["Thanks for telling us", "We check every report and fix what we can."],
   }),
   tpl("general.hybrid-work-survey", "general", "Hybrid work survey", ["survey"], "Ask staff where they work best and what the office needs.", {
@@ -496,6 +514,7 @@ export const WAVE1_FEEDBACK = [
       rank("What would make the office better?", ["Quiet space", "Better meeting rooms", "Food and coffee", "Parking or transit help", "More team days"]),
       long("Anything else about how we work?"),
     ],
+    submit: "Send my answers",
     end: ["Thank you", "We'll share the results and any changes with everyone."],
   }),
   tpl("general.case-study", "general", "Case study questionnaire", ["feedback"], "Collect results, quotes and approval for a customer story.", {
@@ -536,6 +555,7 @@ export const WAVE1_FEEDBACK = [
       scale("How close did it come to what you needed?", "Not close", "Very close"),
       yesno("Can we follow up in a few months?"),
     ],
+    submit: "Send my answers",
     end: ["Thanks for trying us", "We'll use your answers to make the product better."],
   }),
 ];

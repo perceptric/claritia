@@ -32,7 +32,7 @@ export const WAVE1_HOME = [
       { title: "Your details", fields: [fullName(), email("Email"), phone(), address("Home address", { required: true })] },
     ],
     submit: "Request a cleaning",
-    end: { title: "Your price is saved", text: "We'll reach out to set up your first cleaning." },
+    end: { title: "Your price is saved", text: "We'll reach out within one business day to set up your first cleaning." },
   }),
   tpl("construction.cleaning-appointment", "construction", "Cleaning appointment", ["booking", "lead"], "Your home, and the mornings or afternoons that work.", {
     cats: "booking appointment",
@@ -95,7 +95,7 @@ export const WAVE1_HOME = [
       { title: "Your business", fields: [fullName(), email(), company("Company", { required: true }), phone(), address("Office address", { required: true })] },
     ],
     submit: "Get my quote",
-    end: { title: "Thanks, we're preparing your quote", text: "We'll reach out to set up a walkthrough to confirm the price." },
+    end: { title: "Thanks, we're preparing your quote", text: "We'll reach out within one business day to set up a walkthrough to confirm the price." },
   }),
 
   // HVAC
@@ -117,7 +117,7 @@ export const WAVE1_HOME = [
       address("Service address", { required: true }),
     ],
     submit: "Request a time",
-    end: { title: "Almost done", text: "We'll reach out to set up your tune-up." },
+    end: { title: "Almost done", text: "We'll reach out within one business day to set up your tune-up." },
   }),
   tpl("construction.hvac-replacement-estimate", "construction", "AC and furnace replacement estimate", ["lead", "request"], "Scope a new heating or cooling system before the home visit.", {
     cats: "estimate",
@@ -137,10 +137,10 @@ export const WAVE1_HOME = [
           one("Interested in financing?", ["Yes", "No", "Maybe"]),
         ],
       },
-      { title: "Contact", fields: [fullName(), email("Email"), phone("Phone", { required: true }), address("Home address", { required: true })] },
+      { title: "Contact", fields: [fullName(), email("Email"), phone(), address("Home address", { required: true })] },
     ],
     submit: "Request my estimate",
-    end: { title: "Thanks, your request is in", text: "We'll reach out to set up a free in-home visit for an exact price." },
+    end: { title: "Thanks, your request is in", text: "We'll reach out within one business day to set up a free in-home visit for an exact price." },
   }),
   tpl("construction.hvac-maintenance-plan", "construction", "HVAC maintenance plan", ["registration", "order"], "Sell yearly comfort plans with the price and payment in one form.", {
     cats: "subscription maintenance",
@@ -211,7 +211,7 @@ export const WAVE1_HOME = [
       address("Service address", { required: true }),
     ],
     submit: "Request a time",
-    end: { title: "Thanks, one more step", text: "We'll reach out to set a time for the plumber to come out." },
+    end: { title: "Thanks, one more step", text: "We'll reach out within one business day to set a time for the plumber to come out." },
   }),
   tpl("construction.water-heater-quote", "construction", "Water heater quote", ["lead", "request"], "Price a water heater install by type, size and location.", {
     cats: "quote calculator",
@@ -241,7 +241,7 @@ export const WAVE1_HOME = [
       },
     ],
     submit: "Send my quote",
-    end: { title: "Your quote is ready", text: "We'll reach out to set up a visit and confirm the price on site." },
+    end: { title: "Your quote is ready", text: "We'll reach out within one business day to set up a visit and confirm the price on site." },
   }),
   tpl("construction.sewer-camera-inspection", "construction", "Sewer camera inspection", ["booking", "lead"], "Book sewer line camera inspections for owners and buyers.", {
     cats: "inspection appointment",
@@ -271,7 +271,7 @@ export const WAVE1_HOME = [
       },
     ],
     submit: "Request my inspection",
-    end: { title: "Thanks", text: "We'll reach out to set up your inspection." },
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up your inspection." },
   }),
   tpl("construction.plumbing-feedback", "construction", "Plumbing service feedback", ["feedback", "survey"], "Rate each plumbing visit and catch jobs that need a return trip.", {
     cats: "csat",
@@ -289,6 +289,7 @@ export const WAVE1_HOME = [
       long("Anything else?"),
       email("Email", { required: false }),
     ],
+    submit: "Send my feedback",
     end: ["Thank you", "If anything still needs work, we'll call you to set up a return visit."],
   }),
 
@@ -311,10 +312,10 @@ export const WAVE1_HOME = [
           files("Photos of the damage"),
         ],
       },
-      { title: "Contact", fields: [fullName(), email("Email"), phone("Phone", { required: true }), address("Property address", { required: true })] },
+      { title: "Contact", fields: [fullName(), email("Email"), phone(), address("Property address", { required: true })] },
     ],
     submit: "Request inspection",
-    end: { title: "Request received", text: "We'll reach out to set up your free roof inspection." },
+    end: { title: "Request received", text: "We'll reach out within one business day to set up your free roof inspection." },
   }),
   tpl("construction.roof-cost-calculator", "construction", "Roof replacement calculator", ["lead", "request"], "Estimate a new roof from home size, material and pitch.", {
     cats: "estimate calculator",
@@ -338,7 +339,7 @@ export const WAVE1_HOME = [
       { title: "Where to send it", fields: [fullName(), email("Email"), phone(), address("Property address")] },
     ],
     submit: "Send my estimate",
-    end: { title: "Your estimate is on its way", text: "We'll reach out to set up a free measurement for an exact price." },
+    end: { title: "Your estimate is on its way", text: "We'll reach out within one business day to set up a free measurement for an exact price." },
   }),
   tpl("construction.roof-leak-callback", "construction", "Roof leak callback", ["request", "lead"], "Take urgent leak reports and call back with a plan.", {
     cats: "callback",
@@ -374,6 +375,7 @@ export const WAVE1_HOME = [
       yesno("May we share your words on our website?", { show: when("What would you tell a neighbor about us?", "answered") }),
       email("Email", { required: false }),
     ],
+    submit: "Send my review",
     end: ["Thank you", "Your feedback helps our crews do their best work."],
   }),
 
@@ -420,7 +422,7 @@ export const WAVE1_HOME = [
       { title: "Contact", fields: [fullName(), email("Email"), phone(), address("Property address", { required: true })] },
     ],
     submit: "Request a consultation",
-    end: { title: "Thanks for the details", text: "We'll reach out to set up your design consultation." },
+    end: { title: "Thanks for the details", text: "We'll reach out within one business day to set up your design consultation." },
   }),
   tpl("construction.equipment-rental", "construction", "Landscaping equipment rental", ["order", "booking"], "Rent out equipment with a price and deposit up front.", {
     cats: "rental deposit",
@@ -495,7 +497,7 @@ export const WAVE1_HOME = [
       address("Service address", { required: true }),
     ],
     submit: "Request a time",
-    end: { title: "One more step", text: "We'll reach out to set a time for the electrician to come out." },
+    end: { title: "One more step", text: "We'll reach out within one business day to set a time for the electrician to come out." },
   }),
   tpl("construction.panel-upgrade-estimate", "construction", "Panel upgrade estimate", ["lead", "request"], "Scope electrical panel upgrades with a photo of the panel.", {
     cats: "estimate",
@@ -516,7 +518,7 @@ export const WAVE1_HOME = [
       { title: "Contact", fields: [fullName(), email("Email"), phone(), address("Home address", { required: true })] },
     ],
     submit: "Get my estimate",
-    end: { title: "Thanks, we have what we need", text: "We'll reach out to set up a short call to go over your estimate." },
+    end: { title: "Thanks, we have what we need", text: "We'll reach out within one business day to set up a short call to go over your estimate." },
   }),
   tpl("construction.electrical-inspection", "construction", "Electrical safety inspection", ["booking", "lead"], "Book home electrical inspections for sales, insurance or older homes.", {
     cats: "inspection",
@@ -539,7 +541,7 @@ export const WAVE1_HOME = [
       { title: "Contact", fields: [fullName(), email("Email"), phone(), address("Property address", { required: true })] },
     ],
     submit: "Request my inspection",
-    end: { title: "Thanks", text: "We'll reach out to set up your inspection." },
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up your inspection." },
   }),
   tpl("construction.lighting-install-price", "construction", "Lighting and outlet price", ["lead", "request"], "Price light, fan and outlet installs by the count.", {
     cats: "quote calculator",
@@ -562,7 +564,7 @@ export const WAVE1_HOME = [
       { title: "Your details", fields: [fullName(), email("Email"), phone(), address("Home address")] },
     ],
     submit: "Send me this price",
-    end: { title: "Your price is on its way", text: "We'll reach out to set up a visit and confirm it on site." },
+    end: { title: "Your price is on its way", text: "We'll reach out within one business day to set up a visit and confirm it on site." },
   }),
 
   // Pest control
@@ -594,7 +596,7 @@ export const WAVE1_HOME = [
       },
     ],
     submit: "Request my inspection",
-    end: { title: "Thanks", text: "We'll reach out to set up your free inspection." },
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up your free inspection." },
   }),
   tpl("construction.pest-control-plan", "construction", "Pest control plan", ["registration", "lead"], "Price a year of pest control by home size and visits.", {
     cats: "subscription calculator",
@@ -637,6 +639,7 @@ export const WAVE1_HOME = [
       long("Anything else?"),
       email("Email", { required: false }),
     ],
+    submit: "Send my answers",
     end: ["Thank you", "If you asked for a return visit, we'll call to set a time."],
   }),
 
@@ -647,13 +650,11 @@ export const WAVE1_HOME = [
     teams: "sales",
     subs: "moving",
     added,
+    resume: true,
     pages: [
       {
         title: "Moving from",
         fields: [
-          fullName(),
-          email("Email"),
-          phone(),
           address("Current address", { required: true }),
           one("Type of home", ["House", "Apartment or condo", "Townhouse", "Storage unit"], { required: true }),
           one("Stairs at your current home", STAIRS, { required: true, key: "stairs", points: [0, 75, 150] }),
@@ -682,7 +683,7 @@ export const WAVE1_HOME = [
         title: "Extras",
         fields: [
           many("Extras", ["Packing", "Piano or safe", "Furniture assembly", "Boxes and supplies"], { key: "extras", points: [350, 250, 150, 120] }),
-          one("Truck parking", ["Driveway or right outside", "Street parking nearby", "Loading dock or permit needed"]),
+          one("Truck parking", ["Driveway or right outside", "Street parking nearby", "Loading dock or permit needed"], { show: when("Type of home", "any", ["Apartment or condo", "Townhouse", "Storage unit"]) }),
           long("Anything fragile or special we should know about?"),
         ],
       },
@@ -691,12 +692,15 @@ export const WAVE1_HOME = [
         fields: [
           { kind: "calc", label: "Estimated hours", key: "work_hours", formula: "ceil({hours} * {load} * 2) / 2", format: "number" },
           price("Estimated cost", "total", "{work_hours} * {rate} + {miles} * 2 + {stairs} + {stairs_to} + ifempty({extras}, 0)"),
+          fullName(),
+          email("Email"),
+          phone(),
           one("Best time to call you", DAYPART),
         ],
       },
     ],
     submit: "Save my estimate",
-    end: { title: "Your estimate is saved", text: "We'll reach out to set up a video walkthrough to lock in your price." },
+    end: { title: "Your estimate is saved", text: "We'll reach out within one business day to set up a video walkthrough to lock in your price." },
   }),
   tpl("construction.moving-truck-rental", "construction", "Moving truck rental", ["order", "booking"], "Reserve a moving truck with dates, miles and add-ons.", {
     cats: "rental booking",
@@ -745,6 +749,7 @@ export const WAVE1_HOME = [
       nps("How likely are you to recommend us to friends?"),
       email("Email", { required: false }),
     ],
+    submit: "Send my review",
     end: ["Thank you", "If something was damaged, our claims team will contact you."],
   }),
 ];

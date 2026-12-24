@@ -786,6 +786,20 @@ try {
   await $("#pscroll input[aria-label='Heading']").press("Enter");
   check(((await form.locator("#thanks").textContent()) ?? "").includes("All done"), "its heading is written in the panel");
   await p.locator("#undo").click();
+  // The next step: a button under the message, off the canvas until it has a link (docs/forms-next-step.md).
+  const box = (name: string) => $(`#pscroll input[aria-label='${name}']`);
+  await box("Button").fill("Book a time");
+  await box("Button").press("Tab");
+  check((await form.locator("#thanks a[data-cl-cta]").count()) === 1 && !(await form.locator("#thanks a[data-cl-cta]").isVisible()), "a button's words alone show nothing to visitors");
+  await box("Button link").fill("acme.dev/book");
+  await box("Button link").press("Tab");
+  check((await form.locator("#thanks a[data-cl-cta]").getAttribute("href")) === "https://acme.dev/book" && (await form.locator("#thanks a[data-cl-cta]").isVisible()), "with its link, the button shows under the message");
+  await box("Button link").fill("not a link");
+  await box("Button link").press("Tab");
+  check((await form.locator("#thanks a[data-cl-cta]").getAttribute("href")) === "https://acme.dev/book" && (await box("Button link").inputValue()) === "https://acme.dev/book", "an address that isn't one keeps the last good link");
+  await box("Button").fill("");
+  await box("Button").press("Tab");
+  check((await form.locator("#thanks a[data-cl-cta]").count()) === 0, "no words, no button");
   await $("#pscroll button[aria-label='Show confetti']").click();
   // It's drawn on the next frame, so wait for it: a busy machine can be asked before it's there.
   await form.locator(".cl-conf i").nth(20).waitFor({ state: "attached", timeout: 3000 }).catch(() => {});

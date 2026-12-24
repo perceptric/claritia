@@ -2826,7 +2826,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   /** A setting with its name over it, full width (the question's words, its type). */
   /** The icon beside each stacked heading. */
-  const STACK_ICON = { Question: P.qtext, Text: P.qtext, "Kind of answer": P.grid, "Button color": P.style, Font: P.caseU, Corners: P.block, "Words on the last button": P.send, Layout: P.layers, Heading: P.qtext, Message: P.al, "Page address": P.link };
+  const STACK_ICON = { Question: P.qtext, Text: P.qtext, "Kind of answer": P.grid, "Button color": P.style, Font: P.caseU, Corners: P.block, "Words on the last button": P.send, Layout: P.layers, Heading: P.qtext, Message: P.al, "Page address": P.link, Button: P.block, "Button link": P.link };
   const stackRow = (label, ctl, line) => h("div", { class: "stack" }, h("span", { class: "slbl", html: SVG(STACK_ICON[label] || P.al, 14) }, label), ...(line ? [why(line)] : []), ctl);
   const textBox = (label, value, set) => { const i = h("input", { class: "in", "aria-label": label }); i.value = value || ""; i.addEventListener("change", () => { snap(); set(i.value.trim()); commit(); }); i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }); return i; };
   /** A list kept in one setting ("Value::Words|Other"): a ranking's options, a grid's rows and columns. */
@@ -3871,6 +3871,17 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const head = said("h1,h2,h3,h4") || (says.length > 1 ? says[0] : null), msg = says.find((x) => x !== head);
       if (head) c1.append(stackRow("Heading", textBox("Heading", head.textContent.trim(), (v) => v && (head.textContent = v))));
       if (msg) { const m = h("textarea", { class: "in area", rows: "3", "aria-label": "Message" }); m.value = msg.textContent.trim(); m.addEventListener("change", () => { const v = m.value.replace(/\s+/g, " ").trim(); if (!v) return; snap(); msg.textContent = v; commit(); }); c1.append(stackRow("Message", m)); }
+      // The next step: a button on the thank-you (data-cl-cta). The live form shows it once it has a link.
+      const cta = tk.querySelector("[data-cl-cta]");
+      const ctaBox = (label, value, hint, write) => { const i = h("input", { class: "in", "aria-label": label, placeholder: hint, style: "height:34px" }); i.value = value; i.addEventListener("change", () => { if (write(i.value.trim()) === false) i.value = value; else { commit(); endUi(); } }); return i; };
+      const newCta = (words) => { const b = document.createElement("a"); b.className = "btn"; b.setAttribute("data-cl-cta", ""); b.textContent = words; (msg || head || tk.lastElementChild)?.after(b); if (!b.parentNode) tk.append(b); return b; };
+      c1.append(stackRow("Button", ctaBox("Button", cta ? cta.textContent.trim() : "", "Book a time", (v) => { if (!v && !cta) return false; snap(); if (!v) cta.remove(); else if (cta) cta.textContent = v; else newCta(v); }), "Gives people something to do next, like picking a time on your booking page. Leave it empty for no button."));
+      c1.append(stackRow("Button link", ctaBox("Button link", cta?.getAttribute("href") || "", "https://yourcompany.com/book", (v) => {
+        if (!v) { if (!cta) return false; snap(); cta.removeAttribute("href"); return; }
+        const u = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
+        if (!/^https:\/\/[^\s/]+\.[^\s]+$/i.test(u)) { toast("Use a full address, like https://yourcompany.com/book"); return false; }
+        snap(); (cta || newCta("Book a time")).setAttribute("href", u);
+      }), "The button shows on your live form once it has a link."));
       const on = tk.hasAttribute("data-cl-confetti");
       c1.append(lineRow(P.party, "pink", "Confetti", "Falls over the message once it's sent.", h("button", { class: "sw", role: "switch", "aria-checked": String(on), "aria-label": "Show confetti", onclick: () => {
         snap();

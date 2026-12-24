@@ -52,7 +52,7 @@ export const WAVE1_APPLY = [
       phone(),
     ],
     submit: "Apply",
-    end: { title: "Thanks for applying", text: "We'll reach out to set up a short call to see if the program fits." },
+    end: { title: "Thanks for applying", text: "We'll reach out within one business day to set up a short call to see if the program fits." },
   }),
 
   // Creative
@@ -65,9 +65,6 @@ export const WAVE1_APPLY = [
       {
         title: "The project",
         fields: [
-          fullName(),
-          email("Email"),
-          company(),
           one("Type of video", ["Brand film", "Product video", "Testimonial", "Event coverage", "Social clips", "Training", "Other"], { required: true, save: "video_type" }),
           long("What should viewers do or feel after watching?", { required: true }),
           many("Where will it be shown?", ["Website", "Social media", "Paid ads", "TV", "Internal", "Event screen"]),
@@ -81,6 +78,9 @@ export const WAVE1_APPLY = [
           date("Delivery deadline", { required: true }),
           one("Budget", ["Under $2,500", "$2,500–$10,000", "$10,000–$25,000", "Over $25,000"], { save: "budget" }),
           files("Reference videos or brand files"),
+          fullName(),
+          email("Email"),
+          company(),
         ],
       },
     ],
@@ -115,6 +115,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
+    submit: "Send my brief",
     end: ["Brief received", "Your architect will review it before your first design meeting."],
   }),
   tpl("architecture.project-intake", "architecture", "Architecture project intake", ["lead", "intake"], "Mark the services you need, then the site and the budget.", {
@@ -129,7 +130,8 @@ export const WAVE1_APPLY = [
       ],
       ["You", address("Site address", { required: true }), fullName(), email("Email"), phone(), company()],
     ],
-    end: { title: "Thanks", text: "We'll reach out to set up a first call with our team." },
+    submit: "Send my project",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up a first call with our team." },
   }),
 
   // Media
@@ -177,7 +179,8 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
-    end: { title: "Thanks for the brief", text: "We'll reach out to set up a call to plan the campaign with our ad team." },
+    submit: "Send my brief",
+    end: { title: "Thanks for the brief", text: "We'll reach out within one business day to set up a call to plan the campaign with our ad team." },
   }),
 
   // Education
@@ -274,6 +277,7 @@ export const WAVE1_APPLY = [
     teams: "teachers operations",
     subs: "online-courses",
     added: ADDED,
+    resume: true,
     pages: [
       {
         title: "Course",
@@ -363,6 +367,7 @@ export const WAVE1_APPLY = [
         fields: [text("Child's insurance company"), text("Child's member ID", { half: true }), photo("Insurance card"), agree("I am this child's parent or legal guardian."), agree("I agree to my child being examined and treated by this practice."), sign("Parent or guardian signature", { key: "signature" }), date("Date signed", { required: true })],
       },
     ],
+    submit: "Send this intake",
     end: ["Intake complete", "Thank you. We'll see you and your child at the visit."],
   }),
   tpl("healthcare.physical-therapy-intake", "healthcare", "Physical therapy intake", ["intake"], "Pain, injury details and goals before the first therapy visit.", {
@@ -408,6 +413,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
+    submit: "Send my intake",
     end: ["Intake complete", "Your therapist will review this before your first visit."],
   }),
   tpl("healthcare.home-care-assessment", "healthcare", "Home care needs assessment", ["intake", "lead"], "Learn a loved one's care needs before a home visit.", {
@@ -419,12 +425,9 @@ export const WAVE1_APPLY = [
     added: ADDED,
     pages: [
       {
-        title: "About you",
-        fields: [fullName("Your name"), email("Email"), phone("Phone", { required: true }), one("Who needs care?", ["Myself", "A parent", "A spouse or partner", "Another family member", "A client"], { required: true })],
-      },
-      {
         title: "Who needs care",
         fields: [
+          one("Who needs care?", ["Myself", "A parent", "A spouse or partner", "Another family member", "A client"], { required: true }),
           text("Name of the person who needs care", { required: true, show: when("Who needs care?", "any", ["A parent", "A spouse or partner", "Another family member", "A client"]) }),
           num("Age", { required: true, min: 0, max: 120, key: "care_age" }),
           yesno("Do they agree to having care?", { show: when("Who needs care?", "any", ["A parent", "A spouse or partner", "Another family member", "A client"]) }),
@@ -451,8 +454,13 @@ export const WAVE1_APPLY = [
           one("How will care be paid for?", ["Out of pocket", "Long-term care insurance", "Medicaid", "Veterans benefits", "Not sure yet"], { required: true }),
         ],
       },
+      {
+        title: "About you",
+        fields: [fullName("Your name"), email("Email"), phone("Phone", { required: true })],
+      },
     ],
-    end: { title: "Thank you", text: "We'll reach out to set up a free in-home assessment." },
+    submit: "Request my assessment",
+    end: { title: "Thank you", text: "We'll reach out within one business day to set up a free in-home assessment." },
   }),
 
   // Dental and wellness
@@ -488,6 +496,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
+    submit: "Send my history",
     end: ["Thank you", "Your history is on file. We'll see you at your visit."],
   }),
   tpl("wellness.chiropractic-intake", "wellness", "Chiropractic intake", ["intake"], "Pain areas, causes and insurance for new chiropractic patients.", {
@@ -531,6 +540,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
+    submit: "Send my intake",
     end: ["Intake complete", "Thanks. We'll go over this with you at your first visit."],
   }),
   tpl("wellness.nutrition-intake", "wellness", "Nutrition client intake", ["intake"], "Eating habits, health goals and diet before a nutrition consult.", {
@@ -598,7 +608,8 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
-    end: { title: "Thanks, you're all set", text: "We'll reach out to set up your first session." },
+    submit: "Send my intake",
+    end: { title: "Thanks, you're all set", text: "We'll reach out within one business day to set up your first session." },
   }),
 
   // Legal
@@ -608,10 +619,6 @@ export const WAVE1_APPLY = [
     subs: "family-law",
     added: ADDED,
     pages: [
-      {
-        title: "About you",
-        fields: [fullName(), email("Email"), phone("Phone", { required: true }), one("Best way to reach you", CONTACT_PREF), yesno("Is it safe to leave messages at this number?", { required: true })],
-      },
       {
         title: "Your matter",
         fields: [
@@ -623,8 +630,13 @@ export const WAVE1_APPLY = [
           long("Briefly, what is happening?", { required: true }),
         ],
       },
+      {
+        title: "About you",
+        fields: [fullName(), email("Email"), phone("Phone", { required: true }), one("Best way to reach you", CONTACT_PREF), yesno("Is it safe to leave messages at this number?", { required: true })],
+      },
     ],
-    end: { title: "Thank you", text: "We'll reach out to set up your consultation." },
+    submit: "Request my consultation",
+    end: { title: "Thank you", text: "We'll reach out within one business day to set up your consultation." },
   }),
   tpl("legal.immigration-intake", "legal", "Immigration intake", ["intake", "lead"], "Status, goals and key dates for new immigration clients.", {
     version: 2,
@@ -696,7 +708,8 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
-    end: { title: "Thank you", text: "An attorney will reach out to talk about your case." },
+    submit: "Send my intake",
+    end: { title: "Thank you", text: "An attorney will reach out within one business day to talk about your case." },
   }),
 
   // Faith communities
@@ -846,6 +859,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
+    submit: "Apply for the grant",
     end: ["Application received", "We'll email you when the review panel has made its decision."],
   }),
 
@@ -900,6 +914,7 @@ export const WAVE1_APPLY = [
       },
       { title: "Your business", fields: [fullName("Contact name"), email("Email"), phone("Phone", { required: true }), company("Farm or business name", { required: true })] },
     ],
+    submit: "Apply for a stall",
     end: ["Application received", "The market committee reviews vendors each month. We'll email you the decision."],
   }),
 
@@ -938,6 +953,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
+    submit: "Send my application",
     end: ["Application received", "We'll review it and reply within three business days."],
   }),
   tpl("real_estate.coworking-membership", "real_estate", "Coworking membership", ["registration", "order"], "Sign up coworking members with a plan, add-ons and a monthly price.", {
@@ -992,6 +1008,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
+    submit: "Sign as guarantor",
     end: ["Form received", "We'll let you and the renter know once the application is reviewed."],
   }),
 
@@ -1042,6 +1059,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
+    submit: "Apply for the grant",
     end: ["Application received", "The grants panel meets monthly. We'll email you the decision."],
   }),
 
@@ -1108,6 +1126,7 @@ export const WAVE1_APPLY = [
         ],
       },
     ],
+    submit: "Save my benefits",
     end: ["Enrollment saved", "HR will confirm your plans before coverage starts."],
   }),
 ];

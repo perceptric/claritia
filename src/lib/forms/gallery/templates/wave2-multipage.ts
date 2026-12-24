@@ -95,19 +95,8 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
     cats: "quote lead-generation",
     teams: "sales",
     added: ADDED,
+    resume: true,
     pages: [
-      {
-        title: "About you",
-        fields: [
-          fullName(),
-          email("Email"),
-          phone(),
-          date("Date of birth", { required: true }),
-          address("Where the cars are kept", { required: true }),
-          yesno("Do you have car insurance now?"),
-          text("Current insurer", { show: when("Do you have car insurance now?", "is", true) }),
-        ],
-      },
       {
         title: "Drivers",
         fields: [
@@ -151,6 +140,18 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
           one("Best way to reach you", CONTACT_PREF),
         ],
       },
+      {
+        title: "About you",
+        fields: [
+          fullName(),
+          email("Email"),
+          phone(),
+          date("Date of birth", { required: true }),
+          address("Where the cars are kept", { required: true }),
+          yesno("Do you have car insurance now?"),
+          text("Current insurer", { show: when("Do you have car insurance now?", "is", true) }),
+        ],
+      },
     ],
     submit: "Get my quote",
     end: ["Thanks, we got it", "An agent will send your quote within one business day."],
@@ -159,8 +160,8 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
     cats: "quote lead-generation",
     teams: "sales",
     added: ADDED,
+    resume: true,
     pages: [
-      { title: "About you", fields: [fullName(), email("Email"), phone(), address("Address to insure", { required: true })] },
       {
         title: "Own or rent",
         fields: [
@@ -204,6 +205,7 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
           one("Best way to reach you", CONTACT_PREF),
         ],
       },
+      { title: "About you", fields: [fullName(), email("Email"), phone(), address("Address to insure", { required: true })] },
     ],
     submit: "Get my quote",
     end: ["Thanks, we got it", "An agent will send your quote within one business day."],
@@ -297,6 +299,7 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
     subs: "personal-training gyms",
     added: ADDED,
     intro: "Answer honestly. Your score shows where to start.",
+    resume: true,
     pages: [
       {
         title: "About you",
@@ -332,7 +335,7 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
         title: "Your results",
         fields: [
           one("How should we go over your results?", ["By email", "On a call", "In person"]),
-          many("Best times to train", DAYPART),
+          many("Best times to train", DAYPART, { show: when("How would you like to train?", "any", ["One-on-one", "Small group", "Classes"]) }),
         ],
       },
     ],
@@ -354,6 +357,7 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
     teams: "finance operations",
     added: ADDED,
     copy: true,
+    resume: true,
     pages: [
       {
         title: "Your business",
@@ -418,6 +422,7 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
     teams: "sales founders",
     added: ADDED,
     cover: { title: "Kitchen remodel estimate", text: "About 5 minutes. See a price range before we visit.", button: "Start" },
+    resume: true,
     pages: [
       {
         title: "Your kitchen",
@@ -475,11 +480,11 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
       },
       {
         title: "Contact",
-        fields: [fullName(), email("Email"), phone("Phone", { required: true }), address("Project address", { required: true }), one("Best time for a visit", DAYPART)],
+        fields: [fullName(), email("Email"), phone(), address("Project address", { required: true }), one("Best time for a visit", DAYPART)],
       },
     ],
     submit: "Send my estimate",
-    end: { title: "Your estimate is saved", text: "We'll reach out to set up an in-home visit to firm up the price." },
+    end: { title: "Your estimate is saved", text: "We'll reach out within one business day to set up an in-home visit to firm up the price." },
   }),
 
   // Pets
@@ -566,11 +571,8 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
     cats: "qualify partner lead-generation",
     teams: "sales founders",
     added: ADDED,
+    resume: true,
     pages: [
-      {
-        title: "About you",
-        fields: [fullName(), email("Email"), phone("Phone", { required: true }), one("How did you hear about us?", HEARD)],
-      },
       {
         title: "Your market",
         fields: [
@@ -588,7 +590,7 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
           many("How will you fund it?", ["Savings", "Bank loan", "Retirement funds", "Partners or investors", "Home equity", "Not sure yet"]),
           yesno("Will you have a business partner?"),
         ],
-        jumps: [go("Cash you can invest", "is", "Under $50,000", "end")],
+        jumps: [go("Cash you can invest", "is", "Under $50,000", "About you")],
       },
       {
         title: "Experience",
@@ -610,15 +612,20 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
           one("Best way to reach you", CONTACT_PREF),
         ],
       },
+      {
+        title: "About you",
+        fields: [fullName(), email("Email"), phone(), one("How did you hear about us?", HEARD)],
+      },
     ],
     submit: "Send my inquiry",
-    end: { title: "Thanks for your interest", text: "We read every inquiry. Our franchise team will reach out to talk." },
+    end: { title: "Thanks for your interest", text: "We read every inquiry. Our franchise team will reach out within one business day to talk." },
   }),
   tpl("general.in-depth-feedback", "general", "Customer feedback, in depth", ["feedback", "survey"], "An NPS survey whose follow-up page changes with the score.", {
     cats: "feedback nps survey",
     teams: "success product",
     added: ADDED,
     cover: { title: "Tell us how we're doing", text: "About 4 minutes. We read every answer.", button: "Start" },
+    resume: true,
     pages: [
       {
         title: "Your score",
@@ -683,13 +690,11 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
     teams: "sales",
     subs: "tours",
     added: ADDED,
+    resume: true,
     pages: [
       {
         title: "Travelers",
         fields: [
-          fullName(),
-          email("Email"),
-          phone(),
           num("Adults", { required: true, min: 1, max: 30, half: true }),
           num("Children", { min: 0, max: 20, half: true }),
           text("Children's ages", { show: when("Children", "gte", 1) }),
@@ -729,12 +734,15 @@ export const WAVE2_MULTIPAGE: FormTemplate[] = [
         fields: [
           many("Want help with any of these?", ["Flights", "Airport transfers", "Car rental", "Travel insurance", "Tours and tickets", "Restaurant bookings"]),
           long("Anything we should plan around?", { placeholder: "Diet, mobility, rooms, passports" }),
+          fullName(),
+          email("Email"),
+          phone(),
           one("Best way to reach you", CONTACT_PREF),
           one("How did you hear about us?", HEARD),
         ],
       },
     ],
     submit: "Plan my trip",
-    end: { title: "Thanks, we're on it", text: "A planner will reach out to talk through your trip." },
+    end: { title: "Thanks, we're on it", text: "A planner will reach out within one business day to talk through your trip." },
   }),
 ];

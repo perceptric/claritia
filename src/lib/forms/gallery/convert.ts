@@ -4,6 +4,7 @@
 import { DEFAULT_CONSENT, type Choice, type Cond, type Field, type FieldKey, type Form, type Op, type Rule, type Step } from "../schema.ts";
 import type { Shape } from "../../studio/kinds.ts";
 import { kindOf } from "./kinds.ts";
+import { nextStep } from "./nextStep.ts";
 import type { Cond as GCond, FormField, FormTemplate } from "./types.ts";
 
 const BUILTIN: Record<string, FieldKey> = { email: "email", phone: "phone", title: "title", company: "company", website: "website", country: "country", region: "region" };
@@ -195,7 +196,8 @@ export function templateParts(t: FormTemplate): { form: Form; shape: Shape } {
   });
   const end = t.schema.end;
   const all = t.schema.pages.flatMap((p) => p.fields);
-  const shape: Shape = { kind: kindOf(t) };
+  const next = nextStep(t);
+  const shape: Shape = { kind: kindOf(t), ...(next ? { next } : {}) };
   // The sentence names questions by key: the page looks them up by id (a full name is two, first and last).
   if (t.schema.say) {
     const ids = (k: string) => {

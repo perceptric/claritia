@@ -179,7 +179,8 @@ export function shownValues(w: ParentNode, v: Vals): Vals {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export type PageRun = { done(): void; start(): void; refresh(): void; errors(byName: Record<string, string>): void; busy(on: boolean): void; alert(text: string): void };
+/** `at` is the page in view, by its place on the form, and `open` goes back to one (a fill saved for later). */
+export type PageRun = { done(): void; start(): void; at(): number; open(page: number): void; refresh(): void; errors(byName: Record<string, string>): void; busy(on: boolean): void; alert(text: string): void };
 
 /**
  * What sits around the thank-you, to hide once it's sent: everything but the logo, so the form's own heading and
@@ -266,7 +267,7 @@ export function linkErrors(w: ParentNode) {
 export const ACCESS_CSS =
   // The welcome screen: its words and Start in the middle of the page.
   "[data-cl-cover]{display:flex;flex-direction:column;align-items:center;gap:14px;max-width:620px;box-sizing:border-box;margin-inline:auto;text-align:center}[data-cl-cover][hidden]{display:none}[data-cl-cover]>.logo{margin-bottom:6px}[data-cl-cover] .btn{margin-top:8px}" +
-  "[data-cl-behind-cover]{display:none!important}.cl-consent,.cl-notice{flex:1 0 100%;margin:14px 0 8px}.cl-unit{display:flex;align-items:center;gap:8px}.cl-unit>input{flex:1;min-width:0}.cl-switch input{appearance:none;-webkit-appearance:none;width:36px;height:20px;border-radius:999px;background:rgba(127,127,127,.45);position:relative;flex:none;margin:0;cursor:pointer}.cl-switch input::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}.cl-switch input:checked{background:var(--brand-primary,#111)}.cl-switch input:checked::after{transform:translateX(16px)}.cl-section{display:flex;flex-direction:column;gap:inherit}.cl-progress{height:6px;border-radius:999px;background:rgba(127,127,127,.2);overflow:hidden}.cl-progress>i{display:block;height:100%;width:calc(var(--cl-progress,0)*100%);background:var(--brand-primary,currentColor);transition:width .3s}.cl-review{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px 16px;margin:0}.cl-review dt{opacity:.7}.cl-review dd{margin:0;overflow-wrap:anywhere}.cl-timer{font-variant-numeric:tabular-nums}" +
+  "[data-cl-behind-cover],[data-cl-cta]:not([href]){display:none!important}[data-cl-cta]{text-decoration:none}.cl-later{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:10px}.cl-later p{flex:1 0 100%;margin:0;text-align:center}.cl-later .field{flex:1 1 200px;width:auto;min-width:0}.cl-later .cl-ask{min-height:44px;padding:0 12px;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.cl-consent,.cl-notice{flex:1 0 100%;margin:14px 0 8px}.cl-unit{display:flex;align-items:center;gap:8px}.cl-unit>input{flex:1;min-width:0}.cl-switch input{appearance:none;-webkit-appearance:none;width:36px;height:20px;border-radius:999px;background:rgba(127,127,127,.45);position:relative;flex:none;margin:0;cursor:pointer}.cl-switch input::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .15s}.cl-switch input:checked{background:var(--brand-primary,#111)}.cl-switch input:checked::after{transform:translateX(16px)}.cl-section{display:flex;flex-direction:column;gap:inherit}.cl-progress{height:6px;border-radius:999px;background:rgba(127,127,127,.2);overflow:hidden}.cl-progress>i{display:block;height:100%;width:calc(var(--cl-progress,0)*100%);background:var(--brand-primary,currentColor);transition:width .3s}.cl-review{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px 16px;margin:0}.cl-review dt{opacity:.7}.cl-review dd{margin:0;overflow-wrap:anywhere}.cl-timer{font-variant-numeric:tabular-nums}" +
   // Pages slide in (back slides the other way), and confetti falls on a thank-you that asks for it.
   "[data-cl-step]:not([hidden]),[data-cl-thanks]:not([hidden]){animation:cl-in .36s cubic-bezier(.22,1,.36,1)}[data-cl-dir=b] [data-cl-step]:not([hidden]){animation-name:cl-bk}@keyframes cl-in{from{opacity:0;transform:translateX(32px)}}@keyframes cl-bk{from{opacity:0;transform:translateX(-32px)}}.cl-conf{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:9}.cl-conf i{position:absolute;top:-12px;width:8px;height:13px;border-radius:2px;animation:cl-fall 2.4s cubic-bezier(.25,.6,.4,1) forwards}@keyframes cl-fall{to{transform:translate(var(--x),105vh) rotate(var(--r));opacity:0}}" +
   "@layer base{:where(input,button,select,textarea,a,summary):focus-visible{outline:2px solid currentColor;outline-offset:2px}label:has(input:focus-visible){outline:2px solid currentColor;outline-offset:2px}}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}";
@@ -459,6 +460,15 @@ export function runPage(w: HTMLElement, onSend: (v: Vals) => void, onNext: (page
       }
     },
     start,
+    at: () => at,
+    open: (page) => {
+      onCover = false;
+      const shown = apply();
+      // The page they stopped on, or the nearest one before it that these answers still show.
+      at = Math.max(0, Math.min(Math.round(page) || 0, steps.length - 1));
+      while (at > 0 && !shown.includes(steps[at]!)) at--;
+      apply();
+    },
     refresh: () => void apply(),
     errors: (byName) => {
       onCover = false;

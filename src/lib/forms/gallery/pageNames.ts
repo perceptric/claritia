@@ -6,7 +6,7 @@
 import type { PageBreak } from "./types.ts";
 
 export const PAGE_NAMES: Record<string, PageBreak[]> = {
-  "general.contact-us": [["Your details"], ["Your message", "whats_this_about"]],
+  "general.contact-us": [["Your message"], ["Your details", "name"]],
   "general.newsletter": [["Your email"], ["Your name", "first_name"], ["Your topics", "what_would_you_like_to"]],
   "general.customer-feedback": [["Your rating"], ["What you think", "what_went_well"], ["Staying in touch", "may_we_follow_up_with"]],
   "general.nps": [["Your score"], ["Your reasons", "whats_the_main_reason_for"], ["Your email", "email"]],
@@ -183,7 +183,7 @@ export const PAGE_NAMES: Record<string, PageBreak[]> = {
   "ecommerce.subscribe-and-save": [["Your box"], ["Your details", "address"]],
   "general.invoice-payment": [["The invoice"], ["Your details", "name"], ["Payment", "notes"]],
   "saas.short-demo-request": [["You"], ["The demo", "see"]],
-  "logistics.freight-price-check": [["Your email"], ["The load", "ship_from_city_or_zip"]],
+  "logistics.freight-price-check": [["The load"], ["Your email", "email"]],
   "logistics.moving-estimate": [["Your move"], ["Your details", "name"]],
   "general.refer-a-friend": [["Your friend"], ["You", "name"]],
   "real_estate.send-a-referral": [["Who you're sending"], ["You", "name"]],

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { allowed, clientIp, cors, json, loadPublic } from "@/lib/forms/server";
 import { enqueueJob } from "@/lib/jobs";
 import { serviceClient } from "@/lib/serviceClient";
+import { savedStep } from "@/lib/forms/savedStep";
 import { isUuid } from "@/lib/uuid";
 
 // "Save and finish later" (docs/form-kinds-plan.md step 3). POST { email, answers, step, page } saves the fill and
@@ -43,7 +44,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       page = u.href.slice(0, 1000);
     }
   } catch {}
-  const step = Math.min(Math.max(Math.round(Number(b.step) || 0), 0), Math.max(f.body.steps.length - 1, 0));
+  // A studio page keeps its pages in its HTML; the form checks the number again when it opens.
+  const step = savedStep(b.step, f.body);
   const token = randomBytes(24).toString("base64url");
   const { data, error } = await db.rpc("form_draft_save", { p_form: id, p_token: token, p_email: email, p_answers: kept, p_step: step, p_page: page });
   if (error) return json({ error: /Too many/.test(error.message) ? "Too many saves. Try again later." : "Try again in a moment." }, /Too many/.test(error.message) ? 429 : 503);

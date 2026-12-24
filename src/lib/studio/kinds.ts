@@ -13,6 +13,8 @@ export type Shape = {
   terms?: Record<string, string>;
   /** The word after a slider's number, by id ("hours"). */
   units?: Record<string, string>;
+  /** The thank-you's button ("Book a time"). Its link is the team's own, added in the Studio's Ending. */
+  next?: string;
   /** A quiz's score: the calculation it's in, the most it can be and the words for each result, best first. */
   result?: { id: string; top: number; bands: { min: number; title: string; text: string }[] };
 };
