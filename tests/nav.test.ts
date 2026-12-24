@@ -218,7 +218,7 @@ test("the sidebar holds New chat, the search, Skills and every chat; the account
   const read = (f: string) => readFile(new URL(`../src/components/app/${f}`, import.meta.url), "utf8");
   const side = await read("Sidebar.tsx");
   for (const part of ["<NewChat", "<ChatsTree", "<Account", "<Flyout"]) assert.ok(side.includes(part), part);
-  for (const gone of ["Collapse sidebar", "Pin sidebar", "claritia:nav-rail"]) assert.ok(!side.includes(gone), gone);
+  for (const part of ["<CollapseButton", "Collapse sidebar", "Expand sidebar"]) assert.ok(side.includes(part), part);
   // One list of chats: the app has no second sidebar for them.
   assert.ok(!(await read("ClientApp.tsx")).includes("PageAside"));
 });

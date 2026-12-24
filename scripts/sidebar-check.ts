@@ -1,6 +1,6 @@
 // The sidebar in a real browser with a fake server (scripts/sidebar/entry.tsx): Email's and Social's pages beside their
 // row on hover and under it on a click, the account menu with the theme and Sign out, the chats in groups with their
-// names, search, pin, rename and delete, the folded sidebar, and a phone. Light and dark.
+// names, search, pin, rename and delete, the collapse button, the folded sidebar, and a phone. Light and dark.
 //   CHROMIUM_PATH=… node scripts/sidebar-check.ts   (SHOTS=dir saves screenshots)
 
 import { readFileSync } from "node:fs";
@@ -78,7 +78,7 @@ async function pages(tag: string, query: string) {
   ok(!(await fly.isVisible()), "opened under the row, they don't show twice");
   await emails.click();
   // The foot of the sidebar: the account and the bell only.
-  ok((await page.getByRole("button", { name: /collapse|light mode|dark mode|sign out|log out/i }).count()) === 0, "no loose theme, sign-out or collapse buttons");
+  ok((await page.getByRole("button", { name: /light mode|dark mode|sign out|log out/i }).count()) === 0, "no loose theme or sign-out buttons");
   await page.getByRole("button", { name: "Account" }).click();
   const menu = page.getByRole("menu", { name: "Account" });
   ok((await shows(menu)) && (await menu.getByText("me@acme.com").isVisible()), "Account opens with the email");
@@ -136,6 +136,62 @@ async function chats(tag: string, query: string) {
   await page.close();
 }
 
+/** The collapse button: folds at once with the pointer still on it, is kept after a reload, and opens the sidebar again. */
+async function collapse(tag: string, query: string) {
+  const { page, shot, ok } = await open(tag, query);
+  const aside = page.locator("aside").first();
+  const main = page.locator("main");
+  const wide = async () => (await aside.boundingBox())!.width;
+  const shut = page.getByRole("button", { name: "Collapse sidebar" });
+  const grow = page.getByRole("button", { name: "Expand sidebar" });
+  ok((await shut.count()) === 1 && (await shut.getAttribute("aria-expanded")) === "true", "Collapse sidebar is beside the logo");
+  const page0 = (await main.boundingBox())!.width;
+  await shot("open");
+  await shut.click();
+  await page.waitForTimeout(700);
+  ok((await wide()) < 80, "a click folds it, with the pointer still where the button was");
+  ok((await main.boundingBox())!.width > page0 + 130, "the page gets the room");
+  await shot("icons");
+  await page.mouse.move(900, 500);
+  await page.reload();
+  await grow.waitFor();
+  await page.waitForTimeout(300);
+  ok((await wide()) < 80, "it stays collapsed after a reload");
+  await page.mouse.move(30, 500);
+  await page.waitForTimeout(500);
+  ok((await wide()) > 200 && (await main.boundingBox())!.width > page0 + 130, "resting on the icons opens it over the page");
+  await page.mouse.move(900, 500);
+  await page.waitForTimeout(600);
+  ok((await wide()) < 80, "and it folds again when the pointer leaves");
+  await grow.hover();
+  await page.waitForTimeout(400);
+  ok((await wide()) < 80, "resting on the button leaves it where it is");
+  await grow.click();
+  await page.mouse.move(900, 500);
+  await page.waitForTimeout(600);
+  ok((await wide()) > 200 && Math.abs((await main.boundingBox())!.width - page0) < 2, "a click keeps it open");
+  // Form Studio folds it; the button opens it there, and the person's own choice is back after.
+  const studio = (on: boolean) => page.evaluate((v) => void window.dispatchEvent(new CustomEvent("claritia:studio", { detail: v })), on);
+  await studio(true);
+  await page.waitForTimeout(400);
+  ok((await wide()) < 80, "Form Studio folds it");
+  await grow.click();
+  await page.mouse.move(900, 500);
+  await page.waitForTimeout(600);
+  ok((await wide()) > 200, "the button opens it in Form Studio");
+  await studio(false);
+  await page.waitForTimeout(400);
+  ok((await wide()) > 200, "open again after Form Studio");
+  await shut.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  ok((await wide()) < 80, "the keyboard collapses it");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  ok((await wide()) > 200, "and opens it");
+  await page.close();
+}
+
 /** Folded under 1,280px: icons, open while the pointer is on it. */
 async function folded() {
   const { page, shot, ok } = await open("folded", "", 1100);
@@ -153,12 +209,19 @@ async function folded() {
   await page.waitForTimeout(400);
   ok(await fly.isVisible(), "the pages stay when the pointer leaves the sidebar for them");
   await shot("open");
+  await page.mouse.move(900, 500);
+  await page.waitForTimeout(600);
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await page.mouse.move(900, 500);
+  await page.waitForTimeout(600);
+  ok((await aside.boundingBox())!.width > 200 && (await page.locator("main").boundingBox())!.x > 200, "the button keeps it open on a narrower window too");
   await page.close();
 }
 
 async function phone() {
   const { page, shot, ok } = await open("phone", "", 390, 780);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "nothing runs past the screen");
+  ok(!(await page.getByRole("button", { name: /(Collapse|Expand) sidebar/ }).isVisible().catch(() => false)), "no collapse button on a phone");
   await shot("top");
   await page.close();
 }
@@ -170,7 +233,7 @@ async function empty() {
 }
 
 try {
-  await Promise.all([pages("light", ""), pages("dark", "dark=1"), chats("light", ""), chats("dark", "dark=1"), folded(), phone(), empty()]);
+  await Promise.all([pages("light", ""), pages("dark", "dark=1"), chats("light", ""), chats("dark", "dark=1"), collapse("collapse", ""), collapse("collapse-dark", "dark=1"), folded(), phone(), empty()]);
 } finally {
   await browser.close();
   server.close();
