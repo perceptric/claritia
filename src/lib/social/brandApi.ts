@@ -6,7 +6,7 @@ import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { suiteBase } from "../agent/suite.ts";
-import { postTitle, pieceStatus, SOCIAL_SOURCES, type Insights, type InboxThread, type InboxThreadView, type InboxView, type Post, type PostChannel, type PostInput, type PostPiece, type PostsView } from "./shape.ts";
+import { movable, postTitle, pieceStatus, SOCIAL_SOURCES, type Insights, type InboxThread, type InboxThreadView, type InboxView, type Post, type PostChannel, type PostInput, type PostMedia, type PostPiece, type PostsView } from "./shape.ts";
 import { dbError, UserError } from "../errors.ts";
 import { brandOf } from "./partner.ts";
 
@@ -32,8 +32,13 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,200}$/;
  * https://regex101.com/?regex=%5E%5B0-9a-f-%5D%7B36%7D%24&flags=i&testString=3f1c9a52-6b1e-4d2a-9e7f-0a1b2c3d4e5f%0Acampaign-1
  */
 const PLAN_ID = /^[0-9a-f-]{36}$/i;
-/** Most posts one Approve takes. */
-const APPROVE_MAX = 100;
+/** Most posts one Approve, Delete or undo takes. */
+const MANY_MAX = 100;
+/** Pictures and videos one post holds. */
+const MAX_MEDIA = 35;
+/** Accounts Analytics asks about one by one. */
+const ACCOUNTS_MAX = 10;
+const ALT_MAX = 500;
 /** Sign-ups are read for this period and the one before it. */
 const PERIODS = 2;
 /** "2026-12-21T…" → "2026-12-21". */
@@ -109,6 +114,29 @@ export async function piecesOf(db: SupabaseClient, ws: string, refs: string[]): 
   );
 }
 
+const mediaOf = (m: Record<string, unknown>): PostMedia => ({ id: String(m.id), name: String(m.name ?? ""), mime: String(m.mime ?? ""), alt: (m.alt as string | null) ?? null, url: (m.preview_url as string | null) ?? null });
+
+/** The brand's library, newest first: its latest 200 pictures and videos. */
+export async function mediaList(call: BrandCaller): Promise<PostMedia[]> {
+  const r = await call<{ media: Record<string, unknown>[] }>("/media");
+  return (r.media ?? []).map(mediaOf);
+}
+
+/** The files these posts use. Pictures are extra: when the library doesn't answer, the posts still show. */
+async function mediaFor(call: BrandCaller, posts: Post[]): Promise<Record<string, PostMedia>> {
+  const used = new Set(posts.flatMap((p) => p.media_ids));
+  if (!used.size) return {};
+  const all = await mediaList(call).catch(() => []);
+  return Object.fromEntries(all.filter((m) => used.has(m.id)).map((m) => [m.id, m]));
+}
+
+/** Adds a picture from a public https link (Claritia's own upload) to the library. */
+export async function addMedia(call: BrandCaller, raw: { url?: unknown; alt?: unknown }): Promise<PostMedia> {
+  if (typeof raw.url !== "string" || !URL.canParse(raw.url) || new URL(raw.url).protocol !== "https:") throw new UserError("Select an image.");
+  const alt = typeof raw.alt === "string" && raw.alt.trim() ? raw.alt.trim().slice(0, ALT_MAX) : undefined;
+  return mediaOf((await call<{ media: Record<string, unknown> }>("/media", { method: "POST", body: { url: raw.url, ...(alt ? { alt } : {}) } })).media);
+}
+
 /** Every post between from and to, read in parts of at most SPAN_MS; one on the edge of two parts counts once. */
 async function postsBetween(call: BrandCaller, from: Date, to: Date): Promise<Post[]> {
   const parts = Array.from({ length: Math.ceil((to.getTime() - from.getTime()) / SPAN_MS) }, (_, i) => {
@@ -122,14 +150,16 @@ async function postsBetween(call: BrandCaller, from: Date, to: Date): Promise<Po
 /** Posts between from and to, the accounts, each post's campaign piece and the next free slot. */
 export async function postsView(db: SupabaseClient, ws: string, call: BrandCaller, from: Date, to: Date): Promise<PostsView> {
   const [chs, posts, slot] = await Promise.all([channels(call), postsBetween(call, from, to), call<{ publish_at: string | null }>("/queue").catch(() => ({ publish_at: null }))]);
-  return { channels: chs, posts, pieces: await piecesOf(db, ws, posts.map((p) => p.id)), slot: slot.publish_at ?? null };
+  const [pieces, media] = await Promise.all([piecesOf(db, ws, posts.map((p) => p.id)), mediaFor(call, posts)]);
+  return { channels: chs, posts, pieces, slot: slot.publish_at ?? null, media };
 }
 
-export async function onePost(db: SupabaseClient, ws: string, call: BrandCaller, id: string): Promise<{ post: Post; channels: PostChannel[]; piece: PostPiece | null }> {
+export async function onePost(db: SupabaseClient, ws: string, call: BrandCaller, id: string): Promise<{ post: Post; channels: PostChannel[]; piece: PostPiece | null; media: Record<string, PostMedia> }> {
   if (!safeId(id)) throw new UserError("That post isn't there.");
   const [p, chs] = await Promise.all([call<{ post: Post & Record<string, unknown> }>(`/posts/${id}`), channels(call)]);
-  const pieces = await piecesOf(db, ws, [id]);
-  return { post: postOf(p.post), channels: chs, piece: pieces[id] ?? null };
+  const post = postOf(p.post);
+  const [pieces, media] = await Promise.all([piecesOf(db, ws, [id]), mediaFor(call, [post])]);
+  return { post, channels: chs, piece: pieces[id] ?? null, media };
 }
 
 /** The editor's fields, checked: words, accounts, a thread, a time. */
@@ -143,18 +173,26 @@ export function cleanInput(raw: unknown): PostInput {
   const at = typeof b.publish_at === "string" && !Number.isNaN(new Date(b.publish_at).getTime()) ? new Date(b.publish_at).toISOString() : null;
   const mode = b.mode === "schedule" || b.mode === "queue" ? b.mode : "draft";
   const plan = typeof b.plan_id === "string" && PLAN_ID.test(b.plan_id) ? b.plan_id : null;
-  if (!text.trim()) throw new UserError("Write the post first.");
+  const media = Array.isArray(b.media_ids) ? [...new Set(b.media_ids.filter(safeId))].slice(0, MAX_MEDIA) : undefined;
+  if (!text.trim() && !media?.length) throw new UserError("Write the post first.");
   if (!ids.length) throw new UserError("Select at least one account to post as.");
   if (mode !== "queue" && !at) throw new UserError("Select a publish time.");
   if (mode === "schedule" && at && new Date(at).getTime() <= Date.now()) throw new UserError("Select a time that hasn't passed.");
-  return { text, channel_ids: ids, channel_text: ct, thread, publish_at: mode === "queue" ? null : at, mode, plan_id: plan };
+  return { text, channel_ids: ids, channel_text: ct, thread, ...(media ? { media_ids: media } : {}), publish_at: mode === "queue" ? null : at, mode, plan_id: plan };
 }
 
-const bodyOf = (i: PostInput) => ({
+/** The thread as the editor sends it, each post keeping the pictures it has: found by its words, or by its place when none was added or removed. */
+const threadOf = (texts: string[], was: Post["thread"]) =>
+  texts.map((text, n) => {
+    const media = (was.find((t) => t.text === text) ?? (was.length === texts.length ? was[n] : undefined))?.media_ids ?? [];
+    return media.length ? { text, media_ids: media } : { text };
+  });
+const bodyOf = (i: PostInput, was: Post["thread"] = []) => ({
   text: i.text,
   channel_ids: i.channel_ids,
   channel_text: i.channel_text,
-  thread: i.thread.map((t) => ({ text: t })),
+  thread: threadOf(i.thread, was),
+  ...(i.media_ids ? { media_ids: i.media_ids } : {}),
   mode: i.mode,
   ...(i.mode === "queue" ? {} : { publish_at: i.publish_at }),
 });
@@ -196,34 +234,70 @@ export async function createPost(db: SupabaseClient, ws: string, call: BrandCall
 export async function updatePost(db: SupabaseClient, ws: string, call: BrandCaller, id: string, raw: unknown): Promise<Post> {
   if (!safeId(id)) throw new UserError("That post isn't there.");
   const i = cleanInput(raw);
-  const r = await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}`, { method: "PATCH", body: bodyOf(i) });
+  const was = i.thread.length ? (await readPost(call, id)).thread : [];
+  const r = await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}`, { method: "PATCH", body: bodyOf(i, was) });
   const post = postOf(r.post);
   await syncPiece(db, ws, post, i.plan_id);
   return post;
 }
 
-/** Approve drafts: each goes out at its own time, or at the next free slot when that time has passed. */
-export async function approvePosts(db: SupabaseClient, ws: string, call: BrandCaller, ids: unknown): Promise<{ done: string[]; failed: { id: string; error: string }[] }> {
-  const list = Array.isArray(ids) ? [...new Set(ids.filter(safeId))].slice(0, APPROVE_MAX) : [];
-  if (!list.length) throw new UserError("Select the posts to approve.");
-  await mayPost(db, ws);
+export type Many = { done: string[]; failed: { id: string; error: string }[] };
+
+/** Runs `one` on each picked post, one at a time so a long list doesn't flood the social service, and says which failed. */
+async function each(ids: unknown, pick: string, fail: string, one: (id: string) => Promise<void>): Promise<Many> {
+  const list = Array.isArray(ids) ? [...new Set(ids.filter(safeId))].slice(0, MANY_MAX) : [];
+  if (!list.length) throw new UserError(pick);
   const done: string[] = [];
-  const failed: { id: string; error: string }[] = [];
-  // One at a time, so a long list doesn't flood the social service.
+  const failed: Many["failed"] = [];
   await list.reduce(async (before, id) => {
     await before;
     try {
-      const now = postOf((await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}`)).post);
-      if (now.status !== "draft" && now.status !== "review") throw new UserError("It isn't a draft anymore.");
-      const ahead = !!now.publish_at && new Date(now.publish_at).getTime() > Date.now();
-      const r = await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}`, { method: "PATCH", body: ahead ? { mode: "schedule", publish_at: now.publish_at } : { mode: "queue" } });
-      await syncPiece(db, ws, postOf(r.post), null);
+      await one(id);
       done.push(id);
     } catch (e) {
-      failed.push({ id, error: e instanceof UserError ? e.message : "It couldn't be approved." });
+      failed.push({ id, error: e instanceof UserError ? e.message : fail });
     }
   }, Promise.resolve());
   return { done, failed };
+}
+
+const readPost = async (call: BrandCaller, id: string) => postOf((await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}`)).post);
+/** Changes only these fields of a post, and keeps its campaign piece in step. */
+async function patchPost(db: SupabaseClient, ws: string, call: BrandCaller, id: string, body: Record<string, unknown>): Promise<Post> {
+  const post = postOf((await call<{ post: Post & Record<string, unknown> }>(`/posts/${id}`, { method: "PATCH", body })).post);
+  await syncPiece(db, ws, post, null);
+  return post;
+}
+
+/** Approve drafts: each goes out at its own time, or at the next free slot when that time has passed. */
+export async function approvePosts(db: SupabaseClient, ws: string, call: BrandCaller, ids: unknown): Promise<Many> {
+  await mayPost(db, ws);
+  return each(ids, "Select the posts to approve.", "It couldn't be approved.", async (id) => {
+    const now = await readPost(call, id);
+    if (now.status !== "draft" && now.status !== "review") throw new UserError("It isn't a draft anymore.");
+    const ahead = !!now.publish_at && new Date(now.publish_at).getTime() > Date.now();
+    await patchPost(db, ws, call, id, ahead ? { mode: "schedule", publish_at: now.publish_at } : { mode: "queue" });
+  });
+}
+
+/** Back to drafts, for Undo after Approve. A post that already went out stays out. */
+export async function draftPosts(db: SupabaseClient, ws: string, call: BrandCaller, ids: unknown): Promise<Many> {
+  return each(ids, "Select the posts to move to drafts.", "It couldn't be moved to drafts.", async (id) => {
+    const now = await readPost(call, id);
+    if (now.status !== "scheduled" && now.status !== "review") throw new UserError("It isn't scheduled anymore.");
+    await patchPost(db, ws, call, id, { mode: "draft", publish_at: now.publish_at });
+  });
+}
+
+/** Moves a post that hasn't gone out to another time. Only a scheduled post stays scheduled: moving a draft, or one waiting for review, never approves it. */
+export async function movePost(db: SupabaseClient, ws: string, call: BrandCaller, id: string, atRaw: unknown): Promise<Post> {
+  if (!safeId(id)) throw new UserError("That post isn't there.");
+  const at = typeof atRaw === "string" ? new Date(atRaw) : null;
+  if (!at || Number.isNaN(at.getTime())) throw new UserError("Select a publish time.");
+  if (at.getTime() <= Date.now()) throw new UserError("Select a time that hasn't passed.");
+  const now = await readPost(call, id);
+  if (!movable(now)) throw new UserError("This post already went out.");
+  return patchPost(db, ws, call, id, { mode: now.status === "scheduled" ? "schedule" : "draft", publish_at: at.toISOString() });
 }
 
 export async function removePost(db: SupabaseClient, ws: string, call: BrandCaller, id: string): Promise<void> {
@@ -232,6 +306,7 @@ export async function removePost(db: SupabaseClient, ws: string, call: BrandCall
   const { error } = await db.from("campaign_items").delete().eq("workspace_id", ws).eq("app", "capybaroar").eq("ref", id);
   if (error) throw dbError(error);
 }
+export const removePosts = (db: SupabaseClient, ws: string, call: BrandCaller, ids: unknown): Promise<Many> => each(ids, "Select the posts to delete.", "It couldn't be deleted.", (id) => removePost(db, ws, call, id));
 
 export async function retryPost(db: SupabaseClient, ws: string, call: BrandCaller, id: string): Promise<Post> {
   if (!safeId(id)) throw new UserError("That post isn't there.");
@@ -244,7 +319,12 @@ export async function retryPost(db: SupabaseClient, ws: string, call: BrandCalle
 
 // Analytics -------------------------------------------------------------------------------------------------------
 
-type ApiAnalytics = Omit<Insights, "days" | "signups">;
+type ApiAnalytics = Pick<Insights, "current" | "previous" | "best_times"> & { top_posts: Omit<Insights["top_posts"][number], "media">[] };
+const analyticsOf = (call: BrandCaller, q: string) => call<{ analytics: ApiAnalytics }>(`/analytics?${q}`).then((r) => r.analytics);
+/** Only the best times to post, for the Calendar. */
+export const bestTimes = async (call: BrandCaller | null, days: Insights["days"]): Promise<Insights["best_times"]> => (call ? ((await analyticsOf(call, `days=${days}`)).best_times ?? []) : []);
+/** Statuses of a post that went out. */
+const OUT: Post["status"][] = ["published", "partial"];
 
 /** Sign-ups from social: form fills whose utm_source names a social network, this period and the one before. */
 export async function socialSignups(db: SupabaseClient, ws: string, days: number, now = Date.now()): Promise<Insights["signups"]> {
@@ -278,13 +358,35 @@ export function countSignups(rows: { created_at: string; src: string | null }[],
   };
 }
 
-export async function insights(db: SupabaseClient, ws: string, call: BrandCaller | null, days: Insights["days"]): Promise<Insights> {
+/** Each account's own results. One the social service can't answer for is left out, not shown as zero. */
+async function accountResults(call: BrandCaller, days: number): Promise<Insights["accounts"]> {
+  const list = (await channels(call)).slice(0, ACCOUNTS_MAX);
+  const got = await Promise.all(list.map((c) => analyticsOf(call, `days=${days}&channel_id=${encodeURIComponent(c.id)}`).then((a) => ({ id: c.id, network: c.network, network_name: c.network_name, name: c.name, totals: a.current })).catch(() => null)));
+  return got.filter((a) => a !== null).sort((a, b) => b.totals.reach - a.totals.reach);
+}
+
+export async function insights(db: SupabaseClient, ws: string, call: BrandCaller | null, days: Insights["days"], now = Date.now()): Promise<Insights> {
   const empty = { posts: 0, reach: 0, engagements: 0, engagement_rate: null, posts_with_results: 0 };
-  const [a, signups] = await Promise.all([
-    call ? call<{ analytics: ApiAnalytics }>(`/analytics?days=${days}`).then((r) => r.analytics) : Promise.resolve(null),
-    socialSignups(db, ws, days),
+  // The numbers are the page; accounts and posts beside them may be missing without taking it down.
+  const [a, signups, accounts, posts] = await Promise.all([
+    call ? analyticsOf(call, `days=${days}`) : null,
+    socialSignups(db, ws, days, now),
+    call ? accountResults(call, days).catch(() => []) : [],
+    call ? postsBetween(call, new Date(now - days * DAY_MS), new Date(now)).catch(() => []) : [],
   ]);
-  return { days, current: a?.current ?? empty, previous: a?.previous ?? empty, best_times: a?.best_times ?? [], top_posts: a?.top_posts ?? [], signups };
+  const out = posts.filter((p) => OUT.includes(p.status) && p.publish_at).sort((x, y) => x.publish_at!.localeCompare(y.publish_at!));
+  const media = call ? await mediaFor(call, out) : {};
+  const picture = new Map(out.map((p) => [p.id, p.media_ids.map((m) => media[m]).find(Boolean) ?? null]));
+  return {
+    days,
+    current: a?.current ?? empty,
+    previous: a?.previous ?? empty,
+    best_times: a?.best_times ?? [],
+    top_posts: (a?.top_posts ?? []).map((t) => ({ ...t, media: picture.get(t.id) ?? null })),
+    accounts,
+    posted: out.map((p) => ({ id: p.id, at: p.publish_at!, text: p.text, media: picture.get(p.id) ?? null })),
+    signups,
+  };
 }
 
 // Inbox (new in Capybaroar's v1, docs/social-plan.md) -------------------------------------------------------------
