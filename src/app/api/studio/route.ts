@@ -277,13 +277,13 @@ export async function POST(request: Request) {
     if (errs.length) return Response.json({ error: errs[0]!.text, issues: errs }, { status: 400 });
     // A question keeps its field id when it's renamed or Tia writes the page again: the ids the form had last time.
     const formIdIn = typeof b.formId === "string" && isUuid(b.formId) ? b.formId : "";
-    const prev = formIdIn ? ((await db.from("forms").select("draft").eq("id", formIdIn).eq("workspace_id", ws).maybeSingle()).data as { draft?: { page?: { ids?: Record<string, string>; }; notify?: unknown; reply?: unknown; keep?: unknown; share?: unknown; consent?: unknown; spam?: unknown; access?: unknown; track?: unknown; copy?: unknown } } | null) : null;
+    const prev = formIdIn ? ((await db.from("forms").select("draft").eq("id", formIdIn).eq("workspace_id", ws).maybeSingle()).data as { draft?: { page?: { ids?: Record<string, string>; }; notify?: unknown; reply?: unknown; keep?: unknown; share?: unknown; consent?: unknown; spam?: unknown; access?: unknown; track?: unknown; copy?: unknown; resume?: unknown } } | null) : null;
     const turnstile = !!turnstileSiteKey() && !!process.env.TURNSTILE_SECRET_KEY?.trim();
     const { form: draft, questions } = pageForm({ html, css: String(b.css ?? ""), brand: String(b.brand ?? ""), after, title: name, prevIds: prev?.draft?.page?.ids ?? {}, turnstile, lang: typeof b.lang === "string" ? b.lang : undefined, langs });
     if (!questions.length) return bad("The form has no questions to send.");
     // The form's other screens set these, so a Studio save keeps them: its emails' old settings (now its workflow's,
-    // 234) and Slack, how long answers are kept, the link preview, Settings' own, and the template's PDF copy.
-    for (const k of ["reply", "keep", "notify", "share", "consent", "spam", "access", "track", "copy"] as const) if (prev?.draft?.[k] !== undefined) (draft as Record<string, unknown>)[k] = prev.draft[k];
+    // 234) and Slack, how long answers are kept, the link preview, Settings' own (Save and continue later with them), and the template's PDF copy.
+    for (const k of ["reply", "keep", "notify", "share", "consent", "spam", "access", "track", "copy", "resume"] as const) if (prev?.draft?.[k] !== undefined) (draft as Record<string, unknown>)[k] = prev.draft[k];
     const ctx = await cleaningCtx(db, ws);
     const r = checkForm(draft, { custom: ctx.custom });
     if ("errors" in r) return bad(r.errors[0]!, 400);

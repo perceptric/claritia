@@ -70,7 +70,7 @@ test("multi-page: every page has a name and a question, and starts where its nam
     assert.equal(new Set(titles).size, titles.length, `${t.id}: no two pages share a name`);
   }
   const contact = withPages(templateById("general.contact-us")!, "multi");
-  assert.deepEqual(contact.schema.pages.map((p) => p.title), ["Your details", "Your message"]);
+  assert.deepEqual(contact.schema.pages.map((p) => p.title), ["Your message", "Your details"]);
 });
 
 test("the written pages match the catalog: one entry per one-page template, each break a question, in order", () => {

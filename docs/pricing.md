@@ -23,8 +23,9 @@ is free.
 - **Email packs** on any paid plan, as many as wanted (up to 20 of each): +10,000 emails for $10/month, +50,000 for
   $40/month, +100,000 for $70/month. Billed at the plan's interval; a year is 12 months with no discount.
 - **Feature tiers:** what was on Starter is on Growth (integrations, Slack, e-signatures, Stripe payments on forms,
-  custom brand); Pro keeps a custom tracking domain, inbox health and routing by answer; what was on Business is on
-  Scale (partial answers, drop-off by question, your own domain for forms, Salesforce). Removing the badge is on every
+  custom brand); Pro keeps a custom tracking domain, inbox health and routing by answer, and has partial answers (Left
+  partway, on Scale until 24 December 2026); what was on Business is on Scale (your own domain for forms, Salesforce).
+  Where people leave, page by page, is on every plan. Removing the badge is on every
   paid plan. Enterprise is a deal billed as Scale with custom limits.
 - **The trial** is 30 days and needs no card. It starts when the workspace is made (or, for workspaces on the old Free
   plan, on the day 225 runs). Its emails, credits and submissions count over the whole 30 days, across the two months

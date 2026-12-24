@@ -51,7 +51,18 @@ test("what a form never asks for is stopped: passwords, cards, bank and ID numbe
   assert.ok(ask("IBAN").includes("error:bank"));
   assert.ok(ask("Social security number").includes("error:id"));
   assert.ok(ask("Current medications").includes("error:health"));
+  assert.ok(ask("Allergies and current medicines").includes("error:health"));
   assert.ok(ask("Date of birth").includes("warning:protected"));
+  // Everyday questions that only sound like one.
+  for (const l of ["Food allergies", "Credit card balance", "Business credit cards", "Credit card minimum payments a month"]) assert.ok(!ask(l).some((c) => c.startsWith("error:")), l);
+  assert.ok(ask("Food allergies").includes("warning:allergy"), "still noted");
+  for (const l of ["Credit card", "Debit card details", "Credit card number and CVC"]) assert.ok(ask(l).includes("error:card"), l);
+  const both = GOOD.replace('<label for="nt">Anything else?</label><textarea id="nt" name="notes"></textarea>', '<label for="x">Allergies</label><input id="x" name="x"><label for="y">Current medications</label><input id="y" name="y">');
+  assert.ok(codes(both).includes("error:allergy"), "beside medicines it's a health record");
+  const clinic = GOOD.replace('<label for="nt">Anything else?</label><textarea id="nt" name="notes"></textarea>', '<label for="x">Allergies</label><input id="x" name="x">');
+  assert.ok(checkStudioPage({ html: clinic, after: THANKS, industry: "health" }).some((i) => i.code === "allergy" && i.level === "error"), "and at a clinic");
+  const quiz = GOOD.replace('<label for="nt">Anything else?</label><textarea id="nt" name="notes"></textarea>', '<fieldset><legend>An email asks for your password. What do you do?</legend><label><input type="radio" name="x" value="a"> Report it</label><label><input type="radio" name="x" value="b"> Reply</label></fieldset>');
+  assert.ok(!codes(quiz).includes("error:password"), "a quiz about passwords takes no password");
   assert.ok(!ask("Reason for your visit").some((c) => c.startsWith("error:")));
   assert.ok(!ask("Page you came from").some((c) => c.includes("protected")));
 });

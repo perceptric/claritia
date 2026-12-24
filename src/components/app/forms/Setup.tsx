@@ -406,6 +406,7 @@ function AnswersPart({ sb, session, form, apply, formId, subs, name }: Props) {
             </p>
           ) : null}
         </Row>
+        <Row icon="mail" title="Save and continue later" note="Respondents to multi-page forms can receive a link by email, valid for 30 days" control={<Tg label="Save and continue later" on={!!form.resume} onChange={(v) => apply({ op: "set_kind", resume: v })} />} />
         <Row icon="clock" title="Data retention" note="Older submissions are deleted automatically" control={<Seg label="Data retention" value={String(days ?? "forever")} onChange={(v) => apply({ op: "set_keep", keep: { days: v === "forever" ? null : Number(v) } })} options={KEEP} />} />
         <Row
           icon="down"

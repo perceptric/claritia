@@ -13,8 +13,8 @@ export const ADDED = "2026-11-12";
 export const calc = (label: string, key: string, formula: string, format: "money" | "number" | "percent" = "money"): Field =>
   ({ kind: "calc", label, key, formula, format, ...(format === "money" ? { currency: "USD" } : {}) }) as Field;
 
-/** Where a home job's estimate goes: the job's address too. */
-export const homeWho = (): Field[] => [fullName(), email("Email"), phone("Phone", { required: true }), address("Project address")];
+/** Where a home job's estimate goes: the job's address too. The phone is asked for only when a crew calls on the day. */
+export const homeWho = (calls = false): Field[] => [fullName(), email("Email"), phone("Phone", calls ? { required: true } : {}), address("Project address")];
 
 type C = {
   cats: string;
@@ -49,6 +49,6 @@ export function calcForm(id: string, industry: Industry, name: string, blurb: st
       { title: "Where to send it", fields: c.who ?? [fullName(), email("Email"), phone()] },
     ],
     submit: c.submit ?? "Send my estimate",
-    end: { title: c.end?.[0] ?? "Your estimate is on its way", text: c.end?.[1] ?? "We'll reach out to go over the details and lock in an exact price." },
+    end: { title: c.end?.[0] ?? "Your estimate is on its way", text: c.end?.[1] ?? "We'll reach out within one business day to go over the details and lock in an exact price." },
   });
 }

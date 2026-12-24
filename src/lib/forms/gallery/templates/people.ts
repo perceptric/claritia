@@ -17,19 +17,23 @@ export const HOSPITALITY = [
       phone(),
       long("Tell us more"),
     ],
-    end: { title: "Thanks", text: "We'll reach out to set up a call with our events team." },
+    submit: "Check our dates",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up a call with our events team." },
   }),
   tpl("hospitality.catering", "food", "Catering request", ["request", "order"], "Menus, guest counts and dietary needs.", {
     fields: [date("Event date", { required: true }), time("Serving time"), num("Guests", { required: true, min: 1 }), one("Style", ["Buffet", "Plated", "Family style", "Drop-off"], { required: true }), many("Dietary needs", DIET), fullName(), email("Email"), phone()],
+    submit: "Request catering",
     end: ["Request received", "We'll send menu options and a quote."],
   }),
   tpl("hospitality.guest-feedback", "hospitality", "Guest feedback", ["feedback", "survey"], "Ratings and comments after each stay.", {
     fields: [range("Stay dates"), stars("Overall", { required: true }), matrix("Rate your stay", ["Room", "Cleanliness", "Staff", "Food", "Value"], ["Poor", "Fair", "Good", "Great"]), long("Comments"), email("Email", { required: false })],
+    submit: "Send my feedback",
     end: ["Thank you", "We hope to welcome you back soon."],
   }),
   tpl("hospitality.travel-inquiry", "hospitality", "Travel inquiry", ["request", "lead"], "Plan trips from dates, budget and travelers.", {
     fields: [text("Destination", { required: true }), range("Travel dates", { required: true }), num("Travelers", { required: true, min: 1 }), money("Budget per person"), many("Interests", ["Beaches", "Culture", "Food", "Adventure", "Relaxation", "Family"]), fullName(), email("Email")],
-    end: { title: "Thanks", text: "We'll reach out to set up a call to plan your trip." },
+    submit: "Plan my trip",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up a call to plan your trip." },
   }),
   tpl("hospitality.reservation", "food", "Reservation request", ["booking"], "Tap the party size, the time and where to sit.", {
     kind: "tap",
@@ -62,6 +66,7 @@ export const EVENTS = [
       ["Your talks", rows("Talks you could give", ["Title", "Minutes:number", "Who it's for"], "Add a talk", { required: true, max: 5 }), url("Video of a past talk")],
       ["About you", long("A short bio", { required: true }), file("Headshot"), yesno("Do you need travel covered?"), fullName(), email(), company(), jobTitle()],
     ],
+    submit: "Propose my talk",
     end: ["Thanks for submitting", "We'll announce speakers by email."],
   }),
   tpl("events.sponsor-inquiry", "events", "Sponsor inquiry", ["lead"], "Pick packages with prices, and what you want from them.", {
@@ -73,14 +78,17 @@ export const EVENTS = [
       ["Your goals", many("What do you want from it?", ["New leads", "Being seen", "Hiring", "Meeting customers"]), long("Anything else?")],
       ["You", fullName(), email(), company("Company", { required: true }), website()],
     ],
-    end: { title: "Thanks", text: "We'll reach out to set up a call with our partnerships team." },
+    submit: "Ask about sponsoring",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up a call with our partnerships team." },
   }),
   tpl("events.exhibitor", "events", "Exhibitor sign-up", ["registration", "order"], "Booth size, power and contacts.", {
     fields: [company(undefined, { required: true }), fullName("Booth contact"), email(), phone(), one("Booth size", ["10×10", "10×20", "20×20", "Custom"], { required: true }), yesno("Need power?"), num("Staff attending", { min: 1 })],
+    submit: "Save my booth",
     end: ["You're signed up", "We'll send your exhibitor kit."],
   }),
   tpl("events.post-event", "events", "Post-event survey", ["survey", "feedback"], "What worked and what to change next time.", {
     fields: [nps("How likely are you to come again?", { required: true }), text("Best session"), matrix("Rate", ["Speakers", "Venue", "Food", "Networking", "Organization"], ["Poor", "Fair", "Good", "Great"]), long("What should we change?"), email("Email", { required: false })],
+    submit: "Send my feedback",
     end: ["Thank you", "See you next time."],
   }),
   tpl("events.volunteer", "events", "Volunteer sign-up", ["registration"], "Say yes, maybe or no to each job.", {
@@ -88,6 +96,7 @@ export const EVENTS = [
       ["The jobs", matrix("Jobs you could do", ["Welcome desk", "Setting up", "Food and drinks", "Photos", "Packing down"], ["Happy to", "If you're short", "No"], { required: true })],
       ["You", one("T-shirt size", ["S", "M", "L", "XL"]), yesno("Are you 18 or older?", { required: true }), fullName(), email("Email"), phone()],
     ],
+    submit: "Sign up to help",
     end: ["Thanks for volunteering", "We'll send your schedule a week before."],
   }),
   tpl("events.meeting-request", "events", "Meeting request at event", ["booking", "lead"], "Pick a slot at the event and a place to meet.", {
@@ -98,7 +107,8 @@ export const EVENTS = [
       ],
       ["You", text("What should we talk about?", { required: true }), fullName(), email(), company()],
     ],
-    end: { title: "Thanks", text: "We'll reach out to set a time at the event." },
+    submit: "Request a meeting",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set a time at the event." },
   }),
 ];
 
@@ -106,6 +116,7 @@ export const NONPROFIT = [
   tpl("nonprofit.volunteer", "nonprofit", "Volunteer application", ["application", "registration"], "Recruit and screen volunteers.", {
     featured: true,
     version: 2,
+    resume: true,
     pages: [
       {
         title: "About you",
@@ -143,6 +154,7 @@ export const NONPROFIT = [
         fields: [yesno("Do you agree to a background check if the role needs one?", { required: true }), agree("The information I gave is true and complete."), sign("Signature")],
       },
     ],
+    submit: "Apply to volunteer",
     end: ["Thank you", "Our volunteer team will be in touch."],
   }),
   tpl("nonprofit.donation-pledge", "nonprofit", "Donation pledge", ["order", "lead"], "Slide a monthly gift and see what it adds up to.", {
@@ -168,7 +180,7 @@ export const NONPROFIT = [
           company("Organization name", { required: true }),
           website(),
           one("Organization type", ["Nonprofit or charity", "School", "Faith group", "Community group", "Public agency", "Other"], { required: true }),
-          text("Tax ID or registration number"),
+          file("Proof of nonprofit status"),
           long("Your mission", { required: true }),
           one("What are you applying for?", ["A project grant", "General operating support"], { required: true }),
         ],
@@ -219,10 +231,12 @@ export const NONPROFIT = [
         fields: [agree("The information in this application is true and complete."), agree("If funded, we will use the money as described."), text("Signer's name and title", { required: true }), sign("Signature")],
       },
     ],
+    submit: "Send our application",
     end: ["Application received", "We'll announce decisions by email."],
   }),
   tpl("nonprofit.program-intake", "nonprofit", "Program intake", ["intake"], "Enroll people in services.", {
     fields: [long("What kind of help do you need?", { required: true }), num("People in household", { min: 1 }), files("Documents"), fullName(), email("Email", { required: false }), phone("Phone", { required: true })],
+    submit: "Send my details",
     end: ["Received", "A caseworker will contact you."],
   }),
   tpl("nonprofit.event-rsvp", "nonprofit", "Event RSVP", ["registration"], "RSVP for the whole group, with a line for each guest.", {
@@ -351,6 +365,7 @@ export const HR = [
         fields: [agree("The information I gave is true and complete."), sign("Signature"), date("Today's date", { required: true })],
       },
     ],
+    submit: "Finish my onboarding",
     end: ["All set", "See you on your first day."],
   }),
   tpl("hr.engagement", "hr", "Employee engagement survey", ["survey"], "An anonymous pulse on how people feel.", {
@@ -404,11 +419,13 @@ export const HR = [
         fields: [nps("How likely are you to recommend working here?", { required: true }), long("What would make work better?"), long("Anything else you'd like to share?")],
       },
     ],
+    submit: "Send my answers",
     end: ["Thank you", "Your answers are anonymous."],
   }),
   tpl("hr.exit-interview", "hr", "Exit interview", ["survey", "feedback"], "Learn why people leave.", {
     internal: true,
     fields: [one("Main reason for leaving", ["Pay", "Growth", "Manager", "Workload", "Relocation", "Other"], { required: true }), stars("Rate your manager"), yesno("Would you work here again?"), long("What should we change?")],
+    submit: "Send my answers",
     end: ["Thank you", "We wish you the best."],
   }),
   tpl("hr.time-off", "hr", "Time-off request", ["request"], "Ask for days off in two sentences.", {
@@ -421,21 +438,25 @@ export const HR = [
       ["Your cover", text("Who's covering", { key: "cover", placeholder: "a teammate" }), fullName(), email("Email")],
     ],
     say: ["I'd like to be off from {from} and back on {back}, for {kind}.", "{cover} will cover my work.", "I'm {name}, at {email}."],
+    submit: "Request my time off",
     end: ["Request sent", "Your manager will reply."],
   }),
   tpl("hr.360-feedback", "hr", "360 feedback", ["survey", "feedback"], "Peer feedback on strengths and growth.", {
     internal: true,
     fields: [text("Who is this about?", { required: true }), matrix("Rate", ["Communication", "Quality of work", "Teamwork", "Ownership"], ["Needs work", "Meets", "Exceeds"], { required: true }), long("Strengths"), long("Areas to grow")],
+    submit: "Send my feedback",
     end: ["Thanks", "Your feedback is shared without your name."],
   }),
   tpl("hr.interview-feedback", "hr", "Interview feedback", ["survey"], "Structured scorecards after interviews.", {
     internal: true,
     fields: [text("Candidate", { required: true }), text("Role", { required: true }), matrix("Scores", ["Skills", "Experience", "Communication", "Culture add"], ["1", "2", "3", "4", "5"], { required: true }), one("Decision", ["Strong yes", "Yes", "No", "Strong no"], { required: true }), long("Notes")],
+    submit: "Save my feedback",
     end: ["Saved", "Thanks for the scorecard."],
   }),
   tpl("hr.referral", "hr", "Employee referral", ["application"], "Let your team refer candidates.", {
     internal: true,
     fields: [text("Candidate name", { required: true }), text("Role", { required: true }), long("How do you know them?"), file("Resume"), fullName("Your name"), email("Your email")],
+    submit: "Refer this person",
     end: ["Thanks for the referral", "Recruiting will reach out to the candidate."],
   }),
 ];
@@ -444,10 +465,12 @@ export const IT = [
   tpl("it.assessment", "it", "IT assessment request", ["lead", "request"], "Qualify businesses for managed IT.", {
     featured: true,
     fields: [num("Users", { required: true, min: 1, save: "users" }), num("Locations", { min: 1 }), text("Current IT provider"), many("Biggest issues", ["Slow computers", "Security worries", "Downtime", "Backups", "Email problems", "Cost"]), fullName(), email(), company(undefined, { required: true }), phone()],
-    end: { title: "Thanks", text: "We'll reach out to set up your free assessment." },
+    submit: "Request my assessment",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up your free assessment." },
   }),
   tpl("it.support-ticket", "it", "Support ticket", ["request"], "Clear tickets with device and urgency.", {
     fields: [drop("Device", ["Windows PC", "Mac", "Phone", "Printer", "Network", "Other"], { required: true }), long("Issue", { required: true }), one("Urgency", ["Low", "Normal", "High", "Everything is down"], { required: true }), file("Screenshot"), fullName(), email("Email"), company()],
+    submit: "Open a ticket",
     end: ["Ticket created", "A technician will respond shortly."],
   }),
   tpl("it.security-quiz", "it", "Security readiness quiz", ["quiz", "lead"], "A scored quiz that opens security conversations.", {
@@ -473,6 +496,7 @@ export const IT = [
   }),
   tpl("it.cloud-migration", "it", "Cloud migration intake", ["intake", "lead"], "Scope a move to the cloud.", {
     fields: [long("Current setup", { required: true }), text("Main apps"), one("Data size", ["Under 1 TB", "1–10 TB", "10–100 TB", "Over 100 TB"]), date("Deadline"), fullName(), email(), company(undefined, { required: true })],
-    end: { title: "Thanks", text: "We'll reach out to set up a planning call." },
+    submit: "Plan our migration",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up a planning call." },
   }),
 ];

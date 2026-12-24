@@ -60,7 +60,7 @@ Measured on `main` at 9cead8b, the commit live on app.tryclaritia.com.
 4. **Health answers go everywhere other answers go:** in full in the team alert email (on by default once the alert is
    on), the first 8 in Slack, and to Tia and MCP through `get_answers`. Ad and analytics tags can run on the form.
 5. **The health check is only in the Studio.** `/api/forms/publish` and MCP's `publish_form` run `checkForm` alone, so a form
-   published there skips it.
+   published there skips it. **Fixed 24 December 2026**: both run `publishRefusals` (`src/lib/studio/publishCheck.ts`).
 
 ### Not accurate enough
 

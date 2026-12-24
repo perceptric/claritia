@@ -5,13 +5,14 @@ export const GENERAL = [
     featured: true,
     intro: "Send us a note and the right person will reply.",
     fields: [
+      drop("What's this about?", ["Sales", "Support", "Partnerships", "Press", "Careers", "Something else"], { required: true }),
+      long("Message", { required: true, placeholder: "How can we help?" }),
       fullName(),
       email("Email"),
       company("Company", { half: true }),
       phone("Phone", { half: true }),
-      drop("What's this about?", ["Sales", "Support", "Partnerships", "Press", "Careers", "Something else"], { required: true }),
-      long("Message", { required: true, placeholder: "How can we help?" }),
     ],
+    submit: "Send my message",
     end: THANKS(),
   }),
   tpl("general.newsletter", "general", "Newsletter sign-up", ["lead"], "Grow your list with a short, friendly sign-up.", {
@@ -29,7 +30,7 @@ export const GENERAL = [
       ],
       ["The call", long("What would you like to cover?"), fullName(), email(), company()],
     ],
-    submit: "Continue", end: { title: "Thanks, we got it", text: "We'll reach out to set a time that suits you." },
+    submit: "Request my call", end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set a time that suits you." },
   }),
   tpl("general.customer-feedback", "general", "Customer feedback", ["feedback", "survey"], "Learn what customers love and what to fix.", {
     featured: true,
@@ -40,6 +41,7 @@ export const GENERAL = [
       yesno("May we follow up with you?"),
       email("Email", { required: false, show: when("May we follow up with you?", "is", true) }),
     ],
+    submit: "Send my feedback",
     end: ["Thank you", "Your feedback helps us get better."],
   }),
   tpl("general.nps", "general", "NPS survey", ["survey", "feedback"], "The one-question loyalty score, with the reason behind it.", {
@@ -50,6 +52,7 @@ export const GENERAL = [
       long("What would make it a 10?", { show: when("How likely are you to recommend us to a friend or colleague?", "lte", 8) }),
       email("Email", { required: false }),
     ],
+    submit: "Send my score",
     end: ["Thanks for your score", "We read every answer."],
   }),
   tpl("general.waitlist", "general", "Waitlist", ["lead", "registration"], "Join in three sentences, with no boxes to work through.", {
@@ -70,7 +73,8 @@ export const GENERAL = [
       ["Who you know", rows("People to introduce", ["Name", "Email:email", "Company"], "Add a person", { required: true }), text("How do you know them?"), yesno("May we mention your name?")],
       ["About you", fullName(), email("Email")],
     ],
-    end: ["Thanks for the referral", "We'll reach out to your friend and keep you posted."],
+    submit: "Send my referral",
+    end: ["Thanks for the referral", "We'll reach out to your friend within one business day and keep you posted."],
   }),
   tpl("general.partner-application", "general", "Partner application", ["application", "lead"], "Spread points over how you'd partner, and slide your numbers.", {
     parts: [
@@ -81,6 +85,7 @@ export const GENERAL = [
       ["Your company", company("Company", { required: true }), website(), text("Regions you serve")],
       ["You", long("Why do you want to partner with us?"), fullName(), email()],
     ],
+    submit: "Send my application",
     end: { title: "Application received", text: "Our partner team reviews applications every week." },
   }),
   tpl("general.quote-request", "general", "Quote request", ["request", "lead"], "Get the details you need to price a job.", {
@@ -95,6 +100,7 @@ export const GENERAL = [
       company(undefined, { half: true }),
       phone(undefined, { half: true }),
     ],
+    submit: "Get my quote",
     end: THANKS("with a quote within two business days"),
   }),
   tpl("general.callback-request", "general", "Callback request", ["request"], "Three taps and a number to call.", {
@@ -126,6 +132,7 @@ export const GENERAL = [
       company(undefined, { half: true }),
       agree("You may use my words, name and photo in your marketing."),
     ],
+    submit: "Send my testimonial",
     end: ["Thank you", "We'll send you the final version before it goes live."],
   }),
   tpl("general.cancellation-survey", "general", "Cancellation survey", ["survey", "feedback"], "Learn why customers leave and what might keep them.", {
@@ -136,6 +143,7 @@ export const GENERAL = [
       stars("Overall, how was your experience?"),
       email("Email", { required: false }),
     ],
+    submit: "Send my answers",
     end: ["Thanks for telling us", "We're sorry to see you go. Your answers help us improve."],
   }),
   tpl("general.product-feedback", "general", "Product feedback", ["feedback"], "Gather ideas and pain points by product area.", {
@@ -146,6 +154,7 @@ export const GENERAL = [
       long("Your idea or problem", { required: true }),
       file("Screenshot (optional)"),
     ],
+    submit: "Send my feedback",
     end: ["Thanks for the idea", "Our product team reads every one."],
   }),
   tpl("general.content-download", "general", "Content download", ["lead"], "Ask for a guide in two sentences.", {

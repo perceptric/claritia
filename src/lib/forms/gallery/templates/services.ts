@@ -18,13 +18,15 @@ export const AGENCY = [
       company(undefined, { required: true, half: true }),
       website(undefined, { half: true }),
     ],
-    end: { title: "Thanks, let's talk", text: "We'll reach out to set up a 20-minute intro call." },
+    submit: "Send my project",
+    end: { title: "Thanks, let's talk", text: "We'll reach out within one business day to set up a 20-minute intro call." },
   }),
   tpl("agency.client-intake", "agency", "Client intake", ["intake"], "Everything you need to kick off a new client.", {
     featured: true,
     version: 2,
     cover: { title: "Welcome aboard", text: "About 10 minutes. Have your logo and brand files nearby.", button: "Start" },
     copy: true,
+    resume: true,
     pages: [
       {
         title: "The business",
@@ -50,7 +52,7 @@ export const AGENCY = [
         title: "Brand",
         fields: [
           yesno("Do you have brand guidelines?"),
-          files("Brand assets (logo, guidelines)"),
+          files("Brand assets (logo, guidelines)", { show: when("Do you have brand guidelines?", "is", true) }),
           many("How should your brand sound?", ["Friendly", "Expert", "Playful", "Bold", "Calm", "Premium"]),
           text("Brands you admire"),
           long("Words, colors or styles to avoid"),
@@ -70,7 +72,7 @@ export const AGENCY = [
         title: "Access and assets",
         fields: [
           many("Which tools will we need access to?", ["Website", "Analytics", "Search Console", "Ad accounts", "Social accounts", "Email platform", "CRM"]),
-          one("How will you share access?", ["Invite our team as users", "Through a password manager", "Set it up on the kickoff call"]),
+          one("How will you share access?", ["Invite our team as users", "Through a password manager", "Set it up on the kickoff call"], { show: when("Which tools will we need access to?", "answered") }),
           files("Photos, videos and past work"),
           long("Past campaigns: what worked and what didn't?"),
         ],
@@ -85,7 +87,8 @@ export const AGENCY = [
         ],
       },
     ],
-    end: { title: "Intake complete", text: "We'll reach out to set up your kickoff call." },
+    submit: "Send my intake",
+    end: { title: "Intake complete", text: "We'll reach out within one business day to set up your kickoff call." },
   }),
   tpl("agency.creative-brief", "agency", "Creative brief", ["intake", "request"], "A brief your creative team can work from.", {
     featured: true,
@@ -99,6 +102,7 @@ export const AGENCY = [
       long("Examples you like"),
       files("References"),
     ],
+    submit: "Send my brief",
     end: ["Brief received", "We'll confirm scope and timing within one business day."],
   }),
   tpl("agency.seo-audit", "agency", "SEO audit request", ["lead", "request"], "Offer a free audit to start the conversation.", {
@@ -118,14 +122,17 @@ export const AGENCY = [
       fullName(),
       email(),
     ],
-    end: { title: "Thanks for the brief", text: "We'll reach out to walk through it together." },
+    submit: "Send my brief",
+    end: { title: "Thanks for the brief", text: "We'll reach out within one business day to walk through it together." },
   }),
   tpl("agency.client-checkin", "agency", "Monthly client check-in", ["feedback", "survey"], "A quick pulse on how each account feels.", {
     fields: [email("Email"), scale("How happy are you with our work this month?", "Not happy", "Very happy", { required: true }), long("What's working?"), long("What should we change?"), text("Top priority for next month")],
+    submit: "Send my check-in",
     end: ["Thanks", "We'll bring this to our next call."],
   }),
   tpl("agency.content-approval", "agency", "Content approval", ["request"], "Get a clear yes or change request on a piece.", {
     fields: [email("Email"), text("Which piece?", { required: true }), one("Decision", ["Approved", "Approved with small changes", "Needs changes"], { required: true }), long("Notes", { show: when("Decision", "not", "Approved") })],
+    submit: "Send my decision",
     end: ["Got it", "We'll move ahead based on your decision."],
   }),
   tpl("agency.freelancer-application", "agency", "Freelancer application", ["application"], "Build a bench of reliable freelancers.", {
@@ -137,6 +144,7 @@ export const AGENCY = [
       num("Hourly rate (USD)", { min: 0 }),
       one("Availability", ["Full time", "Part time", "Project by project"], { required: true }),
     ],
+    submit: "Send my application",
     end: ["Thanks for applying", "We'll reach out when a project fits."],
   }),
   tpl("agency.marketing-audit", "agency", "Free marketing audit", ["lead"], "Qualify leads with spend and channel data.", {
@@ -148,7 +156,8 @@ export const AGENCY = [
       fullName(),
       email(),
     ],
-    end: { title: "Thanks, your audit is next", text: "We'll reach out to set up a time to go through it together." },
+    submit: "Get my free audit",
+    end: { title: "Thanks, your audit is next", text: "We'll reach out within one business day to set up a time to go through it together." },
   }),
 ];
 
@@ -160,7 +169,8 @@ export const CONSULTING = [
     times("Times you could talk", DAYS, ["9 am", "11 am", "1 pm", "3 pm", "5 pm"], { required: true, key: "talk_times" }),
     fullName(), email(), company(), jobTitle(),
   ],
-    end: { title: "Thanks, we got it", text: "We'll reach out to set up your consultation." },
+    submit: "Request my consultation",
+    end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set up your consultation." },
   }),
   tpl("consulting.discovery", "consulting", "Discovery questionnaire", ["intake"], "Go into the first meeting already informed.", {
     featured: true,
@@ -169,7 +179,8 @@ export const CONSULTING = [
       { title: "Where you want to be", fields: [long("What does success look like in 12 months?", { required: true }), long("What's in the way?"), one("Budget", BUDGET, { save: "budget" })] },
       { title: "Decision", fields: [text("Who else is involved in the decision?"), one("When do you want to decide?", TIMELINE, { save: "timeline" })] },
     ],
-    end: { title: "Thanks for the detail", text: "We'll reach out to set up your discovery call." },
+    submit: "Send my answers",
+    end: { title: "Thanks for the detail", text: "We'll reach out within one business day to set up your discovery call." },
   }),
   tpl("consulting.proposal-request", "consulting", "Proposal request", ["request"], "List the pieces of work, then a budget and a decision date.", {
     parts: [
@@ -179,6 +190,7 @@ export const CONSULTING = [
       ["Budget and dates", between("Budget ($ thousands)", 5, 250, { step: 5 }), date("When will you decide?")],
       ["You", fullName(), email(), company("Company", { required: true })],
     ],
+    submit: "Request my proposal",
     end: THANKS("with a proposal or questions within three business days"),
   }),
   tpl("consulting.engagement-feedback", "consulting", "Engagement feedback", ["feedback", "survey"], "Close every engagement with a score and a quote.", {
@@ -190,6 +202,7 @@ export const CONSULTING = [
       long("What results did you see?"),
       yesno("May we quote you?"),
     ],
+    submit: "Send my feedback",
     end: ["Thank you", "It was a pleasure working with you."],
   }),
   tpl("consulting.workshop-registration", "consulting", "Workshop registration", ["registration"], "Book seats for the team and see the total.", {
@@ -204,6 +217,7 @@ export const CONSULTING = [
   }),
   tpl("consulting.speaker-request", "consulting", "Speaker request", ["request"], "Take requests for talks and keynotes.", {
     fields: [text("Event name", { required: true }), date("Event date", { required: true }), num("Audience size", { min: 1 }), text("Topic"), one("Format", ["Keynote", "Panel", "Workshop", "Podcast or interview"]), text("Budget"), fullName(), email()],
+    submit: "Request a speaker",
     end: THANKS("about availability within two business days"),
   }),
 ];
@@ -214,14 +228,11 @@ export const LEGAL = [
   tpl("legal.case-evaluation", "legal", "Case evaluation", ["intake", "lead"], "A free case review that captures the key facts.", {
     featured: true,
     version: 2,
+    resume: true,
     pages: [
       {
-        title: "About you",
+        title: "Your case",
         fields: [
-          fullName(),
-          phone("Phone", { required: true }),
-          email("Email"),
-          one("Best way to reach you", CONTACT_PREF),
           text("City and state"),
           drop("Type of case", PRACTICE, { required: true, save: "practice_area" }),
         ],
@@ -270,8 +281,11 @@ export const LEGAL = [
           yesno("Is there a deadline or court date coming up?"),
           yesno("Have you talked to another lawyer about this?"),
           files("Documents"),
-          agree("I understand this form does not create an attorney-client relationship."),
         ],
+      },
+      {
+        title: "Where to reach you",
+        fields: [fullName(), email("Email"), phone(), one("Best way to reach you", CONTACT_PREF), agree("I understand this form does not create an attorney-client relationship.")],
       },
     ],
     submit: "Request my free review",
@@ -282,11 +296,13 @@ export const LEGAL = [
       { title: "Your details", fields: [fullName(), email("Email"), phone("Phone", { required: true }), address()] },
       { title: "The matter", fields: [drop("Matter type", PRACTICE, { required: true, save: "practice_area" }), text("Other parties involved"), long("Summary", { required: true }), files("Documents")] },
     ],
+    submit: "Send my intake",
     end: ["Intake received", "We'll be in touch to schedule your first meeting."],
   }),
   tpl("legal.conflict-check", "legal", "Conflict check", ["intake"], "Clear conflicts before you take a matter.", {
     internal: true,
     fields: [text("Prospective client", { required: true }), long("Other parties", { required: true }), text("Related companies"), text("Opposing counsel"), email("Your email", { required: false, map: undefined, key: "submitter" })],
+    submit: "Request the check",
     end: ["Submitted", "The conflicts team will reply by email."],
   }),
   tpl("legal.consultation-booking", "legal", "Consultation booking", ["booking"], "The times you could talk, and your matter in a few lines.", {
@@ -301,7 +317,7 @@ export const LEGAL = [
       ],
       ["Your details", fullName(), email("Email"), phone()],
     ],
-    submit: "Continue", end: { title: "Thanks, we got it", text: "We'll reach out to set up your consultation." },
+    submit: "Request my consultation", end: { title: "Thanks, we got it", text: "We'll reach out within one business day to set up your consultation." },
   }),
   tpl("legal.document-request", "legal", "Document request", ["request"], "Ask clients for the files you need.", {
     fields: [text("Matter or case number", { required: true }), drop("Document type", ["ID", "Contract", "Financial records", "Correspondence", "Court papers", "Other"], { required: true }), files("Upload", { required: true }), long("Notes"), fullName(), email("Email")],
@@ -388,6 +404,7 @@ export const ACCOUNTING = [
         ],
       },
     ],
+    submit: "Send my tax details",
     end: ["We have everything", "We'll reach out if anything is missing."],
   }),
   tpl("accounting.bookkeeping-quote", "accounting", "Bookkeeping quote", ["request", "lead"], "Price monthly bookkeeping from a few answers.", {
@@ -400,14 +417,17 @@ export const ACCOUNTING = [
       fullName(),
       email(),
     ],
-    end: { title: "Thanks, here's what's next", text: "We'll reach out for a 15-minute call and send your quote." },
+    submit: "Get my quote",
+    end: { title: "Thanks, here's what's next", text: "We'll reach out within one business day for a 15-minute call and send your quote." },
   }),
   tpl("accounting.new-business", "accounting", "New business setup", ["intake", "lead"], "Help founders pick and form the right entity.", {
     fields: [one("Entity type", ["LLC", "S corp", "C corp", "Sole proprietor", "Not sure"], { required: true }), text("State"), num("Number of owners", { min: 1 }), date("Planned start date"), fullName(), email()],
-    end: { title: "Thanks", text: "We'll reach out to talk through the setup." },
+    submit: "Start my setup",
+    end: { title: "Thanks", text: "We'll reach out within one business day to talk through the setup." },
   }),
   tpl("accounting.year-end", "accounting", "Year-end checklist", ["intake"], "Close the books with every document in hand.", {
     fields: [email("Email"), company("Business name"), files("Statements and receipts", { required: true }), many("Changes this year", ["New hires", "New equipment", "New location", "Loans", "None"]), long("Questions")],
+    submit: "Send my checklist",
     end: ["Received", "We'll start your year-end work this week."],
   }),
 ];

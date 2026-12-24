@@ -62,8 +62,8 @@ export const WAVE1_EVENTS = [
     subs: "weddings",
     added: ADDED,
     cover: { title: "Tell us about your wedding", text: "About 5 minutes. A planner will reach out after.", button: "Start" },
+    resume: true,
     pages: [
-      { title: "About you", fields: [fullName("Your name"), email("Email"), phone(), text("Your partner's name"), one("Best way to reach you", CONTACT_PREF)] },
       {
         title: "Date and place",
         fields: [
@@ -112,9 +112,10 @@ export const WAVE1_EVENTS = [
           drop("How did you hear about us?", HEARD),
         ],
       },
+      { title: "About you", fields: [fullName("Your name"), email("Email"), phone(), text("Your partner's name"), one("Best way to reach you", CONTACT_PREF)] },
     ],
     submit: "Send my inquiry",
-    end: { title: "Thanks, let's talk", text: "We'll reach out to set up a call with one of our planners." },
+    end: { title: "Thanks, let's talk", text: "We'll reach out within one business day to set up a call with one of our planners." },
   }),
   tpl("events.wedding-show-exhibitor", "events", "Wedding show exhibitor application", ["application", "registration"], "Vendor applications for a bridal show, with booth and vendor type.", {
     cats: "exhibitor wedding vendor",
@@ -161,7 +162,7 @@ export const WAVE1_EVENTS = [
       ],
       ["The rooms", many("Rooms you'd like", ["Main hall", "Garden", "Rooftop", "Small rooms"]), fullName(), email("Email"), phone()],
     ],
-    submit: "Check availability", end: { title: "Thanks for your inquiry", text: "We'll reach out to walk you through open dates." },
+    submit: "Check availability", end: { title: "Thanks for your inquiry", text: "We'll reach out within one business day to walk you through open dates." },
   }),
   // Events: conferences
   tpl("events.conference-registration", "events", "Conference registration with tickets", ["registration", "order"], "Passes, add-ons and payment for a paid conference.", {
@@ -170,6 +171,7 @@ export const WAVE1_EVENTS = [
     teams: "events marketing",
     subs: "conferences",
     added: ADDED,
+    resume: true,
     pages: [
       {
         title: "Attendee",
@@ -236,6 +238,7 @@ export const WAVE1_EVENTS = [
     subs: "conferences",
     added: ADDED,
     copy: true,
+    resume: true,
     pages: [
       {
         title: "About you",
@@ -458,7 +461,7 @@ export const WAVE1_EVENTS = [
         ],
       },
     ],
-    submit: "Send",
+    submit: "Count me in",
     end: ["Thanks, you're on the list", "The planner will share the plan and costs soon."],
   }),
 
@@ -468,6 +471,7 @@ export const WAVE1_EVENTS = [
     cats: "event-registration registration payment",
     teams: "events volunteers",
     added: ADDED,
+    resume: true,
     pages: [
       {
         title: "Attendee",

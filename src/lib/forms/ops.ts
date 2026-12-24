@@ -452,7 +452,7 @@ export function describeOp(op: Op, before: Form): string {
     case "set_layout":
       return op.mode === "screens" ? "One question per screen" : op.mode === null ? "All questions on one page" : op.cover !== undefined ? (op.cover ? "Changed the cover" : "Removed the cover") : "Changed the layout";
     case "set_kind":
-      return op.emailOptional === true ? "Email is optional now" : op.emailOptional === false ? "Email is required now" : op.resume !== undefined ? (op.resume ? "Turned on save and finish later" : "Save and finish later is off") : op.copy !== undefined ? (op.copy ? "Turned on PDF copies" : "PDF copy is off") : "Changed the form type";
+      return op.emailOptional === true ? "Email is optional now" : op.emailOptional === false ? "Email is required now" : op.resume !== undefined ? (op.resume ? "Turned on save and continue later" : "Turned off save and continue later") : op.copy !== undefined ? (op.copy ? "Turned on PDF copies" : "PDF copy is off") : "Changed the form type";
     case "set_constants":
       return "Changed the settings";
     case "set_constant":

@@ -329,7 +329,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
   fresh("government.neighborhood-needs-check", "government", "Neighborhood needs check", ["survey"], "A yes or no walk through what a block is missing.", "survey checklist", "operations volunteers", [
     ["Your block", matrix("Does your block have these?", ["A safe crossing", "Shade trees", "A bus stop nearby", "Working lights", "A place to sit"], ["Yes", "No", "It's broken"], { required: true })],
     ["Your say", text("Nearest corner", { required: true }), one("Would you help plant or paint?", ["Yes", "Maybe", "No"]), email("Email", { required: false })],
-  ], "Send", ["Thank you, neighbor", "We'll map every answer and share what we find."], { also: ["nonprofit"] }),
+  ], "Share my needs", ["Thank you, neighbor", "We'll map every answer and share what we find."], { also: ["nonprofit"] }),
   fresh("government.pothole-in-a-sentence", "government", "Pothole in a sentence", ["request"], "Report a street problem while you're standing next to it.", "maintenance report", "operations", [
     [
       "The problem",
@@ -358,7 +358,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       scale("How clear is your next step?", "Foggy", "Clear", { required: true }),
     ],
     ["Next time", text("What stood out?"), text("What should we skip next time?")],
-  ], "Send", ["Thank you", "I'll read this before we talk again."]),
+  ], "Send my feedback", ["Thank you", "I'll read this before we talk again."]),
   fresh("coaching.how-you-like-to-work", "coaching", "How you like to work", ["survey"], "Five scales that show a team where they differ.", "personality questionnaire", "hr success", [
     [
       "At work",
@@ -398,7 +398,7 @@ export const WAVE5_OFFICE: FormTemplate[] = [
       thumbs("Can you hear and see well?", { required: true }),
     ],
     ["After the break", text("Do more of this"), text("A question you haven't asked yet")],
-  ], "Send", ["Thanks", "We'll change what we can before we start again."], { also: ["events", "education"] }),
+  ], "Send my answers", ["Thanks", "We'll change what we can before we start again."], { also: ["events", "education"] }),
   fresh("consulting.how-i-buy", "consulting", "How I buy", ["survey"], "Learn how buyers decide, one honest line at a time.", "market-research", "marketing product", [
     [
       "The last time",

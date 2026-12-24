@@ -39,6 +39,7 @@ export const WAVE1_OPS = [
     long("Dates you can't move", { key: "fixed" }),
     fullName(), email(), drop("Team", DEPARTMENT, { required: true }),
   ],
+    submit: "Send my dates",
     end: ["Thanks, your choices are in", "We'll confirm your dates once the plan is set."],
   }),
   tpl("hr.tuition-reimbursement", "hr", "Tuition reimbursement", ["request"], "Pay staff back for courses that help them grow in their role.", {
@@ -69,6 +70,7 @@ export const WAVE1_OPS = [
         ],
       },
     ],
+    submit: "Send my claim",
     end: ["Request received", "HR will check it and send it to payroll."],
   }),
 
@@ -89,6 +91,7 @@ export const WAVE1_OPS = [
       long("Why do you need it?", { required: true }),
       text("Approving manager", { required: true }),
     ],
+    submit: "Request access",
     end: ["Request logged", "IT will set up access once your manager approves."],
   }),
   tpl("it.equipment-request", "it", "Equipment request", ["request"], "Order laptops, screens and phones with a reason and a cost center.", {
@@ -123,6 +126,7 @@ export const WAVE1_OPS = [
         ],
       },
     ],
+    submit: "Request equipment",
     end: ["Request logged", "IT will confirm the order and the delivery date."],
   }),
   tpl("it.software-request", "it", "Software request", ["request"], "Review new apps for cost, seats and the data they touch.", {
@@ -157,6 +161,7 @@ export const WAVE1_OPS = [
         ],
       },
     ],
+    submit: "Request this software",
     end: ["Request logged", "IT will review security and cost, then reply."],
   }),
   tpl("it.lost-device", "it", "Lost or stolen device", ["request"], "Report a missing laptop or phone so IT can lock it fast.", {
@@ -209,6 +214,7 @@ export const WAVE1_OPS = [
       long("Delays, and why"), files("Site photos"), sign("Site lead signature"),
     ] },
   ],
+    submit: "Save today's log",
     end: ["Log saved", "Today's report is on file."],
   }),
 
@@ -240,6 +246,7 @@ export const WAVE1_OPS = [
         ],
       },
     ],
+    submit: "Log this downtime",
     end: ["Logged", "The stop is on the downtime report."],
   }),
   tpl("manufacturing.rma", "manufacturing", "Return authorization request", ["request"], "Approve part returns with order, reason and photos.", {
@@ -283,6 +290,7 @@ export const WAVE1_OPS = [
       files("Photos of defects", { show: when("Any defects found?", "is", "Yes") }),
       sign("Driver signature"),
     ],
+    submit: "Save inspection",
     end: ["Inspection saved", "Any defects go to the shop now."],
   }),
   tpl("logistics.delivery-exception", "logistics", "Delivery exception report", ["intake"], "Log damaged, short or refused deliveries with photos at the door.", {
@@ -301,6 +309,7 @@ export const WAVE1_OPS = [
       text("Receiver name", { show: when("What happened?", "not", "Closed on arrival") }),
       sign("Receiver signature", { required: false, show: when("What happened?", "not", "Closed on arrival") }),
     ],
+    submit: "Report this delivery",
     end: ["Report saved", "Customer service will contact the shipper."],
   }),
 
@@ -317,6 +326,7 @@ export const WAVE1_OPS = [
     long("What happened, and what you did", { required: true, show: { key: "issue", op: "is", value: true } }),
     files("Photos", { show: { key: "issue", op: "is", value: true } }),
   ],
+    submit: "Log this checkpoint",
     end: ["Checkpoint logged", "Your patrol entry is saved."],
   }),
   tpl("security.incident-report", "security", "Security incident report", ["intake"], "Document thefts, trespass and damage with people, police and proof.", {
@@ -347,6 +357,7 @@ export const WAVE1_OPS = [
         ],
       },
     ],
+    submit: "File this report",
     end: ["Report filed", "Your supervisor has the report."],
   }),
 
@@ -386,6 +397,7 @@ export const WAVE1_OPS = [
     ] },
     { title: "Requested by", fields: [fullName("Requested by"), email(), drop("Department", ["Public works", "Parks", "Police", "Fire", "Finance", "Clerk", "Library", "Other"], { required: true })] },
   ],
+    submit: "Send for approval",
     end: ["Requisition submitted", "Purchasing will review it and issue a purchase order."],
   }),
   tpl("government.travel-reimbursement", "government", "Travel reimbursement", ["request"], "Claim trip costs back, less any advance, with receipts attached.", {
@@ -413,6 +425,7 @@ export const WAVE1_OPS = [
         ],
       },
     ],
+    submit: "Send my claim",
     end: ["Claim submitted", "Finance will review it and pay you in the next cycle."],
   }),
 
@@ -429,6 +442,7 @@ export const WAVE1_OPS = [
     num("Walk-in cooler (°F)", { required: true, half: true, key: "cooler" }), num("Freezer (°F)", { required: true, half: true }),
     long("What did you do about any problems?"), file("Photo of any issue"), sign("Manager signature"),
   ],
+    submit: "Save checklist",
     end: ["Checklist saved", "The kitchen is cleared to open."],
   }),
   tpl("food.shift-swap", "food", "Shift swap request", ["request"], "Staff trade shifts with a coworker and a manager signs off.", {
@@ -447,6 +461,7 @@ export const WAVE1_OPS = [
       text("Reason"),
       agree("My coworker has agreed to take this shift."),
     ],
+    submit: "Request my swap",
     end: ["Request sent", "Your manager will confirm the swap."],
   }),
 
@@ -467,6 +482,7 @@ export const WAVE1_OPS = [
       long("What needs repair?", { show: when("Does anything need repair?", "is", "Yes") }),
       files("Photos"),
     ],
+    submit: "Save inspection",
     end: ["Inspection saved", "The front desk sees the room status now."],
   }),
 
@@ -499,6 +515,7 @@ export const WAVE1_OPS = [
       },
       { title: "Sign-off", fields: [sign("Tenant signature"), sign("Property manager signature")] },
     ],
+    submit: "Save inspection",
     end: ["Inspection saved", "A copy goes to the tenant and the lease file."],
   }),
 
@@ -519,6 +536,7 @@ export const WAVE1_OPS = [
       files("Photos"),
       sign("Technician signature"),
     ],
+    submit: "Save inspection",
     end: ["Inspection saved", "The service advisor can send it to the customer."],
   }),
 
@@ -538,6 +556,7 @@ export const WAVE1_OPS = [
       long("What's wrong?", { show: when("Anything wrong?", "is", "Yes") }),
       file("Photo of the storefront"),
     ],
+    submit: "Save checklist",
     end: ["Checklist saved", "Have a good day on the floor."],
   }),
   tpl("retail.return-authorization", "retail", "In-store return", ["request"], "Process returns at the counter with reason, condition and sign-off.", {
@@ -567,6 +586,7 @@ export const WAVE1_OPS = [
         ],
       },
     ],
+    submit: "Process this return",
     end: ["Return processed", "The return is recorded."],
   }),
 
@@ -586,6 +606,7 @@ export const WAVE1_OPS = [
     ] },
     { title: "Applicator", fields: [text("Applicator", { required: true }), text("License number"), sign("Applicator signature")] },
   ],
+    submit: "Save this record",
     end: ["Record saved", "The application is on file."],
   }),
 
@@ -606,6 +627,7 @@ export const WAVE1_OPS = [
       agree("These were business expenses and I haven't claimed them before."),
     ] },
   ],
+    submit: "Send my claim",
     end: ["Claim submitted", "Finance will review it and pay you in the next cycle."],
   }),
   tpl("general.mileage-log", "general", "Mileage log", ["request"], "Every trip in the month on one sheet.", { kind: "table",
@@ -621,6 +643,7 @@ export const WAVE1_OPS = [
     fullName(), email(),
     calc("Mileage pay ($0.70 a mile)", "total", "ifempty({miles}, 0) * 0.7"),
   ],
+    submit: "Log this trip",
     end: ["Trip logged", "Finance pays mileage with your next expense run."],
   }),
   tpl("general.purchase-request", "general", "Purchase request", ["request"], "Several items on one request, with the reason.", {
@@ -635,6 +658,7 @@ export const WAVE1_OPS = [
     ] },
     { title: "The reason", fields: [long("Why do we need it?", { required: true }), fullName(), email()] },
   ],
+    submit: "Send for approval",
     end: ["Request sent", "Your manager will approve it or reply with questions."],
   }),
   tpl("general.facilities-request", "general", "Facilities request", ["request"], "Staff report office repairs, cleaning and broken equipment.", {
@@ -652,6 +676,7 @@ export const WAVE1_OPS = [
       fullName(),
       email(),
     ],
+    submit: "Request this fix",
     end: ["Request logged", "Facilities will schedule the work."],
   }),
   tpl("general.warranty-claim", "general", "Warranty claim", ["request"], "Take product warranty claims with proof of purchase and photos.", {

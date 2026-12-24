@@ -179,7 +179,7 @@ export const WAVE5_TRADES: FormTemplate[] = [
       slider("Miles a day in an electric car", 0, 150, { step: 5 }), slider("People home during the day", 0, 8),
     ],
     ["Where to send it", one("Is there a pool or hot tub?", ["Yes", "No"]), fullName(), email("Email")],
-  ], "Size my system", ["We're on it", "We'll send a system size and what it could save."], { comes: "multi" }),
+  ], "Size my system", ["We're on it", "We'll send a system size within one business day and what it could save."], { comes: "multi" }),
   fresh("security.keys-and-access-cards-order", "security", "Keys and access cards order", ["order"], "Order copies and get them signed for.", "order", "operations it", [
     [
       "What you need",
@@ -334,7 +334,7 @@ export const WAVE5_TRADES: FormTemplate[] = [
   fresh("logistics.rate-your-delivery", "logistics", "Rate your delivery", ["feedback"], "Two taps on a phone at the door.", "csat feedback", "support operations", [
     ["Your delivery", smileys("How did it go?", { required: true }), stars("Your driver", { required: true }), thumbs("Did it arrive in one piece?", { required: true })],
     ["Tell us more", text("What should the driver know next time?"), text("Tracking number")],
-  ], "Send", ["Thanks", "We share the good notes with your driver."]),
+  ], "Rate my delivery", ["Thanks", "We share the good notes with your driver."]),
   fresh("automotive.fuel-cost-check", "automotive", "Fuel cost check", ["survey"], "Two sentences in, and you know what the drive costs a month.", "calculator", "sales marketing", [
     [
       "Your driving",

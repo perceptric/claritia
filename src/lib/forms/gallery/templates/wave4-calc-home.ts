@@ -23,7 +23,7 @@ export const WAVE4_CALC_HOME = [
       calc("Estimated price", "total", "round({win} * (({style} + {glass}) * {frame} + {floor} + {haul}))"),
     ],
     who: homeWho(),
-    end: ["Your estimate is on its way", "We'll reach out to set up a free measure to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free measure to get your exact price."],
   }),
   calcForm("construction.bathroom-remodel-calculator", "construction", "Bathroom remodel calculator", "Price a bathroom remodel by size, finish and shower.", {
     cats: "calculator estimate",
@@ -37,7 +37,7 @@ export const WAVE4_CALC_HOME = [
       calc("Your new bathroom", "total", "round({size} * {finish} + {shower} + ifempty({extras}, 0))"),
     ],
     who: [fullName(), email("Email"), address("Where is the bathroom?")],
-    end: ["Your estimate is on its way", "We'll reach out to set up a free design visit to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free design visit to get your exact price."],
   }),
   calcForm("construction.basement-finishing-calculator", "construction", "Basement finishing calculator", "Price a finished basement by size, rooms and finish.", {
     cats: "calculator estimate",
@@ -210,7 +210,7 @@ export const WAVE4_CALC_HOME = [
       yesno("Haul away the old door?", { ...r, key: "haul", points: [150, 0] }),
       calc("Your new door, installed", "total", "round({size} * {mat} + {win} + {opener} + {haul} + 350)"),
     ],
-    who: [fullName(), email("Email"), phone("Phone", { required: true })],
+    who: [fullName(), email("Email"), phone()],
   }),
   calcForm("construction.blinds-shutters-calculator", "construction", "Blinds and shutters calculator", "Price blinds, shades or shutters by window count and type.", {
     cats: "calculator quote",
@@ -225,7 +225,7 @@ export const WAVE4_CALC_HOME = [
       calc("Estimated price", "total", "round({win} * ({prod} * {size} + {motor} + {inst}))"),
     ],
     who: homeWho(),
-    end: ["Your estimate is on its way", "We'll reach out to set up a free in-home measure to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free in-home measure to get your exact price."],
   }),
   calcForm("construction.closet-system-calculator", "construction", "Closet system calculator", "Price a custom closet by type, size and finish.", {
     cats: "calculator estimate",
@@ -239,7 +239,7 @@ export const WAVE4_CALC_HOME = [
       calc("Your closet, installed", "total", "round({type} * {size} * {fin} + ifempty({extras}, 0))"),
     ],
     who: [fullName(), email("Email"), text("Best day for a design visit")],
-    end: ["Your estimate is on its way", "We'll reach out to set up a free design visit to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free design visit to get your exact price."],
   }),
   calcForm("construction.insulation-calculator", "construction", "Insulation cost calculator", "Price insulation by area, where it goes and material.", {
     cats: "calculator estimate",
@@ -296,8 +296,8 @@ export const WAVE4_CALC_HOME = [
       yesno("Need a safety fence?", { ...r, key: "fence", points: [5000, 0] }),
       calc("Your pool, ready to swim", "total", "round({type} * {size} + ifempty({extras}, 0) + {fence})"),
     ],
-    who: [fullName(), email("Email"), phone("Phone", { required: true }), address("Where is the backyard?")],
-    end: ["Your estimate is on its way", "We'll reach out to set up a free backyard visit to get your exact price."],
+    who: [fullName(), email("Email"), phone(), address("Where is the backyard?")],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free backyard visit to get your exact price."],
   }),
 
   // Home systems
@@ -316,7 +316,7 @@ export const WAVE4_CALC_HOME = [
       calc("Estimated price", "total", "round({system} * {eff} * max(1, {sqft} / 2000) + {sqft} * {ducts} + {stat})"),
     ],
     who: homeWho(),
-    end: ["Your estimate is on its way", "We'll reach out to set up a free home visit to confirm the size and get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free home visit to confirm the size and get your exact price."],
   }),
   calcForm("construction.generator-calculator", "construction", "Home generator calculator", "Price a standby generator by coverage, fuel and install.", {
     cats: "calculator estimate",
@@ -331,7 +331,7 @@ export const WAVE4_CALC_HOME = [
       yesno("Want us to service it each year?", { ...r, key: "plan", points: [350, 0] }),
       calc("Generator, installed", "total", "round({cover} + {fuel} + {dist} * 25 + {pad} + {plan})"),
     ],
-    who: [fullName(), email("Email"), phone("Phone", { required: true }), address("Home to power")],
+    who: [fullName(), email("Email"), phone(), address("Home to power")],
   }),
   calcForm("construction.ev-charger-calculator", "construction", "EV charger installation calculator", "Price a home EV charger by power, distance and panel.", {
     cats: "calculator quote",
@@ -378,7 +378,7 @@ export const WAVE4_CALC_HOME = [
       calc("Your system, installed", "total", "round({sys} * {people} + {well} + {loop} + {plan})"),
     ],
     who: [fullName(), email("Email"), text("City or ZIP code", { half: true })],
-    end: ["Your estimate is on its way", "We'll reach out to set up a free water test to get your exact price."],
+    end: ["Your estimate is on its way", "We'll reach out within one business day to set up a free water test to get your exact price."],
   }),
   calcForm("security.home-security-calculator", "security", "Home security system calculator", "Price sensors, cameras and monitoring for a home.", {
     cats: "calculator quote subscription",
@@ -453,9 +453,9 @@ export const WAVE4_CALC_HOME = [
       yesno("Add an inspection?", { ...r, key: "insp", points: [250, 0] }),
       calc("Your price", "total", "{tank} + {last} + {lid} + {filter} + {insp}"),
     ],
-    who: homeWho(),
+    who: homeWho(true),
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a day for the service."],
+    end: ["Your price is on its way", "We'll call within one business day to set a day for the service."],
   }),
 
   // Upkeep
@@ -473,7 +473,7 @@ export const WAVE4_CALC_HOME = [
     ],
     who: homeWho(),
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a day for your first visit."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set a day for your first visit."],
   }),
   calcForm("construction.window-cleaning-calculator", "construction", "Window cleaning calculator", "Price window cleaning by panes, sides and stories.", {
     cats: "calculator quote",
@@ -489,9 +489,9 @@ export const WAVE4_CALC_HOME = [
       one("How often?", ["One time", "Every 3 months", "Every month"], { ...r, key: "often", points: [1, 0.85, 0.75] }),
       calc("Price per visit", "total", "round(max({panes} * ({sides} + ifempty({extras}, 0)) * {stories} * {often}, 150))"),
     ],
-    who: homeWho(),
+    who: homeWho(true),
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a day for the cleaning."],
+    end: ["Your price is on its way", "We'll call within one business day to set a day for the cleaning."],
   }),
   calcForm("construction.pressure-washing-calculator", "construction", "Pressure washing calculator", "Price pressure washing by surfaces and size.", {
     cats: "calculator quote",
@@ -507,9 +507,9 @@ export const WAVE4_CALC_HOME = [
       yesno("Soft wash the roof?", { ...r, key: "roof", points: [450, 0] }),
       calc("Your price", "total", "round(max(sum({drive} * 0.25, {house} * 0.3, {deck} * 0.5, {fence} * 2.5, {roof}), 200))"),
     ],
-    who: homeWho(),
+    who: homeWho(true),
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a day for the wash."],
+    end: ["Your price is on its way", "We'll call within one business day to set a day for the wash."],
   }),
   calcForm("construction.gutter-cleaning-calculator", "construction", "Gutter cleaning calculator", "Price gutter cleaning by length, stories and plan.", {
     cats: "calculator quote",
@@ -525,9 +525,9 @@ export const WAVE4_CALC_HOME = [
       one("Plan", ["One time", "Spring and fall"], { ...r, key: "often", points: [1, 1.8] }),
       calc("Your price", "total", "round(max({feet} * (1.1 + {guards}) * {stories} + {flush}, 120) * {often})"),
     ],
-    who: homeWho(),
+    who: homeWho(true),
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a day for the cleaning."],
+    end: ["Your price is on its way", "We'll call within one business day to set a day for the cleaning."],
   }),
   calcForm("construction.snow-removal-calculator", "construction", "Snow removal plan calculator", "Price snow plowing per visit or for the season.", {
     cats: "calculator subscription",
@@ -561,7 +561,7 @@ export const WAVE4_CALC_HOME = [
     ],
     who: [fullName(), email("Email"), phone("Phone", { required: true }), address("Pickup address", { required: true })],
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a pickup time."],
+    end: ["Your price is on its way", "We'll call within one business day to set a day for the pickup."],
   }),
   calcForm("construction.tree-service-calculator", "construction", "Tree trimming and removal calculator", "Price tree work by height, count, access and stumps.", {
     cats: "calculator estimate",
@@ -622,7 +622,7 @@ export const WAVE4_CALC_HOME = [
     ],
     who: [fullName(), email("Email"), company("Company", { required: true }), address("Property address", { required: true })],
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set up a walk-through of the property."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set up a walk-through of the property."],
   }),
   calcForm("construction.move-out-cleaning-calculator", "construction", "Move-out cleaning calculator", "Price a move-out clean by rooms, condition and extras.", {
     cats: "calculator quote",
@@ -640,7 +640,7 @@ export const WAVE4_CALC_HOME = [
     ],
     who: [fullName(), email("Email"), date("Move-out day", { required: true })],
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a day for the cleaning."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set a day for the cleaning."],
   }),
   calcForm("construction.office-cleaning-calculator", "construction", "Office cleaning calculator", "Price recurring office cleaning by size and visits.", {
     cats: "calculator subscription quote",
@@ -657,7 +657,7 @@ export const WAVE4_CALC_HOME = [
     ],
     who: [fullName(), email("Email"), company("Company", { required: true })],
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set up a walk-through of your space."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set up a walk-through of your space."],
   }),
   calcForm("construction.post-construction-cleaning-calculator", "construction", "Post-construction cleaning calculator", "Price a builder's clean by size and stage.", {
     cats: "calculator quote",
@@ -673,7 +673,7 @@ export const WAVE4_CALC_HOME = [
     ],
     who: [fullName(), email("Email"), company("Builder or company"), address("Site address", { required: true })],
     submit: "Send my quote",
-    end: ["Your quote is on its way", "We'll reach out to set a time to walk the site."],
+    end: ["Your quote is on its way", "We'll reach out within one business day to set a time to walk the site."],
   }),
   calcForm("construction.duct-cleaning-calculator", "construction", "Air duct cleaning calculator", "Price duct cleaning by vents, furnaces and extras.", {
     cats: "calculator quote",
@@ -689,9 +689,9 @@ export const WAVE4_CALC_HOME = [
       yesno("Sanitize the ducts?", { ...r, key: "sani", points: [150, 0] }),
       calc("Your price", "total", "round(max({vents} * 30 + {units} * 120 + {size} + {dryer} + {sani}, 300))"),
     ],
-    who: homeWho(),
+    who: homeWho(true),
     submit: "Send my price",
-    end: ["Your price is on its way", "Pick a day for the cleaning."],
+    end: ["Your price is on its way", "We'll call within one business day to set a day for the cleaning."],
   }),
   calcForm("construction.handyman-calculator", "construction", "Handyman visit calculator", "Pick the jobs and see the time and price of a visit.", {
     cats: "calculator quote",
@@ -706,6 +706,6 @@ export const WAVE4_CALC_HOME = [
     ],
     who: [fullName(), email("Email"), phone("Phone", { required: true }), date("Day that suits you")],
     submit: "Send my price",
-    end: ["Your price is on its way", "We'll reach out to set up the visit."],
+    end: ["Your price is on its way", "We'll reach out within one business day to set up the visit."],
   }),
 ];

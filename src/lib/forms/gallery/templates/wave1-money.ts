@@ -431,13 +431,11 @@ export const WAVE1_MONEY = [
     teams: "marketing sales",
     added: ADDED,
     intro: "See what solar could save you. Takes about 3 minutes.",
+    resume: true,
     pages: [
       {
         title: "Your home",
         fields: [
-          fullName(),
-          email("Email"),
-          phone(),
           address("Home address", { required: true }),
           one("Type of home", ["Single-family house", "Townhouse", "Condo", "Mobile home"], { required: true }),
         ],
@@ -450,7 +448,7 @@ export const WAVE1_MONEY = [
           one("Roof material", ["Asphalt shingles", "Metal", "Tile", "Wood shakes", "Not sure"], { show: when("Do you own the home?", "is", true) }),
           one("Which way does most of your roof face?", ["South", "East or west", "North", "It's flat", "Not sure"], { required: true, key: "facing", points: [1, 0.85, 0.7, 0.9, 0.85], show: when("Do you own the home?", "is", true) }),
         ],
-        jumps: [go("Do you own the home?", "is", false, "end")],
+        jumps: [go("Do you own the home?", "is", false, "Where to send it")],
       },
       {
         title: "Your bills",
@@ -478,12 +476,12 @@ export const WAVE1_MONEY = [
           calc("Estimated yearly savings", "yearly", "round({bill} * 12 * {cover} * 0.8 * {sun} * {facing})"),
           calc("Estimated savings over 25 years", "lifetime", "{yearly} * 25"),
           calc("Estimated monthly bill after solar", "new_bill", "round(max({bill} - {yearly} / 12, 0))"),
-          one("Best time for a call", ["Morning", "Afternoon", "Evening"]),
         ],
       },
+      { title: "Where to send it", fields: [fullName(), email("Email"), phone(), one("Best time for a call", ["Morning", "Afternoon", "Evening"])] },
     ],
     submit: "Get my report",
-    end: { title: "Thanks, we have your details", text: "We'll reach out to set up a free design call. We'll go over exact numbers and your options." },
+    end: { title: "Thanks, we have your details", text: "We'll reach out within one business day to set up a free design call. We'll go over exact numbers and your options." },
   }),
 
   // SaaS
@@ -509,7 +507,7 @@ export const WAVE1_MONEY = [
       { title: "Get the full report", fields: [fullName(), email(), company(undefined, { required: true }), jobTitle()] },
     ],
     submit: "Send my report",
-    end: { title: "Your report is on its way", text: "Our team will reach out to walk through it with you." },
+    end: { title: "Your report is on its way", text: "Our team will reach out within one business day to walk through it with you." },
   }),
 
   // Agriculture
@@ -827,7 +825,7 @@ export const WAVE1_MONEY = [
         fields: [
           long("Allergies and what to do if there's a reaction"),
           long("Medicines to take at camp"),
-          long("Health conditions staff should know about"),
+          long("Anything staff should know to look after them"),
           text("Doctor's name and phone"),
           file("Camp health form"),
         ],

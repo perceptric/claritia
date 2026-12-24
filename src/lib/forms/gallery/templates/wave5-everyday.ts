@@ -191,7 +191,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
   fresh("faith.sunday-service-feedback", "faith", "Sunday service feedback", ["feedback"], "A short, kind check on how the service went.", "feedback", "volunteers", [
     ["The service", smileys("How did you feel when you left?", { required: true }), stars("The music"), stars("The message"), stars("The welcome at the door")],
     ["Your words", text("Something that stayed with you"), one("How long have you been coming?", ["First time", "Under a year", "Longer"])],
-  ], "Send", ["Thank you", "Our team reads every note on Monday."], { comes: "multi" }),
+  ], "Send my feedback", ["Thank you", "Our team reads every note on Monday."], { comes: "multi" }),
   fresh("faith.mission-trip-budget", "faith", "Mission trip budget", ["request"], "Slide the cost, and see what each person needs to raise.", "calculator", "volunteers finance", [
     [
       "The trip",
@@ -391,7 +391,7 @@ export const WAVE5_EVERYDAY: FormTemplate[] = [
       slider("How quiet was it?", 0, 10, { required: true }),
     ],
     ["Your stay", slider("How likely are you to come back?", 0, 100, { required: true, step: 10, unit: "%" }), text("One thing we should fix")],
-  ], "Send", ["Thank you for staying", "The manager reads this before lunch."]),
+  ], "Send my rating", ["Thank you for staying", "The manager reads this before lunch."]),
   fresh("food.weekly-supply-order", "food", "Weekly supply order", ["order"], "Each station writes what's low, and one order goes out.", "order purchase-request", "operations", [
     [
       "What's low",

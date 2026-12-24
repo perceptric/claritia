@@ -15,7 +15,8 @@ export const FINANCE = [
       email("Email"),
       phone(),
     ],
-    end: { title: "Thanks, let's meet", text: "We'll reach out to set up your free review." },
+    submit: "Request my free review",
+    end: { title: "Thanks, let's meet", text: "We'll reach out within one business day to set up your free review." },
   }),
   tpl("finance.risk-quiz", "finance", "Risk tolerance quiz", ["quiz", "lead"], "A short quiz that scores how much risk fits.", {
     fields: [
@@ -44,6 +45,7 @@ export const FINANCE = [
     slider("Amount", 5000, 1000000, { required: true, format: "money", step: 5000 }), slider("Yearly income", 20000, 400000, { required: true, format: "money", step: 5000 }), slider("Credit score, roughly", 500, 850, { required: true, step: 10, key: "credit" }),
     fullName(), email("Email"), phone("Phone", { required: true }), agree("You may contact me about this request."),
   ],
+    submit: "Check if I qualify",
     end: ["Thanks, we're reviewing", "A loan officer will call within one business day."],
   }),
   tpl("finance.business-funding", "finance", "Business funding application", ["application"], "Collect revenue, history and need for funding.", {
@@ -105,11 +107,13 @@ export const FINANCE = [
         fields: [agree("The information above is true and complete."), agree("I agree to a credit check for me and the business."), sign("Signature")],
       },
     ],
-    end: { title: "Application received", text: "We'll reach out to set up a call to go over your options." },
+    submit: "Apply for funding",
+    end: { title: "Application received", text: "We'll reach out within one business day to set up a call to go over your options." },
   }),
   tpl("finance.retirement", "finance", "Retirement planning", ["lead", "intake"], "Start a retirement plan from a few numbers.", {
     fields: [num("Your age", { required: true, min: 18, max: 100 }), num("Age you'd like to retire", { required: true, min: 30, max: 100 }), one("Savings so far", ASSETS, { required: true }), long("What does retirement look like for you?"), fullName(), email("Email")],
-    end: { title: "Thanks", text: "We'll reach out to map out your plan together." },
+    submit: "Plan my retirement",
+    end: { title: "Thanks", text: "We'll reach out within one business day to map out your plan together." },
   }),
 ];
 
@@ -124,7 +128,7 @@ export const INSURANCE = [
       date("Renewal date", { save: "renewal_date" }),
       fullName(),
       email("Email"),
-      phone("Phone", { required: true }),
+      phone(),
       text("ZIP or postal code", { required: true }),
       one("Best way to reach you", CONTACT_PREF),
     ],
@@ -150,11 +154,13 @@ export const INSURANCE = [
         company("Company", { required: true }), phone(),
       ],
     ],
-    end: { title: "Thanks", text: "We'll reach out to set up a call to go over coverage." },
+    submit: "Get my coverage options",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up a call to go over coverage." },
   }),
   tpl("insurance.policy-review", "insurance", "Policy review", ["request", "lead"], "Offer a free review of existing policies.", {
     fields: [files("Current policies"), long("Any concerns?"), one("Best time to talk", DAYPART), fullName(), email("Email"), phone()],
-    end: { title: "Thanks", text: "We'll reach out to set up your review." },
+    submit: "Request my review",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up your review." },
   }),
 ];
 
@@ -178,7 +184,8 @@ export const REAL_ESTATE = [
     between("Price range ($ thousands)", 100, 2000, { required: true, step: 25, key: "price" }), between("Bedrooms", 1, 6, { key: "beds" }), rank("What matters most?", ["Location", "Space", "Schools", "Garden", "Low upkeep"], { key: "matters" }),
     text("Areas you like", { required: true }), one("Pre-approved for a mortgage?", ["Yes", "Not yet", "Paying cash"], { required: true, key: "approved" }), fullName(), email("Email"), phone(),
   ],
-    end: { title: "Thanks, let's find your home", text: "We'll reach out to set up a time with an agent." },
+    submit: "Find my home",
+    end: { title: "Thanks, let's find your home", text: "We'll reach out within one business day to set up a time with an agent." },
   }),
   tpl("real_estate.showing-request", "real_estate", "Showing request", ["booking", "request"], "Tap the times you could visit a home.", {
     parts: [
@@ -267,11 +274,13 @@ export const REAL_ESTATE = [
   }),
   tpl("real_estate.maintenance", "real_estate", "Maintenance request", ["request"], "Tenants report issues with photos and access.", {
     fields: [fullName(), email("Email"), text("Unit", { required: true }), drop("Issue", ["Plumbing", "Electrical", "Heating or cooling", "Appliance", "Pests", "Other"], { required: true }), one("How urgent?", ["Emergency", "Within a few days", "When convenient"], { required: true }), long("Describe the issue", { required: true }), files("Photos"), yesno("May we enter if you're not home?")],
+    submit: "Request this repair",
     end: ["Request received", "We'll schedule a visit and let you know."],
   }),
   tpl("real_estate.commercial-space", "real_estate", "Commercial space inquiry", ["lead"], "Qualify tenants for office, retail and industrial space.", {
     fields: [one("Space type", ["Office", "Retail", "Industrial", "Flex", "Restaurant"], { required: true }), num("Square feet needed", { min: 100 }), text("Preferred location"), money("Monthly budget"), date("Move-in date"), fullName(), email(), company()],
-    end: { title: "Thanks", text: "We'll reach out to set up a time to talk through options." },
+    submit: "Find my space",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up a time to talk through options." },
   }),
   tpl("real_estate.seller-intake", "real_estate", "Seller listing intake", ["intake"], "Your upgrades in a table, photos and a price.", {
     parts: [
@@ -279,7 +288,8 @@ export const REAL_ESTATE = [
       ["Upgrades", rows("Work you've had done", ["What was done", "Year:number", "Cost:number"], "Add an upgrade"), files("Photos of the home")],
       ["Your details", fullName(), email("Email"), phone("Phone", { required: true })],
     ],
-    end: { title: "Thanks", text: "We'll reach out to set up your listing walkthrough." },
+    submit: "Send my listing details",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up your listing walkthrough." },
   }),
 ];
 

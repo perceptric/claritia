@@ -84,7 +84,7 @@ test("question kinds map onto the app's types", () => {
   );
   const demo = allFields(templateForm(templateById("saas.demo-request")!));
   assert.deepEqual(
-    demo.slice(0, 3).map((f) => f.key),
+    demo.slice(-5, -2).map((f) => f.key),
     ["first_name", "last_name", "email"],
   );
   assert.equal(demo.find((f) => f.key === "email")!.check, "work_email");

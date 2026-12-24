@@ -73,10 +73,12 @@ export const HEALTHCARE = [
         fields: [agree("The information above is true and complete."), agree("I agree to be treated by this practice."), agree("I have read the privacy notice."), ...signing()],
       },
     ],
+    submit: "Send my intake",
     end: ["Intake complete", "Thank you. We'll see you at your visit."],
   }),
   tpl("healthcare.patient-feedback", "healthcare", "Patient feedback", ["feedback", "survey"], "Hear how each visit went.", {
     fields: [stars("Overall experience", { required: true }), matrix("Rate your visit", ["Booking", "Wait time", "Staff", "Doctor", "Cleanliness"], ["Poor", "Fair", "Good", "Great"]), long("Comments"), email("Email", { required: false })],
+    submit: "Send my feedback",
     end: ["Thank you", "Your feedback helps us care for you better."],
   }),
   tpl("healthcare.provider-referral", "healthcare", "Referral from provider", ["request", "intake"], "Take referrals from other providers.", {
@@ -90,7 +92,8 @@ export const HEALTHCARE = [
       statement("For an emergency, call us or send the patient to the emergency room. Don't wait for this form.", { show: when("Urgency", "is", "Urgent") }),
       file("Records"), yesno("Does the patient know about this referral?"),
     ],
-    end: ["Referral received", "We'll contact the patient to schedule."],
+    submit: "Send this referral",
+    end: ["Referral received", "We'll contact the patient within one business day to schedule."],
   }),
   tpl("healthcare.telehealth", "healthcare", "Telehealth check-in", ["intake", "booking"], "A short check-in before an online visit.", {
     phi: true,
@@ -104,7 +107,8 @@ export const HEALTHCARE = [
       photo("A photo, if it helps"),
       agree("I agree to be seen by video."),
     ],
-    end: { title: "Thanks", text: "We'll reach out to set up your online visit." },
+    submit: "Check in",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up your online visit." },
   }),
 ];
 
@@ -119,14 +123,16 @@ export const WELLNESS = [
       ["Paying and calling", one("How will you pay?", ["Insurance", "Card or cash", "Not sure yet"]), one("Time of day that suits you", ["Morning", "Lunchtime", "Afternoon"])],
       ["Your details", fullName(), email("Email"), phone("Phone", { required: true })],
     ],
-    end: { title: "Thanks", text: "We'll reach out to set up your first visit." },
+    submit: "Request my visit",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up your first visit." },
   }),
   tpl("wellness.therapy-consultation", "wellness", "Therapy consultation", ["booking", "intake"], "A gentle first step for new therapy clients.", {
     phi: true,
     version: 2,
     intro: "If you or someone else is in danger, call your local emergency number. In the US, call or text 988 at any hour.",
     fields: [one("Who is this for?", ["Me", "My child", "Us as a couple", "Our family"], { required: true }), many("What would you like help with?", ["Stress", "Anxiety", "Low mood", "Relationships", "Work", "Grief", "Other"], { required: true }), long("Anything you'd like us to know?"), one("Session type", ["In person", "Online", "Either"], { required: true }), fullName(), email("Email"), phone()],
-    end: { title: "Thank you for reaching out", text: "We'll reach out to set up a free 15-minute call." },
+    submit: "Request my consultation",
+    end: { title: "Thank you for reaching out", text: "We'll reach out within one business day to set up a free 15-minute call." },
   }),
   tpl("wellness.assessment", "wellness", "Wellness assessment", ["quiz", "lead"], "A quick score that starts a conversation.", {
     fields: [
@@ -157,6 +163,7 @@ export const WELLNESS = [
     many("Any of these today?", ["Pregnant", "Recent injury or surgery", "Skin problem or open cut", "Fever or feeling unwell", "None of these"], { required: true }), long("Anything we should know today?"),
     agree("I have read and accept the terms."), sign("Signature"),
   ],
+    submit: "Sign and send",
     end: ["Signed", "A copy is on file. Thank you."],
   }),
 ];
@@ -185,11 +192,13 @@ export const FITNESS = [
       ],
       ["Your details", fullName(), email("Email"), phone()],
     ],
-    end: { title: "Thanks", text: "We'll reach out to set up your first session." },
+    submit: "Send my intake",
+    end: { title: "Thanks", text: "We'll reach out within one business day to set up your first session." },
   }),
   tpl("fitness.membership", "fitness", "Membership sign-up", ["registration", "order"], "Sign up members with a plan and signature.", {
     version: 2,
     copy: true,
+    resume: true,
     pages: [
       {
         title: "Plan",
@@ -210,9 +219,9 @@ export const FITNESS = [
           address(),
           text("Emergency contact name", { required: true }),
           phone2("Emergency contact phone", { required: true }),
-          yesno("Do you have any health conditions or injuries that affect exercise?", { required: true }),
+          yesno("Any injuries we should work around?", { required: true }),
         ],
-        skip: go("Do you have any health conditions or injuries that affect exercise?", "is", false, "Waiver"),
+        skip: go("Any injuries we should work around?", "is", false, "Waiver"),
       },
       {
         title: "Health check",
@@ -256,6 +265,7 @@ export const FITNESS = [
     fullName(), date("Date of birth", { required: true, half: true }), email("Email"), text("Emergency contact name and phone", { required: true }),
     agree("I understand the risks and release the gym from liability."), sign("Signature"),
   ],
+    submit: "Sign the waiver",
     end: ["Signed", "You're ready to train."],
   }),
 ];

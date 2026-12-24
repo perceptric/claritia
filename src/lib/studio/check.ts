@@ -89,10 +89,12 @@ export function showIfRefs(expr: string): { name: string; values: string[] }[] {
 // What a form must never ask for in a box, and what it asks only with care (docs/studio-v2-plan.md 6.3).
 const SENSITIVE: { code: string; test: RegExp; text: (l: string) => string }[] = [
   { code: "password", test: /\b(pass(word|code|phrase)|pin code|\bpin\b)/i, text: (l) => `"${l}" asks for a password. Forms can't collect credentials.` },
-  { code: "card", test: /(card number|credit card|debit card|\bcvv\b|\bcvc\b|card security code|card expir)/i, text: (l) => `"${l}" asks for card details. Use the payment field to collect payments.` },
+  { code: "card", test: /(card number|(?:credit|debit) card(?!s\b)(?!\s+(?:balance|debt|limit|minimum|payment|bill)s?\b)|\bcvv\b|\bcvc\b|card security code|card expir)/i, text: (l) => `"${l}" asks for card details. Use the payment field to collect payments.` },
   { code: "bank", test: /(account number|routing number|\biban\b|sort code|\bswift\b|\bbic\b|bank details)/i, text: (l) => `"${l}" asks for bank details. Forms can't collect bank details.` },
   { code: "id", test: /(\bssn\b|social security|national insurance|passport number|driver'?s? licen[cs]e number|tax (id|number)|\btin\b|\bsin number|national id)/i, text: (l) => `"${l}" asks for an ID number. Forms can't collect ID numbers.` },
-  { code: "health", test: /(diagnos|medication|prescri|medical (history|record|condition)|health (record|history|condition)|allerg)/i, text: (l) => `"${l}" asks about health records. Turn on health data for this workspace first, or ask for a general reason for the visit.` },
+  { code: "health", test: /(diagnos|medication|current medicines|prescri|medical (history|record|condition)|health (record|history|condition))/i, text: (l) => `"${l}" asks about health records. Turn on health data for this workspace first, or ask for a general reason for the visit.` },
+  // An allergy is an everyday question at a dinner, a party or a camp, and a health record at a clinic (below).
+  { code: "allergy", test: /allerg/i, text: (l) => `"${l}" asks about allergies. Healthcare forms require health data to be turned on for this workspace.` },
   { code: "protected", test: /(\bage\b|date of birth|\breligio|\bethnic|\brace\b|disabilit|pregnan|marital status|sexual orientation)/i, text: (l) => `"${l}" asks for information protected by hiring and lending laws. Remove it unless it's legally required.` },
 ];
 
@@ -107,7 +109,10 @@ export function sensitiveIssues(questions: PageQuestion[], html: string): Issue[
       seen.add(`${s.code}:${q.name}`);
       // Age as a range or "under 18" check is fine on events and education; it's flagged where it's a free answer.
       if (s.code === "protected" && /\bage\b/i.test(words) && q.options.length) continue;
-      out.push({ level: s.code === "protected" ? "warning" : "error", code: s.code, text: s.text(q.label), go: `q:${q.name}` });
+      // A quiz about passwords gives its own answers to pick: nobody types theirs.
+      if (s.code === "password" && q.options.length) continue;
+      if (s.code === "allergy" && seen.has(`health:${q.name}`)) continue;
+      out.push({ level: s.code === "protected" || s.code === "allergy" ? "warning" : "error", code: s.code, text: s.text(q.label), go: `q:${q.name}` });
     }
   }
   return out;
@@ -128,7 +133,8 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
   if (!questions.length) add("error", "no-questions", "The form has no questions to send.", "add");
   for (const q of questions) {
     if (q.twice) add("error", "same-name", `Two questions are named "${q.name}". Rename one to avoid losing answers.`, `q:${q.name}`);
-    if (["radio", "multi", "checkbox"].includes(q.type)) continue;
+    // A hidden value has no words to show: its name is only the team's.
+    if (["radio", "multi", "checkbox", "hidden"].includes(q.type) || q.block?.type === "hidden") continue;
     if (q.labelFrom === "name") add("error", "no-label", `The question "${q.name}" has no visible label.`, `q:${q.name}`);
     else if (q.labelFrom === "placeholder") add("warning", "placeholder-label", `"${q.label}" uses its placeholder as its label, which disappears during typing.`, `q:${q.name}`);
   }
@@ -147,6 +153,9 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
     if (last && !send && sends.length) add("warning", "send-outside", "The submit button isn't on the last step.", `page:${i}`);
   });
   if (!thanks.length) add("warning", "no-thanks", "There's no thank-you message after submission.", "after");
+
+  // A button on the thank-you goes somewhere: with no link the live form leaves it out.
+  for (const n of all(tree, (x) => "data-cl-cta" in x.attrs)) if (inThanks(n) && !n.attrs.href) add("warning", "thanks-button", `The "${textOf(n).trim() || "thank-you"}" button has no link and won't be displayed. Add a link or remove the button text.`, "after");
 
   // Conditions point at real questions and real answers.
   const pageAt = (n: Node): IssueGo => { const i = steps.findIndex((st) => st === n || inside(n, (x) => x === st)); return inThanks(n) ? "after" : `page:${Math.max(0, i)}`; };
@@ -196,6 +205,8 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
   const sens = sensitiveIssues(questions, p.html);
   // Hiring, lending and housing laws: protected questions are stopped there, not just noted.
   if (p.industry === "recruiting" || p.industry === "finance" || p.industry === "realestate") for (const i of sens) if (i.code === "protected") i.level = "error";
+  // An allergy beside other health questions, or on a clinic's form, is part of a health record.
+  if (p.industry === "health" || sens.some((i) => i.code === "health")) for (const i of sens) if (i.code === "allergy") i.level = "error";
   out.push(...sens);
   const words = textOf(tree).toLowerCase();
   if (p.industry === "legal" && !/(doesn'?t|does not|won'?t|will not) (make|create|form)|not legal advice|attorney.client|no lawyer.client/.test(words))

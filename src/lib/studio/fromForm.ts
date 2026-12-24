@@ -404,8 +404,9 @@ export function formToPage(form: Form, shape: Shape = { kind: "classic" }): Conv
   };
   const end = form.after?.end;
   const thanksText = end?.kind === "message" ? (end.text ?? "").split("\n").filter((x) => x.trim()).map((x) => `<p class="text">${esc(x)}</p>`).join("") : "";
-  // The thank-you: centred, a round check in the brand's color, the heading and its words.
-  const thanks = `<section data-cl-thanks hidden id="thanks" class="thanks"><span class="thanks-mark" aria-hidden="true"></span><h2 class="heading">${esc(end?.kind === "message" ? end.title : "Thank you. Your response has been received")}</h2>${scoreHtml(shape, name)}${thanksText}</section>`;
+  // The thank-you: centred, a round check in the brand's color, the heading and its words, and the next step's button
+  // (data-cl-cta: hidden until it has a link).
+  const thanks = `<section data-cl-thanks hidden id="thanks" class="thanks"><span class="thanks-mark" aria-hidden="true"></span><h2 class="heading">${esc(end?.kind === "message" ? end.title : "Thank you. Your response has been received")}</h2>${scoreHtml(shape, name)}${thanksText}${shape.next ? `<a class="btn" data-cl-cta>${esc(shape.next)}</a>` : ""}</section>`;
   // The price is drawn once, from the first page on.
   const price = form.steps.flatMap((s) => s.fields).filter((f) => beside.has(f.id) && priced(f)).map((f) => fieldHtml(f, nm.get(f.id) ?? f.id, ifFor.get(f.id) ?? "", { name, lost, shape, asked })).join("\n");
   const intro = form.intro ? `<p class="text">${esc(form.intro)}</p>` : "";

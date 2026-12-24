@@ -2,6 +2,7 @@ import { cleaningCtx, isMember } from "@/lib/contacts/server";
 import { allFields, checkForm, unsetConstants } from "@/lib/forms/schema";
 import { forgetPublic } from "@/lib/forms/server";
 import { publishLocks } from "@/lib/forms/planLocks";
+import { publishRefusals } from "@/lib/studio/publishCheck";
 import { readPlan } from "@/lib/planGate";
 import { forgetFields } from "@/lib/router/actions";
 import { requireUser } from "@/lib/serverAuth";
@@ -24,11 +25,15 @@ export async function POST(request: Request) {
   if (typeof body.id !== "string" || !isUuid(body.id)) return bad("Form not found.", 404);
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
-  const { data: form } = await db.from("forms").select("id, name, draft").eq("id", body.id).eq("workspace_id", body.workspaceId as string).maybeSingle();
+  const { data: form } = await db.from("forms").select("id, name, draft, brand_kit_id").eq("id", body.id).eq("workspace_id", body.workspaceId as string).maybeSingle();
   if (!form) return bad("Form not found.", 404);
   const ctx = await cleaningCtx(db, body.workspaceId as string);
   const r = checkForm(form.draft, { custom: ctx.custom });
   if ("errors" in r) return bad(r.errors[0], 400, { errors: r.errors });
+  // What a form may never ask for (health records, ID numbers, logins), as the Studio's own check says it.
+  const kit = form.brand_kit_id ? ((await db.from("brand_kits").select("studio_profile").eq("id", form.brand_kit_id).eq("workspace_id", body.workspaceId as string).maybeSingle()).data as { studio_profile?: unknown } | null) : null;
+  const never = publishRefusals(r.form, kit?.studio_profile);
+  if (never.length) return bad(never[0]!, 400, { errors: never });
   // A price or rate left blank would make every result empty; the owner sets it first.
   const unset = unsetConstants(r.form).map((c) => `Set ${c.name} before publishing.`);
   if (unset.length) return bad(unset[0], 400, { errors: unset });
