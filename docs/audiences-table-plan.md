@@ -1,7 +1,7 @@
 # Audiences as one table (215)
 
 Audiences opens on one table of every audience, laid out like Conversion's, in place of the column of views on the
-left (`docs/audiences-clean-plan.md`). Each audience opens on its own page.
+left (`docs/audiences-clean-plan.md`). Each audience opens on its own page. How it looks now is in `docs/audiences-calm-ui.md`.
 
 ## The table (`src/components/app/emails/AudiencesHome.tsx`)
 

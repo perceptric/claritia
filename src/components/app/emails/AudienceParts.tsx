@@ -6,10 +6,11 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
+import { whenWords } from "@/lib/emails/audienceWords";
 import { X } from "../../Icons";
 import { Meter } from "../Chart";
 import { Select } from "../Select";
-import { Badge, ErrorNote, errorText, IconButton, invalidate, Loading, must, timeAgo, useQuery } from "../ui";
+import { Badge, ErrorNote, errorText, IconButton, invalidate, Loading, must, useQuery } from "../ui";
 
 const n = (x: number) => x.toLocaleString("en-US");
 
@@ -39,13 +40,13 @@ export function FillsFrom({ sb, ws, list }: { sb: SupabaseClient; ws: string; li
         }}
       />
     );
-  if (!forms.data || !linked.data) return null;
+  if (!forms.data?.length || !linked.data) return null;
   const on = forms.data.filter((f) => linked.data!.includes(f.id));
   const off = forms.data.filter((f) => !linked.data!.includes(f.id));
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="mr-1 text-[13px] font-medium text-muted">Submissions from</span>
+        <span className="text-[13px] text-muted">Submissions from</span>
         {on.map((f) => (
           <span key={f.id} className="inline-flex min-h-7 items-center gap-1 rounded-sm bg-card py-0.5 pr-1 pl-3 text-[13px] font-medium text-ink shadow-chip">
             <span className="min-w-0 break-words">{f.name}</span>
@@ -111,13 +112,13 @@ export function FileRuns({ sb, ws }: { sb: SupabaseClient; ws: string }) {
       {runs.data.map((r) => {
         const pct = Math.min(PERCENT, Math.round((Number(r.bytes_done) / Math.max(1, Number(r.size))) * PERCENT));
         return (
-          <li key={r.id} className="flex flex-col gap-2 border-b border-line-light px-4 py-2.5 last:border-b-0">
+          <li key={r.id} className="flex flex-col gap-2 border-b border-line-light px-4 py-2.5 md:px-6 last:border-b-0">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="min-w-0 font-medium wrap-anywhere text-ink">{r.file_name}</span>
               <span className="text-muted">{r.list_name}</span>
               {r.status === "failed" ? <Badge tone="red">Failed</Badge> : <Badge tone="gray">{r.status === "queued" ? "Waiting" : `${pct}%`}</Badge>}
               {r.counts.added ? <span className="text-[13px] text-muted">{n(r.counts.added)} added so far</span> : null}
-              <span className="ml-auto text-[13px] text-muted">{timeAgo(r.created_at)}</span>
+              <span className="ml-auto text-[13px] text-muted">{whenWords(r.created_at)}</span>
             </div>
             {r.status === "failed" ? (
               <p className="text-[13px] wrap-anywhere text-danger">{r.error}</p>
@@ -146,13 +147,13 @@ export function ImportHistory({ sb, ws }: { sb: SupabaseClient; ws: string }) {
           {log.data.map((r) => {
             const left = r.skipped + r.disposable;
             return (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-light px-4 py-2.5">
+              <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line-light px-4 py-2.5 md:px-6">
                 <span className="min-w-0 font-medium wrap-anywhere text-ink">{r.file_name || "Pasted"}</span>
                 <span className="text-muted">{r.list_name}</span>
                 {r.held ? <Badge tone="amber">{n(r.held)} awaiting owner approval</Badge> : <Badge tone="green">{n(r.added)} added</Badge>}
                 {left ? <span className="text-[13px] text-muted">{n(left)} excluded</span> : null}
                 {r.shared ? <span className="text-[13px] text-muted">{n(r.shared)} shared {r.shared === 1 ? "inbox" : "inboxes"}</span> : null}
-                <span className="ml-auto text-[13px] text-muted">{timeAgo(r.created_at)}</span>
+                <span className="ml-auto text-[13px] text-muted">{whenWords(r.created_at)}</span>
               </li>
             );
           })}

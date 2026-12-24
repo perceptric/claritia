@@ -1,20 +1,20 @@
 "use client";
 
 // Emails › Audiences (docs/audiences-table-plan.md, 215). The address picks the screen: `audiences` is the table of
-// every audience (AudiencesHome.tsx); everything else is one audience on its own page, laid out like Conversion's. Its
-// header holds the path (Audiences, then its folder), its name (click to rename a list or segment), Static or Live, how
-// many people, and its actions: on a list one black Add people (a person, or a CSV) and a … menu (Rename, Move to a
-// folder, Delete); on a segment the … menu; on Everyone Import and one black Add person. A list has two tabs, Overview
-// and Ads audiences (AudienceAds.tsx). Overview holds a segment's rules in words (Change with Tia, Edit rules), a list's
-// forms and Check list, Everyone's numbers (audience_stats), then a search, "Tag is" filters, Save as segment, Columns
-// and Export CSV over the table. Engagement and Tags hide while no one shown has any. A click on a person opens their
-// panel (PersonPanel.tsx), whose Edit opens their sheet. With no one yet, Everyone shows the start screen.
+// every audience (AudiencesHome.tsx); everything else is one audience on its own page (docs/audiences-calm-ui.md). Its
+// header holds the path (Audiences, then its folder), its name (click to rename a list or segment), how many people, and
+// its actions: on a list one black Add contacts (a person, or a CSV) and a … menu (Rename, Move to a folder, Delete); on
+// a segment the … menu; on Everyone Import and one black Add contact. Under it one line (InfoBar): Everyone's numbers
+// (audience_stats), a list's forms and its check, or a segment's rules in words (Edit with Tia, Edit rules). Then one
+// bar: a search, "Tag is" filters, Save as segment, Columns and Export CSV; while rows are picked it shows what can be
+// done to them instead, so the table stays put. Engagement and Tags hide while no one shown has any. A click on a person
+// opens their panel (PersonPanel.tsx), whose Edit opens their sheet. With no one yet, Everyone shows the start screen.
 // Addresses: audiences/everyone, audiences/list/<id>, audiences/segment/<id>, audiences/ready/<key>,
 // audiences/imports, audiences/blocked.
 
 import { useState } from "react";
 import { audienceViewId, emailsPage, type AudienceView } from "@/lib/nav";
-import { READY_LABEL, isReady, type AudienceStats, type ReadyKey } from "@/lib/emails/audienceWords";
+import { activityWords, READY_LABEL, isReady, starsWord, whenWords, type AudienceStats, type ReadyKey } from "@/lib/emails/audienceWords";
 import type { Overview } from "@/lib/emails/audienceTable";
 import { ruleWords, type GroupWords } from "@/lib/emails/campaignRule";
 import { type Rule } from "@/lib/emails/segmentSql";
@@ -32,13 +32,15 @@ import { AudienceAds } from "./AudienceAds";
 import { AudiencesHome, overviewKey, refreshAudiences, ruleFromTia } from "./AudiencesHome";
 import { exportPeople, fieldsKey, SegmentEditor, segmentsKey, tagsKey, useChoices, type FieldRow, type SegmentRow, type TagRow } from "./AudienceSetup";
 import { AudienceStart } from "./AudienceStart";
-import { ActivityCounts, NumbersStrip, Stars, STATUS_LABEL, STATUS_TONE } from "./AudienceStats";
-import { ColumnsMenu, EditCell, OPTIONAL, PersonSheet, SearchBox, useColumns, type ColKey, type EditField, type PersonRow } from "./AudienceTable";
+import { InfoBar, PickSlot, ROW, SortHead } from "./AudienceRow";
+import { NumbersStrip, StatusWord } from "./AudienceStats";
+import { ColumnsMenu, EditCell, OPTIONAL, PersonSheet, useColumns, type ColKey, type EditField, type PersonRow } from "./AudienceTable";
 import { Blocked } from "./Blocked";
 import { ImportSheet } from "./ImportSheet";
+import { ListBar, PickedBar, SearchBox } from "./ListBar";
 import { CheckTag, ListCheckBar } from "./ListCheck";
 import { PersonPanel, personKey } from "./PersonPanel";
-import { Avatar, Badge, Button, Checkbox, Empty, ErrorNote, errorText, invalidate, Loading, must, Page, postJson, Td, Th, timeAgo, useQuery, type ViewProps } from "../ui";
+import { Avatar, Badge, Button, Checkbox, Empty, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Td, Th, useQuery, type ViewProps } from "../ui";
 
 type Person = PersonRow & {
   lists: string[];
@@ -68,10 +70,12 @@ const SORTS: Partial<Record<ColKey, SortKey>> = { status: "status", engagement: 
 /** Sorts that start with the most or newest first. */
 const DESC_FIRST = new Set<SortKey>(["added", "last_email", "stars"]);
 /** Columns in gray. */
-const QUIET = new Set<ColKey>(["added", "last_email", "source"]);
+const QUIET = new Set<ColKey>(["engagement", "activity", "added", "last_email", "source"]);
 const PAGE = 50;
 const MOST = 200;
 const ICON = 14;
+/** A contact's avatar, and the checkbox in its place, in px. */
+const AVATAR = 28;
 const FIELD = "f:";
 /** The views that hold people (not Imports or Blocked addresses). */
 const NOT_PEOPLE = new Set<AudienceView>(["imports", "blocked"]);
@@ -79,11 +83,8 @@ const NOT_PEOPLE = new Set<AudienceView>(["imports", "blocked"]);
 const n = (x: number) => x.toLocaleString("en-US");
 const peopleWord = (x: number) => `${n(x)} ${x === 1 ? "contact" : "contacts"}`;
 const fullName = (p: Person) => [p.first_name, p.last_name].filter(Boolean).join(" ");
-const none = (label: string) => (
-  <span className="text-faint" aria-label={label}>
-    –
-  </span>
-);
+/** Nothing to show: the cell stays empty to the eye, and says so to a screen reader. */
+const none = (label: string) => <span className="sr-only">{label}</span>;
 /** A custom field's value as words. */
 function fieldText(v: unknown): string {
   if (v == null) return "";
@@ -91,11 +92,6 @@ function fieldText(v: unknown): string {
   if (Array.isArray(v)) return v.map(String).join(", ");
   return String(v);
 }
-/** The words for the arrow on a sorted header. */
-const ariaSort = (on: boolean, desc: boolean) => {
-  if (!on) return undefined;
-  return desc ? "descending" : "ascending";
-};
 /** The part of a view after its prefix (`list:<id>` gives the id), or null for another kind of view. */
 const partOf = (view: AudienceView, prefix: string) => (view.startsWith(prefix) ? view.slice(prefix.length) : null);
 /** A click on a person's row opens them, unless it was on a control inside it. */
@@ -358,10 +354,12 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
       </Page>
     );
 
+  // The header is the same while the people load, so nothing moves once they do.
+  const viewName = list?.name ?? segment?.name ?? (ready && READY_LABEL[ready]) ?? (view === "everyone" ? "Everyone" : "");
   const loadError = total.error || people.error || overview.error;
   if (loadError || total.data === null || !people.data || !overview.data)
     return (
-      <Page title="Audiences" trail={[{ label: "Audiences", onClick: home }]}>
+      <Page title={viewName || "Audiences"} trail={viewName ? trail : undefined}>
         {loadError ? (
           <ErrorNote
             message={loadError}
@@ -395,17 +393,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
     );
 
   const starting = total.data === 0 && view === "everyone";
-  const viewName = list?.name ?? segment?.name ?? (ready ? READY_LABEL[ready] : "Everyone");
   const count = (list && list.members) ?? (segId ? segInfo?.people : null) ?? (ready ? readyCounts.data?.[ready] : null) ?? null;
-  const live = !!segId || !!ready;
-  const typeBadge = live ? (
-    <Badge tone="green" dot>
-      Live
-    </Badge>
-  ) : (
-    <Badge dot>Static</Badge>
-  );
-  const badge = view === "everyone" ? null : typeBadge;
   const folders = overview.data.folders;
   const moreItems: MenuItem[] = [
     { label: "Rename", run: () => void rename() },
@@ -413,7 +401,6 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
     ...(folderId ? [{ label: "Remove from folder", run: () => void moveTo(null) }] : []),
     { label: list ? "Delete list" : "Delete segment", danger: true, run: () => void remove() },
   ];
-  const countWords = count == null ? null : <span className="text-[13px] text-muted tabular-nums">{peopleWord(count)}</span>;
   const addPerson = (
     <Button onClick={() => setSheet({ person: null })}>
       <Plus size={ICON} /> Add contact
@@ -434,7 +421,6 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
     if (list)
       return (
         <>
-          {countWords}
           <ButtonMenu
             label="Add contacts"
             icon={<Plus size={ICON} />}
@@ -446,14 +432,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
           <MoreMenu label={`More for ${list.name}`} items={moreItems} />
         </>
       );
-    if (segment)
-      return (
-        <>
-          {countWords}
-          <MoreMenu label={`More for ${segment.name}`} items={moreItems} />
-        </>
-      );
-    return countWords;
+    return segment ? <MoreMenu label={`More for ${segment.name}`} items={moreItems} /> : null;
   })();
 
   const heldList =
@@ -521,6 +500,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
         setPicked={setPicked}
         limit={limit}
         more={() => setLimit((l) => Math.min(l + PAGE, MOST))}
+        openId={open?.id ?? null}
         onOpen={setOpen}
         onImport={() => void importInto(list)}
         onEditRules={() => segment && setEditing({ id: segment.id, name: segment.name, rule: segment.rule })}
@@ -537,7 +517,7 @@ function AudiencePage({ sb, session, ws, role, navigate, view }: ViewProps & { v
   })();
 
   return (
-    <Page title={viewName} trail={trail} badge={badge} onRename={list || segment ? (v) => void renameTo(v) : undefined} flush actions={actions}>
+    <Page title={viewName} trail={trail} count={count == null ? undefined : n(count)} onRename={list || segment ? (v) => void renameTo(v) : undefined} flush actions={actions}>
       <section aria-label={viewName} className="flex min-h-full min-w-0 flex-col">
         {tabs}
         {error ? <ErrorNote message={error} onClose={() => setError("")} className="mx-4 mt-3" /> : null}
@@ -577,6 +557,8 @@ type AreaProps = {
   setPicked: React.Dispatch<React.SetStateAction<Set<string>>>;
   limit: number;
   more: () => void;
+  /** Whose panel is open, so their row stays marked. */
+  openId: string | null;
   onOpen: (p: Person) => void;
   onImport: () => void;
   onEditRules: () => void;
@@ -611,7 +593,7 @@ function RulesLine({ sb, ws, segment, onTia, onEdit }: { sb: ViewProps["sb"]; ws
       </span>,
     ]);
   return (
-    <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5">
+    <InfoBar label="Rules">
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
         {word("Matching contacts", "lead")}
         {keep.length ? keep.flatMap((g, gi) => [...(gi ? [word("or", `g${gi}`)] : []), ...chips(g, gi)]) : word("everyone", "all")}
@@ -626,7 +608,7 @@ function RulesLine({ sb, ws, segment, onTia, onEdit }: { sb: ViewProps["sb"]; ws
           Edit rules
         </Button>
       </span>
-    </div>
+    </InfoBar>
   );
 }
 
@@ -655,22 +637,18 @@ function PeopleArea(a: AreaProps) {
   };
   const edit = (p: Person, field: "phone" | "title" | "country", label: string) => <EditCell value={p[field]} field={field} label={label} onSave={(v) => a.saveField(p, field, v)} />;
   const CELLS: Record<string, (p: Person) => React.ReactNode> = {
-    status: (p) => (
-      <Badge tone={STATUS_TONE[p.status] ?? "gray"} dot>
-        {STATUS_LABEL[p.status] ?? p.status}
-      </Badge>
-    ),
-    engagement: (p) => <Stars stars={p.stars} />,
-    activity: (p) => <ActivityCounts opened={p.opened ?? 0} forms={p.forms ?? 0} />,
+    status: (p) => <StatusWord status={p.status} />,
+    engagement: (p) => starsWord(p.stars) || none("No recent emails"),
+    activity: (p) => activityWords(p.opened ?? 0, p.forms ?? 0) || none("None"),
     tags: (p) => badges(p.tags),
     source: (p) => SOURCE_LABEL[p.source] ?? p.source,
-    added: (p) => timeAgo(p.created_at),
+    added: (p) => whenWords(p.created_at),
     check: (p) => <CheckTag check={p.email_check ?? null} reason={p.email_check_reason ?? null} />,
     lists: (p) => badges(p.lists),
     phone: (p) => edit(p, "phone", "Phone"),
     title: (p) => edit(p, "title", "Title"),
     country: (p) => edit(p, "country", "Country"),
-    last_email: (p) => (p.last_sent ? timeAgo(p.last_sent) : none("None yet")),
+    last_email: (p) => (p.last_sent ? whenWords(p.last_sent) : none("None yet")),
   };
   const fieldCell = (p: Person, key: string) => {
     const text = fieldText(p.fields?.[key]);
@@ -692,24 +670,15 @@ function PeopleArea(a: AreaProps) {
   const head = (key: SortKey | null, label: string) => {
     if (!key) return <span className="whitespace-nowrap">{label}</span>;
     const on = sort.key === key;
-    return (
-      <button type="button" onClick={() => a.sortBy(key)} aria-sort={ariaSort(on, sort.desc)} className="inline-flex items-center gap-1 whitespace-nowrap hover:text-ink">
-        {label}
-        {on ? (
-          <span aria-hidden="true" className="text-faint">
-            {sort.desc ? "↓" : "↑"}
-          </span>
-        ) : null}
-      </button>
-    );
+    return <SortHead label={label} on={on} desc={on ? sort.desc : DESC_FIRST.has(key)} onSort={() => a.sortBy(key)} />;
   };
 
   const unpickedTags = a.tags.filter((t) => !tagIds.includes(t.id));
   const toolbar = (
-    <div className="flex flex-wrap items-center gap-2 border-b border-line py-2 pr-3 pl-4">
-      <SearchBox value={a.q} onChange={a.setQ} label="Search contacts" />
+    <ListBar className="md:px-6">
+      <SearchBox value={a.q} onChange={a.setQ} placeholder="Search contacts" />
       {tagIds.map((tid) => (
-        <span key={tid} className="inline-flex h-7 max-w-full min-w-0 items-center gap-1.5 rounded-sm pr-1 pl-2.5 text-[13px] font-medium text-ink shadow-[0_0_0_1px_var(--color-brand)]">
+        <span key={tid} className="inline-flex min-h-8 max-w-full min-w-0 items-center gap-1.5 rounded-sm bg-chip pr-1 pl-2.5 text-[13px] font-medium text-ink">
           <Hash size={13} />
           <span className="min-w-0 break-words">Tag is {a.tagName(tid)}</span>
           <button type="button" aria-label={`Remove Tag is ${a.tagName(tid)}`} title={`Remove Tag is ${a.tagName(tid)}`} onClick={() => a.setTagIds((t) => t.filter((x) => x !== tid))} className="inline-flex size-5 items-center justify-center rounded-sm text-muted hover:bg-hover hover:text-ink">
@@ -723,31 +692,31 @@ function PeopleArea(a: AreaProps) {
           Save as segment
         </Button>
       ) : null}
-      <ColumnsMenu on={a.cols} toggle={a.toggleCol} fields={a.fields} onManage={() => a.navigate("settings", "fields")} />
       <span className="flex-1" />
+      <ColumnsMenu on={a.cols} toggle={a.toggleCol} fields={a.fields} onManage={() => a.navigate("settings", "fields")} />
       {a.ready ? null : (
-        <Button
-          variant="ghost"
+        <IconButton
+          label="Export CSV"
+          className="rounded-sm"
           onClick={(e) => {
             // The download takes the page's focus away and back; the button shouldn't keep a ring after a click.
             e.currentTarget.blur();
             a.onExport();
           }}
         >
-          <Download size={ICON} /> Export CSV
-        </Button>
+          <Download size={16} />
+        </IconButton>
       )}
-    </div>
+    </ListBar>
   );
 
-  const pickedBar = picked.size ? (
-    <div className="flex flex-wrap items-center gap-2 border-b border-line bg-paper px-4 py-2">
-      <span className="text-[13px] font-medium text-ink tabular-nums">{n(picked.size)} selected</span>
+  const pickedBar = (
+    <PickedBar count={picked.size} onClear={() => a.setPicked(new Set())} className="md:px-6">
       {otherLists.length ? (
         <Select<string>
-          ariaLabel="Add to a list"
+          ariaLabel="Add to list"
           value=""
-          placeholder="Add to a list"
+          placeholder="Add to list"
           plainPlaceholder
           onChange={a.onAddTo}
           options={otherLists.map((l) => ({ value: l.id, label: l.name }))}
@@ -757,9 +726,9 @@ function PeopleArea(a: AreaProps) {
       ) : null}
       {a.tags.length ? (
         <Select<string>
-          ariaLabel="Add a tag"
+          ariaLabel="Add tag"
           value=""
-          placeholder="Add a tag"
+          placeholder="Add tag"
           plainPlaceholder
           onChange={a.onTag}
           options={a.tags.map((t) => ({ value: t.id, label: t.name }))}
@@ -772,12 +741,8 @@ function PeopleArea(a: AreaProps) {
           Remove from list
         </Button>
       ) : null}
-      <span className="flex-1" />
-      <Button size="sm" variant="plain" onClick={() => a.setPicked(new Set())}>
-        Clear
-      </Button>
-    </div>
-  ) : null;
+    </PickedBar>
+  );
 
   const emptyLine = (segment && "No contacts match this segment.") || (list && "No contacts in this list.") || "No contacts yet.";
   const canImport = !segment && !a.ready;
@@ -807,14 +772,16 @@ function PeopleArea(a: AreaProps) {
   );
 
   const table = (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[720px] border-collapse">
+    <div className="@container overflow-x-auto">
+      <table className="w-full border-collapse">
         <thead>
           <tr>
-            <Th className="w-10">
-              <Checkbox on={all} label="Select all contacts" onChange={() => a.setPicked(all ? new Set() : new Set(rows.map((p) => p.id)))} />
+            <Th>
+              <span className="flex items-center gap-2.5">
+                <Checkbox on={all} label="Select all contacts" onChange={() => a.setPicked(all ? new Set() : new Set(rows.map((p) => p.id)))} className="size-[28px] shrink-0 items-center! justify-center" />
+                {head("first", "Contact")}
+              </span>
             </Th>
-            <Th>{head("first", "Contact")}</Th>
             {shown.map((c) => (
               <Th key={c.key}>{head(SORTS[c.key] ?? null, c.label)}</Th>
             ))}
@@ -823,25 +790,30 @@ function PeopleArea(a: AreaProps) {
         <tbody>
           {rows.map((p) => {
             const name = fullName(p);
+            // The line under the name: the email, or what's special about an address with no name.
+            const under = name ? p.email : (isRoleAddress(p.email) && "Role-based address") || "";
+            const on = picked.has(p.id);
             return (
-              <tr key={p.id} data-person={p.email} onClick={(e) => (onControl(e.target) ? undefined : a.onOpen(p))} className="cursor-pointer transition-colors duration-[120ms] hover:bg-paper">
-                <Td>
-                  <Checkbox on={picked.has(p.id)} label={`Select ${name || p.email}`} onChange={() => toggle(p.id)} />
-                </Td>
-                <Td className="py-2 whitespace-normal">
-                  <span className="flex min-w-[200px] items-center gap-2.5">
-                    <Avatar label={name || p.email} size={24} />
-                    <span className="flex min-w-0 flex-col items-start">
-                      <button type="button" onClick={() => a.onOpen(p)} className="rounded-sm text-left font-medium break-words text-ink hover:underline">
+              <tr key={p.id} data-person={p.email} onClick={(e) => (onControl(e.target) ? undefined : a.onOpen(p))} className={`${ROW} cursor-pointer hover:bg-paper ${on || a.openId === p.id ? "bg-paper" : ""}`}>
+                <Td className="py-2 whitespace-normal!">
+                  <span className="flex items-center gap-2.5">
+                    <PickSlot on={on} any={picked.size > 0} label={`Select ${name || p.email}`} size={AVATAR} onChange={() => toggle(p.id)}>
+                      <Avatar label={name || p.email} size={AVATAR} />
+                    </PickSlot>
+                    <span className="flex w-[180px] min-w-0 flex-col items-start @min-[640px]:w-[260px] @min-[960px]:w-[400px]">
+                      <button type="button" title={name ? undefined : p.email} onClick={() => a.onOpen(p)} className={`max-w-full rounded-sm text-left font-medium text-ink ${name ? "break-words" : "truncate"}`}>
                         {name || p.email}
                       </button>
-                      {name ? <span className="text-[13px] wrap-anywhere text-muted">{p.email}</span> : null}
+                      {under ? (
+                        <span title={under} className="max-w-full truncate text-[13px] text-muted">
+                          {under}
+                        </span>
+                      ) : null}
                     </span>
-                    {isRoleAddress(p.email) ? <Badge>Role-based address</Badge> : null}
                   </span>
                 </Td>
                 {shown.map((c) => (
-                  <Td key={c.key} className={QUIET.has(c.key) ? "text-muted" : ""}>
+                  <Td key={c.key} className={QUIET.has(c.key) ? "text-muted!" : ""}>
                     {cell(p, c.key)}
                   </Td>
                 ))}
@@ -859,14 +831,14 @@ function PeopleArea(a: AreaProps) {
       {a.everyone ? <NumbersStrip stats={a.stats} /> : null}
       {a.heldList}
       {list ? (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 pt-3 pb-1">
+        <InfoBar label="List">
           <FillsFrom key={list.id} sb={a.sb} ws={a.ws} list={list} />
+          <span className="flex-1" />
           <ListCheckBar key={`check:${list.id}`} sb={a.sb} ws={a.ws} list={list} owner={a.role === "owner"} onChanged={a.onChecked} />
-        </div>
+        </InfoBar>
       ) : null}
       <FileRuns sb={a.sb} ws={a.ws} />
-      {toolbar}
-      {pickedBar}
+      {picked.size ? pickedBar : toolbar}
       {rows.length ? table : nobody}
       {rows.length >= a.limit && a.limit < MOST ? (
         <div className="flex justify-center py-3">

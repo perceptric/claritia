@@ -6,9 +6,9 @@
 import { Search, X } from "../../Icons";
 import { Button } from "../ui";
 
-export function ListBar({ children, label }: { children: React.ReactNode; label?: string }) {
+export function ListBar({ children, label, className = "" }: { children: React.ReactNode; label?: string; className?: string }) {
   return (
-    <div role={label ? "toolbar" : undefined} aria-label={label} className="flex min-h-12 shrink-0 flex-wrap items-center gap-2 border-b border-line py-2 pr-3 pl-4">
+    <div role={label ? "toolbar" : undefined} aria-label={label} className={`flex min-h-[50px] shrink-0 flex-wrap items-center gap-2 border-b border-line py-2 pr-3 pl-4 ${className}`}>
       {children}
     </div>
   );
@@ -30,13 +30,12 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
 }
 
 /** The bar while rows are picked: the count, the actions for them, and Clear. */
-export function PickedBar({ count, onClear, children }: { count: number; onClear: () => void; children?: React.ReactNode }) {
+export function PickedBar({ count, onClear, children, className }: { count: number; onClear: () => void; children?: React.ReactNode; className?: string }) {
   return (
-    <ListBar label="Selected">
+    <ListBar label="Selected" className={className}>
       <span className="text-[13px] font-medium text-ink tabular-nums">{count.toLocaleString("en-US")} selected</span>
       <span className="flex min-w-0 flex-wrap items-center gap-2">{children}</span>
-      <span className="flex-1" />
-      <Button size="sm" variant="plain" onClick={onClear}>
+      <Button size="sm" variant="plain" onClick={onClear} className="-mr-1 ml-auto max-sm:px-1.5">
         Clear
       </Button>
     </ListBar>

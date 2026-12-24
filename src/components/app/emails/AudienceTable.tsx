@@ -1,7 +1,7 @@
 "use client";
 
 // Audiences' columns (docs/redesign-plan.md R2, docs/audiences-clean-plan.md): Person (the name over their email)
-// always shows; Status, Engagement, Activity, Tags and Added show to start with; Source, Email check, Lists, Phone,
+// always shows; Status, Engagement, Tags and Added show to start with; Activity, Source, Email check, Lists, Phone,
 // Title, Country, Last email and each custom field can be shown too (kept on this computer). The Columns menu ends with Manage fields (Settings › Fields). A
 // click on a phone, title or country edits it in place (Enter saves, Escape leaves); the person's sheet edits them
 // all, and adds one person by hand.
@@ -9,7 +9,7 @@
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
 import { FieldName } from "../fieldIcons";
-import { Columns, Search, Settings } from "../../Icons";
+import { Columns, Settings } from "../../Icons";
 import { Popover } from "../FilterBar";
 import { Wizard } from "../Wizard";
 import { PersonPicture } from "../WizardPictures";
@@ -53,7 +53,7 @@ export const OPTIONAL: { key: BuiltIn; label: string }[] = [
   { key: "country", label: "Country" },
   { key: "last_email", label: "Last email" },
 ];
-const DEFAULT: ColKey[] = ["status", "engagement", "activity", "tags", "added"];
+const DEFAULT: ColKey[] = ["status", "engagement", "tags", "added"];
 /** Columns added after people had picked theirs: shown once, then theirs to hide. */
 const ADDED_LATER: ColKey[] = ["engagement", "activity"];
 const KEY = "claritia:audience-columns-2";
@@ -84,23 +84,6 @@ export function useColumns(): [Set<ColKey>, (k: ColKey) => void] {
       return next;
     });
   return [on, toggle];
-}
-
-/** The search box over a table: a magnifier, then the words. */
-export function SearchBox({ value, onChange, label }: { value: string; onChange: (v: string) => void; label: string }) {
-  return (
-    <label className="flex h-8 min-w-0 flex-[0_1_240px] items-center gap-2 rounded-md bg-card px-2.5 text-muted shadow-input">
-      <Search size={14} />
-      <input
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={label}
-        aria-label={label}
-        className="h-full min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint [&::-webkit-search-cancel-button]:hidden"
-      />
-    </label>
-  );
 }
 
 /** The Columns button and its menu: built-in columns, then custom fields, then Manage fields. */
