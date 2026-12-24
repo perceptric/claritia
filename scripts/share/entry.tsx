@@ -108,7 +108,7 @@ function FormShare() {
 /** Settings › Access on its own: ops change the form here, so the screen shows what they did. */
 function AccessSettings() {
   const [form, setForm] = useState<Form>(() => emptyForm());
-  const sub: SetupSub = "open";
+  const [sub, setSub] = useState<SetupSub>("open");
   const [paused, setPaused] = useState(false);
   const apply = (ops: Op | Op[]) => {
     let f = form;
@@ -122,7 +122,7 @@ function AccessSettings() {
   };
   return (
     <div className="flex h-screen flex-col bg-card">
-      <Setup sb={sb} session={session} ws={ws} role="owner" navigate={() => {}} id={FORM_ID} form={form} apply={apply} sub={sub} formId={FORM_ID} routing={null} onReview={() => {}} subs={0} name="Book a demo" paused={paused} onStatus={(st) => setPaused(st === "paused")} />
+      <Setup sb={sb} session={session} ws={ws} role="owner" navigate={() => {}} id={FORM_ID} form={form} apply={apply} sub={sub} onSub={setSub} onEmails={() => undefined} formId={FORM_ID} routing={null} onReview={() => {}} subs={0} name="Book a demo" paused={paused} onStatus={(st) => setPaused(st === "paused")} />
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { checkForm } from "@/lib/forms/schema";
 import { cleaningCtx } from "@/lib/contacts/server";
 import { checkStudioPage, errorsIn } from "@/lib/studio/check";
 import { readProfile } from "@/lib/studio/industries";
-import { pageForm, teamAlert, type PageAfter } from "@/lib/studio/page";
+import { pageForm, type PageAfter } from "@/lib/studio/page";
 import { persistStudio } from "@/lib/studio/persist";
 import { forgetPublic } from "@/lib/forms/server";
 import { turnstileSiteKey } from "@/lib/forms/server";
@@ -277,20 +277,13 @@ export async function POST(request: Request) {
     if (errs.length) return Response.json({ error: errs[0]!.text, issues: errs }, { status: 400 });
     // A question keeps its field id when it's renamed or Tia writes the page again: the ids the form had last time.
     const formIdIn = typeof b.formId === "string" && isUuid(b.formId) ? b.formId : "";
-    const prev = formIdIn ? ((await db.from("forms").select("draft").eq("id", formIdIn).eq("workspace_id", ws).maybeSingle()).data as { draft?: { page?: { ids?: Record<string, string>; after?: { always?: unknown } }; notify?: unknown; reply?: unknown; keep?: unknown; share?: unknown; consent?: unknown; spam?: unknown; access?: unknown; track?: unknown; copy?: unknown } } | null) : null;
+    const prev = formIdIn ? ((await db.from("forms").select("draft").eq("id", formIdIn).eq("workspace_id", ws).maybeSingle()).data as { draft?: { page?: { ids?: Record<string, string>; }; notify?: unknown; reply?: unknown; keep?: unknown; share?: unknown; consent?: unknown; spam?: unknown; access?: unknown; track?: unknown; copy?: unknown } } | null) : null;
     const turnstile = !!turnstileSiteKey() && !!process.env.TURNSTILE_SECRET_KEY?.trim();
     const { form: draft, questions } = pageForm({ html, css: String(b.css ?? ""), brand: String(b.brand ?? ""), after, title: name, prevIds: prev?.draft?.page?.ids ?? {}, turnstile, lang: typeof b.lang === "string" ? b.lang : undefined, langs });
     if (!questions.length) return bad("The form has no questions to send.");
-    // What the form's other tabs set stays: the auto-reply, how long it keeps sends, the link preview, and its team
-    // alert until Always do sets one.
-    for (const k of ["reply", "keep", "notify", "share"] as const) if (prev?.draft?.[k] !== undefined && !(k in draft)) (draft as Record<string, unknown>)[k] = prev.draft[k];
-    // Consent, the spam checks, Access and Tracking are the Settings tab's, and the PDF copy the template's: a Studio
-    // save keeps what they set.
-    for (const k of ["consent", "spam", "access", "track", "copy"] as const) if (prev?.draft?.[k] !== undefined) (draft as Record<string, unknown>)[k] = prev.draft[k];
-    // Email the team and Post to Slack are the same team alert as the form's Settings, so the last place it changed
-    // wins: Always do left as it was keeps the alert Settings set, and a change here keeps the alert's subject.
-    const alert = teamAlert(prev?.draft?.notify, (draft as { notify?: unknown }).notify, after.always, prev?.draft?.page?.after?.always);
-    if (alert) (draft as Record<string, unknown>).notify = alert;
+    // The form's other screens set these, so a Studio save keeps them: its emails' old settings (now its workflow's,
+    // 234) and Slack, how long answers are kept, the link preview, Settings' own, and the template's PDF copy.
+    for (const k of ["reply", "keep", "notify", "share", "consent", "spam", "access", "track", "copy"] as const) if (prev?.draft?.[k] !== undefined) (draft as Record<string, unknown>)[k] = prev.draft[k];
     const ctx = await cleaningCtx(db, ws);
     const r = checkForm(draft, { custom: ctx.custom });
     if ("errors" in r) return bad(r.errors[0]!, 400);

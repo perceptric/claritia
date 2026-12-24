@@ -7,19 +7,16 @@
 // /api/studio. Until 112 is applied, chats and brand CSS are kept in this browser. The app's sidebar stays as it was;
 // the Studio's three columns fit the room beside it.
 
-import { campaignLink, setCampaign, sfCampaigns } from "../../crmCampaign";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { logoOf, logosOf, type KitLite } from "./brandKit";
 import { freshStyle, styleOf } from "@/lib/studio/styleCss";
 import { brandName } from "@/lib/brand/name";
 import { readProfile } from "@/lib/studio/industries";
-import { alwaysOf } from "@/lib/studio/page";
 import { invalidate, must, postJson, type ViewProps } from "../../ui";
 import { mountStudio, STUDIO_CSS, STUDIO_HTML, type StudioApi, type StudioControl, type StudioState } from "./studio";
 import { readLines as readStream } from "../../streamLines";
-import { askConfirm, askText, tell } from "../../Dialogs";
-import { entryOf } from "@/lib/sources/catalog";
-import { lockLine, planFor, toolFeature } from "@/lib/plans";
+import { askConfirm, tell } from "../../Dialogs";
+import { lockLine, planFor } from "@/lib/plans";
 import { planHas } from "../../PlanLock";
 import { workspacePeople } from "../../shared";
 import { UserError } from "@/lib/errors";
@@ -56,20 +53,19 @@ const hostOf = (u: string | null | undefined) => {
  * `formId`: a studio form to open in its chat. `chatId`: one chat. `fresh`: New form, a new chat. The page's header
  * (FormHeader) shows the state from `onState` and publishes through `controlRef`.
  */
-export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fresh = false, text = "", onState, onSettings, onPublish, controlRef }: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & { formId?: string; chatId?: string; fresh?: boolean; text?: string; onSettings?: (part: string) => void; onPublish?: () => void; onState?: (s: StudioState) => void; controlRef?: MutableRefObject<StudioControl | null> }) {
+export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fresh = false, text = "", onState, onPublish, controlRef }: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & { formId?: string; chatId?: string; fresh?: boolean; text?: string; onPublish?: () => void; onState?: (s: StudioState) => void; controlRef?: MutableRefObject<StudioControl | null> }) {
   const hostRef = useRef<HTMLDivElement>(null);
-  const hasSettings = !!onSettings;
   // The session changes as its token refreshes; the studio always calls with the newest.
   const sessionRef = useRef(session);
   const navRef = useRef(navigate);
   const stateRef = useRef(onState);
-  const partsRef = useRef({ onSettings, onPublish });
+  const partsRef = useRef({ onPublish });
   useEffect(() => {
     sessionRef.current = session;
     navRef.current = navigate;
     stateRef.current = onState;
-    partsRef.current = { onSettings, onPublish };
-  }, [session, navigate, onState, onSettings, onPublish]);
+    partsRef.current = { onPublish };
+  }, [session, navigate, onState, onPublish]);
 
   // The app's sidebar stays as the person left it: the Studio's columns shrink to fit beside it (docs/redesign-plan.md
   // R2), so its panels never sit under the sidebar when it opens.
@@ -137,13 +133,10 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
           const res = await sb.from("form_chats").select("id, name, state, brand_kit_id, form_id, updated_at, body").eq("id", id).maybeSingle();
           const r = res.data as { id: string; name: string; state: Chat["state"]; brand_kit_id: string | null; form_id: string | null; updated_at: string; body: Chat["body"] } | null;
           if (r && r.form_id) {
-            // The form changed on its page after this chat (Settings' team alert, a new name in the header): the chat
+            // The form changed on its page after this chat (a new name in the header): the chat
             // shows it as it is now.
-            const f = (await sb.from("forms").select("name, draft, updated_at").eq("id", r.form_id).maybeSingle()).data as { name?: string; draft?: { notify?: unknown }; updated_at: string } | null;
-            if (f && f.updated_at > r.updated_at) {
-              if (f.name) r.name = f.name;
-              if (f.draft?.notify && r.body?.after) r.body = { ...r.body, after: { ...r.body.after, always: alwaysOf(f.draft.notify) } };
-            }
+            const f = (await sb.from("forms").select("name, updated_at").eq("id", r.form_id).maybeSingle()).data as { name?: string; updated_at: string } | null;
+            if (f?.name && f.updated_at > r.updated_at) r.name = f.name;
           }
           if (r) return { id: r.id, name: r.name, state: r.state, brandId: r.brand_kit_id ?? "", formId: r.form_id ?? "", updatedAt: r.updated_at, body: r.body };
         }
@@ -157,7 +150,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         const style = styleOf(pg.brand);
         if (row.brand_kit_id && pg.brand && !style && !read<string>(cssKey(row.brand_kit_id), "")) write(cssKey(row.brand_kit_id), pg.brand);
         const look = style ? { style, styleCss: freshStyle(pg.brand) } : {};
-        return { id: crypto.randomUUID(), name: row.name, state: row.status === "live" ? "live" : "draft", brandId: row.brand_kit_id ?? "", formId: row.id, brandCss: style ? "" : pg.brand, body: { ...look, html: pg.html, css: pg.css, after: { kind: "thanks", url: "", meeting: "", routes: [], ...(pg.after ?? {}), ...((row.draft as { notify?: unknown }).notify ? { always: alwaysOf((row.draft as { notify?: unknown }).notify) } : {}) }, turns: [], log: [] } };
+        return { id: crypto.randomUUID(), name: row.name, state: row.status === "live" ? "live" : "draft", brandId: row.brand_kit_id ?? "", formId: row.id, brandCss: style ? "" : pg.brand, body: { ...look, html: pg.html, css: pg.css, after: { kind: "thanks", url: "", meeting: "", routes: [], ...(pg.after ?? {}) }, turns: [], log: [] } };
       },
       saveChat: async (c) => {
         keepLocal(c);
@@ -273,69 +266,12 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         invalidate(`forms:${ws.id}:home`);
         return r;
       },
-      sends: async (id) => {
-        const [d, src] = await Promise.all([
-          sb.from("form_destinations").select("id, kind, source_id, name").eq("form_id", id).order("position"),
-          sb.from("sources").select("id, kind").eq("workspace_id", ws.id),
-        ]);
-        const kinds = new Map(((src.data ?? []) as { id: string; kind: string }[]).map((x) => [x.id, x.kind]));
-        return ((must(d) ?? []) as { id: string; kind: string; source_id: string | null; name: string }[])
-          .filter((x) => x.kind !== "slack")
-          .map((x) => ({ id: x.id, kind: x.kind, name: x.name, domain: x.source_id ? (entryOf(kinds.get(x.source_id) ?? "")?.domain ?? null) : null }));
+      // The form's emails are its own workflow's (234): it's made with the form, and Back there comes back here.
+      openFormWorkflow: async (id) => {
+        const flow = (await sb.from("workflows").select("id").eq("form_id", id).maybeSingle()).data as { id: string } | null;
+        if (flow) navRef.current("workflows", flow.id, "from=form");
+        else await tell("No workflow yet", "Save the form and try again.");
       },
-      tools: async () => {
-        const [res, bill] = await Promise.all([sb.from("sources").select("id, kind, name, status").eq("workspace_id", ws.id).order("name"), sb.from("workspace_billing").select("plan").eq("workspace_id", ws.id).maybeSingle()]);
-        const rows = (must(res) ?? []) as { id: string; kind: string; name: string; status: string }[];
-        // Tools are on Growth and up, Salesforce on Scale (docs/pricing.md); a plan that can't be read lists them all.
-        const plan = bill.error ? null : ((bill.data as { plan?: string } | null)?.plan ?? "trial");
-        // Email tools need a list picked and sheets a target: they're set up in the form's Sync tab.
-        return rows.filter((x) => x.status !== "disconnected" && planHas(plan, toolFeature(x.kind)) && (entryOf(x.kind)?.twoWay || entryOf(x.kind)?.pushes) && !entryOf(x.kind)?.lists && !entryOf(x.kind)?.rows).map((x) => ({ id: x.id, kind: x.kind, name: x.name, domain: entryOf(x.kind)?.domain ?? null }));
-      },
-      addSend: async (id, to) => {
-        if (to === "webhook") {
-          const url = await askText("Webhook address", { picture: "address", placeholder: "https://", ok: "Add" });
-          if (!url) return false;
-          let name = "Webhook";
-          try {
-            name = new URL(url).hostname || name;
-          } catch {}
-          const r = await postJson<{ secret?: string }>(sessionRef.current, "/api/forms/destination", { workspaceId: ws.id, formId: id, kind: "webhook", name, url });
-          if (r.secret) await tell("Signing secret", `Shown once. It signs the x-claritia-signature header.\n\n${r.secret}`);
-          return true;
-        }
-        await postJson(sessionRef.current, "/api/forms/destination", { workspaceId: ws.id, formId: id, kind: "source", sourceId: to.id, name: to.name });
-        return true;
-      },
-      removeSend: async (d) => {
-        if (!(await askConfirm(`Stop sending to ${d.name}`, { body: "Sends already made stay there.", ok: "Remove", danger: true }))) return false;
-        must(await sb.rpc("form_destination_delete", { p_id: d.id }));
-        return true;
-      },
-      crmLink: (id) => campaignLink(sb, "form", id),
-      crmCampaigns: (source) => sfCampaigns(sessionRef.current, ws.id, source),
-      setCrmCampaign: (source, id, c) => setCampaign(sessionRef.current, ws.id, source, "form", id, c),
-      followUps: async (id) => {
-        const res = await sb.from("workflows").select("id, name, status").eq("workspace_id", ws.id).contains("draft", { trigger: { forms: [id] } }).order("created_at");
-        return ((must(res) ?? []) as { id: string; name: string; status: string }[]).map((x) => ({ id: x.id, name: x.name, status: x.status }));
-      },
-      formLists: async (id) => {
-        const res = await sb.from("list_forms").select("list_id, lists(name)").eq("form_id", id);
-        return ((must(res) ?? []) as unknown as { list_id: string; lists: { name: string } | null }[]).map((x) => ({ id: x.list_id, name: x.lists?.name ?? "List" }));
-      },
-      allLists: async () => ((must(await sb.from("lists").select("id, name").eq("workspace_id", ws.id).order("name")) ?? []) as { id: string; name: string }[]),
-      setFormList: async (listId, formId, on) => {
-        must(await sb.rpc("list_form_set", { p_ws: ws.id, p_list: listId, p_form: formId, p_on: on }));
-        invalidate(`list_forms:${listId}`);
-      },
-      newList: async () => {
-        const name = (await askText("Name the list", { picture: "list", placeholder: "Workshop waitlist", ok: "Create" }))?.trim();
-        if (!name) return null;
-        const id = must(await sb.rpc("list_save", { p_ws: ws.id, p_id: null, p_name: name })) as string;
-        invalidate(`lists:${ws.id}`);
-        return { id, name };
-      },
-      newFollowUp: (id) => navRef.current("workflows", "new", `template=form_followup&form=${id}`),
-      openWorkflow: (id) => navRef.current("workflows", id),
       // Loaded only when an empty canvas shows them, so the catalog stays out of the Studio's first load.
       templates: async () => (await import("@/lib/forms/gallery/studioList")).studioTemplates(),
       templatePage: async (id, css, pages) => (await import("@/lib/forms/gallery/studioList")).templatePreview(id, css, pages),
@@ -348,7 +284,6 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         return r;
       },
       openForm: (id) => navRef.current("forms", id),
-      ...(hasSettings ? { openSettings: (part: string) => partsRef.current.onSettings?.(part) } : {}),
       publishOrShare: () => partsRef.current.onPublish?.(),
     };
     const ctl = mountStudio(shell, api);
@@ -358,7 +293,7 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
       if (controlRef?.current === ctl) controlRef.current = null;
       shell.innerHTML = "";
     };
-  }, [sb, ws.id, formId, chatId, fresh, text, hasSettings, controlRef]);
+  }, [sb, ws.id, formId, chatId, fresh, text, controlRef]);
 
   return <div ref={hostRef} data-studio-host="" className="relative flex h-full min-h-0 flex-1 flex-col bg-card" />;
 }

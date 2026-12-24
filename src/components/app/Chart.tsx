@@ -28,29 +28,46 @@ type MeterProps = {
   size?: keyof typeof SIZES;
   /** A line across the bar, in percent, such as where a sync stops for the day. */
   stop?: number;
-  /** What was lost, drawn after the value with no track behind it: the people who left a form's page. */
-  rest?: number;
   className?: string;
 };
 
-export function Meter({ value, max, label, running = false, tone = "data", size = "md", stop, rest, className = "w-full" }: MeterProps) {
+export function Meter({ value, max, label, running = false, tone = "data", size = "md", stop, className = "w-full" }: MeterProps) {
   const [fill, track] = TONES[tone];
   const share = max > 0 ? Math.min(FULL, (value / max) * FULL) : FULL;
   const said = label ? { role: running ? "progressbar" : "meter", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": max, "aria-valuenow": Math.min(value, max) } : { "aria-hidden": true };
-  if (rest !== undefined) {
-    const part = (n: number) => ({ width: `${n > 0 && max > 0 ? Math.max(LEAST, (n / max) * FULL) : 0}%` });
-    return (
-      <span {...said} className={`flex min-w-0 gap-[2px] ${SIZES[size]} ${className}`}>
-        <span className="h-full rounded-[3px] bg-data" style={part(value)} />
-        <span className="h-full rounded-[3px] bg-danger/45" style={part(rest)} />
-      </span>
-    );
-  }
   return (
     <span {...said} className={`relative block min-w-0 overflow-hidden rounded-full ${SIZES[size]} ${track} ${className}`}>
       <span className={`block h-full rounded-full transition-[width] duration-[var(--duration-slow)] ease-out motion-reduce:transition-none ${fill}`} style={{ width: `${value > 0 ? Math.max(LEAST, share) : max > 0 ? 0 : FULL}%` }} />
       {stop === undefined ? null : <span className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `${stop}%` }} />}
     </span>
+  );
+}
+
+/**
+ * One funnel (a form's Results): how many got this far at each step, and their share of the first. Columns from the
+ * left on a computer, rows on a phone; the last step is the solid one.
+ */
+export function Funnel({ steps, label }: { steps: { label: string; n: number }[]; label: string }) {
+  const first = steps[0]?.n ?? 0;
+  return (
+    <ol aria-label={label} data-funnel="" className="m-0 grid list-none grid-flow-col auto-cols-[minmax(92px,1fr)] gap-[2px] overflow-x-auto p-0 max-[600px]:grid-flow-row max-[600px]:auto-cols-auto max-[600px]:gap-[10px]">
+      {steps.map((x, i) => {
+        const share = first ? Math.round((x.n / first) * FULL) : 0;
+        return (
+          <li key={`${i}${x.label}`} data-funnel-step={x.label} className="grid min-w-0 grid-cols-[auto_1fr] items-baseline gap-x-2 max-[600px]:grid-cols-[minmax(0,1fr)_auto_38px] max-[600px]:gap-y-[4px]">
+            <span aria-hidden="true" className="col-span-full mb-[9px] flex h-[132px] items-end border-b border-line max-[600px]:order-4 max-[600px]:mb-0 max-[600px]:h-[10px] max-[600px]:border-0">
+              <i
+                className={`block h-[max(var(--share),3px)] w-full rounded-t-[4px] transition-[height] duration-[var(--duration-slow)] ease-out motion-reduce:transition-none max-[600px]:h-full max-[600px]:w-[max(var(--share),3px)] max-[600px]:rounded-l-none max-[600px]:rounded-r-[4px] ${i === steps.length - 1 ? "bg-data" : "bg-data-soft"}`}
+                style={{ "--share": `${share}%` } as React.CSSProperties}
+              />
+            </span>
+            <span className="pl-[2px] text-[22px] leading-[1.2] font-bold tracking-[-0.02em] text-ink tabular-nums max-[600px]:order-2 max-[600px]:text-[16px]">{x.n.toLocaleString("en-US")}</span>
+            <span className="text-[13px] text-muted tabular-nums max-[600px]:order-3 max-[600px]:text-right">{share}%</span>
+            <span className="col-span-full pt-[1px] pr-2 pb-[2px] pl-[2px] text-[13px] font-medium [overflow-wrap:anywhere] text-ink max-[600px]:order-1 max-[600px]:col-span-1 max-[600px]:p-0">{x.label}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

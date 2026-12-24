@@ -20,9 +20,8 @@ import { ACCESS_CSS, around, confetti, consentSpot, endsHere, holds, limitMsg, l
 import { AGE_IF, splitIf } from "../../../../lib/studio/showIf";
 import { ONE_CSS, oneKeys, PICK_CSS, pickers, splitOne } from "../../../../lib/studio/pageParts";
 import { baseName, isLayout, PICK_KINDS, SAVES, QGROUPS, QNAME, questionHtml, readJumps, renameValueIn, stepShowIfs, TEXT_KINDS, uniqueName, uniqueValue, valueFollows, writeJumps } from "../../../../lib/studio/builder";
-import { QHELP, typeHue, typeMatches } from "../../../../lib/studio/questionHelp";
+import { typeHue, typeMatches } from "../../../../lib/studio/questionHelp";
 import { movesFocus } from "../../pointer";
-import { TIPS_EVENT, tipsOn } from "../tipsStore";
 import { TIA_STYLE, tiaSvg } from "../../../../lib/studio/tia";
 import { cleanMessages, cleanTitle, earlierMessages, turnsOf, whenWords } from "../../../../lib/studio/threads";
 import type { StudioTemplates } from "../../../../lib/forms/gallery/studioList";
@@ -235,7 +234,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .peekbar:not([hidden]) ~ .spacer { display: none; }
 .dropl { position: absolute; height: 3px; border-radius: 2px; background: var(--pick); pointer-events: none; z-index: 4; }
 .mh { font-size: 11px; color: var(--faint); padding: 6px 10px 2px; }
-.jrow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; }
 .swatches button { width: 24px; height: 24px; border-radius: 999px; border: 0; box-shadow: 0 0 0 1px rgb(0 0 0 / .12); }
 .swatches button svg { display: none; }
@@ -295,8 +293,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .pill.primary:hover:not(:disabled) { color: var(--on-brand); border-color: var(--brand); opacity: .9; }
 .pill.on { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
 .pill.on:hover:not(:disabled) { color: var(--on-brand); border-color: var(--brand); }
-.pill .logo { width: 16px; height: 16px; border-radius: 4px; flex: none; object-fit: contain; }
-.pill .logo.mark { border-radius: 0; }
 .cstage { flex: 1; min-width: 0; max-width: 1100px; display: flex; flex-direction: column; gap: 12px; }
 .cstage > .frame { flex: none; }
 .logic { flex: 1; min-height: 0; display: flex; background: var(--paper); }
@@ -313,11 +309,7 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .card2 h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .who { display: flex; align-items: center; gap: 10px; }
 .who p { flex: 1; min-width: 0; margin: 0; font-size: 12.5px; font-weight: 400; line-height: 1.5; color: var(--body); }
-.arow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tbox { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: var(--paper-deep); }
-.arow .w { color: var(--muted); font-size: 12px; min-width: 64px; }
-.arow .in.wide { flex: 1; min-width: 180px; height: 30px; }
-.arow .pill > span:first-child { display: inline-flex; }
 .ib.sm { width: 18px; height: 18px; margin-right: -6px; }
 
 /* Element panel */
@@ -385,7 +377,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .sw[aria-checked="true"]::after { transform: translateX(14px); }
 .opts { display: flex; flex-direction: column; gap: 4px; }
 .opt { display: flex; gap: 4px; align-items: center; }
-.cond { display: grid; grid-template-columns: 1fr 64px 1fr 24px; gap: 4px; align-items: center; }
+.cond { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cond .dd { width: auto; max-width: 100%; }
 .hint0 { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0; }
 
 /* Floating: menus, the toast, the brand dialog */
@@ -566,21 +559,20 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 
 /* Add a question: a search, then the common types, each with the line that says when to use it. */
 .adds { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.addwhere { padding: 12px 16px 0; }
 .addsq { flex: none; display: flex; align-items: center; gap: 8px; height: 36px; margin: 12px 16px 4px; padding: 0 10px; border-radius: 8px; box-shadow: 0 0 0 1px var(--line-strong); color: var(--faint); }
 .addsq:focus-within { box-shadow: 0 0 0 1px var(--muted); }
 .addsq input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font: 13px var(--sans); }
 .addsq input::placeholder { color: var(--faint); }
-.addlist { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 20px; display: flex; flex-direction: column; }
+.addlist { flex: 1; min-height: 0; overflow-y: auto; padding: 0 8px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+.addlist > .ag, .addlist > .pill, .addlist > .anone, .addlist > #addDescribe { grid-column: 1 / -1; }
+.addlist > .pill { justify-self: start; }
 .addlist .ag { padding: 14px 8px 4px; font-size: 13px; font-weight: 600; color: var(--ink); }
 .addt { flex: none; display: flex; align-items: center; gap: 12px; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); text-align: start; }
 .addt[draggable="true"] { cursor: grab; }
 .addt:hover, .addt.act, .addt[aria-pressed="true"] { background: var(--hover); }
-.addt.top { align-items: flex-start; }
 .addt .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .addt .nm { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .addt small { font-size: 12px; line-height: 1.45; color: var(--muted); overflow-wrap: anywhere; }
-.addt small.eg { margin-top: 2px; color: var(--body); }
 .addt > svg { flex: none; color: var(--signal); }
 .addlist .anone { margin: 0; padding: 16px 8px; color: var(--muted); font-size: 13px; }
 .addmore { align-self: flex-start; margin: 14px 8px 0; }
@@ -614,26 +606,23 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .ekinds { display: flex; flex-direction: column; gap: 4px; margin-inline: -8px; }
 .in.area { height: auto; padding: 8px 10px; line-height: 1.5; resize: vertical; }
 .why { display: block; margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); text-wrap: pretty; overflow-wrap: anywhere; }
-:host([data-notips]) .why, :host([data-notips]) .asks { display: none; }
-.lrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+.lrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .lrow.plain { grid-template-columns: minmax(0, 1fr) auto; }
 .lrow b { display: block; font-size: 13px; font-weight: 500; color: var(--ink); overflow-wrap: anywhere; }
-.lrow .sw { margin-top: 2px; }
-.lrow .pill { margin-top: 8px; }
 
 /* The guide: five steps that tick themselves off. */
 .guide { margin: 16px 16px 4px; border-radius: 12px; background: var(--paper); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
 .ghead { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 12px 8px 10px 14px; }
+.ghead > div { flex: 1; min-width: 0; }
 .ghead h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
 .ghead small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .gst { width: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 14px; border: 0; border-top: 1px solid var(--line); background: transparent; text-align: start; color: var(--ink); }
 .gst:hover { background: var(--hover); }
 .gst .ck { width: 20px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; box-shadow: inset 0 0 0 1.5px var(--line-strong); color: transparent; }
 .gst.done .ck { background: var(--signal); box-shadow: none; color: var(--on-brand); }
-.gst .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.gst .tx { flex: 1; min-width: 0; }
 .gst b { font-size: 13px; font-weight: 500; }
 .gst.done b { color: var(--muted); font-weight: 400; }
-.gst small { font-size: 12px; color: var(--muted); }
 .gst > svg { flex: none; color: var(--faint); }
 
 /* The questions, page by page. */
@@ -666,12 +655,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .asks:empty { display: none; }
 .asks .pill { height: 28px; font-size: 13px; }
 
-/* A menu row that says what it does. */
-.mi.two { height: auto; min-height: 40px; padding: 7px 10px; align-items: flex-start; }
-.mi.two .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
-.mi.two small { font-size: 12px; line-height: 1.4; color: var(--muted); }
-.mi.two > svg { margin-top: 1px; }
-
 /* Rows that open in place. */
 .slbl { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--body); }
 .slbl svg { flex: none; color: var(--muted); }
@@ -694,12 +677,13 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .addch { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 8px 0 24px; border: 0; border-radius: 6px; background: transparent; color: var(--body); font-size: 13px; }
 .addch:hover { color: var(--ink); background: var(--hover); }
 .fx { border-bottom: 1px solid var(--line); }
-.frow { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 12px; padding: 14px 16px; border: 0; background: transparent; color: var(--ink); text-align: start; font-size: 13px; }
+.frow { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px; border: 0; background: transparent; color: var(--ink); text-align: start; font-size: 13px; }
 .frow:hover { background: var(--hover); }
 .frow .tx { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .frow .fl { font-weight: 500; }
-.frow .fv { color: var(--body); overflow-wrap: anywhere; }
-.frow .fchev { display: inline-flex; margin-top: 6px; color: var(--faint); transition: transform .16s var(--ease); }
+.frow.plain { grid-template-columns: minmax(0, 1fr) auto; }
+.frow .fv { color: var(--muted); overflow-wrap: anywhere; }
+.frow .fchev { display: inline-flex; color: var(--faint); transition: transform .16s var(--ease); }
 .frow[aria-expanded="true"] .fchev { transform: rotate(180deg); }
 .fbody { display: flex; flex-direction: column; }
 .fbody > .sec:last-child, .fbody > .sec.qs:last-child { border-bottom: 0; }
@@ -763,8 +747,8 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .rule { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
 .rsay { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; color: var(--body); }
 .rsay .dd { width: auto; max-width: 100%; min-height: 32px; height: auto; color: var(--ink); font-weight: 500; }
-.rfoot { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
-.rthen { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
+.rfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rthen { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); overflow-wrap: anywhere; }
 .chipsr, .trail { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0; }
 .ch { min-height: 30px; padding: 4px 10px; border: 0; border-radius: 7px; background: var(--bg); box-shadow: 0 0 0 1px var(--line); color: var(--ink); font-size: 13px; text-align: start; overflow-wrap: anywhere; }
 .ch:hover { background: var(--hover); }
@@ -850,14 +834,8 @@ const FEATURED = [
   ["Numbers and dates", ["number", "date", "rating"]],
   ["Files", ["file"]],
 ];
-/** The five steps from a new form to one that's shared, in order: its key, its name and what it's for. */
-const GUIDE = [
-  ["q", "Check your questions", "Click one to change its words"],
-  ["look", "Pick a look", "Color, font and corners"],
-  ["end", "Write the thank-you page", "What people see after they send"],
-  ["pv", "Fill it in yourself", "Nothing is sent"],
-  ["pub", "Publish and share", "Get the link, or put it on your site"],
-];
+/** The five steps from a new form to one that's shared, in order. */
+const GUIDE = [["q", "Check your questions"], ["look", "Pick a look"], ["end", "Write the thank-you page"], ["pv", "Fill it in yourself"], ["pub", "Publish and share"]];
 /** Ideas for Tia: the words on the button, what Tia is asked, and what's already on a form that has it. */
 const ASKS = [
   ["Ask how they found us", "Add a dropdown that asks how they found us, with four or five common choices.", /find us|found us|hear about|heard about|source/i],
@@ -932,8 +910,8 @@ export const STUDIO_HTML = `
           <div class="phead" id="phead" hidden><button class="ib tipright" type="button" id="panelBack" data-tip="Back" aria-label="Back to the questions">${SVG(P.back, 16)}</button><h2 id="selName"></h2></div>
           <button class="ib tipleft" type="button" id="chatTab" data-tip="Chat with Tia" aria-label="Chat with Tia"><span class="spark" aria-hidden="true">${SPARK(16)}</span></button>
         </div>
-        <div class="pscroll" id="plist"><section class="guide" id="guide" aria-label="Get your form ready" hidden></section><div class="steps" id="stepBar" role="list" aria-label="Questions" hidden></div><div id="plinks"></div></div>
-        <section class="adds" id="adds" aria-label="Add a question" hidden><p class="why addwhere" id="addWhere"></p><label class="addsq">${SVG(P.search, 15)}<input id="addQ" placeholder="Search, like budget or photo" aria-label="Search questions" autocomplete="off"></label><div class="addlist" id="addList" role="listbox" aria-label="Question types"></div></section>
+        <div class="pscroll" id="plist"><section class="guide" id="flowNote" aria-label="Workflow" hidden></section><section class="guide" id="guide" aria-label="Get your form ready" hidden></section><div class="steps" id="stepBar" role="list" aria-label="Questions" hidden></div><div id="plinks"></div></div>
+        <section class="adds" id="adds" aria-label="Add a question" hidden><label class="addsq">${SVG(P.search, 15)}<input id="addQ" placeholder="Search, like budget or photo" aria-label="Search questions" autocomplete="off"></label><div class="addlist" id="addList" role="listbox" aria-label="Question types"></div></section>
         <div class="pscroll" id="pscroll" hidden></div>
       </aside>
     </div>
@@ -943,7 +921,6 @@ export const STUDIO_HTML = `
 
 export type StudioBrand = { id: string; name: string; site: string; logo: string | null; logos?: string[]; css: string; profile?: { industry: string; language: string; country: string; languages: string[] } | null };
 export type StudioChat = { id: string; name: string; state: "new" | "draft" | "live" | "changed"; brandId: string; formId: string; updatedAt?: string; brandCss?: string; body?: { html: string; css: string; after: unknown; turns: unknown[]; log: unknown[] } };
-export type StudioSend = { id: string; kind: string; name: string; domain: string | null };
 /** One chat about a form: who started it (by name, or You), when it last changed, its messages. */
 export type StudioThread = { id: string; title: string; mine: boolean; byName: string; updatedAt?: string; messages: unknown[] };
 
@@ -978,14 +955,8 @@ export type StudioApi = {
   translate(texts: string[], lang: string): Promise<string[]>;
   publish(p: { formId: string | null; name: string; html: string; css: string; brand: string; after: unknown; kitId: string; lang?: string; langs?: Record<string, string> }): Promise<{ formId: string; problem?: string }>;
   formUrl(id: string): string;
-  /** Keep the form as a draft without publishing, for what needs its id (Send to, Follow-ups). */
+  /** Keep the form as a draft without publishing, for what needs its id (its workflow). */
   saveDraft(p: { formId: string | null; name: string; html: string; css: string; brand: string; after: unknown; kitId: string; lang?: string; langs?: Record<string, string> }): Promise<{ formId: string }>;
-  /** Where the form's sends go besides Claritia: CRMs and webhooks. */
-  sends(formId: string): Promise<StudioSend[]>;
-  /** Connected tools a form can send to. */
-  tools(): Promise<StudioSend[]>;
-  addSend(formId: string, to: StudioSend | "webhook"): Promise<boolean>;
-  removeSend(d: StudioSend): Promise<boolean>;
   /** This form's chats with Tia (166), newest first; null when the server doesn't keep them yet (they stay with the form). */
   threads?(chatId: string): Promise<StudioThread[] | null>;
   /** Saves one chat after an answer (made on its first save); throws with `missing` before 166. */
@@ -993,23 +964,10 @@ export type StudioApi = {
   deleteThread?(id: string): Promise<void>;
   /** Asks before a chat is deleted (the form stays). */
   confirmDeleteThread?(title: string): Promise<boolean>;
-  /** Workflows that start on this form. */
-  followUps(formId: string): Promise<{ id: string; name: string; status: string }[]>;
-  newFollowUp(formId: string, when: "sent"): void;
-  /** Add to a list (list_forms, 157): the lists this form's fills join, every list, and changing one. */
-  formLists(formId: string): Promise<{ id: string; name: string }[]>;
-  allLists(): Promise<{ id: string; name: string }[]>;
-  setFormList(listId: string, formId: string, on: boolean): Promise<void>;
-  newList(): Promise<{ id: string; name: string } | null>;
-  openWorkflow(id: string): void;
-  /** Settings, at one of its parts ("after": the thank-you email). */
-  openSettings?(part: string): void;
   /** The header's own next step: Publish, or Share once the form is live. */
   publishOrShare?(): void;
-  /** The form's Salesforce Campaign (222): its link, the org's Campaigns, and linking one (null unlinks). */
-  crmLink?(formId: string): Promise<{ source_id: string | null; link: { campaign_id: string; campaign_name: string } | null }>;
-  crmCampaigns?(sourceId: string): Promise<{ id: string; name: string }[]>;
-  setCrmCampaign?(sourceId: string, formId: string, c: { id: string; name: string } | null): Promise<boolean>;
+  /** The form's own workflow, where its emails are. */
+  openFormWorkflow?(formId: string): void;
   /** The gallery's templates, most used first, its families and kinds with labels, and the cards' stylesheet and fonts. */
   templates(): Promise<StudioTemplates>;
   /** A template's page, on one page or in pages, as it will look in `css` (the chat's brand or style; else its own style), before it's made. */
@@ -1098,9 +1056,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const el0 = shell.host;
   listen(document, "pointerdown", () => el0.toggleAttribute("data-pointer", true), true);
   listen(document, "keydown", (e) => { if (movesFocus(e.key)) el0.removeAttribute("data-pointer"); }, true);
-  const tipsUi = () => el0.toggleAttribute("data-notips", !tipsOn());
-  listen(window, TIPS_EVENT, tipsUi);
-  tipsUi();
   const hist = {};
   const TG = { list: null, fams: [], fam: "all", kinds: [], kind: "all", q: "", n: 48, making: "", pages: pickedPages() };
   // A template open for a look before it's used: its page in the canvas, in Preview, with nothing saved.
@@ -1352,7 +1307,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       return ok;
     };
     const pageOfStep = (i) => (oneMap.length ? (oneMap[i] ?? i) : i);
-    const move = (dir) => { const shown = apply(); let i = stepAt + dir; while (i >= 0 && i < steps.length && !shown.includes(steps[i])) i += dir; if (i >= 0 && i < steps.length) { S.skipped = dir > 0 && pageOfStep(i) - pageOfStep(stepAt) > 1 ? `A rule skipped ahead to ${stepName(stepsIn(src)[pageOfStep(i)] || steps[i], pageOfStep(i))}.` : ""; stepAt = i; pvUi(); } w.setAttribute("data-cl-dir", dir < 0 ? "b" : "f"); apply(); };
+    const move = (dir) => { const shown = apply(); let i = stepAt + dir; while (i >= 0 && i < steps.length && !shown.includes(steps[i])) i += dir; if (i >= 0 && i < steps.length) { S.skipped = dir > 0 && pageOfStep(i) - pageOfStep(stepAt) > 1 ? `Skipped to ${stepName(stepsIn(src)[pageOfStep(i)] || steps[i], pageOfStep(i))}.` : ""; stepAt = i; pvUi(); } w.setAttribute("data-cl-dir", dir < 0 ? "b" : "f"); apply(); };
     w.addEventListener("change", (e) => oneNone(e, w), true); w.addEventListener("input", apply); w.addEventListener("change", apply);
     w.addEventListener("click", (e) => {
       if (editing) return;
@@ -1362,7 +1317,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (t.hasAttribute("data-cl-start")) { coverOn = false; apply(); stepUi(); return; }
       if (t.hasAttribute("data-cl-back")) return move(-1);
       if (t.hasAttribute("data-cl-next")) { if (!check(steps[stepAt] || w)) return; if (!ends) return move(1); }
-      if (check(w)) { if (steps.length > 1 && stepAt < steps.length - 1) S.skipped = "A rule finished the form here."; done = true; pvUi(); apply(); afterSend(w); if (thanks?.hasAttribute("data-cl-confetti")) confetti(pageBox(w)); }
+      if (check(w)) { if (steps.length > 1 && stepAt < steps.length - 1) S.skipped = "The form ended early."; done = true; pvUi(); apply(); afterSend(w); if (thanks?.hasAttribute("data-cl-confetti")) confetti(pageBox(w)); }
     });
     w.addEventListener("submit", (e) => e.preventDefault());
     apply();
@@ -1696,7 +1651,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       item(P.dup, "Duplicate", () => dupStep(i)),
       item(P.clip2, "Copy to another form", () => copyPage(i)),
       item(P.time, "Timer", () => requestAnimationFrame(() => { const b = bar.querySelectorAll(".pg .pm")[i + (cover ? 1 : 0)]; if (b) timerMenu(b, i); })),
-      item(P.branch, "Show only to some people", () => select(steps[i].getAttribute("data-k"))),
+      item(P.branch, "Show only if", () => select(steps[i].getAttribute("data-k"))),
       h("div", { class: "msep" }),
       item(P.del, "Delete page", () => delStep(i), steps.length < 2, true),
     ];
@@ -1742,14 +1697,26 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     pv: () => setMode("preview"),
     pub: () => api.publishOrShare?.(),
   };
+  /** A new form's own workflow (docs/workflows.md), said once: it's there already, and it starts with the form. */
+  const flowKey = () => `clr-studio-flow:${cur?.id || ""}`;
+  function flowUi() {
+    const box = $("flowNote");
+    box.hidden = !api.openFormWorkflow || S.mode !== "edit" || !built() || cur?.state === "live" || cur?.state === "changed" || store.get(flowKey(), false);
+    if (box.hidden) return;
+    box.replaceChildren(
+      h("div", { class: "ghead" }, h("i", { class: "tk", "data-h": "pink", html: SVG(P.route, 15) }), h("div", {}, h("h3", { text: "This form has its own workflow" }), h("small", { text: "Starts when you publish" })), h("button", { type: "button", class: "ib tipleft", "data-tip": "Hide", "aria-label": "Hide", html: SVG(P.x, 14), onclick: () => { store.set(flowKey(), true); flowUi(); } })),
+      h("button", { type: "button", class: "gst", id: "flowOpen", onclick: () => void openFlow(), html: `<span class="tx"><b>Open the workflow</b></span>${SVG(P.arrow, 14)}` }),
+    );
+  }
   function guideUi() {
+    flowUi();
     const box = $("guide"), g = guideNow();
     const n = GUIDE.filter(([k]) => isDone(g, k)).length;
     box.hidden = g.off || n === GUIDE.length || S.mode !== "edit" || !built();
     if (box.hidden) return;
     box.replaceChildren(
       h("div", { class: "ghead" }, h("div", {}, h("h3", { text: "Get your form ready" }), h("small", { text: `${n} of ${GUIDE.length} done` })), h("button", { type: "button", class: "ib tipleft", "data-tip": "Hide the guide", "aria-label": "Hide the guide", html: SVG(P.x, 14), onclick: () => { store.set(guideKey(), { ...guideNow(), off: true }); guideUi(); } })),
-      ...GUIDE.map(([k, name, line]) => h("button", { type: "button", class: `gst${isDone(g, k) ? " done" : ""}`, "data-guide": k, onclick: guideGo[k], html: `<span class="ck">${SVG(P.check, 12)}</span><span class="tx"><b>${name}</b><small>${line}</small></span>${SVG(P.arrow, 14)}` })),
+      ...GUIDE.map(([k, name]) => h("button", { type: "button", class: `gst${isDone(g, k) ? " done" : ""}`, "data-guide": k, onclick: guideGo[k], html: `<span class="ck">${SVG(P.check, 12)}</span><span class="tx"><b>${name}</b></span>${SVG(P.arrow, 14)}` })),
     );
   }
   /** Two ideas the form doesn't have yet; a click asks Tia for it, and her change can be undone. */
@@ -1765,7 +1732,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     $("pvBar").hidden = !on;
     if (!on) return;
     const t = $("pvText");
-    t.textContent = "You're filling this in as a visitor. Nothing is sent.";
+    t.textContent = "Preview. Nothing is sent.";
     if (S.skipped) t.append(" ", h("b", { text: S.skipped }));
   }
   /**
@@ -1797,8 +1764,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const b = h("button", { class: "fq", type: "button", role: "listitem", "data-q": k, html: `<i class="tk s" data-h="${typeHue(type)}">${SVG(TI(type), 14)}</i><span class="qw"></span><span class="meta"></span>`, onclick: () => { select(k); requestAnimationFrame(() => { live(k)?.scrollIntoView?.({ block: "nearest" }); overlay(); }); } });
       b.querySelector(".qw").textContent = words;
       const meta = b.querySelector(".meta");
-      if (q.hasAttribute("data-cl-show-if")) meta.append(h("span", { class: "tipleft", role: "img", "aria-label": "Asked of some people", title: "Asked of some people", html: SVG(P.branch, 14) }));
-      if (isRequired(q)) meta.append(h("span", { class: "req", role: "img", "aria-label": "Must be answered", title: "Must be answered", html: SVG(P.star, 14) }));
+      if (q.hasAttribute("data-cl-show-if")) meta.append(h("span", { class: "tipleft", role: "img", "aria-label": "Only some people", title: "Only some people", html: SVG(P.branch, 14) }));
+      if (isRequired(q)) meta.append(h("span", { class: "req", role: "img", "aria-label": "Required", title: "Required", html: SVG(P.star, 14) }));
       bar.append(b);
     }
     bar.append(h("button", { class: "fq add", type: "button", role: "listitem", "data-adds": String(view), html: `<i class="tk s">${SVG(P.plus, 14)}</i><span class="qw">Add a question</span>`, onclick: () => { S.sel = null; if (S.view !== view) { S.view = view; draw(); } addsOpen(true); } }));
@@ -1840,11 +1807,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     // A new page is empty: Add a question opens on it.
     const thenAdd = (fn) => () => { fn(); addsOpen(true); };
     b.onclick = () => { const copied = store.get("clr-studio-page", ""); openMenu(b, [
-      noteItem(P.page, "Page", "A few more questions, on a page of their own", thenAdd(addPage)),
-      ...(src.querySelector("[data-cl-cover]") ? [] : [noteItem(P.play, "Welcome screen", "A title and a start button before the first question", addCover)]),
-      noteItem(P.payment, "Payment page", "They pay by card before they send", addPaymentPage),
-      ...(copied ? [h("div", { class: "msep" }), noteItem(P.dup, "Paste the copied page", "The one you copied from a form", () => pastePage(copied))] : []),
-    ], 280); };
+      menuItem(P.page, "Page", thenAdd(addPage)),
+      ...(src.querySelector("[data-cl-cover]") ? [] : [menuItem(P.play, "Welcome screen", addCover)]),
+      menuItem(P.payment, "Payment page", addPaymentPage),
+      ...(copied ? [h("div", { class: "msep" }), menuItem(P.dup, "Paste the copied page", () => pastePage(copied))] : []),
+    ], 220); };
     box.append(b);
   }
   /** A page's name: the one given (data-cl-page), else Page N. */
@@ -1998,7 +1965,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     $("designBtn").setAttribute("aria-selected", String(v === "look"));
     $("selName").textContent = v === "add" ? "Add a question" : v === "end" ? "Thank-you page" : el ? `Edit ${pickedField(el) ? "question" : nameOf(el).toLowerCase()}` : "";
     if (v === "list") { guideUi(); const box = $("plinks"); box.innerHTML = ""; formSettings(box); return; }
-    if (v === "add") return whereUi();
+    if (v === "add") return;
     const p = $("pscroll");
     const key = `${v}|${S.sel}|${S.mode}|${S.view}`;
     const keep = key === panelKey ? p.scrollTop : 0;
@@ -2019,13 +1986,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   $("panelBack").onclick = () => (S.adding ? addsOpen(false) : toList());
   $("panelBack").addEventListener("keydown", (e) => { if (e.key === "Escape") e.stopPropagation(); });
-  /** A plain line under a feature's name; the more menu's Hide explanations puts them away. */
+  /** One short line, only where a wrong guess would cost something. */
   const why = (text) => h("p", { class: "why", text });
-  /** A setting with its icon, its name, its line and a switch or a button at the end. */
-  const lineRow = (ic, hue, name, line, ctl) => h("div", { class: `lrow${ic ? "" : " plain"}` }, ...(ic ? [h("i", { class: "tk", "data-h": hue, html: SVG(ic, 15) })] : []), h("div", {}, h("b", { text: name }), line ? why(line) : ""), ctl || "");
-  const swLine = (ic, hue, name, line, on, flip) => lineRow(ic, hue, name, line, h("button", { type: "button", class: "sw", role: "switch", "aria-checked": String(on), "aria-label": name, onclick: () => { snap(); flip(!on); commit(); } }));
-  /** A menu row with a line under its name. */
-  const noteItem = (ic, name, line, fn, on) => { const b = h("button", { class: "mi two", role: on === undefined ? "menuitem" : "menuitemradio", ...(on === undefined ? {} : { "aria-checked": String(on) }), html: `${SVG(ic, 15)}<span class="tx"><span class="nm"></span><small></small></span>${on ? SVG(P.check, 14) : ""}`, onclick: () => { closeMenu(); fn(); } }); b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = line || ""; return b; };
+  /** A setting with its icon, its name and a switch or a button at the end. */
+  const lineRow = (ic, hue, name, ctl) => h("div", { class: `lrow${ic ? "" : " plain"}` }, ...(ic ? [h("i", { class: "tk", "data-h": hue, html: SVG(ic, 15) })] : []), h("div", {}, h("b", { text: name })), ctl || "");
+  /** A menu row: an icon and a name. */
+  const menuItem = (ic, name, fn, on) => { const b = h("button", { class: "mi small", role: on === undefined ? "menuitem" : "menuitemradio", ...(on === undefined ? {} : { "aria-checked": String(on) }), html: `${SVG(ic, 15)}<span class="nm"></span>${on ? SVG(P.check, 14) : ""}`, onclick: () => { closeMenu(); fn(); } }); b.querySelector(".nm").textContent = name; return b; };
   /**
    * Style, kept to what people change: the text (size, weight, align, color), the fill, the corners and the width.
    * A change reaches this one, or every one like it when there are several.
@@ -2090,22 +2056,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   const choice = (label, opts, now, fn) => {
     if (opts.length <= 2 && opts.every(([, t]) => t.length <= 12)) return h("div", { class: "seg", role: "group", "aria-label": label }, ...opts.map(([v, t]) => h("button", { "aria-pressed": String(v === now), text: t, onclick: () => fn(v) })));
     return pick(opts.find(([v]) => v === now)?.[1] || opts[0][1], opts.map(([v, t]) => [t, () => fn(v), v === now]), label);
-  };
-  /** A dropdown whose options carry a logo or icon (html), shown in the button too; `st` is a short state on the right. */
-  const logoPick = (label, opts, now, fn) => {
-    const o = opts.find((x) => x.v === now) || opts[0];
-    const b = h("button", { class: "dd", "aria-label": label, "aria-haspopup": "menu" }, h("span", { class: "ddl", html: `${o.icon}<span></span>` }), h("span", { html: SVG(P.chev, 12) }));
-    b.firstChild.lastChild.textContent = o.t;
-    b.onclick = () => {
-      const m = openMenu(b, opts.map((x) => {
-        const it = h("button", { class: "mi small", role: "menuitemradio", "aria-checked": String(x.v === now), html: `${x.icon.replace(' loading="lazy"', "")}<span></span>${x.st ? '<span class="mst"></span>' : ""}`, onclick: () => { closeMenu(); fn(x.v); } });
-        it.children[it.children.length - (x.st ? 2 : 1)].textContent = x.t;
-        if (x.st) it.lastChild.textContent = x.st;
-        return it;
-      }), Math.max(220, Math.round(b.getBoundingClientRect().width)));
-      return m;
-    };
-    return b;
   };
   function blockSettings(p, bl) {
     const type = bl.getAttribute("data-cl-field"), name = bl.getAttribute("data-cl-name") || "";
@@ -2174,7 +2124,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     // The page and card around the screens are shown with the form, never on a condition of their own.
     if (el.matches(".page,.form-card") && !el.matches("form,[data-cl-step],[data-cl-thanks]")) return;
     widthSec(p, input, el);
-    p.append(condSec(el));
+    p.append(h("div", { class: "sec" }, condSec(el)));
   }
   /** Width in the form's two-column grid: the whole row, or half of it beside the next field. */
   function widthSec(p, input, el) {
@@ -2186,18 +2136,20 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         h("button", { "aria-pressed": String(half), text: "Half", onclick: () => { if (half) return; snap(); q.classList.add("half"); commit(); } })))));
     }
   }
-  /** Show if, with pickers. A page that a jump skips keeps its own condition apart (data-cl-own). */
-  function condSec(el, title = "Display condition") {
-    const C = h("div", { class: "sec" }, ...(title ? [h("h4", { text: title })] : []));
+  /** The question a name belongs to, in its own words. */
+  const askedAs = (n) => { const c = src.querySelector(`[name="${CSS.escape(n)}"],[data-cl-name="${CSS.escape(n)}"]`); return (c && fieldWords(qOf(c) || c)) || n; };
+  /** Show only if: an earlier answer and what it has to be, or Always show. A page a jump skips keeps its own apart (data-cl-own). */
+  function condSec(el) {
+    const box = h("div", { class: "cond" }), C = stackRow("Show only if", box);
+    C.setAttribute("data-cond", "");
     const IF = el.hasAttribute("data-cl-own") ? "data-cl-own" : "data-cl-show-if";
     const raw = el.getAttribute(IF) || "";
     const qs = [...questions(), ...[...src.querySelectorAll('[data-cl-field="birth"][data-cl-name],[data-cl-field="date"][data-cl-name]')].map((x) => ({ name: x.getAttribute("data-cl-name"), options: [] }))]
       .filter((q) => !el.contains(src.querySelector(`[name="${CSS.escape(q.name)}"],[data-cl-name="${CSS.escape(q.name)}"]`)));
-    if (!raw) {
-      C.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Pick the answer it follows`, disabled: !qs.length || null, onclick: () => { const q = qs[0]; snap(); el.setAttribute(IF, q.options[0] ? `${q.name} == '${q.options[0].value}'` : `${q.name} filled`); commit(); } })));
-    } else {
+    if (!raw && !qs.length) { box.append(why("Needs another question first")); return C; }
+    {
       const m = /^([\w-]+)\s*(==|!=|>=|<=|>|<)\s*'([^']*)'$/.exec(raw) || /^([\w-]+)\s+(filled)$/.exec(raw) || /^([\w-]+)\s+(within)\s+(\d+)\s+days$/.exec(raw) || /^([\w-]+)\s+(age (?:<|>=))\s+(\d+)$/.exec(raw);
-      if (!m) C.append(h("p", { class: "hint0", text: raw }));
+      if (raw && !m) C.append(h("p", { class: "hint0", text: raw }));
       const [q0, op0, v0] = m ? [m[1], m[2], m[3] ?? ""] : ["", "==", ""];
       const write = (q, op, v) => { snap(); el.setAttribute(IF, op === "filled" ? `${q} filled` : op === "within" ? `${q} within ${Math.max(1, Math.round(Number(v)) || 30)} days` : op.startsWith("age") ? `${q} ${op} ${Math.min(120, Math.max(1, Math.round(Number(v)) || 18))}` : `${q} ${op} '${v}'`); commit(); };
       const q = qs.find((x) => x.name === q0);
@@ -2209,16 +2161,15 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const first = (k) => (k === "date" ? today : k === "number" ? "10" : k === "birth" ? "18" : "");
       const valueBox = () => {
         if (op0 === "filled") return h("span");
-        if (kind === "choice") return pick(q?.options.find((o) => o.value === v0)?.label || v0 || "Pick", (q?.options || []).map((o) => [o.label, () => write(q0, op0, o.value), o.value === v0]));
+        if (kind === "choice") return pick(q?.options.find((o) => o.value === v0)?.label || v0 || "Pick", (q?.options || []).map((o) => [o.label, () => write(q0, op0, o.value), o.value === v0]), "Answer");
         const i = h("input", { class: "in", type: op0 === "within" || kind === "birth" ? "number" : kind === "date" ? "date" : kind === "number" ? "number" : "text", value: v0, "aria-label": "Value", style: "width:auto;min-width:0;flex:1" });
         i.addEventListener("change", () => write(q0, op0, i.value.trim()));
         return op0 === "within" || kind === "birth" ? h("span", { style: "display:flex;gap:6px;align-items:center;min-width:0;flex:1" }, i, h("span", { text: kind === "birth" ? "years old" : "days" })) : i;
       };
-      C.append(h("div", { class: "cond" },
-        pick(q0 || "Pick", qs.map((x) => [x.name, () => { const k = kindOf(x.name); write(x.name, k === "choice" ? "==" : k === "date" ? "<" : k === "birth" ? "age <" : "filled", k === "choice" ? x.options[0]?.value || "" : first(k)); }, x.name === q0])),
-        pick(OPS.find(([o]) => o === op0)?.[1] || op0, OPS.map(([o, t]) => [t, () => write(q0, o, o === "within" ? "30" : o === "filled" ? "" : kind === "choice" ? v0 || q?.options[0]?.value || "" : v0 && op0 !== "within" ? v0 : first(kind)), o === op0])),
-        valueBox(),
-        h("button", { class: "ib", "aria-label": "Remove the condition", html: SVG(P.x, 14), onclick: () => { snap(); el.removeAttribute(IF); commit(); } })));
+      box.append(pick(!raw ? "Always show" : q0 ? askedAs(q0) : "Pick", [["Always show", () => { if (!raw) return; snap(); el.removeAttribute(IF); commit(); }, !raw], ...qs.map((x) => [askedAs(x.name), () => { const k = kindOf(x.name); write(x.name, k === "choice" ? "==" : k === "date" ? "<" : k === "birth" ? "age <" : "filled", k === "choice" ? x.options[0]?.value || "" : first(k)); }, x.name === q0])], "Question"));
+      if (raw) box.append(
+        pick(OPS.find(([o]) => o === op0)?.[1] || op0, OPS.map(([o, t]) => [t, () => write(q0, o, o === "within" ? "30" : o === "filled" ? "" : kind === "choice" ? v0 || q?.options[0]?.value || "" : v0 && op0 !== "within" ? v0 : first(kind)), o === op0]), "Match"),
+        valueBox());
     }
     return C;
   }
@@ -2356,40 +2307,31 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     toast(`${QNAME[type]} added`);
     requestAnimationFrame(() => live(S.sel)?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
   }
-  /** Where the new question goes, in words: after the one it was asked for beside, or on the page in view. */
-  function whereUi() {
-    const at = S.addAt || spot();
-    const q = at.after && qOf(at.after.matches?.("[data-cl-error-for]") ? src.querySelector(`[name="${CSS.escape(at.after.getAttribute("data-cl-error-for"))}"]`) : at.after);
-    const words = q && namesIn(q).size === 1 ? fieldWords(q) : "";
-    const steps = stepsIn(src);
-    const page = S.view === "cover" ? "the Welcome screen" : typeof S.view === "number" && steps[S.view] ? stepName(steps[S.view], S.view) : "";
-    $("addWhere").textContent = words ? `It goes after \u201c${words}\u201d.` : page ? `It goes on ${page}.` : "It goes at the end of the form.";
-  }
   /**
-   * Add a question (docs/forms-guided.md): the common types, each with when to use it. A search, or the button under
-   * them, reaches every type, and the last row has Tia write the question. Arrow keys move, Enter adds; a type still
-   * drags onto the form.
+   * Add a question (docs/forms-guided.md): the common types, two across. A search, or the button under them,
+   * reaches every type, and the last row has Tia write the question. Arrow keys move, Enter adds; a type still drags
+   * onto the form.
    */
   function addsUi() {
     const list = $("addList"); list.innerHTML = "";
     const f = $("addQ").value.trim();
     const groups = f || S.addAll ? QGROUPS.map(([g, xs]) => [g, xs.filter(([t, n]) => !f || typeMatches(t, n, f))]) : FEATURED.map(([g, ts]) => [g, ts.map((t) => [t, QNAME[t]])]);
-    const rowOf = (icon, hue, name, line, attrs) => { const b = h("button", { type: "button", class: "addt", role: "option", html: `<i class="tk" data-h="${hue}">${icon}</i><span class="tx"><span class="nm"></span><small></small></span>`, ...attrs }); b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = line; b.addEventListener("mousemove", () => addsAct(b)); return b; };
+    const rowOf = (icon, hue, name, attrs) => { const b = h("button", { type: "button", class: "addt", role: "option", html: `<i class="tk" data-h="${hue}">${icon}</i><span class="tx"><span class="nm"></span></span>`, ...attrs }); b.querySelector(".nm").textContent = name; b.addEventListener("mousemove", () => addsAct(b)); return b; };
     for (const [g, shown] of groups) {
       if (!shown.length) continue;
       list.append(h("div", { class: "ag", text: g }));
       for (const [t, n] of shown) {
         const lk = LOCKED[t];
-        const b = rowOf(SVG(TI(t), 15), typeHue(t), n, lk ? lk.line : QHELP[t], { draggable: lk ? "false" : "true", "data-add": t, onclick: () => addQuestion(t, S.addAt || undefined) });
+        const b = rowOf(SVG(TI(t), 15), typeHue(t), n, { draggable: lk ? "false" : "true", "data-add": t, onclick: () => addQuestion(t, S.addAt || undefined) });
         if (lk) b.append(h("span", { class: "lk", text: lk.plan }));
         b.addEventListener("dragstart", (e) => { dragType = t; e.dataTransfer.effectAllowed = "copy"; try { e.dataTransfer.setData("text/plain", t); } catch {} });
         b.addEventListener("dragend", () => { dragType = null; $("dropl").hidden = true; });
         list.append(b);
       }
     }
-    if (!list.querySelector("[data-add]")) list.append(h("p", { class: "anone", text: "No question type matches. Tia can write it for you." }));
+    if (!list.querySelector("[data-add]")) list.append(h("p", { class: "anone", text: "No type matches" }));
     if (!f) list.append(h("button", { type: "button", class: "pill addmore", id: "addAll", text: S.addAll ? "Show the common types" : `Show all ${ALL_TYPES} types`, onclick: () => { S.addAll = !S.addAll; addsUi(); $("addQ").focus(); } }));
-    list.append(h("div", { class: "ag", text: "Or describe it" }), rowOf(SPARK(15), "sage", "Have Tia write it", f ? `A question about ${f}, with its choices` : "Say what you want to know. Tia writes the question and its choices", { id: "addDescribe", onclick: describeIt }));
+    list.append(rowOf(SPARK(15), "sage", f ? `Have Tia write “${f}”` : "Have Tia write it", { id: "addDescribe", onclick: describeIt }));
     addsAct(list.querySelector("[data-add]") || $("addDescribe"));
   }
   /** The tile the arrow keys are on, and Enter adds. */
@@ -2400,7 +2342,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
     if (step && tiles.length) {
       e.preventDefault();
-      const next = tiles[Math.min(tiles.length - 1, Math.max(0, at + step))];
+      // Two across: down is the tile under this one, or the next row's nearest.
+      const now = tiles[at]?.getBoundingClientRect();
+      const rows = now ? tiles.map((x) => ({ x, r: x.getBoundingClientRect() })).filter(({ r }) => (r.top - now.top) * step > 4).sort((a, b) => (a.r.top - b.r.top) * step || Math.abs(a.r.left - now.left) - Math.abs(b.r.left - now.left)) : [];
+      const next = rows[0]?.x || tiles[Math.max(0, at)];
       addsAct(next); next.scrollIntoView({ block: "nearest" });
       return;
     }
@@ -2467,7 +2412,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
   }
   function typeChangeMenu(anchor) {
     const k = kindsOf(byK(S.sel)); if (!k) return;
-    openMenu(anchor, k.list.map(([v, t]) => noteItem(TI(KIND_ICON[v] || "short"), t, QHELP[KIND_ICON[v]] || "", () => { if (v !== k.now) changeType(k, v); }, v === k.now)), 300);
+    openMenu(anchor, k.list.map(([v, t]) => menuItem(TI(KIND_ICON[v] || "short"), t, () => { if (v !== k.now) changeType(k, v); }, v === k.now)), 300);
   }
   function changeType(k, to) {
     snap();
@@ -2537,25 +2482,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const uses = [...t.matchAll(/\{([A-Za-z][\w-]{0,60})\}/g)].some((m) => names.has(m[1]));
       if (uses) el.setAttribute("data-cl-pipe", t); else el.removeAttribute("data-cl-pipe");
     });
-  }
-  function jumpsSec(p, q, c, title) {
-    const steps = stepsIn(src), from = steps.findIndex((st) => st.contains(q));
-    if (from < 0 || from >= steps.length - 1) return;
-    steps.forEach(stepId);
-    const vals = c.tagName === "SELECT" ? [...c.options].filter((o) => o.value).map((o) => [o.value, o.textContent.trim()]) : [...q.querySelectorAll(`input[name="${CSS.escape(nameIn(c))}"]`)].map((i) => [i.value, (i.closest("label")?.textContent || i.value).trim()]);
-    if (!vals.length) return;
-    const later = [...steps.map((st, i) => [st.id, stepName(st, i), i]).filter(([, , i]) => i > from + 1), [TO_END, endKindName(), steps.length]];
-    const js = readJumps(q.getAttribute("data-cl-jump"));
-    const write = (next) => { snap(); next.length ? q.setAttribute("data-cl-jump", writeJumps(next)) : q.removeAttribute("data-cl-jump"); commit(); };
-    const J = h("div", { class: "sec" }, h("h4", { text: title || "Page skip rules" }));
-    js.forEach((j, i) => {
-      const lbl = vals.find(([v]) => v === j.value)?.[1] || j.value;
-      const to = later.find(([id]) => id === j.to)?.[1] || "Pick";
-      J.append(h("div", { class: "jrow" }, pick(lbl, vals.map(([v, t]) => [t, () => write(js.map((x, k) => (k === i ? { ...x, value: v } : x))), v === j.value])), h("span", { text: "skips to" }), pick(to, later.map(([id, t]) => [t, () => write(js.map((x, k) => (k === i ? { ...x, to: id } : x))), id === j.to])), h("button", { class: "ib", "aria-label": "Remove the rule", html: SVG(P.x, 13), onclick: () => write(js.filter((_, k) => k !== i)) })));
-    });
-    if (later.length) J.append(h("div", {}, h("button", { class: "pill", html: `${SVG(P.plus, 14)}Add skip rule`, onclick: () => write([...js, { value: vals[0][0], to: (later.at(-2) ?? later[0])[0] }]) })));
-    J.append(h("p", { class: "hint0", text: "Other answers continue to the next page." }));
-    p.append(J);
   }
   // ── Question settings (Settings tab): the question's words, its options and its rules, all with pickers ──────
   const sec = (title) => h("div", { class: "sec" }, h("h4", { text: title }));
@@ -2711,8 +2637,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (kind === "checkbox") O.append(textRow("Max selections", q.getAttribute("data-cl-limit"), (v) => (/^\d+$/.test(v) && Number(v) > 0 ? q.setAttribute("data-cl-limit", v) : q.removeAttribute("data-cl-limit")), "Any"));
   }
   /**
-   * Edit question (docs/forms-guided.md): its words, its kind of answer and Must be answered, then its choices, then
-   * the features that open in place, each with the line that says what it's for.
+   * Edit question (docs/forms-guided.md): its words, its kind of answer and Required, then its choices, then More
+   * options, one fold for the rest.
    */
   function questionSettings(p, input, pickEl) {
     const name = input.name;
@@ -2732,13 +2658,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     typeBox.querySelector("span span, span:last-child").textContent = kindName || "Question";
     Q.append(stackRow("Kind of answer", typeBox));
     const req = group.some((g) => g.hasAttribute("required"));
-    Q.append(swLine(P.star, "rose", "Must be answered", "People can't go on until they fill it in. Keep these few, since each one costs you some answers.", req, (on) => { group.forEach((g) => g.removeAttribute("required")); if (on) group[0].setAttribute("required", ""); }));
+    Q.append(h("div", { class: "row2" }, h("span", { class: "slbl", html: SVG(P.star, 14) }, "Required"), h("button", { type: "button", class: "sw", role: "switch", "aria-checked": String(req), "aria-label": "Required", onclick: () => { snap(); group.forEach((g) => g.removeAttribute("required")); if (!req) group[0].setAttribute("required", ""); commit(); } })));
     p.append(Q);
     if (!lone && ["radio", "checkbox", "select"].includes(kind)) optionsSec(p, input, q);
     // Show only if: the pick's display condition, in words.
     const own = pickTarget.getAttribute(pickTarget.hasAttribute("data-cl-own") ? "data-cl-own" : "data-cl-show-if") || "";
-    // The condition's words without their start: "Shown if Mood is Tender" reads "Mood is Tender"; "Hidden" stays.
-    // Try it at https://regex101.com/
     const helpEl = q.querySelector(".help");
     const helpNow = helpEl?.textContent.trim() || "";
     const setHelp = (v) => {
@@ -2747,15 +2671,11 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (!e) { e = document.createElement("p"); e.className = `${classMap().text || "text"} help`.trim(); e.setAttribute("data-k", String(++kSeq)); const anchor = q.querySelector("legend,label") || q; anchor === q ? q.before(e) : anchor.after(e); }
       e.textContent = v;
     };
-    fold(p, "help", [P.bulb, "amber"], "Help text", "A small line under the question, for anything people might wonder about.", helpNow || "None", (b) => b.append(textBox("Help text", helpNow, setHelp)));
-    fold(p, "showif", [P.branch, "lilac"], "Ask only some people", "Shows this question only when an earlier answer matches. Everyone else never sees it.", own ? `Only when ${ifWords(own).replace(/^Shown if /, "")}` : "Asked of everyone", (b) => b.append(condSec(pickTarget, "")));
     // Saves to: the contact field, and the answer's own key in the submissions, the CRM and the rules that read it.
     const sv = input.getAttribute("data-cl-save") || "";
     const SAVE_TO = [["", "Only with the answers"], ["email", "Email"], ["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["phone", "Phone"], ["company", "Company"], ["title", "Job title"], ["website", "Website"], ["country", "Country"]];
     const saveRow = () => row("Save on the contact", pick((SAVE_TO.find((s) => s[0] === sv) || SAVE_TO[0])[1], SAVE_TO.map(([v, t]) => [t, () => { snap(); group.forEach((g) => (v ? g.setAttribute("data-cl-save", v) : g.removeAttribute("data-cl-save"))); commit(); }, v === sv])));
-    fold(p, "saves", [P.layers, "teal"], "Name in your answers", "The column title in Results and in tools you connect. It stays the same when you reword the question.", (sv && SAVE_TO.find((x) => x[0] === sv)?.[1]) || name, (b) => {
-      if (!lone) b.append(saveRow());
-    const nm = h("input", { class: "in", "aria-label": "Name in your answers" }); nm.value = name;
+    const nm = h("input", { class: "in", "aria-label": "Column name in Results" }); nm.value = name;
     nm.addEventListener("change", () => {
       const v = nm.value.trim().replace(/[^\w-]/g, "_");
       if (!v || v === name) return (nm.value = name);
@@ -2770,10 +2690,9 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (body().ids?.[name]) { body().ids[v] = body().ids[name]; delete body().ids[name]; }
       commit();
     });
-      b.append(row("Name", nm));
-    });
-    // More settings: help words, limits, formats, the choice extras, skips and the width.
-    fold(p, "more", [P.set, "gray"], "More settings", kind === "radio" || kind === "checkbox" || kind === "select" ? "An Other choice, the order of the choices, page skips and the question's width." : "Example text inside the box, limits on the answer and the question's width.", "", (b) => {
+    // Everything else, in one fold: its words under the question, who sees it, its column, then what its kind has.
+    fold(p, "more", null, "More options", [helpNow && "Help text", own && "Show only if"].filter(Boolean).join(", "), (b) => {
+      b.append(h("div", { class: "sec" }, stackRow("Help text", textBox("Help text", helpNow, setHelp)), condSec(pickTarget), stackRow("Column name in Results", nm), ...(lone ? [] : [saveRow()])));
       const p = b;
       const Q2 = h("div", { class: "sec" });
       const Q = Q2;
@@ -2805,29 +2724,26 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const attr = (el, a) => (v) => (v && /^-?\d+(\.\d+)?$/.test(v) ? el.setAttribute(a, v) : el.removeAttribute(a));
       if (["text", "textarea", "email", "tel", "url"].includes(kind)) { const A = sec("Validation"); A.append(textRow("Min characters", input.getAttribute("minlength"), attr(input, "minlength"), "None"), textRow("Max characters", input.getAttribute("maxlength"), attr(input, "maxlength"), "None")); p.append(A); }
       if (kind === "number") { const A = sec("Validation"); A.append(textRow("Min value", input.getAttribute("min"), attr(input, "min"), "None"), textRow("Max value", input.getAttribute("max"), attr(input, "max"), "None")); p.append(A); }
-      if (kind === "radio" || kind === "select") jumpsSec(p, q, input);
       widthSec(b, input, pickTarget);
+      if (pickTarget === q) fold(b, "style", [P.style, "pink"], "Style", "", (s) => quickStyle(s, pickTarget));
     });
-    // The whole question keeps its style in a row of its own; a part of it (a choice, its label) shows Style open.
-    if (pickTarget !== q) return "";
-    fold(p, "style", [P.style, "pink"], "Style", "Colors and sizes for this question alone. Look changes the whole form.", "", (b) => quickStyle(b, pickTarget));
-    return "question";
+    // A part of a question (a choice, its label) shows its style under it.
+    return pickTarget === q ? "question" : "";
   }
   /**
-   * A feature that opens in place (docs/forms-guided.md): its icon, its name, the line that says what it's for and
-   * its value now. Open ones stay open as the panel draws again after each change.
+   * A feature that opens in place (docs/forms-guided.md): its icon, its name and its value now. Open ones stay open as the panel draws again after each change.
    */
-  function fold(p, id, [icon, hue], label, line, value, build) {
+  function fold(p, id, tile, label, value, build) {
     const open = S.folds.has(id);
-    const head = h("button", { type: "button", class: "frow", "aria-expanded": String(open), "data-fold": id, onclick: () => { if (open) S.folds.delete(id); else S.folds.add(id); panel(); } }, h("i", { class: "tk", "data-h": hue, html: SVG(icon, 15) }), h("span", { class: "tx" }, h("span", { class: "fl", text: label }), h("span", { class: "why", text: line }), value ? h("span", { class: "fv", text: value }) : ""), h("span", { class: "fchev", html: SVG(P.chev, 12) }));
+    const head = h("button", { type: "button", class: `frow${tile ? "" : " plain"}`, "aria-expanded": String(open), "data-fold": id, onclick: () => { if (open) S.folds.delete(id); else S.folds.add(id); panel(); } }, ...(tile ? [h("i", { class: "tk", "data-h": tile[1], html: SVG(tile[0], 15) })] : []), h("span", { class: "tx" }, h("span", { class: "fl", text: label }), value ? h("span", { class: "fv", text: value }) : ""), h("span", { class: "fchev", html: SVG(P.chev, 12) }));
     const box = h("div", { class: `fx${open ? " open" : ""}` }, head);
     if (open) { const b = h("div", { class: "fbody" }); build(b); box.append(b); }
     p.append(box);
   }
   /** A setting with its name over it, full width (the question's words, its type). */
   /** The icon beside each stacked heading. */
-  const STACK_ICON = { Question: P.qtext, Text: P.qtext, "Kind of answer": P.grid, "Button color": P.style, Font: P.caseU, Corners: P.block, "Words on the last button": P.send, Layout: P.layers, Heading: P.qtext, Message: P.al, "Page address": P.link };
-  const stackRow = (label, ctl, line) => h("div", { class: "stack" }, h("span", { class: "slbl", html: SVG(STACK_ICON[label] || P.al, 14) }, label), ...(line ? [why(line)] : []), ctl);
+  const STACK_ICON = { Question: P.qtext, Text: P.qtext, "Kind of answer": P.grid, "Button color": P.style, Font: P.caseU, Corners: P.block, "Last button": P.send, "Help text": P.bulb, "Show only if": P.branch, "Column name in Results": P.layers, Layout: P.layers, Heading: P.qtext, Message: P.al, "Page address": P.link };
+  const stackRow = (label, ctl) => h("div", { class: "stack" }, h("span", { class: "slbl", html: SVG(STACK_ICON[label] || P.al, 14) }, label), ctl);
   const textBox = (label, value, set) => { const i = h("input", { class: "in", "aria-label": label }); i.value = value || ""; i.addEventListener("change", () => { snap(); set(i.value.trim()); commit(); }); i.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); i.blur(); } }); return i; };
   /** A list kept in one setting ("Value::Words|Other"): a ranking's options, a grid's rows and columns. */
   function listSec(p, bl, attr, title) {
@@ -2853,7 +2769,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const t = h("textarea", { class: "in", rows: "8", "aria-label": title, style: "font-family:var(--mono);font-size:12px" });
     t.value = items.map((x) => (x.includes("::") ? x.slice(x.indexOf("::") + 2) : x)).join("\n");
     t.addEventListener("change", () => { const next = [...new Set(t.value.split("\n").map((x) => x.trim().replace(/\|/g, "/")).filter(Boolean))].slice(0, 10000); if (!next.length) return; snap(); bl.setAttribute(attr, next.join("|")); commit(); });
-    S2.append(t, h("p", { class: "hint0", text: "One per line, up to 10,000." }));
+    S2.append(t, h("p", { class: "hint0", text: "One per line" }));
     p.append(S2);
   }
   /** A dependent dropdown: the list it follows, and its options for each of that list's answers. */
@@ -2942,7 +2858,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (type === "video") { const M2 = sec("Video"); M2.append(textRow("Video link", bl.getAttribute("data-cl-src"), (v) => bl.setAttribute("data-cl-src", v), "https://youtube.com/watch?v=")); M2.append(h("p", { class: "hint0", text: "YouTube, Vimeo or Loom." })); p.append(M2); }
     if (type === "calc" && bl.hasAttribute("data-cl-quiz")) {
       const C = sec("Score");
-      C.append(h("p", { class: "hint0", text: "Adds up the quiz questions: 1 point for each correct answer." }));
+      C.append(h("p", { class: "hint0", text: "1 point for each correct answer" }));
       p.append(C);
       return;
     }
@@ -2955,7 +2871,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       C.append(textRow("Decimals", bl.getAttribute("data-cl-decimals"), (v) => (/^[0-4]$/.test(v) ? bl.setAttribute("data-cl-decimals", v) : bl.removeAttribute("data-cl-decimals")), "0"));
       C.append(swRow("Hide on the form", bl.hasAttribute("data-cl-hide"), (on) => (on ? bl.setAttribute("data-cl-hide", "") : bl.removeAttribute("data-cl-hide"))));
       const names = [...allNames()].filter((n) => n !== bl.getAttribute("data-cl-name"));
-      if (names.length) C.append(h("p", { class: "hint0", text: `Use answers in braces: ${names.slice(0, 6).map((n) => `{${n}}`).join(", ")}` }));
+      if (names.length) C.append(h("p", { class: "hint0", text: `Use ${names.slice(0, 6).map((n) => `{${n}}`).join(", ")}` }));
       p.append(C);
     }
     if (type === "hidden") {
@@ -2984,7 +2900,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const b = h("button", { class: "pill", html: `${SVG(P.plus, 14)}Insert field value`, disabled: !names.length || null });
     b.onclick = () => openMenu(b, names.map((n) => h("button", { class: "mi small", role: "menuitem", text: `{${n}}`, onclick: () => { closeMenu(); snap(); el.textContent = `${(el.textContent || "").trimEnd()} {${n}}`; commit(); toast("Inserted. It shows the respondent's answer."); } })), 220);
     T.append(h("div", {}, b));
-    if (el.hasAttribute("data-cl-pipe")) T.append(h("p", { class: "hint0", text: "Values in braces show the respondent's answers." }));
     p.append(T);
   }
 
@@ -3076,19 +2991,19 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       setTimeout(() => hx.focus(), 0);
     };
     sws.append(more);
-    D.append(stackRow("Button color", sws, "Use the color of the main button on your website, so the form feels like part of it."));
+    D.append(stackRow("Button color", sws));
     const font = (/^"([^"]+)"/.exec(ruleGet(":root", "--brand-font")) || [])[1] || "";
     D.append(stackRow("Font", pick(FONTS.find(([v]) => v === font)?.[1] || font, FONTS.map(([v, t]) => [t, () => setFont(v), v === font]), "Font")));
     const r0 = ruleGet(":root", "--brand-radius");
     const corner = (CORNERS.find(([, , vals]) => vals[0][1] === r0) || CORNERS[1])[0];
     D.append(stackRow("Corners", h("div", { class: "seg", role: "group", "aria-label": "Corners" }, ...CORNERS.map(([v, t, vals]) => h("button", { "aria-pressed": String(v === corner), text: t, onclick: () => ruleSet(":root", vals) })))));
     const last = [...src.querySelectorAll("[type=submit]")].find((x) => !x.closest("[data-cl-thanks]"));
-    if (last) { const w = wordsOf(last); D.append(stackRow("Words on the last button", textBox("Words on the last button", w.get(), (v) => v && w.set(v)), "Say what people get, like Send inquiry or Get my quote. It works better than Submit.")); }
+    if (last) { const w = wordsOf(last); D.append(stackRow("Last button", textBox("Last button", w.get(), (v) => v && w.set(v)))); }
     const steps = stepsIn(src);
     if (steps.length > 1) {
       const bar = src.querySelector("[data-cl-progress]");
       const on = !!bar && !bar.hasAttribute("hidden");
-      D.append(lineRow(P.progress, "teal", "Progress line", "Shows how far along people are. Helpful from three pages up.", sw("Progress line", on, () => {
+      D.append(lineRow(P.progress, "teal", "Progress line", sw("Progress line", on, () => {
         snap();
         if (bar) on ? bar.setAttribute("hidden", "") : bar.removeAttribute("hidden");
         else { const b2 = clean('<div class="bar" data-cl-progress><i></i></div>').firstElementChild; [b2, ...b2.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq))); steps[0].before(b2); }
@@ -3096,18 +3011,18 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       })));
     }
     const logoOff = ruleGet(".page .logo", "display") === "none";
-    D.append(lineRow(P.image, "sky", "Your logo", "At the top of the form, so people know it's you.", sw("Your logo", !logoOff, () => ruleSet(".page .logo", [["display", logoOff ? "" : "none"]]))));
+    D.append(lineRow(P.image, "sky", "Your logo", sw("Your logo", !logoOff, () => ruleSet(".page .logo", [["display", logoOff ? "" : "none"]]))));
     p.append(D);
     const bgNow = ruleGet(":root", "--brand-bg");
-    fold(p, "dbg", [P.style, "orange"], "Background", "The color behind the form.", bgNow || "From the look", (b) => {
+    fold(p, "dbg", [P.style, "orange"], "Background", bgNow, (b) => {
       b.append(row("Color", varColor("Background", ":root", "--brand-bg", ".page .form-card|.page|.cl-root", "backgroundColor")));
     });
-    fold(p, "dcss", [P.code, "gray"], "Custom CSS", "For someone who writes CSS. It's added on top of the look.", "", (b) => {
+    fold(p, "dcss", [P.code, "gray"], "Custom CSS", "", (b) => {
       const box = h("textarea", { class: "in code", rows: "10", spellcheck: "false", "aria-label": "Custom CSS" });
       box.value = body().css || "";
       b.append(box, h("div", {}, h("button", { class: "pill", text: "Apply", onclick: () => { if (box.value === body().css) return; snap(); body().css = box.value; changed(); draw(); refresh(); } })));
     });
-    fold(p, "dmore", [P.set, "gray"], "More styling", "Text colors, sizes, spacing, and how boxes and buttons are drawn.", "", (b) => {
+    fold(p, "dmore", [P.set, "gray"], "More styling", "", (b) => {
       const M = h("div", { class: "sec" });
       M.append(
         row("Questions", varColor("Questions", ":root", "--brand-text", ".label|.heading", "color")),
@@ -3182,7 +3097,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     };
     const pic = (v, label, aria, parts) => h("button", { type: "button", class: "lay", "aria-pressed": String(v === nowIs), "aria-label": aria, onclick: () => set(v) }, h("span", { class: `lp ${v}`, "aria-hidden": "true", html: parts }), h("span", { class: "lt", text: label }));
     const bars = (n) => Array.from({ length: n }, () => "<i></i>").join("");
-    p.append(h("div", { class: "sec" }, h("span", { class: "slbl", html: SVG(P.layers, 14) }, "Layout"), why("One at a time feels like a chat and suits phones. All at once is quicker for a short form."), h("div", { class: "lays" },
+    p.append(h("div", { class: "sec" }, h("span", { class: "slbl", html: SVG(P.layers, 14) }, "Layout"), h("div", { class: "lays" },
       pic("all", "All at once", "All questions at once", bars(3)),
       pic("one", "One at a time", "One question at a time", "<i></i><u></u>"))));
   }
@@ -3275,9 +3190,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     dlg.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
     (dlg.querySelector(".tcard[aria-pressed='true']") || (brands.length ? dlg.querySelector(".tcard") : dlg.querySelector("#ownSite")))?.focus();
   }
-  /** Look: a ready look, then its parts, each with when it helps. */
+  /** Look: a ready look, then its parts. */
   function designPanel(p) {
-    p.append(h("div", { class: "sec" }, why("Start from a ready look, then change the parts you like. The form updates as you go.")));
     themeCard(p);
     layoutSec(p);
     designSec(p);
@@ -3303,7 +3217,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     });
     if (hidden.length) Hd.append(chips);
     Hd.append(add);
-    fold(p, "hidden", [P.link, "indigo"], "Values from the link", "Keeps part of the link with each answer, like which ad or email people came from. Visitors don't see it.", hidden.length ? hidden.map((x) => x.getAttribute("data-cl-param") || x.getAttribute("data-cl-name")).join(", ") : "None", (b) => b.append(Hd));
+    fold(p, "hidden", [P.link, "indigo"], "Values from the link", hidden.map((x) => x.getAttribute("data-cl-param") || x.getAttribute("data-cl-name")).join(", "), (b) => b.append(Hd));
   }
   // Start blank: an email question and a send button in the brand's look, with no AI, and the Add list open on it.
   // With no brand or style picked yet, it starts in the first style, so it can publish and Tia can change it.
@@ -3597,12 +3511,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       const b = h("button", { type: "button", class: `lcard${lit ? (lit.includes(n) || v === "cover" ? " lit" : " dim") : ""}`, "data-node": String(v), "aria-label": `Open ${name} in Build`, onclick: () => open(v), html: `<i class="tk" data-h="${v === "thanks" ? "sage" : ""}">${SVG(icon, 15)}</i><span class="lnm"><b></b><span class="ltys"></span></span>` });
       b.querySelector("b").textContent = name;
       const box = b.querySelector(".ltys");
-      if (typeof inside === "string") box.textContent = inside; else inside.forEach((t) => box.append(h("span", { html: SVG(TI(t), 15) })));
+      if (typeof inside === "string") inside ? (box.textContent = inside) : box.remove(); else inside.forEach((t) => box.append(h("span", { html: SVG(TI(t), 15) })));
       if (note) b.querySelector(".lnm").append(h("small", { class: note[0], html: `${SVG(note[0] === "ldead" ? P.warn : P.branch, 13)}<span></span>` })), (b.querySelector("small span").textContent = note[1]);
       map.append(b);
     };
-    const gap = (words, isLit) => map.append(h("div", { class: `lgap${isLit ? " lit" : lit ? " dim" : ""}` }, h("i", { html: SVG(P.arrowDown, 14) }), h("span", { text: words })));
-    if (cover) { card("cover", P.play, "Welcome screen", "Everyone starts here"); gap("Everyone", !!lit); }
+    const gap = (words, isLit) => map.append(h("div", { class: `lgap${isLit ? " lit" : lit ? " dim" : ""}` }, h("i", { html: SVG(P.arrowDown, 14) }), words ? h("span", { text: words }) : ""));
+    if (cover) { card("cover", P.play, "Welcome screen", ""); gap("", !!lit); }
     const pages = steps.length ? steps : [null];
     pages.forEach((st, i) => {
       const types = questionsIn(st || src).map(iconOf);
@@ -3610,10 +3524,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       card(i, P.page, st ? stepName(st, i) : "Page 1", types.length ? types : "No questions yet", steps.length && !flowMap.reach.has(i) ? ["ldead", "Nobody gets here"] : own ? ["lown", ifWords(own)] : null);
       const rs = flowMap.rules[i] || [];
       const next = lit && lit.indexOf(i) >= 0 && lit[lit.indexOf(i) + 1] === i + 1;
-      gap(flowMap.blocks.has(i) ? "Nobody goes this way" : rs.length ? "Everyone else" : "Everyone", next);
+      gap(flowMap.blocks.has(i) ? "Nobody goes this way" : rs.length ? "Everyone else" : "", next);
       rs.forEach((x) => wires.push({ from: i, to: x.to, words: `${x.label} ${sayRule(x)}`, lit: !!lit && lit.indexOf(i) >= 0 && lit[lit.indexOf(i) + 1] === x.to && x.name === S.ltest?.name && x.values.includes(S.ltest.value) }));
     });
-    card("thanks", P.party, endKindName(), "What people see last");
+    card("thanks", P.party, endKindName(), "");
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("class", "lwires"); svg.setAttribute("aria-hidden", "true");
     map.append(svg);
@@ -3742,16 +3656,12 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const box = $("lbody"), side = box.parentElement, keep = side.scrollTop;
     const all = flowMap.rules.flat();
     const out = [];
-    const head = h("div", { class: "sec" }, h("h3", { text: "Rules" }), why(all.length ? "A rule sends people to a different page based on an answer. When two rules fit the same person, the one that goes furthest wins." : "A rule sends people to a different page based on an answer. With no rules, everyone sees every page in order."));
-    // Few pages: nothing to skip yet, so one line and the way to another page (Logic stays open on the new flow).
-    if (steps.length < 2) head.append(why("This form has one page, so there's nothing to skip yet. Add a page to get started."), h("div", {}, h("button", { type: "button", class: "pill", id: "logicAddPage", html: `${SVG(P.plus, 14)}<span>Add a page</span>`, onclick: () => addPage() })));
-    all.forEach((x) => head.append(ruleCard(steps, x)));
-    out.push(head);
+    if (all.length) out.push(h("div", { class: "sec" }, h("h3", { text: "Rules" }), ...all.map((x) => ruleCard(steps, x))));
     const asked = steps.flatMap((st) => choiceQs(st));
-    if (steps.length > 1 && asked.length) out.push(tryCard(steps, flowMap, asked, all));
-    if (steps.length > 1) out.push(starts(steps, all));
+    if (all.length && asked.length) out.push(tryCard(steps, flowMap, asked, all));
+    out.push(starts(steps));
     const some = [...steps.map((st, i) => [st, stepName(st, i), P.page, "gray", ownIf(st)]), ...questionsIn(src).map((q) => [q, fieldWords(q), TI(iconOf(q)), typeHue(iconOf(q)), q.getAttribute("data-cl-show-if")])].filter((x) => x[4]);
-    if (some.length) out.push(h("div", { class: "sec" }, h("h3", { text: "Shown to some people" }), why("These have a condition of their own. Everyone else never sees them."), ...some.map(([el, name, ic, hue, cond]) => {
+    if (some.length) out.push(h("div", { class: "sec" }, h("h3", { text: "Shown to some people" }), ...some.map(([el, name, ic, hue, cond]) => {
       const b = h("button", { type: "button", class: "addt", html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span><small></small></span>${SVG(P.arrow, 14)}`, onclick: () => openCond(el) });
       b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = ifWords(cond);
       return b;
@@ -3760,7 +3670,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     side.scrollTop = keep;
   }
   /** A question or a page picked in Build with its condition open. */
-  function openCond(el) { S.logic = false; S.folds.add("showif"); setMode("edit"); select(el.getAttribute("data-k")); }
+  function openCond(el) { S.logic = false; S.folds.add("more"); setMode("edit"); select(el.getAttribute("data-k")); requestAnimationFrame(() => $("pscroll").querySelector("[data-cond]")?.scrollIntoView({ block: "nearest" })); }
   /** One rule: When [question] [is or is not] [answers] go to [page], then what everyone else gets. */
   function ruleCard(steps, x) {
     const put = (o) => writeRule(x, { q: x.q, c: x.c, values: x.values, toId: x.toId, ...o });
@@ -3788,7 +3698,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const toBtn = pick(x.toName, later.map(([id, t]) => [t, () => { mark(id, x.c, not); put({ toId: id }); }, id === x.toId]), "Go to");
     const next = placeName(steps, x.from + 1);
     const whole = x.values.length === x.all.length;
-    const then = x.to === x.from + 1 ? `This changes nothing yet, since ${x.toName} is already next.` : whole ? `Every answer goes to ${x.toName}, so nobody sees ${next}.` : `Everyone else goes on to ${next}.`;
+    const then = x.to === x.from + 1 ? `Does nothing. ${x.toName} is already next.` : whole ? `Nobody sees ${next}.` : `Everyone else: ${next}`;
     return h("div", { class: "rule", "data-rule": x.key }, h("div", { class: "rsay" }, h("span", { text: "When" }), qBtn, opBtn, ansBtn, h("span", { text: "go to" }), toBtn),
       h("div", { class: "rfoot" }, h("p", { class: "rthen", text: then }), h("button", { type: "button", class: "ib tipleft", "aria-label": "Delete rule", "data-tip": "Delete rule", html: SVG(P.del, 15), onclick: () => writeRule(x, null) })));
   }
@@ -3797,24 +3707,25 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const now = asked.find(({ c }) => nameIn(c) === S.ltest?.name) || asked.find(({ c }) => nameIn(c) === all[0]?.name) || asked[0];
     if (S.ltest && nameIn(now.c) !== S.ltest.name) S.ltest = null;
     const name = nameIn(now.c), text = questionText(now.q, now.c);
-    const T = h("div", { class: "sec ltest" }, lineRow(P.route, "sage", "Try it", `Pick an answer to ${text} and watch the path light up.`));
+    const T = h("div", { class: "sec ltest" }, lineRow(P.route, "sage", "Try it"));
     if (asked.length > 1) T.append(pick(text, asked.map(({ q, c }) => [questionText(q, c), () => { S.ltest = { name: nameIn(c), value: answersOf(q, c)[0]?.[0] ?? "" }; logicUi(); }, c === now.c]), "Question to try"));
     T.append(h("div", { class: "chipsr", role: "group", "aria-label": text }, ...answersOf(now.q, now.c).map(([v, t]) => { const on = S.ltest?.value === v; return h("button", { type: "button", class: `ch${on ? " on" : ""}`, "aria-pressed": String(on), text: t, onclick: () => { S.ltest = on ? null : { name, value: v }; logicUi(); } }); })));
     const path = tryPath(steps, flowMap);
     if (path) T.append(h("p", { class: "trail", id: "ltest" }, ...path.flatMap((i, n) => [...(n ? [h("i", { "aria-hidden": "true", html: SVG(P.chev, 11) })] : []), h("span", { text: placeName(steps, i) })])));
     return T;
   }
-  /** The three rules people want most: a click makes one with real answers, ready to change. */
-  function starts(steps, all) {
-    const far = freeAnswer(steps, true), near = freeAnswer(steps, false);
-    const rowOf = (id, ic, hue, name, line, eg, fn) => { const b = h("button", { type: "button", class: "addt top", id, disabled: fn ? null : true, html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span><small></small><small class="eg"></small></span>`, onclick: fn }); b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = line; b.querySelector(".eg").textContent = eg; return b; };
-    const add = (x, toId) => () => { S.ltest = { name: nameIn(x.c), value: x.value }; writeRule(null, { q: x.q, c: x.c, values: [x.value], toId }); toast("Rule added. Change any part of it."); };
-    const conds = questionsIn(src).filter((q) => { const st = stepsIn(src).findIndex((x) => x.contains(q)); return st >= 0 && choiceQs(src).some(({ q: other }) => other !== q && other.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING); });
-    const ask = rowOf("startAsk", P.branch, "lilac", "Ask only some people a question", "Hide one question and keep the rest of the page.", conds.length ? `Example: ask ${fieldWords(conds.at(-1))} only when an earlier answer fits.` : "Add a question with choices before it first.", conds.length ? () => openMenu(ask, conds.map((q) => { const b = h("button", { class: "mi small", role: "menuitem", html: `${SVG(TI(iconOf(q)), 14)}<span class="nm"></span>`, onclick: () => { closeMenu(); openCond(q); } }); b.querySelector(".nm").textContent = fieldWords(q); return b; }), 300) : null);
-    return h("div", { class: "sec" }, h("h3", { text: all.length ? "Add another rule" : "Start with one of these" }), h("div", { class: "lstarts" },
-      rowOf("startSkip", P.skip, "sky", "Skip a page", "Leave out pages that don't fit someone's answer.", far ? `Example: when ${questionText(far.q, far.c)} is ${far.words}, leave out ${stepName(steps[far.i + 1], far.i + 1)}.` : steps.length < 3 ? "Add a third page first, so there's one to skip." : "Add a question with choices to an earlier page first.", far && add(far, steps[far.i + 2].id)),
-      rowOf("startEnd", P.flag, "amber", "Finish early", "Send people straight to the thank-you page when the rest isn't for them.", near ? `Example: when ${questionText(near.q, near.c)} is ${near.words}, thank them and follow up yourself.` : "Add a question with choices to an earlier page first.", near && add(near, TO_END)),
-      ask));
+  /** The three rules people want most: a click makes one with real answers, ready to change. What one still needs is said under it. */
+  function starts(steps) {
+    const far = freeAnswer(steps, true), near = freeAnswer(steps, false), picks = choiceQs(src).length;
+    const rowOf = (id, ic, hue, name, need, fn) => { const b = h("button", { type: "button", class: "addt", id, disabled: need ? true : null, html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span>${need ? "<small></small>" : ""}</span>`, onclick: need ? null : fn }); b.querySelector(".nm").textContent = name; if (need) b.querySelector("small").textContent = need; return b; };
+    const add = (x, toId) => () => { S.ltest = { name: nameIn(x.c), value: x.value }; writeRule(null, { q: x.q, c: x.c, values: [x.value], toId }); toast("Rule added"); };
+    const needs = (pages) => (steps.length < pages ? `Needs ${pages} pages` : "Needs a Dropdown or Pick one question on an earlier page");
+    const conds = questionsIn(src).filter((q) => choiceQs(src).some(({ q: other }) => other !== q && other.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const hide = rowOf("startAsk", P.branch, "lilac", "Hide a question", conds.length ? "" : picks ? "Needs a question after a Dropdown or Pick one" : "Needs a Dropdown or Pick one question", () => openMenu(hide, conds.map((q) => { const b = h("button", { class: "mi small", role: "menuitem", html: `${SVG(TI(iconOf(q)), 14)}<span class="nm"></span>`, onclick: () => { closeMenu(); openCond(q); } }); b.querySelector(".nm").textContent = fieldWords(q); return b; }), 300));
+    return h("div", { class: "sec" }, h("h3", { text: "Add a rule" }), h("div", { class: "lstarts" },
+      rowOf("startSkip", P.skip, "sky", "Skip a page", far ? "" : needs(3), far && add(far, steps[far.i + 2].id)),
+      rowOf("startEnd", P.flag, "amber", "End the form early", near ? "" : needs(2), near && add(near, TO_END)),
+      hide), ...(steps.length < 2 ? [h("div", {}, h("button", { type: "button", class: "pill", id: "logicAddPage", html: `${SVG(P.plus, 14)}<span>Add a page</span>`, onclick: () => addPage() }))] : []));
   }
 
   // Ask Tia: the chat opens with the question sent; while Tia works the button stops it. With no brand or style yet,
@@ -3858,8 +3769,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const a = body().after;
     const set = (p) => { snap(); body().after = { ...a, ...p }; changed(); stepUi(); runCheck(); draw(); endUi(); };
     const seg = choice;
-    const kindRow = (k, ic, hue, name, line) => { const b = h("button", { type: "button", class: "addt top", role: "radio", "aria-checked": String(a.kind === k), "aria-pressed": String(a.kind === k), onclick: () => { if (a.kind !== k) set({ kind: k }); }, html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span><small></small></span>${a.kind === k ? SVG(P.check, 15) : ""}` }); b.querySelector(".nm").textContent = name; b.querySelector("small").textContent = line; return b; };
-    box.append(h("div", { class: "sec" }, why("People see this right after they send. It's the best moment to say what happens next, so they don't wonder if it worked."), h("div", { class: "ekinds", role: "radiogroup", "aria-label": "After they send" }, kindRow("thanks", P.msg, "sage", "Show a message", "Best for most forms"), kindRow("page", P.link, "sky", "Open a page on your site", "A price list, a video or a booking page"))));
+    const kindRow = (k, ic, hue, name) => { const b = h("button", { type: "button", class: "addt", role: "radio", "aria-checked": String(a.kind === k), "aria-pressed": String(a.kind === k), onclick: () => { if (a.kind !== k) set({ kind: k }); }, html: `<i class="tk" data-h="${hue}">${SVG(ic, 15)}</i><span class="tx"><span class="nm"></span></span>${a.kind === k ? SVG(P.check, 15) : ""}` }); b.querySelector(".nm").textContent = name; return b; };
+    box.append(h("div", { class: "sec" }, h("div", { class: "ekinds", role: "radiogroup", "aria-label": "After they send" }, kindRow("thanks", P.msg, "sage", "Show a message"), kindRow("page", P.link, "sky", "Open a page on your site"))));
     const c1 = h("div", { class: "sec" });
     if (a.kind === "page") { const i = h("input", { class: "in", placeholder: "https://yourcompany.com/thanks", value: a.url || "", "aria-label": "Page address", style: "height:34px" }); i.addEventListener("change", () => set({ url: i.value.trim() })); c1.append(stackRow("Page address", i)); }
     // Confetti over the thank-you once it's sent (data-cl-confetti on the thank-you, run by the form script).
@@ -3872,7 +3783,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       if (head) c1.append(stackRow("Heading", textBox("Heading", head.textContent.trim(), (v) => v && (head.textContent = v))));
       if (msg) { const m = h("textarea", { class: "in area", rows: "3", "aria-label": "Message" }); m.value = msg.textContent.trim(); m.addEventListener("change", () => { const v = m.value.replace(/\s+/g, " ").trim(); if (!v) return; snap(); msg.textContent = v; commit(); }); c1.append(stackRow("Message", m)); }
       const on = tk.hasAttribute("data-cl-confetti");
-      c1.append(lineRow(P.party, "pink", "Confetti", "Falls over the message once it's sent.", h("button", { class: "sw", role: "switch", "aria-checked": String(on), "aria-label": "Show confetti", onclick: () => {
+      c1.append(lineRow(P.party, "pink", "Confetti", h("button", { class: "sw", role: "switch", "aria-checked": String(on), "aria-label": "Show confetti", onclick: () => {
         snap();
         if (on) tk.removeAttribute("data-cl-confetti"); else tk.setAttribute("data-cl-confetti", "");
         commit(); endUi();
@@ -3880,29 +3791,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       } })));
     }
     box.append(c1);
-    if (api.openSettings) box.append(h("div", { class: "sec" }, lineRow(P.email || P.msg, "sky", "Send an email too", "A copy in their inbox with your name on it. You write it once in Settings.", h("button", { type: "button", class: "pill", text: "Thank-you email", onclick: () => api.openSettings("after") }))));
-    fold(box, "always", [P.route, "lilac"], "What else happens", "Tell your team, post to Slack, send the answers to a tool, start a follow-up or add people to a list.", "", (b) => b.append(alwaysCard(a, set)));
+    if (api.openFormWorkflow) box.append(h("div", { class: "sec" }, lineRow(P.email || P.msg, "sky", "Thank-you email", h("button", { type: "button", class: "pill", id: "openFlow", text: "Open workflow", onclick: () => void openFlow() }))));
   }
-  // A pill that opens a menu. Items: [label, run, checked?] or "sep".
-  const menuPill = (text, items, label) => {
-    const b = h("button", { class: "pill", html: `<span></span>${SVG(P.chev, 12)}`, "aria-label": label || null });
-    b.firstChild.textContent = text;
-    b.onclick = () => openMenu(b, items.map((x) => (x === "sep" ? h("div", { class: "msep" }) : h("button", { class: "mi small", role: "menuitemcheckbox", "aria-checked": x[2] ? "true" : null, text: x[0], onclick: () => { closeMenu(); x[1](); } }))));
-    return b;
-  };
-  const logoImg = (domain) => (domain ? `<img class="logo" alt="" src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64" loading="lazy">` : SVG(P.link, 14));
-
-  // Always do: what every send does. Email and Slack ride on the form; Send to and Follow-ups are
-  // the form's destinations and workflows, so they need the form saved once.
-  let extra = { form: "", sends: null, tools: null, flows: null, lists: null, allLists: null, crm: null, crmList: null, busy: false };
-  async function loadExtra(force) {
-    const id = cur?.formId || "";
-    if (!force && extra.form === id && extra.sends) return;
-    extra = { form: id, sends: id ? null : [], tools: extra.tools, flows: id ? null : [], lists: id ? null : [], allLists: null, crm: null, crmList: null, busy: true };
-    const [sends, tools, flows, lists, allLists, crm] = await Promise.all([id ? api.sends(id).catch(() => []) : [], extra.tools || api.tools().catch(() => []), id ? api.followUps(id).catch(() => []) : [], id ? api.formLists(id).catch(() => []) : [], api.allLists().catch(() => []), id && api.crmLink ? api.crmLink(id).catch(() => null) : null]);
-    if (!alive || extra.form !== id) return;
-    extra = { ...extra, sends, tools, flows, lists, allLists, crm, busy: false };
-    endUi();
+  /** The form's own workflow, where its emails are. It's made with the form, so a form not saved yet is saved first. */
+  async function openFlow() {
+    const id = await ensureForm();
+    if (!id) return;
+    save(true);
+    api.openFormWorkflow(id);
   }
   async function ensureForm() {
     const c = cur;
@@ -3920,71 +3816,6 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       return "";
     }
   }
-  function alwaysCard(a, set) {
-    const al = a.always || {};
-    const setA = (p) => set({ always: { email: !!al.email, to: al.to || [], slack: !!al.slack, ...p } });
-    if (!extra.busy && ((cur?.formId || "") !== extra.form || !extra.sends)) void loadExtra(true);
-    // One dropdown picks which notification to set; its settings sit under it.
-    const sends = extra.sends || [], flows = extra.flows || [], lists = extra.lists || [];
-    const count = (n) => (n ? String(n) : "");
-    const kinds = [
-      { v: "email", t: "Email the team", icon: SVG('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', 16), st: al.email ? "On" : "" },
-      { v: "slack", t: "Post to Slack", icon: logoImg("slack.com"), st: al.slack ? "On" : "" },
-      { v: "send", t: "Send to a tool", icon: SVG('<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>', 16), st: count(sends.length) },
-      { v: "follow", t: "Follow-up", icon: SVG('<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5v3a3 3 0 0 0 3 3h6.5"/><path d="M13 12l2.5 2.5L13 17"/>', 16), st: count(flows.length) },
-      { v: "list", t: "Add to a list", icon: SVG('<path d="M4 6h11M4 12h11M4 18h7"/><path d="M18 15v6M15 18h6"/>', 16), st: count(lists.length) },
-      // A Salesforce Campaign (222): only with a Salesforce sync on.
-      ...(extra.crm?.source_id ? [{ v: "crm", t: "Salesforce Campaign", icon: logoImg("salesforce.com"), st: extra.crm.link ? "On" : "" }] : []),
-    ];
-    const now = kinds.some((k) => k.v === S.notif) ? S.notif : "email";
-    const card = h("div", { class: "sec" }, h("h4", { text: "What happens" }), logoPick("Notification", kinds, now, (v) => { S.notif = v; endUi(); }));
-    const body0 = h("div", { class: "nset" });
-    const sw = (label, on, flip) => h("div", { class: "row2" }, h("span", { class: "lbl", text: label }), h("div", {}, h("button", { class: "sw", role: "switch", "aria-checked": String(on), "aria-label": label, onclick: flip })));
-    if (now === "email") {
-      body0.append(sw("On", !!al.email, () => setA({ email: !al.email })));
-      if (al.email) { const i = h("input", { class: "in", placeholder: "name@company.com, name@company.com", value: (al.to || []).join(", "), "aria-label": "Team emails", style: "height:34px" }); i.addEventListener("change", () => setA({ to: i.value.split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean) })); body0.append(i); }
-    } else if (now === "slack") {
-      body0.append(sw("On", !!al.slack, () => setA({ slack: !al.slack })));
-    } else if (now === "send") {
-      // Send to: CRMs and webhooks.
-      const list = h("div", { class: "arow" });
-      for (const d of sends) list.append(h("span", { class: "pill" }, h("span", { html: logoImg(d.domain) }), h("span", { text: d.name }), h("button", { class: "ib sm", "aria-label": `Stop sending to ${d.name}`, html: SVG(P.x, 12), onclick: async () => { if (await api.removeSend(d)) void loadExtra(true); } })));
-      const addSend = async (to) => { const id = await ensureForm(); if (!id) return; try { if (await api.addSend(id, to)) void loadExtra(true); } catch (e) { toast(userMessage(e) || "Couldn't add it. Try again."); } };
-      const have = new Set(sends.map((d) => d.name));
-      list.append(menuPill("Add", [...(extra.tools || []).filter((t) => !have.has(t.name)).map((t) => [t.name, () => addSend(t)]), ...((extra.tools || []).length ? ["sep"] : []), ["Webhook", () => addSend("webhook")]], "Send to"));
-      body0.append(list);
-    } else if (now === "list") {
-      // Add to a list: each fill joins these lists in Emails › Audiences (list_forms, 157).
-      const row = h("div", { class: "arow" });
-      const setList = async (l, on) => { const id = await ensureForm(); if (!id) return; try { await api.setFormList(l.id, id, on); void loadExtra(true); } catch (e) { toast(userMessage(e) || "Couldn't change it. Try again."); } };
-      for (const l of lists) row.append(h("span", { class: "pill" }, h("span", { text: l.name }), h("button", { class: "ib sm", "aria-label": `Stop adding fills to ${l.name}`, html: SVG(P.x, 12), onclick: () => setList(l, false) })));
-      const have = new Set(lists.map((l) => l.id));
-      const newList = async () => { const l = await api.newList(); if (l) await setList(l, true); };
-      row.append(menuPill("Add", [...(extra.allLists || []).filter((l) => !have.has(l.id)).map((l) => [l.name, () => setList(l, true)]), ...((extra.allLists || []).some((l) => !have.has(l.id)) ? ["sep"] : []), ["New list", newList]], "Add to a list"));
-      body0.append(row);
-    } else if (now === "crm") {
-      // Salesforce Campaign: each fill joins the Campaign as Submitted.
-      const crm = extra.crm, row = h("div", { class: "arow" });
-      const setCamp = async (c) => { const id = await ensureForm(); if (!id) return; try { if (await api.setCrmCampaign(crm.source_id, id, c)) void loadExtra(true); } catch (e) { toast(userMessage(e) || "Couldn't change it. Try again."); } };
-      if (crm.link) row.append(h("span", { class: "pill" }, h("span", { html: logoImg("salesforce.com") }), h("span", { text: crm.link.campaign_name }), h("button", { class: "ib sm", "aria-label": `Stop adding fills to ${crm.link.campaign_name}`, html: SVG(P.x, 12), onclick: () => setCamp(null) })));
-      if (!extra.crmList) {
-        extra.crmList = [];
-        void (async () => { try { extra.crmList = await api.crmCampaigns(crm.source_id); endUi(); } catch (e) { toast(userMessage(e) || "Couldn't read Salesforce's Campaigns."); } })();
-      }
-      row.append(menuPill(crm.link ? "Change" : "Pick a Campaign", (extra.crmList || []).map((c) => [c.name, () => setCamp(c)]), "Salesforce Campaign"));
-      body0.append(row);
-    } else {
-      // Follow-ups: workflows that start on this form.
-      const list = h("div", { class: "arow" });
-      for (const f of flows) list.append(h("button", { class: "pill", text: f.name, onclick: () => api.openWorkflow(f.id) }));
-      const follow = async (when) => { const id = await ensureForm(); if (id) { save(true); api.newFollowUp(id, when); } };
-      list.append(menuPill("New follow-up", [["When they send it", () => follow("sent")]], "New follow-up"));
-      body0.append(list);
-    }
-    card.append(body0);
-    return card;
-  }
-
   // ── The form check (docs/studio-v2-plan.md 6.5 and Part 16): only what the owner decides (the page's own rules,
   // On submission, languages), each with a way to the spot. Errors stop Publish. What code can make right it makes
   // right as a change lands (tune): the brand's fonts and readable colors go into the form's CSS, one undo step, and
@@ -4209,7 +4040,8 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (!c.body) { const full = await api.chat(c.id).catch(() => null); c.body = full?.body || blank(c.brandId).body; if (full?.name) c.name = full.name; }
     c.body.after ||= { kind: "thanks", url: "" };
     // A booking ending saved before scheduling was removed is the thank-you now.
-    if (c.body.after.kind !== "page") c.body.after = { kind: "thanks", url: "", ...(c.body.after.always ? { always: c.body.after.always } : {}) };
+    // What else a send did (email the team, Slack) is the form's workflow and Settings now.
+    c.body.after = c.body.after.kind === "page" ? { kind: "page", url: c.body.after.url || "" } : { kind: "thanks", url: "" };
     c.body.turns ||= []; c.body.log ||= []; c.body.ids ||= {}; c.body.langs ||= {}; c.body.langFrom ||= {};
     await loadThreads(c);
     cur = c;
@@ -4718,7 +4550,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
       changedSomething = true;
     }
     if (add?.closed && add.body.trim()) { const css = c.body.css; const i = css.indexOf(EDIT); c.body.css = i >= 0 ? `${css.slice(0, i).trimEnd()}\n${add.body.trim()}\n${css.slice(i)}` : `${css.trimEnd()}\n${add.body.trim()}`; changedSomething = true; }
-    if (af?.closed) { try { const a = JSON.parse(af.body); if (["thanks", "page"].includes(a.kind)) { c.body.after = { kind: a.kind, url: String(a.url || ""), ...(c.body.after.always ? { always: c.body.after.always } : {}) }; changedSomething = true; } } catch {} }
+    if (af?.closed) { try { const a = JSON.parse(af.body); if (["thanks", "page"].includes(a.kind)) { c.body.after = { kind: a.kind, url: String(a.url || "") }; changedSomething = true; } } catch {} }
     // Built is built: a question only stands when nothing changed.
     if (ask?.closed && !(wasBuilt && changedSomething)) { try { const a = JSON.parse(ask.body); if (a.question) reply.ask = { question: String(a.question), options: (a.options || []).map(String).slice(0, 5) }; } catch {} }
     if (changedSomething) reply.did = (did?.closed && did.body.trim().slice(0, 60)) || (wasBuilt ? "Changed the form" : "Built the form");

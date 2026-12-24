@@ -1,30 +1,30 @@
 "use client";
 
-// Forms (docs/forms-redesign-plan.md Part A): tabs All, Live, Paused and Drafts with counts, a search and the range,
-// then one table of forms: its state, where it lives, a small line of fills a day (gray when falling), views,
-// fills, rate and when it changed, with Share and the more menu on each row. Rows can be picked
-// to pause or delete them together. One call (forms_overview, 214) fills the page. With no forms yet the page is the
-// tool's first screen: four ways to make the first form.
+// Forms (docs/forms-guided.md): tabs All, Live, Paused and Drafts with counts and a search, then one table of forms: its
+// state, its answers, its own workflow (which sends its emails) and when it changed, with Share and the more menu on
+// each row. Rows can be picked to pause or delete them together. Two calls side by side fill the page: forms_overview
+// (214) and form_flows (234). With no forms yet the page is the tool's first screen: four ways to make the first form.
 
-import { HueBox } from "../Hue";
+import { HueBox, HueTile } from "../Hue";
 import { useEffect, useState } from "react";
 import type { Form } from "@/lib/forms/schema";
-import { DEFAULT_DAYS, LIST_RANGES, rateText, type Overview, type OverviewForm } from "@/lib/forms/overviewWords";
+import { DEFAULT_DAYS, type Overview, type OverviewForm } from "@/lib/forms/overviewWords";
 import { AiMark } from "../Ai";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm, askLines, tell } from "../Dialogs";
-import { Select } from "../Select";
 import { ToolIntro } from "../ToolIntro";
 import { Badge, Button, Checkbox, Empty, ErrorNote, errorText, IconButton, invalidate, Loading, must, Page, postJson, Spinner, Tabs, Td, Th, useKept, useQuery, type ViewProps } from "../ui";
 import { Ic } from "./ic";
-import { copyText, useNote } from "./parts";
+import { copyText, NONE, useNote } from "./parts";
 import { Menu } from "./Menu";
-import { LivesOn, NONE, Spark } from "./Numbers";
 import { confirmPause } from "./pause";
+import { flowWord } from "../workflows/formFlow";
 import { formLink } from "@/lib/forms/linkImport";
 import { UserError } from "@/lib/errors";
 
 export type ListRow = OverviewForm;
+/** A form's own workflow (form_flows, 234), with all the form's answers so far. */
+type Flow = { id: string; form_id: string; status: "draft" | "live" | "paused"; live: boolean; emails: number; answers: number };
 /** Where a Google Form's link waits while its first import signs in to Google. */
 const GIMPORT = "clr-gimport-link";
 type Filter = "all" | "live" | "paused" | "draft";
@@ -46,10 +46,9 @@ const inFilter = (r: OverviewForm, f: Filter) => f === "all" || r.status === f;
 
 export function FormHome(props: ViewProps) {
   const { sb, session, ws, navigate } = props;
-  const [days, setDays] = useKept<number>(`forms:${ws.id}:days`, DEFAULT_DAYS);
-  const list = useQuery(`forms:${ws.id}:home:${days}`, async () => {
-    const overview = await sb.rpc("forms_overview", { p_ws: ws.id, p_days: days });
-    return { overview: must(overview) as Overview };
+  const list = useQuery(`forms:${ws.id}:home`, async () => {
+    const [overview, flows] = await Promise.all([sb.rpc("forms_overview", { p_ws: ws.id, p_days: DEFAULT_DAYS }), sb.rpc("form_flows", { p_ws: ws.id })]);
+    return { overview: must(overview) as Overview, flows: must(flows) as Flow[] };
   });
   // Back from a Google sign-in that didn't work: its words.
   const [error, setError] = useState(() => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("gimport_error") ?? "").slice(0, ERROR_MAX)));
@@ -80,7 +79,10 @@ export function FormHome(props: ViewProps) {
     act(async () => {
       const f = must(await sb.from("forms").select("draft, brand_kit_id").eq("id", r.id).maybeSingle()) as { draft: Form; brand_kit_id: string | null } | null;
       if (!f) throw new UserError("That form is gone.");
-      must(await sb.rpc("form_create", { p_ws: ws.id, p_name: `${r.name} (copy)`.slice(0, NAME_MAX), p_draft: f.draft, p_brand_kit: f.brand_kit_id, p_kind: r.kind }));
+      const copy = must(await sb.rpc("form_create", { p_ws: ws.id, p_name: `${r.name} (copy)`.slice(0, NAME_MAX), p_draft: f.draft, p_brand_kit: f.brand_kit_id, p_kind: r.kind })) as string;
+      // Its workflow comes too, with the emails as they are.
+      must(await sb.rpc("form_flow_copy", { p_from: r.id, p_to: copy }));
+      invalidate(`workflows:${ws.id}`);
       reloadAll();
       note.show("Duplicated as a draft");
     });
@@ -95,7 +97,7 @@ export function FormHome(props: ViewProps) {
     });
   const remove = (r: ListRow) =>
     act(async () => {
-      const body = r.status === "draft" ? "It's a draft, so nothing else changes." : `It comes off every page it's on. Its ${r.fills.toLocaleString("en-US")} fills stay on your contacts.`;
+      const body = r.status === "draft" ? "It's a draft, so nothing else changes." : `It comes off every page it's on. Its answers stay on your contacts.`;
       if (!(await askConfirm(`Delete ${r.name}`, { body, ok: "Delete", danger: true }))) return;
       await list.mutate((d) => ({ ...d, overview: { ...d.overview, forms: d.overview.forms.filter((x) => x.id !== r.id) } }), async () => must(await sb.rpc("form_delete", { p_id: r.id })));
       invalidate(`form_names:${ws.id}`);
@@ -113,8 +115,8 @@ export function FormHome(props: ViewProps) {
     if (!ids.length) return;
     const n = ids.length;
     const word = n === 1 ? "form" : "forms";
-    if (what === "delete" && !(await askConfirm(`Delete ${n} ${word}`, { body: "Drafts go away; live forms come off every page they're on. Their fills stay on your contacts.", ok: "Delete", danger: true }))) return;
-    if (what === "pause" && !(await askConfirm(`Pause ${n} ${word}`, { body: "They stop taking fills until you resume them.", ok: "Pause" }))) return;
+    if (what === "delete" && !(await askConfirm(`Delete ${n} ${word}`, { body: "Drafts go away; live forms come off every page they're on. Their answers stay on your contacts.", ok: "Delete", danger: true }))) return;
+    if (what === "pause" && !(await askConfirm(`Pause ${n} ${word}`, { body: "They stop taking answers until you resume them.", ok: "Pause" }))) return;
     setBusy(true);
     setError("");
     // One at a time, so a long list never floods the database.
@@ -244,7 +246,7 @@ export function FormHome(props: ViewProps) {
 
   const allOn = shown.length > 0 && chosen.length === shown.length;
   const open = menu ? rows.find((r) => r.id === menu.id) : null;
-  const shownDays = list.data.overview.days;
+  const flowOf = new Map(list.data.flows.map((w) => [w.form_id, w]));
   return (
     <Page
       title="Forms"
@@ -305,21 +307,6 @@ export function FormHome(props: ViewProps) {
           <Ic n="search" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search forms" aria-label="Search forms" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint" />
         </label>
-        <Select<number>
-          value={days}
-          ariaLabel="Range"
-          down
-          align="right"
-          onChange={(d) => (setDays(d), setPicked(new Set()))}
-          options={LIST_RANGES.map((d) => ({ value: d, label: `Last ${d} days` }))}
-          className="h-8 rounded-sm px-2.5 text-[13px] font-medium text-ink shadow-outline hover:bg-paper"
-          shown={
-            <span className="inline-flex items-center gap-1.5">
-              <Ic n="cal" className="text-muted" />
-              {`Last ${days} days`}
-            </span>
-          }
-        />
       </div>
       {errorBox}
       {shown.length ? (
@@ -332,11 +319,8 @@ export function FormHome(props: ViewProps) {
                 </Th>
                 <Th>Form</Th>
                 <Th>Status</Th>
-                <Th>Lives on</Th>
-                <Th>{`${shownDays} days`}</Th>
-                <Th className="text-right">Views</Th>
-                <Th className="text-right">Fills</Th>
-                <Th className="text-right">Rate</Th>
+                <Th className="text-right">Answers</Th>
+                <Th>Workflow</Th>
                 <Th className={NARROW_HIDE}>Changed</Th>
                 <Th className="w-[76px]">
                   <span className="sr-only">Share and more</span>
@@ -348,7 +332,7 @@ export function FormHome(props: ViewProps) {
                 <FormRowView
                   key={r.id}
                   r={r}
-                  days={shownDays}
+                  flow={flowOf.get(r.id)}
                   on={picked.has(r.id)}
                   onPick={(on) =>
                     setPicked((s) => {
@@ -360,6 +344,7 @@ export function FormHome(props: ViewProps) {
                   }
                   menuOpen={menu?.id === r.id}
                   onOpen={() => navigate("forms", r.id)}
+                  onFlow={(id) => navigate("workflows", id, "from=forms")}
                   onShare={() => navigate("forms", r.id, "tab=share")}
                   onMenu={(at) => setMenu(menu?.id === r.id ? null : { id: r.id, at })}
                 />
@@ -403,14 +388,13 @@ export function FormHome(props: ViewProps) {
   );
 }
 
-/** One way to make the first form: an icon tile, a title, one line, and what else it shows. */
-function Way({ icon, title, line, onClick, busy = false, children }: { icon: React.ReactNode; title: string; line: string; onClick: () => void; busy?: boolean; children?: React.ReactNode }) {
+/** One way to make the first form: an icon tile, its name, and what else it shows. */
+function Way({ icon, title, onClick, busy = false, children }: { icon: React.ReactNode; title: string; onClick: () => void; busy?: boolean; children?: React.ReactNode }) {
   return (
-    <button type="button" onClick={onClick} disabled={busy} className="press flex min-w-0 items-start gap-3 rounded-xl bg-card p-3.5 text-left shadow-rest transition-shadow duration-[150ms] hover:shadow-hover disabled:opacity-60">
+    <button type="button" onClick={onClick} disabled={busy} className="press flex min-w-0 items-center gap-3 rounded-xl bg-card p-3.5 text-left shadow-rest transition-shadow duration-[150ms] hover:shadow-hover disabled:opacity-60">
       <HueBox>{busy ? <Spinner size={12} /> : icon}</HueBox>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <b className="text-[13px] font-medium break-words text-ink">{title}</b>
-        <span className="text-[13px] break-words text-muted">{line}</span>
         {children}
       </span>
     </button>
@@ -421,9 +405,9 @@ function Way({ icon, title, line, onClick, busy = false, children }: { icon: Rea
 function FirstWays({ importing, onTia, onTemplates, onImport, onBlank }: { importing: boolean; onTia: () => void; onTemplates: () => void; onImport: () => void; onBlank: () => void }) {
   return (
     <div data-first-ways="" className="mt-1 grid w-[620px] max-w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-      <Way icon={<AiMark size={15} />} title="Describe it to Tia" line="Say who it's for and Tia builds it" onClick={onTia} />
-      <Way icon={<Ic n="layout" />} title="Pick a template" line="1,000 forms for every kind of team" onClick={onTemplates} />
-      <Way icon={<Ic n="down" />} title="Bring a form over" line="Paste a link from another tool" onClick={onImport} busy={importing}>
+      <Way icon={<AiMark size={15} />} title="Describe it to Tia" onClick={onTia} />
+      <Way icon={<Ic n="layout" />} title="Pick a template" onClick={onTemplates} />
+      <Way icon={<Ic n="down" />} title="Bring a form over" onClick={onImport} busy={importing}>
         <span className="mt-1.5 flex flex-wrap gap-1.5">
           {FROM_TOOLS.map((t) => (
             <span key={t.domain} title={t.name} className="inline-flex size-[22px] items-center justify-center overflow-hidden rounded-sm bg-card shadow-chip">
@@ -432,7 +416,7 @@ function FirstWays({ importing, onTia, onTemplates, onImport, onBlank }: { impor
           ))}
         </span>
       </Way>
-      <Way icon={<Ic n="plus" />} title="Start blank" line="An empty form with a thank-you step" onClick={onBlank} busy={importing} />
+      <Way icon={<Ic n="plus" />} title="Start blank" onClick={onBlank} busy={importing} />
     </div>
   );
 }
@@ -470,10 +454,10 @@ function StateTag({ r }: { r: ListRow }) {
   );
 }
 
-/** One form in the table: the whole row opens it; the box picks it, Share opens its Share page, and ⋯ its menu. */
-function FormRowView({ r, days, on, onPick, menuOpen, onOpen, onShare, onMenu }: { r: ListRow; days: number; on: boolean; onPick: (on: boolean) => void; menuOpen: boolean; onOpen: () => void; onShare: () => void; onMenu: (at: HTMLElement) => void }) {
+/** One form in the table: the whole row opens it; the box picks it, its workflow opens from its own cell, Share opens its Share page, and ⋯ its menu. */
+function FormRowView({ r, flow, on, onPick, menuOpen, onOpen, onFlow, onShare, onMenu }: { r: ListRow; flow: Flow | undefined; on: boolean; onPick: (on: boolean) => void; menuOpen: boolean; onOpen: () => void; onFlow: (id: string) => void; onShare: () => void; onMenu: (at: HTMLElement) => void }) {
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
-  const draft = r.status === "draft";
+  const word = flow ? flowWord({ status: flow.status, formDraft: r.status === "draft" })[0] : "";
   return (
     <tr data-form-row={r.name} onClick={onOpen} className={`cursor-pointer transition-colors duration-[120ms] hover:bg-paper ${on || menuOpen ? "bg-paper" : ""}`}>
       <Td className="w-9">
@@ -497,13 +481,22 @@ function FormRowView({ r, days, on, onPick, menuOpen, onOpen, onShare, onMenu }:
       <Td>
         <StateTag r={r} />
       </Td>
+      <Td className="text-right tabular-nums">{flow?.answers ? flow.answers.toLocaleString("en-US") : NONE}</Td>
       <Td>
-        <LivesOn lives={r.lives} />
+        {flow ? (
+          <button type="button" data-form-flow={flow.status} aria-label={`Open the workflow of ${r.name}`} onClick={(e) => (stop(e), onFlow(flow.id))} className="press inline-flex items-center gap-[10px] rounded-md py-[4px] pr-[10px] pl-[4px] text-left hover:bg-hover">
+            <HueTile hue="pink" size={28}>
+              <Ic n="branch" />
+            </HueTile>
+            <span className="flex flex-col leading-[1.35]">
+              <b className="text-[13px] font-medium text-ink">{word}</b>
+              <span className="text-[12px] text-muted">{`${flow.emails} ${flow.emails === 1 ? "email" : "emails"}`}</span>
+            </span>
+          </button>
+        ) : (
+          NONE
+        )}
       </Td>
-      <Td>{draft && !r.fills ? NONE : <Spark perDay={r.per_day} label={`Fills a day, last ${days} days`} />}</Td>
-      <Td className="text-right tabular-nums">{r.views ? r.views.toLocaleString("en-US") : NONE}</Td>
-      <Td className="text-right tabular-nums">{r.views || r.fills ? r.fills.toLocaleString("en-US") : null}</Td>
-      <Td className="text-right tabular-nums">{rateText(r.fills, r.views)}</Td>
       <Td className={`text-muted ${NARROW_HIDE}`}>{changedOn(r.updated_at)}</Td>
       <Td className="w-[76px] pr-2 text-right">
         <span className="inline-flex items-center">

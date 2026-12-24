@@ -288,3 +288,11 @@ export function Arrow({ className = "text-faint" }: { className?: string }) {
     </svg>
   );
 }
+
+/** An empty cell in a table: a small mark, with the word for screen readers. */
+export const NONE = (
+  <span className="text-faint">
+    <span aria-hidden="true">–</span>
+    <span className="sr-only">None</span>
+  </span>
+);

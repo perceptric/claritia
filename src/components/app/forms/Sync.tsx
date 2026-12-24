@@ -18,13 +18,13 @@ import { ToolAbout } from "../ToolSheet";
 import { toolFeature } from "@/lib/plans";
 import { PlanPeek, planHas, usePlan } from "../PlanLock";
 import { BrandLogo } from "../BrandLogo";
+import { campaignLink, setCampaign, sfCampaigns } from "../crmCampaign";
 import { askConfirm, askText, tell } from "../Dialogs";
 import { attempt, Badge, ErrorNote, errorText, must, Panel, postJson, Spinner, useQuery, type ViewProps } from "../ui";
 import { daysAgo, issuesOf } from "./formModel";
 import { Ic } from "./ic";
 import { BTN, CARD, CROW, GHOST, GHOST_SM, GHOST_SM_RED, GROUP, RowText, Seg, useNote, Tg } from "./parts";
 import { LeftItem } from "./Share";
-import { Tip } from "./tips";
 import { Select } from "../Select";
 import type { Destination, SourceRow } from "./shared";
 import type { useCrm } from "./useCrm";
@@ -169,21 +169,6 @@ export function Sync(props: Props) {
 /** The tools offered first, when nothing is typed in the search. */
 const POPULAR = ["hubspot", "salesforce", "google_sheets", "mailchimp", "slack", "notion"];
 
-/** What sending there does, in one line. */
-function toolLine(kind: string | null, name: string): string {
-  const e = kind ? entryOf(kind) : null;
-  if (!kind) return "For developers. Sends each answer to a web address you own.";
-  if (e?.lists) return "Adds each person to the email list you pick.";
-  if (e?.docs) return "Fills in a document from each answer.";
-  if (e?.files) return "Copies the files people upload into your folder.";
-  if (e?.analytics) return "Records each answer as an event in your reports.";
-  if (e?.chat) return "Posts a message in your channel for each answer.";
-  if (e?.work) return "Makes one item for each answer, so someone picks it up.";
-  if (e?.rows) return "Adds a row for each answer, ready to sort and share.";
-  if (e?.twoWay) return "Adds each person as a contact and keeps their details up to date.";
-  return `Adds each new person to ${name}.`;
-}
-
 /** Settings › Send answers to your tools: one row per tool, and its settings open under it. */
 export function SyncGroup(props: Props) {
   const to = useTargets(props);
@@ -204,7 +189,7 @@ export function SyncGroup(props: Props) {
               {t.title}
               {t.on ? <Badge tone="green" dot>On</Badge> : null}
             </span>
-            {t.on || t.bad ? <span className={`text-[13px] ${t.bad ? "text-rose" : "text-muted"}`}>{t.sub}</span> : <Tip>{toolLine(t.kind, t.title)}</Tip>}
+            {t.on || t.bad ? <span className={`text-[13px] ${t.bad ? "text-rose" : "text-muted"}`}>{t.sub}</span> : null}
           </span>
           <button type="button" className={GHOST_SM} aria-expanded={on} aria-label={`${on ? "Close" : t.on ? "Change" : "Set up"} ${t.title}`} onClick={() => setOpen(on ? "" : t.key)}>
             <Ic n={on ? "x" : t.on ? "gear" : "plus"} s={12} />
@@ -234,7 +219,7 @@ export function SyncGroup(props: Props) {
             </label>
           </div>
           {shown.map(row)}
-          {find.trim() && !shown.length ? <p className="px-[16px] py-[14px] text-[13px] text-muted">No matches. A webhook can reach most other tools.</p> : null}
+          {find.trim() && !shown.length ? <p className="px-[16px] py-[14px] text-[13px] text-muted">No matches</p> : null}
           {!find.trim() && !all && shown.length < offers.length ? (
             <div className="border-t border-line px-[16px] py-[10px]">
               <button type="button" className={GHOST_SM} onClick={() => setAll(true)}>
@@ -379,6 +364,7 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
           <RowText title="Send email consent" sub={`As ${source.name} subscription status`} />
           <Tg label="Send email consent" on={r.consent} onChange={(v) => set({ consent: v })} />
         </div>
+        {source.kind === "salesforce" ? <CampaignRow sb={sb} session={session} ws={ws} formId={formId} source={source.id} /> : null}
       </div>
       <div className={CARD}>
         <div className={`${CROW} min-h-[44px]`}>
@@ -440,6 +426,39 @@ function CrmPane({ sb, session, ws, form, formId, dests, failed, reload, patchDe
         </div>
       </div>
       {note.node}
+    </>
+  );
+}
+
+/** The Salesforce Campaign each answer joins (222), when this Salesforce is the one that syncs Campaigns. */
+const NO_CAMPAIGN = "none";
+function CampaignRow({ sb, session, ws, formId, source }: Pick<Props, "sb" | "session" | "ws" | "formId"> & { source: string }) {
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const cur = useQuery(`form:${formId}:campaign`, () => campaignLink(sb, "form", formId));
+  const here = cur.data?.source_id === source;
+  const list = useQuery(here ? `sf_campaigns:${source}` : null, () => sfCampaigns(session, ws.id, source));
+  if (!here) return null;
+  const link = cur.data?.link ?? null;
+  // The Campaign picked before still shows when Salesforce no longer lists it.
+  const all = [...(link && !list.data?.some((c) => c.id === link.campaign_id) ? [{ id: link.campaign_id, name: link.campaign_name }] : []), ...(list.data ?? [])];
+  const pick = async (id: string) => {
+    const c = all.find((x) => x.id === id) ?? null;
+    await attempt(async () => {
+      if (await setCampaign(session, ws.id, source, "form", formId, c)) cur.reload();
+    }, { setError, setBusy });
+  };
+  return (
+    <>
+      <div className={CROW}>
+        <RowText title="Add to a Campaign" />
+        <Select value={link?.campaign_id ?? NO_CAMPAIGN} ariaLabel="Campaign" align="right" disabled={busy || !list.data} className="h-[32px] min-w-[180px] rounded-[8px] bg-card px-[10px] text-[13px] text-ink shadow-input" options={[{ value: NO_CAMPAIGN, label: "No Campaign" }, ...all.map((c) => ({ value: c.id, label: c.name }))]} onChange={(id) => void pick(id)} />
+      </div>
+      {error || list.error ? (
+        <div className="px-[16px] pb-[12px]">
+          <ErrorNote message={error || list.error} />
+        </div>
+      ) : null}
     </>
   );
 }

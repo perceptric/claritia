@@ -183,7 +183,6 @@ export function checkStudioPage(p: { html: string; after: PageAfter; industry?: 
   // After the send: a page needs a full address.
   const a = p.after;
   if (a.kind === "page" && !/^https:\/\/[^\s]+\.[^\s]+/.test(a.url ?? "")) add("error", "page-url", "On submission opens a page, but its address isn't a full https link.", "after");
-  if (a.always?.email && !a.always.to?.length) add("error", "always-email", "Notification emails the team, but has no emails yet. Add them in On submission.", "after");
 
   // Without an email, answers can't become contacts.
   if (!questions.some((q) => q.type === "email" || q.save === "email")) add("warning", "no-email", "There's no email question, so answers won't become contacts.", "add");

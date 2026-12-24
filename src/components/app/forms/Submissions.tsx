@@ -1,14 +1,12 @@
 "use client";
 
-// Results (docs/forms-guided.md): how the form is doing in a sentence, where people leave and where answers come from
-// (ResultsTop), then the answers: Sent, Left partway and Spam. Sent and Spam are pages of 50 with search, a date range,
-// the columns the team picked, check boxes and a black bulk bar; a row opens its 400 px panel with the answers, the
-// lead, where it synced (with Try again), where it came from, and Mark as spam or Delete. Left partway is visits that
-// started the form and didn't send it, with the question they were on, never their answers. Before the first answer it
-// shows the ways to get one.
+// Results (docs/forms-guided.md): one funnel (ResultsTop), then the answers: Answers and Spam, in pages of 50 with
+// search, a date range, the columns the team picked, check boxes and a black bulk bar; a row opens its 400 px panel with
+// the answers, the lead, where it synced (with Try again), where it came from, and Mark as spam or Delete. Before the
+// first answer it shows the ways to get one.
 
 import { useEffect, useMemo, useState } from "react";
-import { channelLabel, type Channel } from "@/lib/share/channels";
+import { channelLabel } from "@/lib/share/channels";
 import { answerText, cleanFilters, csvHead, csvRow, fillColumns, fromFor, RANGES, type Column } from "@/lib/forms/results";
 import { allFields, type Form } from "@/lib/forms/schema";
 import { entryOf } from "@/lib/sources/catalog";
@@ -18,17 +16,13 @@ import { askConfirm } from "../Dialogs";
 import { usePeople } from "../people";
 import { Badge, ErrorNote, errorText, Loading, must, postJson, Spinner, Td as Cell, Th, useLoad, type ViewProps } from "../ui";
 import { toast } from "../Toaster";
-import { Lock } from "../../Icons";
-import { PlanPeek, planHas, usePlan } from "../PlanLock";
 import { maskFill } from "@/lib/planHidden";
 import { Eyebrow, PanelFooter, PanelSection } from "../panel";
 import { ago } from "./formModel";
 import { Ic } from "./ic";
-import { NONE } from "./Numbers";
-import { CARD, copyText, GHOST, GHOST_SM, GHOST_SM_RED, IB, LINK, Seg, SegN, useNote, Tg } from "./parts";
+import { CARD, copyText, GHOST, GHOST_SM, GHOST_SM_RED, IB, LINK, NONE, Seg, SegN, Tg, useNote } from "./parts";
 import { HueTile } from "../Hue";
-import { ResultsTop, sourceLook } from "./ResultsTop";
-import { Tip } from "./tips";
+import { ResultsTop } from "./ResultsTop";
 import type { Summary } from "@/lib/forms/overviewWords";
 import type { Hue } from "@/lib/nav";
 import type { Destination, SourceRow } from "./shared";
@@ -49,8 +43,7 @@ type Fill = {
   /** Past Free's monthly cap: answers hidden until an upgrade (src/lib/planHidden.ts). */
   locked?: boolean;
 };
-type Left = { started_at: string; left_field: string | null; step: number };
-type View = "leads" | "partial" | "spam";
+type View = "leads" | "spam";
 /** The first answer's three ways, as Share names them. */
 export type ShareWay = "link" | "site" | "qr";
 
@@ -81,16 +74,12 @@ const SPAM_WHY: Record<string, string> = {
 const YEAR_DAYS = 365;
 const rangeDays = (range: string) => RANGES.find((r) => r.value === range)?.days || YEAR_DAYS;
 
-export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View; /** Every answer it ever took. */ total?: number; /** Published, so its link can be copied. */ live?: boolean; /** To Share, on one of its ways. */ onShare?: (way: ShareWay) => void; /** To Settings, Keep junk out. */ onJunk?: () => void; /** Open a page in Build. */ onOpenPage?: (page: number) => void }) {
+export function Submissions(props: ViewProps & { form: Form; formId: string; name?: string; dests: Destination[]; sources: SourceRow[]; onFix: (fieldId: string) => void; start?: View; /** Every answer it ever took. */ total?: number; /** Published, so its link can be copied. */ live?: boolean; /** To Share, on one of its ways. */ onShare?: (way: ShareWay) => void; /** To Settings, Keep junk out. */ onJunk?: () => void; }) {
   const { sb, session, ws, form, formId, dests, sources } = props;
-  const plan = usePlan(sb, ws.id);
-  // Left partway (partial fills) is on Scale (docs/pricing.md): on a lower plan its tab opens on what it does.
-  const partial = planHas(plan.data, "partial");
   const [view, setView] = useState<View>(props.start ?? "leads");
   const [text, setText] = useState("");
   const [q, setQ] = useState("");
   const [range, setRange] = useState("30");
-  const [channel, setChannel] = useState<Channel | null>(null);
   const [rows, setRows] = useState<Fill[] | null>(null);
   const [more, setMore] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
@@ -110,16 +99,15 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
     return () => clearTimeout(t);
   }, [text]);
   const from = useMemo(() => fromFor(range), [range]);
-  const filters = useMemo(() => cleanFilters({ kind: view === "spam" ? "spam" : "leads", q, from, channel }), [view, q, from, channel]);
+  const filters = useMemo(() => cleanFilters({ kind: view === "spam" ? "spam" : "leads", q, from }), [view, q, from]);
   const fkey = JSON.stringify(filters);
 
   const counts = useLoad(async () => {
-    const [leads, spam, left] = await Promise.all([
+    const [leads, spam] = await Promise.all([
       sb.rpc("form_fill_count", { p_form: formId, p_filters: cleanFilters({ kind: "leads", from }) }),
       sb.rpc("form_fill_count", { p_form: formId, p_filters: cleanFilters({ kind: "spam", from }) }),
-      sb.rpc("form_left_early", { p_form: formId, p_from: from ? from.slice(0, 10) : null, p_limit: 100 }),
     ]);
-    return { leads: Number(must(leads) ?? 0), spam: Number(must(spam) ?? 0), left: (left.data ?? { count: 0, rows: [] }) as { count: number; rows: Left[] } };
+    return { leads: Number(must(leads) ?? 0), spam: Number(must(spam) ?? 0) };
   }, `${formId}:${from}:${tick}`);
   const summary = useLoad(async () => must(await sb.rpc("form_results_summary", { p_form: formId, p_days: rangeDays(range) })) as Summary, `${formId}:${range}:${tick}:summary`);
   const meta = useLoad(async () => {
@@ -137,7 +125,6 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
     return ids.map((id) => by.get(id)).filter((r): r is Fill => !!r);
   };
   useEffect(() => {
-    if (view === "partial") return;
     let live = true;
     loadPage(null)
       .then((r) => {
@@ -276,13 +263,12 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
   const openRow = rows?.find((r) => r.id === open) ?? null;
   const rangeLabel = RANGES.find((r) => r.value === range)?.label ?? "Any time";
   // Nothing sent, started or caught in this range: the ways to get an answer in place of tabs, a search and an empty table.
-  const unused = view === "leads" && !!counts.data && !counts.data.leads && !counts.data.spam && !counts.data.left.count && !text && !channel;
+  const unused = view === "leads" && !!counts.data && !counts.data.leads && !counts.data.spam && !text;
   const all = rows ?? [];
   const head: [string, string][] =
     view === "spam"
       ? [["user", "Person"], ["shield", "Why"], ["globe", "Page"], ["clock", "Sent"]]
       : [["user", "Person"], ...(hasCompany ? [["bldg", "Company"] as [string, string]] : []), ...shownCols.map((c): [string, string] => [FIELD_ICONS[c.field?.type ?? ""] ?? "para", c.label]), ["pin", "Came from"], ["branch", "Owner"], ["sync", "Your tools"], ["clock", "Sent"]];
-  const leftLabel = (id: string | null) => (id ? (fields.find((x) => x.id === id)?.label || "A question that's gone") : "Before the first question");
 
   const rangePick = (
     <button type="button" className={GHOST} aria-label={`Dates, ${rangeLabel}`} aria-haspopup="listbox" onClick={(e) => setRangeAt(e.currentTarget)}>
@@ -304,21 +290,11 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
           {summary.data && (summary.data.views || !unused) ? (
             <ResultsTop
               sum={summary.data}
-              name={props.name ?? "this"}
               html={props.form.page?.html ?? ""}
-              channel={channel}
-              onChannel={(c) => {
-                setChannel(c);
-                setView("leads");
-                setOpen(null);
-                setRows(null);
-                setSel(new Set());
-              }}
-              onOpenPage={props.onOpenPage}
               range={rangePick}
             />
           ) : null}
-          {sel.size && view !== "partial" ? (
+          {sel.size ? (
             <div className="anim-rise-sm flex shrink-0 items-center gap-[8px] bg-ink px-[16px] py-[8px] text-card">
               <b className="font-semibold">{`${sel.size} selected`}</b>
               <span className="flex-1" />
@@ -336,74 +312,31 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                 value={view}
                 onChange={(v) => (setView(v), setOpen(null), setSel(new Set()), setRows(null))}
                 options={[
-                  { value: "leads", label: <><Ic n="inbox" />Sent <SegN n={counts.data?.leads ?? "–"} /></> },
-                  { value: "partial", label: partial ? <><Ic n="exit" />Left partway <SegN n={counts.data?.left.count ?? "–"} /></> : <span className="inline-flex items-center gap-[6px]"><Ic n="exit" />Left partway <Lock size={12} /></span> },
+                  { value: "leads", label: <><Ic n="inbox" />Answers <SegN n={counts.data?.leads ?? "–"} /></> },
                   { value: "spam", label: <><Ic n="shield" />Spam <SegN n={counts.data?.spam ?? "–"} /></> },
                 ]}
               />
-              {view !== "partial" ? (
                 <label className={`flex h-[32px] max-w-full items-center gap-[8px] rounded-sm border border-line bg-card px-[10px] text-muted ${openRow ? "w-[170px]" : "w-[240px]"}`}>
                   <Ic n="search" />
                   <input value={text} onChange={(e) => (setText(e.target.value), setSel(new Set()))} placeholder="Search answers" aria-label="Search answers" className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-muted" />
                 </label>
-              ) : null}
-              {view === "leads" && channel ? (
-                <button type="button" data-source-chip="" aria-label={`Clear the filter ${channelLabel(channel)}`} className={GHOST} onClick={() => (setChannel(null), setRows(null), setSel(new Set()))}>
-                  <Ic n={sourceLook(channel)[0]} />
-                  {channelLabel(channel)}
-                  <Ic n="x" s={12} />
-                </button>
-              ) : null}
               <span className="flex-1" />
-              {openRow || view === "partial" || !answerCols.length ? null : (
+              {openRow || !answerCols.length ? null : (
                 <button type="button" className={GHOST} aria-haspopup="menu" onClick={(e) => setColsAt(e.currentTarget)}>
                   <Ic n="columns" />
                   Columns
                 </button>
               )}
-              {view !== "partial" ? (
-                <button type="button" className={openRow ? IB : GHOST} onClick={() => void exportAll()} title="Download as a spreadsheet" aria-label="Download as a spreadsheet">
-                  <Ic n="down" />
-                  {openRow ? null : "Download as a spreadsheet"}
-                </button>
-              ) : null}
+              <button type="button" className={openRow ? IB : GHOST} onClick={() => void exportAll()} title="Download as a spreadsheet" aria-label="Download as a spreadsheet">
+                <Ic n="down" />
+                {openRow ? null : "Download"}
+              </button>
             </div>
           )}
           <ErrorNote message={error} onClose={() => setError("")} />
           <ErrorNote message={loadErr || counts.error} onRetry={reload} />
           <div className="flex-1">
-            {view === "partial" ? (
-              !partial ? (
-                <div className="mx-auto max-w-[640px] py-[40px]">
-                  <PlanPeek feature="partial" owner={props.role === "owner"} onUpgrade={() => props.navigate("settings", "billing")} />
-                </div>
-              ) : !counts.data ? (
-                <Loading />
-              ) : counts.data.left.rows.length ? (
-                <table className="w-full border-collapse text-[13px]">
-                  <thead>
-                    <tr>
-                      {LEFT_HEAD.map((h) => (
-                        <Th key={h[1]}>
-                          <Head icon={h[0]}>{h[1]}</Head>
-                        </Th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {counts.data.left.rows.map((r, i) => (
-                      <tr key={`${r.started_at}${i}`}>
-                        <Td>{leftLabel(r.left_field)}</Td>
-                        <Td>{(summary.data?.steps.length ?? form.steps.length) > 1 ? `Page ${r.step + 1}` : "One page"}</Td>
-                        <Td>{ago(r.started_at)}</Td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : (
-                <EmptyLine icon="exit" title="Nobody left partway" tip="Everyone who started the form sent it." />
-              )
-            ) : unused ? (
+            {unused ? (
               <FirstAnswer
                 live={!!props.live}
                 ever={!!from && !!props.total}
@@ -415,10 +348,10 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
             ) : !rows ? (
               <Loading />
             ) : !rows.length ? (
-              q || channel ? (
-                <EmptyLine icon="search" title="No answers match" tip="Try fewer words, or clear the filter." />
+              q ? (
+                <EmptyLine icon="search" title="No match" />
               ) : view === "spam" ? (
-                <EmptyLine icon="shield" title="No spam caught" tip="Answers that look fake land here, away from your real ones. You choose how strict to be under Keep junk out.">
+                <EmptyLine icon="shield" title="No spam caught">
                   {props.onJunk ? (
                     <button type="button" className={GHOST} onClick={props.onJunk}>
                       <Ic n="shield" />
@@ -427,7 +360,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                   ) : null}
                 </EmptyLine>
               ) : (
-                <EmptyLine icon="inbox" title="No answers in these days" tip="Pick a longer stretch of days to see older ones." />
+                <EmptyLine icon="inbox" title="No answers in these days" />
               )
             ) : (
               <table className="w-full border-collapse text-[13px]">
@@ -489,7 +422,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                 </tbody>
               </table>
             )}
-            {rows && more && view !== "partial" ? (
+            {rows && more ? (
               <div className="flex justify-center py-[12px]">
                 <button
                   type="button"
@@ -604,41 +537,33 @@ const Head = ({ icon, children }: { icon: string; children: React.ReactNode }) =
     {children}
   </span>
 );
-const LEFT_HEAD: [string, string][] = [["msg", "The question they were on"], ["form", "Page"], ["clock", "Started"]];
 /** A question type's icon over its column; the rest wear lines of text. */
 const FIELD_ICONS: Record<string, string> = { choice: "radio", dropdown: "drop", checkboxes: "box", checkbox: "box", date: "cal", number: "hash", phone: "call", email: "mail", url: "link", file: "folder", rating: "chart" };
 
-/** Nothing to list: what this place is for, and where to go. */
-const EmptyLine = ({ icon, title, tip, children }: { icon: string; title: string; tip: string; children?: React.ReactNode }) => (
+/** Nothing to list. */
+const EmptyLine = ({ icon, title, children }: { icon: string; title: string; children?: React.ReactNode }) => (
   <div className="flex flex-col items-center gap-[6px] px-[16px] py-[56px] text-center">
     <HueTile hue="gray" size={36}>
       <Ic n={icon} />
     </HueTile>
     <b className="mt-[4px] text-[16px] font-bold tracking-[-0.018em] text-ink">{title}</b>
-    <Tip className="max-w-[420px]">{tip}</Tip>
     {children ? <span className="mt-[8px]">{children}</span> : null}
   </div>
 );
 
-const WAYS: { way: ShareWay; icon: string; hue: Hue; title: string; tip: string; act: string }[] = [
-  { way: "link", icon: "link", hue: "lilac", title: "Send the link", tip: "Quickest. Paste it in an email, a chat or your Instagram bio.", act: "Copy link" },
-  { way: "site", icon: "globe", hue: "sky", title: "Put it on your website", tip: "People fill it in without leaving your page.", act: "Show me how" },
-  { way: "qr", icon: "qr", hue: "orange", title: "Print a QR code", tip: "For a front desk, a flyer or a table card.", act: "Get the code" },
+const WAYS: { way: ShareWay; icon: string; hue: Hue; title: string; act: string }[] = [
+  { way: "link", icon: "link", hue: "lilac", title: "Send the link", act: "Copy link" },
+  { way: "site", icon: "globe", hue: "sky", title: "Put it on your website", act: "Show me how" },
+  { way: "qr", icon: "qr", hue: "orange", title: "Print a QR code", act: "Get the code" },
 ];
-const WILL_SEE: { icon: string; title: string; tip: string }[] = [
-  { icon: "user", title: "Every answer", tip: "One row per person, with a search and a spreadsheet to download" },
-  { icon: "chart", title: "Where people leave", tip: "The page that loses the most people, so you know what to fix" },
-  { icon: "pin", title: "Where answers come from", tip: "Your website, a link or a QR code" },
-];
-
-/** Before the first answer: three ways to get one, and what this page will show. */
+/** Before the first answer: three ways to get one. */
 function FirstAnswer({ live, ever, rangeLabel, range, onCopy, onShare }: { live: boolean; /** The range leaves older answers out. */ ever: boolean; rangeLabel: string; range: React.ReactNode; onCopy: () => void; onShare?: (way: ShareWay) => void }) {
   return (
     <div data-results-empty="" className="mx-auto flex max-w-[680px] flex-col gap-[20px] px-4 py-[40px] sm:px-6">
       <div className="flex flex-wrap items-start gap-[12px]">
         <div className="min-w-0 flex-[1_1_300px]">
           <h2 className="m-0 text-[22px] leading-[1.25] font-bold tracking-[-0.025em] text-ink">{ever ? `No answers in the ${rangeLabel.toLowerCase()}` : "No answers yet"}</h2>
-          <Tip className="mt-[4px]">{live ? `Your form is ready, and people need a way to find it. Pick one of these to get your ${ever ? "next" : "first"} answer.` : "Publish the form first. Then pick one of these to get your first answer."}</Tip>
+          {live ? null : <p className="m-0 mt-[4px] text-[13px] text-muted">Publish the form first</p>}
         </div>
         {range}
       </div>
@@ -650,26 +575,11 @@ function FirstAnswer({ live, ever, rangeLabel, range, onCopy, onShare }: { live:
             </HueTile>
             <span className="min-w-0 flex-[1_1_200px]">
               <b className="block font-medium text-ink">{w.title}</b>
-              <Tip>{w.tip}</Tip>
             </span>
             <button type="button" className={GHOST} disabled={!live && w.way === "link"} onClick={() => (w.way === "link" ? onCopy() : onShare?.(w.way))}>
               <Ic n={w.way === "link" ? "copy" : w.icon} />
               {w.act}
             </button>
-          </div>
-        ))}
-      </div>
-      <div className={`${CARD} px-[16px] py-[14px]`}>
-        <h3 className="m-0 text-[16px] font-bold tracking-[-0.018em] text-ink">What you&apos;ll see here</h3>
-        {WILL_SEE.map((x) => (
-          <div key={x.title} className="mt-[12px] flex items-start gap-[12px]">
-            <HueTile hue="gray" size={24}>
-              <Ic n={x.icon} />
-            </HueTile>
-            <span className="min-w-0">
-              <span className="block font-medium text-ink">{x.title}</span>
-              <Tip>{x.tip}</Tip>
-            </span>
           </div>
         ))}
       </div>

@@ -46,7 +46,7 @@ test("Clear background: in the page or full page only", () => {
 });
 
 test("every site builder has steps in the page and over it; Embed HTML in one block puts the styles first", () => {
-  for (const p of PLATS) for (const over of [false, true]) assert.ok(embedSteps(p.v, over).length >= 3, `${p.v} ${over}`);
+  for (const p of PLATS) for (const over of [false, true]) assert.ok(/^Paste/.test(embedSteps(p.v, over)[0]!) && embedSteps(p.v, over).length >= 2, `${p.v} ${over}`);
   assert.ok(PLATS.some((p) => p.v === "shopify"));
   assert.match(embedSteps("squarespace", false).join(" "), /Embed/);
   assert.match(embedSteps("shopify", true).join(" "), /theme\.liquid/);

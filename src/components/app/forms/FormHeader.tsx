@@ -14,7 +14,6 @@ import { Popover } from "../FilterBar";
 import { Badge, Spinner, Tabs, type ViewProps } from "../ui";
 import { Ic } from "./ic";
 import { BTN, EYEBROW, GHOST, GHOST_SM } from "./parts";
-import { Tip } from "./tips";
 
 export type FormTab = "build" | "logic" | "submissions" | "share" | "sync" | "settings";
 export type HeaderState = "draft" | "live" | "changed" | "offline";
@@ -184,10 +183,7 @@ export function PublishList({ anchor, live, changes, notes, onGo, onPublish, onC
   return (
     <Popover anchor={anchor} onClose={onClose} width={340}>
       <div role="dialog" aria-label={live ? "Ready to publish" : "Ready to go live"} data-publish-list="" className="flex flex-col gap-[10px] p-[14px]">
-        <div className="flex flex-col gap-[2px]">
-          <b className="text-[14px] font-semibold text-ink">{live ? "Ready to publish" : "Ready to go live"}</b>
-          <Tip>{live ? "These changes reach everywhere your form is within a minute." : "Once it's live, anyone with the link can fill it in. You can pause it whenever you like."}</Tip>
-        </div>
+        <b className="text-[14px] font-semibold text-ink">{live ? "Ready to publish" : "Ready to go live"}</b>
         <ul className="flex flex-col gap-[8px]">
           {changes.map((c) => (
             <li key={c.text} className="flex min-w-0 items-start gap-[8px] text-[13px] leading-[1.45] text-ink">

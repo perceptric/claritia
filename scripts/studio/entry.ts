@@ -15,7 +15,6 @@ w.saved = {};
 w.threads = {};
 const kits: Awaited<ReturnType<StudioApi["brands"]>> = [];
 let tiaCalls = 0;
-const sends: { id: string; kind: string; name: string; domain: string | null }[] = [];
 const api: StudioApi = {
   start: {},
   // Brands confirmed in this run, as the workspace keeps them (oldest first), so a form opened again finds them.
@@ -130,25 +129,7 @@ const api: StudioApi = {
     calls.push({ mode: "saveDraft", body: p });
     return { formId: "33333333-3333-4333-8333-333333333333" };
   },
-  sends: async () => sends,
-  tools: async () => [{ id: "src-1", kind: "hubspot", name: "HubSpot", domain: "hubspot.com" }],
-  addSend: async (id, to) => {
-    calls.push({ mode: "addSend", body: { id, to } });
-    sends.push(to === "webhook" ? { id: `d${sends.length}`, kind: "webhook", name: "hooks.acme.dev", domain: null } : { ...to, id: `d${sends.length}` });
-    return true;
-  },
-  removeSend: async (d) => {
-    calls.push({ mode: "removeSend", body: d.id });
-    sends.splice(sends.findIndex((x) => x.id === d.id), 1);
-    return true;
-  },
-  followUps: async () => [{ id: "wf-1", name: "Form follow-up", status: "draft" }],
-  newFollowUp: (id, when) => void calls.push({ mode: "newFollowUp", body: { id, when } }),
-  formLists: async () => [{ id: "list-1", name: "Workshop waitlist" }],
-  allLists: async () => [{ id: "list-1", name: "Workshop waitlist" }, { id: "list-2", name: "Newsletter" }],
-  setFormList: async (listId, formId, on) => void calls.push({ mode: "setFormList", body: { listId, formId, on } }),
-  newList: async () => ({ id: "list-3", name: "New list" }),
-  openWorkflow: (id) => void calls.push({ mode: "openWorkflow", body: id }),
+  openFormWorkflow: (id) => void calls.push({ mode: "openFormWorkflow", body: id }),
   onState: (st) => {
     w.studioState = st;
     drawHeader();

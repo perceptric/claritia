@@ -125,7 +125,8 @@ $$;
 create or replace function public.form_flows(p_ws uuid) returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', w.id, 'form_id', w.form_id, 'status', w.status, 'live', w.live_version is not null,
-    'emails', jsonb_array_length(jsonb_path_query_array(w.draft, 'strict $.steps.** ? (@.kind == "email" || @.kind == "reply" || @.kind == "team")', '{}', true)))), '[]')
+    'emails', jsonb_array_length(jsonb_path_query_array(w.draft, 'strict $.steps.** ? (@.kind == "email" || @.kind == "reply" || @.kind == "team")', '{}', true)),
+    'answers', (select count(*) from submissions s where s.form_id = w.form_id and not s.spam and not s.test))), '[]')
   from workflows w where w.workspace_id = p_ws and w.form_id is not null and is_member(p_ws);
 $$;
 

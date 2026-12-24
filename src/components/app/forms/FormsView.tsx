@@ -34,9 +34,7 @@ import { Studio } from "./studio/Studio";
 import type { StudioControl, StudioState } from "./studio/studio";
 import { FormCheck, FormHeader, PublishList, type FormTab, type HeaderAction, type HeaderState } from "./FormHeader";
 import { changesOf } from "@/lib/forms/changes";
-import { pageForm, teamAlert } from "@/lib/studio/page";
-import { useTips } from "./tips";
-import { setTips } from "./tipsStore";
+import { pageForm } from "@/lib/studio/page";
 import { sameJson } from "@/lib/sameJson";
 import { UserError } from "@/lib/errors";
 
@@ -61,19 +59,29 @@ export type FormData = {
   subs: number;
   failed: Record<string, number>;
   pages: number;
+  /** The form's own workflow, which sends its emails (234). */
+  flow: { id: string } | null;
   /** A Studio form's chat state (112): "changed" when the page has edits that aren't live. */
   chatState: string | null;
 };
 
 const chatParam = () => (typeof window === "undefined" ? "" : (new URLSearchParams(window.location.search).get("chat") ?? ""));
 
+/** A version from before the form's workflow (234) kept its team emails on the page's ending; drafts no longer do, so without this it would read as changed. */
+function withoutOldEmails(f: Form): Form {
+  const after = f.page?.after as (NonNullable<Form["page"]>["after"] & { always?: unknown }) | undefined;
+  if (!f.page || !after || !("always" in after)) return f;
+  const kept = { ...after };
+  delete kept.always;
+  return { ...f, page: { ...f.page, after: kept } };
+}
+
 /** The form as it goes live: the Studio's page as it is now, with the settings kept beside it (as api/studio saves it). */
 function toPublish(control: StudioControl | null, base: Form): Form {
   const page = control?.draft();
   if (!page) return base;
   const made = pageForm(page).form as unknown as Form;
-  const notify = teamAlert(base.notify, made.notify, page.after.always, base.page?.after?.always) as Form["notify"];
-  const next = { ...base, steps: made.steps, page: made.page, ...(notify ? { notify } : {}) };
+  const next = { ...base, steps: made.steps, page: made.page };
   const r = checkForm(next);
   return "form" in r ? r.form : next;
 }
@@ -141,7 +149,7 @@ function FormPage(props: ViewProps) {
   const { sb, ws, id } = props;
   // Everything the form's page needs, in one round of calls side by side (counts come from form_page_stats).
   const data = useQuery(`form:${ws.id}:${id}`, async (): Promise<FormData | { none: true }> => {
-    const [f, kits, sources, dests, custom, sites, stats, chat] = await Promise.all([
+    const [f, kits, sources, dests, custom, sites, stats, chat, flow] = await Promise.all([
       // "*": live_kit_id (109) when the database has it, and the rest as before when it doesn't yet.
       sb.from("forms").select("*").eq("id", id).maybeSingle(),
       // "*": the skin (111) and the brand book (108) when the database has them.
@@ -153,6 +161,7 @@ function FormPage(props: ViewProps) {
       sb.rpc("form_page_stats", { p_form: id }),
       // A Studio form's chat (112); before 112 there's none and the page reads as published.
       sb.from("form_chats").select("state").eq("form_id", id).order("updated_at", { ascending: false }).limit(1),
+      sb.from("workflows").select("id").eq("form_id", id).maybeSingle(),
     ]);
     const row = must(f) as FormData["row"] | null;
     if (!row) return { none: true };
@@ -160,7 +169,7 @@ function FormPage(props: ViewProps) {
     const st = must(stats) as { published: Form | null; subs: number; failed: Record<string, number>; pages: number };
     return {
       row,
-      published: st.published ?? null,
+      published: st.published ? withoutOldEmails(st.published) : null,
       kits: (must(kits) ?? []) as Kit[],
       sources: (must(sources) ?? []) as SourceRow[],
       dests: list,
@@ -169,6 +178,7 @@ function FormPage(props: ViewProps) {
       subs: st.subs ?? 0,
       failed: st.failed ?? {},
       pages: st.pages ?? 0,
+      flow: (flow.data as { id: string } | null) ?? null,
       chatState: ((chat.data ?? []) as { state: string }[])[0]?.state ?? null,
     };
   });
@@ -246,7 +256,6 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   const [checkAt, setCheckAt] = useState<HTMLElement | null>(null);
   // The list of what goes live, open under the button.
   const [going, setGoing] = useState<{ form: Form; at: HTMLElement | null } | null>(null);
-  const tips = useTips();
   useFoldedSidebar();
   const start = useMemo(() => {
     const d = row.draft as Partial<Form>;
@@ -467,7 +476,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       must(await sb.rpc("form_delete", { p_id: row.id }));
       dirty.current = false;
       setLeaveGuard(null);
-      cache.set<{ rows: { id: string }[] } | undefined>(`forms:${ws.id}:home`, (d) => (d ? { ...d, rows: d.rows.filter((x) => x.id !== row.id) } : d));
+      cache.set<{ overview: { forms: { id: string }[] } } | undefined>(`forms:${ws.id}:home`, (d) => (d ? { ...d, overview: { ...d.overview, forms: d.overview.forms.filter((x) => x.id !== row.id) } } : d));
       invalidate(`forms:${ws.id}`);
       invalidate("app_counts");
       navigate("forms");
@@ -478,7 +487,8 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
   const duplicate = async () => {
     try {
       await save();
-      must(await sb.rpc("form_create", { p_ws: ws.id, p_name: `${name} (copy)`.slice(0, 120), p_draft: latest.current, p_brand_kit: kitId, p_kind: row.kind ?? "built" }));
+      const copy = must(await sb.rpc("form_create", { p_ws: ws.id, p_name: `${name} (copy)`.slice(0, 120), p_draft: latest.current, p_brand_kit: kitId, p_kind: row.kind ?? "built" })) as string;
+      must(await sb.rpc("form_flow_copy", { p_from: row.id, p_to: copy }));
       note.show("Duplicated as a draft");
     } catch (e) {
       setError(errorText(e));
@@ -621,18 +631,17 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       {menu ? (
         <Menu
           anchor={menu}
-          width={280}
+          width={220}
           onClose={() => setMenu(null)}
           items={[
-            ...(isStudio ? [{ icon: "check", label: studio?.issues.length ? `Check the form (${studio.issues.length})` : "Check the form", note: "Finds anything missing before people see it", disabled: !studio, run: () => setCheckAt(actionRef.current ?? menu) }] : []),
+            ...(isStudio ? [{ icon: "check", label: studio?.issues.length ? `Check the form (${studio.issues.length})` : "Check the form", disabled: !studio, run: () => setCheckAt(actionRef.current ?? menu) }] : []),
             // The form's one menu (the Studio has none of its own): the live form opens in a new tab once it's published.
-            ...(row.version ? [{ icon: "ext", label: "Open the live form", note: "What visitors see now, in a new tab", run: () => void window.open(`${window.location.origin}/f/${row.id}`, "_blank", "noopener") }] : []),
-            ...(isStudio && (tab === "build" || tab === "logic") ? [{ icon: "globe", label: "Languages", note: "Tia writes the form in other languages", disabled: !studio, run: () => control.current?.go("langs") }] : []),
-            { icon: "dup", label: "Make a copy", note: "A new draft with the same questions and settings", run: () => void duplicate() },
-            row.status === "paused" ? { icon: "eye", label: "Resume the form", note: "People can send it again", run: () => void setStatus("live") } : { icon: "clock", label: "Pause the form", note: "Nobody can send it until you resume it", disabled: !isLive, run: () => void setStatus("paused") },
-            { icon: tips ? "hide" : "eye", label: tips ? "Hide explanations" : "Show explanations", note: tips ? "Once you know your way around" : "A plain line under each part", run: () => setTips(!tips) },
+            ...(row.version ? [{ icon: "ext", label: "Open the live form", run: () => void window.open(`${window.location.origin}/f/${row.id}`, "_blank", "noopener") }] : []),
+            ...(isStudio && (tab === "build" || tab === "logic") ? [{ icon: "globe", label: "Languages", disabled: !studio, run: () => control.current?.go("langs") }] : []),
+            { icon: "dup", label: "Make a copy", run: () => void duplicate() },
+            row.status === "paused" ? { icon: "eye", label: "Resume the form", run: () => void setStatus("live") } : { icon: "clock", label: "Pause the form", disabled: !isLive, run: () => void setStatus("paused") },
             "hr",
-            { icon: "trash", label: "Delete the form", note: "Takes it off every page it's on", danger: true, run: () => void remove() },
+            { icon: "trash", label: "Delete the form", danger: true, run: () => void remove() },
           ]}
         />
       ) : null}
@@ -654,9 +663,9 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
       ) : null}
       <div className="relative flex min-h-0 flex-1 flex-col">
         {(tab === "build" || tab === "logic") && isStudio ? (
-          <Studio sb={sb} session={session} ws={ws} navigate={navigate} formId={row.id} onState={onStudio} onSettings={(part) => (setSub(part as SetupSub), pickTab("settings"))} onPublish={() => (pill === "live" ? pickTab("share") : onPublish())} controlRef={control} />
+          <Studio sb={sb} session={session} ws={ws} navigate={navigate} formId={row.id} onState={onStudio} onPublish={() => (pill === "live" ? pickTab("share") : onPublish())} controlRef={control} />
         ) : tab === "submissions" ? (
-          <Submissions key={subsView} total={data.subs} {...props} form={form} formId={row.id} name={name} dests={data.dests} sources={data.sources} onFix={goto} start={subsView} live={!!row.version} onShare={(way) => (setShareWay(way), pickTab("share"))} onJunk={() => (setSub("junk"), pickTab("settings"))} onOpenPage={isStudio ? (page) => goFix(`page:${page}`) : undefined} />
+          <Submissions key={subsView} total={data.subs} {...props} form={form} formId={row.id} name={name} dests={data.dests} sources={data.sources} onFix={goto} start={subsView} live={!!row.version} onShare={(way) => (setShareWay(way), pickTab("share"))} onJunk={() => (setSub("junk"), pickTab("settings"))} />
         ) : tab === "share" ? (
           isStudio ? (
             <SharePage way={shareWay} onWay={setShareWay} {...props} form={form} row={row} apply={apply} kit={kit} site={data.site} quiet={pill !== "live"} changed={pill === "changed"} />
@@ -666,7 +675,7 @@ function Editor(props: ViewProps & { data: FormData; reload: () => void; patchRo
         ) : tab === "sync" ? (
           <Sync {...syncProps} />
         ) : (
-          <Setup {...props} form={form} apply={apply} sub={sub} tools={isStudio ? <SyncGroup {...syncProps} /> : undefined} formId={row.id} routing={live.data?.body ?? null} onReview={() => (setSubsView("spam"), setTab("submissions"))} subs={data.subs} name={name} paused={row.version ? row.status === "paused" : null} onStatus={(st) => void setStatus(st)} />
+          <Setup {...props} form={form} apply={apply} sub={sub} onSub={setSub} onEmails={data.flow ? () => navigate("workflows", data.flow!.id, "from=form") : undefined} tools={isStudio ? <SyncGroup {...syncProps} /> : undefined} formId={row.id} routing={live.data?.body ?? null} onReview={() => (setSubsView("spam"), setTab("submissions"))} subs={data.subs} name={name} paused={row.version ? row.status === "paused" : null} onStatus={(st) => void setStatus(st)} />
         )}
       </div>
       {dialog === "publish" ? <PublishDialog name={row.name} checks={checks} live={!!row.version} onClose={() => setDialog(null)} onPublish={publish} onGo={goto} error={error} /> : null}

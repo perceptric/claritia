@@ -5,14 +5,12 @@
 // The same code runs in the browser and on the server: no DOM, a small tokenizer.
 
 import { CONTACT_KEYS, DEFAULT_CONSENT, LIMITS, type FieldKey, type FieldType } from "../forms/schema.ts";
-import { DEFAULT_NOTIFY } from "../forms/notify.ts";
 
 /**
- * What happens after the send: the thank-you, or a redirect to `url`. `always`: what every send does: email the team,
- * post to Slack. A page saved with a booking ending (scheduling was removed) reads as the thank-you.
+ * What happens after the send: the thank-you, or a redirect to `url`. A page saved with a booking ending (scheduling
+ * was removed) reads as the thank-you. The emails are the form's own workflow's (234).
  */
-export type PageAfter = { kind: "thanks" | "page"; url?: string; always?: PageAlways };
-export type PageAlways = { email?: boolean; to?: string[]; slack?: boolean };
+export type PageAfter = { kind: "thanks" | "page"; url?: string };
 /** The page on a published form: its HTML, its own CSS, the brand's CSS, each question's name to its field id. */
 /**
  * The page on a published form: its HTML, its own CSS, the brand's CSS, each question's name to its field id, and its
@@ -694,10 +692,7 @@ export function pageForm(p: { html: string; css: string; brand: string; after: P
   const ids = Object.fromEntries(questions.map((q) => [q.name, q.id]));
   const a = p.after;
   const end = a.kind === "page" && a.url ? { kind: "redirect", url: a.url } : { kind: "message", title: "Thanks, we got it." };
-  const always = cleanAlways(a.always);
-  const after: PageAfter = { kind: a.kind === "page" ? "page" : "thanks", ...(a.url ? { url: a.url.slice(0, 500) } : {}), ...(always ? { always } : {}) };
-  // Email the team and post to Slack: the form's team alert (src/lib/forms/notify.ts), sent on every real send.
-  const notify = always ? { ...DEFAULT_NOTIFY, on: !!(always.email && always.to?.length) || !!always.slack, to: always.email ? (always.to ?? []) : [], slack: !!always.slack } : null;
+  const after: PageAfter = { kind: a.kind === "page" ? "page" : "thanks", ...(a.url ? { url: a.url.slice(0, 500) } : {}) };
   return {
     questions,
     form: {
@@ -711,7 +706,6 @@ export function pageForm(p: { html: string; css: string; brand: string; after: P
       consent: { mode: "by_region", label: DEFAULT_CONSENT },
       spam: { minSeconds: 2, turnstile: p.turnstile === true },
       after: { end },
-      ...(notify ? { notify } : {}),
       page: { html, css: cleanPageCss(p.css), brand: cleanPageCss(p.brand), ids, after, ...pageLangs(p.lang, p.langs) },
     },
   };
@@ -739,38 +733,6 @@ export function checkPage(raw: unknown, fieldIds: Set<string>): Page | null {
   for (const [k, v] of Object.entries(r.ids && typeof r.ids === "object" ? (r.ids as Record<string, unknown>) : {})) if (/^[A-Za-z][\w-]{0,60}$/.test(k) && typeof v === "string" && fieldIds.has(v)) ids[k] = v;
   const af = (r.after && typeof r.after === "object" ? r.after : {}) as Record<string, unknown>;
   const kind = af.kind === "page" ? "page" : "thanks";
-  const always = cleanAlways(af.always);
-  const after: PageAfter = { kind, ...(typeof af.url === "string" && af.url ? { url: af.url.slice(0, 500) } : {}), ...(always ? { always } : {}) };
+  const after: PageAfter = { kind, ...(typeof af.url === "string" && af.url ? { url: af.url.slice(0, 500) } : {}) };
   return { html, css: cleanPageCss(String(r.css ?? "")), brand: cleanPageCss(String(r.brand ?? "")), ids, after, ...pageLangs(r.lang, r.langs) };
-}
-
-const EMAIL = /^[^\s@<>()",;:]{1,64}@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
-
-/** Always do, cleaned: up to 10 team emails. Null when it was never set (the form keeps the alerts it had). */
-export function cleanAlways(raw: unknown): PageAlways | null {
-  if (!raw || typeof raw !== "object") return null;
-  const r = raw as Record<string, unknown>;
-  const to = [...new Set((Array.isArray(r.to) ? r.to : []).filter((x): x is string => typeof x === "string").map((x) => x.trim().toLowerCase()).filter((x) => EMAIL.test(x)))].slice(0, 10);
-  return { email: r.email === true, to, slack: r.slack === true };
-}
-
-/** The form's team alert as Always do shows it: Email the team with its emails, and Post to Slack. */
-export function alwaysOf(notify: unknown): PageAlways {
-  const n = (notify && typeof notify === "object" ? notify : {}) as { on?: unknown; to?: unknown; slack?: unknown };
-  const to = Array.isArray(n.to) ? n.to.filter((x): x is string => typeof x === "string") : [];
-  return cleanAlways({ email: n.on === true && to.length > 0, to, slack: n.on === true && n.slack === true })!;
-}
-
-/**
- * The team alert a Studio save keeps. Email the team and Post to Slack are the same alert as the form's Settings, so
- * the last place it changed wins: Always do left as it was last saved keeps the alert Settings set (`had`), and a
- * change here keeps the alert's subject and answers. Undefined when there's nothing to keep.
- */
-export function teamAlert(had: unknown, now: unknown, always: unknown, wasAlways: unknown): unknown {
-  if (!had || typeof had !== "object") return now;
-  if (!now || typeof now !== "object") return had;
-  const before = cleanAlways(wasAlways) ?? alwaysOf(had);
-  if (JSON.stringify(cleanAlways(always)) === JSON.stringify(before)) return had;
-  const n = now as { on: boolean; to: string[]; slack: boolean };
-  return { ...(had as object), on: n.on, to: n.to, slack: n.slack };
 }

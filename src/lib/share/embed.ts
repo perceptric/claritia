@@ -101,42 +101,30 @@ export const PLATS: { v: Plat; l: string; domain?: string; how: string }[] = [
   { v: "framer", l: "Framer", domain: "framer.com", how: "An Embed, set to HTML" },
   { v: "wix", l: "Wix", domain: "wix.com", how: "An Embed HTML element" },
   { v: "squarespace", l: "Squarespace", domain: "squarespace.com", how: "An Embed block" },
-  { v: "shopify", l: "Shopify", domain: "shopify.com", how: "The page's HTML view" },
+  { v: "shopify", l: "Shopify", domain: "shopify.com", how: "A Custom Liquid section" },
   { v: "html", l: "Any site", how: "The page's HTML" },
 ];
 
 /**
- * How to put the code on a site in each builder, step by step. `over`: the code shows over the page (a popup, slider,
- * popover, side tab or floating button), so it goes in the site's footer code where the builder has one.
+ * How to put the code on a site in each builder, in a few words a step. `over`: the code shows over the page (a popup,
+ * slider, popover, side tab or floating button), so it goes in the site's footer code where the builder has one.
  */
 export function embedSteps(p: Plat, over: boolean): string[] {
   switch (p) {
     case "webflow":
-      return over
-        ? ["Open Site settings, then Custom code.", "Paste the code in Footer code (Before </body> tag).", "Click Save, then publish the site."]
-        : ["Open the page in the Webflow Designer.", "Open the Add panel and drag a Code Embed element to where the form goes.", "Paste the code, then click Save and close.", "Publish the site. The form shows on the published site."];
+      return over ? ["Paste into Site settings, Custom code, Footer code", "Publish your site"] : ["Paste into a Code Embed", "Publish your site"];
     case "wordpress":
-      return [over ? "Open any page in the WordPress editor." : "Open the page in the WordPress editor.", over ? "Click + at the end of the page and add a Custom HTML block." : "Click + where the form goes and add a Custom HTML block.", "Paste the code.", "Click Update or Publish."];
+      return ["Paste into a Custom HTML block", "Update the page"];
     case "framer":
-      return over
-        ? ["Open Site settings, then General, then Custom code.", "Paste the code in End of <body> tag.", "Click Save, then publish the site."]
-        : ["Open the page in Framer.", "Click Insert, search for Embed and drag it to where the form goes.", "In the right panel, set the type to HTML and paste the code.", "Set its width to Fill, or a fixed width of 600 or more.", "Set its height to Fit, or a fixed height tall enough for the whole form.", "Publish the site."];
+      return over ? ["Paste into Site settings, Custom code, End of <body>", "Publish your site"] : ["Paste into an Embed, set to HTML", "Set its width to Fill and its height to Fit", "Publish your site"];
     case "wix":
-      return over
-        ? ["Open your site's Settings, then Custom code.", "Click Add Custom Code and paste the code.", "Pick All pages and Body - end, then click Apply. Custom code needs a Premium plan."]
-        : ["Open the page in the Wix Editor.", "Click Add Elements, then Embed Code, then Embed HTML.", "Click Enter Code, paste the code and click Update.", "Drag the box to where the form goes and make it tall enough, then publish."];
+      return over ? ["Paste into Settings, Custom code, Body - end", "Pick All pages and apply. It needs a Premium plan"] : ["Paste into an Embed HTML box", "Make the box tall enough, then publish"];
     case "squarespace":
-      return over
-        ? ["Open Settings, then Advanced, then Code injection.", "Paste the code in Footer.", "Click Save. Code injection needs the Business plan or higher."]
-        : ["Edit the page and click Add block where the form goes.", "Search for Embed and add it.", "Open the Code snippet tab, click Embed data and paste the code.", "Click Save, then preview the page."];
+      return over ? ["Paste into Settings, Code injection, Footer", "Save. It needs the Business plan or higher"] : ["Paste into an Embed block, as a code snippet", "Save the page"];
     case "shopify":
-      return over
-        ? ["In Shopify, go to Online Store, then Themes.", "Click … next to your theme, then Edit code, and open theme.liquid.", "Paste the code just before </body>.", "Click Save. It shows on every page of your store."]
-        : ["In Shopify, go to Online Store, then Pages, and open the page.", "Click the </> button to see the page's HTML.", "Paste the code where the form goes.", "Click Save."];
+      return over ? ["Paste into theme.liquid, just before </body>", "Save"] : ["Paste into a Custom Liquid section", "Save"];
     default:
-      return over
-        ? ["Open your site's HTML.", "Paste the code just before </body>. Put it in your shared footer to show it on every page.", "Save and publish."]
-        : ["Open the page's HTML.", "Paste the code where the form should show.", "Save and publish."];
+      return over ? ["Paste just before </body>, in your shared footer", "Publish your site"] : ["Paste where the form should go", "Publish the page"];
   }
 }
 

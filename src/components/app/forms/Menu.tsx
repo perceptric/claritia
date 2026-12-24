@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Ic } from "./ic";
 
-export type MenuItem = { icon: string; label: string; run: () => void; disabled?: boolean; danger?: boolean; /** What it does, in a few words under the label. */ note?: string } | "hr";
+export type MenuItem = { icon: string; label: string; run: () => void; disabled?: boolean; danger?: boolean } | "hr";
 
 export function Menu({ anchor, items, onClose, width = 200, align = "right" }: { anchor: HTMLElement; items: MenuItem[]; onClose: () => void; width?: number; /** The edge of the button it lines up with. */ align?: "left" | "right" }) {
   const box = useRef<HTMLDivElement>(null);
@@ -71,17 +71,10 @@ export function Menu({ anchor, items, onClose, width = 200, align = "right" }: {
               onClose();
               it.run();
             }}
-            className={`flex min-h-[32px] gap-[8px] rounded-md px-[10px] text-left outline-none enabled:hover:bg-hover focus-visible:bg-hover disabled:text-faint ${it.note ? "items-start py-[7px]" : "items-center"} ${it.danger ? "text-rose" : "text-ink"}`}
+            className={`flex min-h-[32px] items-center gap-[8px] rounded-md px-[10px] text-left outline-none enabled:hover:bg-hover focus-visible:bg-hover disabled:text-faint ${it.danger ? "text-rose" : "text-ink"}`}
           >
-            <Ic n={it.icon} className={it.note ? "mt-[2px]" : ""} />
-            {it.note ? (
-              <span className="flex min-w-0 flex-col">
-                {it.label}
-                <span className="text-[12px] leading-[1.4] text-muted">{it.note}</span>
-              </span>
-            ) : (
-              it.label
-            )}
+            <Ic n={it.icon} />
+            {it.label}
           </button>
         ),
       )}

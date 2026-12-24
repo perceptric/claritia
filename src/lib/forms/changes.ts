@@ -12,8 +12,6 @@ const NAMES_SHOWN = 3;
 /** The settings a draft and the live form can differ on, with what each is called on the screen. */
 const SETTINGS: [keyof Form, string, string][] = [
   ["access", "clock", "When the form opens and closes"],
-  ["notify", "mail", "Who hears about each answer"],
-  ["reply", "reply", "The thank-you email"],
   ["spam", "shield", "How junk is kept out"],
   ["consent", "box", "Permission to email"],
   ["track", "chart", "Ad and analytics codes"],
@@ -34,6 +32,8 @@ function names(fields: Field[]): string {
   return first.length > 1 ? `${first.slice(0, -1).join(", ")} and ${first.at(-1)!}` : (first[0] ?? "");
 }
 const questions = (n: number) => `${n} ${n === 1 ? "question" : "questions"}`;
+
+const inSlack = (f: Form) => !!f.notify?.on && !!f.notify.slack;
 
 /** What's different between the draft and the live form; what goes out for a form that was never live. */
 export function changesOf(live: Form | null, draft: Form): Change[] {
@@ -57,6 +57,8 @@ export function changesOf(live: Form | null, draft: Form): Change[] {
     if (!sameJson(live.page.after?.kind ?? "thanks", draft.page.after?.kind ?? "thanks") || (live.page.after?.url ?? "") !== (draft.page.after?.url ?? "")) out.push({ icon: "check", text: "What people see after they send" });
     if (!sameJson(Object.keys(live.page.langs ?? {}), Object.keys(draft.page.langs ?? {}))) out.push({ icon: "globe", text: "Languages" });
   }
+  // The emails are the form's own workflow's, so only the Slack post is the form's to name.
+  if (inSlack(live) !== inSlack(draft)) out.push({ icon: "bell", text: inSlack(draft) ? "Answers post in Slack" : "Answers stop posting in Slack" });
   for (const [key, icon, text] of SETTINGS) if (!sameJson(live[key] ?? null, draft[key] ?? null)) out.push({ icon, text });
   // The page's own words or rules changed, with every question the same.
   if (!out.length && live.page && draft.page && live.page.html !== draft.page.html) out.push({ icon: "form", text: "The words or rules on your pages" });
