@@ -1,6 +1,7 @@
 # Styles drawn from each trade's own paper
 
-Status: built in the app. No template wears one yet, and the website doesn't have them until its next export.
+Status: built in the app, and worn by the 444 specific forms (`docs/specific-forms.md`). The website has them after its
+next export.
 
 The first 36 form styles are mostly art movements and moods (Bauhaus, Art Deco, Lilac). These 18 come from what a trade
 already works with: a blueprint, a job sheet, a legal pad. They are for templates made for one very specific job. Each
@@ -29,8 +30,9 @@ from `--brand-*`, 44px to tap, 4.5 to 1 contrast.
 | Pet tag | Round tags, playful and warm | pets, personal |
 
 `TRADE_STYLES` in `src/lib/forms/gallery/themes.ts` holds two styles for every industry, the best one first. A few
-industries lead with an older style that already fits (Sunrise for solar, Old print for media). The 1,000 templates keep
-the style they have: a new template names its own with `theme`.
+industries lead with an older style that already fits (Sunrise for solar, Old print for media). The first
+1,000 templates keep the style they have. A template marked `job` takes one of its industry's two styles two times in
+three and one of its older styles otherwise, never the same as the one before it (`defaultThemes`); `theme` names one.
 
 **Checks:** `node scripts/styles-check.ts` (every question kind and every form kind, on a phone and a wide page), and
 `tests/studioStyle.test.ts`, `tests/studioGuard.test.ts`, `tests/formGallery.test.ts`.

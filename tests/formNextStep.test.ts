@@ -102,5 +102,5 @@ test("health records, logins and ID numbers stop every way to publish; a clean f
 test("every template but the ones that wait for the health data setting can be published", () => {
   const stopped = TEMPLATES.filter((t) => publishRefusals(templateDraft(t, "")).length);
   assert.ok(stopped.every((t) => t.phi), stopped.filter((t) => !t.phi).map((t) => t.id).join());
-  assert.ok(stopped.length <= 9, stopped.map((t) => t.id).join());
+  assert.ok(stopped.length <= 11, stopped.map((t) => t.id).join());
 });

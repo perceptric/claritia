@@ -187,9 +187,8 @@ export const isTheme = (id: unknown): id is string => typeof id === "string" && 
 const CLINIC = ["harbor", "paper", "tide", "midnight"];
 
 /**
- * The styles for forms made for one job in each industry, the best one first: mostly the ones drawn from the trade's
- * own paper (docs/trade-styles.md). The
- * 1,000 templates keep the style they have; a template made for one job names its own with `theme`.
+ * The styles for forms made for one job in each industry (`job` on the template), the best one first: mostly the ones
+ * drawn from the trade's own paper (docs/trade-styles.md). The first 1,000 templates keep the style they have.
  */
 export const TRADE_STYLES: Record<string, string[]> = {
   saas: ["panel", "blueprint"],
@@ -273,8 +272,29 @@ const BY_INDUSTRY: Record<string, string[]> = {
   personal: ["handdrawn", "pastel", "matinee", "nouveau", "bubblegum", "lilac", "seventies", "coral", "deco"],
 };
 
+/** Trade styles calm enough for a form about someone's health. */
+const CLINIC_TRADE = ["chart", "porcelain", "harbor", "chart", "porcelain", "tide"];
+
+/** What a form made for one job wears: its trade's two styles most of the time, and two of its industry's others between them. */
+const jobStyles = (industry: string): string[] => {
+  const [a, b] = TRADE_STYLES[industry] ?? [];
+  const [c, d] = (BY_INDUSTRY[industry] ?? []).filter((x) => x !== a && x !== b);
+  return a && b && c && d ? [a, b, c, a, b, d] : (BY_INDUSTRY[industry] ?? [DEFAULT_THEME]);
+};
+
 /** Each template's own style: the industry's styles in turn, in the order its templates appear. */
-export function defaultThemes(templates: { id: string; industry: string; phi?: boolean }[]): Record<string, string> {
+export function defaultThemes(all: { id: string; industry: string; phi?: boolean; job?: true }[]): Record<string, string> {
+  const jobs: Record<string, string> = {};
+  const at: Record<string, number> = {};
+  const before: Record<string, string> = {};
+  for (const x of all.filter((t) => t.job)) {
+    const list = x.phi ? CLINIC_TRADE : jobStyles(x.industry);
+    let n = at[x.industry] ?? 0;
+    while (list[n % list.length] === before[x.industry]) n++;
+    at[x.industry] = n + 1;
+    jobs[x.id] = before[x.industry] = list[n % list.length]!;
+  }
+  const templates = all.filter((t) => !t.job);
   const seen: Record<string, number> = {};
   const last: Record<string, string> = {};
   const out: Record<string, string> = {};
@@ -291,5 +311,5 @@ export function defaultThemes(templates: { id: string; industry: string; phi?: b
     }
     out[x.id] = last[x.industry] = pick;
   }
-  return out;
+  return { ...out, ...jobs };
 }

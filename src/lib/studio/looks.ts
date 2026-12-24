@@ -664,6 +664,7 @@ export const LOOKS: Record<string, string> = {
     h1.heading{padding:14px 0 13px;border-block:1px solid var(--brand-line);letter-spacing:-.02em;line-height:1.14;text-transform:uppercase;background:linear-gradient(var(--brand-line),var(--brand-line)) 0 0/1px 100% no-repeat,linear-gradient(var(--brand-line),var(--brand-line)) 100% 0/1px 100% no-repeat;padding-inline:16px}
     .label{font-size:14.5px;font-weight:600}
     .label:has(~:is(.field,.choices))::before{content:"";display:inline-block;width:11px;height:11px;margin-inline-end:9px;background:linear-gradient(var(--brand-line),var(--brand-line)) 50%/11px 1px no-repeat,linear-gradient(var(--brand-line),var(--brand-line)) 50%/1px 11px no-repeat}
+    .page .k-quiz .ask.ask>.label::before{width:auto;height:auto;margin:0}
     .field{min-height:48px;border-color:color-mix(in srgb,var(--brand-line) 45%,#fff);background:linear-gradient(var(--brand-line),var(--brand-line)) 0 0/14px 2px no-repeat,linear-gradient(var(--brand-line),var(--brand-line)) 0 0/2px 14px no-repeat,linear-gradient(var(--brand-line),var(--brand-line)) 100% 100%/14px 2px no-repeat,linear-gradient(var(--brand-line),var(--brand-line)) 100% 100%/2px 14px no-repeat,var(--brand-field)}
     .field:focus{border-color:var(--brand-primary);box-shadow:0 0 0 3px var(--brand-soft)}
     .page .choices{gap:0;border:1px solid var(--brand-line)}
@@ -875,7 +876,9 @@ export const LOOKS: Record<string, string> = {
     header .text{margin-inline:auto}
     .page .fields{gap:28px 18px;padding-top:26px;border-top:3px double var(--brand-line)}
     .label{width:100%;text-align:center;font-size:19px;font-weight:600}
-    .page .help,.page .fields>.text,.page .fields>.heading{text-align:center;font-size:16.5px}
+    .page .help,.page .fields>.text{text-align:center;font-size:16.5px}
+    .page .fields>.heading{text-align:center;color:var(--brand-primary)}
+    .page .fields>.heading,.page .doc.doc>.heading{font-size:33px;line-height:1.2}
     .field{border-width:0 0 1px;min-height:46px;text-align:center;font-size:21px;font-weight:500;background:transparent}
     textarea.field{border-width:1px;text-align:start;font-size:19px}
     .field:focus{border-color:var(--brand-primary);box-shadow:0 1px 0 var(--brand-primary)}

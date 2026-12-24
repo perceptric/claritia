@@ -1,7 +1,11 @@
-# 444 specific forms to build
+# 444 specific forms
 
-Status: a list, none built yet. Twelve new use cases for each industry besides Any business, none sharing a name with
-a template we have. The styles are in `docs/trade-styles.md`. Running cost once built: $0 at Beta and at Growth.
+Status: all built, as wave 6 of the catalog (`docs/form-templates.md`): twelve for each industry besides Any business,
+in `src/lib/forms/gallery/templates/wave6-*.ts`, written with `jobKit.ts` and marked `job`. Each wears one of its
+industry's own styles (`docs/trade-styles.md`). The website shows them after its next export. The tables are the plan each
+was built from: a few came out as another kind of form where that suited the questions better, and none asks for bank
+details or ID numbers. The two that ask patients about their health wait for the health data setting. Running cost: $0 at
+Beta and at Growth.
 
 ## SaaS and software
 

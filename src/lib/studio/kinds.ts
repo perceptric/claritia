@@ -30,7 +30,7 @@ const SIDE = `
 .page .form-card .price.price .label{position:static;float:none;grid-column:auto;width:auto;margin:0;padding:0;border:0;background:none;transform:none;font-size:13.5px;text-align:start;color:var(--brand-text)}
 .page .form-card .price.price .label::before{content:none}
 .page .form-card .price.price :is(.q,.fl)>*{grid-column:auto;margin:0}
-.page .price output.field{display:block;width:auto;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;text-align:start;font-family:var(--brand-head);font-weight:var(--brand-head-weight);font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--brand-text)}
+.page .price output.field{-webkit-mask:none;mask:none;display:block;width:auto;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;text-align:start;font-family:var(--brand-head);font-weight:var(--brand-head-weight);font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums;color:var(--brand-text)}
 .page .price .py{flex:1;flex-wrap:wrap;gap:2px 12px;padding:0;background:none;border:0;font-size:13.5px}
 .page .price .py b{font-family:var(--brand-head);font-weight:var(--brand-head-weight);font-size:24px;line-height:1.2}
 .beside form .q{scroll-margin-top:96px}
@@ -88,12 +88,12 @@ form>.say+.fields{margin-block-start:26px}
 .page .k-checklist .gd tr{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px 6px;align-items:center;padding:14px 0;border-top:1px solid var(--brand-line)}
 .page .k-checklist .gd :is(th,td){display:block;padding:0;border:0;background:none;text-align:start}
 .page .k-checklist .gd th{grid-column:1/-1;font-size:15px;font-weight:500;color:var(--brand-text)}
-.page .k-checklist .gd input{position:static;opacity:1;width:100%;height:44px;border:var(--brand-bw) solid var(--brand-line);border-radius:min(var(--brand-radius),12px);background:var(--brand-field);color:var(--brand-text);font:inherit;font-size:14px;font-weight:600}
+.page .k-checklist .gd input{position:static;opacity:1;box-sizing:border-box;width:100%;padding:0 4px;height:44px;border:var(--brand-bw) solid var(--brand-line);border-radius:min(var(--brand-radius),12px);background:var(--brand-field);color:var(--brand-text);font:inherit;font-size:14px;font-weight:600}
 .page .k-checklist .gd input::before{content:attr(data-l);width:auto;height:auto;border-radius:0;background:none;clip-path:none;opacity:1;color:inherit;text-align:center;line-height:1.15}
 .page .k-checklist .gd input:checked{border-color:var(--brand-good,var(--brand-primary));background:var(--brand-good,var(--brand-primary));color:var(--brand-on-good,var(--brand-on-primary))}
 .page .k-checklist .gd td:not(:first-of-type) input:checked{border-color:var(--brand-bad,var(--brand-text));background:var(--brand-bad,var(--brand-text));color:var(--brand-on-bad,var(--brand-bg))}
 .page .k-checklist .gd td:nth-of-type(n+3) input:checked{border-color:var(--brand-muted);background:var(--brand-muted);color:var(--brand-bg)}
-@container (min-width:560px){.page .k-checklist .gd tr{grid-template-columns:minmax(0,1fr) repeat(var(--n,3),minmax(84px,auto))}.page .k-checklist .gd th{grid-column:auto;padding-inline-end:14px}}`,
+@container (min-width:560px){.page .k-checklist .gd tr{grid-template-columns:minmax(0,1fr) repeat(var(--n,3),minmax(84px,auto))}.page .k-checklist .gd th{grid-column:auto;padding-inline-end:14px}.page .k-checklist .gd input{padding:0 10px}}`,
   sign: `
 .page .fields>.doc.doc{padding:clamp(18px,5cqi,32px)}
 .doc{display:grid;gap:14px;border:var(--brand-bw) solid var(--brand-line);border-radius:min(var(--brand-radius),16px);background:var(--brand-soft)}
