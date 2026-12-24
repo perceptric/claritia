@@ -59,7 +59,7 @@ test("only answers that can't go with another clear the rest", () => {
     const form = templateDraft(TEMPLATES.find((t) => t.id === id)!, "");
     return form.steps.flatMap((s) => s.fields).find((x) => key.test(x.label ?? ""))!.options!;
   };
-  assert.deepEqual(options("healthcare.patient-intake", /have you had any of these/).filter((o) => o.none).map((o) => o.value), ["None of these"]);
+  assert.deepEqual(options("healthcare.patient-intake", /have you had, any of these/).filter((o) => o.none).map((o) => o.value), ["None of these"]);
   for (const t of TEMPLATES)
     for (const x of templateDraft(t, "").steps.flatMap((s) => s.fields))
       for (const o of x.options ?? []) if (o.none) assert.doesNotMatch(o.label, /^(no nuts|not sure|no spray)/i, `${t.id}: ${o.label}`);
@@ -132,7 +132,7 @@ test("a signed form gives the signer a copy", () => {
 
 test("a records release holds what an authorization needs", () => {
   const words = JSON.stringify(TEMPLATES.find((t) => t.id === "healthcare.medical-records-release")!.schema).toLowerCase();
-  for (const has of ["what are they for", "this permission ends on", "take this back in writing", "you don't have to sign", "may be shared again", "date signed", "authority to sign"]) assert.ok(words.includes(has), has);
+  for (const has of ["purpose of the release", "expiration date of this permission", "withdraw this permission in writing", "you are not required to sign", "may be shared again", "date signed", "authority to sign"]) assert.ok(words.includes(has), has);
 });
 
 test("a form with more questions than it may hold says so, and drops none quietly", () => {

@@ -16,7 +16,6 @@ import {
   pagesPage,
   templatesPage,
   resolveRoute,
-  inChats,
   START,
   START_PATH,
 } from "@/lib/nav";
@@ -39,7 +38,6 @@ import {
   Loading,
   mayLeave,
   must,
-  PageAside,
   type Role,
   type Route,
   type ViewProps,
@@ -64,7 +62,6 @@ import {
   startChat,
 } from "./AgentBar";
 import { useChatList } from "./ChatRecents";
-import { ChatsBar } from "./ChatsBar";
 import { readSetup, Welcome } from "./Welcome";
 import { setupStep, type SetupStep } from "@/lib/setup";
 import { isMissingFn } from "@/lib/forms/newer";
@@ -341,7 +338,7 @@ export function ClientApp({
   const appCounts = useAppCounts(sb, ws?.id ?? null).data;
   const counts = appCounts?.sidebar ?? NO_COUNTS;
   const dots = appCounts?.dots ?? NO_DOTS;
-  // Chats with Tia: Recents in the sidebar and every one in Search (ChatRecents.tsx).
+  // Chats with Tia, every one in Search (ChatRecents.tsx).
   const chatList = useChatList(session ?? null, ws?.id ?? null);
 
   // Pages with unsaved changes get to ask first.
@@ -390,22 +387,6 @@ export function ClientApp({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [newChat]);
-  // Chat's own sidebar of chats, beside the Chat and Skills pages (ChatsBar.tsx).
-  const wsId = ws?.id ?? "";
-  const chatsBar = useMemo(
-    () =>
-      session && wsId && inChats(route) ? (
-        <ChatsBar
-          session={session}
-          ws={wsId}
-          route={route}
-          navigate={navigate}
-          onNewChat={newChat}
-        />
-      ) : null,
-    [session, wsId, route, navigate, newChat],
-  );
-
   const pickWorkspace = useCallback((id: string) => {
     mayLeave().then((ok) => {
       if (!ok) return;
@@ -481,7 +462,7 @@ export function ClientApp({
   ];
 
   const commands: Command[] = [
-    ...NAV.map((n) => ({
+    ...NAV.filter((n) => n.key !== "chat").map((n) => ({
       id: n.key,
       label: n.label,
       group: GROUP_LABEL[n.group],
@@ -565,6 +546,8 @@ export function ClientApp({
             <PlanNudge sb={sb} ws={ws} role={role} navigate={navigate} />
           </>
         }
+        session={session}
+        onNewChat={newChat}
         bell={<AlertBell sb={sb} ws={ws.id} navigate={navigate} />}
         email={email}
         theme={theme}
@@ -587,13 +570,7 @@ export function ClientApp({
         {/* A crash in one section shows the error box in its place; moving to another section starts it over. */}
         <ErrorBoundary key={route}>
           <PageLookProvider look={look}>
-            {chatsBar ? (
-              <PageAside aside={chatsBar}>
-                <OpenView route={route} {...props} />
-              </PageAside>
-            ) : (
-              <OpenView route={route} {...props} />
-            )}
+            <OpenView route={route} {...props} />
           </PageLookProvider>
         </ErrorBoundary>
         <AgentBar

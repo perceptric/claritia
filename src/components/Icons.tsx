@@ -650,6 +650,13 @@ export const Gear = (p: P) => (
   </Svg>
 );
 
+export const Pin = (p: P) => (
+  <Svg {...p}>
+    <path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z" />
+    <path d="M12 15v6" />
+  </Svg>
+);
+
 export const MapPin = (p: P) => (
   <Svg {...p}>
     <path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z" />

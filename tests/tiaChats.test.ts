@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dockHere, groupChats, groupOf } from "../src/lib/agent/chats.ts";
+import { dockHere, groupChats } from "../src/lib/agent/chats.ts";
 
 const ID = "3f2b8c1e-9a7d-4c2b-8e1f-0a1b2c3d4e5f";
 
@@ -30,54 +30,37 @@ test("the box shows on lists and settings, not where Tia already is or in full-p
     assert.equal(dockHere(route, id), false, `${route}/${id}`);
 });
 
-test("chats fall under Today, Yesterday, Previous 7 days and Older by local day", () => {
-  const now = new Date(2026, 11, 21, 15, 0);
-  assert.equal(
-    groupOf(new Date(2026, 11, 21, 0, 5).toISOString(), now),
-    "Today",
-  );
-  assert.equal(
-    groupOf(new Date(2026, 11, 20, 23, 59).toISOString(), now),
-    "Yesterday",
-  );
-  assert.equal(
-    groupOf(new Date(2026, 11, 15, 9, 0).toISOString(), now),
-    "Previous 7 days",
-  );
-  assert.equal(groupOf(new Date(2026, 10, 1).toISOString(), now), "Older");
+const at = (d: number) => new Date(Date.UTC(2026, 11, d)).toISOString();
+const chat = (id: string, day: number, more: object = {}) => ({ id, title: id, updatedAt: at(day), place: null, ...more });
+const ids = (groups: { label: string; rows: { id: string }[] }[]) => groups.map((g) => [g.label, g.rows.map((r) => r.id)]);
+
+test("chats group by what they're about: Pinned first, the newest topic next, Recents last", () => {
+  const chats = [
+    chat("form", 3, { topic: "forms" }),
+    chat("mail-old", 1, { topic: "emails" }),
+    chat("other", 20, { topic: "other" }),
+    chat("mail", 9, { topic: "emails" }),
+    chat("pin-old", 2, { topic: "emails", pinnedAt: at(4) }),
+    chat("pin", 1, { topic: "forms", pinnedAt: at(5) }),
+  ];
+  assert.deepEqual(ids(groupChats(chats)), [
+    ["Pinned", ["pin", "pin-old"]],
+    ["Email writing", ["mail", "mail-old"]],
+    ["Form building", ["form"]],
+    ["Recents", ["other"]],
+  ]);
 });
 
-test("the list is newest first, drops empty groups and searches titles and places by every word", () => {
-  const now = new Date(2026, 11, 21, 15, 0);
-  const at = (d: number, h: number) => new Date(2026, 11, d, h).toISOString();
-  const chats = [
-    { id: "a", title: "Welcome emails", updatedAt: at(21, 9), place: null },
-    {
-      id: "b",
-      title: "Spring plan",
-      updatedAt: at(21, 14),
-      place: { title: "Spring launch" },
-    },
-    {
-      id: "c",
-      title: "Old idea",
-      updatedAt: new Date(2026, 5, 1).toISOString(),
-      place: null,
-    },
-  ];
-  const all = groupChats(chats, "", now);
-  assert.deepEqual(
-    all.map((x) => [x.g, x.rows.map((r) => r.id)]),
-    [
-      ["Today", ["b", "a"]],
-      ["Older", ["c"]],
-    ],
-  );
-  assert.deepEqual(
-    groupChats(chats, "spring LAUNCH", now).flatMap((x) =>
-      x.rows.map((r) => r.id),
-    ),
-    ["b"],
-  );
-  assert.deepEqual(groupChats(chats, "emails old", now), []);
+test("a chat with no topic yet goes by the page it started on, else Recents", () => {
+  const chats = [chat("a", 3, { place: { route: "blog", title: "Blog" } }), chat("b", 2, { place: { route: "settings", title: "Settings" } }), chat("c", 1)];
+  assert.deepEqual(ids(groupChats(chats)), [
+    ["Blog writing", ["a"]],
+    ["Recents", ["b", "c"]],
+  ]);
+});
+
+test("the search reads names and pages by every word", () => {
+  const chats = [chat("Welcome emails", 2), chat("Plan", 3, { place: { title: "Spring launch" } })];
+  assert.deepEqual(groupChats(chats, "spring PLAN").flatMap((g) => g.rows.map((r) => r.id)), ["Plan"]);
+  assert.deepEqual(groupChats(chats, "emails plan"), []);
 });

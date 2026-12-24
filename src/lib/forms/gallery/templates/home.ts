@@ -5,101 +5,101 @@ import { calc } from "./calcKit.ts";
 const TRADES = ["Roofing", "Plumbing", "Electrical", "Heating and cooling", "Remodeling", "Landscaping", "Painting", "Flooring", "Other"];
 
 export const CONSTRUCTION = [
-  tpl("construction.free-estimate", "construction", "Free estimate", ["request", "lead"], "Estimate requests with photos and an address.", {
+  tpl("construction.free-estimate", "construction", "Free estimate", ["request", "lead"], "Collect the project details, photos and address needed to prepare a free estimate.", {
     featured: true,
     fields: [
-      drop("Service", TRADES, { required: true, save: "service" }),
-      address("Job address", { required: true }),
-      long("Describe the project", { required: true }),
-      files("Photos"),
-      one("When do you want it done?", TIMELINE, { required: true, save: "timeline" }),
+      drop("Service required", TRADES, { required: true, save: "service" }),
+      address("Project address", { required: true }),
+      long("Please describe the project", { key: "describe_the_project", required: true }),
+      files("Photos of the project area"),
+      one("Preferred project timeline", TIMELINE, { key: "when_do_you_want_it", required: true, save: "timeline" }),
       fullName(),
       phone(),
       email("Email"),
-      one("Best way to reach you", CONTACT_PREF),
+      one("Preferred contact method", CONTACT_PREF),
     ],
-    submit: "Get my estimate",
-    end: { title: "Thanks, we'll be in touch", text: "We'll reach out within one business day to set up a site visit." },
+    submit: "Request estimate",
+    end: { title: "Your estimate request has been received", text: "We will contact you within one business day to schedule a site visit." },
   }),
-  tpl("construction.service-request", "construction", "Service request", ["request"], "Fast service calls with urgency up front.", {
+  tpl("construction.service-request", "construction", "Service request", ["request"], "Collect the location, type and urgency of each service request.", {
     featured: true,
     fields: [
       fullName(),
       phone("Phone", { required: true }),
       email("Email", { required: false }),
       address("Service address", { required: true }),
-      drop("What needs fixing?", TRADES, { required: true }),
-      one("How urgent?", ["Emergency", "Today or tomorrow", "This week", "Flexible"], { required: true, save: "urgency" }),
-      long("Details"),
+      drop("What type of service do you need?", TRADES, { key: "what_needs_fixing", required: true }),
+      one("How urgent is this request?", ["Emergency", "Today or tomorrow", "This week", "Flexible"], { required: true, save: "urgency" }),
+      long("Please describe the issue"),
     ],
     submit: "Request service",
-    end: ["Request received", "We'll call you shortly to confirm a time."],
+    end: ["Your service request has been received", "We will call you shortly to confirm a time."],
   }),
-  tpl("construction.remodel-planner", "construction", "Remodel planner", ["intake", "lead"], "Scope a remodel by room, style and budget.", {
+  tpl("construction.remodel-planner", "construction", "Remodel planner", ["intake", "lead"], "Collect the rooms, style, budget and timing for a remodeling project.", {
     pages: [
-      { title: "The project", fields: [many("Rooms", ["Kitchen", "Bathroom", "Basement", "Living area", "Bedroom", "Whole home", "Outdoor"], { required: true }), one("Style", ["Modern", "Traditional", "Farmhouse", "Minimal", "Not sure yet"]), files("Photos of the space"), files("Ideas you like")] },
-      { title: "Budget and timing", fields: [one("Budget", ["Under $25k", "$25k–$50k", "$50k–$100k", "$100k–$250k", "Over $250k"], { required: true, save: "budget" }), date("Ideal start date")] },
-      { title: "Contact", fields: [fullName(), email("Email"), phone(), address("Project address")] },
+      { title: "Project details", fields: [many("Rooms to remodel", ["Kitchen", "Bathroom", "Basement", "Living area", "Bedroom", "Whole home", "Outdoor"], { required: true }), one("Preferred style", ["Modern", "Traditional", "Farmhouse", "Minimalist", "Not sure yet"]), files("Photos of the current space"), files("Design ideas and inspiration")] },
+      { title: "Budget and timing", fields: [one("Budget", ["Under $25k", "$25k–$50k", "$50k–$100k", "$100k–$250k", "Over $250k"], { required: true, save: "budget" }), date("Preferred start date")] },
+      { title: "Contact information", fields: [fullName(), email("Email"), phone(), address("Project address")] },
     ],
-    submit: "Plan my remodel",
-    end: { title: "Thanks for the details", text: "We'll reach out within one business day to set up a design consultation." },
+    submit: "Submit request",
+    end: { title: "Your project details have been received", text: "We will contact you within one business day to schedule a design consultation." },
   }),
-  tpl("construction.subcontractor", "construction", "Subcontractor application", ["application"], "Vet subs with license and insurance on file.", {
+  tpl("construction.subcontractor", "construction", "Subcontractor application", ["application"], "Collect trade, license and insurance details from subcontractors.", {
     internal: true,
     fields: [company("Company name", { required: true }), fullName("Contact name"), email("Email"), phone("Phone", { required: true }), drop("Trade", TRADES, { required: true }), text("License number", { required: true }), files("Insurance certificate", { required: true }), text("Areas served")],
-    submit: "Send my application",
-    end: ["Application received", "We'll review your details and reach out."],
+    submit: "Submit application",
+    end: ["Your application has been received", "We will review your details and contact you."],
   }),
-  tpl("construction.safety-check", "construction", "Job site safety check", ["intake"], "A site walk with a mark for every hazard.", {
+  tpl("construction.safety-check", "construction", "Job site safety check", ["intake"], "Record a job site inspection with a rating for each safety item.", {
     internal: true,
     fields: [
-    text("Site", { required: true, half: true }), date("Date", { required: true, half: true }),
-    matrix("People and gear", ["Hard hats and vests worn", "Eye and ear protection", "First aid kit stocked"], ["Safe", "Needs work", "N/A"], { required: true }),
-    matrix("The site", ["Ladders and scaffolds secure", "Walkways clear", "Power tools and cords", "Fire extinguishers in place", "Holes and edges covered"], ["Safe", "Needs work", "N/A"], { required: true }),
-    long("What needs fixing, and who's on it"), files("Photos"), sign("Supervisor signature"),
+    text("Site name or address", { required: true, half: true }), date("Inspection date", { required: true, half: true }),
+    matrix("Personnel and protective equipment", ["Hard hats and vests worn", "Eye and ear protection", "First aid kit stocked"], ["Safe", "Needs attention", "N/A"], { key: "people_and_gear", required: true }),
+    matrix("Site conditions", ["Ladders and scaffolds secure", "Walkways clear", "Power tools and cords", "Fire extinguishers in place", "Holes and edges covered"], ["Safe", "Needs attention", "N/A"], { key: "the_site", required: true }),
+    long("Corrective actions and person responsible", { key: "what_needs_fixing_and_whos" }), files("Photos"), sign("Supervisor signature"),
   ],
-    submit: "Save this check",
-    end: ["Saved", "Safety check recorded."],
+    submit: "Submit safety check",
+    end: ["Safety check submitted", "The safety check has been recorded."],
   }),
-  tpl("construction.warranty-claim", "construction", "Warranty claim", ["request"], "Take warranty claims with job details.", {
-    fields: [text("Job or invoice number", { required: true }), date("Install date"), long("What's wrong?", { required: true }), files("Photos"), fullName(), email("Email"), phone()],
-    submit: "File my claim",
-    end: ["Claim received", "We'll schedule an inspection."],
+  tpl("construction.warranty-claim", "construction", "Warranty claim", ["request"], "Collect warranty claims with job details, a description of the issue and photos.", {
+    fields: [text("Job or invoice number", { required: true }), date("Installation date"), long("Please describe the issue", { key: "whats_wrong", required: true }), files("Photos of the issue"), fullName(), email("Email"), phone()],
+    submit: "Submit claim",
+    end: ["Your warranty claim has been received", "We will schedule an inspection."],
   }),
-  tpl("construction.satisfaction", "construction", "Customer satisfaction", ["feedback", "survey"], "Ask for a rating after each job.", {
-    fields: [stars("Overall rating", { required: true }), yesno("Did we arrive on time?"), yesno("Did we leave the site clean?"), yesno("Would you recommend us?"), long("Anything else?"), email("Email", { required: false })],
-    submit: "Send my feedback",
-    end: ["Thank you", "We appreciate your business."],
+  tpl("construction.satisfaction", "construction", "Customer satisfaction", ["feedback", "survey"], "Collect customer ratings on punctuality, cleanliness and quality after each job.", {
+    fields: [stars("Overall rating", { required: true }), yesno("Did our team arrive on time?", { key: "did_we_arrive_on_time" }), yesno("Did our team leave the site clean?"), yesno("Would you recommend us to others?", { key: "would_you_recommend_us" }), long("Additional comments"), email("Email", { required: false })],
+    submit: "Submit feedback",
+    end: ["Thank you for your feedback", "We appreciate your business."],
   }),
 ];
 
 export const SOLAR = [
-  tpl("solar.savings-check", "solar", "Solar savings check", ["lead", "request"], "Bill, roof and shade, with a savings figure.", { kind: "calculator",
+  tpl("solar.savings-check", "solar", "Solar savings check", ["lead", "request"], "Estimate a homeowner's solar savings from their power bill, roof and shade details.", { kind: "calculator",
     featured: true,
     fields: [
-    slider("Average monthly power bill", 40, 1000, { required: true, format: "money", step: 10, key: "bill" }),
-    one("Roof shade", ["No shade", "Some shade", "A lot of shade"], { required: true, key: "shade", points: [75, 55, 30] }), one("Roof type", ["Asphalt shingle", "Metal", "Tile", "Flat", "Not sure"], { required: true, key: "roof" }),
-    one("Do you own the home?", ["Own", "Rent"], { required: true }), address("Home address", { required: true }), fullName(), email("Email"), phone(), agree("You may contact me about solar for my home."),
-    calc("Could save a year", "yearly", "round({bill} * 12 * {shade} / 100)"), calc("Could save each month", "monthly", "round({bill} * {shade} / 100)"),
+    slider("Average monthly electricity bill", 40, 1000, { required: true, format: "money", step: 10, key: "bill" }),
+    one("Amount of roof shade", ["No shade", "Partial shade", "Heavy shade"], { required: true, key: "shade", points: [75, 55, 30] }), one("Roof type", ["Asphalt shingle", "Metal", "Tile", "Flat", "Not sure"], { required: true, key: "roof" }),
+    one("Do you own or rent the home?", ["Own", "Rent"], { required: true }), address("Home address", { required: true }), fullName(), email("Email"), phone(), agree("You may contact me about solar for my home."),
+    calc("Estimated annual savings", "yearly", "round({bill} * 12 * {shade} / 100)"), calc("Estimated monthly savings", "monthly", "round({bill} * {shade} / 100)"),
   ],
-    submit: "See my savings",
-    end: { title: "Your estimate is next", text: "We'll reach out within one business day to set up a short call to get your savings report." },
+    submit: "Request savings report",
+    end: { title: "Your request has been received", text: "We will contact you within one business day to arrange a short call about your savings report." },
   }),
-  tpl("solar.commercial-audit", "solar", "Commercial energy audit", ["lead", "request"], "Book energy audits for businesses.", {
+  tpl("solar.commercial-audit", "solar", "Commercial energy audit", ["lead", "request"], "Let businesses request an energy audit of their site.", {
     fields: [company("Business name", { required: true }), address("Site address", { required: true }), text("Building size (square feet)"), money("Monthly energy spend", { required: true }), fullName(), email(), phone()],
-    submit: "Request my audit",
-    end: { title: "Thanks", text: "We'll reach out within one business day to set up your site audit." },
+    submit: "Request audit",
+    end: { title: "Your audit request has been received", text: "We will contact you within one business day to schedule your site audit." },
   }),
-  tpl("solar.ev-charger", "solar", "EV charger install", ["request", "booking"], "Four quick checks on your home, then a photo of the panel.", {
+  tpl("solar.ev-charger", "solar", "EV charger installation", ["request", "booking"], "Collect home, parking and electrical panel details for an EV charger installation quote.", {
     parts: [
       ["Your home",
-        matrix("Is this true of your home?", ["I own it", "I park in a garage or driveway", "The panel has room for a breaker", "The panel is near the car"], ["Yes", "No", "Not sure"], { required: true }),
+        matrix("Which of these statements apply to your home?", ["I own the home", "I park in a garage or driveway", "The electrical panel has space for a breaker", "The electrical panel is near where I park"], ["Yes", "No", "Not sure"], { required: true }),
         files("Photo of your electrical panel"),
       ],
-      ["Your car", text("Car you'll charge"), one("When would you like it in?", ["This month", "In a few months", "Just looking"])],
+      ["Your car", text("Vehicle make and model"), one("Preferred installation timeline", ["This month", "In a few months", "Researching options"])],
       ["Your details", address("Home address", { required: true }), fullName(), email("Email"), phone()],
     ],
-    submit: "Get my quote",
-    end: { title: "Thanks", text: "We'll reach out within one business day to set up an install visit." },
+    submit: "Request quote",
+    end: { title: "Your quote request has been received", text: "We will contact you within one business day to schedule an installation visit." },
   }),
 ];

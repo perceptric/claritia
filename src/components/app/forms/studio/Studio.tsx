@@ -15,6 +15,7 @@ import { readProfile } from "@/lib/studio/industries";
 import { invalidate, must, postJson, type ViewProps } from "../../ui";
 import { mountStudio, STUDIO_CSS, STUDIO_HTML, type StudioApi, type StudioControl, type StudioState } from "./studio";
 import { readLines as readStream } from "../../streamLines";
+import { dropFirstAsk, firstAsk } from "@/lib/studio/firstAsk";
 import { askConfirm, tell } from "../../Dialogs";
 import { lockLine, planFor } from "@/lib/plans";
 import { planHas } from "../../PlanLock";
@@ -96,7 +97,8 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
 
     const api: StudioApi = {
       company: ws.name,
-      start: { formId, chatId, fresh, text },
+      start: { formId, chatId, fresh, text, ask: formId ? firstAsk(formId) : "" },
+      asked: () => dropFirstAsk(formId),
       onState: (st) => stateRef.current?.(st),
       brands: async () => {
         // The brand's CSS (112) and industry (113), falling back as the database catches up.

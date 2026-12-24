@@ -182,9 +182,10 @@ One answer, a confirm or a message (`Dialogs.tsx`): a 400px card (480px for seve
 The soft gray shell (`shell`) holds the sidebar and the page, one white raised panel. Each page has a 64px header: the
 title, actions on the right; the work area under it is white too, and reports sit on a `paper` well. Ask Tia's
 box has a foot of its own under the page, so it never covers a row. The sidebar
-follows `src/lib/nav.ts`: Chat, then Audiences, Email, Workflows, Forms, Scheduling, Landing pages and Ads, with Apps
-and Settings at the bottom. The open link is a white tile with bold text; section children are indented with no guide
-line.
+follows `src/lib/nav.ts`: New chat and Skills, the Marketing pages, the chats in groups, then Apps, Settings and the
+account at the bottom. The email, the theme and Sign out are in the account's menu, never loose icons. A row with pages
+of its own shows them beside it on hover and under it on a click. The open link is a white tile with bold text; section
+children are indented with no guide line, and only the chats hang from their group on one.
 
 ## 4. Mark and pictures
 
@@ -274,6 +275,23 @@ Claritia speaks in standard, professional product language on every screen, in e
 | Disposable, invalid | Throwaway, made-up |
 | No longer exists | Is gone |
 | Unassigned, No one | Nobody |
+
+### Forms' own words
+
+What a visitor reads on a form is written like an established company wrote it: every template, default question, button
+and thank-you (`tests/formVoice.test.ts`).
+
+| Write | Not |
+| --- | --- |
+| How would you like to meet? | Meet how? |
+| Which of these applied to you this year? | This year you had |
+| Preferred appointment times | Pick a time |
+| Contact information, Signature, Additional comments (page names) | You, Sign here, One last thing |
+| Request appointment, Submit application (buttons) | Count me in, Send it |
+| Your request has been received. We will contact you within one business day. | Got it! Talk soon |
+
+A question is a whole question or a standard field name. Options are parallel nouns or short sentences. No exclamation
+marks, slang, jokes or clipped questions.
 
 ## 9. Running cost
 

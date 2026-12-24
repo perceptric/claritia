@@ -472,7 +472,7 @@ export function Inset({ children }: { children: React.ReactNode }) {
   return <InsetCtx.Provider value>{children}</InsetCtx.Provider>;
 }
 
-/** A column beside every page's body, under its header: Chat's and Skills' own sidebar of chats (ChatsBar.tsx). */
+/** A column beside every page's body, under its header, as Templates has. */
 const AsideCtx = createContext<React.ReactNode>(null);
 export function PageAside({ aside, children }: { aside: React.ReactNode; children: React.ReactNode }) {
   return <AsideCtx.Provider value={aside}>{children}</AsideCtx.Provider>;

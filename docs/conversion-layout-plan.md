@@ -24,6 +24,7 @@ Marketing
 
 - `src/lib/nav.ts`: routes `chat`, `pages` and `ads` are new; Audiences (`/emails/audiences`) and Workflows (`/emails/automations`) are main items of their own; Email and Scheduling open and fold. Analytics is called Performance. `/audiences`, `/campaigns`, `/performance`, `/contacts` and `/landing-pages` forward to their pages.
 - `Sidebar.tsx`: "Marketing" heads the main items on the open sidebar; folded, a line stands in for it.
+- Since December 24, 2026 Emails and Social show their pages beside the row on hover and under it on a click, the theme and Sign out are in the account menu at the foot, the collapse button is gone, and the chats are listed below the pages (`docs/tia-everywhere.md`).
 - A workflow's emails on the canvas light Workflows; any other campaign or group lights Campaigns.
 
 ## Part 2. Chat (built)

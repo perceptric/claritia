@@ -981,7 +981,9 @@ export type StudioApi = {
   onState?(s: StudioState): void;
   /** Where to start: a published form's chat, one chat, a new chat (New form), or the last one. */
   /** text: words to put in the message box of a new chat, unsent (the gallery's Describe your form). */
-  start: { formId?: string; chatId?: string; fresh?: boolean; text?: string };
+  start: { formId?: string; chatId?: string; fresh?: boolean; text?: string; /** Asked on the template's page: sent to Tia as the form opens. */ ask?: string };
+  /** The first request is on its way to Tia, or in her box: not to be sent again. */
+  asked?(): void;
 };
 
 /** One thing the form check found, and where the owner fixes it (src/lib/studio/check.ts IssueGo). */
@@ -2616,7 +2618,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
         if (c !== inp) wordsOf(c).set("Other");
         last.after(c);
         const map = classMap();
-        const box = clean(`<div${map.q ? ` class="${map.q}"` : ""} data-cl-show-if="${name} == 'Other'"><label class="${map.label || "label"}" for="q_${name}_other">Tell us more</label><input class="${map.field || "field"}" id="q_${name}_other" name="${name}_other" type="text"></div>`).firstElementChild;
+        const box = clean(`<div${map.q ? ` class="${map.q}"` : ""} data-cl-show-if="${name} == 'Other'"><label class="${map.label || "label"}" for="q_${name}_other">Please specify</label><input class="${map.field || "field"}" id="q_${name}_other" name="${name}_other" type="text"></div>`).firstElementChild;
         [box, ...box.querySelectorAll("*")].forEach((x) => x.setAttribute("data-k", String(++kSeq)));
         endOf(q).after(box);
         ensureIds();
@@ -4661,6 +4663,14 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     if (api.start.fresh && api.start.text) {
       $("askIn").value = api.start.text.slice(0, 2000);
       setSide("ai");
+    }
+    if (api.start.ask && api.start.formId && cur?.formId === api.start.formId) {
+      api.asked?.();
+      setSide("ai");
+      $("askIn").value = api.start.ask;
+      // Without a look to build with (or one still being read), the words wait in the box for Send.
+      const b = brandOf(cur);
+      if (built() && b?.css && !looking.has(b.id)) void send(api.start.ask);
     }
     emit();
     if (!brandOf(cur) && built()) themeGallery();

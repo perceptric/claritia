@@ -1,10 +1,11 @@
 "use client";
 
-// Chats with Tia, kept the way Claude keeps them (docs/tia-everywhere.md): every one under Recents in Chat's own sidebar
-// (ChatsBar.tsx) and in Search (⌘K), with Rename and Delete there and in the open chat's header. One list, read once and
-// shared through the query cache, so the chats sidebar, Search and the Chat page always agree.
+// Chats with Tia (docs/tia-everywhere.md): every one in the main sidebar, in groups (ChatsNav.tsx), and in Search (⌘K),
+// with Rename and Delete there and in the open chat's header. One list, read once and
+// shared through the query cache, so the sidebar, Search and the Chat page always agree.
 
 import { useCallback, useEffect } from "react";
+import type { Topic } from "@/lib/agent/chats";
 import type { Session } from "@supabase/supabase-js";
 import { CHATS_EVENT, startChat } from "./AgentBar";
 import { askConfirm, askText } from "./Dialogs";
@@ -17,6 +18,12 @@ export type ChatRow = {
   title: string;
   place: ChatPlace | null;
   updatedAt: string;
+  topic?: Topic | null;
+  pinnedAt?: string | null;
+  /** False until Tia, or the person, has named it. */
+  named?: boolean;
+  /** A Confirm card is waiting in it. */
+  waiting?: boolean;
 };
 export const chatsKey = (ws: string) => `tia_chats:${ws}`;
 
@@ -41,7 +48,7 @@ async function send(
     );
 }
 
-/** Every chat in the workspace, newest first, with Rename and Delete. */
+/** Every chat in the workspace, newest first, with Pin, Rename and Delete. */
 export function useChatList(session: Session | null, ws: string | null) {
   const q = useQuery(
     session && ws ? chatsKey(ws) : null,
@@ -77,11 +84,34 @@ export function useChatList(session: Session | null, ws: string | null) {
         });
         set((all) =>
           (all ?? []).map((x) =>
-            x.id === c.id ? { ...x, title: title.trim() } : x,
+            x.id === c.id ? { ...x, title: title.trim(), named: true } : x,
           ),
         );
         window.dispatchEvent(new Event(CHATS_EVENT));
       } catch (e) {
+        toast({ text: errorText(e), tone: "error" });
+      }
+    },
+    [session, ws, set],
+  );
+
+  const pin = useCallback(
+    async (c: Pick<ChatRow, "id" | "pinnedAt">) => {
+      if (!session || !ws) return;
+      const put = (pinnedAt: string | null) =>
+        set((all) =>
+          (all ?? []).map((x) => (x.id === c.id ? { ...x, pinnedAt } : x)),
+        );
+      const was = c.pinnedAt ?? null;
+      put(was ? null : new Date().toISOString());
+      try {
+        await send(session.access_token, "PATCH", {
+          workspaceId: ws,
+          chatId: c.id,
+          pinned: !was,
+        });
+      } catch (e) {
+        put(was);
         toast({ text: errorText(e), tone: "error" });
       }
     },
@@ -117,5 +147,5 @@ export function useChatList(session: Session | null, ws: string | null) {
     [session, ws, set],
   );
 
-  return { chats: q.data ?? [], loaded: !!q.data, rename, remove };
+  return { chats: q.data ?? [], loaded: !!q.data, rename, remove, pin };
 }

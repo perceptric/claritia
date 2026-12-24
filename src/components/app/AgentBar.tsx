@@ -117,7 +117,7 @@ const subscribe = (f: () => void) => {
 };
 const readShared = () => shared.state;
 
-/** The open shared chat's id in this workspace, or "" while it's a new chat (the chats sidebar lights it). */
+/** The open shared chat's id in this workspace, or "" while it's a new chat (the sidebar lights it). */
 export function useOpenChatId(ws: string): string {
   const s = useSyncExternalStore(subscribe, readShared, readShared);
   return s.ws === ws ? (s.chat?.id ?? "") : "";
@@ -141,6 +141,22 @@ export const openHref = (navigate: ViewProps["navigate"]) => (href: string) => {
 /** Said when a chat is made, answered, renamed or deleted, so the Chat page's list reads them again. */
 export const CHATS_EVENT = "claritia:chats";
 const chatsChanged = () => window.dispatchEvent(new Event(CHATS_EVENT));
+
+/** The questions after which Tia names a chat for its goal: once answered, and again when the goal is clearer. */
+const NAME_AFTER = [1, 3];
+/** Has Tia name these chats (src/lib/agent/chatName.ts). Nothing waits for it; one that fails keeps its first message. */
+export async function nameChats(session: ViewProps["session"], ws: string, ids: string[]) {
+  try {
+    const { named } = await postJson<{
+      named: { id: string; title: string }[];
+    }>(session, "/api/agent", { workspaceId: ws, name: ids });
+    if (!named.length) return;
+    const chat = shared.state.chat;
+    const mine = named.find((n) => n.id === chat?.id);
+    if (chat && mine) setShared({ chat: { ...chat, title: mine.title } });
+    chatsChanged();
+  } catch {}
+}
 
 export function useTiaChat({
   session,
@@ -234,6 +250,9 @@ export function useTiaChat({
       set({ chat: r.chat, busy: "" });
       if (r.planId) setMadePlan(r.planId);
       chatsChanged();
+      const asked = r.chat?.messages.filter((m) => m.role === "user").length;
+      if (kind === "ask" && r.chat && NAME_AFTER.includes(asked ?? 0))
+        void nameChats(session, ws.id, [r.chat.id]);
       return true;
     } catch (e) {
       set({ error: errorText(e), busy: "" });

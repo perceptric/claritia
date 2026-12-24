@@ -5,76 +5,76 @@ import { fullName, email, phone, company, address, text, long, num, one, many, d
 import { calc } from "./calcKit.ts";
 
 export const WAVE5_TRADES: FormTemplate[] = [
-  fresh("agriculture.plant-sale-order", "agriculture", "Plant sale order", ["order"], "Growers take orders early and grow what people want.", "order", "sales operations", [
+  fresh("agriculture.plant-sale-order", "agriculture", "Plant sale order", ["order"], "Take advance plant orders and let customers choose a pickup weekend.", "order", "sales operations", [
     [
       "Your plants",
-      products("Plants for spring", { "Tomato, 4 inch": 5, "Herb trio": 12, "Pepper six-pack": 6, "Hanging basket": 28 }, { required: true, key: "plants" }),
-      calc("Plants total", "plant_total", "ifempty({plants}, 0)"),
+      products("Spring plants", { "Tomato, 4 inch": 5, "Herb trio": 12, "Pepper six-pack": 6, "Hanging basket": 28 }, { required: true, key: "plants" }),
+      calc("Order total", "plant_total", "ifempty({plants}, 0)"),
     ],
-    ["Pickup", one("Which weekend?", ["First in May", "Second in May", "Third in May"], { required: true }), fullName(), phone()],
-  ], "Order plants", ["Your plants are reserved", "We'll write when they're ready to leave the greenhouse."], { seasons: [2, 3, 4] }),
-  fresh("agriculture.hay-and-feed-order", "agriculture", "Hay and feed order", ["order"], "Bales, bags and delivery, priced as you pick.", "order quote", "sales operations", [
+    ["Pickup", one("Preferred pickup weekend", ["First weekend in May", "Second weekend in May", "Third weekend in May"], { required: true }), fullName(), phone()],
+  ], "Place plant order", ["Your plants are reserved", "We will write to you when your plants are ready."], { seasons: [2, 3, 4] }),
+  fresh("agriculture.hay-and-feed-order", "agriculture", "Hay and feed order", ["order"], "Take orders for hay and feed, with delivery options and a running total.", "order quote", "sales operations", [
     [
       "Your order",
-      products("Hay and feed", { "Square bale": 9, "Round bale": 65, "Grain, 50 lb bag": 18, "Mineral block": 11 }, { required: true, key: "feed" }),
-      one("Bring it to you?", ["I'll pick up", "Deliver within 20 miles", "Deliver farther"], { required: true, key: "drop", points: [0, 60, 120] }),
-      calc("With delivery", "feed_total", "ifempty({feed}, 0) + ifempty({drop}, 0)"),
+      products("Hay and feed products", { "Square bale": 9, "Round bale": 65, "Grain, 50 lb bag": 18, "Mineral block": 11 }, { required: true, key: "feed" }),
+      one("Pickup or delivery", ["Pickup", "Delivery within 20 miles", "Delivery beyond 20 miles"], { required: true, key: "drop", points: [0, 60, 120] }),
+      calc("Total including delivery", "feed_total", "ifempty({feed}, 0) + ifempty({drop}, 0)"),
     ],
-    ["The barn", address("Where does it go?"), fullName(), phone("Phone", { required: true })],
-  ], "Order feed", ["Order received", "We'll call to set the day."]),
-  fresh("agriculture.farm-stand-order", "agriculture", "Farm stand order", ["order"], "A short list of what's fresh this week, ready to pick up.", "order", "sales", [
+    ["The barn", address("Delivery address"), fullName(), phone("Phone", { required: true })],
+  ], "Place feed order", ["Your order has been received", "We will call you to arrange the day."]),
+  fresh("agriculture.farm-stand-order", "agriculture", "Farm stand order", ["order"], "Take orders for this week's fresh produce and schedule a pickup day.", "order", "sales", [
     [
       "Fresh this week",
-      products("From the farm stand", { "Eggs, dozen": 6, "Honey jar": 11, "Salad greens": 5, "Potatoes, 5 lb": 7, "Flowers": 12 }, { required: true, key: "stand" }),
-      calc("Pay at the stand", "stand_total", "ifempty({stand}, 0)"),
+      products("Farm stand items", { "Eggs, dozen": 6, "Honey jar": 11, "Salad greens": 5, "Potatoes, 5 lb": 7, "Flowers": 12 }, { required: true, key: "stand" }),
+      calc("Total due at pickup", "stand_total", "ifempty({stand}, 0)"),
     ],
-    ["Pickup", one("Pickup day", ["Wednesday", "Saturday"], { required: true }), text("Name for the bag", { required: true }), email("Email")],
-  ], "Save my order", ["It's set aside for you", "Your bag will be in the cooler with your name on it."], { also: ["food"] }),
-  fresh("agriculture.harvest-log", "agriculture", "Harvest log", ["request"], "Pickers add each load, so the day's count is always right.", "tracking report", "operations", [
-    ["Today's loads", rows("Loads picked", ["Crop", "Field", "Crates:number"], "Add a load", { required: true, max: 30 }), date("Day picked", { required: true })],
-    ["Notes", one("How was the weather?", ["Dry", "Damp", "Rain"]), text("Crew lead", { required: true })],
-  ], "Log the harvest", ["Harvest logged", "The packing shed can see today's count."]),
-  fresh("agriculture.livestock-health-log", "agriculture", "Livestock health log", ["request"], "Track treatments by animal and know when each one is clear.", "tracking report", "operations care", [
-    ["Treatments", rows("Animals treated", ["Tag", "What for", "Medicine", "Clear on:date"], "Add an animal", { required: true, max: 20 }), yesno("Did the vet visit?")],
-    ["Today", text("Vet's advice", { show: when("Did the vet visit?", "is", true) }), text("Logged by", { required: true })],
-  ], "Save the log", ["Log saved", "Keep the bottle until the clear date has passed."], { also: ["pets"] }),
-  fresh("agriculture.pasture-lease", "agriculture", "Pasture lease", ["application"], "Rent out grazing land with terms both sides can read.", "terms rental", "founders operations", [
+    ["Pickup", one("Preferred pickup day", ["Wednesday", "Saturday"], { required: true }), text("Name for the order", { required: true }), email("Email")],
+  ], "Place order", ["Your order has been received", "Your bag will be in the cooler, labeled with your name."], { also: ["food"] }),
+  fresh("agriculture.harvest-log", "agriculture", "Harvest log", ["request"], "Record each load picked by crop, field and number of crates.", "tracking report", "operations", [
+    ["Today's loads", rows("Loads harvested", ["Crop", "Field", "Crates:number"], "Add a load", { required: true, max: 30 }), date("Harvest date", { required: true })],
+    ["Notes", one("Weather conditions", ["Dry", "Damp", "Rain"]), text("Crew lead's name", { required: true })],
+  ], "Submit harvest log", ["Your harvest log has been saved", "The packing shed can now see today's count."]),
+  fresh("agriculture.livestock-health-log", "agriculture", "Livestock health log", ["request"], "Record treatments by animal, including medicine and withdrawal clearance dates.", "tracking report", "operations care", [
+    ["Treatments", rows("Animals treated", ["Tag", "Reason for treatment", "Medicine", "Clearance date:date"], "Add an animal", { required: true, max: 20 }), yesno("Did a veterinarian visit?", { key: "did_the_vet_visit" })],
+    ["Today", text("Veterinarian's advice", { show: when("Did a veterinarian visit?", "is", true) }), text("Recorded by", { required: true })],
+  ], "Save health log", ["Your health log has been saved", "Please keep the medicine bottle until the clearance date has passed."], { also: ["pets"] }),
+  fresh("agriculture.pasture-lease", "agriculture", "Pasture lease", ["application"], "Lease grazing land with clear terms, dates and a signature.", "terms rental", "founders operations", [
     [
-      "The land",
-      text("Which pasture?", { required: true }), num("Acres to lease", { required: true, half: true }), num("Head of livestock", { half: true }),
+      "Land details",
+      text("Pasture to be leased", { required: true }), num("Acres to lease", { required: true, half: true }), num("Number of livestock", { half: true }),
       range("Lease dates", { required: true }),
     ],
     [
-      "The terms",
-      terms("Lease terms", ["Rent is due on the first of each month.", "The renter keeps fences and water in repair.", "The owner may walk the land with a day's notice.", "Either side may end the lease with 60 days' notice."]),
-      fullName("Renter's name"), email("Email"), sign("Renter signs here"),
+      "Terms and signature",
+      terms("Lease terms", ["Rent is due on the first of each month.", "The renter keeps fences and water systems in good repair.", "The owner may enter the land with one day's notice.", "Either party may end the lease with 60 days' notice."]),
+      fullName("Renter's name"), email("Email"), sign("Renter's signature"),
     ],
-  ], "Sign the lease", ["Lease signed", "We'll sign our side and send you both copies."], { copy: true, comes: "multi" }),
-  fresh("agriculture.farm-visit-waiver", "agriculture", "Farm visit waiver", ["registration"], "Boots, animals and tractors: get a signature before the tour.", "waiver", "operations events", [
+  ], "Sign the lease", ["Your signed lease has been received", "We will add our signature and send you both copies."], { copy: true, comes: "multi" }),
+  fresh("agriculture.farm-visit-waiver", "agriculture", "Farm visit waiver", ["registration"], "Share farm safety rules with visitors and collect a signature before the tour.", "waiver", "operations events", [
     [
-      "On the farm",
-      terms("What to know", ["Wear closed shoes, since the ground is uneven.", "Animals can kick or bite.", "Stay behind the rope when a machine is running.", "Wash your hands before you eat."]),
-      num("Children with you", { half: true }),
+      "Farm work",
+      terms("Safety guidelines", ["Wear closed shoes, as the ground is uneven.", "Animals can kick or bite.", "Stay behind the rope when a machine is running.", "Wash your hands before you eat."]),
+      num("Number of children in your group", { half: true }),
     ],
-    ["Sign here", text("Names of everyone visiting", { required: true }), date("Visit date", { required: true }), sign("Signature of an adult")],
-  ], "Sign and come in", ["Welcome to the farm", "Pick up a map at the barn door."]),
-  fresh("agriculture.farm-tour-times", "agriculture", "Farm tour times", ["booking"], "Schools and families pick a slot to see the farm.", "booking", "events operations", [
+    ["Signature", text("Names of all visitors", { required: true }), date("Visit date", { required: true }), sign("Signature of a responsible adult")],
+  ], "Sign waiver", ["Your signed waiver has been received", "Welcome to the farm. Maps are available at the barn door."]),
+  fresh("agriculture.farm-tour-times", "agriculture", "Farm tour times", ["booking"], "Let schools, families and clubs request a farm tour at a convenient time.", "booking", "events operations", [
     [
-      "Your tour",
-      times("Tour times that suit you", ["Wed", "Thu", "Fri", "Sat"], ["9:30 am", "11 am", "1:30 pm"], { required: true }),
-      slider("People in your group", 1, 60, { required: true }),
+      "Tour details",
+      times("Preferred tour times", ["Wed", "Thu", "Fri", "Sat"], ["9:30 am", "11 am", "1:30 pm"], { required: true }),
+      slider("Number of people in your group", 1, 60, { required: true }),
     ],
-    ["Your group", one("Who's coming?", ["A school", "A family", "A club"], { required: true }), yesno("Does anyone use a wheelchair?"), fullName(), email("Email")],
-  ], "Ask for a tour", ["We'd love to have you", "We'll write to confirm your slot."], { comes: "multi" }),
-  fresh("agriculture.organic-readiness-check", "agriculture", "Organic readiness check", ["survey"], "Mark what's in place before you call the certifier.", "eligibility checklist", "operations founders", [
-    ["Your fields", matrix("Is this in place?", ["Three years without banned sprays", "Written field records", "Buffer strips by the road", "Organic seed on hand", "Separate storage"], ["Yes", "Working on it", "No"], { required: true })],
-    ["Next step", num("Acres you'd certify", { half: true }), fullName(), email("Email")],
-  ], "Send my answers", ["Thanks for checking", "We'll write back with what to finish first."]),
-  fresh("agriculture.farm-box-feedback", "agriculture", "Farm box feedback", ["feedback"], "Members rate the box, and you plan next week's.", "feedback csat", "success operations", [
-    ["This week's box", stars("Freshness", { required: true }), stars("Variety", { required: true }), smileys("The size of the box")],
-    ["Next week", many("Send more of", ["Greens", "Fruit", "Root vegetables", "Herbs"]), text("Something you'd leave out")],
-  ], "Send feedback", ["Thank you", "We plan the next box on Monday with these notes."]),
-  fresh("architecture.printed-drawings-order", "architecture", "Printed drawings order", ["order"], "Builders order plan sets by size and pick them up.", "order", "operations", [
+    ["Group details", one("Type of group", ["School", "Family", "Club"], { required: true }), yesno("Does anyone in your group use a wheelchair?"), fullName(), email("Email")],
+  ], "Request a tour", ["Your tour request has been received", "We will write to you to confirm your tour time."], { comes: "multi" }),
+  fresh("agriculture.organic-readiness-check", "agriculture", "Organic readiness check", ["survey"], "Assess whether a farm meets the main requirements for organic certification.", "eligibility checklist", "operations founders", [
+    ["Your fields", matrix("Are these requirements in place?", ["Three years without prohibited sprays", "Written field records", "Buffer strips along the road", "Organic seed in stock", "Separate storage for organic crops"], ["Yes", "In progress", "No"], { required: true })],
+    ["Next step", num("Acres to be certified", { half: true }), fullName(), email("Email")],
+  ], "Submit responses", ["Your responses have been received", "We will write to you with the items to complete first."]),
+  fresh("agriculture.farm-box-feedback", "agriculture", "Farm box feedback", ["feedback"], "Let members rate their farm box to help you plan the next one.", "feedback csat", "success operations", [
+    ["This week's box", stars("Freshness", { required: true }), stars("Variety", { required: true }), smileys("Box size")],
+    ["Next week", many("What would you like to receive more of?", ["Greens", "Fruit", "Root vegetables", "Herbs"]), text("Is there anything you would prefer not to receive?")],
+  ], "Submit feedback", ["Thank you for your feedback", "We will use your comments when we plan the next box on Monday."]),
+  fresh("architecture.printed-drawings-order", "architecture", "Printed drawings order", ["order"], "Let builders order printed plan sets by size, for pickup or delivery.", "order", "operations", [
     [
       "Your prints",
       products("Plan sets", { "Half size set": 35, "Full size set": 80, "Single sheet": 6, "Laminated cover sheet": 14 }, { required: true, key: "sets" }),
@@ -82,346 +82,346 @@ export const WAVE5_TRADES: FormTemplate[] = [
     ],
     [
       "The job",
-      text("Job name or number", { required: true }), one("How should we get them to you?", ["Pick up", "Courier to the site"], { required: true }), fullName(),
+      text("Project name or number", { required: true }), one("Preferred delivery method", ["Pickup", "Courier delivery to the site"], { required: true }), fullName(),
       email("Email"),
     ],
-  ], "Order prints", ["Printing now", "Your sets are ready by the end of the day."]),
-  fresh("architecture.material-samples-order", "architecture", "Material samples order", ["order"], "Clients choose samples to touch before they decide.", "order", "operations sales", [
+  ], "Order prints", ["Your print order has been received", "Your plan sets will be ready by the end of the day."]),
+  fresh("architecture.material-samples-order", "architecture", "Material samples order", ["order"], "Let clients order material samples to review before making a decision.", "order", "operations sales", [
     [
       "Your samples",
-      products("Samples", { "Wood floors, 3 kinds": 12, "Stone, 4 kinds": 18, "Tile, 6 kinds": 15, "Paint cards": 4 }, { required: true, key: "samples" }),
-      text("Room they're for"), calc("Samples total", "sample_total", "ifempty({samples}, 0)"),
+      products("Material samples", { "Wood floors, 3 kinds": 12, "Stone, 4 kinds": 18, "Tile, 6 kinds": 15, "Paint cards": 4 }, { required: true, key: "samples" }),
+      text("Room the samples are for"), calc("Samples total", "sample_total", "ifempty({samples}, 0)"),
     ],
-    ["Sending them", address("Where should we send them?", { required: true }), fullName(), email("Email")],
-  ], "Send my samples", ["They're on the way", "Look at them in daylight and lamplight before you choose."], { also: ["construction"] }),
-  fresh("architecture.design-services-agreement", "architecture", "Design services agreement", ["intake"], "Fees, drawings and who owns them, in plain clauses.", "terms", "founders sales", [
-    ["The project", text("Project and address", { required: true }), one("How the fee works", ["Fixed fee", "By the hour", "Share of the build cost"], { required: true })],
+    ["Delivery details", address("Delivery address", { required: true }), fullName(), email("Email")],
+  ], "Order samples", ["Your sample order has been received", "We recommend viewing the samples in both daylight and lamplight before you choose."], { also: ["construction"] }),
+  fresh("architecture.design-services-agreement", "architecture", "Design services agreement", ["intake"], "Set out fees, revisions and ownership of drawings, and collect a signature.", "terms", "founders sales", [
+    ["The project", text("Project and address", { required: true }), one("Fee arrangement", ["Fixed fee", "Hourly rate", "Percentage of construction cost"], { required: true })],
     [
       "The agreement",
-      terms("What we both agree to", ["We begin when the first payment arrives.", "Two rounds of changes are part of the fee.", "We own the drawings, and you may build from them once.", "Permit fees are paid by you."]),
-      fullName("Client name"), email("Email"), sign("Client signature"),
+      terms("Terms of agreement", ["Work begins when the first payment is received.", "Two rounds of changes are included in the fee.", "We own the drawings, and you may build from them once.", "Permit fees are paid by the client."]),
+      fullName("Client or authorized representative"), email("Email"), sign("Client signature"),
     ],
-  ], "Sign the agreement", ["We're ready to begin", "We'll send the signed copy and a start date."], { copy: true }),
-  fresh("architecture.drawing-approval", "architecture", "Drawing approval", ["feedback"], "Get a clear yes on a set of drawings before you move on.", "terms release", "operations", [
+  ], "Sign agreement", ["Your signed agreement has been received", "We will send you the signed copy and a start date."], { copy: true }),
+  fresh("architecture.drawing-approval", "architecture", "Drawing approval", ["feedback"], "Record a client's decision and comments on a set of drawings.", "terms release", "operations", [
     [
       "The drawings",
-      text("Set and date on the drawings", { required: true }),
-      one("What's your answer?", ["Approved", "Approved with small notes", "Please change and resend"], { required: true }),
-      long("Your notes", { show: when("What's your answer?", "not", "Approved") }),
+      text("Drawing set name and date", { required: true }),
+      one("Your decision", ["Approved", "Approved with minor comments", "Revisions requested"], { key: "whats_your_answer", required: true }),
+      long("Your comments", { show: when("Your decision", "not", "Approved") }),
     ],
     [
-      "Sign here",
-      terms("Once you approve", ["We'll draw the next stage from this set.", "Later changes may add time and cost.", "The builder prices from these sheets."]),
+      "Signature",
+      terms("Effect of your approval", ["We will base the next stage of drawings on this set.", "Later changes may add time and cost.", "The builder will base pricing on these sheets."]),
       text("Approved by", { required: true }), sign("Approval signature"),
     ],
-  ], "Send my answer", ["Thank you", "We'll start the next stage from here."]),
-  fresh("architecture.site-visit-times", "architecture", "Site visit times", ["booking"], "Find a time to walk the site together.", "appointment", "operations", [
-    ["The visit", times("When can we walk the site?", DAYS, ["8 am", "10 am", "1 pm", "3 pm"], { required: true }), text("Site and how to get in", { required: true })],
-    ["Who's coming", many("Who should be there?", ["Owner", "Builder", "Engineer", "Neighbor"]), text("What do you want to look at?"), email("Email")],
-  ], "Suggest times", ["Thanks", "We'll send an invite for the time that works."]),
-  fresh("architecture.room-by-room-wish-list", "architecture", "Room by room wish list", ["intake"], "What each room needs, side by side.", "brief intake", "sales operations", [
+  ], "Submit decision", ["Your decision has been received", "We will proceed to the next stage based on your response."]),
+  fresh("architecture.site-visit-times", "architecture", "Site visit times", ["booking"], "Find a suitable time for a site visit and confirm who should attend.", "appointment", "operations", [
+    ["The visit", times("Preferred times for the site visit", DAYS, ["8 am", "10 am", "1 pm", "3 pm"], { required: true }), text("Site address and access instructions", { required: true })],
+    ["Guests", many("Who should attend?", ["Owner", "Builder", "Engineer", "Neighbor"]), text("Which areas would you like to review?"), email("Email")],
+  ], "Submit preferred times", ["Your preferred times have been received", "We will send an invitation for the time that suits everyone."]),
+  fresh("architecture.room-by-room-wish-list", "architecture", "Room by room wish list", ["intake"], "Learn what clients consider essential or desirable in each room of their home.", "brief intake", "sales operations", [
     [
       "Your rooms",
-      table("What should each room do?", ["Kitchen", "Living room", "Main bedroom", "Bathroom", "Entry"], ["Must have", "Would love"], { required: true }),
-      text("A room you don't have yet"),
+      table("How important is each room to you?", ["Kitchen", "Living room", "Main bedroom", "Bathroom", "Entry"], ["Essential", "Desirable"], { required: true }),
+      text("Is there a room you would like to add?"),
     ],
-    ["Your home", slider("People living there", 1, 10), files("Rooms you love"), fullName(), email("Email")],
-  ], "Send my wish list", ["What a good list", "We'll bring it to our first sketch."], { comes: "multi" }),
-  fresh("architecture.permit-set-checklist", "architecture", "Permit set checklist", ["feedback"], "Check a permit set before it goes to the city.", "checklist", "operations", [
-    ["The set", matrix("Is it in the set?", ["Site plan", "Floor plans", "Structural sheets", "Energy forms", "Owner's signature", "Fee paid"], ["Yes", "No", "Not needed"], { required: true })],
-    ["Sending it", text("Permit for which job?", { required: true }), text("Reviewed by", { required: true }), date("Going in on")],
-  ], "Finish the check", ["Set checked", "Anything marked No goes back to the drawing team."]),
-  fresh("architecture.house-style-sliders", "architecture", "House style sliders", ["survey"], "Slide your taste, and we'll bring pictures to match.", "personality product-finder", "marketing sales", [
+    ["Your home", slider("Number of people in the household", 1, 10), files("Photos or examples of rooms you like"), fullName(), email("Email")],
+  ], "Submit wish list", ["Your wish list has been received", "We will refer to it when we prepare our first sketch."], { comes: "multi" }),
+  fresh("architecture.permit-set-checklist", "architecture", "Permit set checklist", ["feedback"], "Confirm that a permit set is complete before it is submitted to the city.", "checklist", "operations", [
+    ["The set", matrix("Is each item included in the set?", ["Site plan", "Floor plans", "Structural sheets", "Energy forms", "Owner's signature", "Fee paid"], ["Yes", "No", "Not required"], { required: true })],
+    ["Delivery details", text("Project name", { required: true }), text("Reviewed by", { required: true }), date("Planned submission date")],
+  ], "Submit checklist", ["Your checklist has been submitted", "Items marked No will be returned to the drawing team."]),
+  fresh("architecture.house-style-sliders", "architecture", "House style preferences", ["survey"], "Learn a client's style preferences so you can share suitable design examples.", "personality product-finder", "marketing sales", [
     [
-      "Your taste",
-      slider("Cozy or open?", 0, 10, { required: true, help: "0 is cozy, 10 is open." }), slider("Old or new?", 0, 10, { required: true, help: "0 is old, 10 is new." }),
-      slider("Plain or patterned?", 0, 10, { required: true, help: "0 is plain, 10 is patterned." }),
-      slider("Wood or steel?", 0, 10, { required: true, help: "0 is wood, 10 is steel." }),
+      "Style preferences",
+      slider("Do you prefer cozy or open spaces?", 0, 10, { required: true, help: "0 is cozy, 10 is open." }), slider("Do you prefer traditional or modern design?", 0, 10, { required: true, help: "0 is traditional, 10 is modern." }),
+      slider("Do you prefer plain or patterned finishes?", 0, 10, { required: true, help: "0 is plain, 10 is patterned." }),
+      slider("Do you prefer wood or steel?", 0, 10, { required: true, help: "0 is wood, 10 is steel." }),
     ],
-    ["Where to send ideas", text("A building you love"), email("Email")],
-  ], "Send my style", ["Lovely taste", "We'll send a few homes that match."], { comes: "multi" }),
-  fresh("architecture.life-in-your-new-building", "architecture", "Life in your new building", ["feedback"], "Ask people how the building feels six months after they move in.", "feedback survey", "success operations", [
-    ["The building", stars("Daylight", { required: true }), stars("Sound", { required: true }), stars("Temperature", { required: true }), stars("Finding your way around")],
-    ["Your days", text("Where do you like to sit?"), text("What would you change?")],
-  ], "Send my answers", ["Thank you", "Your notes shape the next building we draw."], { comes: "multi" }),
-  fresh("solar.panel-cleaning-order", "solar", "Panel cleaning order", ["order"], "Price a cleaning by panels and add-ons, then book it.", "order booking", "sales operations", [
+    ["Contact details", text("A building you admire"), email("Email")],
+  ], "Submit preferences", ["Your preferences have been received", "We will send you a few examples of homes that match your preferences."], { comes: "multi" }),
+  fresh("architecture.life-in-your-new-building", "architecture", "Life in your new building", ["feedback"], "Gather occupants' feedback on a building six months after they move in.", "feedback survey", "success operations", [
+    ["The building", stars("Daylight", { required: true }), stars("Noise levels", { required: true }), stars("Temperature", { required: true }), stars("Ease of finding your way around")],
+    ["Your experience", text("Where in the building do you prefer to sit?"), text("What would you like to see changed?")],
+  ], "Submit feedback", ["Thank you for your feedback", "Your comments will help us design our next building."], { comes: "multi" }),
+  fresh("solar.panel-cleaning-order", "solar", "Panel cleaning order", ["order"], "Let customers price and request a solar panel cleaning with optional services.", "order booking", "sales operations", [
     [
       "The cleaning",
-      products("Cleaning and checks", { "Clean up to 20 panels": 149, "Each 10 more panels": 60, "Bird screen": 220, "System check": 85 }, { required: true, key: "clean" }),
+      products("Cleaning and inspection services", { "Cleaning, up to 20 panels": 149, "Each 10 more panels": 60, "Bird screen": 220, "System check": 85 }, { required: true, key: "clean" }),
       calc("Cleaning total", "clean_total", "ifempty({clean}, 0)"),
     ],
     [
       "Your roof",
-      one("How high is the roof?", ["One floor", "Two floors", "Three or more"], { required: true }), address("Home with the panels", { required: true }), fullName(),
+      one("Number of floors in the building", ["One floor", "Two floors", "Three or more floors"], { required: true }), address("Address of the property", { required: true }), fullName(),
       phone("Phone", { required: true }),
     ],
-  ], "Book a cleaning", ["You're booked in", "We'll text the day before we come."]),
-  fresh("solar.roof-visit-times", "solar", "Roof visit times", ["booking"], "Tap the times someone could come and measure the roof.", "appointment", "sales operations", [
-    ["The visit", times("Times we could come by", WEEK, ["9 am", "Noon", "3 pm"], { required: true }), one("Can we get to the attic?", ["Yes", "No", "Not sure"], { required: true })],
-    ["Your home", text("Dogs or a gate we should know about?"), address("Address for the visit", { required: true }), fullName(), phone("Phone", { required: true })],
-  ], "Set up a visit", ["Thanks", "We'll text you the time and who's coming."], { comes: "multi" }),
-  fresh("solar.solar-handover-checklist", "solar", "Solar handover checklist", ["feedback"], "Go through the new system with the owner before you leave.", "checklist", "operations", [
-    ["The handover", matrix("Shown to the owner", ["How to turn it off", "The app on their phone", "The warranty papers", "Who to call", "What the lights mean"], ["Done", "Do it later"], { required: true })],
-    ["The system", text("Serial number on the inverter", { required: true }), stars("How the owner rates the install"), sign("Owner signs off")],
-  ], "Finish the handover", ["Handover done", "The owner gets a copy with every number on it."], { kind: "checklist", copy: true }),
-  fresh("solar.solar-install-review", "solar", "Solar install review", ["feedback"], "Ask how it went while the crew is still on their mind.", "csat testimonial", "success marketing", [
+  ], "Request cleaning", ["Your cleaning request has been received", "We will send you a text message the day before we visit."]),
+  fresh("solar.roof-visit-times", "solar", "Roof visit times", ["booking"], "Let homeowners choose suitable times for a roof measurement visit.", "appointment", "sales operations", [
+    ["Visit details", times("Preferred times for the visit", WEEK, ["9 am", "Noon", "3 pm"], { required: true }), one("Is the attic accessible?", ["Yes", "No", "Not sure"], { required: true })],
+    ["Your home", text("Are there any pets or gates we should know about?"), address("Address for the visit", { required: true }), fullName(), phone("Phone", { required: true })],
+  ], "Request visit", ["Your visit request has been received", "We will text you the visit time and the name of the person visiting."], { comes: "multi" }),
+  fresh("solar.solar-handover-checklist", "solar", "Solar handover checklist", ["feedback"], "Record that the new solar system has been explained to and accepted by the owner.", "checklist", "operations", [
+    ["The handover", matrix("Items explained to the owner", ["How to turn the system off", "Mobile app setup", "Warranty documents", "Support contact details", "Meaning of the indicator lights"], ["Completed", "To be completed later"], { required: true })],
+    ["The system", text("Inverter serial number", { required: true }), stars("Owner's rating of the installation"), sign("Owner's signature")],
+  ], "Submit checklist", ["The handover has been completed", "The owner will receive a copy that includes all recorded details."], { kind: "checklist", copy: true }),
+  fresh("solar.solar-install-review", "solar", "Solar install review", ["feedback"], "Gather feedback on the crew, cleanup and communication after an installation.", "csat testimonial", "success marketing", [
     [
-      "The install",
-      stars("The crew", { required: true }), stars("Clean-up", { required: true }), stars("How well we explained it", { required: true }),
-      nps("Would you tell a neighbor about us?", { required: true }),
+      "Your installation",
+      stars("Installation crew", { required: true }), stars("Site cleanup", { required: true }), stars("Clarity of our explanations", { required: true }),
+      nps("Would you recommend us to a neighbor?", { required: true }),
     ],
-    ["Your words", text("What surprised you?"), yesno("May we share this on our website?"), email("Email")],
-  ], "Send my review", ["Thank you", "Your crew will hear about this at the morning meeting."], { comes: "multi" }),
-  fresh("solar.power-use-sliders", "solar", "Power use sliders", ["lead"], "Slide in what you run at home, and we'll size a system.", "qualify intake", "sales", [
+    ["Your comments", text("Did anything differ from your expectations?"), yesno("May we share your review on our website?"), email("Email")],
+  ], "Submit review", ["Thank you for your review", "We will share your comments with your crew at the morning meeting."], { comes: "multi" }),
+  fresh("solar.power-use-sliders", "solar", "Home energy use estimate", ["lead"], "Collect household energy use so you can recommend a suitable solar system size.", "qualify intake", "sales", [
     [
-      "At home",
-      slider("Hours a day the AC runs in summer", 0, 24, { required: true, unit: "hours" }), slider("Loads of laundry a week", 0, 20, { required: true }),
-      slider("Miles a day in an electric car", 0, 150, { step: 5 }), slider("People home during the day", 0, 8),
+      "Household energy use",
+      slider("Hours of air conditioning per day in summer", 0, 24, { required: true, unit: "hours" }), slider("Loads of laundry per week", 0, 20, { required: true }),
+      slider("Miles driven per day in an electric car", 0, 150, { step: 5 }), slider("Number of people at home during the day", 0, 8),
     ],
-    ["Where to send it", one("Is there a pool or hot tub?", ["Yes", "No"]), fullName(), email("Email")],
-  ], "Size my system", ["We're on it", "We'll send a system size within one business day and what it could save."], { comes: "multi" }),
-  fresh("security.keys-and-access-cards-order", "security", "Keys and access cards order", ["order"], "Order copies and get them signed for.", "order", "operations it", [
+    ["Property and contact details", one("Do you have a pool or hot tub?", ["Yes", "No"]), fullName(), email("Email")],
+  ], "Request system estimate", ["Your request has been received", "Within one business day, we will send a recommended system size and its potential savings."], { comes: "multi" }),
+  fresh("security.keys-and-access-cards-order", "security", "Keys and access cards order", ["order"], "Order keys and access cards and record who will receive them.", "order", "operations it", [
     [
-      "What you need",
+      "Requirements",
       products("Keys and cards", { "Office key": 8, "Access card": 15, "Parking tag": 20, "Lanyard": 3 }, { required: true, key: "cards" }),
-      calc("Charged to your team", "card_total", "ifempty({cards}, 0)"),
+      calc("Total charged to your team", "card_total", "ifempty({cards}, 0)"),
     ],
-    ["Who it's for", text("Person who gets them", { required: true }), text("Doors they need to open", { required: true }), text("Cost center"), email()],
-  ], "Order", ["Order received", "Pick them up at the front desk with your ID."], { internal: true }),
-  fresh("security.site-visitor-sign-in", "security", "Site visitor sign-in", ["registration"], "Visitors read the site rules, sign and get a badge.", "registration waiver", "operations", [
+    ["Recipient information", text("Name of the recipient", { required: true }), text("Doors requiring access", { required: true }), text("Cost center"), email()],
+  ], "Place order", ["Your order has been received", "Please collect your items at the front desk with your ID."], { internal: true }),
+  fresh("security.site-visitor-sign-in", "security", "Site visitor sign-in", ["registration"], "Register visitors, share the site rules and collect a signature.", "registration waiver", "operations", [
     [
       "Your visit",
-      text("Visitor's name", { required: true }), text("Who are you here to see?", { required: true }), time("Time in", { required: true, half: true }),
-      text("License plate", { half: true }),
+      text("Visitor's name", { required: true }), text("Name of your host", { required: true }), time("Arrival time", { required: true, half: true }),
+      text("Vehicle license plate", { half: true }),
     ],
     [
       "Site rules",
-      terms("While you're here", ["Wear your badge where people can see it.", "Stay with your host.", "No photos without permission.", "If the alarm sounds, follow your host outside."]),
+      terms("Site rules", ["Wear your badge where it is clearly visible.", "Remain with your host at all times.", "Photography is not allowed without permission.", "If the alarm sounds, follow your host outside."]),
       sign("Visitor signature"),
     ],
-  ], "Sign in", ["You're signed in", "Your host is on the way down."]),
-  fresh("security.key-holder-agreement", "security", "Key holder agreement", ["intake"], "Keep track of who holds a key and what they promised.", "terms employee-onboarding", "operations hr", [
-    ["The key", text("Number on the key", { required: true }), many("It opens", ["Front door", "Back door", "Safe", "Storage"], { required: true })],
+  ], "Sign in", ["You are now signed in", "Your host is on the way to meet you."]),
+  fresh("security.key-holder-agreement", "security", "Key holder agreement", ["intake"], "Record who holds each key and their agreement to the key holder terms.", "terms employee-onboarding", "operations hr", [
+    ["The key", text("Key number", { required: true }), many("What does the key open?", ["Front door", "Back door", "Safe", "Storage"], { required: true })],
     [
-      "The promise",
-      terms("Holding a key", ["Never copy or lend it.", "Report a lost key within the hour.", "Hand it back on your last day."]), text("Key holder", { required: true }),
-      sign("Key holder signs"),
+      "Commitment",
+      terms("Key holder responsibilities", ["Do not copy or lend the key.", "Report a lost key within one hour.", "Return the key on your last day."]), text("Key holder's name", { required: true }),
+      sign("Key holder's signature"),
     ],
-  ], "Sign for the key", ["Key signed out", "A copy of this goes in the key log."], { internal: true }),
-  fresh("security.opening-and-closing-check", "security", "Opening and closing check", ["feedback"], "A nightly walk-through that takes two minutes.", "checklist inspection", "operations", [
-    ["The walk", matrix("Check each one", ["Doors locked", "Windows shut", "Alarm set", "Lights off", "Cash in the safe"], ["Yes", "No", "Fixed it"], { required: true })],
-    ["Tonight", one("Opening or closing?", ["Opening", "Closing"], { required: true }), text("Anything odd?"), text("Walked by", { required: true })],
-  ], "Finish the check", ["All set", "Tomorrow's team can see what you found."], { also: ["retail"], internal: true }),
-  fresh("security.guard-service-feedback", "security", "Guard service feedback", ["feedback"], "A short check with clients after the first month.", "csat feedback", "success operations", [
+  ], "Sign agreement", ["Your agreement has been recorded", "A copy will be kept in the key log."], { internal: true }),
+  fresh("security.opening-and-closing-check", "security", "Opening and closing check", ["feedback"], "Record a quick security check when the premises are opened or closed.", "checklist inspection", "operations", [
+    ["The walk", matrix("Status of each item", ["Doors locked", "Windows closed", "Alarm set", "Lights off", "Cash in the safe"], ["Yes", "No", "Corrected"], { required: true })],
+    ["This evening", one("Type of check", ["Opening check", "Closing check"], { required: true }), text("Did you notice anything unusual?"), text("Completed by", { required: true })],
+  ], "Submit check", ["Your security check has been submitted", "Tomorrow's team will be able to see your notes."], { also: ["retail"], internal: true }),
+  fresh("security.guard-service-feedback", "security", "Guard service feedback", ["feedback"], "Gather client feedback on the guard service after the first month.", "csat feedback", "success operations", [
     [
-      "The guards",
-      stars("On time", { required: true }), stars("Polite with visitors", { required: true }), stars("Clear reports", { required: true }),
+      "Guard service",
+      stars("Punctuality", { required: true }), stars("Courtesy toward visitors", { required: true }), stars("Clarity of reports", { required: true }),
       smileys("How safe does the site feel?", { required: true }),
     ],
-    ["Next month", text("A door or hour we should watch more"), company("Site or company", { required: true }), email()],
-  ], "Send feedback", ["Thank you", "Your account lead will call about anything under four stars."], { comes: "multi" }),
-  fresh("security.alarm-test-visit", "security", "Alarm test visit", ["booking"], "Book the yearly test at a time that won't scare anyone.", "appointment inspection", "operations", [
-    ["The test", times("Quiet times for a loud test", DAYS, ["7 am", "Noon", "6 pm"], { required: true }), one("Kind of alarm", ["Fire", "Burglar", "Both"], { required: true })],
+    ["Next month", text("Are there areas or times that need more attention?"), company("Site or company name", { required: true }), email()],
+  ], "Submit feedback", ["Thank you for your feedback", "Your account lead will call you about any rating below four stars."], { comes: "multi" }),
+  fresh("security.alarm-test-visit", "security", "Alarm test visit", ["booking"], "Schedule the annual alarm test at a time that causes the least disruption.", "appointment inspection", "operations", [
+    ["Test details", times("Preferred times for the alarm test", DAYS, ["7 am", "Noon", "6 pm"], { required: true }), one("Type of alarm", ["Fire", "Burglar", "Both"], { required: true })],
     [
-      "The building",
-      num("Floors in the building", { half: true }), text("Who has the alarm code?", { half: true }), text("Building address", { required: true }),
+      "Building details",
+      num("Number of floors in the building", { half: true }), text("Contact person for alarm access", { half: true }), text("Building address", { required: true }),
       phone("Phone", { required: true }), email("Email"),
     ],
-  ], "Book the test", ["Test requested", "We'll call the monitoring center before we start."], { comes: "multi" }),
-  fresh("security.loss-prevention-quiz", "security", "Loss prevention quiz", ["quiz"], "Five questions to see how ready a store team is.", "knowledge quiz", "operations hr", [
+  ], "Request alarm test", ["Your alarm test request has been received", "We will notify the monitoring center before the test begins."], { comes: "multi" }),
+  fresh("security.loss-prevention-quiz", "security", "Loss prevention quiz", ["quiz"], "Assess how well store staff understand loss prevention and safe responses.", "knowledge quiz", "operations hr", [
     [
       "On the floor",
-      one("Someone walks out with a cart. What do you do first?", ["Block the door", "Note what they look like and call the manager", "Run after them"], { required: true, points: [0, 2, 0] }),
-      one("What stops most theft?", ["A hello from staff", "A louder alarm", "Fewer mirrors"], { required: true, points: [2, 1, 0] }),
-      one("A bag looks heavy. You", ["Search it", "Offer help with a smile", "Ignore it"], { required: true, points: [0, 2, 0] }),
+      one("A person leaves with an unpaid cart. What do you do first?", ["Block the door", "Note a description and call the manager", "Run after them"], { required: true, points: [0, 2, 0] }),
+      one("What is most effective at preventing theft?", ["A greeting from staff", "A louder alarm", "Fewer mirrors"], { required: true, points: [2, 1, 0] }),
+      one("A customer's bag looks heavy. What do you do?", ["Search the bag", "Offer friendly assistance", "Take no action"], { required: true, points: [0, 2, 0] }),
     ],
     [
       "At the register",
-      one("A card is declined three times. You", ["Ask for another way to pay", "Keep the card", "Try once more"], { required: true, points: [2, 0, 1] }),
-      text("Name on the quiz", { required: true }),
+      one("A card is declined three times. What do you do?", ["Ask for another form of payment", "Keep the card", "Try the card once more"], { required: true, points: [2, 0, 1] }),
+      text("Your name", { required: true }),
     ],
-  ], "Check my answers", { title: "Your result", text: "Go over it with your manager.", score: [{ min: 7, title: "Ready for the floor", text: "You put people first and stay safe. Share your answers with someone new." }, { min: 4, title: "Nearly there", text: "A good start. Read the store safety page again, then take one more try." }, { min: 0, title: "Let's practice", text: "Your manager will walk you through each case this week." }] }, { also: ["retail"], internal: true }),
-  fresh("manufacturing.spare-parts-order", "manufacturing", "Spare parts order", ["order"], "Customers order common parts without calling the shop.", "order", "sales support", [
+  ], "Submit answers", { title: "Your quiz result", text: "Please review your result with your manager.", score: [{ min: 7, title: "Ready for the sales floor", text: "You put people first and stay safe. Share your answers with someone new." }, { min: 4, title: "Further review recommended", text: "This is a good start. Review the store safety page, then take the quiz again." }, { min: 0, title: "Additional training recommended", text: "Your manager will review each situation with you this week." }] }, { also: ["retail"], internal: true }),
+  fresh("manufacturing.spare-parts-order", "manufacturing", "Spare parts order", ["order"], "Let customers order common machine parts and provide the serial number.", "order", "sales support", [
     [
-      "Your parts",
+      "Parts",
       products("Common parts", { "Drive belt": 24, "Filter kit": 38, "Bearing set": 56, "Seal kit": 19 }, { required: true, key: "parts" }),
       calc("Parts total", "part_total", "ifempty({parts}, 0)"),
     ],
     [
-      "Your machine",
-      text("Serial number on the plate", { required: true }), file("Photo of the plate"), one("How fast?", ["Standard", "Overnight"], { required: true }), fullName(),
+      "Machine details",
+      text("Serial number on the machine plate", { required: true }), file("Photo of the machine plate"), one("Shipping speed", ["Standard", "Overnight"], { required: true }), fullName(),
       email(),
     ],
-  ], "Order parts", ["Order received", "We'll check each part against your serial number before it ships."], { comes: "multi" }),
-  fresh("manufacturing.shift-production-count", "manufacturing", "Shift production count", ["request"], "Each line writes its count at the end of the shift.", "tracking report", "operations", [
+  ], "Order parts", ["Your order has been received", "We'll check each part against your serial number before it ships."], { comes: "multi" }),
+  fresh("manufacturing.shift-production-count", "manufacturing", "Shift production count", ["request"], "Record each line's output, scrap and downtime at the end of a shift.", "tracking report", "operations", [
     [
       "The count",
-      table("Counts by line", ["Line 1", "Line 2", "Line 3"], ["Made", "Scrap", "Minutes down"], { required: true }),
-      one("Which shift?", ["Day", "Evening", "Night"], { required: true }),
+      table("Counts by line", ["Line 1", "Line 2", "Line 3"], ["Units produced", "Units scrapped", "Minutes of downtime"], { required: true }),
+      one("Shift", ["Day", "Evening", "Night"], { required: true }),
     ],
-    ["Handing over", text("What should the next shift know?"), text("Shift lead", { required: true })],
-  ], "Hand over", ["Count saved", "The next shift can see your notes."], { internal: true }),
-  fresh("manufacturing.supplier-scorecard", "manufacturing", "Supplier scorecard", ["feedback"], "Rate each supplier the same way every quarter.", "vendor scorecard evaluation", "operations finance", [
+    ["Handover", text("Notes for the next shift"), text("Shift lead's name", { required: true })],
+  ], "Submit shift report", ["Your shift report has been saved", "The next shift will be able to see your notes."], { internal: true }),
+  fresh("manufacturing.supplier-scorecard", "manufacturing", "Supplier scorecard", ["feedback"], "Rate each supplier against the same criteria every quarter.", "vendor scorecard evaluation", "operations finance", [
     [
       "This quarter",
-      text("Which supplier?", { required: true }), scale("Quality", "Many problems", "None", { required: true }),
-      scale("On time", "Often late", "Always", { required: true }), scale("Price", "High", "Fair", { required: true }),
-      scale("Easy to work with", "Hard", "Easy", { required: true }),
+      text("Supplier name", { required: true }), scale("Quality", "Many problems", "No problems", { required: true }),
+      scale("On-time delivery", "Often late", "Always on time", { required: true }), scale("Price", "High", "Fair", { required: true }),
+      scale("Ease of working together", "Difficult", "Easy", { required: true }),
     ],
-    ["Next quarter", one("What should we do?", ["Give them more work", "Keep it the same", "Look for someone else"], { required: true }), text("Scored by", { required: true })],
-  ], "Save the score", ["Scorecard saved", "Scores go to the buying team on the first of the month."], { internal: true, comes: "multi" }),
-  fresh("manufacturing.shop-floor-safety-quiz", "manufacturing", "Shop floor safety quiz", ["quiz"], "Four questions before anyone starts a machine.", "knowledge", "operations hr", [
+    ["Next quarter", one("Recommended action", ["Increase orders", "Maintain current orders", "Consider another supplier"], { required: true }), text("Completed by", { required: true })],
+  ], "Submit scorecard", ["Your scorecard has been saved", "Scores are sent to the purchasing team on the first of the month."], { internal: true, comes: "multi" }),
+  fresh("manufacturing.shop-floor-safety-quiz", "manufacturing", "Shop floor safety quiz", ["quiz"], "Check that workers understand key safety rules before they operate a machine.", "knowledge", "operations hr", [
     [
       "Before you start",
-      one("A guard is missing. You", ["Run it slowly", "Lock it out and tell the lead", "Tape a sign on it"], { required: true, points: [0, 2, 0] }),
-      one("Gloves near a spinning part?", ["Always", "Never"], { required: true, points: [0, 2] }),
+      one("A machine guard is missing. What do you do?", ["Run the machine slowly", "Lock out the machine and notify the lead", "Attach a sign to the machine"], { required: true, points: [0, 2, 0] }),
+      one("When should you wear gloves near a rotating part?", ["Always", "Never"], { required: true, points: [0, 2] }),
     ],
     [
-      "If it goes wrong",
-      one("Someone is hurt. First you", ["Stop the machine", "Find the first aid kit", "Write it down"], { required: true, points: [2, 1, 0] }),
-      one("When do you report a near miss?", ["The same shift", "At the end of the week", "Only if someone was hurt"], { required: true, points: [2, 0, 0] }),
+      "Rollback plan",
+      one("Someone is injured. What do you do first?", ["Stop the machine", "Find the first aid kit", "Record the incident"], { required: true, points: [2, 1, 0] }),
+      one("When should you report a near miss?", ["During the same shift", "At the end of the week", "Only if someone was injured"], { required: true, points: [2, 0, 0] }),
       text("Badge number", { required: true }),
     ],
-  ], "Finish the quiz", { title: "Quiz done", text: "Your lead has your score.", score: [{ min: 7, title: "Cleared to start", text: "You know the rules that matter most. Pick up your badge sticker." }, { min: 0, title: "One more talk first", text: "Your lead will go over the answers with you before you start." }] }, { internal: true }),
-  fresh("manufacturing.line-change-request", "manufacturing", "Line change request", ["request"], "Ask for a change on the line, and show what it would save.", "feature-request request", "operations", [
-    ["The change", rows("Changes you're asking for", ["Change", "Minutes saved a day:number", "Cost:number"], "Add a change", { required: true }), file("Sketch or photo")],
-    ["Who's asking", one("Which area?", ["Assembly", "Packing", "Machining", "Warehouse"], { required: true }), text("Your name", { required: true })],
-  ], "Ask for the change", ["Request received", "The Thursday meeting goes through each one."], { internal: true }),
-  fresh("logistics.moving-boxes-and-supplies", "logistics", "Moving boxes and supplies", ["order"], "Order boxes, tape and wrap by the size of the move.", "order", "sales", [
+  ], "Submit quiz", { title: "Your quiz has been submitted", text: "Your lead has received your score.", score: [{ min: 7, title: "Cleared to start", text: "You know the rules that matter most. Pick up your badge sticker." }, { min: 0, title: "Further review required", text: "Your lead will review the answers with you before you start." }] }, { internal: true }),
+  fresh("manufacturing.line-change-request", "manufacturing", "Line change request", ["request"], "Let staff propose production line changes with estimated savings and costs.", "feature-request request", "operations", [
+    ["The change", rows("Requested changes", ["Change", "Minutes saved per day:number", "Cost:number"], "Add a change", { required: true }), file("Sketch or photo")],
+    ["Requester", one("Production area", ["Assembly", "Packing", "Machining", "Warehouse"], { required: true }), text("Your name", { required: true })],
+  ], "Submit request", ["Your request has been received", "Each request is reviewed at the Thursday meeting."], { internal: true }),
+  fresh("logistics.moving-boxes-and-supplies", "logistics", "Moving boxes and supplies", ["order"], "Let customers order moving boxes and packing supplies for delivery.", "order", "sales", [
     [
       "Your supplies",
       products("Moving supplies", { "Small box": 2, "Large box": 4, "Wardrobe box": 14, "Tape roll": 4, "Bubble wrap": 16 }, { required: true, key: "boxes" }),
-      calc("Supplies come to", "box_total", "ifempty({boxes}, 0)"),
+      calc("Order total", "box_total", "ifempty({boxes}, 0)"),
     ],
-    ["Delivery", date("Drop them off on", { required: true }), address("Where are you packing?", { required: true }), fullName(), phone()],
-  ], "Order supplies", ["Boxes are coming", "Unused boxes go back for a full refund."], { also: ["retail"] }),
-  fresh("logistics.dock-time-request", "logistics", "Dock time request", ["booking"], "Drivers ask for a dock, and nobody waits in the yard.", "booking reservation", "operations", [
+    ["Delivery", date("Preferred delivery date", { required: true }), address("Delivery address", { required: true }), fullName(), phone()],
+  ], "Order supplies", ["Your order has been received", "Unused boxes may be returned for a full refund."], { also: ["retail"] }),
+  fresh("logistics.dock-time-request", "logistics", "Dock time request", ["booking"], "Let carriers request a dock time in advance to reduce waiting.", "booking reservation", "operations", [
     [
-      "The dock",
-      times("Dock times that work", DAYS, ["6 am", "9 am", "Noon", "3 pm"], { required: true }), one("Loading or unloading?", ["Loading", "Unloading"], { required: true }),
-      slider("Pallets on the truck", 1, 30, { required: true }),
+      "Dock appointment",
+      times("Preferred dock times", DAYS, ["6 am", "9 am", "Noon", "3 pm"], { required: true }), one("Type of appointment", ["Loading", "Unloading"], { required: true }),
+      slider("Number of pallets", 1, 30, { required: true }),
     ],
-    ["The truck", text("Reference number on the load", { required: true }), text("Carrier", { required: true }), phone("Driver's phone", { required: true }), email("Email")],
-  ], "Ask for a dock", ["Request received", "We'll text the dock number to the driver."], { comes: "multi" }),
-  fresh("logistics.packing-list", "logistics", "Packing list", ["intake"], "What's in each box, so nothing goes missing.", "checklist tracking", "operations", [
-    ["The boxes", rows("Boxes in this shipment", ["Box number", "What's inside", "Weight:number"], "Add a box", { required: true, max: 30 }), yesno("Anything breakable?")],
-    ["The shipment", text("Going to", { required: true }), date("Leaving on", { required: true }), text("Packed by", { required: true })],
-  ], "Save the list", ["List saved", "Print a copy for the outside of box one."], { also: ["ecommerce"] }),
-  fresh("logistics.accident-scene-checklist", "logistics", "Accident scene checklist", ["request"], "What a driver does first, one line at a time.", "incident checklist", "operations", [
+    ["Truck details", text("Load reference number", { required: true }), text("Carrier name", { required: true }), phone("Driver's phone number", { required: true }), email("Email")],
+  ], "Request dock time", ["Your request has been received", "We will text the dock number to the driver."], { comes: "multi" }),
+  fresh("logistics.packing-list", "logistics", "Packing list", ["intake"], "Record the contents and weight of every box in a shipment.", "checklist tracking", "operations", [
+    ["The boxes", rows("Boxes in this shipment", ["Box number", "Contents", "Weight:number"], "Add a box", { required: true, max: 30 }), yesno("Are any items fragile?")],
+    ["The shipment", text("Destination", { required: true }), date("Departure date", { required: true }), text("Packed by", { required: true })],
+  ], "Save packing list", ["Your packing list has been saved", "Please print a copy and attach it to the outside of box one."], { also: ["ecommerce"] }),
+  fresh("logistics.accident-scene-checklist", "logistics", "Accident scene checklist", ["request"], "Guide drivers through the first steps after an accident and collect key details.", "incident checklist", "operations", [
     [
       "At the scene",
-      matrix("Have you done this?", ["Moved to a safe place", "Checked for injuries", "Called the police", "Taken photos", "Swapped insurance details"], ["Yes", "Not yet"], { required: true }),
+      matrix("Have you completed these steps?", ["Moved to a safe place", "Checked for injuries", "Called the police", "Taken photos", "Exchanged insurance details"], ["Yes", "Not yet"], { required: true }),
       files("Photos from the scene"),
     ],
     [
-      "The facts",
-      text("Where are you?", { required: true }), one("Is the truck safe to drive?", ["Yes", "No", "Not sure"], { required: true }), text("Driver", { required: true }),
-      phone("A number that works right now", { required: true }),
+      "Accident details",
+      text("Your current location", { required: true }), one("Is the truck safe to drive?", ["Yes", "No", "Not sure"], { required: true }), text("Driver's name", { required: true }),
+      phone("Phone number where we can reach you now", { required: true }),
     ],
-  ], "Send to dispatch", ["We've got it", "Stay where you are. Dispatch is calling you now."], { also: ["automotive"], internal: true, comes: "multi" }),
-  fresh("logistics.leave-it-at-the-door", "logistics", "Leave it at the door", ["request"], "Sign once, and drivers can leave parcels where you say.", "consent", "operations support", [
+  ], "Submit to dispatch", ["Your report has been received", "Please stay where you are. Dispatch is calling you now."], { also: ["automotive"], internal: true, comes: "multi" }),
+  fresh("logistics.leave-it-at-the-door", "logistics", "Delivery without signature", ["request"], "Let customers authorize drivers to leave parcels in a chosen location.", "consent", "operations support", [
     [
       "The spot",
-      one("Where should we leave it?", ["Front porch", "Side door", "Garage", "With a neighbor"], { required: true }),
-      text("How to find it", { placeholder: "Behind the blue planter" }),
+      one("Where should we leave your parcels?", ["Front porch", "Side door", "Garage", "With a neighbor"], { required: true }),
+      text("Directions to the location", { placeholder: "Behind the blue planter" }),
     ],
     [
-      "Your OK",
-      terms("When we leave a parcel", ["We'll take a photo of where we left it.", "Once it's there, it's in your care.", "You can change your mind any time."]),
-      address("Delivery address", { required: true }), fullName(), sign("Sign to allow it"),
+      "Approval",
+      terms("Delivery terms", ["We will take a photo of where we left the parcel.", "Once the parcel has been left there, it is in your care.", "You may change your mind at any time."]),
+      address("Delivery address", { required: true }), fullName(), sign("Signature to authorize delivery"),
     ],
-  ], "Save my choice", ["Saved", "Your driver sees this from the next delivery."]),
-  fresh("logistics.rate-your-delivery", "logistics", "Rate your delivery", ["feedback"], "Two taps on a phone at the door.", "csat feedback", "support operations", [
-    ["Your delivery", smileys("How did it go?", { required: true }), stars("Your driver", { required: true }), thumbs("Did it arrive in one piece?", { required: true })],
-    ["Tell us more", text("What should the driver know next time?"), text("Tracking number")],
-  ], "Rate my delivery", ["Thanks", "We share the good notes with your driver."]),
-  fresh("automotive.fuel-cost-check", "automotive", "Fuel cost check", ["survey"], "Two sentences in, and you know what the drive costs a month.", "calculator", "sales marketing", [
+  ], "Save delivery preference", ["Your delivery preference has been saved", "Your driver will see this preference from the next delivery."]),
+  fresh("logistics.rate-your-delivery", "logistics", "Rate your delivery", ["feedback"], "Collect quick feedback on the delivery, the driver and the parcel's condition.", "csat feedback", "support operations", [
+    ["Your delivery", smileys("How was your delivery?", { required: true }), stars("How would you rate your driver?", { required: true }), thumbs("Did your parcel arrive undamaged?", { required: true })],
+    ["Additional details", text("Instructions for future deliveries"), text("Tracking number")],
+  ], "Submit rating", ["Thank you for your feedback", "We share positive comments with your driver."]),
+  fresh("automotive.fuel-cost-check", "automotive", "Fuel cost check", ["survey"], "Let drivers estimate their monthly fuel cost from mileage and gas prices.", "calculator", "sales marketing", [
     [
       "Your driving",
-      num("Miles a week", { required: true, key: "miles", placeholder: "150", min: 1, max: 5000 }),
-      num("Miles to the gallon", { required: true, key: "mpg", placeholder: "28", min: 5, max: 150 }),
-      num("Price of a gallon", { required: true, key: "gas", placeholder: "3.40", min: 1, max: 15 }),
+      num("Miles driven per week", { required: true, key: "miles", placeholder: "150", min: 1, max: 5000 }),
+      num("Miles per gallon", { required: true, key: "mpg", placeholder: "28", min: 5, max: 150 }),
+      num("Price of gas per gallon", { required: true, key: "gas", placeholder: "3.40", min: 1, max: 15 }),
     ],
-    ["Your cost", calc("Fuel in a month", "fuel", "round({miles} * 4.33 / {mpg} * {gas})"), email("Email")],
-  ], "Send me the numbers", ["Sent", "It comes with three cars that would cost less to drive."], { say: ["I drive {miles} miles a week.", "My car gets {mpg} miles to the gallon, and gas is ${gas}.", "Send the numbers to {email}."] }),
-  fresh("ecommerce.return-in-a-sentence", "ecommerce", "Return in a sentence", ["request"], "Start a return by finishing two lines.", "return", "support", [
+    ["Your cost", calc("Estimated monthly fuel cost", "fuel", "round({miles} * 4.33 / {mpg} * {gas})"), email("Email")],
+  ], "Request estimate", ["Your estimate is on its way", "It includes three cars that would cost less to drive."], { say: ["I drive {miles} miles a week.", "My car gets {mpg} miles to the gallon, and gas is ${gas}.", "Send the numbers to {email}."] }),
+  fresh("ecommerce.return-in-a-sentence", "ecommerce", "Return in a sentence", ["request"], "Let customers start a return with the item, the reason and the outcome they prefer.", "return", "support", [
     [
       "Your return",
-      text("Order", { required: true, key: "order", placeholder: "order number" }), text("Item", { required: true, key: "item", placeholder: "the blue jacket" }),
-      drop("What went wrong", ["it doesn't fit", "it arrived broken", "it's the wrong one", "I changed my mind"], { required: true, key: "why", placeholder: "why" }),
+      text("Order number", { required: true, key: "order", placeholder: "order number" }), text("Item being returned", { required: true, key: "item", placeholder: "the blue jacket" }),
+      drop("Reason for the return", ["it doesn't fit", "it arrived damaged", "it is not the item I ordered", "I changed my mind"], { required: true, key: "why", placeholder: "why" }),
     ],
-    ["What's next", drop("What you'd like", ["my money back", "a different size", "store credit"], { required: true, key: "want", placeholder: "what you'd like" }), email("Email")],
-  ], "Start my return", ["Your return has started", "A label is on its way to your inbox."], { say: ["I'm sending back {item} from order {order}, because {why}.", "I'd like {want}.", "Send the label to {email}."], also: ["retail"] }),
-  fresh("retail.return-several-items", "retail", "Return several items", ["request"], "One form for the whole bag of returns.", "return", "support operations", [
+    ["Next steps", drop("Preferred resolution", ["a refund", "a different size", "store credit"], { required: true, key: "want", placeholder: "what you'd like" }), email("Email")],
+  ], "Submit return request", ["Your return request has been received", "We will email you a return label."], { say: ["I'm sending back {item} from order {order}, because {why}.", "I'd like {want}.", "Send the label to {email}."], also: ["retail"] }),
+  fresh("retail.return-several-items", "retail", "Return several items", ["request"], "Let customers list several items to return and choose how to be refunded.", "return", "support operations", [
     [
       "Your items",
-      rows("Items coming back", ["Item", "Size or color", "Reason"], "Add an item", { required: true, max: 15 }),
-      one("Do you have the receipt?", ["Yes", "On my card", "No"], { required: true }),
+      rows("Items to be returned", ["Item", "Size or color", "Reason"], "Add an item", { required: true, max: 15 }),
+      one("Do you have the receipt?", ["Yes", "Card purchase, no paper receipt", "No"], { required: true }),
     ],
-    ["Your refund", one("How should we refund you?", ["Back to my card", "Store credit", "Swap for something else"], { required: true }), fullName(), email("Email")],
-  ], "Send my list", ["Thanks", "Bring the bag in, and we'll have this list ready."]),
-  fresh("retail.return-at-the-counter", "retail", "Return at the counter", ["request"], "Four taps for staff, and the line keeps moving.", "return", "support operations", [
+    ["Your refund", one("Preferred refund method", ["Refund to my card", "Store credit", "Exchange for another item"], { required: true }), fullName(), email("Email")],
+  ], "Submit return request", ["Your return request has been received", "Please bring your items to the store. We will have this list ready."]),
+  fresh("retail.return-at-the-counter", "retail", "Return at the counter", ["request"], "Help staff record in-store returns quickly, including condition and refund type.", "return", "support operations", [
     [
       "The item",
-      one("What came back?", ["Clothing", "Shoes", "Home", "Electronics"], { required: true }),
-      one("What shape is it in?", ["New", "Opened", "Damaged"], { required: true }), one("Why?", ["Size", "Color", "Broken", "Changed mind"], { required: true }),
+      one("Item category", ["Clothing", "Shoes", "Home goods", "Electronics"], { required: true }),
+      one("Condition of the item", ["New", "Opened", "Damaged"], { required: true }), one("Reason for return", ["Size", "Color", "Defective", "Change of mind"], { required: true }),
     ],
-    ["The refund", one("Give back", ["Card", "Cash", "Store credit"], { required: true }), text("Receipt number")],
-  ], "Finish the return", ["Return recorded", "Put the item in the bin by the back door."], { kind: "tap", internal: true }),
-  fresh("beauty.salon-product-refill", "beauty", "Salon product refill", ["order"], "Clients reorder what you sent them home with.", "order", "sales", [
+    ["The refund", one("Refund method", ["Card", "Cash", "Store credit"], { required: true }), text("Receipt number")],
+  ], "Complete return", ["The return has been recorded", "Please place the item in the bin by the back door."], { kind: "tap", internal: true }),
+  fresh("beauty.salon-product-refill", "beauty", "Salon product refill", ["order"], "Let clients reorder salon products for pickup or delivery by mail.", "order", "sales", [
     [
       "Your refill",
-      products("Take-home products", { "Shampoo": 24, "Conditioner": 26, "Styling cream": 22, "Heat spray": 19 }, { required: true, key: "bottles" }),
-      calc("Refill total", "refill_total", "ifempty({bottles}, 0)"),
+      products("Salon products", { "Shampoo": 24, "Conditioner": 26, "Styling cream": 22, "Heat spray": 19 }, { required: true, key: "bottles" }),
+      calc("Order total", "refill_total", "ifempty({bottles}, 0)"),
     ],
-    ["Pickup", one("How will you get it?", ["At my next visit", "Mail it to me"], { required: true }), fullName(), email("Email")],
-  ], "Order my refill", ["It's set aside", "We'll have it at the front desk with your name on it."]),
-  fresh("beauty.bridal-trial-times", "beauty", "Bridal trial times", ["booking"], "Pick a trial that lines up with the dress fitting.", "wedding appointment", "operations", [
+    ["Pickup", one("Preferred delivery method", ["Pickup at my next visit", "Delivery by mail"], { required: true }), fullName(), email("Email")],
+  ], "Place refill order", ["Your refill order has been received", "Your order will be at the front desk under your name."]),
+  fresh("beauty.bridal-trial-times", "beauty", "Bridal trial times", ["booking"], "Let brides request a hair and makeup trial and share their wedding details.", "wedding appointment", "operations", [
     [
-      "The trial",
-      times("Times you could come in", ["Tue", "Wed", "Thu", "Fri", "Sat"], ["10 am", "1 pm", "4 pm"], { required: true }),
-      many("What should we try?", ["Hair up", "Hair down", "Natural makeup", "Bold makeup"], { required: true }),
+      "Trial appointment",
+      times("Preferred appointment times", ["Tue", "Wed", "Thu", "Fri", "Sat"], ["10 am", "1 pm", "4 pm"], { required: true }),
+      many("Which styles would you like to try?", ["Updo", "Hair worn down", "Natural makeup", "Bold makeup"], { required: true }),
     ],
-    ["The day", date("Wedding day", { required: true }), slider("Others who need hair or makeup", 0, 12), fullName(), phone("Phone", { required: true })],
-  ], "Book my trial", ["So exciting", "Bring a photo of the dress to the trial."], { also: ["events"], comes: "multi" }),
-  fresh("beauty.patch-test-consent", "beauty", "Patch test consent", ["intake"], "Record a skin test before lashes, color or brows.", "consent", "operations care", [
+    ["Wedding details", date("Wedding date", { required: true }), slider("Number of others who need hair or makeup", 0, 12), fullName(), phone("Phone", { required: true })],
+  ], "Request trial", ["Your trial request has been received", "Please bring a photo of your dress to the trial."], { also: ["events"], comes: "multi" }),
+  fresh("beauty.patch-test-consent", "beauty", "Patch test consent", ["intake"], "Record a skin patch test and client consent before a lash, color or brow service.", "consent", "operations care", [
     [
       "The test",
-      one("Testing for", ["Hair color", "Lash glue", "Brow tint"], { required: true }), date("Test day", { required: true, half: true }),
-      text("Where on the skin?", { half: true }),
+      one("Product being tested", ["Hair color", "Lash adhesive", "Brow tint"], { required: true }), date("Test date", { required: true, half: true }),
+      text("Location of the test on the skin", { half: true }),
     ],
     [
-      "Sign here",
-      terms("Before we treat you", ["Leave the spot alone for 24 hours.", "Call us if it itches, swells or burns.", "We won't treat you if there's a reaction."]),
-      text("Client name", { required: true }), sign("Client signs here"),
+      "Signature",
+      terms("Patch test terms", ["Leave the test area undisturbed for 24 hours.", "Call us if it itches, swells or burns.", "We are unable to treat you if there is a reaction."]),
+      text("Client name", { required: true }), sign("Client signature"),
     ],
-  ], "Sign", ["Test recorded", "If the spot stays calm, we'll see you at your visit."]),
-  fresh("beauty.allergy-check-before-your-visit", "beauty", "Allergy check before your visit", ["intake"], "A quick yes or no list that keeps clients safe.", "patient-intake checklist", "care operations", [
-    ["Your skin", matrix("Have you had a reaction to these?", ["Hair dye", "Nail glue", "Latex", "Perfume", "Wax"], ["Yes", "No", "Not sure"], { required: true })],
-    ["Your health", yesno("Are you pregnant or nursing?"), text("Medicine you put on your skin"), fullName(), phone()],
-  ], "Send my answers", ["Thank you", "We'll set out products that suit you."]),
-  fresh("beauty.find-your-scent", "beauty", "Find your scent", ["survey"], "Rate five smells, and we'll match you with a bottle.", "product-finder", "sales marketing", [
+  ], "Sign consent form", ["Your patch test has been recorded", "If you have no reaction, we look forward to seeing you at your visit."]),
+  fresh("beauty.allergy-check-before-your-visit", "beauty", "Allergy check before your visit", ["intake"], "Learn about clients' allergies and sensitivities before their appointment.", "patient-intake checklist", "care operations", [
+    ["Your skin", matrix("Have you ever had a reaction to any of these?", ["Hair dye", "Nail adhesive", "Latex", "Perfume", "Wax"], ["Yes", "No", "Not sure"], { required: true })],
+    ["Your health", yesno("Are you pregnant or nursing?"), text("Medicine applied to your skin"), fullName(), phone()],
+  ], "Submit responses", ["Your responses have been received", "We will prepare products that are suitable for you."]),
+  fresh("beauty.find-your-scent", "beauty", "Find your scent", ["survey"], "Learn which scents clients enjoy so you can recommend a suitable fragrance.", "product-finder", "sales marketing", [
     [
-      "Rate each one",
+      "Rate each scent",
       stars("Fresh laundry", { required: true }), stars("Campfire", { required: true }), stars("Orange peel", { required: true }), stars("Vanilla", { required: true }),
       stars("Rain on grass"),
     ],
-    ["Your match", one("When would you wear it?", ["Every day", "Nights out", "Special days"]), email("Email")],
-  ], "Find my scent", ["We have a match in mind", "Look for two samples to try in your inbox."], { also: ["retail"], comes: "multi" }),
-  fresh("fitness.find-your-bike-size", "fitness", "Find your bike size", ["survey"], "Slide your height and your rides, and get a frame size.", "product-finder", "sales", [
-    ["You", slider("Your height in inches", 54, 80, { required: true }), slider("Your inseam in inches", 24, 38, { required: true })],
-    ["Your rides", slider("Miles on a normal ride", 1, 100), one("Mostly on", ["Roads", "Trails", "Both"], { required: true }), email("Email")],
-  ], "Find my size", ["Your size is on its way", "Come by for a test ride before you choose."], { also: ["sports", "retail"] }),
-  fresh("fitness.habit-week", "fitness", "Habit week", ["feedback"], "Mark each habit once a week and see what sticks.", "tracking", "success", [
-    ["This week", matrix("How did it go?", ["Moved for 30 minutes", "Slept 7 hours", "Drank enough water", "Ate vegetables", "Took a day off"], ["Most days", "Some days", "Not this week"], { required: true })],
-    ["Next week", text("One habit to work on", { required: true }), text("What got in the way?"), email("Email")],
-  ], "Save my week", ["Week saved", "Small steps count. See you next Sunday."], { also: ["coaching", "wellness"] }),
-  fresh("pets.kennel-extras-order", "pets", "Kennel extras order", ["order"], "Treats, walks and baths to add to a stay.", "order", "sales care", [
+    ["Your preferences", one("When would you wear this fragrance?", ["Every day", "Evenings out", "Special occasions"]), email("Email")],
+  ], "Request recommendation", ["Your preferences have been received", "We will email you two fragrance samples to consider."], { also: ["retail"], comes: "multi" }),
+  fresh("fitness.find-your-bike-size", "fitness", "Find your bike size", ["survey"], "Recommend a bike frame size based on height, inseam and riding habits.", "product-finder", "sales", [
+    ["Your information", slider("Your height in inches", 54, 80, { required: true }), slider("Your inseam in inches", 24, 38, { required: true })],
+    ["Your rides", slider("Miles on a typical ride", 1, 100), one("Where do you usually ride?", ["Roads", "Trails", "Both"], { required: true }), email("Email")],
+  ], "Request size guide", ["Your size request has been received", "We recommend visiting us for a test ride before you choose."], { also: ["sports", "retail"] }),
+  fresh("fitness.habit-week", "fitness", "Weekly habit check-in", ["feedback"], "Help members track healthy habits each week and choose one to improve.", "tracking", "success", [
+    ["This week", matrix("How often did you complete each habit?", ["Exercised for 30 minutes", "Slept 7 hours", "Drank enough water", "Ate vegetables", "Took a rest day"], ["Most days", "Some days", "Not this week"], { required: true })],
+    ["Next week", text("One habit to focus on next", { required: true }), text("What made your habits difficult to keep?"), email("Email")],
+  ], "Save weekly check-in", ["Your weekly check-in has been saved", "Every small step matters. We look forward to your check-in next Sunday."], { also: ["coaching", "wellness"] }),
+  fresh("pets.kennel-extras-order", "pets", "Kennel extras order", ["order"], "Let pet owners add walks, baths and treats to a boarding stay.", "order", "sales care", [
     [
       "Extras",
-      products("Treats and care", { "Extra walk": 12, "Bath before pickup": 35, "Playtime": 15, "Bedtime treat": 4 }, { required: true, key: "extras" }),
-      calc("Added to the stay", "extra_total", "ifempty({extras}, 0)"),
+      products("Additional services", { "Extra walk": 12, "Bath before pickup": 35, "Playtime": 15, "Bedtime treat": 4 }, { required: true, key: "extras" }),
+      calc("Total added to the stay", "extra_total", "ifempty({extras}, 0)"),
     ],
-    ["Your pet", text("Pet staying with us", { required: true }), range("Dates of the stay", { required: true }), phone("Phone", { required: true })],
-  ], "Add to the stay", ["Tails are wagging", "We'll send a photo on the first day."]),
+    ["Your pet", text("Pet's name", { required: true }), range("Dates of the stay", { required: true }), phone("Phone", { required: true })],
+  ], "Add services", ["Your request has been received", "We will send you a photo of your pet on the first day."]),
 ];

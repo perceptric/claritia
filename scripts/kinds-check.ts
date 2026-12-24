@@ -89,7 +89,7 @@ const fill = (full: boolean) => {
     if (x.value || /^(radio|checkbox|range|file|hidden|submit)$/.test(x.type) || x.closest(".xq, .xw, .ls") || x.getAttribute("aria-label") === "Other amount") continue;
     const auto = x.getAttribute("autocomplete") ?? "";
     const n = (x as HTMLInputElement).min || (x as HTMLInputElement).max ? String(Math.max(Number((x as HTMLInputElement).min || 1), 1)) : "5";
-    say(x, { email: "sam@example.com", tel: "+1 415 555 0134", url: "https://example.com", date: "2027-03-04", time: "10:30", number: n }[x.type as string] ?? (auto === "postal-code" ? "94110" : /decimal|numeric/.test(x.inputMode) ? "5" : "Test"));
+    say(x, { email: "sam@example.com", tel: "+1 415 555 0134", url: "https://example.com", date: "2027-03-04", time: "10:30", number: n }[x.type as string] ?? (auto === "postal-code" ? "94110" : auto === "bday-year" ? "1990" : /decimal|numeric/.test(x.inputMode) ? "5" : "Test"));
   }
 };
 

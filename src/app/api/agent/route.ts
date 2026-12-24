@@ -1,3 +1,4 @@
+import { chatName, nameDue, TITLE, type NamedChat } from "@/lib/agent/chatName";
 import { isMember } from "@/lib/contacts/server";
 import {
   agentConfirm,
@@ -8,12 +9,13 @@ import {
   type Pending,
 } from "@/lib/agent/agent";
 import { agentTools } from "@/lib/agent/tools";
+import type { Topic } from "@/lib/agent/chats";
 import { memoryLines } from "@/lib/agent/campaignTools";
 import { catalogText, usable } from "@/lib/agent/skills/format";
 import { SYSTEM_SKILLS, systemSkill } from "@/lib/agent/skills/system";
 import { suiteConnected, SUITE_LABEL, type SuiteApp } from "@/lib/agent/suite";
 import { tiaModelOf } from "@/lib/ai/chatModel";
-import { claudeChat } from "@/lib/forms/claude";
+import { claudeChat, claudeJson } from "@/lib/forms/claude";
 import { bad, publicMessage } from "@/lib/http";
 import { requireUser } from "@/lib/serverAuth";
 import { serviceClient } from "@/lib/serviceClient";
@@ -24,8 +26,10 @@ import { madePlanOf } from "@/lib/campaigns/shape";
 // Every chat is listed on the Chat page with where it started (place, 229; docs/tia-everywhere.md).
 //   GET ?workspaceId= → { chat }: the person's latest chat.
 //   GET ?workspaceId=&chatId= → { chat }: that chat, to carry on wherever it's opened.
-//   GET ?workspaceId=&list=1 → { chats: [{ id, title, place, updatedAt }] }: all of the person's chats, newest first.
-//   PATCH { workspaceId, chatId, title } → { ok }: renames it.
+//   GET ?workspaceId=&list=1 → { chats: [{ id, title, place, topic, pinnedAt, named, waiting, updatedAt }] }: all of the
+//     person's chats, newest first. `named` is false until Tia or the person named it; `waiting` has a Confirm card.
+//   PATCH { workspaceId, chatId, title? , pinned? } → { ok }: renames it, or pins it.
+//   POST { workspaceId, name: [chatId] } → { named: [{ id, title, topic }] }: Tia names the ones that are due (235).
 //   DELETE ?workspaceId=&chatId= → { ok }: deletes it.
 //   POST { workspaceId, chatId?, message, page? } → { chat }: one turn; a send, schedule or publish comes back as
 //     chat.pending (a Confirm card) and doesn't run.
@@ -37,7 +41,8 @@ import { madePlanOf } from "@/lib/campaigns/shape";
 
 export const maxDuration = 300;
 const KEEP = 40;
-const TITLE = 80;
+/** The most chats named in one request. */
+const NAME_AT_ONCE = 10;
 
 type Chat = {
   id: string;
@@ -71,6 +76,12 @@ type ListRow = {
   place: Place | null;
   plan_id: string | null;
   updated_at: string;
+  topic?: Topic | null;
+  named_at?: number;
+  renamed?: boolean;
+  pinned_at?: string | null;
+  /** The waiting Confirm card's token, read only to know there is one. */
+  waiting?: string | null;
 };
 
 /** The most of an attached file's text Tia reads. */
@@ -152,7 +163,7 @@ export async function GET(request: Request) {
         .eq("user_id", auth.user.id)
         .order("updated_at", { ascending: false })
         .limit(LIST);
-    let { data, error } = await read("id, title, place, plan_id, updated_at");
+    let { data, error } = await read("id, title, place, plan_id, updated_at, topic, named_at, renamed, pinned_at, waiting:pending->>token");
     // Before 229 there's no place: the list still shows, without where each chat started.
     if (error && noPlace(error))
       ({ data, error } = await read("id, title, plan_id, updated_at"));
@@ -181,6 +192,10 @@ export async function GET(request: Request) {
         r.plan_id && nameOf.has(r.plan_id)
           ? { route: "campaigns", id: r.plan_id, title: nameOf.get(r.plan_id)! }
           : r.place,
+      topic: r.plan_id ? "campaigns" : (r.topic ?? null),
+      pinnedAt: r.pinned_at ?? null,
+      named: !!r.named_at || !!r.renamed,
+      waiting: !!r.waiting,
       updatedAt: r.updated_at,
     }));
     return Response.json({ chats }, noStore);
@@ -237,9 +252,14 @@ export async function PATCH(request: Request) {
     workspaceId?: unknown;
     chatId?: unknown;
     title?: unknown;
+    pinned?: unknown;
   };
   const c = await ownChat(request, b.workspaceId, b.chatId);
   if ("denied" in c) return c.denied;
+  if (typeof b.pinned === "boolean") {
+    const { error } = await c.db.from("agent_chats").update({ pinned_at: b.pinned ? new Date().toISOString() : null }).eq("id", c.id);
+    return error ? bad(publicMessage(error), 500) : Response.json({ ok: true });
+  }
   const title =
     typeof b.title === "string"
       ? b.title.replace(/\s+/g, " ").trim().slice(0, TITLE)
@@ -247,7 +267,7 @@ export async function PATCH(request: Request) {
   if (!title) return bad("Enter a chat name.");
   const { error } = await c.db
     .from("agent_chats")
-    .update({ title })
+    .update({ title, renamed: true })
     .eq("id", c.id);
   if (error) return bad(publicMessage(error), 500);
   return Response.json({ ok: true });
@@ -260,6 +280,35 @@ export async function DELETE(request: Request) {
   const { error } = await c.db.from("agent_chats").delete().eq("id", c.id);
   if (error) return bad(publicMessage(error), 500);
   return Response.json({ ok: true });
+}
+
+/** Names the person's chats that are due one. A chat that can't be named now keeps its first message. */
+async function nameChats(db: NonNullable<ReturnType<typeof serviceClient>>, ws: string, userId: string, raw: unknown[]) {
+  const ids = raw.filter((x): x is string => typeof x === "string" && isUuid(x)).slice(0, NAME_AT_ONCE);
+  const model = claudeJson();
+  if (!ids.length || !model) return Response.json({ named: [] });
+  const { data, error } = await db.from("agent_chats").select("id, title, messages, named_at, renamed").in("id", ids).eq("workspace_id", ws).eq("user_id", userId);
+  if (error) return bad(publicMessage(error), 500);
+  const named = await Promise.all(
+    ((data ?? []) as (NamedChat & { id: string })[]).map(async (c) => {
+      try {
+        if (!nameDue(c)) {
+          // Renamed by the person before 235 kept track of it.
+          if (!c.named_at && !c.renamed && c.messages.length) await db.from("agent_chats").update({ renamed: true }).eq("id", c.id);
+          return null;
+        }
+        const n = await chatName((fn, args) => db.rpc(fn, args), ws, model, c.messages);
+        if (!n) return null;
+        // A name the person gave it in the meantime stays.
+        const { data: put } = await db.from("agent_chats").update({ title: n.title, topic: n.topic, named_at: n.at }).eq("id", c.id).eq("renamed", false).select("id");
+        return put?.length ? { id: c.id, title: n.title, topic: n.topic } : null;
+      } catch (e) {
+        console.error("chat name", e instanceof Error ? e.message : e);
+        return null;
+      }
+    }),
+  );
+  return Response.json({ named: named.filter((x) => x !== null) });
 }
 
 export async function POST(request: Request) {
@@ -277,6 +326,7 @@ export async function POST(request: Request) {
     model?: unknown;
     file?: unknown;
     skill?: unknown;
+    name?: unknown;
   };
   const ws =
     typeof b.workspaceId === "string" && isUuid(b.workspaceId)
@@ -287,6 +337,8 @@ export async function POST(request: Request) {
   if (b.fresh === true) return Response.json({ chat: null });
   const db = serviceClient();
   if (!db) return bad("The server is not set up for this.", 500);
+
+  if (Array.isArray(b.name)) return nameChats(db, ws, auth.user.id, b.name);
 
   let chat: Chat | null = null;
   if (typeof b.chatId === "string" && isUuid(b.chatId)) {
@@ -323,19 +375,21 @@ export async function POST(request: Request) {
     madePlan: string | null = null,
   ) => {
     const row = {
-      title: c.title,
       messages: c.messages.slice(-KEEP),
       pending: c.pending,
       updated_at: new Date().toISOString(),
       ...(madePlan ? { plan_id: madePlan } : {}),
     };
     if (chat) {
-      const { error } = await db
+      // The name is left alone: the person, or Tia, may have changed it while she was answering.
+      const { data, error } = await db
         .from("agent_chats")
         .update(row)
-        .eq("id", chat.id);
+        .eq("id", chat.id)
+        .select(COLS)
+        .single();
       if (error) throw error;
-      return { ...chat, ...row };
+      return data as Chat;
     }
     const where = place
       ? { route: place.route, id: place.id ?? "", title: place.title ?? "" }
@@ -347,6 +401,7 @@ export async function POST(request: Request) {
           plan_id: plan,
           ...more,
           ...row,
+          title: c.title,
           workspace_id: ws,
           user_id: auth.user.id,
         })

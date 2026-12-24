@@ -13,7 +13,7 @@ const base = (fields: Field[], o: Partial<Form> = {}): Form => ({
   submit: { label: "Submit" },
   consent: { mode: "by_region", label: DEFAULT_CONSENT },
   spam: { minSeconds: 2, turnstile: false },
-  after: { end: { kind: "message", title: "Thank you. Your response has been received.", text: "We'll be in touch soon." } },
+  after: { end: { kind: "message", title: "Thank you. Your response has been received.", text: "We will contact you soon." } },
   ...o,
 });
 
@@ -307,7 +307,7 @@ export const STARTERS: Starter[] = [
           f({ key: "name", type: "text", label: "Full name", required: true }),
           f({ key: "company", type: "text", label: "Company", required: false }),
           f({ key: "title", type: "text", label: "Your role", required: false }),
-          f({ key: "q.session", type: "choice", label: "Which session?", required: true, options: opts(["Morning", "Afternoon"]) }),
+          f({ key: "q.session", type: "choice", label: "Preferred session", required: true, options: opts(["Morning", "Afternoon"]) }),
         ],
         { title: "Save your seat", submit: { label: "Save my seat", full: true }, after: { end: { kind: "message", title: "You're in. The details are on their way." } } },
       ),

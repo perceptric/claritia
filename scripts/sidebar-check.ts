@@ -1,13 +1,13 @@
-// The sidebar and where the app opens, in a real browser against the whole app: the local stack and `next dev`, signed
-// in as one test user. The app opens on Email › Campaigns; Email starts shut and opens only when clicked,
-// on the open sidebar (1440px) and the folded one (1024px), in light and dark.
-//   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/sidebar-check.ts   (SHOTS=dir saves screenshots)
+// The sidebar in a real browser with a fake server (scripts/sidebar/entry.tsx): Email's and Social's pages beside their
+// row on hover and under it on a click, the account menu with the theme and Sign out, the chats in groups with their
+// names, search, pin, rename and delete, the folded sidebar, and a phone. Light and dark.
+//   CHROMIUM_PATH=… node scripts/sidebar-check.ts   (SHOTS=dir saves screenshots)
 
-import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import pg from "pg";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { build } from "esbuild";
+import postcss from "postcss";
+import tailwind from "@tailwindcss/postcss";
 import pw from "playwright-core";
 
 const failures: string[] = [];
@@ -15,122 +15,165 @@ const check = (ok: boolean, what: string) => {
   if (!ok) failures.push(what);
   console.log(`${ok ? "ok  " : "FAIL"} ${what}`);
 };
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const until = async (fn: () => Promise<boolean>, ms: number, what: string) => {
-  const end = Date.now() + ms;
-  while (Date.now() < end) {
-    if (await fn().catch(() => false)) return;
-    await wait(500);
-  }
-  throw new Error(`Timed out: ${what}`);
-};
-const SHOTS = process.env.SHOTS;
-const SECRET = "screens-check-secrets-key-long-enough-1234";
+const root = new URL("..", import.meta.url).pathname;
+const bundle = await build({ entryPoints: [`${root}scripts/sidebar/entry.tsx`], bundle: true, write: false, format: "esm", jsx: "automatic", alias: { "@": `${root}src` }, define: { "process.env.NODE_ENV": '"development"' }, logLevel: "error" });
+const js = bundle.outputFiles[0]!.contents;
+const globals = `${root}src/app/globals.css`;
+const css = (await postcss([tailwind()]).process(readFileSync(globals, "utf8"), { from: globals })).css;
+const server = createServer((req, res) => {
+  if (req.url === "/app.css") return void res.writeHead(200, { "content-type": "text/css" }).end(css);
+  if (req.url === "/app.js") return void res.writeHead(200, { "content-type": "text/javascript" }).end(js);
+  res.writeHead(200, { "content-type": "text/html" }).end(`<!doctype html><link rel="stylesheet" href="/app.css"><body style="margin:0"><div id="root"></div><script type="module" src="/app.js"></script></body>`);
+});
+await new Promise<void>((r) => server.listen(0, r));
+const base = `http://localhost:${(server.address() as { port: number }).port}`;
+const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const shots = process.env.SHOTS;
 
-const out = join(tmpdir(), `claritia-stack-${process.pid}.json`);
-const port = 54400 + (process.pid % 400);
-const appPort = 3400 + (process.pid % 400);
-const kids: ChildProcess[] = [];
-const stop = () =>
-  kids.forEach((k) => {
-    try {
-      if (k.pid) process.kill(-k.pid, "SIGTERM");
-    } catch {}
-  });
-process.on("exit", stop);
+type Call = { method: string; path: string; body: Record<string, unknown> };
+async function open(tag: string, query = "", width = 1440, height = 900) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  page.on("pageerror", (e) => check(false, `${tag}: no page errors (${e.message})`));
+  await page.goto(`${base}/?${query}`);
+  await page.locator("aside").first().waitFor();
+  return {
+    page,
+    shot: (name: string) => (shots ? page.screenshot({ path: `${shots}/side-${tag}-${name}.png` }) : Promise.resolve()),
+    ok: (v: boolean, what: string) => check(v, `${tag}: ${what}`),
+    nav: () => page.evaluate(() => (window as unknown as { nav: unknown[][] }).nav),
+    calls: () => page.evaluate(() => (window as unknown as { calls: Call[] }).calls),
+  };
+}
+const shows = (l: pw.Locator, ms = 2000) => l.waitFor({ timeout: ms }).then(() => true, () => false);
+const gone = (l: pw.Locator, ms = 2000) => l.waitFor({ state: "hidden", timeout: ms }).then(() => true, () => false);
 
-const stack = spawn(process.execPath, ["scripts/local-stack.mjs"], { env: { ...process.env, LOCAL_OUT: out, LOCAL_PORT: String(port), LOCAL_DB: `claritia_side_${process.pid}`, PGOPTIONS: "-c client_min_messages=warning" }, stdio: ["ignore", "ignore", "inherit"], detached: true });
-kids.push(stack);
-await until(async () => existsSync(out), 240_000, "the local stack");
-const st = JSON.parse(readFileSync(out, "utf8")) as { env: Record<string, string>; pg: string; session: object; storageKey: string; user: { id: string } };
-rmSync(out, { force: true });
-const base = `http://localhost:${appPort}`;
-for (let tries = 0; ; tries++) {
-  const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", String(appPort)], { env: { ...process.env, ...st.env, SECRETS_KEY: SECRET, APP_URL: base, NEXT_TELEMETRY_DISABLED: "1" }, stdio: ["ignore", "ignore", "ignore"], detached: true });
-  kids.push(app);
-  let exited = false;
-  app.on("exit", () => (exited = true));
-  try {
-    await until(async () => exited || (await fetch(`${base}/forms`)).ok, 300_000, "next dev");
-  } catch (e) {
-    if (tries) throw e;
-  }
-  if (!exited) break;
-  if (tries) throw new Error("next dev stopped");
+/** Email's and Social's pages, and the account. */
+async function pages(tag: string, query: string) {
+  const { page, shot, ok, nav } = await open(tag, query);
+  const main = page.getByRole("navigation", { name: "Main" });
+  const emails = main.getByRole("button", { name: /^Emails?$/ });
+  const social = main.getByRole("button", { name: "Social" });
+  const fly = page.getByRole("group", { name: /pages$/ });
+  await emails.hover();
+  ok(await shows(fly), "resting on Emails shows its pages beside it");
+  const row = (await emails.boundingBox())!;
+  const box = (await fly.boundingBox())!;
+  ok(box.x >= row.x + row.width && box.y >= 0 && box.y + box.height <= 900, "the pages open beside the row, inside the window");
+  ok((await fly.getByRole("link").count()) >= 3, "every Email page is there");
+  await shot("hover");
+  // Across the gap to a page: the menu waits for the pointer.
+  await page.mouse.move(box.x + 40, box.y + 60, { steps: 8 });
+  await page.waitForTimeout(350);
+  ok(await fly.isVisible(), "the pages stay while the pointer is on them");
+  await fly.getByRole("link").last().click();
+  ok((await nav()).at(-1)?.[0] === "emails", "a page opens from the menu");
+  ok(await gone(fly), "the menu closes once a page is picked");
+  await social.hover();
+  ok(await shows(page.getByRole("group", { name: "Social pages" })), "Social shows its own pages");
+  await page.mouse.move(1000, 500);
+  ok(await gone(fly), "the menu closes when the pointer leaves");
+  await emails.click();
+  ok((await emails.getAttribute("aria-expanded")) === "true" && (await main.getByRole("link", { name: "Domains" }).isVisible()), "a click opens the pages under the row");
+  await page.waitForTimeout(300);
+  ok(!(await fly.isVisible()), "opened under the row, they don't show twice");
+  await emails.click();
+  // The foot of the sidebar: the account and the bell only.
+  ok((await page.getByRole("button", { name: /collapse|light mode|dark mode|sign out|log out/i }).count()) === 0, "no loose theme, sign-out or collapse buttons");
+  await page.getByRole("button", { name: "Account" }).click();
+  const menu = page.getByRole("menu", { name: "Account" });
+  ok((await shows(menu)) && (await menu.getByText("me@acme.com").isVisible()), "Account opens with the email");
+  await page.waitForTimeout(300);
+  await shot("account");
+  const was = await page.evaluate(() => document.documentElement.dataset.theme);
+  await menu.getByRole("menuitem", { name: was === "dark" ? "Light mode" : "Dark mode" }).click();
+  ok((await page.evaluate(() => document.documentElement.dataset.theme)) !== was, "the theme changes from the menu");
+  await menu.getByRole("menuitem", { name: "Sign out" }).click();
+  ok((await nav()).at(-1)?.[0] === "signout", "Sign out is in the menu");
+  await page.close();
 }
 
-const db = new pg.Client({ connectionString: st.pg });
-await db.connect();
-const q = async (sql: string, p: unknown[] = []) => (await db.query(sql, p)).rows;
-const browser = await pw.chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
-const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-const errors: string[] = [];
-page.on("pageerror", (e) => errors.push(e.message));
-await page.goto(base);
-await page.evaluate(([k, v]) => localStorage.setItem(k, v), [st.storageKey, JSON.stringify(st.session)]);
-const shot = async (name: string, p = page) => (SHOTS ? void (await p.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true })) : undefined);
-/** No button or text runs past the right edge of its card. A table that scrolls sideways in its own box is fine. */
-const spills = () =>
-  page.evaluate(() =>
-    [...document.querySelectorAll("main button, main a, main h1, main h2, main h3, main span")]
-      .filter((el) => {
-        if (el.closest(".overflow-x-auto")) return false;
-        const r = el.getBoundingClientRect();
-        const box = el.closest("section, [class*=rounded]")?.getBoundingClientRect();
-        return r.width > 0 && box && r.right > box.right + 1;
-      })
-      .map((el) => (el.textContent ?? "").slice(0, 40)),
-  );
+/** The chats: names, groups, search, pin, rename, delete. */
+async function chats(tag: string, query: string) {
+  const { page, shot, ok, nav, calls } = await open(tag, query);
+  const list = page.getByRole("region", { name: "Chats" });
+  ok(await shows(list.getByRole("link", { name: "Increase demo form submissions" })), "a chat without a name gets one for its goal");
+  const asked = (await calls()).filter((c) => c.method === "POST" && Array.isArray(c.body.name));
+  ok(asked.length === 1 && (asked[0]!.body.name as string[]).length === 1, "only chats without a name are sent to be named, once");
+  const heads = await list.locator("p").allInnerTexts();
+  ok(heads[0]?.trim() === "Pinned" && heads.at(-1)?.trim() === "Recents" && heads.includes("Email writing") && heads.includes("Form building"), `chats sit in groups, Pinned first and Recents last (${heads.join(", ")})`);
+  ok(await list.getByRole("button", { name: "Show 2 more" }).isVisible(), "a long group shows five");
+  await shot("chats");
+  await list.getByRole("button", { name: "Show 2 more" }).click();
+  ok(await shows(list.getByRole("link", { name: "Holiday hours announcement" })), "Show more brings the rest");
+  ok(await list.getByRole("img", { name: "Approval required" }).isVisible(), "a chat that waits for approval is marked");
+  const menu = async (name: string, item: string) => {
+    await list.getByRole("link", { name }).hover();
+    await list.getByRole("button", { name: `More for ${name}` }).click();
+    await page.getByRole("menuitem", { name: item, exact: true }).click();
+  };
+  await menu("Renewal notice", "Pin");
+  await page.waitForTimeout(200);
+  ok((await calls()).some((c) => c.method === "PATCH" && c.body.pinned === true), "Pin is saved");
+  ok((await list.locator("ul").first().getByRole("link").count()) === 2, "a pinned chat moves to Pinned");
+  await menu("Renewal notice", "Rename");
+  await page.getByRole("dialog").getByRole("textbox").fill("Annual renewal notice");
+  await page.getByRole("dialog").getByRole("button", { name: "Rename" }).click();
+  ok(await shows(list.getByRole("link", { name: "Annual renewal notice" })), "Rename changes the name");
+  await menu("Annual renewal notice", "Delete");
+  await page.getByRole("dialog").getByRole("button", { name: "Delete" }).click();
+  ok(await gone(list.getByRole("link", { name: "Annual renewal notice" })), "Delete asks, then removes it");
+  await page.getByRole("button", { name: "Search chats" }).click();
+  await page.getByRole("textbox", { name: "Search chats" }).fill("tax");
+  ok((await shows(list.getByRole("link", { name: "Tax intake form with file upload" }))) && (await list.getByRole("link").count()) === 1, "search keeps the chats that match");
+  await shot("search");
+  await page.keyboard.press("Escape");
+  await list.getByRole("link", { name: "Spring launch campaign plan" }).click();
+  ok((await nav()).at(-1)?.[0] === "chat", "a chat opens");
+  await page.getByRole("link", { name: "New chat" }).first().click();
+  ok((await nav()).at(-1)?.[0] === "new-chat", "New chat starts one");
+  // Nothing runs past the sidebar.
+  ok(await page.evaluate(() => { const a = document.querySelector("aside")!; const r = a.getBoundingClientRect().right; return [...a.querySelectorAll("a, button, p")].every((x) => x.getBoundingClientRect().right <= r + 0.5); }), "nothing runs past the sidebar");
+  await page.close();
+}
 
-const items = (label: string) => page.locator("nav[aria-label=Main] a, nav[aria-label=Main] button").filter({ hasText: new RegExp(`^${label}$`) }).first();
-const section = (name: string) => page.locator(`nav[aria-label=Main] button[aria-expanded]`).filter({ has: page.locator(`text=${name}`) }).first();
+/** Folded under 1,280px: icons, open while the pointer is on it. */
+async function folded() {
+  const { page, shot, ok } = await open("folded", "", 1100);
+  const aside = page.locator("aside").first();
+  ok((await aside.boundingBox())!.width < 80, "folded to icons");
+  await shot("icons");
+  await aside.hover();
+  await page.waitForTimeout(500);
+  ok((await aside.boundingBox())!.width > 200, "opens while the pointer is on it");
+  await page.getByRole("button", { name: /^Emails?$/ }).hover();
+  const fly = page.getByRole("group", { name: "Emails pages" }).or(page.getByRole("group", { name: "Email pages" }));
+  ok(await shows(fly), "Emails shows its pages there too");
+  const box = (await fly.boundingBox())!;
+  await page.mouse.move(box.x + 40, box.y + 60, { steps: 6 });
+  await page.waitForTimeout(400);
+  ok(await fly.isVisible(), "the pages stay when the pointer leaves the sidebar for them");
+  await shot("open");
+  await page.close();
+}
+
+async function phone() {
+  const { page, shot, ok } = await open("phone", "", 390, 780);
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "nothing runs past the screen");
+  await shot("top");
+  await page.close();
+}
+
+async function empty() {
+  const { page, ok } = await open("empty", "empty=1");
+  ok(await shows(page.getByText("No chats yet")), "no chats says so");
+  await page.close();
+}
+
 try {
-  await page.goto(`${base}/`);
-  await until(async () => new URL(page.url()).pathname === "/emails/campaigns", 60_000, "the app to open on Email › Campaigns");
-  check(true, "the app opens on Email › Campaigns");
-  await until(async () => (await q(`select 1 from workspace_members where user_id = $1`, [st.user.id])).length > 0, 60_000, "the workspace");
-  await q(`update workspaces set named = true, name = 'Acme' where id in (select workspace_id from workspace_members where user_id = $1)`, [st.user.id]);
-  await page.evaluate(() => localStorage.removeItem("claritia:nav-open"));
-  for (const theme of ["light", "dark"]) {
-    await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
-    await page.evaluate(() => localStorage.removeItem("claritia:nav-open"));
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`${base}/forms`);
-    await page.locator("nav[aria-label=Main]").waitFor({ timeout: 60_000 });
-    await page.waitForTimeout(1200);
-    const emailRow = page.locator("nav[aria-label=Main] button[aria-expanded]").nth(0);
-    check((await emailRow.getAttribute("aria-expanded")) === "false", `the Email row starts shut (${theme})`);
-    check(!(await items("Campaigns").isVisible()), `its pages are hidden until clicked (${theme})`);
-    await shot(`${theme}-shut-1440`);
-    await emailRow.click();
-    await page.waitForTimeout(300);
-    check(await items("Campaigns").isVisible(), `a click on Email opens its pages (${theme})`);
-    await shot(`${theme}-email-open-1440`);
-    await emailRow.click();
-    await page.waitForTimeout(300);
-    check(!(await items("Campaigns").isVisible()), `a second click shuts Email (${theme})`);
-    // Folded: the row is one icon, and its pages stay hidden until it's clicked.
-    await page.setViewportSize({ width: 1024, height: 800 });
-    await page.mouse.move(900, 400);
-    await page.goto(`${base}/emails/campaigns`);
-    await page.locator("nav[aria-label=Main]").waitFor({ timeout: 60_000 });
-    await page.mouse.move(900, 400);
-    await page.waitForTimeout(1200);
-    const rows = page.locator("nav[aria-label=Main] button[aria-expanded]");
-    check((await rows.count()) === 2 && (await rows.nth(0).getAttribute("aria-label")) === "Email", `folded, Email is one icon (${theme})`);
-    check(!(await page.locator('nav[aria-label=Main] [title="Campaigns"]').isVisible()), `folded, Email's pages are hidden (${theme})`);
-    await shot(`${theme}-folded-1024`);
-    await page.mouse.move(900, 400);
-  }
-  check(errors.length === 0, `no errors on the page (${errors.join(" | ").slice(0, 300)})`);
-} catch (e) {
-  failures.push(String(e));
-  console.log(`FAIL ${e}`);
-  await shot("failure");
+  await Promise.all([pages("light", ""), pages("dark", "dark=1"), chats("light", ""), chats("dark", "dark=1"), folded(), phone(), empty()]);
 } finally {
   await browser.close();
-  await db.end();
-  stop();
+  server.close();
 }
-console.log(failures.length ? `\n${failures.length} failed` : "\nall passed");
+console.log(failures.length ? `\n${failures.length} failed` : "\nAll good");
 process.exit(failures.length ? 1 : 0);

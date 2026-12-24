@@ -70,7 +70,7 @@ test("prices add up the way the questions say", () => {
   // 10 double-hung vinyl windows, double pane, one story, haul away: 10 × (650 + 25).
   assert.equal(run("construction.window-replacement-calculator", { win: 10, style: "Double-hung", frame: "Vinyl", glass: "Double pane", floor: "One", haul: "Yes" })("total"), 6750);
   // Trimming leaves the stump question hidden: the price still works out.
-  assert.equal(run("construction.tree-service-calculator", { job: "Trim", trees: 2, height: "Under 30 feet", access: "Open, easy to reach" })("total"), 400);
+  assert.equal(run("construction.tree-service-calculator", { job: "Tree trimming", trees: 2, height: "Under 30 feet", access: "Open, easy to reach" })("total"), 400);
   // Pressure washing: only the surfaces filled in count, with a $200 minimum.
   assert.equal(run("construction.pressure-washing-calculator", { drive: 600, roof: "No" })("total"), 200);
   assert.equal(run("construction.pressure-washing-calculator", { drive: 1000, deck: 400, roof: "Yes" })("total"), 900);

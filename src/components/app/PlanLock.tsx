@@ -135,7 +135,7 @@ export function PlanNudge({ sb, ws, role, navigate }: Pick<ViewProps, "sb" | "ws
       <button type="button" onClick={() => navigate("settings", "billing", "more=1")} className="press flex w-full items-center gap-2 rounded-xl py-2.5 pr-2 pl-2 text-left hover:bg-paper focus-visible:shadow-focus focus-visible:outline-none">
         <Drawing kind="keys" size={NUDGE_DRAWING} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="pr-5 text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap text-ink">Included in {name}</span>
+          <span className="pr-6 text-[13px] leading-[1.3] font-semibold tracking-[-0.01em] text-ink">Included in {name}</span>
           <span className="text-[12px] leading-[1.4] break-words text-muted">{peekWords(next.peeks)}</span>
         </span>
       </button>
