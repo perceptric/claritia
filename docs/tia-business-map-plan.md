@@ -121,6 +121,7 @@ Settings › Business, beside Brand. One table of items grouped by type, with Co
 - **Only a signed-in person can confirm.** The database refuses it from the server's own connection, so neither the reader nor Tia can make something true.
 - **Settled items stay settled.** Reading the site again adds what's new and never changes, repeats or brings back an item a person confirmed or dismissed.
 - **Workspaces that already have a brand** get their first suggestions from Import from website, which also reads the brand again.
+- **An import shows its progress** from the click to its end (`src/lib/business/importState.ts`). It follows the reader's saved steps, because `scan_status` says done after the quick look at the home page, long before the suggestions are in.
 - **The map never gets in the way.** When the read fails, the brand read still finishes. When the map can't be loaded, the chat still opens.
 
 ---

@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { businessTools } from "../src/lib/agent/businessTools.ts";
 import type { ApiCaller } from "../src/lib/apiAuth.ts";
 import { cleanFound, pagesOf } from "../src/lib/business/fromSite.ts";
+import { importState } from "../src/lib/business/importState.ts";
 import { foundInData } from "../src/lib/business/schemaOrg.ts";
 import { businessContext, findItems, mapLines } from "../src/lib/business/server.ts";
 import { linkKindsFor, linkRows, type BusinessItem, type BusinessLink } from "../src/lib/business/types.ts";
@@ -142,4 +143,27 @@ test("links carry their ends' kinds, and each kind of item knows what it joins",
   assert.deepEqual(linkRows([{ kind: "has", from: "Couples", to: "No time" }]), [{ kind: "has", from: "Couples", to: "No time", from_kind: "audience", to_kind: "problem" }]);
   assert.deepEqual(linkKindsFor("offer").map((l) => l.other), ["audience", "problem", "proof", "competitor"]);
   assert.deepEqual(linkKindsFor("goal"), []);
+});
+
+test("an import is followed to its real end, not the quick look's", () => {
+  const T = Date.parse("2026-12-24T08:00:00Z");
+  const at = (s: number) => new Date(T + s * 1000).toISOString();
+  const step = (state: "running" | "done" | "failed", s: number, note?: string) => ({ state, at: at(s), ...(note ? { note } : {}) });
+  const old = { site: step("done", -900), colors: step("done", -890), parts: step("done", -889), assets: step("done", -880), voice: step("done", -860) };
+  const asked = { before: at(-900), at: T, items: 0 };
+  const phase = (steps: Parameters<typeof importState>[0], s: number, a: typeof asked | null = asked) => importState(steps, a, T + s * 1000);
+  assert.equal(phase({}, 0, null).phase, "idle");
+  assert.equal(phase(old, 1).phase, "starting", "the last read's steps aren't this one's");
+  assert.equal(phase({ site: step("running", 5) }, 6).phase, "site");
+  assert.equal(phase({ site: step("done", 20) }, 21).phase, "finding");
+  assert.equal(phase({ site: step("done", 20), colors: step("failed", 21), parts: step("done", 21), voice: step("running", 30) }, 120).phase, "finding");
+  assert.equal(phase({ site: step("done", 20), voice: step("done", 90) }, 91).phase, "done");
+  assert.equal(phase({ site: step("done", 20), voice: step("failed", 90) }, 91).phase, "done", "the voice failing doesn't lose the suggestions");
+  // Ways it ends badly, each said once and only to who started it.
+  assert.deepEqual(phase({ site: step("failed", 9, "The site blocks readers.") }, 10), { phase: "failed", note: "The site blocks readers." });
+  assert.equal(phase({ site: step("failed", 9, "x") }, 10, null).phase, "idle");
+  assert.equal(phase({ site: step("done", 9), colors: step("failed", 10, "No pages.") }, 60).phase, "failed");
+  assert.equal(phase(old, 301).phase, "failed", "nobody picked it up");
+  assert.equal(phase({ site: step("running", 5) }, 1000).phase, "failed", "the runner stopped");
+  assert.equal(phase({ site: step("running", 5) }, 1000, null).phase, "idle", "an abandoned read isn't shown forever");
 });

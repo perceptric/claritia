@@ -41,7 +41,7 @@ export function ReadStepsList({ steps }: { steps: ReadSteps }) {
   );
 }
 
-function StepMark({ state }: { state: string }) {
+export function StepMark({ state }: { state: string }) {
   if (state === "running") return <Spinner size={ICON} />;
   if (state === "done")
     return (
