@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { at } from "../src/lib/time.ts";
 import { cleanBody, problems } from "../src/lib/workflows/check.ts";
-import { branchYes, fillMerge, mergeGaps, splitSide, tracePath, waitUntil } from "../src/lib/workflows/engine.ts";
+import { branchYes, dateMissed, fillMerge, mergeGaps, splitSide, tracePath, waitUntil } from "../src/lib/workflows/engine.ts";
 import { diffWords, stepWords, triggerWords } from "../src/lib/workflows/explain.ts";
 import { valuesOf, webhookSecret, type Facts } from "../src/lib/workflows/facts.ts";
 import { TEMPLATES } from "../src/lib/workflows/templates.ts";
@@ -83,6 +83,50 @@ test("a wait across the end of daylight saving lands on the right local hour; we
   assert.equal(waitUntil({ id: "w", kind: "wait", days: 2, hours: 3 }, 0, null), (2 * 24 + 3) * 3_600_000);
 });
 
+type Wait = Extract<Step, { kind: "wait" }>;
+const beforeDate = (o: Partial<Wait> = {}): Wait => ({ id: "w", kind: "wait", days: 1, hours: 0, at: "09:00", date: "2027-03-15", ...o });
+
+test("a wait before a date ends the day before it, whenever the person signed up", () => {
+  const ny = "America/New_York";
+  const day = at("2027-03-14", "09:00", ny);
+  // Sunday 14 March 2027 is the day clocks go forward there.
+  for (const from of ["2027-01-02", "2027-03-01", "2027-03-13"]) assert.equal(waitUntil(beforeDate(), at(from, "17:30", ny), ny), day, `signed up ${from}`);
+  assert.equal(new Date(day).toISOString(), "2027-03-14T13:00:00.000Z", "09:00 EDT");
+  assert.equal(waitUntil(beforeDate(), at("2027-03-01", "12:00", "Asia/Tokyo"), "Asia/Tokyo"), at("2027-03-14", "09:00", "Asia/Tokyo"), "in their own zone");
+  const late = at("2027-03-14", "18:00", ny);
+  assert.equal(waitUntil(beforeDate(), late, ny), late, "signed up the evening before: at once, it's still tomorrow");
+  assert.equal(dateMissed(beforeDate(), late, ny), false);
+});
+
+test("a wait before a date is too late from the day of the event on, where the person is", () => {
+  const ny = "America/New_York";
+  assert.equal(dateMissed(beforeDate(), at("2027-03-15", "00:01", ny), ny), true, "the event is today");
+  assert.equal(dateMissed(beforeDate(), at("2027-03-20", "09:00", ny), ny), true, "it's over");
+  // 23:00 on the 14th in New York is already the 15th in Tokyo.
+  const t = at("2027-03-14", "23:00", ny);
+  assert.equal(dateMissed(beforeDate(), t, ny), false);
+  assert.equal(dateMissed(beforeDate(), t, "Asia/Tokyo"), true);
+  assert.equal(dateMissed(beforeDate({ days: 0 }), at("2027-03-15", "08:00", ny), ny), false, "on the day itself");
+  assert.equal(dateMissed(beforeDate({ date: "" }), t, ny), true, "with no date nothing goes");
+  assert.equal(dateMissed({ id: "w", kind: "wait", days: 1, hours: 0 }, t, ny), false, "a plain delay is never late");
+});
+
+test("the event template can't go live until its date and details are filled in, and reads right", () => {
+  const b = TEMPLATES.find((t) => t.key === "event")!.body();
+  const w = b.steps.find((s) => s.kind === "wait") as Wait;
+  const texts = () => problems(b).map((p) => p.text);
+  assert.ok(texts().includes("Select the event date"));
+  assert.ok(texts().some((x) => x.startsWith("Fill in [event name]")));
+  w.date = "2020-01-01";
+  assert.ok(texts().some((x) => x.includes("has passed")));
+  w.date = "2999-03-15";
+  assert.ok(!texts().some((x) => /event date/.test(x)));
+  assert.equal(stepWords(w), "Wait until 1 day before Mar 15, 2999 at 9:00 AM");
+  assert.equal((cleanBody(b).steps.find((s) => s.kind === "wait") as Wait).date, "2999-03-15");
+  for (const date of ["2027-02-31", "soon", 5, null]) assert.equal("date" in cleanBody({ ...b, steps: [{ ...w, date }] }).steps[0]!, false, `${date} is no date`);
+  assert.equal("date" in cleanBody({ ...b, steps: [{ ...w, date: undefined, before: "meeting" }] }).steps[0]!, false, "an old meeting wait stays a plain delay");
+});
+
 test("branches read the contact as it is now", () => {
   const br = find(tree(), "br")!.step as Extract<Step, { kind: "branch" }>;
   assert.equal(branchYes(br, { "contact.seniority": "C-level" }), true);
@@ -136,7 +180,7 @@ test("templates: each builds a clean body with unique step ids and its emails wa
     const all = (xs: Step[]) => xs.forEach((s) => ids.push(s.id));
     all(b.steps);
     assert.equal(new Set(ids).size, ids.length);
-    assert.ok(problems(b).every((p) => p.step === null || /Approve|https|subject|email|Pick|Write/.test(p.text)), t.key);
+    assert.ok(problems(b).every((p) => p.step === null || /Approve|https|subject|email|Pick|Write|event date|^Fill in \[/.test(p.text)), t.key);
   }
 });
 

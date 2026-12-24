@@ -58,15 +58,16 @@ export const TEMPLATES: Template[] = [
   {
     key: "event",
     name: "Event registration",
-    line: "Confirmation, a reminder one day before and a follow-up",
+    line: "Confirmation and a reminder one day before the event date",
     body: () => ({
       trigger: { kind: "form", forms: [] },
       goals: [],
       entry: { mode: "once", gapDays: 30 },
       steps: [
-        s({ kind: "email", from: "team", approved: false, email: email("Your registration is confirmed", ["Hi {{first_name|there}},", "You're registered. We'll send a reminder the day before."]) }),
-        s({ kind: "wait", days: 6, hours: 0, at: "09:00" }),
-        s({ kind: "email", from: "team", approved: false, email: email("Your event is tomorrow", ["Hi {{first_name|there}},", "This is a reminder that the event is tomorrow."]) }),
+        s({ kind: "email", from: "team", approved: false, email: email("Your registration is confirmed", ["Hi {{first_name|there}},", "You're registered for [event name]. We look forward to seeing you."]) }),
+        // The date is the team's to pick: Publish waits for it, and for the words in brackets.
+        s({ kind: "wait", days: 1, hours: 0, at: "09:00", date: "" }),
+        s({ kind: "email", from: "team", approved: false, email: email("Your event is tomorrow", ["Hi {{first_name|there}},", "This is a reminder that [event name] is tomorrow. It starts at [start time] at [location]."]) }),
       ],
     }),
   },

@@ -4,8 +4,9 @@
 
 import { createHash } from "node:crypto";
 import { ruleMatches } from "../router/conditions.ts";
-import { addDays, at, dateIn, dayOf, validZone } from "../time.ts";
+import { addDays, at, dateIn, dayOf } from "../time.ts";
 import { enterPath, find, nextAfter, type PathName } from "./tree.ts";
+import { MORNING, zoneOf } from "./times.ts";
 import type { Body, Step } from "./types.ts";
 
 export type Facts = {
@@ -31,16 +32,18 @@ export function splitSide(s: Extract<Step, { kind: "split" }>, runId: string): "
 const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
 
 /**
- * When a Wait that started at `from` is over: the time it adds, then (when set) the next allowed weekday at the
+ * When a Wait that started at `from` is over. Before a date: at its hour, that many days ahead of the date (at once
+ * when that hour has passed). Otherwise the time it adds, then (when set) the next allowed weekday at the
  * hour, in the contact's time zone (the workspace's when the contact has none). Daylight saving is handled by
  * building the hour on that date in that zone.
  */
 export function waitUntil(s: Extract<Step, { kind: "wait" }>, from: number, tz: string | null): number {
-  const zone = tz && validZone(tz) ? tz : "UTC";
+  const zone = zoneOf(tz);
+  if (s.date) return Math.max(from, at(addDays(s.date, -Math.max(0, s.days)), s.at ?? MORNING, zone));
   const base = from + (Math.max(0, s.days) * 24 + Math.max(0, s.hours)) * 3_600_000;
   if (!s.at && !s.weekday?.length) return base;
   const days = s.weekday?.length ? s.weekday : [0, 1, 2, 3, 4, 5, 6];
-  const hour = s.at && /^\d{2}:\d{2}$/.test(s.at) ? s.at : "09:00";
+  const hour = s.at && /^\d{2}:\d{2}$/.test(s.at) ? s.at : MORNING;
   let date = dateIn(base, zone);
   for (let i = 0; i < 8; i++) {
     const t = at(date, hour, zone);
@@ -91,3 +94,4 @@ export function tracePath(body: Body, f: Facts, runId = "preview"): { lines: Pat
 }
 
 export { fillMerge, MERGE, MERGE_KEYS, mergeGaps } from "./merge.ts";
+export { dateMissed } from "./times.ts";

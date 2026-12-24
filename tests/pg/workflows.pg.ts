@@ -180,6 +180,39 @@ test("pausing a workflow mid-run stops it after the current step; live again fin
   assert.equal((await run(r)).status, "done");
 });
 
+test("a reminder before a date goes once the day before, and never to someone who is too late", async () => {
+  const { ws, user } = await workspace();
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  const before = (n: number): Step => ({ id: "w", kind: "wait", days: 1, hours: 0, at: "00:00", date: day(n) });
+  const sent = async (id: string) => (await ledger(id)).e1;
+
+  // Five days ahead: parked until the day before, however long ago they signed up.
+  const far = await live(ws, user, manual([before(5), email("e1")]));
+  const r1 = await start(ws, far, await contact(ws, { owner: user }));
+  await runAll(ws);
+  const parked = await run(r1);
+  assert.equal(parked.status, "waiting");
+  assert.ok(Math.abs(Date.parse(parked.next_at) - Date.parse(day(4))) <= 14 * 3_600_000, "four days from now");
+  // The day before: it goes.
+  await due(r1);
+  await runAll(ws, { now: () => Date.parse(`${day(4)}T18:00:00Z`) });
+  assert.deepEqual([(await run(r1)).status, await sent(r1)], ["done", "done"]);
+
+  // Paused until after the event: it doesn't go.
+  const r2 = await start(ws, far, await contact(ws, { owner: user }));
+  await runAll(ws);
+  await due(r2);
+  await runAll(ws, { now: () => Date.parse(`${day(9)}T12:00:00Z`) });
+  const missed = await run(r2);
+  assert.deepEqual([missed.status, missed.exit_reason, await sent(r2)], ["exited", "too late for the event date", undefined]);
+
+  // Signed up after the event: it doesn't go either.
+  const over = await live(ws, user, manual([before(-2), email("e1")]));
+  const r3 = await start(ws, over, await contact(ws, { owner: user }));
+  await runAll(ws);
+  assert.deepEqual([(await run(r3)).status, await ledger(r3)], ["exited", { w: "skipped" }]);
+});
+
 test("two contacts merged mid-run leave one run; a suppressed contact skips the email and goes on", async () => {
   const { ws, user } = await workspace();
   const wf = await live(ws, user, manual([{ id: "w", kind: "wait", days: 1, hours: 0 }, email("e1"), task("t1")]));

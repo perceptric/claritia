@@ -1,6 +1,6 @@
 import { requireUser } from "@/lib/serverAuth";
 import { cleanBody } from "@/lib/workflows/check";
-import { fillMerge, tracePath, waitUntil } from "@/lib/workflows/engine";
+import { dateMissed, fillMerge, tracePath, waitUntil } from "@/lib/workflows/engine";
 import { compileWithKit, loadKits } from "@/lib/design/email/server";
 import { serviceClient } from "@/lib/serviceClient";
 import { valuesOf, type Facts } from "@/lib/workflows/facts";
@@ -38,7 +38,16 @@ export async function POST(request: Request) {
   // Delays end at times counted from now, in the contact's zone.
   let clock = Date.now();
   const ends = new Map<string, number>();
-  for (const l of t.lines) if (l.step.kind === "wait") ends.set(l.step.id, (clock = waitUntil(l.step, clock, f.tz)));
+  for (const [i, l] of t.lines.entries()) {
+    if (l.step.kind !== "wait") continue;
+    // Too late for a date: the run ends there, so the steps after it aren't reached.
+    if (dateMissed(l.step, clock, f.tz)) {
+      l.note = l.step.date ? "too late" : "no date";
+      t.lines.length = i + 1;
+      break;
+    }
+    ends.set(l.step.id, (clock = waitUntil(l.step, clock, f.tz)));
+  }
   // A form's own emails (234): the words and names its answers fill in.
   const lead = { ...vars, name: [vars.first_name, vars.last_name].filter(Boolean).join(" "), email: f.contact.email, form: typeof b.form === "string" ? b.form.slice(0, NAME_MAX) : "" };
   const ofForm = (s: (typeof t.lines)[number]["step"]) => {

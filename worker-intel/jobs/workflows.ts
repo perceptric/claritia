@@ -17,7 +17,7 @@ import { hostIsPrivate } from "../../src/lib/privateNet.ts";
 import { route } from "../../src/lib/router/server.ts";
 import { slackDm, tokenOf } from "../../src/lib/slack/app.ts";
 import { cleanBody, removedTrigger } from "../../src/lib/workflows/check.ts";
-import { branchYes, mayEnter, splitSide, waitUntil } from "../../src/lib/workflows/engine.ts";
+import { branchYes, dateMissed, mayEnter, splitSide, waitUntil } from "../../src/lib/workflows/engine.ts";
 import { enterPath, find, nextAfter, type PathName } from "../../src/lib/workflows/tree.ts";
 import { txEmails } from "../../src/lib/workflows/tx.ts";
 import type { Body, Step } from "../../src/lib/workflows/types.ts";
@@ -229,6 +229,11 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
   const now = () => d.now?.() ?? Date.now();
   const done = (step: string | null, status: string, result: Record<string, unknown> | null, next: string | null, nextAt: number | null, wait: unknown, runStatus: string, exit?: string) =>
     call<boolean>(rpc, "workflow_step_done", { p_run: run.id, p_step: step, p_visit: 1, p_status: status, p_result: result ?? {}, p_next: next, p_next_at: nextAt ? new Date(nextAt).toISOString() : null, p_wait: wait ?? null, p_run_status: runStatus, p_exit: exit ?? null });
+  // Reached a Wait before a date after its day: the run ends, and nothing after the wait goes.
+  const tooLate = async (step: string) => {
+    await done(step, "skipped", { why: "the event date was too close" }, null, null, null, "exited", "too late for the event date");
+    return "exited" as const;
+  };
   // A meeting workflow (Scheduling was removed): it never runs; a run already started ends here.
   if (removedTrigger(run.body)) {
     await done(null, "done", null, null, null, null, "exited", "scheduling removed");
@@ -280,6 +285,8 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
     if (step.kind === "wait") {
       if (wait?.step === step.id) {
         if (Date.parse(run.next_at) > now()) return "waiting";
+        // Paused past its day: a reminder that says "tomorrow" would be wrong now.
+        if (dateMissed(step, now(), f.tz)) return tooLate(step.id);
         const next = nextAfter(body.steps, step.id);
         const live = await done(step.id, "done", null, next, null, null, next ? "active" : "done");
         if (!next) return "done";
@@ -289,6 +296,7 @@ export async function advance(rpc: Rpc, ws: string, run: Claimed, d: WorkflowDep
         continue;
       }
       await call(rpc, "workflow_step_begin", { p_run: run.id, p_step: step.id, p_visit: 1 });
+      if (dateMissed(step, now(), f.tz)) return tooLate(step.id);
       const until = waitUntil(step, now(), f.tz);
       await done(null, "running", null, step.id, until, { step: step.id }, "waiting");
       return "waiting";
