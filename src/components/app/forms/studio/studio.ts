@@ -394,7 +394,6 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 .dd .logo, .mi .logo, .dd .ddl > svg, .mi > svg:first-child { width: 16px; height: 16px; border-radius: 4px; flex: none; object-fit: contain; }
 .dd .logo.mark, .mi .logo.mark { border-radius: 0; }
 .mi .mst { margin-inline-start: auto; padding-inline-start: 8px; font-size: 12px; color: var(--muted); }
-.nset { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
 .mi svg { flex: none; color: var(--muted); }
 .mi.danger, .mi.danger svg { color: var(--rose); }
 .mi:disabled { opacity: .45; }
@@ -1704,7 +1703,7 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     box.hidden = !api.openFormWorkflow || S.mode !== "edit" || !built() || cur?.state === "live" || cur?.state === "changed" || store.get(flowKey(), false);
     if (box.hidden) return;
     box.replaceChildren(
-      h("div", { class: "ghead" }, h("i", { class: "tk", "data-h": "pink", html: SVG(P.route, 15) }), h("div", {}, h("h3", { text: "This form has its own workflow" }), h("small", { text: "Starts when you publish" })), h("button", { type: "button", class: "ib tipleft", "data-tip": "Hide", "aria-label": "Hide", html: SVG(P.x, 14), onclick: () => { store.set(flowKey(), true); flowUi(); } })),
+      h("div", { class: "ghead" }, h("i", { class: "tk", "data-h": "amber", html: SVG(P.route, 15) }), h("div", {}, h("h3", { text: "This form has its own workflow" }), h("small", { text: "Starts when you publish" })), h("button", { type: "button", class: "ib tipleft", "data-tip": "Hide", "aria-label": "Hide", html: SVG(P.x, 14), onclick: () => { store.set(flowKey(), true); flowUi(); } })),
       h("button", { type: "button", class: "gst", id: "flowOpen", onclick: () => void openFlow(), html: `<span class="tx"><b>Open the workflow</b></span>${SVG(P.arrow, 14)}` }),
     );
   }
@@ -3680,7 +3679,10 @@ export function mountStudio(shell: ShadowRoot, api: StudioApi): StudioControl {
     const qBtn = pick(x.label, qs.map(({ q, c, i }) => [questionText(q, c), () => {
       if (c === x.c) return;
       const v0 = answersOf(q, c)[0], to = pageAt(steps, x.toId) > i ? x.toId : TO_END;
-      mark(to, c, false); put({ q, c, values: v0 ? [v0[0]] : [], toId: to });
+      mark(to, c, false);
+      // Try it follows the rule to its new question.
+      if (S.ltest?.name === nameIn(x.c)) S.ltest = v0 ? { name: nameIn(c), value: v0[0] } : null;
+      put({ q, c, values: v0 ? [v0[0]] : [], toId: to });
     }, c === x.c]), "Question");
     const opBtn = pick(not ? "is not" : "is", [["is", () => { if (!not) return; const v = leftOut(x); mark(x.toId, x.c, false); put({ values: v ? [v] : x.values }); }, !not], ["is not", () => { if (not) return; const v = x.values[0]; mark(x.toId, x.c, true); put({ values: x.all.map(([a]) => a).filter((a) => a !== v) }); }, not]], "Is or is not");
     const ansBtn = h("button", { type: "button", class: "dd", "aria-label": "Answers", "aria-haspopup": "menu" }, h("span", { text: not ? wordOf(x, leftOut(x)) : x.values.map((v) => wordOf(x, v)).join(" or ") }), h("span", { html: SVG(P.chev, 12) }));

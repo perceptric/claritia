@@ -133,10 +133,10 @@ async function run(width: number, tag: string) {
   await page.getByRole("option", { name: /WordPress/ }).click();
   check(((await page.getByRole("button", { name: "Site builder" }).textContent()) ?? "").includes("WordPress"), `${tag}: picking a builder shows it`);
   const steps = page.locator("[data-embed-steps]");
-  check((await steps.textContent())?.includes("Add the form in WordPress") === true && (await steps.locator("li").count()) >= 3, `${tag}: the steps for the picked builder sit under the code`);
+  check((await steps.textContent())?.includes("Add the form in WordPress") === true && (await steps.locator("li").count()) >= 2, `${tag}: the steps for the picked builder sit under the code`);
   await page.getByRole("button", { name: "Site builder" }).click();
   await page.getByRole("option", { name: /Framer/ }).click();
-  check((await steps.textContent())?.includes("End of <body> tag") === true, `${tag}: a popup in Framer goes in the site's footer code`);
+  check((await steps.textContent())?.includes("End of <body>") === true, `${tag}: a popup in Framer goes in the site's footer code`);
   await page.getByRole("button", { name: "How it shows" }).click();
   await page.getByRole("option", { name: "In the page" }).click();
   check((await steps.textContent())?.includes("width to Fill") === true, `${tag}: in the page in Framer, the steps say to set the width to Fill`);

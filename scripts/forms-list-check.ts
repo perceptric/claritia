@@ -1,8 +1,8 @@
-// Forms, redesigned (214, docs/forms-redesign-plan.md Part A), in a real browser against the whole app: the local
-// stack and `next dev`, signed in as one test user. With no forms the first screen shows its four ways; with forms the
-// list opens on its numbers, its tabs count, each row says where the form lives with a trend line; a form's Results
-// opens on its numbers and the two cards; Share is a page of the form with its five ways. No page errors and nothing
-// spilling out of its box, at 1440px and 1024px, in light and dark.
+// Forms (docs/forms-guided.md), in a real browser against the whole app: the local stack and `next dev`, signed in as
+// one test user. With no forms the first screen shows its four ways; with forms the list shows each one's answers and
+// its own workflow, its tabs count, and a workflow opens from its row; Results opens on one funnel; each part of
+// Settings is a screen of its own; Share is a page of the form with its places. No page errors and nothing spilling
+// out of its box, at 1440px and 1024px, in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node scripts/forms-list-check.ts   (SHOTS=dir saves screenshots)
 
 import { spawn, type ChildProcess } from "node:child_process";
@@ -259,11 +259,10 @@ try {
   await everyView("list", "/forms", "Demo request", async () => {
     check((await count("Meetings booked")) === 0, "the list opens on its table, with no strip of numbers");
     check((await page.locator("[data-form-row]").count()) === PAGES + 2, "the list shows every form");
-    check((await count("Lives on")) > 0 && (await page.locator("[data-lives]").count()) > 0, "the list has a Lives on column");
-    check((await count("acme.io/pricing")) > 0, "the list shows the page Demo was last filled on");
-    check((await count("Webinar: January")) > 0, "the list shows the landing page that holds a form");
-    check((await page.locator("[data-spark]").count()) > 0, "the list draws trend lines");
-    check((await page.locator("[data-spark=falling]").count()) > 0, "a falling trend line is gray");
+    const flows = (await page.locator("[data-form-flow]").allTextContents()).join(" | ");
+    check((await page.locator("[data-form-flow]").count()) === PAGES + 2 && flows.includes("2 emails"), `every form has its own workflow in the list (${flows})`);
+    check((await page.locator("[data-form-row='Event feedback'] [data-form-flow]").textContent())!.includes("Starts on publish"), "a draft's workflow starts when it's published");
+    check((await page.locator("[data-spark], [data-lives]").count()) === 0, "the list has no trend lines");
   });
   // The tabs filter.
   await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
@@ -281,13 +280,24 @@ try {
     check((await page.locator("[data-form-row]").count()) === ONE, "search finds one form");
   }
 
-  // Results: how it's doing in a sentence, the pages people leave, and where the answers come from.
-  await everyView("results", `/forms/${demo}?tab=submissions`, "Where people leave", async () => {
-    check(((await page.locator("[data-results-headline]").textContent()) ?? "").includes("sent it"), "Results opens on one sentence about the form");
-    check((await count("Time to finish")) > 0, "Results shows the time to finish");
-    check((await page.locator("[data-results-card=stop] [data-stop-row]").count()) >= PAGES, "Where people leave lists each page");
-    check((await page.locator("[data-results-card=channels] [data-source]").count()) > 0, "Where answers come from names the channels");
-    check((await count("Ask Tia why")) > 0, "Where people leave has Ask Tia why");
+  // The row's workflow opens in Workflows, on this form's own steps.
+  if (await tried(() => open("/forms", "Demo request"), "the list opens for its workflows")) {
+    await page.locator("[data-form-row='Demo request'] [data-form-flow]").click();
+    await page.waitForURL(/\/emails\/automations\/[0-9a-f-]{36}/, { timeout: PAGE_WAIT_MS });
+    check(true, "a form's workflow opens from the list");
+  }
+  const flow = (await q(`select id from workflows where form_id = $1`, [demo]))[0].id as string;
+  await everyView("workflow", `/emails/automations/${flow}?from=form`, "Demo request");
+  await everyView("workflows", "/emails/automations", "Demo request");
+
+  // Results: one funnel, then the answers.
+  await everyView("results", `/forms/${demo}?tab=submissions`, "From opening to sending", async () => {
+    const funnel = await page.locator("[data-funnel-step]").evaluateAll((xs) => xs.map((x) => x.getAttribute("data-funnel-step")));
+    check(funnel.length === PAGES + 2 && funnel[0] === "Opened" && funnel.at(-1) === "Sent", `Results opens on one funnel with each page (${funnel.join(", ")})`);
+    check((await count("Time to finish")) + (await count("Ask Tia why")) + (await page.locator("[data-results-card]").count()) === 0, "and no other numbers");
+  });
+  await everyView("settings", `/forms/${demo}?tab=settings`, "Open and close", async () => {
+    check((await page.locator("[data-part]").count()) === ONE, "Settings shows one part at a time");
   });
 
   // Share: a page of the form, by where people will see it.

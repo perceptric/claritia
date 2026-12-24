@@ -103,6 +103,7 @@ try {
   const dt = await p.evaluateHandle(() => new DataTransfer());
   await p.locator('[data-node="m1"]').dispatchEvent("dragstart", { dataTransfer: dt });
   await p.locator("[data-joint]").nth(3).dispatchEvent("dragover", { dataTransfer: dt });
+  await p.locator("[data-drop-line]").first().waitFor({ timeout: 3000 }).catch(() => undefined);
   check((await p.locator("[data-drop-line]").count()) === 1, "a + under a dragged card shows where it lands");
   await p.locator("[data-joint]").nth(3).dispatchEvent("dragleave", { dataTransfer: dt });
   await p.locator('[data-node="m1"]').dispatchEvent("dragend", { dataTransfer: dt });

@@ -484,8 +484,8 @@ function FormRowView({ r, flow, on, onPick, menuOpen, onOpen, onFlow, onShare, o
       <Td className="text-right tabular-nums">{flow?.answers ? flow.answers.toLocaleString("en-US") : NONE}</Td>
       <Td>
         {flow ? (
-          <button type="button" data-form-flow={flow.status} aria-label={`Open the workflow of ${r.name}`} onClick={(e) => (stop(e), onFlow(flow.id))} className="press inline-flex items-center gap-[10px] rounded-md py-[4px] pr-[10px] pl-[4px] text-left hover:bg-hover">
-            <HueTile hue="pink" size={28}>
+          <button type="button" data-form-flow={flow.status} aria-label={`Open the workflow of ${r.name}`} onClick={(e) => (stop(e), onFlow(flow.id))} className="press -ml-[4px] inline-flex items-center gap-[10px] rounded-md py-[4px] pr-[10px] pl-[4px] text-left hover:bg-hover">
+            <HueTile hue="amber" size={28}>
               <Ic n="branch" />
             </HueTile>
             <span className="flex flex-col leading-[1.35]">

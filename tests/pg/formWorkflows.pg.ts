@@ -243,10 +243,21 @@ test("the workflow functions leave a form's workflow to its form", async () => {
   await as(w.u, "select workflow_save($1, $2, 'Other', $3, $4)", [w.ws, f.id, { ...f.draft, trigger: { kind: "form", forms: [] } }, rev]);
   const after = await flowOf(id);
   assert.deepEqual([after.name, after.draft.trigger], ["Contact us", { kind: "form", forms: [id] }]);
-  const flows = await as<{ r: { form_id: string; emails: number; live: boolean }[] }>(w.u, "select form_flows($1) r", [w.ws]);
-  assert.deepEqual(flows.r.map((x) => [x.form_id, x.emails, x.live]), [[id, 2, false]]);
+  const flows = await as<{ r: { form_id: string; emails: number; live: boolean; answers: number }[] }>(w.u, "select form_flows($1) r", [w.ws]);
+  assert.deepEqual(flows.r.map((x) => [x.form_id, x.emails, x.live, x.answers]), [[id, 2, false, 0]]);
   const other = await workspace();
   assert.deepEqual((await as<{ r: unknown[] }>(other.u, "select form_flows($1) r", [w.ws])).r, []);
+});
+
+test("the list counts a form's answers, without spam and tests", async () => {
+  const w = await workspace();
+  const id = await form(w);
+  await publish(w, id);
+  await answer(id, "ana@linear.app");
+  await q("update submissions set spam = true where id = $1", [await answer(id, "eve@linear.app")]);
+  await q("update submissions set test = true where id = $1", [await answer(id, "tom@linear.app")]);
+  const flows = await as<{ r: { form_id: string; answers: number }[] }>(w.u, "select form_flows($1) r", [w.ws]);
+  assert.deepEqual(flows.r.map((x) => [x.form_id, x.answers]), [[id, 1]]);
 });
 
 test("a copy of a form takes its workflow's steps along, and off when the original is off", async () => {

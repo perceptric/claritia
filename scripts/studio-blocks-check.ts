@@ -258,7 +258,9 @@ try {
     });
     await f.getByRole("button", { name: poster.submit.label }).click();
     await page.waitForFunction(() => true);
-    for (let i = 0; i < 30 && !sent.some((x) => x.id === PERS); i++) await page.waitForTimeout(100);
+    for (let i = 0; i < 100 && !sent.some((x) => x.id === PERS); i++) await page.waitForTimeout(100);
+    // The page sends again on its next open when it leaves before the answer comes back, so it gets to hear it.
+    await page.waitForTimeout(300);
     return { vals, body: sent.find((x) => x.id === PERS)?.body as { channel?: string; personal?: string } | undefined };
   };
   const pers = await sendPers(`?p=${TOKEN}&via=email`);

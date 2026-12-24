@@ -228,7 +228,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
             }
           },
         ),
-      spam ? "Moved to Spam. The contact's alerts and emails stop." : "Let in. Routing, alerts and the auto-reply run now.",
+      spam ? "Moved to Spam" : "Moved to Answers",
     );
   const remove = async (list: Fill[]) => {
     const n = list.length;
@@ -381,7 +381,7 @@ export function Submissions(props: ViewProps & { form: Form; formId: string; nam
                     const who = s.locked ? (
                       <Badge tone="violet">Upgrade to see</Badge>
                     ) : (
-                      <div className="flex flex-col leading-[1.3]">
+                      <div className="flex flex-col py-[8px] leading-[1.3]">
                         <b className="font-medium whitespace-normal text-ink [overflow-wrap:anywhere]">{nameOf(s) || emailOf(s)}</b>
                         {nameOf(s) ? <span className="text-[12px] whitespace-normal text-muted [overflow-wrap:anywhere]">{emailOf(s)}</span> : null}
                       </div>

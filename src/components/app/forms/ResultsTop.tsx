@@ -24,7 +24,7 @@ export function ResultsTop({ sum, html, range }: { sum: Summary; html: string; /
     return funnelSteps(pages.length > sum.pages.length ? { ...sum, pages } : sum);
   }, [html, sum]);
   return (
-    <div data-results-top="" className="mx-auto flex w-full max-w-[1240px] min-w-0 flex-col gap-4 px-4 pt-5 pb-6 sm:px-6">
+    <div data-results-top="" className="flex w-full min-w-0 flex-col gap-4 px-4 pt-5 pb-6 sm:px-6">
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <h2 className="m-0 text-[16px] font-bold tracking-[-0.018em] text-ink">From opening to sending</h2>
         {range}

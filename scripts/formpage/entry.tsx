@@ -60,6 +60,7 @@ function from(table: string) {
     if (table === "workspace_billing") return [{ plan: "business" }];
     if (table === "sources") return [MC, GS, AT, PGS, XL];
     if (table === "form_destinations") return w.db.dests.filter((d) => eq.every(([c, v]) => c !== "form_id" || d.form_id === v)).map((d) => clone(d));
+    if (table === "workflows") return [{ id: "flow-1" }];
     if (table === "submissions") return ANSWERS.filter((x) => !ids || ids.includes(x.id));
     if (table === "form_chats") return Object.values(w.db.chats).filter((r) => eq.every(([c, v]) => r[c] === v || c === "workspace_id")).map((r) => clone(r));
     return [];
@@ -75,10 +76,10 @@ const sb = {
     w.rpcs.push([fn, a]);
     const ok = (data: unknown) => Promise.resolve({ data, error: null });
     if (fn === "form_page_stats") return ok({ published: w.db.published[a.p_form as string] ?? null, subs: WITH ? ANSWERS.length : 0, failed: {}, pages: 0 });
+    if (fn === "form_create") return ok("new-form");
     if (fn === "form_link") return ok({ ws: "finch", slug: null });
     if (fn === "form_results_summary") return ok(WITH ? { ...SUMMARY, days: a.p_days } : NO_SUMMARY);
     if (fn === "form_fill_count") return ok(WITH && (a.p_filters as { kind: string }).kind === "leads" ? ANSWERS.length : 0);
-    if (fn === "form_left_early") return ok(WITH ? { count: 14, rows: [{ started_at: new Date(Date.now() - DAY).toISOString(), left_field: null, step: 0 }] } : { count: 0, rows: [] });
     if (fn === "form_fill_ids") return ok(!WITH || (a.p_filters as { kind: string }).kind === "spam" ? [] : ANSWERS.filter((x) => !(a.p_filters as { channel?: string }).channel || x.hidden.channel === (a.p_filters as { channel?: string }).channel).map((x) => x.id));
     if (fn === "form_share_places") return ok({ pages: [], live_on: [{ page: "acme.dev/events", url: "https://acme.dev/events", way: "inline", at: new Date(Date.now() - DAY).toISOString(), fills: 6 }] });
     if (fn === "form_save") {

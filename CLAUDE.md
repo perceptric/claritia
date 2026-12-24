@@ -32,7 +32,7 @@ Everything runs on the OVH server: the web app (`claritia-web`), the runner (`cl
 
 ## Rule: minimal copy
 - Working screens hold labels, buttons and real errors only. No help text or cost notes.
-- Forms is the exception, at the owner's ask (`docs/forms-guided.md`): each screen, choice and setting there has one short gray line on what it's for, drawn with `Tip` (`forms/tips.tsx`) so Show explanations can turn it off. Keep it to one or two plain sentences, with no question marks.
+- Forms too (`docs/forms-guided.md`): names only. A line is added only where a wrong guess would cost something. Each part of Settings is a screen of its own, Results is one funnel, and every email a form sends is a step of the form's own workflow.
 - The app never asks in question form ("Which domain?" reads as rude). A title, heading, placeholder or confirm is an action or a noun: "Enter your domain", "Recipients", "Delete Order receipt". `tests/noQuestions.test.ts` fails on a question mark. Suggestions in the person's own voice to Tia and the starter questions in their own forms may keep one.
 - Explaining happens once, on a tool's first screen before there's data (the `ToolIntro` pattern from Omniscient).
 

@@ -79,6 +79,28 @@ or Emails opens. Since 218 each meeting type has its own six, and Pick a time st
 - A workspace without them (never opened since 165), or a read that fails, sends as before.
 - Tested in `tests/meetingFlows.test.ts`, `tests/pg/meetingFlows.pg.ts` and `scripts/automation-check.ts`.
 
+## A form's own workflow
+
+Every form has one (`workflows.form_id`, `supabase/migrations/234_form_workflows.sql`), made with it and gone with it.
+
+- It starts with two steps, both on: **Thank-you email** (`reply`) to the person and **Email your team** (`team`). Any
+  other step can follow. These two kinds are only in a form's workflow (`src/components/app/workflows/FormSteps.tsx`).
+- It runs once for every answer that isn't spam or a test, also for one with no email address. The run starts with the
+  answer (`form_flow_start`), never from the scan the other workflows use.
+- The two emails go out the way the form's emails always did (`worker-intel/jobs/forms.ts`) and are claimed per answer
+  (`form_notify_sent`), so a job that runs twice sends once. When the email service says not now, the run waits at that
+  step and sends only what's left.
+- Publishing the form publishes the workflow and turns it on, unless someone switched it off. A pause of the form leaves
+  the workflow as it is.
+- It takes its form's name, can't be deleted, renamed or copied by itself, and doesn't count toward the 100 workflows. A
+  copy of a form brings its steps along.
+- Forms made before 234 got theirs from the emails they had, with the same words and addresses. With both off, the
+  workflow is there, switched off.
+- Post in Slack stays in the form's Settings › Your tools.
+- Running cost: `docs/forms-guided.md`.
+
+Tested in `tests/formNotify.test.ts` and `tests/pg/formWorkflows.pg.ts`.
+
 ## The starting set
 
 Every workspace also gets two form drafts the first time anyone opens Workflows (`workflow_defaults`, 119; the bodies

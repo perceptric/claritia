@@ -81,7 +81,7 @@ export function Setup(p: Props) {
             <>
               <span aria-hidden className="mx-[6px] h-[18px] w-px shrink-0 bg-line" />
               <button type="button" title="Opens this form's workflow" onClick={p.onEmails} className={`${TAB} text-muted hover:bg-paper hover:text-ink`}>
-                <HueTile hue="pink" size={20}>
+                <HueTile hue="amber" size={20}>
                   <Ic n="mail" />
                 </HueTile>
                 Emails

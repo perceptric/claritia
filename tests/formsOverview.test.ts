@@ -1,102 +1,30 @@
-// Forms' numbers as words (docs/forms-redesign-plan.md Part A, src/lib/forms/overviewWords.ts): the strip over the
-// list, where a form lives, its line of fills, and one form's Results.
+// One form's funnel (docs/forms-guided.md, src/lib/forms/overviewWords.ts): opened, each page reached, then sent.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { changeNote, channelRows, durationText, falling, livesWords, rateNote, sparkPoints, stopRows, stripLines, tiaWhy, type Summary } from "../src/lib/forms/overviewWords.ts";
+import { DEFAULT_DAYS, funnelSteps, type Summary } from "../src/lib/forms/overviewWords.ts";
 
-const DAYS = 30;
-const VIEWS = 22068;
-const VIEWS_BEFORE = 19700;
-const FILLS = 2190;
-const FILLS_BEFORE = 1950;
-const BOOKED = 214;
-const BOOKED_FORMS = 3;
-const MS_1M48 = 108_000;
-const MS_40S = 40_000;
-const MS_2M = 120_000;
-const SPARK_W = 96;
-const SPARK_H = 24;
-const SPARK_PAD = 2;
-const STARTED = 2980;
-const PAGE_2 = 1410;
-const RESULT_VIEWS = 4120;
-const RESULT_FILLS = 386;
-const RESULT_BOOKED = 312;
-const TWO = 2;
-const TEN = 10;
-const HIGH = 5;
-const LOW = 4;
-const THREE = 3;
+const VIEWS = 42;
+const STARTS = 25;
+const FILLS = 11;
+const PAGE_2 = 22;
+const PAGE_3 = 18;
+const summary = (o: Partial<Summary> = {}): Summary => ({ days: DEFAULT_DAYS, views: VIEWS, views_before: 0, starts: STARTS, starts_before: 0, fills: FILLS, fills_before: 0, booked: 0, booked_before: 0, median_ms: null, visits: STARTS, steps: [], pages: [], channels: [], ...o });
+const steps = (...reached: number[]) => reached.map((n, step) => ({ step, reached: n }));
+const rows = (o: Partial<Summary>) => funnelSteps(summary(o)).map((r) => [r.label, r.n]);
 
-const summary = (o: Partial<Summary> = {}): Summary => ({
-  days: DAYS,
-  views: RESULT_VIEWS,
-  views_before: 0,
-  starts: STARTED,
-  starts_before: 0,
-  fills: RESULT_FILLS,
-  fills_before: 0,
-  booked: RESULT_BOOKED,
-  booked_before: 0,
-  median_ms: MS_1M48,
-  visits: STARTED,
-  steps: [],
-  pages: [],
-  channels: [],
-  ...o,
+test("a form with pages: opened, each page by its name, then sent", () => {
+  assert.deepEqual(rows({ steps: steps(STARTS, PAGE_2, PAGE_3), pages: ["", "Details", "About you"] }), [["Opened", VIEWS], ["Page 1", STARTS], ["Details", PAGE_2], ["About you", PAGE_3], ["Sent", FILLS]]);
 });
 
-test("the strip says each number against the range before", () => {
-  const lines = stripLines({ views: VIEWS, views_before: VIEWS_BEFORE, fills: FILLS, fills_before: FILLS_BEFORE, booked: BOOKED, booked_before: 0, booked_forms: BOOKED_FORMS }, DAYS);
-  assert.deepEqual(
-    lines.map((l) => [l.label, l.value, l.note, l.tone]),
-    [
-      ["Views", "22,068", "+12% on the 30 before", "up"],
-      ["Fills", "2,190", "+12% on the 30 before", "up"],
-      ["Rate", "9.9%", "Steady", "flat"],
-    ],
-  );
-  assert.equal(changeNote(1, 0, DAYS).note, "");
-  assert.equal(changeNote(0, 0, DAYS).note, "");
-  assert.equal(changeNote(BOOKED_FORMS, BOOKED_FORMS, DAYS).note, "Same as the 30 before");
-  assert.deepEqual(changeNote(1, TWO, DAYS), { note: "-50% on the 30 before", tone: "down" });
-  assert.deepEqual(rateNote([TWO, TEN], [1, TEN], DAYS), { note: "+10.0 pts on the 30 before", tone: "up" });
+test("a form with one page has Started in the middle", () => {
+  assert.deepEqual(rows({ steps: steps(STARTS), pages: [""] }), [["Opened", VIEWS], ["Started", STARTS], ["Sent", FILLS]]);
+  assert.deepEqual(rows({ views: 0, starts: 0, fills: 0 }), [["Opened", 0], ["Started", 0], ["Sent", 0]]);
 });
 
-test("time to fill reads in minutes and seconds", () => {
-  assert.equal(durationText(MS_1M48), "1m 48s");
-  assert.equal(durationText(MS_40S), "40s");
-  assert.equal(durationText(MS_2M), "2m");
-  assert.equal(durationText(null), "");
+test("a page some people skip never reads lower than the one after it", () => {
+  assert.deepEqual(rows({ steps: steps(STARTS, 1, PAGE_3), pages: ["", "", ""] }).map((r) => r[1]), [VIEWS, STARTS, PAGE_3, PAGE_3, FILLS]);
 });
 
-test("where a form lives", () => {
-  assert.deepEqual(livesWords({ kind: "none" }), { icon: "", text: "Not live", title: "", quiet: true });
-  assert.equal(livesWords({ kind: "link" }).text, "Link");
-  assert.equal(livesWords({ kind: "landing", text: "Free audit" }).text, "On the Free audit page");
-  assert.deepEqual(livesWords({ kind: "embed", text: "acme.com/demo", url: "https://acme.com/demo?x=1" }), { icon: "code", text: "Embedded on acme.com/demo", title: "https://acme.com/demo?x=1", quiet: false });
-  assert.equal(livesWords({ kind: "popup", text: "acme.com" }).text, "Popup on acme.com");
-});
-
-test("a line of fills: its points and whether it falls", () => {
-  assert.deepEqual(sparkPoints([0, 1], SPARK_W, SPARK_H, SPARK_PAD), [[0, 22], [96, 2]]);
-  assert.deepEqual(sparkPoints([1], SPARK_W, SPARK_H, SPARK_PAD), []);
-  assert.equal(falling([HIGH, LOW, 1, 0]), true);
-  assert.equal(falling([0, 1, LOW, HIGH]), false);
-});
-
-test("Where people stop: views, each page reached, then the fills", () => {
-  const rows = stopRows(summary({ pages: ["Intro", "", "Your company"], steps: [{ step: 0, reached: STARTED }, { step: 1, reached: STARTED }, { step: TWO, reached: PAGE_2 }] }));
-  assert.deepEqual(rows.map((r) => [r.label, r.n, r.bad]), [["Intro", RESULT_VIEWS, false], ["Page 2", STARTED, false], ["Your company", PAGE_2, true], ["Thank you", RESULT_FILLS, true]]);
-  assert.equal(rows[0]!.drop, null);
-  const rise = stopRows(summary({ pages: ["Intro", "Your company"], steps: [{ step: 1, reached: 1 }] }));
-  assert.equal(rise.at(-1)!.drop, null, "more fills than reached the last page is no drop");
-  const one = stopRows(summary());
-  assert.deepEqual(one.map((r) => r.label), ["Saw the form", "Started", "Thank you"]);
-  assert.ok(tiaWhy("Demo request", DAYS, one).startsWith("Why do people stop on my Demo request form? In the last 30 days: Saw the form 4,120, Started 2,980 (-28%)"));
-});
-
-test("Where fills come from: each channel and its share", () => {
-  const rows = channelRows(summary({ channels: [{ channel: "inline", fills: THREE }, { channel: "none", fills: 1 }] }));
-  assert.deepEqual(rows, [{ channel: "inline", label: "Website, in the page", fills: THREE, share: "75.0%" }, { channel: "none", label: "Other", fills: 1, share: "25.0%" }]);
+test("more answers than views still makes a funnel that only narrows", () => {
+  assert.deepEqual(rows({ views: 2, starts: 1, fills: FILLS }).map((r) => r[1]), [FILLS, FILLS, FILLS]);
 });

@@ -1,59 +1,69 @@
 # Forms, guided (December 2026)
 
-The Forms section for someone who has never made a form. Every screen says what it's for, every choice says when to
-pick it, and each screen has one job. Nothing a form could do before was removed. This replaces the layout in
-`docs/forms-tidy.md`.
+The Forms section for someone who has never made a form. Each screen has one job, and names do the explaining: no lines
+of help under them. This replaces the layout in `docs/forms-tidy.md`. The first version put a gray line under every
+choice and packed Settings and Results into long pages; the owner asked for separate screens, one funnel, emails in
+Workflows, and far fewer words.
 
 ## The frame
 
 - **One header** (`FormHeader.tsx`): Forms, the form's name and its state on the left with four tabs, Build, Logic,
-  Results and Settings; the actions on the right, with ⋯ last. Sync is a part of Settings. A form that reads a site's
-  own form keeps Sync as a tab.
-- **⋯** holds Rename, Duplicate, Form check, Show explanations and the rest, each with an icon.
+  Results and Settings; the actions on the right, with ⋯ last. A form that reads a site's own form keeps Sync as a tab.
+- **⋯** holds Rename, Make a copy, Check the form and the rest, each an icon and a name.
 - **Publish** opens a short list of what will change for visitors (`changes.ts`), with the button that publishes.
 - **Focus ring** shows for the keyboard only (`pointer.ts`, `focus-visible` in `globals.css`). Browsers show it on a
   clicked tab after any key, even Shift, which looked like a black box around the tab.
-- **Explanations** (`tips.tsx`, `tipsStore.ts`) are the gray lines under titles and rows. They're on by default, and
-  Show explanations in ⋯ turns them off on that device.
+
+## The list
+
+Form, Status, Answers, Workflow and Changed (`FormHome.tsx`). Workflow says whether the form's workflow is on and how many
+emails it has (`form_flows`, 234), and opens it.
 
 ## Build
 
-- Two parts: the form in the middle and one panel on the right (Questions or Look). It had four.
+- Two parts: the form in the middle and one panel on the right (Questions or Look).
+- A new form's panel has a small card, This form has its own workflow, which opens it. It can be closed.
 - **Get your form ready** lists five steps with a way to each, and can be closed.
-- Picking a question opens it in the panel, with a way back to the list. Its tools sit beside it on the form.
-- **Add a question** opens on the common types in five groups, each with a line on what it's for (`questionHelp.ts`).
-  Show all lists every type, and a search finds them by other words too.
+- Picking a question opens it in the panel: Question, Kind of answer, Required and its choices. **More options** holds
+  the rest: help text, Show only if, the column's name in Results, the contact field and limits.
+- **Add a question** opens on the common types in five groups, by name. Show all lists every type, and a search finds them
+  by other words too (`questionHelp.ts`).
 - **Tia** sits under the form, with two ideas that fit it.
 
 ## Logic
 
 - The map on the left shows each page and who goes where. Rules on the right read as sentences.
-- **Try it** lights the path for one answer.
-- Three ready starts: Skip a page, Finish early (straight to the Thank-you page), and Ask only some people a question.
+- **Try it** lights the path for one answer, and follows a rule moved to another question.
+- **Add a rule**: Skip a page, End the form early (straight to the Thank-you page) and Hide a question. What one still
+  needs is said under it.
 
 ## Results
 
-- One sentence first: "11 of the 42 people who opened your form sent it".
-- **Where people leave** lists each page with who went on and who left, names the page that loses the most once people
-  have started, and opens that page in Build.
-- **Where answers come from**: a press filters the answers to one source.
-- Sent, Left partway and Spam share one table. Before the first answer, the screen shows three ways to get one.
+- One funnel (`Funnel` in `Chart.tsx`, `ResultsTop.tsx`): Opened, each page by its name, Sent. No other numbers.
+- Under it, Answers and Spam in one table with a search. Before the first answer, the screen shows three ways to get one.
 
 ## Settings
 
-One page in seven parts, with a row to jump between them: Open and close, After someone sends, Your tools, Keep junk
-out, Permission to email, Ads and Your answers (`Setup.tsx`). Tools open in place, with their steps (`Sync.tsx`).
+Six screens, one open at a time, each with its own address (`Setup.tsx`): Open and close, Your tools, Junk, Permission,
+Ads and Answers. **Emails** beside them opens the form's workflow. Tools open in place, with their steps (`Sync.tsx`).
+
+## Every form has its own workflow
+
+Made with the form and named after it (`supabase/migrations/234_form_workflows.sql`). It holds every email the form
+sends: a thank-you to the person and an alert to the team, ready to edit, and more steps can follow. See
+`docs/workflows.md`, A form's own workflow. Publishing the form turns it on. The builder has no email settings of its own;
+the Thank-you page's panel links to the workflow.
 
 ## Share
 
-Picked by where people will see it (`SharePage.tsx`): Send a link, Put it in a page on your website, Open it as a
-popup, Print a QR code. Each has numbered steps with the code inside the step that pastes it. More ways holds Email it
-from here, Landing page, and HTML and CSS.
+Picked by where people will see it (`SharePage.tsx`): Send a link, On your website, As a popup, Print a QR code. Each has
+short numbered steps with the code inside the step that pastes it. More ways holds Email it from here, Landing page, and
+HTML and CSS.
 
 ## Words
 
-A question's example text (was placeholder), skip rules (was jumps), Thank-you page (was ending), Left partway (was
-Left early), answers (was fills, on these screens).
+A question's example text (was placeholder), skip rules (was jumps), Thank-you page (was ending), answers (was fills, on
+these screens). A name says what a thing is; a line is added only where a wrong guess would cost something.
 
 ## Fixed on the way
 
@@ -65,10 +75,16 @@ Left early), answers (was fills, on these screens).
 
 ## Checks
 
-`tests/formsGuided.test.ts`, `tests/formsOverview.test.ts`; `scripts/studio-check.ts` (Build and Logic),
-`scripts/formpage-check.ts` (the frame, Results, Settings, Share), `scripts/share-check.ts` and
-`scripts/forms-list-check.ts` (the whole app, light and dark, at 1440 and 1024px).
+`tests/formsGuided.test.ts`, `tests/formsOverview.test.ts`, `tests/formNotify.test.ts`, `tests/pg/formWorkflows.pg.ts`;
+`scripts/studio-check.ts` (Build and Logic), `scripts/formpage-check.ts` (the frame, Results, Settings, Share),
+`scripts/share-check.ts` and `scripts/forms-list-check.ts` (the whole app, light and dark, at 1440 and 1024px).
 
 ## Running cost
 
-$0 a month added at Beta (50 teams) and at Growth (500 teams). No new services, tables, jobs or AI calls.
+No new services or AI calls. New forms start with both emails on, so the added cost is at most those emails, at about
+$0.10 per 1,000 on SES (check) and a guess of 300 answers a team a month with two emails each.
+
+| Stage | Added per month |
+|---|---|
+| Beta (50 teams) | up to $3 (30,000 emails) |
+| Growth (500 teams) | up to $30 (300,000 emails) |

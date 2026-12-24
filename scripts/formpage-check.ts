@@ -108,11 +108,11 @@ try {
   await shot("2-settings");
   await way("site");
   const steps = await page.locator("[data-embed-steps] li").allTextContents();
-  check(steps.length === 5 && steps[2]!.includes("claritia-form") && steps[4]!.includes("test answer"), `In a page: Webflow's steps, the code inside the one that pastes it, then a test (${steps.length})`);
+  check(steps.length === 3 && steps[0]!.includes("claritia-form") && steps[2]!.includes("test answer"), `In a page: Webflow's steps, the code inside the one that pastes it, then a test (${steps.length})`);
   await way("popup");
   await page.getByRole("button", { name: "When it opens" }).click();
-  await page.getByRole("option", { name: /^When they're leaving/ }).click();
-  check((await page.locator("[data-embed-code]").textContent())!.includes("exit") && (await page.getByText("A last chance, as they go to close the page.").isVisible()), "As a popup: when it opens goes into the code, with a line on what it's good for");
+  await page.getByRole("option", { name: "When leaving" }).click();
+  check((await page.locator("[data-embed-code]").textContent())!.includes("exit"), "As a popup: when it opens goes into the code");
   await way("qr");
   await page.locator("[role=img][aria-label^='QR code'] svg").waitFor();
   check(await page.getByRole("button", { name: "Download PNG" }).isEnabled(), "a QR code: the code on a card, with its downloads");
@@ -220,32 +220,40 @@ try {
   await page.goto(`${base}/?form=old`);
   await tab("Build").waitFor();
 
-  // ── Results: how it's doing in a sentence, a source as a filter, one answer, and the way to the worst page ──
+  // ── Results: one funnel, then the answers and spam ──
   await page.goto(`${base}/?form=studio&answers=1`);
   await tab("Results").click();
   await page.locator("tbody tr").first().waitFor();
   const longName = await page.getByText("a-very-long-address").first().evaluate((e) => [e.getBoundingClientRect().right, e.closest("td")!.getBoundingClientRect().right]);
   check(longName[0]! <= longName[1]!, `a long email wraps inside its column (${longName.map(Math.round).join(" of ")})`);
-  const headline = await page.locator("[data-results-headline]").textContent();
-  check(headline === "11 of the 42 people who opened your form sent it", `Results opens on one sentence (${headline})`);
-  check((await page.locator("[data-stop-row]").count()) >= 4 && (await page.locator("[data-results-tip]").textContent())!.includes("loses the most people"), "Where people leave lists each page and says which one to fix");
-  await page.locator("[data-source=link]").click();
-  await page.waitForFunction(() => document.querySelectorAll("tbody tr").length === 1);
-  check(await page.locator("[data-source-chip]").isVisible(), "a press on a source shows only its answers, with a way to clear it");
-  await page.locator("[data-source-chip]").click();
-  await page.waitForFunction(() => document.querySelectorAll("tbody tr").length === 5);
+  const funnel = (await page.locator("[data-funnel-step]").allTextContents()).map((x) => x.replace(/\s+/g, " ").trim());
+  check(funnel.length >= 3 && funnel[0]!.startsWith("42") && funnel[0]!.endsWith("Opened") && funnel.at(-1)!.startsWith("11") && funnel.at(-1)!.endsWith("Sent"), `Results opens on one funnel, from opened to sent (${funnel.join(" | ")})`);
+  check((await page.locator("[data-results-headline], [data-results-card], [data-results-tip]").count()) === 0, "and no other numbers");
+  await shot("4-results");
   await page.getByRole("radio", { name: /^Spam/ }).click();
   await page.getByRole("button", { name: "Keep junk out" }).click();
-  check((await tab("Settings").getAttribute("aria-selected")) === "true", "no spam: a button leads to Keep junk out in Settings");
-  await tab("Results").click();
-  await page.locator("[data-results-tip] button").click();
-  await studioReady();
-  check((await tab("Build").getAttribute("aria-selected")) === "true", "the page to fix opens in Build");
+  check((await tab("Settings").getAttribute("aria-selected")) === "true" && (await page.locator("[data-part]").getAttribute("data-part")) === "junk", "no spam: a button leads to Junk in Settings");
+  // Settings: each part is a screen of its own, and Emails opens the form's workflow.
+  for (const [name, part] of [["Open and close", "open"], ["Your tools", "tools"], ["Permission", "consent"], ["Ads", "ads"], ["Answers", "answers"]] as const) {
+    await page.getByRole("navigation", { name: "Parts of Settings" }).getByRole("button", { name }).click();
+    const parts = await page.locator("[data-part]").evaluateAll((xs) => xs.map((x) => x.getAttribute("data-part")));
+    check(parts.join() === part, `Settings › ${name} is a screen of its own (${parts.join(", ")})`);
+    await shot(`4-settings-${part}`);
+  }
+  await page.getByRole("button", { name: "Emails", exact: true }).click();
+  check(await page.evaluate(() => JSON.stringify((window as unknown as { nav: unknown[][] }).nav.at(-1)) === JSON.stringify(["workflows", "flow-1", "from=form"])), "Emails opens the form's own workflow");
+  // The more menu: names only, and a copy brings its workflow.
+  await page.getByRole("button", { name: "More", exact: true }).click();
+  const more = (await page.getByRole("menuitem").allTextContents()).map((x) => x.trim());
+  check(["Check the form", "Open the live form", "Make a copy", "Pause the form", "Delete the form"].every((x) => more.some((y) => y.startsWith(x))) && more.every((x) => x.length < 26), `the more menu holds names only (${more.join(", ")})`);
+  await page.getByRole("menuitem", { name: "Make a copy" }).click();
+  await page.waitForFunction(() => (window as unknown as { rpcs: [string, Record<string, unknown>][] }).rpcs.some(([f, a]) => f === "form_flow_copy" && a.p_to === "new-form"));
+  check(true, "Make a copy copies the form's workflow too");
   await page.goto(`${base}/?form=studio`);
   await tab("Results").click();
   await page.locator("[data-results-empty]").waitFor();
-  await page.getByRole("button", { name: "Show me how" }).click();
-  check((await page.locator("[data-share-page]").getAttribute("data-share-page")) === "site", "before the first answer, Show me how opens Share on the website steps");
+  await page.locator("[data-results-empty]").getByRole("button").nth(1).click();
+  check((await page.locator("[data-share-page]").getAttribute("data-share-page")) === "site", "before the first answer, a way to get one opens Share on it");
 
   // ── Sync: a lead joins an email tool's list (docs/integrations-plan.md step 1) ──
   await tab("Settings").click();

@@ -129,7 +129,8 @@ the form picks the meeting type, the meeting picks the person.
   reads them by the guest's email (any form, since a booking page has none). A past fill that can't be read is
   unknown, so no rule on it holds by mistake, in older policies too ("is not" included). Workflow branches and
   Enrichment's qualify rules don't offer them, since only routing reads them.
-- **Always do**, on every send whatever it books: **Email the team** and **Post to Slack** (the form's team alert,
+- **Always do** is gone from the builder since 234: a form's emails and follow-ups are steps of its own workflow
+  (`docs/workflows.md`), and its tools are in Settings. How it was: on every send whatever it books: **Email the team** and **Post to Slack** (the form's team alert,
   `form.notify`); **Send to** a connected CRM or a webhook (the form's destinations); **Follow-up** workflows that
   start on this form (**New follow-up**: when they send it, or when they don't book); **Add to a list** in Emails › Audiences (each
   fill joins it, `list_forms`, 157). Send to and New follow-up save

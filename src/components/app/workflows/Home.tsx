@@ -91,7 +91,7 @@ export function WorkflowsHome(props: ViewProps & { describe?: (done: () => void,
       cameFrom === "forms"
         ? { label: "Forms", go: () => navigate("forms") }
         : cameFrom === "form" && row?.form_id
-          ? { label: row.name, go: () => navigate("forms", row.form_id!) }
+          ? { label: "Form", go: () => navigate("forms", row.form_id!) }
           : row?.form_id
             ? { label: "Forms", go: () => (data.reload(), navigate("workflows", `${FOLDER_PREFIX}${FORMS}`)) }
             : { label: folder?.name ?? "Workflows", go: back };

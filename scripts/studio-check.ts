@@ -329,15 +329,15 @@ try {
   check((await $("#designBtn").getAttribute("aria-selected")) === "true" && (await $("#themeCard").count()) === 1, "a step of the guide opens the place it names");
   await $("#questionTab").click();
   check((await $("#guide [data-guide='look'].done").count()) === 1, "and it's ticked");
-  // Every line that explains goes away with Hide explanations, and comes back.
-  const lines = () => p.evaluate(() => [...document.querySelector("#studio")!.shadowRoot!.querySelectorAll(".why")].filter((x) => (x as HTMLElement).offsetParent).length);
-  const tips = (on: boolean) => p.evaluate((v) => { localStorage.setItem("clr-form-tips", v ? "1" : "0"); window.dispatchEvent(new CustomEvent("claritia:form-tips")); }, on);
+  // The form's own workflow (234): a small card says it has one, and opens it.
+  check(((await $("#flowNote").textContent()) ?? "").includes("This form has its own workflow") && ((await $("#flowNote").textContent()) ?? "").includes("Starts when you publish"), "a new form's Build panel says it has its own workflow");
+  await $("#flowOpen").click();
+  await p.waitForFunction(() => (window as unknown as { calls: { mode: string }[] }).calls.some((c) => c.mode === "openFormWorkflow"));
+  check(true, "and opens it");
+  // Names only: the panels hold no lines of explanation.
+  const lines = () => p.evaluate(() => [...document.querySelector("#studio")!.shadowRoot!.querySelectorAll("#panel .why, #panel .addt small")].filter((x) => (x as HTMLElement).offsetParent && x.textContent!.trim()).length);
   await $("#designBtn").click();
-  const linesOn = await lines();
-  await tips(false);
-  const linesOff = await lines();
-  await tips(true);
-  check(linesOn > 3 && linesOff === 0 && (await lines()) === linesOn, `Hide explanations puts every line away, and brings them back (${linesOn}, ${linesOff})`);
+  check((await lines()) === 0, `Look explains nothing under its names (${await lines()})`);
   await $("#questionTab").click();
   // Ideas for Tia sit over her box: two, for things the form doesn't have yet.
   check((await $("#asks .pill").count()) === 2, "two ideas for Tia sit over her box");
@@ -423,7 +423,7 @@ try {
   await page(0);
   await $("[data-adds]").first().click();
   const common = await $("#addList button[data-add]").count();
-  check((await $("#adds").isVisible()) && common >= 10 && common <= 16 && (await $("#addList [data-add] small").allTextContents()).every((x) => x.length > 8), `Add a question opens on the common types, each with when to use it (${common})`);
+  check((await $("#adds").isVisible()) && common >= 10 && common <= 16 && (await $("#addList [data-add] small").count()) === 0, `Add a question opens on the common types, by name (${common})`);
   await $("#addAll").click();
   check((await $("#addList button[data-add]").count()) >= 60, "and every type is one click away");
   await $("#addQ").fill("budget");
@@ -433,19 +433,18 @@ try {
   check(await $("#adds").isHidden(), "Escape closes the fields list");
   await form.locator("#nm").click();
   await addAfter();
-  check(((await $("#addWhere").textContent()) ?? "").startsWith("It goes after"), "Add a question says where the new one goes");
   await $("#addList button[data-add='long']").click();
   let o = await order();
   check(o.indexOf("textarea:details") > o.indexOf("span:err-name") && o.indexOf("textarea:details") < o.indexOf("#q"), "a question added from the list lands after the picked one, past its error line");
   check(((await form.locator("textarea[name='details']").getAttribute("class")) ?? "").includes("field") && ((await form.locator("label[for='q_details']").getAttribute("class")) ?? "") === "lbl", "it wears the page's own classes");
   const qtab = (await $("#pscroll").textContent())!;
-  check(["Question", "Kind of answer", "Must be answered", "Help text", "Ask only some people", "Name in your answers"].every((x) => qtab.includes(x)) && (await $("#pscroll [data-fold] .why").count()) >= 5, "and its settings open: words, Kind of answer, Must be answered, then features with a line each that open in place");
-  check(!(await $("#pscroll").textContent())!.includes("Min characters"), "More settings is a row, shut");
+  check(["Question", "Kind of answer", "Required", "More options"].every((x) => qtab.includes(x)) && (await $("#pscroll [data-fold]").count()) === 1, "and its settings open: the question, Kind of answer and Required, with the rest in one fold");
+  check(!qtab.includes("Min characters") && !qtab.includes("Help text") && !qtab.includes("Show only if"), "More options is shut");
   await openFold("more");
-  check((await $("#pscroll").textContent())!.includes("Min characters") && (await $("#pscroll [data-fold='more']").getAttribute("aria-expanded")) === "true", "More settings opens in place, with the limits");
-  await openFold("showif");
-  check((await $("#pscroll [data-fold='showif'] .fv").textContent()) === "Asked of everyone" && ((await $("#pscroll").textContent()) ?? "").includes("Pick the answer it follows"), "Ask only some people says Asked of everyone and opens on its condition");
-  await $("#pscroll [data-fold='showif']").click();
+  const more = (await $("#pscroll").textContent())!;
+  check(["Help text", "Show only if", "Column name in Results", "Min characters"].every((x) => more.includes(x)) && (await $("#pscroll [data-fold='more']").getAttribute("aria-expanded")) === "true", "More options opens in place, with help text, the condition, its name in Results and the limits");
+  check(((await $("#pscroll [data-cond] .dd").first().textContent()) ?? "") === "Always show", "a question starts out always shown");
+  await $("#pscroll [data-fold='more']").click();
   await form.locator("#title").click();
   await p.keyboard.press("Escape");
   await form.locator("#nm").click();
@@ -459,9 +458,9 @@ try {
   await gapAt.click();
   await p.waitForTimeout(100);
   const addFocus = await $("#addQ").evaluate((e) => e === (e.getRootNode() as ShadowRoot).activeElement);
-  check((await $("#adds").isVisible()) && addFocus && (await $("#addWhere").textContent())!.startsWith("It goes after"), "the + opens Add a question in the panel, its search ready");
+  check((await $("#adds").isVisible()) && addFocus, "the + opens Add a question in the panel, its search ready");
   await $("#addQ").press("ArrowDown");
-  check((await $("#addList .act").getAttribute("data-add")) === (await $("#addList [data-add]").nth(1).getAttribute("data-add")), "the arrow keys move along the types");
+  check((await $("#addList .act").getAttribute("data-add")) === (await $("#addList [data-add]").nth(2).getAttribute("data-add")), "the arrow keys move down the two columns of types");
   check((await $("#addDescribe").count()) === 1, "Tia can write one from a description");
   await $("#addQ").fill("number");
   await $("#addList [data-add='number']").click();
@@ -571,10 +570,14 @@ try {
   await addPageNow();
   await page(0);
   await form.locator("label:has(input[name='mood'])").first().click();
-  await openFold("more");
-  await $("#pscroll button").filter({ hasText: "Add skip rule" }).click();
-  await $("#pscroll .jrow .dd").first().click();
-  await $("#layer .menu button").filter({ hasText: "Tender" }).click();
+  await logic();
+  await $("#startSkip").click();
+  await $("#lbody .rule button[aria-label='Question']").first().click();
+  await $("#layer .menu .mi").filter({ hasText: "How do you feel" }).click();
+  const ansBtn = $("#lbody .rule button[aria-label='Answers']").first();
+  const startsOn = ((await ansBtn.textContent()) ?? "").trim();
+  if (startsOn !== "Tender") for (const a of ["Tender", startsOn]) { await ansBtn.click(); await $("#layer .menu .mi").filter({ hasText: a }).click(); }
+  await logic();
   const skipped = await form.locator("section[data-cl-step]").nth(1).getAttribute("data-cl-show-if");
   check(skipped === "mood != 'tender'", `the page a jump skips shows only for other answers (${skipped})`);
   await toPreview();
@@ -598,10 +601,13 @@ try {
   check((await $("#lmap .lcard").count()) === 4 && map.includes("Everyone else") && ((await $("#lmap .lpill").textContent()) ?? "").endsWith("is Tender") && (await $("#lmap .lwires path").count()) === 1, `Logic is a map: each page a card, a line out for the rule with its words on it (${map.slice(0, 160)})`);
   const rule0 = $("#lbody .rule").first();
   const sentence = (await rule0.textContent()) ?? "";
-  check(sentence.includes("When") && sentence.includes("go to") && sentence.includes("Everyone else goes on to") && ((await rule0.locator("button[aria-label='Answers']").textContent()) ?? "").includes("Tender"), `a rule reads as a sentence, with what everyone else gets (${sentence})`);
+  check(sentence.includes("When") && sentence.includes("go to") && sentence.includes("Everyone else: ") && ((await rule0.locator("button[aria-label='Answers']").textContent()) ?? "").includes("Tender"), `a rule reads as a sentence, with what everyone else gets (${sentence})`);
   const names = await $("#lmap .lcard b").allTextContents();
   const trail = async () => (await $("#ltest span").allTextContents()).join(" > ");
-  check((await $("#lmap .lcard.lit").count()) === 0, "nothing is lit until an answer is tried");
+  const trying = $("#lbody .ltest .ch[aria-pressed='true']");
+  check((await trying.count()) === 1, "a new rule is tried at once");
+  await trying.click();
+  check((await $("#lmap .lcard.lit").count()) === 0, "nothing is lit while no answer is tried");
   await $("#lbody .ltest .ch").filter({ hasText: "Tender" }).click();
   check((await trail()) === [names[0], names[2], names[3]].join(" > ") && (await $("#lmap .lcard.lit").count()) === 3 && (await $("#lmap .lwires path.lit").count()) === 1, `Try it lights the path Tender takes (${await trail()})`);
   await $("#lbody .ltest .ch").filter({ hasText: "Calm" }).click();
@@ -663,7 +669,7 @@ try {
   await views("design");
   const design = $("#pscroll");
   const basic = (await $("#pscroll .dsec").textContent())!;
-  check(["Button color", "Font", "Corners", "Words on the last button", "Your logo"].every((x) => basic.includes(x)) && (await $("#pscroll .lays .lay").count()) === 2 && ["dbg", "dcss", "dmore"].length === (await $("#pscroll [data-fold]").count()), "Design holds Layout as two pictures, the button color, Font, Corners and Logo, then Background, Custom CSS and More styling folded");
+  check(["Button color", "Font", "Corners", "Last button", "Your logo"].every((x) => basic.includes(x)) && (await $("#pscroll .lays .lay").count()) === 2 && ["dbg", "dcss", "dmore"].length === (await $("#pscroll [data-fold]").count()), "Design holds Layout as two pictures, the button color, Font, Corners and Logo, then Background, Custom CSS and More styling folded");
   await $("#themeChange").click();
   check((await $("#themeDlg .tcard").count()) >= 36 && (await $("#themeDlg .tsec").allTextContents()).join(",") === "Your brands,Styles", "All 36 opens one gallery: your brands, then every style");
   if (shots) await p.screenshot({ path: `${shots}/2d-theme.png` });
@@ -730,7 +736,7 @@ try {
   const fills = await p.evaluate(() => { const r = document.querySelector("#studio")!.shadowRoot!.getElementById("host")!.shadowRoot!; const t = r.querySelector("#title") as HTMLElement; const pe = t.parentElement!; const cs = getComputedStyle(pe); const inner = pe.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); return [Math.round(t.getBoundingClientRect().width), Math.round(inner), getComputedStyle(t).width, (r.querySelector("style")?.textContent || "").match(/#title[^}]*}/)?.[0] ?? ""]; });
   check(Math.abs(Number(fills[0]) - Number(fills[1])) < 2, `Width set to Fill makes it as wide as its row (${fills.join(" / ")})`);
   const panelText = (await $("#pscroll").textContent()) ?? "";
-  check((await $("#pscroll [aria-label='Text color']").count()) === 1 && (await $("#pscroll [aria-label='Background']").count()) === 1 && ["Width", "Bold", "Display condition"].every((x) => panelText.includes(x)) && !["Padding", "Margin", "Position", "Transforms", "Transition"].some((x) => panelText.includes(x)), "settings and style share one panel, with only the styles people change");
+  check((await $("#pscroll [aria-label='Text color']").count()) === 1 && (await $("#pscroll [aria-label='Background']").count()) === 1 && ["Width", "Bold", "Show only if"].every((x) => panelText.includes(x)) && !["Padding", "Margin", "Position", "Transforms", "Transition"].some((x) => panelText.includes(x)), "settings and style share one panel, with only the styles people change");
   await sizeSec.locator("input").first().focus().catch(() => undefined);
   const restShadow = await $("#pscroll .num input").first().evaluate((e) => getComputedStyle(e.parentElement!).boxShadow);
   await $("#pscroll .num input").first().focus();
@@ -771,8 +777,8 @@ try {
   await page(0);
   await form.locator('label:has(input[value="tender"])').first().click();
   check((await $("#pscroll").textContent())!.includes("Question") && (await $("#pscroll").textContent())!.includes("Choices"), "picking a choice picks its question: the panel shows the question and its choices");
-  await openFold("saves");
-  check((await $("#pscroll").textContent())!.includes("Save on the contact") && (await $("#pscroll input[aria-label='Name in your answers']").count()) === 1, "Name in your answers opens in place on the contact field and the answer's key");
+  await openFold("more");
+  check((await $("#pscroll").textContent())!.includes("Save on the contact") && (await $("#pscroll input[aria-label='Column name in Results']").count()) === 1, "More options holds the contact field and the answer's name in Results");
   if (shots) await p.screenshot({ path: `${shots}/3-edit.png` });
 
   // 7. On submission (the form's code is on Share › Embed HTML, scripts/formpage-check.ts)
@@ -780,7 +786,7 @@ try {
   await toAfter();
   check((await $("#topSteps .ts.on").textContent())!.trim() === "Thank-you page" && (await $("#selName").textContent()) === "Thank-you page", "the Thank-you page opens with its settings in the panel");
   const after = (await $("#pscroll").textContent())!;
-  check(["Show a message", "Open a page on your site", "Best for most forms"].every((x) => after.includes(x)) && (await $("#pscroll [role='radio']").count()) === 2, "after sending, people see a message or go to a page of the site");
+  check(["Show a message", "Open a page on your site", "Thank-you email"].every((x) => after.includes(x)) && (await $("#pscroll [role='radio']").count()) === 2, "after sending, people see a message or go to a page of the site");
   const endKind = (name: string) => $("#pscroll [role='radio']").filter({ hasText: name }).click();
   await $("#pscroll input[aria-label='Heading']").fill("All done");
   await $("#pscroll input[aria-label='Heading']").press("Enter");
@@ -800,46 +806,17 @@ try {
   check((await form.locator(".cl-rdr-url").textContent()) === "https://acme.dev/welcome" && (await calls()).some((c) => c.mode === "page" && c.body === "https://acme.dev/welcome"), "Redirect draws the page people land on, with its address");
   if (shots) await p.screenshot({ path: `${shots}/4c-redirect.png` });
   await endKind("Show a message");
-  await openFold("always");
   if (shots) await p.screenshot({ path: `${shots}/4-after.png` });
-  // Always do
-  // Notification is one dropdown; the picked one's settings sit under it.
-  const notif = async (name: string) => { await $("#pscroll button[aria-label='Notification']").click(); await $("#layer .menu .mi").filter({ hasText: name }).click(); };
-  check(((await $("#pscroll button[aria-label='Notification']").textContent()) ?? "").includes("Email the team"), "Notification opens on Email the team");
-  await $("#pscroll button[aria-label='On']").click();
-  await $("#pscroll input[aria-label='Team emails']").fill("coach@finch.care");
-  await $("#pscroll input[aria-label='Team emails']").press("Enter");
-  await notif("Post to Slack");
-  check((await $("#pscroll input[aria-label='Team emails']").count()) === 0, "picking another notification shows its own settings only");
-  await $("#pscroll button[aria-label='On']").click();
-  await $("#pscroll button[aria-label='Notification']").click();
-  if (shots) await p.screenshot({ path: `${shots}/4f-notification.png` });
-  const onStates = await $("#layer .menu .mi .mst").allTextContents();
-  check(onStates.filter((t) => t === "On").length === 2, `the menu says which notifications are on (${onStates.join(", ")})`);
-  await $("#layer .menu .mi").filter({ hasText: "Send to a tool" }).click();
-  await $("#pscroll [aria-label='Send to']").click();
-  await $(".menu .mi").filter({ hasText: "Webhook" }).click();
-  await $("#pscroll .pill").filter({ hasText: "hooks.acme.dev" }).waitFor();
-  const cs = await calls();
-  check(cs.some((c) => c.mode === "saveDraft") && cs.some((c) => c.mode === "addSend"), "Send to saves the form once, then adds the webhook");
-  await notif("Follow-up");
-  await $("#pscroll [aria-label='New follow-up']").click();
-  await $(".menu .mi").filter({ hasText: "When they send it" }).click();
-  check((await calls()).some((c) => c.mode === "newFollowUp" && (c.body as { when: string }).when === "sent"), "New follow-up starts a workflow on this form");
-  await notif("Add to a list");
-  await $("#pscroll .pill").filter({ hasText: "Workshop waitlist" }).waitFor();
-  await $("#pscroll [aria-label='Add to a list']").click();
-  await $(".menu .mi").filter({ hasText: "Newsletter" }).click();
-  check((await calls()).some((c) => c.mode === "setFormList" && (c.body as { listId: string; on: boolean }).listId === "list-2" && (c.body as { on: boolean }).on), "Add to a list links the form to a list");
-  if (shots) await p.screenshot({ path: `${shots}/4b-after.png` });
-  const kept = Object.values(await p.evaluate(() => (window as unknown as { saved: Record<string, { body: { after: { always?: { to?: string[]; slack?: boolean } } } }> }).saved));
-  check(kept.some((c) => c.body.after.always?.to?.[0] === "coach@finch.care" && c.body.after.always.slack === true), "Notification is kept on the chat");
+  // The thank-you email is the form's own workflow's: the panel opens it, once the form is saved.
+  const opened = (await calls()).filter((c) => c.mode === "openFormWorkflow").length;
+  await $("#openFlow").click();
+  await p.waitForFunction((n) => (window as unknown as { calls: { mode: string }[] }).calls.filter((c) => c.mode === "openFormWorkflow").length > n, opened);
+  check((await calls()).some((c) => c.mode === "saveDraft") && (await $("#pscroll [aria-label='Notification']").count()) === 0, "Open workflow saves the form and opens its workflow, with no email settings of its own");
 
   // 7b. The form check: a sound form is ready; a broken one can't be published, and the owner goes to the spot
   const problems = () => p.evaluate(() => (window as unknown as { studioState: { issues: { level: string }[] } | null }).studioState?.issues.filter((i) => i.level === "error").length ?? -1);
   await p.waitForFunction(() => !!(window as unknown as { studioState: { ready: boolean } | null }).studioState?.ready);
   await p.waitForTimeout(900);
-  // Turning on Email the team before typing the emails is a problem for a moment; the check runs again on the emails.
   await p.waitForFunction(() => (window as unknown as { studioState: { issues: { level: string }[] } }).studioState.issues.every((i) => i.level !== "error"), null, { timeout: 5000 }).catch(() => undefined);
   check((await problems()) === 0, "the form check finds nothing to fix on a sound form");
   const savedHtml = () => p.evaluate(() => Object.values((window as unknown as { saved: Record<string, { body: { html?: string } }> }).saved).map((c) => c.body.html ?? "").join("\n"));
@@ -1016,14 +993,14 @@ try {
   await p.locator("#redo").click();
   // Logic on a one-page form: one line and Add page, and Logic stays open on the new flow
   await logic();
-  check(((await $("#lbody").textContent()) ?? "").includes("This form has one page") && (await $("#logicAddPage").isVisible()), "Logic on a one-page form says there's nothing to skip yet, with Add a page");
+  check(((await $("#lbody").textContent()) ?? "").includes("Needs 3 pages") && (await $("#startSkip").isDisabled()) && (await $("#logicAddPage").isVisible()), "Logic on a one-page form says a skip needs more pages, with Add a page");
   await $("#logicAddPage").click();
   check((await $("#logicView").isVisible()) && ((await $("#lgraph").textContent()) ?? "").includes("Page 2"), "Add page from Logic adds the page and keeps Logic open");
   await logic();
   await p.locator("#undo").click();
   // The new fields: 39 in the Add list, each added in one click
   await addField();
-  check((await $("#addList [data-add]").count()) < 30 && (await $("#addList .ag").allTextContents()).join(",") === "Words,Contact,Choices,Numbers and dates,Files,Or describe it", "Add a question opens on the common types in five groups");
+  check((await $("#addList [data-add]").count()) < 30 && (await $("#addList .ag").allTextContents()).join(",") === "Words,Contact,Choices,Numbers and dates,Files", "Add a question opens on the common types in five groups");
   await $("#addAll").click();
   check((await $("#addList [data-add]").count()) === 75, "the Add list has 75 fields");
   await p.keyboard.press("Escape");
@@ -1123,7 +1100,7 @@ try {
   // The Welcome screen is edited like any page: its words and Start are its own.
   await $("#designBtn").click();
   await form.locator("[data-cl-cover] h1").click();
-  check((await $("#selName").textContent()) === "Edit heading" && ((await $("#pscroll").textContent()) ?? "").includes("Insert field value") && (await $("#pscroll [aria-label='Must be answered']").count()) === 0, "clicking its title picks the title, with text settings");
+  check((await $("#selName").textContent()) === "Edit heading" && ((await $("#pscroll").textContent()) ?? "").includes("Insert field value") && (await $("#pscroll [aria-label='Required']").count()) === 0, "clicking its title picks the title, with text settings");
   await form.locator("[data-cl-cover] h1").click();
   await p.keyboard.press("ControlOrMeta+a").catch(() => undefined);
   await p.keyboard.type("Welcome aboard");
@@ -1140,10 +1117,10 @@ try {
   // The screen itself (its free space), and the page box around it: neither borrows a field from Page 1.
   await form.locator("[data-cl-cover]").dispatchEvent("click");
   const coverPanel = (await $("#pscroll").textContent()) ?? "";
-  check((await $("#pscroll [aria-label='Must be answered']").count()) === 0 && !coverPanel.includes("Your name") && !coverPanel.includes("Display condition") && !coverPanel.includes("Photo"), "the Welcome screen's free space never shows another page's field, or a photo");
+  check((await $("#pscroll [aria-label='Required']").count()) === 0 && !coverPanel.includes("Your name") && !coverPanel.includes("Show only if") && !coverPanel.includes("Photo"), "the Welcome screen's free space never shows another page's field, or a photo");
   await form.locator(".page").first().dispatchEvent("click");
   const pagePanel = (await $("#pscroll").textContent()) ?? "";
-  check((await $("#pscroll [aria-label='Must be answered']").count()) === 0 && !pagePanel.includes("Your name"), "the page box around the screens never shows a field from inside it");
+  check((await $("#pscroll [aria-label='Required']").count()) === 0 && !pagePanel.includes("Your name"), "the page box around the screens never shows a field from inside it");
   await addType("text");
   check((await form.locator("[data-cl-cover] [data-cl-start]").evaluate((b) => !!b.previousElementSibling && !b.previousElementSibling.matches("p.text"))) || (await form.locator("[data-cl-cover] > *").count()) > 3, "Add puts words on the Welcome screen, above Start");
   await p.locator("#undo").click();
@@ -1195,8 +1172,7 @@ try {
   await toEdit();
   const careFold = async (id: string) => { const b = $(`#pscroll [data-fold='${id}']`); if ((await b.getAttribute("aria-expanded")) !== "true") await b.click(); };
   await form.locator("#gq label").click();
-  check(((await $("#pscroll [data-fold='showif'] .fv").textContent()) ?? "") === "Only when Date of birth makes them under 18", "an age rule reads in words");
-  await careFold("showif");
+  await careFold("more");
   const years = $("#pscroll .cond input[aria-label='Value']");
   check((await years.inputValue()) === "18" && ((await $("#pscroll .cond").textContent()) ?? "").includes("is under"), "its age and its words are in the condition");
   await years.fill("16");
