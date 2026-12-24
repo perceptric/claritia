@@ -15,6 +15,7 @@ import { agentTools } from "../agent/tools.ts";
 import { OutOfCredits } from "../ai/cache.ts";
 import { CHAT_MODEL, type Model } from "../ai/chatModel.ts";
 import { claudeChat } from "../forms/claude.ts";
+import { businessContext } from "../business/server.ts";
 import { dbError } from "../errors.ts";
 import { addComment, findItem, getTask, listComments, listTasks, type TaskRec } from "./server.ts";
 import { docToText, tiaOutcome, tiaTaskPrompt, TIA_NOTE_MAX, type TiaOutcome } from "./project.ts";
@@ -103,9 +104,9 @@ export async function runTiaTask(db: SupabaseClient, ws: string, taskId: string,
   );
   const ctx = { sb: db, keyId: "", workspaceId: ws, userId: owner };
   const connected = await suiteConnected(db, ws).catch(() => [] as SuiteApp[]);
-  const notes = await memoryLines(ctx);
+  const [notes, business] = await Promise.all([memoryLines(ctx), businessContext(db, ws)]);
   const extra = [
-    catalogText(SYSTEM_SKILLS, connected),
+    business,
     notes ? `What you remember about this team:\n${notes}` : "",
     "Campaigns have no blog posts or SEO: never plan, write or offer them.",
     `This run is a task on the campaign ${plan.name} (${plan.id}). No one is chatting: don't ask questions, do the work or say you're blocked.`,
@@ -113,7 +114,7 @@ export async function runTiaTask(db: SupabaseClient, ws: string, taskId: string,
     .filter(Boolean)
     .join("\n\n");
   // A member's role: a tool that sends, schedules or publishes is refused, never run.
-  const agent: AgentDeps = { model, modelId: deps.modelId ?? CHAT_MODEL, rpc: (fn, args) => db.rpc(fn, args), ctx, role: "member", tools: deps.tools ?? agentTools(connected), extra };
+  const agent: AgentDeps = { model, modelId: deps.modelId ?? CHAT_MODEL, rpc: (fn, args) => db.rpc(fn, args), ctx, role: "member", tools: deps.tools ?? agentTools(connected), shared: catalogText(SYSTEM_SKILLS, connected), extra };
   let outcome: TiaOutcome;
   try {
     const out = await agentTurn(agent, { message: prompt, history: [] });

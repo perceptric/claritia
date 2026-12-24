@@ -7,12 +7,14 @@ import pw from "playwright-core";
 import { cleanColor, cleanFontUrl, cleanTokens, contrast, fixContrast, type Tokens } from "../forms/brand.ts";
 import { hostIsPrivate } from "../privateNet.ts";
 import { READ_FACTS, secondPage, type RawFacts } from "./readFacts.ts";
+import type { PageData } from "../business/schemaOrg.ts";
 import type { Shot } from "./guides.ts";
 
 export type SiteForm = { url: string; fields: { label: string; type: string }[]; button?: string };
 export type Scan = { tokens: Tokens; notes: string[]; logo: string | null; forms: SiteForm[]; pages: string[]; brand: BrandExtras; read?: SiteRead };
 /** What the brand reader adds when asked (docs/brand-reader.md): facts and a screenshot per page, and the words. */
-export type SiteRead = { pages: { url: string; raw: RawFacts }[]; shots: Shot[]; text: string };
+/** `data`: each page's schema.org blocks (application/ld+json), for the business map (src/lib/business/schemaOrg.ts). */
+export type SiteRead = { pages: { url: string; raw: RawFacts }[]; shots: Shot[]; text: string; data?: PageData[] };
 /** What the scan finds beyond the 22 tokens (docs/design-system.md Part 7.1). */
 export type BrandExtras = { palette: { color: string; weight: number }[]; headings: { level: number; size: string; weight: string }[]; shadow: string | null; social: { kind: string; url: string }[]; address: string | null; copy: string };
 export class ScanBlocked extends Error {}
@@ -246,6 +248,13 @@ async function isChallenge(page: { title(): Promise<string>; evaluate<T>(fn: () 
  * Scan a site. Throws ScanBlocked when the site turns the browser away (a bot wall, an error page, a private address).
  * `allowPrivate` is for tests on localhost only.
  */
+/** The page's schema.org blocks. A very long one is left out whole: half a block isn't JSON. */
+const READ_DATA = () =>
+  [...document.querySelectorAll('script[type="application/ld+json"]')]
+    .slice(0, 20)
+    .map((s) => s.textContent ?? "")
+    .filter((t) => t.trim() && t.length <= 200_000);
+
 /** Screenshots stop at this height and are saved as JPEG at this quality, so two fit in one model call. */
 const SHOT_MAX_H = 4000;
 const SHOT_QUALITY = 60;
@@ -300,6 +309,8 @@ export async function scanSite(rawUrl: string, opts: { chromiumPath?: string; al
     const readMore = async (at: string, copy: string) => {
       const raw = (await page.evaluate(READ_FACTS).catch(() => null)) as RawFacts | null;
       if (raw) read.pages.push({ url: at, raw });
+      const json = await page.evaluate(READ_DATA).catch(() => [] as string[]);
+      if (json.length) (read.data ??= []).push({ url: at, json });
       read.text += `${read.text ? "\n\n" : ""}${at}\n${copy}`;
       const width = page.viewportSize()?.width ?? 1280;
       const height = await page.evaluate(() => document.documentElement.scrollHeight).catch(() => 0);

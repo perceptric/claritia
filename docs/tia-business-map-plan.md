@@ -1,6 +1,6 @@
 # Tia runs the whole product
 
-The plan for three things: a map of each customer's business, a tool for every action in Claritia, and jobs Tia carries through to the end. Nothing here is built yet. It was written against `main` at 8606e54 (December 24, 2026).
+The plan for three things: a map of each customer's business, a tool for every action in Claritia, and jobs Tia carries through to the end. Step 1 is built (what it became is at the end of Part 2). Steps 2 to 5 aren't. It was written against `main` at 8606e54 (December 24, 2026).
 
 **Done means:** someone types "Plan a full campaign: social and emails" in a new workspace. Tia knows what the business sells and to whom, checks what's set up, shows one plan, makes every draft after one approval, and asks before anything goes live.
 
@@ -65,10 +65,8 @@ They live in code, `src/lib/business/types.ts`. Names and fields follow schema.o
 
 ### Tables: `235_business_map.sql`
 
-Use the next free number at the time (234 is the newest today).
-
 **`business_items`**
-- `workspace_id`, `kind`, `name`, `summary`, `fields` (jsonb), `rev`
+- `workspace_id`, `kind`, `name`, `summary`, `rev`
 - `status`: suggested, confirmed or dismissed
 - `source`: website, person or Tia, with the page address and the sentence it came from
 - `created_by`, `confirmed_by` and their dates
@@ -78,10 +76,10 @@ Use the next free number at the time (234 is the newest today).
 - `workspace_id`, `from_item`, `to_item`, `kind`, `status`, `source`
 - Both ends are foreign keys on `(workspace_id, id)`. The database itself refuses a link between two customers.
 
-**`campaign_business`**
+**`campaign_business`** (comes with step 3, when Tia's campaigns first use it)
 - `workspace_id`, `plan_id`, `item_id`, `kind`, with the same two-column keys
 
-All three get the member policies `tia_notes` has (216), and limits: 200 items and 600 links a workspace.
+Members read their own workspace's rows and write only through functions. Limits: 200 items and 600 links a workspace.
 
 ### Filling it
 
@@ -91,7 +89,7 @@ All three get the member policies `tia_notes` has (216), and limits: 200 items a
 4. The person confirms, edits or dismisses each one.
 5. Later, Tia can suggest an item from a chat. It waits for the person like any other.
 
-The prompts for finding and merging items borrow from Graphiti (Apache 2.0). Its notice stays on any file taken from it.
+The prompt is our own: our items are far simpler than the ones Graphiti's prompts are for, so nothing was taken from it.
 
 ### The screen
 
@@ -102,9 +100,28 @@ Settings › Business, beside Brand. One table of items grouped by type, with Co
 - **In every chat:** a summary of confirmed items, about 400 tokens, plus the brand brief.
 - **When she needs more:** `business_find` and `business_get`.
 - **To add:** `business_suggest`, which only makes suggestions.
-- **Goal and audience notes** in `tia_notes` are offered as suggestions for the map. Notes keep lessons and facts.
+- **Goal and audience notes** in `tia_notes` stay where they are for now.
 
 `tiaTask.ts` gets the same summary, so tasks given to Tia know the business too.
+
+### As built (step 1)
+
+| Part | Where |
+|---|---|
+| Tables, limits, who may write | `supabase/migrations/235_business_map.sql` |
+| Types and links | `src/lib/business/types.ts` |
+| The site's own schema.org data, read with no AI | `src/lib/business/schemaOrg.ts` |
+| The Claude read, with every quote checked | `src/lib/business/fromSite.ts`, run by `worker/businessRead.ts` beside the brand reader |
+| What Tia reads | `src/lib/business/server.ts`, in `/api/agent` and `src/lib/campaigns/tiaTask.ts` |
+| Tia's tools | `src/lib/agent/businessTools.ts` |
+| The screen | `src/components/app/business/BusinessPage.tsx` |
+| Caching (Part 10) | `agentTurn` in `src/lib/agent/agent.ts`, `cacheChat` in `src/lib/forms/claude.ts` |
+| Checks | `tests/business.test.ts`, `tests/agentCache.test.ts`, `tests/pg/businessMap.pg.ts`, `tests/db/leaks.sql`, `scripts/business-check.ts` |
+
+- **Only a signed-in person can confirm.** The database refuses it from the server's own connection, so neither the reader nor Tia can make something true.
+- **Settled items stay settled.** Reading the site again adds what's new and never changes, repeats or brings back an item a person confirmed or dismissed.
+- **Workspaces that already have a brand** get their first suggestions from Import from website, which also reads the brand again.
+- **The map never gets in the way.** When the read fails, the brand read still finishes. When the map can't be loaded, the chat still opens.
 
 ---
 
@@ -277,7 +294,17 @@ Step 1 alone (caching, map and brief) is about −$142 at Beta and −$1,420 at 
 
 **What could make it wrong:** lighter messages save less (about $95 at Beta for step 1), and heavier ones save more. With few customers, the shared cache runs out between messages, after 5 minutes. A one-hour cache costs more to write and can fix that; the log decides.
 
-**Before step 1:** read a week of `agent_chat` rows from the AI call log and replace these guesses. Read the same rows a week after, and keep each change only if the cost per message went down.
+**Before and after step 1 goes live:** read a week of `agent_chat` rows from the AI call log and replace these guesses. Keep each change only if the cost per call went down. This hasn't been done: it needs the live database.
+
+```sql
+-- Dollars a call at Sonnet 5.5's prices. cost_usd counts cached reads at twice their price, so this counts tokens.
+select date_trunc('day', at)::date as day, count(*) as calls,
+  round(avg((input_tokens * 2 + cache_write_tokens * 2.5 + cache_read_tokens * 0.1 + output_tokens * 10) / 1e6), 5) as per_call,
+  round(100.0 * sum(cache_read_tokens) / nullif(sum(input_tokens + cache_write_tokens + cache_read_tokens), 0)) as read_from_cache_pct
+from ai_calls
+where kind = 'agent_chat' and not cached and model like 'claude-sonnet%' and at > now() - interval '14 days'
+group by 1 order by 1;
+```
 
 Reading each website once costs about $7 for 50 teams and $65 for 500. It isn't monthly.
 

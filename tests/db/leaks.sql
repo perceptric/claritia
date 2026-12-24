@@ -1265,5 +1265,32 @@ set role anon;
 select pg_temp.fails($$select count(*) from site_visits$$, 'Anyone reads visits');
 reset role;
 
+-- The business map (235) and what Tia keeps about a team: each workspace reads its own, on every path a person has.
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select business_suggest('11111111-0000-0000-0000-000000000000', 'website', '[{"kind": "offer", "name": "Acme rockets"}, {"kind": "audience", "name": "Acme pilots"}]', '[{"kind": "is_for", "from": "Acme rockets", "to": "Acme pilots", "from_kind": "offer", "to_kind": "audience"}]');
+select business_suggest('22222222-0000-0000-0000-000000000000', 'website', '[{"kind": "offer", "name": "Cat toys"}]', '[]');
+select pg_temp.fails($$insert into business_links (workspace_id, from_item, to_item, kind) select '22222222-0000-0000-0000-000000000000', a.id, b.id, 'is_for' from business_items a, business_items b where a.name = 'Cat toys' and b.name = 'Acme pilots'$$, 'A link joins two workspaces');
+insert into tia_notes (workspace_id, kind, text) values ('11111111-0000-0000-0000-000000000000', 'fact', 'Acme secret');
+select pg_temp.as_user('c0000000-0000-0000-0000-000000000000');
+set role authenticated;
+select pg_temp.check((select count(*) from business_items) = 1 and (select min(name) from business_items) = 'Cat toys', 'Cat reads Acme''s business map');
+select pg_temp.check((select count(*) from business_links) = 0, 'Cat reads Acme''s business links');
+select pg_temp.check(not exists (select 1 from tia_notes where workspace_id = '11111111-0000-0000-0000-000000000000'), 'Cat reads Tia''s notes about Acme');
+select pg_temp.check(not exists (select 1 from campaign_plans where workspace_id = '11111111-0000-0000-0000-000000000000'), 'Cat reads Acme''s campaign plans');
+select pg_temp.check(not exists (select 1 from agent_chats where workspace_id = '11111111-0000-0000-0000-000000000000'), 'Cat reads Acme''s chats');
+select pg_temp.fails($$select business_save('11111111-0000-0000-0000-000000000000', null, 'offer', 'Fake', '')$$, 'Cat adds to Acme''s map');
+select pg_temp.fails($$select business_suggest('11111111-0000-0000-0000-000000000000', 'tia', '[]')$$, 'Cat suggests to Acme''s map');
+select pg_temp.fails($$select business_known('11111111-0000-0000-0000-000000000000')$$, 'Cat reads what Acme settled');
+select pg_temp.fails($$delete from business_items$$, 'Cat deletes map items directly');
+select pg_temp.as_user('b0000000-0000-0000-0000-000000000000');
+select pg_temp.check((select count(*) from business_items) = 2 and (select count(*) from business_links) = 1, 'Ben doesn''t see Acme''s business map');
+select pg_temp.as_user('e0000000-0000-0000-0000-000000000000');
+select pg_temp.check((select count(*) from business_items) = 0, 'Someone with no workspace reads a business map');
+reset role;
+set role anon;
+select pg_temp.fails($$select count(*) from business_items$$, 'Anyone reads a business map');
+reset role;
+
 \o
 select 'All leak tests passed' as result;

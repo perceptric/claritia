@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { SETTINGS_GROUPS, settingsTab } from "../src/lib/settingsTabs.ts";
 
-test("settings list the demo's order: workspace, team, fields, tags, sender, brand, billing, developers; Integrations is the Apps page", () => {
+test("settings list the demo's order: workspace, team, fields, tags, sender, brand, business, billing, developers; Integrations is the Apps page", () => {
   assert.deepEqual(
     SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.id)),
-    ["workspace", "team", "fields", "tags", "sender", "brand", "link_domain", "billing", "keys", "webhooks", "profile"],
+    ["workspace", "team", "fields", "tags", "sender", "brand", "business", "link_domain", "billing", "keys", "webhooks", "profile"],
   );
   const ids = SETTINGS_GROUPS.flatMap((g) => g.tabs.map((t) => t.id));
   assert.equal(new Set(ids).size, ids.length, "each page once");

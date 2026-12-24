@@ -3,12 +3,12 @@
 // (docs/audienceful-gaps-plan.md G2), and its old addresses open there. The CRM's pages (imports, sync log, data model), Visitors'
 // (sites, identity, account alerts) and Scoring's are gone; their old addresses open Workspace, the first page.
 
-export type SettingsTab = "sources" | "webhooks" | "sender" | "team" | "workspace" | "keys" | "profile" | "brand" | "link_domain" | "billing" | "fields" | "tags";
+export type SettingsTab = "sources" | "webhooks" | "sender" | "team" | "workspace" | "keys" | "profile" | "brand" | "business" | "link_domain" | "billing" | "fields" | "tags";
 /** `line` sits under the page title: one short line, like Twenty. */
 export type SettingsGroup = { label: string; tabs: { id: SettingsTab; label: string; line: string }[] };
 
 // The order of the demo's Settings list (docs/redesign-plan.md R2): Workspace, Team, Fields, Tags, Sender, Brand,
-// Billing, Developers, with Link domain beside its kin and Profile last. Sending domains are Emails › Domains.
+// Business (the business map, docs/tia-business-map-plan.md), Billing, Developers, with Link domain beside its kin and Profile last. Sending domains are Emails › Domains.
 export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     label: "Workspace",
@@ -34,6 +34,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     label: "Brand",
     tabs: [
       { id: "brand", label: "Brand", line: "Logo, colors, fonts and voice for your forms, pages and emails" },
+      { id: "business", label: "Business", line: "Offers, audiences and goals Tia works from" },
       { id: "link_domain", label: "Link domain", line: "Custom domain for forms and pages" },
     ],
   },

@@ -12,10 +12,11 @@ import type { Tokens } from "../src/lib/forms/brand.ts";
 import { JobError, type Job } from "../src/lib/jobs.ts";
 import { isUuid } from "../src/lib/uuid.ts";
 import type { GuideWriter } from "../src/lib/brand/guides.ts";
+import type { BusinessReader } from "../src/lib/business/fromSite.ts";
 import type { SaveAsset } from "./brandAssets.ts";
 import { runBrandReader, stepSaver } from "./brandRead.ts";
 
-export type ScanOpts = { chromiumPath?: string; briefer?: Briefer; allowPrivate?: boolean; scan?: typeof scanSite; log?: (...a: unknown[]) => void; guideWriter?: GuideWriter; saveAsset?: (ws: string, kit: string) => SaveAsset };
+export type ScanOpts = { chromiumPath?: string; briefer?: Briefer; allowPrivate?: boolean; scan?: typeof scanSite; log?: (...a: unknown[]) => void; guideWriter?: GuideWriter; businessReader?: BusinessReader; saveAsset?: (ws: string, kit: string) => SaveAsset };
 
 export async function handleBrandScan(sb: SupabaseClient, job: Job, o: ScanOpts) {
   const kit = String(job.payload.kit_id ?? "");
@@ -52,7 +53,7 @@ export async function handleBrandScan(sb: SupabaseClient, job: Job, o: ScanOpts)
   await finish({ tokens, logo: scan.logo, notes: notes.slice(0, 20), forms: scan.forms }, null);
   // Steps 2 to 5. Never fails the scan: the kit's look is already saved above.
   if (scan.read?.pages.length) {
-    await runBrandReader(sb, ws, kit, url, scan.read, { guideWriter: o.guideWriter, saveAsset: o.saveAsset?.(ws, kit), log: o.log }).catch(async (e: Error) => {
+    await runBrandReader(sb, ws, kit, url, scan.read, { guideWriter: o.guideWriter, businessReader: o.businessReader, saveAsset: o.saveAsset?.(ws, kit), log: o.log }).catch(async (e: Error) => {
       o.log?.(`Brand read stopped: ${e.message}`);
       await step("voice", "failed", "The read stopped early. Read again in a moment.");
     });
