@@ -4,7 +4,9 @@
 // in To review until a person confirms it, and only confirmed items reach Tia. Items are grouped by type with what
 // they connect to; a click opens one in a side sheet, with the page and words it came from.
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { cleanSteps } from "@/lib/brand/readSteps";
+import { importState, isImporting, siteAt, type Asked } from "@/lib/business/importState";
 import { ITEM_COLS, ITEM_KINDS, ITEMS_MAX, KIND_WORD, KIND_WORDS, LINK_COLS, linkKindsFor, LINKS_MAX, linksOf, NAME_MAX, SUMMARY_MAX, type BusinessItem, type BusinessLink, type ItemKind, type LinkKind, type Status } from "@/lib/business/types";
 import { Check, Pencil, Plus, Undo, Upload, X } from "../../Icons";
 import { AiTag } from "../Ai";
@@ -15,7 +17,8 @@ import { Menu } from "../forms/Menu";
 import { Sheet } from "../Sheet";
 import { toast } from "../Toaster";
 import { ToolIntro } from "../ToolIntro";
-import { Button, Checkbox, cleanUrl, ErrorNote, errorText, Field, hostOf, IconButton, Input, invalidate, Loading, must, postJson, Tabs, Td, Th, usePoll, useQuery, type ViewProps } from "../ui";
+import { ImportProgress } from "./ImportProgress";
+import { Button, Checkbox, cleanUrl, ErrorNote, errorText, Field, hostOf, IconButton, Input, invalidate, Loading, must, postJson, Tabs, Td, Th, useKept, usePoll, useQuery, type ViewProps } from "../ui";
 
 const READ_POLL_MS = 3000;
 const DECIDE_MAX = 200;
@@ -27,7 +30,7 @@ const TABS: { value: Status; label: string; empty: string }[] = [
   { value: "confirmed", label: "Confirmed", empty: "Nothing confirmed yet." },
   { value: "dismissed", label: "Dismissed", empty: "Nothing dismissed." },
 ];
-type Kit = { id: string; source_url: string | null; scan_status: string | null };
+type Kit = { id: string; source_url: string | null; read_steps: unknown };
 type MapData = { items: BusinessItem[]; links: BusinessLink[]; kit: Kit | null };
 
 export function BusinessPage({ sb, session, ws, head }: Pick<ViewProps, "sb" | "session" | "ws"> & { head: Head }) {
@@ -38,14 +41,13 @@ export function BusinessPage({ sb, session, ws, head }: Pick<ViewProps, "sb" | "
         sb.from("business_items").select(ITEM_COLS).eq("workspace_id", ws.id).order("created_at").order("name").limit(ROWS_MAX),
         sb.from("business_links").select(LINK_COLS).eq("workspace_id", ws.id).neq("status", "dismissed").limit(LINKS_MAX),
         sb.from("workspaces").select("brand_kit_id").eq("id", ws.id).maybeSingle(),
-        sb.from("brand_kits").select("id, source_url, scan_status").eq("workspace_id", ws.id).order("created_at"),
+        sb.from("brand_kits").select("id, source_url, read_steps").eq("workspace_id", ws.id).order("created_at"),
       ]);
       const all = (must(kits) ?? []) as Kit[];
       const own = (must(w) as { brand_kit_id: string | null } | null)?.brand_kit_id;
       return { items: (must(items) ?? []) as BusinessItem[], links: (must(links) ?? []) as BusinessLink[], kit: all.find((k) => k.id === own) ?? all[0] ?? null };
     },
   );
-  usePoll(data.reload, data.data?.kit?.scan_status === "scanning", { every: READ_POLL_MS });
   const [picked, setPicked] = useState<Status | null>(null);
   const [menu, setMenu] = useState<HTMLElement | null>(null);
   const [open, setOpen] = useState<BusinessItem | null>(null);
@@ -54,7 +56,23 @@ export function BusinessPage({ sb, session, ws, head }: Pick<ViewProps, "sb" | "
   const map = data.data;
   const items = map?.items ?? [];
   const links = map?.links ?? [];
-  const reading = map?.kit?.scan_status === "scanning";
+  // Kept while they look at another page, so coming back still shows how the import went.
+  const [asked, setAsked] = useKept<(Asked & { url: string }) | null>(`business_import:${ws.id}`, null);
+  const steps = cleanSteps(map?.kit?.read_steps);
+  // The clock moves with each check, so an import nobody picked up ends too.
+  const [now, setNow] = useState(() => Date.now());
+  const state = importState(steps, asked, now);
+  const reading = !!map && isImporting(state);
+  const { reload } = data;
+  usePoll(() => (setNow(Date.now()), reload()), reading, { every: READ_POLL_MS });
+  // One more look when it ends: the last suggestions and the last step can arrive in the same moment.
+  const was = useRef(reading);
+  useEffect(() => {
+    if (was.current && !reading) reload();
+    was.current = reading;
+  }, [reading, reload]);
+  const found = asked ? items.length - asked.items : 0;
+  const site = hostOf(asked?.url ?? map?.kit?.source_url ?? "");
   const count = (s: Status) => items.filter((i) => i.status === s).length;
   const tab = picked ?? (count("suggested") || !count("confirmed") ? "suggested" : "confirmed");
   const shown = items.filter((i) => i.status === tab);
@@ -100,17 +118,21 @@ export function BusinessPage({ sb, session, ws, head }: Pick<ViewProps, "sb" | "
       if (!clean) return void toast({ text: "Enter a valid website address", tone: "error" });
       url = clean;
     }
-    await run(async () => {
+    // Shown at once: the request itself takes a few seconds.
+    setNow(Date.now());
+    setAsked({ before: siteAt(steps), at: Date.now(), items: items.length, url });
+    setPicked(null);
+    const ok = await run(async () => {
       const r = await postJson<{ kitId: string }>(session, "/api/forms/scan", { workspaceId: ws.id, url, ...(kit ? { kitId: kit.id } : {}) });
       if (!kit) must(await sb.rpc("workspace_brand_set", { p_ws: ws.id, p_kit: r.kitId }));
       invalidate(`brand:${ws.id}`);
-      setPicked(null);
-    }, "Import started");
+    }, "");
+    if (!ok) setAsked(null);
   };
 
   const importButton = (variant?: "ghost") => (
-    <Button variant={variant} onClick={() => void importSite()} busy={reading} disabled={busy || reading} icon={false}>
-      <Upload size={14} /> {reading ? "Importing" : "Import from website"}
+    <Button variant={variant} onClick={() => void importSite()} busy={reading} disabled={busy || reading} icon={<Upload size={14} />}>
+      {reading ? "Importing" : "Import from website"}
     </Button>
   );
   const newButton = (variant?: "ghost") => (
@@ -118,17 +140,24 @@ export function BusinessPage({ sb, session, ws, head }: Pick<ViewProps, "sb" | "
       <Plus size={14} /> New
     </Button>
   );
-  const first = !!map && !items.length;
+  const first = !!map && !items.length && !reading;
 
   return (
     <>
       {head(first || !map ? null : <>{importButton("ghost")}{newButton()}</>)}
       {data.error ? <ErrorNote message={data.error} onRetry={data.reload} /> : null}
+      {reading ? <ImportProgress site={site} phase={state.phase} rows={!items.length} /> : null}
+      {state.phase === "failed" ? <ErrorNote message={state.note} onRetry={() => void importSite()} onClose={() => setAsked(null)} /> : null}
+      {asked && state.phase === "done" ? (
+        <p role="status" className="text-[13px] break-words text-muted">
+          {found > 0 ? `${found} new ${found === 1 ? "suggestion" : "suggestions"} from ${site}` : `No new suggestions from ${site}`}
+        </p>
+      ) : null}
       {!map ? (
         data.error ? null : <Loading />
       ) : first ? (
         <ToolIntro drawing="hub" title="Map your business" lead="Offers, audiences, problems, proof, competitors and goals. Tia uses what you confirm in every chat and campaign." action={<>{importButton()}{newButton("ghost")}</>} />
-      ) : (
+      ) : !items.length ? null : (
         <>
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <Tabs inline value={tab} onChange={setPicked} tabs={TABS.map((t) => ({ value: t.value, label: t.label, count: count(t.value) }))} />

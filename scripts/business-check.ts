@@ -1,7 +1,7 @@
-// Settings › Business in a real browser against the whole app (docs/tia-business-map-plan.md): the first screen; suggestions
-// with Confirm, Dismiss, Restore and Confirm all; adding, editing and connecting an item; another workspace's map never
-// showing, on the screen or in what Tia reads through the server's connection; no page errors and nothing spilling, at
-// 1280px and 390px, in light and dark.
+// Settings › Business in a real browser against the whole app (docs/tia-business-map-plan.md): the first screen; an import
+// followed from the click to its end; suggestions with Confirm, Dismiss, Restore and Confirm all; adding, editing and
+// connecting an item; another workspace's map never showing, on the screen or in what Tia reads through the server's
+// connection; no page errors and nothing spilling, at 1280px and 390px, in light and dark.
 //   POSTGREST_BIN=… CHROMIUM_PATH=… node --conditions=react-server scripts/business-check.ts   (SHOTS=dir saves screenshots)
 
 import { spawn, type ChildProcess } from "node:child_process";
@@ -26,6 +26,8 @@ const SETTLE_MS = 700;
 const OPEN_WIDTH = 1280;
 const PHONE_WIDTH = 390;
 const HEIGHT = 900;
+/** Two of the page's own checks (READ_POLL_MS in BusinessPage.tsx). */
+const READ_CHECKS_MS = 6500;
 const SNIPPET = 40;
 const SHOWN_SPILLS = 3;
 const STACK_PORT_BASE = 55300;
@@ -163,6 +165,72 @@ try {
   await everyView("start", "Map your business", async () => {
     check((await page.getByRole("button", { name: "Import from website" }).count()) === 1, "the first screen has one Import from website");
   });
+
+  // Import, clicked for real. The runner's part is played by its own database calls, in its own order: the quick look says
+  // the scan is "done" long before the suggestions are in, and the page has to keep waiting.
+  const scans: string[] = [];
+  await page.route("**/api/forms/scan", async (r) => {
+    scans.push((JSON.parse(r.request().postData() ?? "{}") as { url: string }).url);
+    const own = (await q(`select brand_kit_id from workspaces where id = $1`, [ws]))[0].brand_kit_id as string | null;
+    const id = (await q(`select brand_scan_start($1, $2, $3, $4, null) as id`, [st.user.id, ws, "https://plainsite.example/", own]))[0].id as string;
+    await q(`select brand_kit_quick($1, '{"accent": "#222222"}', null)`, [id]);
+    await wait(SETTLE_MS);
+    await r.fulfill({ json: { kitId: id, reading: true } });
+  });
+  const progress = page.getByRole("region", { name: "Import progress" });
+  const step = async (name: string, state: string, note: string | null = null) => q(`select brand_read_step((select brand_kit_id from workspaces where id = $1), $2, $3, $4)`, [ws, name, state, note]);
+  const finish = async () => {
+    for (const s of ["colors", "parts", "assets", "voice"]) await step(s, "done");
+  };
+  await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
+  await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
+  await open("Map your business");
+  await page.getByRole("button", { name: "Import from website" }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill("plainsite.example");
+  await page.getByRole("dialog").getByRole("button", { name: "Import" }).click();
+  await progress.waitFor({ timeout: 1000 });
+  check(true, "progress shows within a second of Import, before the server answers");
+  await wait(READ_CHECKS_MS);
+  check(scans.length === 1 && (await progress.count()) === 1, "progress stays after the quick look says done");
+  await inOrder(views, async ({ theme, width }) => {
+    await page.evaluate((t) => localStorage.setItem("claritia:theme", t), theme);
+    await page.setViewportSize({ width, height: HEIGHT });
+    await step("site", "running");
+    await open("Importing plainsite.example");
+    check((await spills()).length === 0 && errors.length === 0, `an import (${theme}, ${width}px) has no errors and nothing spilling`);
+    await shot(`business-import-${theme}-${width}`);
+  });
+  await page.evaluate(() => localStorage.setItem("claritia:theme", "light"));
+  await page.setViewportSize({ width: OPEN_WIDTH, height: HEIGHT });
+  await finish();
+  await step("site", "failed", "This site doesn't let Claritia read it.");
+  await open("Map your business");
+  // Again from the page, now with a brand: a site that blocks it, then one with nothing, then one that works.
+  const importAgain = async () => {
+    await page.getByRole("button", { name: "Import from website" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Import" }).click();
+    await progress.waitFor({ timeout: 1000 });
+  };
+  await importAgain();
+  await step("site", "failed", "This site doesn't let Claritia read it.");
+  await page.getByText("This site doesn't let Claritia read it.").waitFor({ timeout: PAGE_WAIT_MS });
+  check((await progress.count()) === 0, "a site that can't be read says why");
+  await importAgain();
+  await step("site", "running");
+  await step("site", "done");
+  await finish();
+  await page.getByText("No new suggestions from plainsite.example").waitFor({ timeout: PAGE_WAIT_MS });
+  await importAgain();
+  await step("site", "running");
+  await step("site", "done");
+  await q(`select business_suggest($1, 'website', '[{"kind": "offer", "name": "First find"}]')`, [ws]);
+  await page.getByText("First find").waitFor({ timeout: PAGE_WAIT_MS });
+  check((await progress.count()) === 1, "suggestions show as they come in, with no refresh, while the import runs");
+  await shot("business-import-finding-light-1280");
+  await finish();
+  await page.getByText("1 new suggestion from plainsite.example").waitFor({ timeout: PAGE_WAIT_MS });
+  check((await progress.count()) === 0, "the import says what it found when it ends");
+  await q(`delete from business_items where workspace_id = $1`, [ws]);
 
   // What a read of the site leaves.
   const site = "https://rosewoodbakery.example";
