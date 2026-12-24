@@ -43,10 +43,13 @@ export function Tia({
   size = 28,
   mood = "idle",
   className = "",
+  mark = false,
 }: {
   size?: number;
   mood?: TiaMood;
   className?: string;
+  /** Beside words that already name her: screen readers skip it. */
+  mark?: boolean;
 }) {
   const id = useId().replace(/:/g, "");
   const svg = useRef<SVGSVGElement>(null);
@@ -79,8 +82,7 @@ export function Tia({
       viewBox="8 12 104 104"
       width={size}
       height={size}
-      role="img"
-      aria-label="Tia"
+      {...(mark ? { "aria-hidden": true } : { role: "img", "aria-label": "Tia" })}
       className={`tiab tiab--${mood} shrink-0 ${small ? "tiab--small" : ""} ${className}`}
     >
       <clipPath id={`${id}c`}>

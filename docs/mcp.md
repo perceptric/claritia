@@ -27,11 +27,14 @@ mkdir -p ~/.claude/skills/claritia && curl -s https://app.tryclaritia.com/skill.
 
 ## Connect from ChatGPT or Claude
 
-ChatGPT, Claude and other MCP apps connect with one click: add `https://app.tryclaritia.com/api/mcp` as a connector,
-click Connect, and approve on Claritia's page (it shows the app's name and the site it returns to). No key to paste.
+ChatGPT, Claude and other MCP apps connect with one click: add `https://app.tryclaritia.com/api/mcp/workspace` as a
+connector, click Connect, and approve on Claritia's page (it shows the app's name and the site it returns to). No key to paste.
 
 How it works (`supabase/migrations/141_mcp_oauth_clients.sql`, `src/lib/oauth/`):
-- `/api/mcp` without a key answers 401 with `WWW-Authenticate: Bearer resource_metadata=...`.
+- `/api/mcp/workspace` is the same server and always asks for sign-in: without a key it answers 401 with
+  `WWW-Authenticate: Bearer resource_metadata=...`. Forms › Design from your own AI and Apps give out this address, so a
+  form an app designs lands in the person's workspace. `/api/mcp` without a key is the guest server (below), which only
+  answers 401 to a signed-in tool.
 - `/.well-known/oauth-protected-resource` (RFC 9728) names the sign-in server; `/.well-known/oauth-authorization-server`
   (RFC 8414, also at `/.well-known/openid-configuration`) lists its addresses.
 - `/api/oauth/register` (RFC 7591): the app registers its name and return addresses (https, or http on localhost) and

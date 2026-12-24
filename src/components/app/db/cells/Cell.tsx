@@ -1,7 +1,7 @@
 "use client";
 
 // One cell of the table, edited in place by its column's kind: text and links type in place, status, select and multi
-// pick from chips, person from the team (Tia with the sparkle), dates from the app's date picker, numbers with − and +,
+// pick from chips, person from the team (Tia with her face), dates from the app's date picker, numbers with − and +,
 // and checkboxes. A column without `set` only reads.
 
 import { useState } from "react";

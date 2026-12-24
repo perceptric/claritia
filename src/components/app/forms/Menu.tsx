@@ -7,7 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Ic } from "./ic";
 
-export type MenuItem = { icon: string; label: string; run: () => void; disabled?: boolean; danger?: boolean } | "hr";
+export type MenuItem = { icon: React.ReactNode; label: string; run: () => void; disabled?: boolean; danger?: boolean } | "hr";
 
 export function Menu({ anchor, items, onClose, width = 200, align = "right" }: { anchor: HTMLElement; items: MenuItem[]; onClose: () => void; width?: number; /** The edge of the button it lines up with. */ align?: "left" | "right" }) {
   const box = useRef<HTMLDivElement>(null);
@@ -73,7 +73,7 @@ export function Menu({ anchor, items, onClose, width = 200, align = "right" }: {
             }}
             className={`flex min-h-[32px] items-center gap-[8px] rounded-md px-[10px] text-left outline-none enabled:hover:bg-hover focus-visible:bg-hover disabled:text-faint ${it.danger ? "text-rose" : "text-ink"}`}
           >
-            <Ic n={it.icon} />
+            {typeof it.icon === "string" ? <Ic n={it.icon} /> : <span className="flex w-[18px] shrink-0 items-center justify-center">{it.icon}</span>}
             {it.label}
           </button>
         ),

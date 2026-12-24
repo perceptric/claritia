@@ -3,13 +3,15 @@
 // Forms (docs/forms-guided.md): tabs All, Live, Paused and Drafts with counts and a search, then one table of forms: its
 // state, its answers, its own workflow (which sends its emails) and when it changed, with Share and the more menu on
 // each row. Rows can be picked to pause or delete them together. Two calls side by side fill the page: forms_overview
-// (214) and form_flows (234). With no forms yet the page is the tool's first screen: four ways to make the first form.
+// (214) and form_flows (234). With no forms yet the page is the tool's first screen. Four ways
+// make a form, always in the same order (WAYS): your own AI (OwnAi.tsx), Tia, your existing forms, a template.
 
 import { HueBox, HueTile } from "../Hue";
 import { useEffect, useState } from "react";
 import type { Form } from "@/lib/forms/schema";
 import { DEFAULT_DAYS, type Overview, type OverviewForm } from "@/lib/forms/overviewWords";
-import { AiMark } from "../Ai";
+import { Plug } from "../../Icons";
+import { AiAvatar, AiMark } from "../Ai";
 import { BrandLogo } from "../BrandLogo";
 import { askConfirm, askLines, tell } from "../Dialogs";
 import { ToolIntro } from "../ToolIntro";
@@ -17,6 +19,8 @@ import { Badge, Button, Checkbox, Empty, ErrorNote, errorText, IconButton, inval
 import { Ic } from "./ic";
 import { copyText, NONE, useNote } from "./parts";
 import { Menu } from "./Menu";
+import { OwnAi } from "./OwnAi";
+import { ASSISTANTS } from "../views/Assistants";
 import { confirmPause } from "./pause";
 import { flowWord } from "../workflows/formFlow";
 import { formLink } from "@/lib/forms/linkImport";
@@ -39,6 +43,14 @@ const FROM_TOOLS = [
   { domain: "forms.google.com", name: "Google Forms" },
 ];
 const LOGO_SIZE = 14;
+type Way = "ai" | "tia" | "import" | "template";
+/** The ways to make a form, in the order they're offered everywhere: on the first screen and under New form. */
+const WAYS: { id: Way; label: string; icon: React.ReactNode; logos?: { domain: string; name: string }[] }[] = [
+  { id: "ai", label: "Design from your own AI", icon: <Plug size={14} />, logos: ASSISTANTS.filter((a) => a.id === "claude" || a.id === "chatgpt" || a.id === "cursor") },
+  { id: "tia", label: "Create with Tia", icon: <AiMark size={15} /> },
+  { id: "import", label: "Import your existing forms", icon: <Ic n="down" />, logos: FROM_TOOLS },
+  { id: "template", label: "Choose a template", icon: <Ic n="layout" /> },
+];
 /** Changed steps aside on a narrow screen, so Share and ⋯ stay in view. */
 const NARROW_HIDE = "max-[1199px]:hidden";
 
@@ -146,12 +158,12 @@ export function FormHome(props: ViewProps) {
     navigate("forms", saved.formId);
   };
   /** Reads pasted questions in the browser and saves them as a new form. */
-  const savePasted = async (text: string, name?: string) => {
+  const savePasted = async (text: string) => {
     setImporting(true);
     setError("");
     try {
       const { importPasted } = await import("@/lib/forms/pasteImport");
-      await saveImported({ ...importPasted(text), ...(name ? { name, notes: [] } : {}) });
+      await saveImported(importPasted(text));
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -159,7 +171,7 @@ export function FormHome(props: ViewProps) {
     }
   };
   const importForm = async (resume?: string) => {
-    const typed = resume ?? (await askLines("Import a form", { picture: "form", placeholder: "Paste a Google Forms, Typeform or Tally link, or paste the questions", ok: "Import" }));
+    const typed = resume ?? (await askLines("Import your existing form", { picture: "form", placeholder: "Paste a Google Forms, Typeform or Tally link, or paste the questions", ok: "Import" }));
     const link = typed?.trim() ?? "";
     if (!link) return;
     // Any whitespace means pasted questions, not a link. Matches "Name? Email?", rejects "https://tally.so/r/abc".
@@ -206,7 +218,24 @@ export function FormHome(props: ViewProps) {
   }, []);
 
   const copyLink = async (r: ListRow) => note.show((await copyText(`${origin}/f/${r.id}`)) ? "Link copied" : "Couldn't copy the link");
-  const startNew = () => navigate("forms", "new");
+  const [ownAi, setOwnAi] = useState(false);
+  const [newAt, setNewAt] = useState<HTMLElement | null>(null);
+  const run: Record<Way, () => void> = {
+    ai: () => setOwnAi(true),
+    tia: () => navigate("forms", "new"),
+    import: () => void importForm(),
+    template: () => navigate("templates", "forms"),
+  };
+  const newForm = (
+    <>
+      <Button aria-haspopup="menu" aria-expanded={!!newAt} busy={importing} onClick={(e) => setNewAt(newAt ? null : e.currentTarget)}>
+        <Ic n="plus" />
+        New form
+      </Button>
+      {newAt ? <Menu anchor={newAt} width={228} onClose={() => setNewAt(null)} items={WAYS.map((w) => ({ icon: w.icon, label: w.label, run: run[w.id] }))} /> : null}
+      {ownAi ? <OwnAi onClose={() => setOwnAi(false)} /> : null}
+    </>
+  );
   const errorBox = error ? (
     <div className="px-4 pt-3">
       <ErrorNote message={error} onClose={() => setError("")} />
@@ -231,16 +260,11 @@ export function FormHome(props: ViewProps) {
     return (
       <Page
         title="Forms"
-        actions={
-          <Button onClick={startNew}>
-            <Ic n="plus" />
-            New form
-          </Button>
-        }
+        actions={newForm}
         flush
       >
         {errorBox}
-        <ToolIntro drawing="forms" title="Create your first form" lead="Capture leads and follow up automatically by email." action={<FirstWays importing={importing} onTia={startNew} onTemplates={() => navigate("templates", "forms")} onImport={() => void importForm()} onBlank={() => void savePasted("Email", "Untitled form")} />} />
+        <ToolIntro drawing="forms" title="Create your first form" lead="Capture leads and follow up automatically by email." action={<FirstWays importing={importing} run={run} />} />
       </Page>
     );
 
@@ -252,21 +276,7 @@ export function FormHome(props: ViewProps) {
       title="Forms"
       count={rows.length}
       flush
-      actions={
-        <>
-          <IconButton label={importing ? "Importing" : "Import a form"} disabled={importing} onClick={() => void importForm()}>
-            {importing ? <Spinner size={12} /> : <Ic n="down" />}
-          </IconButton>
-          <Button variant="ghost" onClick={() => navigate("templates", "forms")}>
-            <Ic n="layout" />
-            Templates
-          </Button>
-          <Button onClick={startNew}>
-            <Ic n="plus" />
-            New form
-          </Button>
-        </>
-      }
+      actions={newForm}
     >
       <div className="flex min-h-12 flex-wrap items-center gap-2 border-b border-line py-2 pr-3 pl-4">
         {chosen.length ? (
@@ -388,11 +398,17 @@ export function FormHome(props: ViewProps) {
   );
 }
 
-/** One way to make the first form: an icon tile, its name, and what else it shows. */
-function Way({ icon, title, onClick, busy = false, children }: { icon: React.ReactNode; title: string; onClick: () => void; busy?: boolean; children?: React.ReactNode }) {
+/** One way to make the first form: its picture, its name, and what else it shows. */
+function WayCard({ icon, title, onClick, busy = false, children }: { icon: React.ReactNode; title: string; onClick: () => void; busy?: boolean; children?: React.ReactNode }) {
   return (
     <button type="button" onClick={onClick} disabled={busy} className="press flex min-w-0 items-center gap-3 rounded-xl bg-card p-3.5 text-left shadow-rest transition-shadow duration-[150ms] hover:shadow-hover disabled:opacity-60">
-      <HueBox>{busy ? <Spinner size={12} /> : icon}</HueBox>
+      {busy ? (
+        <HueBox>
+          <Spinner size={12} />
+        </HueBox>
+      ) : (
+        icon
+      )}
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <b className="text-[13px] font-medium break-words text-ink">{title}</b>
         {children}
@@ -401,22 +417,28 @@ function Way({ icon, title, onClick, busy = false, children }: { icon: React.Rea
   );
 }
 
-/** The first screen's four ways: Describe it to Tia, Pick a template, Bring a form over and Start blank. */
-function FirstWays({ importing, onTia, onTemplates, onImport, onBlank }: { importing: boolean; onTia: () => void; onTemplates: () => void; onImport: () => void; onBlank: () => void }) {
+/** A tool's logos in small tiles, under a way's name. */
+function Logos({ of }: { of: { domain: string; name: string }[] }) {
+  return (
+    <span className="mt-1.5 flex flex-wrap gap-1.5">
+      {of.map((t) => (
+        <span key={t.name} title={t.name} className="inline-flex size-[22px] items-center justify-center overflow-hidden rounded-sm bg-card shadow-chip">
+          <BrandLogo domain={t.domain} name={t.name} size={LOGO_SIZE} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The first screen's four ways, in the order they're always offered (WAYS): your own AI, Tia, your existing forms, a template. */
+function FirstWays({ importing, run }: { importing: boolean; run: Record<Way, () => void> }) {
   return (
     <div data-first-ways="" className="mt-1 grid w-[620px] max-w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
-      <Way icon={<AiMark size={15} />} title="Create with Tia" onClick={onTia} />
-      <Way icon={<Ic n="layout" />} title="Choose a template" onClick={onTemplates} />
-      <Way icon={<Ic n="down" />} title="Import a form" onClick={onImport} busy={importing}>
-        <span className="mt-1.5 flex flex-wrap gap-1.5">
-          {FROM_TOOLS.map((t) => (
-            <span key={t.domain} title={t.name} className="inline-flex size-[22px] items-center justify-center overflow-hidden rounded-sm bg-card shadow-chip">
-              <BrandLogo domain={t.domain} name={t.name} size={LOGO_SIZE} />
-            </span>
-          ))}
-        </span>
-      </Way>
-      <Way icon={<Ic n="plus" />} title="Start blank" onClick={onBlank} busy={importing} />
+      {WAYS.map((w) => (
+        <WayCard key={w.id} icon={w.id === "tia" ? <AiAvatar size={28} /> : <HueBox>{w.icon}</HueBox>} title={w.label} onClick={run[w.id]} busy={w.id === "import" && importing}>
+          {w.logos ? <Logos of={w.logos} /> : null}
+        </WayCard>
+      ))}
     </div>
   );
 }

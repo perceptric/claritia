@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkAuthorize, checkRegistration, dynamicClient, findClient, newClientId, redirectAllowed, DYNAMIC_ID } from "../src/lib/oauth/clients.ts";
-import { mcpSignIn, resourceMeta, serverMeta } from "../src/lib/oauth/meta.ts";
+import { mcpSignIn, resourceMeta, serverMeta, WORKSPACE_MCP_URL } from "../src/lib/oauth/meta.ts";
 
 const CHALLENGE = "a".repeat(43);
 
@@ -77,6 +77,13 @@ test("the MCP server points to its sign-in, and the sign-in lists its addresses"
   assert.equal(r.status, 401);
   assert.match(r.headers.get("www-authenticate") ?? "", /^Bearer resource_metadata="https:\/\/app\.tryclaritia\.com\/\.well-known\/oauth-protected-resource"/);
   assert.equal(resourceMeta().resource, "https://app.tryclaritia.com/api/mcp");
+  // The address for people with a workspace names itself, so an app that compares the two finds them equal.
+  assert.equal(WORKSPACE_MCP_URL, "https://app.tryclaritia.com/api/mcp/workspace");
+  const own = mcpSignIn(true);
+  assert.equal(own.status, 401);
+  assert.match(own.headers.get("www-authenticate") ?? "", /resource_metadata="https:\/\/app\.tryclaritia\.com\/\.well-known\/oauth-protected-resource\/api\/mcp\/workspace"/);
+  assert.equal(resourceMeta("/.well-known/oauth-protected-resource/api/mcp/workspace").resource, WORKSPACE_MCP_URL);
+  assert.equal(resourceMeta("/.well-known/oauth-protected-resource/api/mcp").resource, "https://app.tryclaritia.com/api/mcp");
   const s = serverMeta();
   assert.deepEqual(s.code_challenge_methods_supported, ["S256"]);
   assert.ok(s.token_endpoint_auth_methods_supported.includes("none"));
