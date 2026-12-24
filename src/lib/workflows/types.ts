@@ -54,7 +54,11 @@ export type Step =
    */
   | ({ id: string; kind: "reply" } & Omit<Reply, "on">)
   | { id: string; kind: "team"; to: string[]; subject: string; answers: boolean }
-  | { id: string; kind: "wait"; days: number; hours: number; weekday?: number[]; at?: string }
+  /**
+   * `date` (YYYY-MM-DD, "" until it's picked): the wait is over `days` before that date, not `days` after the step before,
+   * and someone who gets here too late for it stops here (dateMissed in times.ts).
+   */
+  | { id: string; kind: "wait"; days: number; hours: number; weekday?: number[]; at?: string; date?: string }
   | { id: string; kind: "wait_until"; event: WaitEvent; days: number; yes: Step[]; no: Step[] }
   | { id: string; kind: "branch"; match: "all" | "any"; conds: Cond[]; yes: Step[]; no: Step[] }
   | { id: string; kind: "split"; percent: number; a: Step[]; b: Step[] }
@@ -119,7 +123,7 @@ export const STEP_LINE: Record<StepKind, string> = {
   reply: "To the respondent",
   team: "Submission data, sent to selected recipients",
   email: "Send an email",
-  wait: "Pause for a set time",
+  wait: "Pause for a set time or until a date",
   wait_until: "Wait for a click or form submission",
   branch: "Branch based on a condition",
   split: "Split contacts between two paths",

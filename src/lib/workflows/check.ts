@@ -10,6 +10,7 @@ import { cleanTo, DEFAULT_NOTIFY } from "../forms/notify.ts";
 import { countSteps, maxDepth, pathsOf, walk } from "./tree.ts";
 import { brokenFields, emailWords, isTx, txEmails } from "./tx.ts";
 import type { Cond } from "../router/types.ts";
+import { dateMissed } from "./times.ts";
 import { APP_EVENTS, LIMITS, OLD_TRIGGERS, emptyBody, type AppEvent, type Body, type Step, type WaitEvent } from "./types.ts";
 
 export type Problem = { step: string | null; text: string };
@@ -98,6 +99,8 @@ export function docProblems(doc: EmailDoc, tx = false): string[] {
   return [...new Set(out)];
 }
 
+const HALF_DAY_MS = 43_200_000;
+
 /** `tx`: the email is transactional, so a field without a fallback is a detail the app must send, not a gap. */
 export function stepProblems(s: Step, tx = false): string[] {
   const out: string[] = [];
@@ -128,7 +131,10 @@ export function stepProblems(s: Step, tx = false): string[] {
       if (!s.to.length) out.push("Add an address");
       break;
     case "wait":
-      if (s.days <= 0 && s.hours <= 0 && !s.at && !s.weekday?.length) out.push("Set the wait time");
+      if (s.date === "") out.push("Select the event date");
+      // Half a day of slack: it may still be that day further west.
+      else if (dateMissed(s, Date.now() - HALF_DAY_MS, null)) out.push("The event date has passed. Select a new date.");
+      else if (s.date === undefined && s.days <= 0 && s.hours <= 0 && !s.at && !s.weekday?.length) out.push("Set the wait time");
       break;
     case "wait_until":
       if (s.days <= 0) out.push("Set the maximum wait");
@@ -174,6 +180,9 @@ const num = (v: unknown, lo: number, hi: number, dflt: number) => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(Math.max(Math.round(n), lo), hi) : dflt;
 };
+// A calendar date, or "" for one still to pick. Matches "2027-03-04", rejects "2027-3-4" and "2027-02-31".
+// https://regex101.com/?regex=%5E%5Cd%7B4%7D-%5Cd%7B2%7D-%5Cd%7B2%7D%24&testString=2027-03-04
+const isDate = (v: unknown): v is string => v === "" || (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v));
 const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.slice(0, 80)).slice(0, 50) : []);
 
 /**
@@ -282,7 +291,7 @@ function cleanStep(x: unknown, depth: number): Step | null {
       return { id, kind: "team", to: cleanTo(s.to), subject: str(s.subject, 200) || DEFAULT_NOTIFY.subject, answers: s.answers !== false };
     case "wait":
       // A saved "before the meeting" wait (Scheduling was removed) waits its days and hours from the step before.
-      return { id, kind: "wait", days: num(s.days, 0, 365, 1), hours: num(s.hours, 0, 23, 0), ...(Array.isArray(s.weekday) && s.weekday.length ? { weekday: s.weekday.map(Number).filter((d) => d >= 0 && d <= 6) } : {}), ...(typeof s.at === "string" && /^\d{2}:\d{2}$/.test(s.at) ? { at: s.at } : {}) };
+      return { id, kind: "wait", days: num(s.days, 0, 365, 1), hours: num(s.hours, 0, 23, 0), ...(Array.isArray(s.weekday) && s.weekday.length ? { weekday: s.weekday.map(Number).filter((d) => d >= 0 && d <= 6) } : {}), ...(typeof s.at === "string" && /^\d{2}:\d{2}$/.test(s.at) ? { at: s.at } : {}), ...(isDate(s.date) ? { date: s.date } : {}) };
     case "wait_until":
       return {
         id,

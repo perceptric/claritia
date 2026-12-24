@@ -1,7 +1,7 @@
 // Workflows in plain words: the trigger as a sentence, each card's one-line meaning, a run's lines in History, and
 // the changes Make live lists.
 
-import { clockLabel } from "./times.ts";
+import { clockLabel, MORNING } from "./times.ts";
 import { BASE_FIELDS, ruleWords } from "../router/conditions.ts";
 import { find, walk } from "./tree.ts";
 import { isTx } from "./tx.ts";
@@ -90,6 +90,7 @@ export function stepDetail(s: Step, n: Names = {}): string {
     case "team":
       return s.to.join(", ") || "Add an address";
     case "wait": {
+      if (s.date !== undefined) return beforeWords(s);
       const parts = [s.days ? plural(s.days, "day") : "", s.hours ? plural(s.hours, "hour") : ""].filter(Boolean);
       // "2 days, then Tue or Thu at 9:00 AM" (docs/email-unify-plan.md, E4).
       const names = (s.weekday ?? []).map((d) => DAY_SHORT[d]).filter(Boolean);
@@ -125,7 +126,15 @@ const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 // "meeting.booked" stays for workflows saved before Scheduling was removed.
 const EVENT_WORDS: Record<string, string> = { "meeting.booked": "a booked meeting", "email.clicked": "a click on an email", "form.submitted": "a form" };
 
+/** "1 day before Mar 4, 2027 at 9:00 AM". */
+function beforeWords(s: Extract<Step, { kind: "wait" }>): string {
+  if (!s.date) return "No event date";
+  const day = new Date(`${s.date}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  return `${s.days ? `${plural(s.days, "day")} before ` : "On "}${day} at ${clockLabel(s.at ?? MORNING, true)}`;
+}
+
 export function waitWords(s: Extract<Step, { kind: "wait" }>): string {
+  if (s.date !== undefined) return s.date ? `Wait until ${beforeWords(s).replace(/^On /, "")}` : "Wait until the event date";
   const parts = [s.days ? plural(s.days, "day") : "", s.hours ? plural(s.hours, "hour") : ""].filter(Boolean);
   const days = s.weekday?.length ? ` until ${s.weekday.length === 5 && !s.weekday.includes(0) && !s.weekday.includes(6) ? "a weekday" : "the next allowed day"}` : "";
   return `Wait ${parts.join(" and ") || "a moment"}${days}${s.at ? ` at ${clockLabel(s.at, true)}` : ""}`;

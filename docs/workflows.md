@@ -101,6 +101,21 @@ Every form has one (`workflows.form_id`, `supabase/migrations/234_form_workflows
 
 Tested in `tests/formNotify.test.ts` and `tests/pg/formWorkflows.pg.ts`.
 
+## A delay before a date
+
+A **Delay** is a Duration, or **Before a date**: it ends a number of days before an event's date, at an hour in the
+person's own time zone (`date` on the wait step). The **Event registration** template uses it for its reminder, and
+can't be published until the date and the words in brackets are filled in.
+
+- Someone who signs up on the day before, after the hour, gets the reminder at once. From the event's day on it's too
+  late: the run ends at the delay and nothing after it goes. The same for a run that was paused past the day
+  (`dateMissed` in `src/lib/workflows/times.ts`).
+- People already in a workflow stay on the version they started on, so when an event moves, those already registered
+  keep the old date.
+- Running cost: nothing is added at Beta (50 teams) or Growth (500 teams).
+
+Tested in `tests/workflows.test.ts` and `tests/pg/workflows.pg.ts`.
+
 ## The starting set
 
 Every workspace also gets two form drafts the first time anyone opens Workflows (`workflow_defaults`, 119; the bodies

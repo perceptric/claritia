@@ -40,6 +40,7 @@ export function DatePick({
   placeholder,
   className = "",
   plain = false,
+  disabled = false,
 }: {
   value: string;
   onChange: (v: string) => void;
@@ -53,6 +54,7 @@ export function DatePick({
   className?: string;
   /** Drawn as text with one line under it, for property rows. */
   plain?: boolean;
+  disabled?: boolean;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   return (
@@ -60,6 +62,7 @@ export function DatePick({
       <button
         type="button"
         aria-label={label}
+        disabled={disabled}
         aria-haspopup="dialog"
         aria-expanded={!!anchor}
         onClick={(e) => setAnchor(anchor ? null : e.currentTarget)}
