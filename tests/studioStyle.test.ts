@@ -16,7 +16,7 @@ import { freshStyle, STYLE_ART, styleColors, styleCss, styleCssBefore, styleCssB
 import { templateDraft } from "../src/lib/studio/templatePage.ts";
 
 test("every style is a stylesheet the cleaner keeps whole, known again by its first line", () => {
-  assert.equal(THEMES.length, 36);
+  assert.equal(THEMES.length, 54);
   assert.deepEqual(Object.keys(LOOKS).sort(), THEMES.map((th) => th.id).sort(), "every style has its look, and no look is left over");
   for (const th of THEMES) {
     const css = styleCss(th);

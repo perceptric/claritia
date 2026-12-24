@@ -1,6 +1,6 @@
 # Form templates and styles
 
-A gallery of 1,000 ready forms for 38 industries, each one of twelve kinds of form in one of 36 styles, with menus to find them, starter kits, and
+A gallery of 1,444 ready forms for 38 industries, each one of twelve kinds of form in one of 54 styles, with menus to find them, starter kits, and
 templates that come wired with their meeting and follow-up. It lives on the website (tryclaritia.com/templates,
 `perceptric/claritia-site`) and in the app (Templates › Forms). The plan behind it is
 `docs/form-templates-plan.md`.
@@ -22,6 +22,10 @@ templates that come wired with their meeting and follow-up. It lives on the webs
   `wave5-office.ts` (money, law, insurance, city halls, coaches, creators, software teams), built with `fresh`. The
   same step rewrote 161 older templates as other kinds of form, gave 38 calculators their own wording and sliders, and
   moved contact details to the end of 122 more. Each kept its name and web address.
+- Wave 6 (444 more) is one form for each very specific job, twelve for each industry besides Any business
+  (`docs/specific-forms.md`), in `wave6-*.ts` by group of industries. `jobKit.ts` keeps them short: `*` at the end of a
+  label means required and `~` half width, `pick` gives each choice its points, `order` is a list of items with its
+  total, and three or more parts come in pages. Each is marked `job`, which picks its style.
 - `parts` names a template's pages beside their questions: `parts: [["Your order", products(…)], ["Your details",
   fullName()]]`. It comes on one page unless `comes: "multi"`, and its other version uses the same names.
 - **What the catalog holds to** (`tests/formGallery.test.ts`): every kind has at least 40 templates and every category
@@ -67,7 +71,7 @@ A template is one of twelve kinds, which sets how it's laid out. The list and th
 | Quiz | Numbered questions with lettered answers, then a score |
 | Sliders and ranking | Sliders, a range, an order to drag and points to spread |
 
-- **The layouts** are in `src/lib/studio/kinds.ts`, drawn with the style's own variables, so each works in all 36. They go
+- **The layouts** are in `src/lib/studio/kinds.ts`, drawn with the style's own variables, so each works in all 54. They go
   into the page a template becomes (`formToPage(form, shape)` in `src/lib/studio/fromForm.ts`), with the kind as a class
   on the form's card (`k-quiz`). They stay when the form gets another style, and Tia and the Studio edit them like any page.
 - **The price** follows people through every page of an order or a calculator. On a phone, and where the form has less
@@ -77,7 +81,7 @@ A template is one of twelve kinds, which sets how it's laid out. The list and th
 
 ## Styles
 
-36 styles, each a design of its own: Art Deco rules and centered capitals, Bauhaus shapes for marks, a De Stijl grid,
+54 styles (18 of them drawn from trades' own paper, `docs/trade-styles.md`), each a design of its own: Art Deco rules and centered capitals, Bauhaus shapes for marks, a De Stijl grid,
 a terminal, a 70s stripe, a cinema ticket. What makes one is in three places:
 
 - `src/lib/forms/gallery/themes.ts`: its name, colors, fonts (all from Google Fonts), corners and line width, and
@@ -106,7 +110,7 @@ first question, or on a welcome screen with its own words (22 of them). Style dr
 
 ## Pages: one page or multi-page
 
-Every one of the 1,000 templates can be used on one page or in pages (`src/lib/forms/gallery/pages.ts`). A **One page |
+Every one of the 1,444 templates can be used on one page or in pages (`src/lib/forms/gallery/pages.ts`). A **One page |
 Multi-page** switch over the cards picks for the whole gallery, in the Studio's Start from a template, in Forms ›
 Templates and on the website:
 
@@ -173,12 +177,12 @@ them. Each count is what that pick would show.
   and three suggestions that fit the template. Sending makes the form with the look and pages picked and opens it in the
   Studio with the request already sent to her (`src/lib/studio/firstAsk.ts`, kept in the tab until it's sent, once). With
   no style to build with, the words wait in her box.
-- **Styles are Studio stylesheets** (`src/lib/studio/styleCss.ts`): each of the 36 styles is written by code as the
+- **Styles are Studio stylesheets** (`src/lib/studio/styleCss.ts`): each of the 54 styles is written by code as the
   same `--brand-*` variables and classes a brand's stylesheet has. Its first line names the style, so the Studio shows
   "Poster style" as the form's look and keeps it until a brand is picked. Half-width questions share a row, as on the
   website. More under Styles, below.
 - **A form is only the form.** Every style sits on plain white: no page color, pattern, drawing, card or shadow behind
-  it, and dark words in all 36. A team that wants a color picks one in the Studio (Design › Background), and Tia adds
+  it, and dark words in all 54. A team that wants a color picks one in the Studio (Design › Background), and Tia adds
   one only when asked. A form saved when its style still had something behind it shows plain as it's served and when it
   opens in the Studio (`freshStyle`), with nothing stored changed; a color a team chose stays. A form in a workspace's
   own brand keeps that brand's page color.
@@ -225,7 +229,7 @@ website carried into the new workspace.
   `scripts/kinds-check.ts` (browser): one form of each kind filled in, sent, and its answers read as the server and
   Results read them.
 - `tests/formGallery.test.ts`: the mix (every template once, the same order each time, groups
-  side by side, a search's order kept); every template passes `checkForm` in its own style and the demo request in all 36,
+  side by side, a search's order kept); every template passes `checkForm` in its own style and the demo request in all 54,
   show-if logic runs in `visibility`, question kinds map to the app's types, styles pass `cleanTokens` whole, menus use
   real ids, menus worked out from the form match its fields, filters widen and narrow with counts that match the
   results, no repeated question lists in a category, and wired templates (the meeting only when there's one, follow-ups

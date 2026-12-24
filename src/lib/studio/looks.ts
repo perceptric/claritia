@@ -1,4 +1,4 @@
-// The 36 form styles' looks (docs/form-templates.md, Styles): how each one draws the title, labels, fields, choices and
+// The 54 form styles' looks (docs/form-templates.md, Styles): how each one draws the title, labels, fields, choices and
 // button, on top of the rules every style shares (styleCss.ts) and in its own colors and fonts
 // (src/lib/forms/gallery/themes.ts). Plain CSS in the form's own classes, so a look is written once: the form wears it
 // as it is, and the template cards and the website's template pages wear the same rules under their own class names
@@ -657,6 +657,364 @@ export const LOOKS: Record<string, string> = {
     .btn:active{border-bottom-width:2px;transform:translateY(3px)}
     .btn-secondary{border-bottom-width:5px;min-height:56px;font-weight:800}
     .rs .on span{color:var(--brand-2)}
+    .page .bar{height:10px}`,
+
+  // A drafting sheet: a title between two dimension lines, tick marks at each field's corners and a measured bar.
+  blueprint: `
+    h1.heading{padding:14px 0 13px;border-block:1px solid var(--brand-line);letter-spacing:-.02em;line-height:1.14;text-transform:uppercase;background:linear-gradient(var(--brand-line),var(--brand-line)) 0 0/1px 100% no-repeat,linear-gradient(var(--brand-line),var(--brand-line)) 100% 0/1px 100% no-repeat;padding-inline:16px}
+    .label{font-size:14.5px;font-weight:600}
+    .label:has(~:is(.field,.choices))::before{content:"";display:inline-block;width:11px;height:11px;margin-inline-end:9px;background:linear-gradient(var(--brand-line),var(--brand-line)) 50%/11px 1px no-repeat,linear-gradient(var(--brand-line),var(--brand-line)) 50%/1px 11px no-repeat}
+    .page .k-quiz .ask.ask>.label::before{width:auto;height:auto;margin:0}
+    .field{min-height:48px;border-color:color-mix(in srgb,var(--brand-line) 45%,#fff);background:linear-gradient(var(--brand-line),var(--brand-line)) 0 0/14px 2px no-repeat,linear-gradient(var(--brand-line),var(--brand-line)) 0 0/2px 14px no-repeat,linear-gradient(var(--brand-line),var(--brand-line)) 100% 100%/14px 2px no-repeat,linear-gradient(var(--brand-line),var(--brand-line)) 100% 100%/2px 14px no-repeat,var(--brand-field)}
+    .field:focus{border-color:var(--brand-primary);box-shadow:0 0 0 3px var(--brand-soft)}
+    .page .choices{gap:0;border:1px solid var(--brand-line)}
+    .choice{border:0;background:transparent;min-height:46px}
+    .choice+.choice{border-top:1px dashed var(--brand-line)}
+    .choice:has(input:checked){background:var(--brand-soft);font-weight:600}
+    .choice input,.check input{border-radius:0;border-color:var(--brand-line)}
+    .btn,.btn-secondary{min-height:50px;padding:0 28px;font-family:var(--brand-head);font-size:16.5px;font-weight:400;text-transform:uppercase;letter-spacing:.03em}
+    .btn{box-shadow:inset 0 0 0 3px var(--brand-primary),inset 0 0 0 4px #fff}
+    .page .bar{height:10px;border:1px solid var(--brand-line);border-radius:0;background:repeating-linear-gradient(90deg,transparent 0 9px,var(--brand-line) 9px 10px)}
+    .page .bar i{border-radius:0}`,
+
+  // A job sheet: every question a ruled box with its name across the top, and safety stripes on the send button.
+  workorder: `
+    h1.heading{padding-bottom:12px;border-bottom:8px solid var(--brand-text);text-transform:uppercase;letter-spacing:-.005em;line-height:.98}
+    .page .fields{gap:12px}
+    :is(.page .q,.fl):has(>.label~:is(.field,.choices)){gap:0;border:var(--brand-bw) solid var(--brand-line)}
+    :is(.page .q,.fl):has(>.label~:is(.field,.choices)):focus-within{border-color:var(--brand-hover)}
+    :is(.page .q,.fl):has(>.label~:is(.field,.choices))>.help{order:1;padding:0 12px 9px}
+    .label{font-weight:600}
+    .label:has(~:is(.field,.choices)){float:left;width:100%;box-sizing:border-box;margin:0;padding:6px 12px 5px;background:var(--brand-text);color:#fff;--brand-faint:#ffb27a;font-size:14px;font-weight:600}
+    .label~.field{border:0;min-height:46px;padding:0 12px;font-size:16.5px;font-weight:500;background:transparent}
+    textarea.field.field{padding-block:10px}
+    .label~.field:focus{background:var(--brand-soft);box-shadow:inset 0 -3px 0 var(--brand-primary)}
+    .page .label~.choices{clear:both;gap:0}
+    .label~.choices .choice{border:0;background:transparent;font-weight:500}
+    .label~.choices .choice+.choice{border-top:1px solid #c9ccd0}
+    .choice input,.check input{width:20px;height:20px;border:2px solid var(--brand-text);border-radius:0}
+    .choice:has(input:checked){background:var(--brand-soft);font-weight:600}
+    .btn{position:relative;min-height:56px;padding:0 30px 0 46px;border-color:var(--brand-text);background:repeating-linear-gradient(-45deg,var(--brand-text) 0 7px,var(--brand-primary) 7px 14px) 0 0/30px 100% no-repeat,var(--brand-primary);font-family:var(--brand-head);font-size:21px;font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+    .btn-secondary{min-height:56px;font-family:var(--brand-head);font-size:19px;font-weight:600;text-transform:uppercase}
+    .page .bar{height:10px;border-radius:0}`,
+
+  // One chart: questions in joined rows with their names in a tinted column.
+  chart: `
+    h1.heading{letter-spacing:-.025em}
+    .page .fields{gap:0;border:var(--brand-bw) solid var(--brand-line);border-radius:var(--brand-radius);overflow:hidden}
+    .page .fields>*{grid-column:1/-1;padding:14px 16px;box-sizing:border-box}
+    .page .fields>*+*{border-top:1px solid var(--brand-line)}
+    .label{font-size:15px;font-weight:600}
+    .q>legend.label{float:left;width:100%;margin:0 0 9px}
+    .q>legend.label~*{clear:both}
+    .field{min-height:46px;border-color:var(--brand-line);border-radius:8px;font-size:16px}
+    .field:focus{box-shadow:0 0 0 3px var(--brand-soft)}
+    .page .choices{display:flex;flex-flow:row wrap;gap:8px}
+    .choice{width:auto;border-radius:8px;padding:8px 14px}
+    .choice:has(input:checked){font-weight:600;box-shadow:inset 0 0 0 1px var(--brand-primary)}
+    .btn,.btn-secondary{min-height:50px;padding:0 28px;font-size:16px}
+    @container (min-width:560px){
+      .page .fields>:is(.q,.fl):has(>.label~:is(.field,.choices)){display:grid;grid-template-columns:minmax(0,34%) minmax(0,1fr);column-gap:18px;align-items:start;background:linear-gradient(var(--brand-soft),var(--brand-soft)) 0 0/calc(34% + 14px) 100% no-repeat}
+      .page .fields>:is(.q,.fl):has(>.label~:is(.field,.choices))>.label.label{grid-column:1;float:left;width:auto;margin:0;padding:11px 6px 0 0}
+      .page .fields>:is(.q,.fl):has(>.label~:is(.field,.choices))>:not(.label){grid-column:2}
+    }`,
+
+  // Glazed and polished: soft inner light on fields, choices as smooth tiles.
+  porcelain: `
+    h1.heading{letter-spacing:-.035em;line-height:1.12}
+    .page .fields{gap:24px 14px}
+    .label{font-weight:600;font-size:14.5px}
+    .field{min-height:54px;padding:0 18px;border-color:var(--brand-line);box-shadow:inset 0 2px 5px rgba(43,106,148,.13),0 1px 0 #fff;font-size:16px}
+    textarea.field{padding:14px 18px;border-radius:18px}
+    .field:focus{background:#fff;box-shadow:0 0 0 3px var(--brand-soft)}
+    .page .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+    .choice{min-height:56px;padding:10px 16px;border-color:var(--brand-line);background:linear-gradient(#fff,#f1f6fa);box-shadow:0 1px 2px rgba(28,43,58,.1);font-weight:500}
+    .choice input{order:2;margin-inline-start:auto}
+    .choice:has(input:checked){background:var(--brand-soft);box-shadow:inset 0 0 0 1px var(--brand-primary)}
+    .btn,.btn-secondary{min-height:54px;padding:0 34px;font-size:16px}
+    .btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 14px -6px rgba(43,106,148,.6)}`,
+
+  // A yellow pad: a double red margin down the questions, and blue lines to write on.
+  legalpad: `
+    h1.heading{letter-spacing:-.015em;line-height:1.1}
+    .page .fields{gap:26px 14px;padding-inline-start:26px;border-inline-start:4px double var(--brand-2)}
+    .label{font-size:17px;font-weight:600}
+    .text{font-size:17px}
+    .field{border:0;border-bottom:1px solid var(--brand-line);min-height:48px;font-size:18px}
+    textarea.field{min-height:136px;padding-block:0;line-height:34px;background:repeating-linear-gradient(var(--brand-field) 0 33px,var(--brand-line) 33px 34px) local}
+    .field:hover{border-color:var(--brand-hover)}
+    .field:focus{border-color:var(--brand-primary);box-shadow:0 2px 0 var(--brand-primary)}
+    .page .choices{gap:0}
+    .choice{border:0;border-bottom:1px solid var(--brand-line);background:var(--brand-field);font-size:17px}
+    .choice input,.check input{border-radius:0;border-color:var(--brand-text)}
+    .choice:has(input:checked){background:var(--brand-soft);font-weight:600}
+    .btn,.btn-secondary{min-height:50px;padding:0 30px;font-size:17.5px}
+    .page .bar{height:4px;border-radius:0}
+    @container (max-width:479px){.page .fields{padding-inline-start:14px}}`,
+
+  // An account book: green and white rows in turn, a double rule under the title and over the total.
+  ledger: `
+    h1.heading{padding-bottom:14px;border-bottom:4px double var(--brand-text);letter-spacing:-.025em}
+    .page .fields{gap:0;border-bottom:4px double var(--brand-text)}
+    .page .fields>*{grid-column:1/-1;padding:13px 14px;box-sizing:border-box;border-bottom:1px solid var(--brand-line)}
+    .page .fields>:last-child{border-bottom:0}
+    .page .fields>:nth-child(odd){background:var(--brand-soft)}
+    .label{font-weight:600}
+    .q>legend.label{float:left;width:100%;margin:0 0 9px}
+    .q>legend.label~*{clear:both}
+    .field{min-height:44px;font-size:16px;font-variant-numeric:tabular-nums}
+    .field:focus{box-shadow:0 0 0 1px var(--brand-primary)}
+    .page .choices{gap:0;border:1px solid var(--brand-line);background:var(--brand-field)}
+    .choice{border:0;background:transparent}
+    .choice+.choice{border-top:1px solid var(--brand-line)}
+    .choice input,.check input{border-radius:2px}
+    .choice:has(input:checked){background:transparent;font-weight:700}
+    .btn,.btn-secondary{min-height:50px;padding:0 28px;font-size:16px;font-weight:700}
+    .page .bar{height:4px;border-radius:0}
+    @container (min-width:560px){
+      .page .fields>:is(.q,.fl):has(>.label~:is(.field,.choices)){display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);column-gap:18px;align-items:start}
+      .page .fields>:is(.q,.fl):has(>.label~:is(.field,.choices))>.label.label{grid-column:1;float:left;width:auto;margin:0;padding-top:10px}
+      .page .fields>:is(.q,.fl):has(>.label~:is(.field,.choices))>:not(.label){grid-column:2}
+    }`,
+
+  // A boarding pass: small names over big answers, a tear line before the send button, and a stub to send with.
+  boarding: `
+    h1.heading{padding:14px 20px 13px;border-radius:var(--brand-radius);background:var(--brand-primary);color:#fff;text-transform:uppercase;letter-spacing:.005em;line-height:1.02}
+    .label{font-size:13.5px;font-weight:600;color:var(--brand-muted)}
+    .field{border-width:0 0 2px;border-radius:0;min-height:46px;padding:0 2px;background:transparent;font-size:20px;font-weight:600}
+    textarea.field{padding:8px 2px;font-size:17px;border-radius:0}
+    .field:hover{border-color:var(--brand-2)}
+    .field:focus{border-color:var(--brand-2);box-shadow:0 2px 0 var(--brand-2)}
+    .page .choices{display:flex;flex-flow:row wrap;gap:8px}
+    .choice{width:auto;padding:8px 18px;font-weight:600}
+    .choice input{position:absolute;opacity:0;width:1px;height:1px}
+    .choice:has(input:checked){border-color:var(--brand-primary);background:var(--brand-primary);color:#fff}
+    .page .nav{padding-top:24px;border-top:3px dashed var(--brand-2)}
+    .btn{min-height:58px;padding:0 34px;font-family:var(--brand-head);font-size:21px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;-webkit-mask:radial-gradient(circle 8px at 0 50%,transparent 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,transparent 97%,#000) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle 8px at 0 50%,transparent 97%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle 8px at 100% 50%,transparent 97%,#000) 100% 0/51% 100% no-repeat}
+    .btn:focus-visible{outline:2px solid #fff;outline-offset:-6px}
+    .btn-secondary{min-height:58px;font-family:var(--brand-head);font-size:19px}
+    .page .bar{height:4px;border-radius:0}`,
+
+  // Fields are little green boards in wooden frames, written on in chalk.
+  chalkboard: `
+    h1.heading{line-height:1.34;letter-spacing:-.01em;text-decoration:underline wavy var(--brand-line) 3px;text-underline-offset:9px;padding-bottom:12px}
+    .label{font-size:18px;font-weight:700}
+    .text,.page .help{font-size:16.5px}
+    .field{min-height:54px;padding:3px 14px 0;font-size:18px;background:var(--brand-primary);color:#fff}
+    .field::placeholder{color:#c6d8cd}
+    .field::-webkit-calendar-picker-indicator{filter:invert(1)}
+    .field[type=file],output.field{color:#fff}
+    textarea.field{padding-top:10px}
+    select.field option{background:#fff;color:var(--brand-text)}
+    .field:focus{border-color:var(--brand-hover);box-shadow:0 0 0 3px var(--brand-2)}
+    .page .choices{display:flex;flex-flow:row wrap;gap:6px 22px}
+    .choice{width:auto;border:0;background:transparent;padding:4px 0;font-size:18px}
+    .choice input,.check input{width:22px;height:22px;border:2.5px solid var(--brand-primary);border-radius:4px}
+    .choice:has(input:checked){background:transparent;font-weight:700;text-decoration:underline 3px var(--brand-2);text-underline-offset:4px}
+    .check{font-size:16.5px}
+    .btn,.btn-secondary{min-height:56px;padding:3px 30px 0;font-size:19px;font-weight:700}
+    .btn{border-color:var(--brand-line)}
+    .btn-secondary{border:2.5px solid var(--brand-text)}`,
+
+  // A team jersey: block letters, a double stripe across the bottom of every field.
+  varsity: `
+    h1.heading{line-height:1.12;letter-spacing:0;color:var(--brand-primary);padding-bottom:18px;background:linear-gradient(var(--brand-text) 0 6px,transparent 6px 9px,var(--brand-2) 9px) 0 100%/100% 14px no-repeat}
+    .label{font-size:15px;font-weight:700}
+    .field{min-height:52px;padding:0 14px 8px;font-size:17px;font-weight:600;background:linear-gradient(var(--brand-primary) 0 3px,#fff 3px 5px,var(--brand-2) 5px) 0 100%/100% 8px no-repeat,var(--brand-field)}
+    textarea.field{padding-bottom:16px}
+    .field:focus{border-color:var(--brand-primary);box-shadow:0 0 0 2px var(--brand-2)}
+    .page .choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px}
+    .choice{justify-content:center;text-align:center;min-height:52px;font-weight:700}
+    .choice input{position:absolute;opacity:0;width:1px;height:1px}
+    .choice:has(input:checked){border-color:var(--brand-text);background:var(--brand-text);color:#fff;box-shadow:inset 0 -5px 0 var(--brand-2)}
+    .btn,.btn-secondary{min-height:56px;padding:0 32px;font-family:var(--brand-head);font-size:18px;font-weight:400}
+    .btn{border-color:var(--brand-text);box-shadow:inset 0 0 0 2px #fff}
+    .page .bar{height:9px;border-radius:0}`,
+
+  // A diner's guest check: names and answers on one ruled row, and a torn edge on the button.
+  receipt: `
+    header{text-align:center}
+    h1.heading{line-height:1.12;letter-spacing:-.03em;padding-block:14px;border-block:2px dashed var(--brand-line)}
+    .page .fields{gap:18px 14px}
+    .label{font-size:16px;font-weight:700}
+    .field{border-width:0 0 2px;border-bottom-style:dotted;min-height:44px;padding:4px 2px 0;font-size:18px;background:transparent}
+    textarea.field{padding:6px 2px;border-radius:0}
+    .field:focus{border-bottom-style:solid;border-color:var(--brand-primary);box-shadow:none;background:var(--brand-soft)}
+    .page .choices{gap:0;border-block:1px solid var(--brand-2)}
+    .choice{border:0;background:transparent;font-size:16.5px;padding:10px 2px 6px}
+    .choice+.choice{border-top:1px solid var(--brand-2)}
+    .choice input{order:2;margin-inline-start:auto}
+    .choice input,.check input{border-radius:0;border-color:var(--brand-text)}
+    .choice:has(input:checked){background:var(--brand-soft);font-weight:700}
+    .page .nav{justify-content:center;padding-top:22px;border-top:2px dashed var(--brand-line)}
+    .btn{border:0;min-height:60px;padding:2px 40px 8px;font-size:18px;font-weight:700;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/14px 100%}
+    .btn:focus-visible{outline:2px solid #fff;outline-offset:-8px}
+    .btn-secondary{min-height:52px;font-size:17px;font-weight:700;border-style:dashed}
+    .page .bar{height:4px;border-radius:0}`,
+
+  // A market crate: stenciled words, and fields made of slats with a nail at each end.
+  crate: `
+    h1.heading{color:var(--brand-2);text-transform:uppercase;line-height:1;letter-spacing:.01em}
+    .label{font-size:15.5px;font-weight:700}
+    .field{min-height:54px;padding:0 26px;font-size:17px;font-weight:500;background:radial-gradient(circle at 12px 50%,var(--brand-2) 0 2.5px,transparent 3px),radial-gradient(circle at calc(100% - 12px) 50%,var(--brand-2) 0 2.5px,transparent 3px),linear-gradient(rgba(138,90,36,.2) 0 1px,transparent 1px) 0 6px/100% 100% no-repeat,linear-gradient(transparent calc(100% - 1px),rgba(138,90,36,.2) 0) 0 -6px/100% 100% no-repeat,var(--brand-field)}
+    select.field{padding-inline-end:34px}
+    textarea.field{padding-block:14px;background:var(--brand-field)}
+    .field:focus{border-color:var(--brand-primary);box-shadow:0 0 0 2px var(--brand-primary)}
+    .page .choices{gap:5px}
+    .choice{min-height:50px;font-weight:600;font-size:16px}
+    .choice input,.check input{border-radius:2px;border-color:var(--brand-text)}
+    .choice:has(input:checked){border-color:var(--brand-primary);background:var(--brand-soft);box-shadow:inset 6px 0 0 var(--brand-primary)}
+    .btn{min-height:56px;padding:0 34px;font-family:var(--brand-head);font-size:20px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+    .btn-secondary{min-height:56px;font-size:16.5px}
+    .page .bar{border-radius:0;height:8px}`,
+
+  // A printed invitation: a script title, everything centered, hairlines to write on.
+  letterpress: `
+    header{text-align:center}
+    h1.heading{line-height:1.08;letter-spacing:0;color:var(--brand-primary)}
+    .text{font-size:19px}
+    header .text{margin-inline:auto}
+    .page .fields{gap:28px 18px;padding-top:26px;border-top:3px double var(--brand-line)}
+    .label{width:100%;text-align:center;font-size:19px;font-weight:600}
+    .page .help,.page .fields>.text{text-align:center;font-size:16.5px}
+    .page .fields>.heading{text-align:center;color:var(--brand-primary)}
+    .page .fields>.heading,.page .doc.doc>.heading{font-size:33px;line-height:1.2}
+    .field{border-width:0 0 1px;min-height:46px;text-align:center;font-size:21px;font-weight:500;background:transparent}
+    textarea.field{border-width:1px;text-align:start;font-size:19px}
+    .field:focus{border-color:var(--brand-primary);box-shadow:0 1px 0 var(--brand-primary)}
+    .page .choices{display:flex;flex-flow:row wrap;justify-content:center;gap:8px 12px}
+    .page .fields .choices .choice{width:auto;min-height:48px;align-items:center;justify-content:center;padding:8px 20px;font-size:18.5px;font-weight:600;text-align:center}
+    .choice input{position:absolute;opacity:0;width:1px;height:1px}
+    .choice:has(input:checked){background:var(--brand-soft);box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4px var(--brand-primary)}
+    .check{font-size:18px}
+    .btn,.btn-secondary{min-height:54px;padding:0 40px;font-size:19px;font-weight:600}
+    .btn{box-shadow:inset 0 0 0 3px var(--brand-primary),inset 0 0 0 4px var(--brand-on-primary)}
+    .page .nav{justify-content:center}
+    .page .rt,.page output.field{justify-content:center}
+    .page .cl-pick>span:first-child{flex:1;text-align:center}
+    .page .bar{height:2px;border-radius:0}`,
+
+  // A shipping label: heavy boxes that share their lines, bars over the title and a yellow button.
+  waybill: `
+    h1.heading{padding-top:34px;letter-spacing:-.045em;line-height:.98;background:repeating-linear-gradient(90deg,#000 0 3px,#fff 3px 5px,#000 5px 6px,#fff 6px 10px,#000 10px 14px,#fff 14px 16px,#000 16px 18px,#fff 18px 23px) 0 0/100% 22px no-repeat}
+    .page .fields{gap:0;border:4px solid #000}
+    .page .fields>*{grid-column:1/-1;padding:10px 14px 12px;box-sizing:border-box}
+    .page .fields>*+*{border-top:2px solid #000}
+    .label{font-size:14px;font-weight:700}
+    .q>legend.label{float:left;width:100%;margin:0 0 9px}
+    .q>legend.label~*{clear:both}
+    .field{border:0;min-height:44px;padding:0;font-size:19px;font-weight:700;background:transparent}
+    .page :is(.xq>.in,.xg+* .in){border:2px solid #000;padding-inline:8px}
+    textarea.field{padding:6px 0;font-size:16.5px;font-weight:600}
+    .field:focus{box-shadow:0 3px 0 var(--brand-primary)}
+    .page .choices{gap:6px}
+    .choice{border-color:#000;font-weight:600}
+    .choice input,.check input{border:2px solid #000;border-radius:0}
+    .choice:has(input:checked){border-color:#000;background:var(--brand-primary);font-weight:700}
+    .choice input:checked,.check input:checked{border-color:#000;background:#000;color:#fff}
+    .btn,.btn-secondary{min-height:58px;padding:0 30px;border-width:4px;border-color:#000;font-size:18px;font-weight:800;letter-spacing:-.01em}
+    .btn::after{content:"\\2192"}
+    .page .bar{height:12px;border:2px solid #000;border-radius:0;background:#fff}
+    .page .bar i{border-radius:0}`,
+
+  // An app's settings: rounded groups of rows, the question on the left and its answer on the right.
+  panel: `
+    h1.heading{letter-spacing:-.025em}
+    .page .fields{gap:10px}
+    .page .fields>.q:has(.label){grid-column:1/-1;box-sizing:border-box;padding:12px 14px 12px 18px;border:1px solid var(--brand-line);border-radius:var(--brand-radius);box-shadow:0 1px 2px rgba(24,24,27,.05)}
+    .page .fields>.q:has(.label):focus-within{border-color:var(--brand-primary)}
+    .label{font-weight:600;font-size:15px}
+    .q>legend.label{float:left;width:100%;margin:0 0 9px}
+    .q>legend.label~*{clear:both}
+    .field{border-radius:9px;background:var(--brand-soft);border-color:transparent}
+    .field:focus{background:#fff;box-shadow:0 0 0 1px var(--brand-primary)}
+    .page .choices{display:flex;flex-flow:row wrap;gap:4px;padding:4px;border-radius:10px;background:var(--brand-soft)}
+    .choice{flex:1 1 auto;width:auto;justify-content:center;border:0;border-radius:8px;background:transparent;padding:8px 14px;font-weight:500;font-size:14.5px;text-align:center}
+    .choice input{position:absolute;opacity:0;width:1px;height:1px}
+    .choice:has(input:checked){background:var(--brand-primary);color:#fff;font-weight:600}
+    .btn,.btn-secondary{min-height:46px;padding:0 22px}
+    .page .bar{height:4px}
+    @container (min-width:560px){
+      .page .fields>:is(.q,.fl):has(>.label~input.field){display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);column-gap:16px;align-items:center}
+      .page .fields>:is(.q,.fl):has(>.label~input.field)>.label.label{grid-column:1;width:auto;margin:0}
+      .page .fields>:is(.q,.fl):has(>.label~input.field)>:not(.label){grid-column:2}
+    }`,
+
+  // A public service page: large bold questions, big round buttons and a yellow focus anyone can find.
+  civic: `
+    h1.heading{letter-spacing:-.025em;line-height:1.08}
+    .page .fields{gap:32px 14px}
+    .label{font-size:20px;font-weight:700;letter-spacing:-.01em}
+    .text{font-size:18px;color:var(--brand-text)}
+    .page .help{font-size:16.5px}
+    .field{min-height:50px;padding:0 10px;font-size:18px}
+    .field:hover{box-shadow:none}
+    .field:focus{border-color:#000;box-shadow:inset 0 0 0 2px #000,0 0 0 4px var(--brand-2)}
+    .page .choices{gap:10px}
+    .choice{border:0;background:transparent;min-height:44px;padding:0;font-size:18px;gap:14px}
+    .choice input,.check input{width:38px;height:38px;border:2px solid #000}
+    .check input{margin-top:0}
+    .choice input[type=checkbox],.check input{border-radius:0}
+    .choice input:checked,.check input:checked{border-color:#000;background:#fff;color:#000}
+    .choice input::before{width:20px;height:20px}
+    .choice input[type=checkbox]::before,.check input::before{width:20px;height:20px}
+    .choice:has(input:checked){background:transparent;font-weight:700}
+    .choice:has(input:focus-visible) input{box-shadow:0 0 0 4px var(--brand-2)}
+    .check{align-items:center;font-size:17px;gap:14px}
+    .btn,.btn-secondary{min-height:52px;padding:0 24px;font-size:19px;font-weight:700}
+    .btn{border:0;box-shadow:0 4px 0 #04361f}
+    .btn:active{box-shadow:none;transform:translateY(3px)}
+    .btn-secondary{border:0;background:var(--brand-soft);box-shadow:0 4px 0 #8f999e}
+    .page .bar{height:8px;border-radius:0}`,
+
+  // A photographer's contact sheet: fields as frames on a strip of film, the pick circled in yellow.
+  film: `
+    h1.heading{text-transform:uppercase;letter-spacing:-.005em;line-height:1.08}
+    .page .fields{counter-reset:f}
+    .label{font-weight:600;font-size:15px}
+    .label:has(~:is(.field,.choices))::before{counter-increment:f;content:counter(f) "A";margin-inline-end:9px;padding:1px 6px;border-radius:2px;background:var(--brand-text);color:var(--brand-2);font-size:12.5px;font-weight:600}
+    .field{min-height:66px;border:0;padding:0 16px;font-size:17px;font-weight:500;background:linear-gradient(#fff,#fff) 50% 50%/calc(100% - 12px) calc(100% - 24px) no-repeat,repeating-linear-gradient(90deg,transparent 0 5px,#fff 5px 12px,transparent 12px 17px) 0 3px/100% 6px no-repeat,repeating-linear-gradient(90deg,transparent 0 5px,#fff 5px 12px,transparent 12px 17px) 0 calc(100% - 3px)/100% 6px no-repeat,linear-gradient(#141414,#141414),#fff}
+    textarea.field{padding:20px 18px}
+    .field:focus{box-shadow:0 0 0 3px var(--brand-2)}
+    .page .choices{display:flex;flex-flow:row wrap;gap:4px;padding:4px;background:var(--brand-text);border-radius:var(--brand-radius)}
+    .choice{flex:1 1 130px;width:auto;justify-content:center;text-align:center;border:0;border-radius:1px;background:#fff;min-height:54px;font-weight:500}
+    .choice input{position:absolute;opacity:0;width:1px;height:1px}
+    .choice:has(input:checked){background:var(--brand-soft);box-shadow:inset 0 0 0 4px var(--brand-2);font-weight:700}
+    .btn,.btn-secondary{min-height:54px;padding:0 32px;font-family:var(--brand-head);font-size:18px;font-weight:500;text-transform:uppercase;letter-spacing:.03em}
+    .page .bar{height:8px;border-radius:0}
+    .page .bar i{background:var(--brand-text)}`,
+
+  // License plates: rounded, embossed, with a bolt at each side.
+  plate: `
+    h1.heading{line-height:.98;letter-spacing:-.01em;text-transform:uppercase}
+    .label{font-weight:700;font-size:15px}
+    .field{min-height:60px;padding:0 32px;font-family:var(--brand-head);font-size:23px;font-weight:600;letter-spacing:.03em;background:radial-gradient(circle at 15px 50%,var(--brand-line) 0 3.5px,transparent 4px),radial-gradient(circle at calc(100% - 15px) 50%,var(--brand-line) 0 3.5px,transparent 4px),var(--brand-field);box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4px #b9c4d6}
+    textarea.field{padding:14px 18px;font-family:var(--brand-font);font-size:17px;font-weight:500;letter-spacing:0;background:var(--brand-field)}
+    .field[type=file],select.field{font-family:var(--brand-font);font-size:17px;letter-spacing:0}
+    .field:focus{border-color:var(--brand-2);box-shadow:0 0 0 2px var(--brand-2)}
+    .page .choices{display:flex;flex-flow:row wrap;gap:8px}
+    .choice{width:auto;padding:8px 20px;border-width:2px;font-family:var(--brand-head);font-size:18.5px;font-weight:600}
+    .choice input{position:absolute;opacity:0;width:1px;height:1px}
+    .choice:has(input:checked){border-color:var(--brand-primary);background:var(--brand-primary);color:#fff;box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3px var(--brand-primary)}
+    .btn,.btn-secondary{min-height:58px;padding:0 34px;font-family:var(--brand-head);font-size:21px;font-weight:700}
+    .btn{box-shadow:inset 0 0 0 2px #fff}
+    .btn-secondary{border-width:3px}`,
+
+  // Collar tags: round, with a ring at the front of every answer.
+  pettag: `
+    h1.heading{line-height:1.04;letter-spacing:-.02em}
+    .label{font-size:16.5px;font-weight:700}
+    .field{min-height:54px;padding:0 20px 0 50px;font-size:17px;font-weight:500;background:radial-gradient(circle at 26px 50%,#fff 0 5px,var(--brand-2) 5.5px 10px,transparent 10.5px),var(--brand-field)}
+    textarea.field{padding:15px 18px 15px 50px;border-radius:27px;background:radial-gradient(circle at 26px 26px,#fff 0 5px,var(--brand-2) 5.5px 10px,transparent 10.5px),var(--brand-field)}
+    .field:focus{box-shadow:0 0 0 3px var(--brand-soft)}
+    .page .choices{display:flex;flex-flow:row wrap;gap:9px}
+    .page .fields .choices .choice{width:auto;flex-direction:row;align-items:center;justify-content:flex-start;gap:11px;min-height:50px;padding:8px 20px 8px 14px;font-size:16.5px;font-weight:500}
+    .page .fields .choices .choice input:not([style]){margin-block-end:0}
+    .choice input{width:20px;height:20px;border:5px solid var(--brand-2)}
+    .choice input::before{content:none}
+    .choice input:checked{border-color:var(--brand-primary);background:#fff}
+    .choice:has(input:checked){background:var(--brand-soft);font-weight:700}
+    .btn,.btn-secondary{min-height:56px;padding:0 36px;font-size:18px;font-weight:700}
     .page .bar{height:10px}`,
 };
 

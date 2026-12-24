@@ -150,7 +150,7 @@ test("readable at the source: a brand's variables and rules that set their own b
   assert.equal(readableCssText(DEFAULT_BRAND_CSS), DEFAULT_BRAND_CSS, "the plain brand already reads");
 });
 
-test("the 36 styles read at the source: text, muted text and a button's words", () => {
+test("the 54 styles read at the source: text, muted text and a button's words", () => {
   for (const th of THEMES) {
     const c = styleColors(th);
     // A transparent field shows the page under it.

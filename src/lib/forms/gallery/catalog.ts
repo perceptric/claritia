@@ -32,6 +32,13 @@ import { WAVE4_CALC_MORE } from "./templates/wave4-calc-more.ts";
 import { WAVE5_EVERYDAY } from "./templates/wave5-everyday.ts";
 import { WAVE5_OFFICE } from "./templates/wave5-office.ts";
 import { WAVE5_TRADES } from "./templates/wave5-trades.ts";
+import { WAVE6_HEALTHCARE, WAVE6_WELLNESS, WAVE6_BEAUTY, WAVE6_FITNESS } from "./templates/wave6-health.ts";
+import { WAVE6_CONSTRUCTION, WAVE6_REAL_ESTATE, WAVE6_ARCHITECTURE, WAVE6_SOLAR, WAVE6_SECURITY } from "./templates/wave6-home.ts";
+import { WAVE6_LEGAL, WAVE6_ACCOUNTING, WAVE6_FINANCE, WAVE6_INSURANCE } from "./templates/wave6-money.ts";
+import { WAVE6_SAAS, WAVE6_IT, WAVE6_HR, WAVE6_AGENCY, WAVE6_CONSULTING } from "./templates/wave6-work.ts";
+import { WAVE6_MANUFACTURING, WAVE6_LOGISTICS, WAVE6_AUTOMOTIVE, WAVE6_AGRICULTURE, WAVE6_ECOMMERCE, WAVE6_RETAIL } from "./templates/wave6-trade.ts";
+import { WAVE6_EDUCATION, WAVE6_FAITH, WAVE6_NONPROFIT, WAVE6_PERSONAL, WAVE6_SPORTS, WAVE6_PETS, WAVE6_GOVERNMENT } from "./templates/wave6-community.ts";
+import { WAVE6_EVENTS, WAVE6_HOSPITALITY, WAVE6_FOOD, WAVE6_CREATIVE, WAVE6_MEDIA, WAVE6_COACHING } from "./templates/wave6-host.ts";
 import { defaultThemes } from "./themes.ts";
 import { INDUSTRIES, type FormTemplate, type Industry, type UseCase } from "./types.ts";
 
@@ -93,6 +100,44 @@ const RAW: FormTemplate[] = [
   ...WAVE5_EVERYDAY,
   ...WAVE5_TRADES,
   ...WAVE5_OFFICE,
+  // Wave 6 (docs/specific-forms.md): 444 forms, each made for one very specific job, twelve for each of 37 industries.
+  ...WAVE6_HEALTHCARE,
+  ...WAVE6_WELLNESS,
+  ...WAVE6_BEAUTY,
+  ...WAVE6_FITNESS,
+  ...WAVE6_CONSTRUCTION,
+  ...WAVE6_REAL_ESTATE,
+  ...WAVE6_ARCHITECTURE,
+  ...WAVE6_SOLAR,
+  ...WAVE6_SECURITY,
+  ...WAVE6_LEGAL,
+  ...WAVE6_ACCOUNTING,
+  ...WAVE6_FINANCE,
+  ...WAVE6_INSURANCE,
+  ...WAVE6_SAAS,
+  ...WAVE6_IT,
+  ...WAVE6_HR,
+  ...WAVE6_AGENCY,
+  ...WAVE6_CONSULTING,
+  ...WAVE6_MANUFACTURING,
+  ...WAVE6_LOGISTICS,
+  ...WAVE6_AUTOMOTIVE,
+  ...WAVE6_AGRICULTURE,
+  ...WAVE6_ECOMMERCE,
+  ...WAVE6_RETAIL,
+  ...WAVE6_EDUCATION,
+  ...WAVE6_FAITH,
+  ...WAVE6_NONPROFIT,
+  ...WAVE6_PERSONAL,
+  ...WAVE6_SPORTS,
+  ...WAVE6_PETS,
+  ...WAVE6_GOVERNMENT,
+  ...WAVE6_EVENTS,
+  ...WAVE6_HOSPITALITY,
+  ...WAVE6_FOOD,
+  ...WAVE6_CREATIVE,
+  ...WAVE6_MEDIA,
+  ...WAVE6_COACHING,
 ];
 
 /** A template with its menus: the first 150 take theirs from tags.ts unless they set their own. */

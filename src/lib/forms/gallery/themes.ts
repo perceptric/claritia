@@ -1,4 +1,4 @@
-// The 36 form styles (docs/form-templates.md, Styles): each one's name, fonts and colors. How it draws a form (its
+// The 54 form styles (docs/form-templates.md, Styles): each one's name, fonts and colors. How it draws a form (its
 // heading, labels, fields, choices and button) is its look, in src/lib/studio/looks.ts; src/lib/studio/styleCss.ts puts
 // the two together. A form is only the form: every style sits on plain white, and a team that wants a color behind its
 // form picks one in the Studio (Design › Background). The app's forms, the cards and the website's template pages all
@@ -59,6 +59,23 @@ export const FONTS = {
   bowlby: sans("Bowlby One"),
   oldStandard: serif("Old Standard TT", "ital,wght@0,400;0,700;1,400"),
   zilla: serif("Zilla Slab", "wght@400;500;700"),
+  // The styles drawn from each trade's own paper.
+  shareMono: mono("Share Tech Mono"),
+  barlow: sans("Barlow", "wght@400;500;600;700"),
+  barlowCondensed: sans("Barlow Condensed", "wght@500;600;700"),
+  figtree: sans("Figtree", "wght@400;500;600;700"),
+  jakarta: sans("Plus Jakarta Sans", "wght@400;500;600;700"),
+  spectral: serif("Spectral", "wght@400;500;600"),
+  publicSans: sans("Public Sans", "wght@400;600;700;800"),
+  graduate: serif("Graduate"),
+  courierPrime: mono("Courier Prime", "wght@400;700"),
+  stencil: serif("Stardos Stencil", "wght@700"),
+  pinyon: serif("Pinyon Script"),
+  cormorantInfant: serif("Cormorant Infant", "wght@500;600;700"),
+  gabarito: round("Gabarito", "wght@400;500;700"),
+  oswald: sans("Oswald", "wght@400;500;600"),
+  sairaCondensed: sans("Saira Condensed", "wght@500;600;700"),
+  kalam: round("Kalam", "wght@400;700"),
 } as const satisfies Record<string, { family: string; css: string; google: string }>;
 
 export type FontKey = keyof typeof FONTS;
@@ -140,6 +157,25 @@ export const THEMES: Theme[] = [
   t({ id: "matinee", name: "Matinee", mood: "Pastel tickets, centered", font: "zilla", head: "zilla", headWeight: 700, h1: 32, text: "#4a3728", muted: "#7a5d49", faint: "#8d7461", border: "#c45c4c", hover: "#a8432f", field: "#f9dcd6", soft: "#f4e3b8", accent: "#a8432f", accentInk: "#ffffff", more: ["#f4e3b8", "#d4e5ee"], radius: 0, btnRadius: 0, bw: 2 }),
   t({ id: "noir", name: "Noir", mood: "Black and elegant", font: "inter", head: "instrument", headWeight: 400, h1: 54, text: "#0e0e0e", muted: "#5a5a5a", faint: "#9a9a9a", border: "#0e0e0e", hover: "#0e0e0e", field: "#ffffff", soft: "#f1f1f1", accent: "#0e0e0e", accentInk: "#ffffff", radius: 0, btnRadius: 0, bw: 1 }),
   t({ id: "sunrise", name: "Sunrise", mood: "Golden, raised buttons", font: "nunito", head: "nunito", headWeight: 800, h1: 36, text: "#3a2700", muted: "#75592a", faint: "#a98f5a", border: "#e9c46a", hover: "#c77700", field: "#ffffff", soft: "#fff0c2", accent: "#ffb627", accentInk: "#3a2700", more: ["#c77700"], radius: 14, btnRadius: 14, bw: 2 }),
+  // Eighteen drawn from the paper and tools each trade already uses (docs/trade-styles.md).
+  t({ id: "blueprint", name: "Blueprint", mood: "Drafting lines and title block", font: "barlow", head: "shareMono", headWeight: 400, h1: 34, text: "#0f2f5f", muted: "#41608d", faint: "#7e97ba", border: "#2b62ad", hover: "#0f2f5f", field: "#ffffff", soft: "#e6effb", accent: "#1c4f9c", accentInk: "#ffffff", radius: 0, btnRadius: 0, bw: 1 }),
+  t({ id: "workorder", name: "Work order", mood: "Job sheet with ruled boxes", font: "barlow", head: "barlowCondensed", headWeight: 700, h1: 48, text: "#16181b", muted: "#50555c", faint: "#878d95", border: "#16181b", hover: "#c14600", field: "#ffffff", soft: "#ffe9d6", accent: "#ff7a1a", accentInk: "#16181b", radius: 0, btnRadius: 0, bw: 2 }),
+  t({ id: "chart", name: "Clinic chart", mood: "Calm rows on one chart", font: "figtree", head: "figtree", headWeight: 700, h1: 32, text: "#12333a", muted: "#47656c", faint: "#7f989e", border: "#9cc4ca", hover: "#0d6e7c", field: "#ffffff", soft: "#e4f4f5", accent: "#0d6e7c", accentInk: "#ffffff", radius: 12, btnRadius: 10, bw: 1.5 }),
+  t({ id: "porcelain", name: "Porcelain", mood: "Smooth, bright and polished", font: "jakarta", head: "jakarta", headWeight: 600, h1: 34, text: "#1c2b3a", muted: "#566778", faint: "#8b9aa9", border: "#dbe5ee", hover: "#5a8fb5", field: "#f7fafc", soft: "#e3eff7", accent: "#2b6a94", accentInk: "#ffffff", radius: 18, btnRadius: 999, bw: 1 }),
+  t({ id: "legalpad", name: "Legal pad", mood: "Yellow lines, red margin", font: "spectral", head: "spectral", headWeight: 600, h1: 38, text: "#1c2333", muted: "#565b69", faint: "#8a8d96", border: "#8fb0d6", hover: "#2f5c96", field: "#fff9d6", soft: "#fff3b0", accent: "#1f3a68", accentInk: "#ffffff", more: ["#d0433f"], radius: 0, btnRadius: 2, bw: 1 }),
+  t({ id: "ledger", name: "Ledger", mood: "Green rows, tidy figures", font: "publicSans", head: "publicSans", headWeight: 700, h1: 32, text: "#14291f", muted: "#48604f", faint: "#80948a", border: "#8db59b", hover: "#1f6b43", field: "#ffffff", soft: "#e9f4ec", accent: "#1f6b43", accentInk: "#ffffff", radius: 0, btnRadius: 4, bw: 1 }),
+  t({ id: "boarding", name: "Boarding pass", mood: "Ticket stub and tear line", font: "barlow", head: "barlowCondensed", headWeight: 700, h1: 44, text: "#0c2340", muted: "#4b6079", faint: "#8496aa", border: "#0c2340", hover: "#00759a", field: "#ffffff", soft: "#dff3fa", accent: "#0c2340", accentInk: "#ffffff", more: ["#00a3d3"], radius: 10, btnRadius: 10, bw: 2 }),
+  t({ id: "chalkboard", name: "Chalkboard", mood: "White chalk on green board", font: "kalam", head: "kalam", headWeight: 700, h1: 42, text: "#20352b", muted: "#4d6358", faint: "#81958a", border: "#b98a52", hover: "#8a5f2c", field: "#ffffff", soft: "#e6efe9", accent: "#2f5a47", accentInk: "#ffffff", more: ["#f6e27f"], radius: 6, btnRadius: 6, bw: 5 }),
+  t({ id: "varsity", name: "Varsity", mood: "Jersey stripes, block letters", font: "barlow", head: "graduate", headWeight: 400, h1: 40, text: "#131b36", muted: "#4d5573", faint: "#868daa", border: "#131b36", hover: "#b3182b", field: "#ffffff", soft: "#fdf0d0", accent: "#b3182b", accentInk: "#ffffff", more: ["#f2b632"], radius: 6, btnRadius: 6, bw: 2 }),
+  t({ id: "receipt", name: "Guest check", mood: "Ticket rows and dotted lines", font: "courierPrime", head: "courierPrime", headWeight: 700, h1: 34, text: "#1d2a24", muted: "#4f5f57", faint: "#87958e", border: "#1d2a24", hover: "#a9372c", field: "#ffffff", soft: "#eaf5ec", accent: "#a9372c", accentInk: "#ffffff", more: ["#5c9b75"], radius: 0, btnRadius: 0, bw: 1 }),
+  t({ id: "crate", name: "Market crate", mood: "Stenciled wood slats", font: "barlow", head: "stencil", headWeight: 700, h1: 46, text: "#3a2a17", muted: "#6c5638", faint: "#a08a6a", border: "#a67c45", hover: "#6d4a1e", field: "#f7ecd9", soft: "#ecd9b8", accent: "#3f6b2b", accentInk: "#ffffff", more: ["#8a5a24"], radius: 2, btnRadius: 2, bw: 2 }),
+  t({ id: "letterpress", name: "Letterpress", mood: "Script title, fine lines", font: "cormorantInfant", head: "pinyon", headWeight: 400, h1: 60, text: "#3a3135", muted: "#6d5c63", faint: "#a3929a", border: "#c7a9ad", hover: "#8d5a66", field: "#ffffff", soft: "#f8eceb", accent: "#7d4a56", accentInk: "#ffffff", radius: 0, btnRadius: 0, bw: 1 }),
+  t({ id: "waybill", name: "Waybill", mood: "Shipping label with bars", font: "publicSans", head: "publicSans", headWeight: 800, h1: 44, text: "#000000", muted: "#454545", faint: "#858585", border: "#000000", hover: "#000000", field: "#ffffff", soft: "#ffe9a8", accent: "#ffbf1f", accentInk: "#000000", radius: 0, btnRadius: 0, bw: 2 }),
+  t({ id: "panel", name: "Panel", mood: "Settings rows, like an app", font: "figtree", head: "figtree", headWeight: 600, h1: 28, text: "#18181b", muted: "#5b5b64", faint: "#8f8f99", border: "#d9d9e0", hover: "#8b8b96", field: "#ffffff", soft: "#f1f1f5", accent: "#4338ca", accentInk: "#ffffff", radius: 14, btnRadius: 10, bw: 1 }),
+  t({ id: "civic", name: "Civic", mood: "Plain, large and easy to read", font: "publicSans", head: "publicSans", headWeight: 700, h1: 40, text: "#0b0c0c", muted: "#474e52", faint: "#74797c", border: "#0b0c0c", hover: "#0b0c0c", field: "#ffffff", soft: "#eef1f2", accent: "#0a6b43", accentInk: "#ffffff", more: ["#ffd43b"], radius: 0, btnRadius: 0, bw: 2 }),
+  t({ id: "film", name: "Contact sheet", mood: "Film strips and frame numbers", font: "barlow", head: "oswald", headWeight: 500, h1: 40, text: "#141414", muted: "#555555", faint: "#8c8c8c", border: "#141414", hover: "#141414", field: "#ffffff", soft: "#ffecc2", accent: "#141414", accentInk: "#ffc247", more: ["#ffc247"], radius: 4, btnRadius: 4, bw: 1 }),
+  t({ id: "plate", name: "License plate", mood: "Embossed plates with bolts", font: "barlow", head: "sairaCondensed", headWeight: 700, h1: 46, text: "#12284b", muted: "#4a5c7a", faint: "#8391a8", border: "#12284b", hover: "#c22f2f", field: "#f6f8fb", soft: "#dfe8f5", accent: "#12284b", accentInk: "#ffffff", more: ["#c22f2f"], radius: 12, btnRadius: 12, bw: 3 }),
+  t({ id: "pettag", name: "Pet tag", mood: "Round tags, playful and warm", font: "gabarito", head: "gabarito", headWeight: 700, h1: 42, text: "#2c2340", muted: "#625878", faint: "#978dac", border: "#2f8f9d", hover: "#1f6f7b", field: "#ffffff", soft: "#ffe8cf", accent: "#17707d", accentInk: "#ffffff", more: ["#ff9b54"], radius: 999, btnRadius: 999, bw: 2 }),
 ];
 
 export const DEFAULT_THEME = "paper";
@@ -149,6 +185,50 @@ export const isTheme = (id: unknown): id is string => typeof id === "string" && 
 
 /** Calm styles for forms that ask about someone's health; the playful ones stay a click away in Look. */
 const CLINIC = ["harbor", "paper", "tide", "midnight"];
+
+/**
+ * The styles for forms made for one job in each industry (`job` on the template), the best one first: mostly the ones
+ * drawn from the trade's own paper (docs/trade-styles.md). The first 1,000 templates keep the style they have.
+ */
+export const TRADE_STYLES: Record<string, string[]> = {
+  saas: ["panel", "blueprint"],
+  agency: ["risograph", "film"],
+  consulting: ["panel", "ledger"],
+  legal: ["legalpad", "letterpress"],
+  accounting: ["ledger", "receipt"],
+  finance: ["ledger", "panel"],
+  insurance: ["ledger", "civic"],
+  real_estate: ["blueprint", "letterpress"],
+  construction: ["workorder", "blueprint"],
+  solar: ["sunrise", "blueprint"],
+  healthcare: ["chart", "porcelain"],
+  wellness: ["porcelain", "chart"],
+  fitness: ["varsity", "panel"],
+  beauty: ["porcelain", "letterpress"],
+  education: ["chalkboard", "varsity"],
+  ecommerce: ["waybill", "receipt"],
+  manufacturing: ["blueprint", "workorder"],
+  logistics: ["waybill", "plate"],
+  automotive: ["plate", "workorder"],
+  hospitality: ["boarding", "letterpress"],
+  events: ["letterpress", "boarding"],
+  nonprofit: ["civic", "crate"],
+  hr: ["panel", "workorder"],
+  it: ["panel", "blueprint"],
+  food: ["receipt", "crate"],
+  creative: ["film", "letterpress"],
+  coaching: ["chalkboard", "panel"],
+  pets: ["pettag", "chart"],
+  faith: ["letterpress", "chalkboard"],
+  sports: ["varsity", "chalkboard"],
+  government: ["civic", "ledger"],
+  media: ["oldprint", "film"],
+  retail: ["receipt", "waybill"],
+  architecture: ["blueprint", "film"],
+  security: ["midnight", "plate"],
+  agriculture: ["crate", "ledger"],
+  personal: ["letterpress", "pettag"],
+};
 
 /** Styles that suit each industry, in turn, so a gallery of one industry still looks varied. */
 const BY_INDUSTRY: Record<string, string[]> = {
@@ -192,8 +272,29 @@ const BY_INDUSTRY: Record<string, string[]> = {
   personal: ["handdrawn", "pastel", "matinee", "nouveau", "bubblegum", "lilac", "seventies", "coral", "deco"],
 };
 
+/** Trade styles calm enough for a form about someone's health. */
+const CLINIC_TRADE = ["chart", "porcelain", "harbor", "chart", "porcelain", "tide"];
+
+/** What a form made for one job wears: its trade's two styles most of the time, and two of its industry's others between them. */
+const jobStyles = (industry: string): string[] => {
+  const [a, b] = TRADE_STYLES[industry] ?? [];
+  const [c, d] = (BY_INDUSTRY[industry] ?? []).filter((x) => x !== a && x !== b);
+  return a && b && c && d ? [a, b, c, a, b, d] : (BY_INDUSTRY[industry] ?? [DEFAULT_THEME]);
+};
+
 /** Each template's own style: the industry's styles in turn, in the order its templates appear. */
-export function defaultThemes(templates: { id: string; industry: string; phi?: boolean }[]): Record<string, string> {
+export function defaultThemes(all: { id: string; industry: string; phi?: boolean; job?: true }[]): Record<string, string> {
+  const jobs: Record<string, string> = {};
+  const at: Record<string, number> = {};
+  const before: Record<string, string> = {};
+  for (const x of all.filter((t) => t.job)) {
+    const list = x.phi ? CLINIC_TRADE : jobStyles(x.industry);
+    let n = at[x.industry] ?? 0;
+    while (list[n % list.length] === before[x.industry]) n++;
+    at[x.industry] = n + 1;
+    jobs[x.id] = before[x.industry] = list[n % list.length]!;
+  }
+  const templates = all.filter((t) => !t.job);
   const seen: Record<string, number> = {};
   const last: Record<string, string> = {};
   const out: Record<string, string> = {};
@@ -210,5 +311,5 @@ export function defaultThemes(templates: { id: string; industry: string; phi?: b
     }
     out[x.id] = last[x.industry] = pick;
   }
-  return out;
+  return { ...out, ...jobs };
 }

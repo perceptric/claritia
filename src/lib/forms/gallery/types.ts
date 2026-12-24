@@ -346,6 +346,8 @@ export type FormTemplate = {
   seasons?: number[];
   /** When it joined the catalog, yyyy-mm-dd. */
   added?: string;
+  /** Made for one very specific job (docs/specific-forms.md): wears its trade's own styles. */
+  job?: true;
   /** The kind of form, for a template that could be two (kinds.ts works out the rest). */
   kind?: TemplateKind;
   /** A one-page template's pages when it's used multi-page: each one's name, then the key of the question it starts on. */
