@@ -15,6 +15,7 @@ import { FIRST_ASK, keepFirstAsk } from "@/lib/studio/firstAsk";
 import { styleCssById } from "@/lib/studio/styleCss";
 import { templateDraft } from "@/lib/studio/templatePage";
 import { ArrowUp, Plus } from "../../Icons";
+import { OwnAiButton } from "../forms/OwnAi";
 import { AiAvatar, AiMark } from "../Ai";
 import { FormPreview } from "../forms/shared";
 import { Select } from "../Select";
@@ -234,6 +235,9 @@ export function FormTemplatePage({
           ) : null}
         </div>
         <TiaAsk ideas={ideasFor(t, questions)} text={ask} setText={setAsk} onSend={() => void use()} busy={busy} />
+        <span className="flex">
+          <OwnAiButton />
+        </span>
       </div>
       <ErrorNote message={error} className="mt-4" />
     </Wizard>

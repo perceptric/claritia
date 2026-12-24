@@ -8,6 +8,7 @@ import type { Kit } from "@/lib/forms/gallery/kits";
 import type { PagesMode } from "@/lib/forms/gallery/pages";
 import type { FormTemplate } from "@/lib/forms/gallery/types";
 import { ChevronRight } from "../../Icons";
+import { OwnAiButton } from "../forms/OwnAi";
 import { Button, ErrorNote, errorText, postJson, type ViewProps } from "../ui";
 import { Wizard } from "../Wizard";
 import { formsChanged, FormThumb } from "./formParts";
@@ -59,6 +60,9 @@ export function KitPage({ k, forms, pages, ws, session, navigate, onClose, onPic
           </li>
         ))}
       </ul>
+      <span className="mt-4 flex">
+        <OwnAiButton />
+      </span>
       <ErrorNote message={error} className="mt-4" />
     </Wizard>
   );

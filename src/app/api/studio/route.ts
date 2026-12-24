@@ -177,9 +177,12 @@ export async function POST(request: Request) {
     const form = typeof c.formId === "string" && isUuid(c.formId) ? c.formId : null;
     if (kit && !(await db.from("brand_kits").select("id").eq("id", kit).eq("workspace_id", ws).maybeSingle()).data) return bad("Brand not found.", 404);
     if (form && !(await db.from("forms").select("id").eq("id", form).eq("workspace_id", ws).maybeSingle()).data) return bad("Form not found.", 404);
-    const had = await db.from("form_chats").select("workspace_id").eq("id", id).maybeSingle();
+    const had = await db.from("form_chats").select("workspace_id, outside:body->>outside").eq("id", id).maybeSingle();
     if (had.error) return Response.json({ error: "Chats aren't available on this server.", missing: true }, { status: 503 });
     if (had.data && (had.data as { workspace_id: string }).workspace_id !== ws) return bad("Chat not found.", 404);
+    // An AI assistant wrote the form after this Studio opened it (lib/forms/studioCopy.ts): it shows that first.
+    const outside = (had.data as { outside?: string | null } | null)?.outside;
+    if (outside && outside !== body.outside) return Response.json({ error: "This form was updated by an AI assistant.", stale: true }, { status: 409 });
     const state = ["new", "draft", "live", "changed"].includes(c.state as string) ? (c.state as string) : "draft";
     const row = { id, workspace_id: ws, form_id: form, brand_kit_id: kit, name: String(c.name ?? "").trim().slice(0, 120) || "New form", state, body, updated_at: new Date().toISOString() };
     const up = had.data ? await db.from("form_chats").update(row).eq("id", id) : await db.from("form_chats").insert({ ...row, created_by: auth.user.id });

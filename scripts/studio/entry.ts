@@ -9,7 +9,7 @@ import { studioTemplates, templatePreview } from "../../src/lib/forms/gallery/st
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const calls: { mode: string; body: unknown }[] = [];
-const w = window as unknown as { calls: typeof calls; saved: Record<string, StudioChat>; threads: Record<string, StudioThread[]>; studioState: StudioState | null };
+const w = window as unknown as { calls: typeof calls; saved: Record<string, StudioChat>; threads: Record<string, StudioThread[]>; studioState: StudioState | null; outside?: { html: string; css: string; at: string } };
 w.calls = calls;
 w.saved = {};
 w.threads = {};
@@ -70,7 +70,14 @@ const api: StudioApi = {
   chats: async () => Object.values(w.saved),
   chat: async (id) => w.saved[id] ?? null,
   fromForm: async () => null,
+  // Someone's own AI assistant: the check puts what it wrote in window.outside.
+  ownAi: () => void calls.push({ mode: "ownAi", body: null }),
+  outside: async (_id, known) => (w.outside && w.outside.at !== known ? { ...w.outside } : null),
   saveChat: async (c) => {
+    if (w.outside && (c.body as { outside?: string }).outside !== w.outside.at) {
+      calls.push({ mode: "staleSave", body: null });
+      return "stale";
+    }
     calls.push({ mode: "saveChat", body: JSON.parse(JSON.stringify(c)) });
     w.saved[c.id] = JSON.parse(JSON.stringify(c));
   },

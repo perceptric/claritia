@@ -20,6 +20,7 @@ import { isTheme } from "@/lib/forms/gallery/themes";
 import type { FormTemplate } from "@/lib/forms/gallery/types";
 import { Box, ChevronRight, Grid, Sun } from "../../Icons";
 import { AiMark } from "../Ai";
+import { OwnAiButton } from "../forms/OwnAi";
 import { Select } from "../Select";
 import { Button, Empty, Field, Input, postJson, type ViewProps } from "../ui";
 import { FormTemplatePage } from "./FormTemplatePage";
@@ -99,7 +100,7 @@ function sideGroup(m: Side, label: string, any: string, picks: Picks, counts: Re
 
 /**
  * Nothing fits the words: they describe a form instead (docs/form-templates-plan.md 5.5). They're matched to the
- * catalog first, so a template that fits is offered before anything is built; Build with AI opens Form Studio with
+ * catalog first, so a template that fits is offered before anything is built; Create with Tia opens Form Studio with
  * the words in its message box.
  */
 function Describe({ ws, session, navigate, seed, onPick }: Pick<ViewProps, "ws" | "session" | "navigate"> & { seed: string; onPick: (t: FormTemplate) => void }) {
@@ -113,7 +114,7 @@ function Describe({ ws, session, navigate, seed, onPick }: Pick<ViewProps, "ws" 
     const t = setTimeout(() => {
       postJson<{ ids: string[] }>(session, "/api/forms/templates/match", { workspaceId: ws.id, text: q })
         .then((r) => live && setFound({ q, ids: r.ids }))
-        // Only suggestions: when the match fails, Build with AI still works.
+        // Only suggestions: when the match fails, Create with Tia still works.
         .catch(() => undefined);
     }, 600);
     return () => {
@@ -134,7 +135,9 @@ function Describe({ ws, session, navigate, seed, onPick }: Pick<ViewProps, "ws" 
         <Input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="A deposit form for custom cake orders" />
       </Field>
       <span className="flex flex-wrap gap-2">
-        <Button type="submit">Build with AI</Button>
+        <Button type="submit" icon={<AiMark size={13} />}>
+          Create with Tia
+        </Button>
         {picks.map((t) => (
           <Button key={t.id} type="button" variant="ghost" onClick={() => onPick(t)}>
             {t.name}
@@ -251,9 +254,12 @@ export function FormTemplates(props: ViewProps & { open: string | null }) {
           )
         }
         actions={
-          <Button variant="ghost" icon={<AiMark size={13} />} onClick={() => navigate("forms", "new")}>
-            Build with AI
-          </Button>
+          <>
+            <OwnAiButton />
+            <Button variant="ghost" icon={<AiMark size={13} />} onClick={() => navigate("forms", "new")}>
+              Create with Tia
+            </Button>
+          </>
         }
       >
         {view === "kits" ? (

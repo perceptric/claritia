@@ -192,7 +192,7 @@ them. Each count is what that pick would show.
   The website's kit pages link to `/forms/templates?kit=<id>`, which opens the kit here.
 - **When nothing fits the search**, its words become a form description: they're matched to the catalog first
   (`/api/forms/templates/match`, `match.ts`). Words that hit a template match for free; the rest go to Claude Haiku
-  through the step cache, and only ids in the catalog come back. **Build with AI** opens Form Studio with the words in
+  through the step cache, and only ids in the catalog come back. **Create with Tia** opens Form Studio with the words in
   its message box (`/forms/new?ask=`), unsent.
 
 ## The website

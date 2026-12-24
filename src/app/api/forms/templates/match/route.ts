@@ -8,7 +8,7 @@ import { bad } from "@/lib/http";
 
 // Describe your form (docs/form-templates-plan.md 5.5): POST { workspaceId, text } answers { ids } (up to 3 template
 // ids, best first). Words that hit the catalog match without AI; the rest go to Claude Haiku through the step cache.
-// A model that doesn't answer leaves the list empty: the Build with AI button works either way.
+// A model that doesn't answer leaves the list empty: the Create with Tia button works either way.
 
 export async function POST(request: Request) {
   const auth = await requireUser(request);

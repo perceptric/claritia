@@ -54,19 +54,19 @@ const hostOf = (u: string | null | undefined) => {
  * `formId`: a studio form to open in its chat. `chatId`: one chat. `fresh`: New form, a new chat. The page's header
  * (FormHeader) shows the state from `onState` and publishes through `controlRef`.
  */
-export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fresh = false, text = "", onState, onPublish, controlRef }: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & { formId?: string; chatId?: string; fresh?: boolean; text?: string; onPublish?: () => void; onState?: (s: StudioState) => void; controlRef?: MutableRefObject<StudioControl | null> }) {
+export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fresh = false, text = "", onState, onPublish, onOwnAi, controlRef }: Pick<ViewProps, "sb" | "session" | "ws" | "navigate"> & { formId?: string; chatId?: string; fresh?: boolean; text?: string; onPublish?: () => void; onOwnAi?: () => void; onState?: (s: StudioState) => void; controlRef?: MutableRefObject<StudioControl | null> }) {
   const hostRef = useRef<HTMLDivElement>(null);
   // The session changes as its token refreshes; the studio always calls with the newest.
   const sessionRef = useRef(session);
   const navRef = useRef(navigate);
   const stateRef = useRef(onState);
-  const partsRef = useRef({ onPublish });
+  const partsRef = useRef({ onPublish, onOwnAi });
   useEffect(() => {
     sessionRef.current = session;
     navRef.current = navigate;
     stateRef.current = onState;
-    partsRef.current = { onPublish };
-  }, [session, navigate, onState, onPublish]);
+    partsRef.current = { onPublish, onOwnAi };
+  }, [session, navigate, onState, onPublish, onOwnAi]);
 
   // The app's sidebar stays as the person left it: the Studio's columns shrink to fit beside it (docs/redesign-plan.md
   // R2), so its panels never sit under the sidebar when it opens.
@@ -159,7 +159,17 @@ export function Studio({ sb, session, ws, navigate, formId = "", chatId = "", fr
         if (local) return;
         const res = await post({ mode: "chat-save", chat: c });
         if (res.status === 503) local = true;
+        if (res.status === 409) return "stale";
       },
+      // What someone's own AI assistant wrote since (lib/forms/studioCopy.ts), or null when nothing did.
+      outside: async (id, known) => {
+        if (local) return null;
+        const at = ((await sb.from("form_chats").select("outside:body->>outside").eq("id", id).maybeSingle()).data as { outside?: string | null } | null)?.outside;
+        if (!at || at === known) return null;
+        const b = (await sb.from("form_chats").select("body").eq("id", id).maybeSingle()).data as { body: { html?: string; css?: string; outside?: string } } | null;
+        return b?.body.html ? { html: b.body.html, css: b.body.css ?? "", at: b.body.outside ?? at } : null;
+      },
+      ownAi: () => partsRef.current.onOwnAi?.(),
       deleteChat: async (id) => {
         write(LOCAL, localChats().filter((x) => x.id !== id));
         if (!local) await post({ mode: "chat-delete", id });

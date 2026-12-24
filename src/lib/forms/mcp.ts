@@ -11,6 +11,7 @@ import { readPlan } from "../planGate.ts";
 import { TEMPLATES } from "./templates.ts";
 import { DEFAULT_BRAND_CSS } from "../studio/brandDefault.ts";
 import { formToPage } from "../studio/fromForm.ts";
+import { copyWith, draftInStudio, studioCopy, type StudioCopy } from "./studioCopy.ts";
 import { pageForm, type PageAfter } from "../studio/page.ts";
 import { isUuid } from "../uuid.ts";
 import { startFormFlow } from "../workflows/publish.ts";
@@ -31,6 +32,13 @@ async function findForm(ctx: ApiCaller, ref: unknown): Promise<Row> {
   if (!rows.length) throw new ToolError(`Form ${ref} not found. Call list_forms to see them.`);
   if (rows.length > 1) throw new ToolError(`More than one form is called ${ref}. Pass its id.`);
   return rows[0]!;
+}
+
+/** The form with what Form Studio shows for it, and the Studio's copy when it has one (studioCopy.ts). */
+async function openForm(ctx: ApiCaller, ref: unknown): Promise<Row & { copy: StudioCopy | null }> {
+  const f = await findForm(ctx, ref);
+  const copy = f.draft?.page ? await studioCopy(ctx, f.id) : null;
+  return { ...f, draft: draftInStudio(f.draft, copy, f.name), copy };
 }
 
 const customOf = async (ctx: ApiCaller) => ((await ctx.sb.from("fields").select("key").eq("workspace_id", ctx.workspaceId).eq("object", "contact")).data ?? []) as { key: string }[];
@@ -56,7 +64,7 @@ export const formTools: Tool<ApiCaller>[] = [
     inputSchema: { type: "object", properties: { form: { type: "string", description: "Form name or id." } }, required: ["form"] },
     readOnly: true,
     async run(ctx, args) {
-      const f = await findForm(ctx, args.form);
+      const f = await openForm(ctx, args.form);
       const check = checkForm(f.draft, { custom: await customOf(ctx) });
       return { text: `# ${f.name} (${f.status})\n\`\`\`json\n${JSON.stringify(f.draft, null, 2)}\n\`\`\`${"errors" in check ? `\nProblems: ${check.errors.join(" ")}` : ""}`, data: { id: f.id, draft: f.draft, problems: "errors" in check ? check.errors : [] } };
     },
@@ -114,7 +122,7 @@ export const formTools: Tool<ApiCaller>[] = [
       "Write a Form Studio form's page: its whole HTML (and, optionally, its own CSS). The contract is Tia's: inputs with unique names and labels, data-cl-save on contact answers, data-cl-step sections with data-cl-next and data-cl-back, data-cl-show-if conditions, a <section data-cl-thanks hidden>, and Claritia blocks as <div data-cl-field=\"TYPE\" data-cl-name=\"...\" data-cl-label=\"...\">, where TYPE is file, phone, address, date, time, daterange, rating, signature, country, calc (data-cl-formula=\"{guests} * 38\"), payment (data-cl-from=\"calc name\" or data-cl-amount), result, grid, ranking or hidden. Questions keep their ids by data-cl-id. Words are professional and polite: whole questions (\"How would you like to meet?\", never \"Meet how?\") or standard field names, and buttons with standard verbs. The brand's stylesheet stays as it is.",
     inputSchema: { type: "object", properties: { form: { type: "string" }, html: { type: "string" }, css: { type: "string" } }, required: ["form", "html"] },
     async run(ctx, args) {
-      const f = await findForm(ctx, args.form);
+      const f = await openForm(ctx, args.form);
       const page = f.draft?.page;
       if (!page) throw new ToolError("This form was made before Form Studio. Open it in the app once to move it into the Studio.");
       if (typeof args.html !== "string" || !args.html.trim()) throw new ToolError("Pass html: the whole page.");
@@ -126,7 +134,13 @@ export const formTools: Tool<ApiCaller>[] = [
       const { data, error } = await ctx.sb.from("forms").update({ draft: check.form, draft_rev: f.draft_rev + 1, updated_at: new Date().toISOString() }).eq("id", f.id).eq("draft_rev", f.draft_rev).select("id");
       if (error) throw dbError(error);
       if (!data?.length) throw new ToolError("The form changed while you edited it. Call get_form and try again.");
-      return { text: `Saved ${f.name}'s page: ${questions.length} questions.`, data: { id: f.id, questions: questions.map((q) => ({ name: q.name, id: q.id, label: q.label, required: q.required })) } };
+      // Form Studio shows its own copy of a form it has opened, so that copy changes too.
+      if (f.copy && check.form.page) {
+        const now = new Date().toISOString();
+        const up = await ctx.sb.from("form_chats").update({ ...copyWith(f.copy, check.form.page, now), updated_at: now }).eq("id", f.copy.id).eq("workspace_id", ctx.workspaceId);
+        if (up.error) throw dbError(up.error);
+      }
+      return { text: `Saved ${f.name}'s page: ${questions.length} questions. ${APP_URL}/forms/${f.id}`, data: { id: f.id, questions: questions.map((q) => ({ name: q.name, id: q.id, label: q.label, required: q.required })) } };
     },
   },
   {
@@ -152,7 +166,7 @@ export const formTools: Tool<ApiCaller>[] = [
     description: "Make the draft live. Needs a key made by a workspace owner. Returns the embed code.",
     inputSchema: { type: "object", properties: { form: { type: "string" } }, required: ["form"] },
     async run(ctx, args) {
-      const f = await findForm(ctx, args.form);
+      const f = await openForm(ctx, args.form);
       const { data: key } = ctx.userId ? { data: { created_by: ctx.userId } } : await ctx.sb.from("api_keys").select("created_by").eq("id", ctx.keyId).maybeSingle();
       const { data: m } = key?.created_by ? await ctx.sb.from("workspace_members").select("role").eq("workspace_id", ctx.workspaceId).eq("user_id", key.created_by).maybeSingle() : { data: null };
       if (m?.role !== "owner") throw new ToolError(ctx.userId ? "Only a workspace owner can publish a form." : "Publishing needs a key made by a workspace owner. Publish it in the app instead.");
@@ -167,8 +181,15 @@ export const formTools: Tool<ApiCaller>[] = [
       // Signatures and payments are on Growth and up (docs/pricing.md).
       const locks = publishLocks(check.form, await readPlan((fn, a) => ctx.sb.rpc(fn, a), ctx.workspaceId));
       if (locks.refuse.length) throw new ToolError(locks.refuse[0]!);
+      // What goes live is what the Studio shows, so the draft follows it, as Publish in the app does.
+      if (f.copy) {
+        const kept = await ctx.sb.from("forms").update({ draft: check.form, draft_rev: f.draft_rev + 1 }).eq("id", f.id).eq("draft_rev", f.draft_rev).select("id");
+        if (kept.error) throw dbError(kept.error);
+        if (!kept.data?.length) throw new ToolError("The form changed while it was being published. Try again.");
+      }
       const { data, error } = await ctx.sb.rpc("form_publish", { p_id: f.id, p_user: key!.created_by, p_body: check.form });
       if (error) throw dbError(error);
+      if (f.copy) await ctx.sb.from("form_chats").update({ state: "live" }).eq("id", f.copy.id).eq("workspace_id", ctx.workspaceId);
       // The form's own workflow (its thank-you and team emails) starts with it.
       await startFormFlow(ctx.sb, f.id, key!.created_by as string);
       const embed = `<script src="${APP_URL}/forms/v1.js" async></script>\n<claritia-form form-id="${f.id}"></claritia-form>`;
